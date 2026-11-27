@@ -21,18 +21,16 @@ fn version_prints_the_package_and_its_version() {
     assert_eq!(String::from_utf8_lossy(&out.stdout), expected);
 }
 
-/// `--help` opens with the description of the package and ends with the page of the settings in the book.
+/// `--help` opens with the description of the package and ends with the page of the settings in the book. The book
+/// shows the same text.
 #[test]
-fn help_lists_every_command() {
+fn help_is_the_page_of_the_book() {
     let out = run(&["--help"]);
     assert!(out.status.success());
     let help = String::from_utf8_lossy(&out.stdout);
     assert!(help.starts_with(&format!("cargo honig: {}\n", env!("CARGO_PKG_DESCRIPTION"))), "{help}");
-    for command in ["init", "generate", "validate"] {
-        assert!(help.contains(&format!("  {command} ")), "{command} missing from:\n{help}");
-    }
-    assert!(!help.contains("  upgrade ") && !help.contains("  bundle ") && !help.contains("  check "), "{help}");
-    assert!(help.contains("-m, --manifest <PATH>"), "{help}");
+    let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/book/src/generated/cli-help.txt");
+    assert_eq!(help, std::fs::read_to_string(page).unwrap());
     assert!(help.trim_end().ends_with(&format!("{}/settings.html", env!("CARGO_PKG_HOMEPAGE"))), "{help}");
 }
 
@@ -41,7 +39,8 @@ fn help_lists_every_command() {
 fn the_readme_opens_with_the_description() {
     let readme = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
     let lead = readme.split("<!-- ANCHOR: lead -->\n").nth(1).unwrap();
-    assert!(lead.starts_with(&format!("honig: {}.", env!("CARGO_PKG_DESCRIPTION"))), "{lead}");
+    let sentence = lead.lines().next().unwrap().to_lowercase();
+    assert!(sentence.ends_with(&format!("{}.", env!("CARGO_PKG_DESCRIPTION").to_lowercase())), "{lead}");
 }
 
 #[test]
@@ -99,16 +98,14 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     let (code, out, err) = in_crate(&dir, &["init", "openapi.yaml"]);
     assert_eq!(code, Some(0), "{err}");
     let version = env!("CARGO_PKG_VERSION");
-    for line in [
-        "added [package.metadata.honig.api]".to_owned(),
-        // Every feature that the description needs, as `generate` asks for them below.
-        format!("next: cargo add honig@={version} -F {}", SHOP.join(",")),
-        "next: cargo add serde -F derive".to_owned(),
-        "next: cargo add serde_json".to_owned(),
-        "next: cargo honig generate".to_owned(),
-    ] {
-        assert!(out.contains(&line), "{line} missing from:\n{out}");
-    }
+    assert!(out.starts_with("added [package.metadata.honig.api] to "), "{out}");
+    // Each command is a line of its own, so the block pastes into a shell. The `honig` line has every feature that
+    // the description needs, as `generate` asks for them below.
+    let commands = format!(
+        ", run these commands next:\n\ncargo add honig@={version} -F {}\ncargo add serde -F derive\ncargo add serde_json\ncargo honig generate\n",
+        SHOP.join(",")
+    );
+    assert!(out.ends_with(&commands), "{out}");
     let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]"), "{manifest}");
     assert!(!manifest.contains("[dependencies]"), "init adds no dependency:\n{manifest}");

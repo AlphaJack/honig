@@ -1,6 +1,6 @@
 # Types
 
-honig writes one Rust type per schema of the description. This page shows how a schema maps to a type and how you build a value.
+Honig writes one Rust type per schema of the description. This page shows how a schema maps to a type and how you build a value.
 
 ## How a schema maps to a type
 
@@ -67,7 +67,7 @@ String and integer enums are closed. Each listed value is a variant. Any other v
 - A server answers `400` to a request with an unlisted value.
 - A client returns a decode error for a response with an unlisted value.
 
-When the server adds a value, update the description and generate again. A client that must accept new values before that sets `allow_unknown_values`, as the next section explains.
+When the server adds a value, update the description and generate again. To accept new values in a client before that, set `allow_unknown_values`, as the next section explains.
 
 ## Values that the description does not list
 

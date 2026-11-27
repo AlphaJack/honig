@@ -1,6 +1,6 @@
 # OAuth2
 
-The client has helper methods for each OAuth2 flow that a security scheme declares. They need the `oauth` feature of honig. `<s>` below is the name of the scheme.
+The client has helper methods for each OAuth2 flow that a security scheme declares. They need the `oauth` feature of Honig. `<s>` below is the name of the scheme.
 
 ## Client credentials and device authorization
 

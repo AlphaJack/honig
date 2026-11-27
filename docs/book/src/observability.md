@@ -1,6 +1,6 @@
 # Observability
 
-The server produces one wide event per request. A wide event is one record with the facts of the request. You send it to your logs from a layer.
+The server produces one wide event per request. A wide event is one record with the facts of the request. Send it to your logs from a layer.
 
 ## The wide event
 
@@ -50,8 +50,8 @@ With the `tracing` feature each request runs in a span. The span wraps your laye
 
 The `tracing-opentelemetry` feature adds W3C Trace Context:
 
-- **Server:** the span of a request continues the trace that its `traceparent` header identifies.
-- **Client:** each request carries the `traceparent` and `tracestate` of the current span. A request that already has a `traceparent` keeps it.
+- Server: the span of a request continues the trace that its `traceparent` header identifies.
+- Client: each request carries the `traceparent` and `tracestate` of the current span. A request that already has a `traceparent` keeps it.
 
 Spans join a trace only after a `tracing-opentelemetry` layer exports them:
 
@@ -59,4 +59,4 @@ Spans join a trace only after a `tracing-opentelemetry` layer exports them:
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:trace-context}}
 ```
 
-honig is built against `opentelemetry` 0.33 and `tracing-opentelemetry` 0.34. Depend on the same versions. A span from another version has no context that honig can use.
+Honig is built against `opentelemetry` 0.33 and `tracing-opentelemetry` 0.34. Depend on the same versions. A span from another version has no context that Honig can use.

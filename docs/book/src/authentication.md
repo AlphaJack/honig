@@ -1,6 +1,6 @@
 # Authentication
 
-You write one `verify_` method per security scheme that the operations use. The server calls it with the credential of the request. Your method answers who is calling.
+Write one `verify_` method per security scheme that the operations use. The server calls it with the credential of the request. Your method says who sent the request.
 
 ## Verify a credential
 
@@ -72,7 +72,7 @@ A `verify_` method also receives the request. It can use values that outer tower
 
 ## Verify a signature over the body
 
-Some schemes sign the body. An example is a webhook with a signature of its body in a header. The layer that verifies the signature collects the body with `honig::read_body(&mut req).await`. The operation then decodes the same bytes and collects nothing again:
+Some schemes sign the body. An example is a webhook with a signature of its body in a header. Collect the body with `honig::read_body(&mut req).await` in the layer that verifies the signature. The operation then decodes the same bytes and collects nothing again:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:signed-body}}
@@ -84,7 +84,7 @@ Some schemes sign the body. An example is a webhook with a signature of its body
 
 A layer that does not call `read_body` runs before the body is consumed. So a refused request never consumes its body.
 
-A client signs in its transport, where the request is final and includes the body. `reqwest-middleware` layers and tower layers can sign too.
+In a client, sign in the transport, where the request is final and includes the body. `reqwest-middleware` layers and tower layers can sign too.
 
 ## Client certificates
 

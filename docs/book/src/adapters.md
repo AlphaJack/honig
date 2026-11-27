@@ -11,11 +11,11 @@ An adapter connects the generated code to an HTTP library. Each adapter is a car
 | Send blocking requests | `ureq` feature: `UreqTransport` |
 | Send requests from the browser | `gloo-net` feature: `GlooTransport`. See [Client](client.md#run-in-the-browser). |
 
-Depend on the same major version of a library as honig does. Otherwise cargo builds two copies of the library and their types do not match. `cargo tree -d` lists the libraries that are built twice.
+Depend on the same major version of a library as Honig does. Otherwise cargo builds two copies of the library and their types do not match. `cargo tree -d` lists the libraries that are built twice.
 
 ## Serve with axum
 
-`into_axum()` returns a `Router` with one route per path template. You can merge it next to your own routes or nest it under a prefix:
+`into_axum()` returns a `Router` with one route per path template. Merge it next to your own routes or nest it under a prefix:
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:server}}

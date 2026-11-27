@@ -36,7 +36,7 @@ The same enum appears in three other places: `Rejection::operation` in `error_re
 
 ## Write a layer for any API
 
-A plain tower `Layer` fits every honig server. Its service accepts `honig::Request`. It identifies the operation by the `MatchedOperation` in the extensions:
+A plain tower `Layer` fits every Honig server. Its service accepts `honig::Request`. It identifies the operation by the `MatchedOperation` in the extensions:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:any-api}}

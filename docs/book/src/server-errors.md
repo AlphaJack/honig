@@ -4,14 +4,14 @@ The server answers some requests without the response of a handler. Examples are
 
 ## When you must write `error_response`
 
-honig fills an error body only where a standard defines the members:
+Honig fills an error body only where a standard defines the members:
 
-| Error body | What honig fills |
+| Error body | What Honig fills |
 |---|---|
 | RFC 9457 `application/problem+json` | `type`, `title`, `status` and `detail` by their names in the RFC. A required `const` gets its value. |
 | A text body | The detail. |
 
-honig knows no value for any other required member. So the description decides whether you write `error_response`:
+Honig knows no value for any other required member. So the description decides whether you write `error_response`:
 
 | Error bodies of the description | `error_response` |
 |---|---|
@@ -33,7 +33,7 @@ The catalog declares its own `Error` with a `code` and a `message`:
 
 ## Return an error from a handler
 
-A handler returns `Err(api::ApiError)` to refuse a request. `with_body` sets a body of your own error type on the `ApiError`. The body is serialized as JSON.
+Return `Err(api::ApiError)` from a handler to refuse a request. `with_body` sets a body of your own error type on the `ApiError`. The body is serialized as JSON.
 
 ## Change the default problem body
 

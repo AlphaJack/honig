@@ -19,17 +19,17 @@ The catalog has products. A product is physical or digital. Each request needs a
 
 ## Implement the `Api` trait
 
-The generated `api::Api` trait has one method per operation. Your type implements it. Here `Catalog` stores the products in memory:
+The generated `api::Api` trait has one method per operation. Your type implements it. Here `Catalog` stores the products in memory. The excerpt shows the first three operations:
 
 ```rust
 {{#include ../../../examples/shop/src/lib.rs:catalog}}
 ```
 
-This excerpt shows the first three operations. Each handler has the same shape:
+Each handler has the same shape:
 
-- **`params`** contains the parameters and the body. They are already decoded and validated.
-- **`ctx`** contains the request context, such as who is calling.
-- **The return value** is a variant of the `Response` enum of the operation. The enum has one variant per response that the description declares.
+- `params` contains the parameters and the body. They are already decoded and validated.
+- `ctx` contains the request context, such as who sent the request.
+- The return value is a variant of the `Response` enum of the operation. The enum has one variant per response that the description declares.
 
 `verify_api_key` checks the API key. The trait has it because the description declares the `apiKey` scheme. [Authentication](authentication.md) explains it.
 
@@ -45,14 +45,14 @@ This excerpt shows the first three operations. Each handler has the same shape:
 
 ## Run it
 
-Start the server from a clone of the repository:
+Start the server from a clone of the repository. `SHOP_API_KEY` sets the API key that the server accepts:
 
 ```console
-$ cargo run -p shop -- serve
+$ SHOP_API_KEY=secret cargo run -p shop -- serve
 serving the catalog on http://127.0.0.1:3000/v1
 ```
 
-Send a product whose SKU breaks the `pattern` of the description:
+Send a product with that key. Its SKU breaks the `pattern` of the description:
 
 ```console
 $ curl -X POST http://127.0.0.1:3000/v1/products \
@@ -71,4 +71,4 @@ The server also prints one line per request:
 
 [Observability](observability.md) explains this event.
 
-Next: [call the server](tutorial-client.md) with the generated client.
+Next: [use the client](tutorial-client.md) that Honig generated.

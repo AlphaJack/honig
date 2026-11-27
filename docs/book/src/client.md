@@ -126,4 +126,4 @@ The client compiles for `wasm32-unknown-unknown` and sends through the `fetch` o
 2. Turn on the `gloo-net` feature of `honig` and set `server = false`.
 3. Build the client on `honig::browser::GlooTransport::new("/api")?`.
 
-Futures on wasm32 are not `Send`. A transport service of your own writes `+ honig::MaybeSend` and not `+ Send` on its futures. It then compiles for both targets.
+Futures on wasm32 are not `Send`. In a transport service of your own, write `+ honig::MaybeSend` and not `+ Send` on the futures. The service then compiles for both targets.

@@ -361,17 +361,21 @@ fn init(spec: &str, args: &Args) -> Result<ExitCode, Failure> {
     }
     let out = format!("{}\n\n{}", text.trim_end(), settings::init_table(&spec.replace('\\', "/")));
     crate::disk::write(&args.manifest, &out)?;
-    args.say(format_args!("added [package.metadata.honig.api] to {}", args.manifest.display()));
+    // Each command is a line of its own, so the block pastes into a shell.
+    args.say(format_args!(
+        "added [package.metadata.honig.api] to {}, run these commands next:\n",
+        args.manifest.display()
+    ));
     if manifest.runtime().is_none() {
         // The features that `generate` will ask for. A description that does not generate yet needs the halves.
         let written = settings::Manifest::load(&args.manifest)?;
         let needed = generate_modules(&written, None, args)?.map_or_else(|| vec!["client", "server"], |p| p.runtime);
-        args.say(format_args!("next: {}", crate::manifest::add_line(&needed)));
+        args.say(format_args!("{}", crate::manifest::add_line(&needed)));
     }
     for line in serde_lines(&manifest) {
-        args.say(format_args!("next: {line}"));
+        args.say(format_args!("{line}"));
     }
-    args.say(format_args!("next: cargo honig generate"));
+    args.say(format_args!("cargo honig generate"));
     Ok(ExitCode::SUCCESS)
 }
 

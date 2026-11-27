@@ -6,7 +6,7 @@
 
 - [Getting started](getting-started.md)
 - [Write the server](tutorial-server.md)
-- [Call the server](tutorial-client.md)
+- [Use the client](tutorial-client.md)
 - [Change the API](tutorial-change.md)
 
 # Guides

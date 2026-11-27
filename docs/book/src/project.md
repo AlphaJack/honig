@@ -46,11 +46,11 @@ Some APIs describe themselves in many complete documents, one per area. List the
 descriptions = ["specs/*.yaml"]
 ```
 
-honig bundles each file against its own directory and upgrades it to OpenAPI 3.2 alone. Then the paths, webhooks, components and tags merge into one module. These rules apply:
+Honig bundles each file against its own directory and upgrades it to OpenAPI 3.2 alone. Then the paths, webhooks, components and tags merge into one module. These rules apply:
 
-- **Same host:** files whose one server differs only in its path share the host. The base path of each file moves into its paths. `/login` under `/api/client/v3` becomes `/api/client/v3/login`. One base URL of the client then serves every operation.
-- **Different hosts:** the files keep their servers on their path items.
-- **Conflicts:** one method of one path in two files is an error. One component name with two different values is an error too.
+- Same host: files whose one server differs only in its path share the host. The base path of each file moves into its paths. `/login` under `/api/client/v3` becomes `/api/client/v3/login`. One base URL of the client then serves every operation.
+- Different hosts: the files keep their servers on their path items.
+- Conflicts: one method of one path in two files is an error. One component name with two different values is an error too.
 
 Overlays apply to the merged document.
 
@@ -76,10 +76,10 @@ actions:
     update: {operationId: listProducts}
 ```
 
-- Overlays apply in the listed order to the description as written. This happens before honig bundles the `$ref`s.
-- honig supports Overlay 1.0 to 1.2 with every action: `update`, `remove`, `copy` and the reusable actions under `components.actions`.
+- Overlays apply in the listed order to the description as written. This happens before Honig bundles the `$ref`s.
+- Honig supports Overlay 1.0 to 1.2 with every action: `update`, `remove`, `copy` and the reusable actions under `components.actions`.
 - Targets are RFC 9535 JSONPath.
-- honig reports a broken action with its index and skips it. The other actions still apply.
+- Honig reports a broken action with its index and skips it. The other actions still apply.
 - `cargo honig generate --check` applies the overlays too. A changed overlay makes the module stale.
 
 ## Generate several APIs in one crate

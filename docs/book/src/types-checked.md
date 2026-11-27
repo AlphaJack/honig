@@ -1,6 +1,6 @@
 # Checked types
 
-A checked type is a type that only a valid value can have. honig writes one for each constrained string or number. Your handler then never sees an invalid SKU, and your client cannot send one.
+A checked type is a type that only a valid value can have. Honig writes one for each constrained string or number. Your handler then never sees an invalid SKU, and your client cannot send one.
 
 ## Which schemas become checked types
 
@@ -23,7 +23,7 @@ The catalog of the [tutorial](tutorial-server.md) has a product with a SKU:
 
 So a server answers `400` to a request with an invalid value. A client returns a decode error for a response with an invalid value.
 
-`pattern` needs the `regress` feature of honig. A `pattern` that is not an ECMA-262 regular expression fails generation.
+`pattern` needs the `regress` feature of Honig. A `pattern` that is not an ECMA-262 regular expression fails generation.
 
 ## Use a checked value
 
@@ -78,11 +78,11 @@ A `default` that its own schema refuses fails generation. A field cannot start a
 
 ## How keywords apply
 
-- **Integers are exact.** A fractional bound rounds inward. `multipleOf: 2.5` on an integer accepts the multiples of 5.
-- **An impossible bound refuses every value.** `maximum: -1` on a `uint8` leaves no valid value.
-- **`format: byte`:** `minLength`, `maxLength` and `pattern` apply to the base64 text.
-- **A `format` with its own type**, such as `uuid` or `date-time`: `pattern`, `minLength` and `maxLength` apply to the text that the value serializes to.
-- **`x-rust-type`:** a constraint applies to the JSON value before it converts to [your type](types-custom.md).
+- Integers are exact. A fractional bound rounds inward. `multipleOf: 2.5` on an integer accepts the multiples of 5.
+- An impossible bound refuses every value. `maximum: -1` on a `uint8` leaves no valid value.
+- `format: byte`: `minLength`, `maxLength` and `pattern` apply to the base64 text.
+- A `format` with its own type, such as `uuid` or `date-time`: `pattern`, `minLength` and `maxLength` apply to the text that the value serializes to.
+- `x-rust-type`: a constraint applies to the JSON value before it converts to [your type](types-custom.md).
 
 ## Whole schemas
 

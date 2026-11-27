@@ -1,6 +1,6 @@
 # Cargo features
 
-You list the cargo features of the `honig` dependency in your `Cargo.toml`. The last column says when the generated code needs each feature:
+List the cargo features of the `honig` dependency in your `Cargo.toml`. The last column says when the generated code needs each feature:
 
 {{#include generated/features.md}}
 

@@ -18,24 +18,25 @@ Every command exits with one of these codes:
 
 ```console
 $ cargo honig init openapi.yaml
-added [package.metadata.honig.api] to Cargo.toml
-next: cargo add honig@=x.y.z -F client,server,regress
-next: cargo add serde -F derive
-next: cargo add serde_json
-next: cargo honig generate
+added [package.metadata.honig.api] to Cargo.toml, run these commands next:
+
+cargo add honig@=x.y.z -F client,server,regress
+cargo add serde -F derive
+cargo add serde_json
+cargo honig generate
 ```
 
 `init` writes only the table. It stops when `Cargo.toml` already has a `[package.metadata.honig]` table.
 
 ## `generate`
 
-`cargo honig generate` writes every module of `Cargo.toml`. It never edits `Cargo.toml`.
+`cargo honig generate` writes every module of `Cargo.toml`.
 
 | Argument | Effect |
 |---|---|
 | `generate billing` | Writes only the module `billing`. |
 | `generate -p shop` | Writes only the modules of the workspace member `shop`. |
-| `generate --check` | Writes nothing. Fails when a module is stale. |
+| `generate --check` | Writes nothing. See [`generate --check`](#generate---check). |
 
 `generate` stops with code 2 when the `honig` dependency does not fit the generated code. The message contains the command that fixes it:
 
@@ -53,7 +54,7 @@ After a successful run `generate` prints hints for what your crate still lacks, 
 
 ### `generate --check`
 
-`cargo honig generate --check` writes nothing. It fails when a module is stale. A module is stale when it differs from what `generate` writes. Run it in CI:
+`cargo honig generate --check` fails when a module is stale. A module is stale when it differs from what `generate` writes. Run it in CI:
 
 ```console
 $ cargo honig generate --check

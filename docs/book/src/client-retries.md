@@ -1,6 +1,6 @@
 # Retries and caching
 
-honig has no retry or cache of its own. A `reqwest-middleware` stack adds them, and `ReqwestMiddlewareTransport` sends through that stack.
+Honig has no retry or cache of its own. A `reqwest-middleware` stack adds them, and `ReqwestMiddlewareTransport` sends through that stack.
 
 This stack caches with `http-cache-reqwest` and retries with `reqwest-retry`:
 

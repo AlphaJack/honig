@@ -62,6 +62,6 @@ The server answers `304 Not Modified` to some `GET` and `HEAD` requests (RFC 911
 
 The `304` keeps the validators and the caching headers and drops the body. Your handler still runs.
 
-A handler that changes a resource calls `ctx.preconditions` first. The call compares `If-Match`, `If-Unmodified-Since` and `If-None-Match` with the current validators of the resource. On a mismatch it returns an error that answers `412`. The [photo upload](server-streams.md#receive-an-upload) calls it with the `ETag` of the photo that it replaces.
+In a handler that changes a resource, call `ctx.preconditions` first. The call compares `If-Match`, `If-Unmodified-Since` and `If-None-Match` with the current validators of the resource. On a mismatch it returns an error that answers `412`. The [photo upload](server-streams.md#receive-an-upload) calls it with the `ETag` of the photo that it replaces.
 
 Pass `None` for a resource that does not exist yet. `If-None-Match: *` then lets a create through and `If-Match: *` refuses it.

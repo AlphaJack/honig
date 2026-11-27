@@ -1,6 +1,6 @@
 # String formats
 
-A string with a `format` becomes a type that only text of that format can have. You choose between the text types of honig and the types of a library. [Format types](formats.md) lists the type of every format.
+A string with a `format` becomes a type that only text of that format can have. Choose between the text types of Honig and the types of a library. [Format types](formats.md) lists the type of every format.
 
 ## Choose library types with features
 
@@ -13,18 +13,18 @@ honig = { version = "=x.y.z", features = ["client", "server", "uuid", "url", "ip
 
 With the `uuid` feature a `format: uuid` string is a `uuid::Uuid`. Without the feature it is the text type `api::UuidStr`.
 
-honig re-exports each library. Generated code refers to `honig::uuid::Uuid`, so your crate needs no `uuid` dependency of its own. Your code can still write `uuid::Uuid` with its own `uuid` dependency of the same major version. Cargo then builds one copy.
+Honig re-exports each library. Generated code refers to `honig::uuid::Uuid`, so your crate needs no `uuid` dependency of its own. Your code can still write `uuid::Uuid` with its own `uuid` dependency of the same major version. Cargo then builds one copy.
 
 ## Text types
 
-A format without its feature is a text type of honig, such as `api::UuidStr` or `api::DateTimeStr`:
+A format without its feature is a text type of Honig, such as `api::UuidStr` or `api::DateTimeStr`:
 
 - `try_from`, `parse` and decoding validate the text as the library does when it parses.
 - The type derefs to `str`.
 
-Some formats need a honig feature for their validation. `generate` stops and prints the `cargo add` line when that feature is off. [Cargo features](features.md) lists the features.
+Some formats need a Honig feature for their validation. `generate` stops and prints the `cargo add` line when that feature is off. [Cargo features](features.md) lists the features.
 
-Mail addresses and host names are always text types of honig. They need the `idn` feature:
+Mail addresses and host names are always text types of Honig. They need the `idn` feature:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:email}}
@@ -40,7 +40,7 @@ A library accepts more than its format allows:
 | `uuid` | `{...}` |
 | `url` | a space |
 
-So honig validates the text first and the library parses it second. This applies wherever the type appears:
+So Honig validates the text first and the library parses it second. This applies wherever the type appears:
 
 - a property or a newtype
 - a branch of a union
@@ -61,11 +61,11 @@ formats = { date-time = "crate::Stamp", uuid = "crate::ids::OrderId" }
 
 The key is the format. The value is the path of a type without generic arguments. These rules apply:
 
-- **Precedence:** your type wins over a feature for its format only. With `jiff` on and the table above, `date` stays `jiff::civil::Date`.
-- **Traits:** the type must implement `Debug`, `Clone`, `PartialEq`, `Eq` and the serde traits. honig does not verify this. The compiler reports a type that lacks a trait.
-- **Validation:** honig validates the text first and your type parses it second.
-- **Fractions:** for `date-time`, `date-time-local` and `time-local` honig cuts a fraction of a second to nine digits before your type parses it.
-- **`Default`:** a struct with a required field of your type derives no `Default`.
+- Precedence: your type wins over a feature for its format only. With `jiff` on and the table above, `date` stays `jiff::civil::Date`.
+- Traits: the type must implement `Debug`, `Clone`, `PartialEq`, `Eq` and the serde traits. Honig does not verify this. The compiler reports a type that lacks a trait.
+- Validation: the same as [for a library type](#validation-before-the-library-parses).
+- Fractions: for `date-time`, `date-time-local` and `time-local` Honig cuts a fraction of a second to nine digits before your type parses it.
+- `Default`: a struct with a required field of your type derives no `Default`.
 
 ## Times with an offset
 

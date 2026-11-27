@@ -8,11 +8,11 @@
 
 | Part | What it is |
 |---|---|
-| Types | One Rust type per schema. A constraint such as a `pattern` is part of the type. |
+| Types | One Rust type per OpenAPI schema. A constraint such as a `pattern` is part of the type. |
 | `Client` | One method per operation. Each method returns one enum variant per declared response. |
 | `Api` | A trait with one method per operation. Your server implements it. |
 
-You write the handlers and the calls. honig writes the code between them: routing, decoding and validation. It also verifies credentials and writes error responses.
+You write the handlers and the calls. Honig writes the code between them: routing, decoding and parsing. It also verifies credentials and writes error responses.
 
 ## What the compiler catches
 
@@ -29,8 +29,6 @@ A change to the description is a compile error until your code follows it:
 
 ## Where to start
 
-- **New to honig:** follow the tutorial from [Getting started](getting-started.md). It builds the server and the client of a small shop.
-- **A task in mind:** the guides explain one part each. The recipes combine parts into a whole setup.
-- **A fact to look up:** the reference lists every command, setting, feature and format.
-
-Every Rust example in this book is part of a test of the repository.
+- New to Honig: follow the tutorial from [Getting started](getting-started.md). It builds the server and the client of a small shop.
+- A task in mind: the guides explain one part each. The recipes combine parts into a whole setup.
+- A detail to look up: the reference lists every command, setting, feature and format.

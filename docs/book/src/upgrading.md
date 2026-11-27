@@ -1,6 +1,6 @@
 # OpenAPI upgrades
 
-honig generates from OpenAPI 3.2 only. It upgrades a 2.0, 3.0 or 3.1 description one version at a time. Most of a description stays unchanged.
+Honig generates from OpenAPI 3.2 only. It upgrades a 2.0, 3.0 or 3.1 description one version at a time. Most of a description stays unchanged.
 
 `cargo honig generate` prints a warning for each change on this page. `--quiet` hides the warnings.
 

@@ -7,7 +7,7 @@ A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. This page 
 | Keyword | Rule |
 |---|---|
 | `anyOf` | The first branch that decodes the value wins. All keywords of the branch count. |
-| `oneOf` | honig decodes every branch. Exactly one branch must accept the value. |
+| `oneOf` | Honig decodes every branch. Exactly one branch must accept the value. |
 
 A union is closed. A value that no branch accepts fails decoding.
 
@@ -15,7 +15,7 @@ A union has an `Other(serde_json::Value)` variant only when the schema itself ac
 
 ## Ambiguous branches
 
-honig warns when the branches of a union overlap:
+Honig warns when the branches of a union overlap:
 
 | Description | Result | Fix |
 |---|---|---|
@@ -52,7 +52,7 @@ The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Otherwise(Notif
 
 ## Generic schemas
 
-honig writes one type per binding of a `$dynamicRef` generic:
+Honig writes one type per binding of a `$dynamicRef` generic:
 
 - `ProductPage: {$ref: Page, $defs: {item: {$dynamicAnchor: item, $ref: Product}}}` becomes a struct with `items: Vec<Product>`.
 - A recursive `Tree<T>` bound to `string` becomes `StringTree { value: String, children: Vec<StringTree> }`.
@@ -61,7 +61,7 @@ honig writes one type per binding of a `$dynamicRef` generic:
 
 A schema can refer back to itself through `properties` or `items`. That is a recursive type.
 
-A schema that refers back to itself only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning (JSON Schema 2020-12 section 9.4.1). Validation of one value never ends. honig handles it in this way:
+A schema that refers back to itself only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning (JSON Schema 2020-12 section 9.4.1). Validation of one value never ends. Honig handles it in this way:
 
 | Description | Result |
 |---|---|

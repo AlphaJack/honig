@@ -1,6 +1,6 @@
 # Performance
 
-Four choices affect the speed of a honig server or client. Each section says when the choice matters.
+Four choices affect the speed of a Honig server or client. Each section says when the choice matters.
 
 ## Use mimalloc
 

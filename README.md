@@ -1,17 +1,24 @@
-# honig
+# Honig
 
 <!-- ANCHOR: lead -->
-honig: OpenAPI 3.2 to a Rust client and server.
+Honig is a code generator that turns an OpenAPI 3.2 description into a Rust client and server.
+
+It comes as two crates:
+
+| Crate | Kind | What it does |
+|---|---|---|
+| `cargo-honig` | Binary | The command `cargo honig`. It generates a Rust module from your OpenAPI description. |
+| `honig` | Library | A dependency of your crate. The generated module calls it for HTTP, routing, authentication and codecs. |
 
 You write the description first. After each change to it, the compiler shows every place where your code must follow.
 
-honig also accepts a Swagger 2.0, OpenAPI 3.0 or OpenAPI 3.1 description. It upgrades the description to 3.2 first.
+Honig also accepts a Swagger 2.0, OpenAPI 3.0 or OpenAPI 3.1 description. It upgrades the description to 3.2 first.
 <!-- ANCHOR_END: lead -->
 
 ## Install
 
 <!-- ANCHOR: install -->
-honig installs as a pre-built binary with [cargo-binstall](https://github.com/cargo-bins/cargo-binstall):
+Install Honig as a pre-built binary with [cargo-binstall](https://github.com/cargo-bins/cargo-binstall):
 
 ```sh
 cargo binstall cargo-honig
@@ -21,22 +28,39 @@ cargo binstall cargo-honig
 ## Getting started
 
 <!-- ANCHOR: getting-started -->
-These commands add honig to your crate:
+1. Add the module table to your `Cargo.toml`:
 
-```sh
-cargo honig init path/to/openapi.yaml
-cargo honig generate
-```
+   ```sh
+   cargo honig init path/to/openapi.yaml
+   ```
 
-`cargo honig init` adds the `[package.metadata.honig.api]` table to your `Cargo.toml`. It also prints the `cargo add` lines that your crate needs. Run them before `generate`. The `honig` line lists every feature that the description needs, such as `regress` for a `pattern`.
+   `init` prints the commands that your crate still needs. For a description with a `pattern` the output is:
 
-`cargo honig generate` writes the module to `src/api`. It never edits `Cargo.toml`. When the code needs a `honig` feature that is off, `generate` stops and prints the `cargo add` line that turns it on.
+   ```console
+   added [package.metadata.honig.api] to Cargo.toml
+   next: cargo add honig@=x.y.z -F client,server,regress
+   next: cargo add serde -F derive
+   next: cargo add serde_json
+   next: cargo honig generate
+   ```
 
-Then declare the module in `src/lib.rs` or `src/main.rs`:
+   `x.y.z` is the version of your generator.
 
-```rust
-pub mod api;
-```
+2. Run the printed `cargo add` lines. The `honig` line lists every feature that the description needs, such as `regress` for a `pattern`.
+
+3. Generate the module:
+
+   ```sh
+   cargo honig generate
+   ```
+
+   `generate` writes the module to `src/api`. When the code needs a `honig` feature that is off, `generate` stops and prints the `cargo add` line that turns it on.
+
+4. Declare the module in `src/lib.rs` or `src/main.rs`:
+
+   ```rust
+   pub mod api;
+   ```
 <!-- ANCHOR_END: getting-started -->
 
 The book's [tutorial](https://alphajack.github.io/honig/tutorial-server.html) builds the server and the client of a small shop.
@@ -49,7 +73,7 @@ Run `cargo honig generate` after every change to the description. Each place whe
 Run `cargo honig generate --check` in CI. It fails when the module does not match the description or the version of the generator.
 <!-- ANCHOR_END: update -->
 
-### Update honig
+### Update Honig
 
 <!-- ANCHOR: upgrade -->
 Install the new generator, then generate again:

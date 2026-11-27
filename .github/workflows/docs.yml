@@ -29,7 +29,7 @@ jobs:
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "honig") | .version')
           sed -i "s/x\.y\.z/$version/g" README.md docs/book/src/*.md
-          MDBOOK_BOOK__TITLE="honig $version" mdbook build docs/book
+          MDBOOK_BOOK__TITLE="Honig $version" mdbook build docs/book
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload Pages artifact
