@@ -27,7 +27,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Add the module `api` to Cargo.toml and the `honig` dependency with your adapters
+    /// Add the module `api` to Cargo.toml and print the `cargo add` lines that the crate needs
     Init { spec: String },
     /// Generate the modules set in Cargo.toml files
     Generate {

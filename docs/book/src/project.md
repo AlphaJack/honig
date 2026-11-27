@@ -1,0 +1,121 @@
+# Descriptions and modules
+
+Each table `[package.metadata.honig.<module>]` of your `Cargo.toml` is one generated module. `cargo honig init openapi.yaml` writes the table of the module `api`:
+
+```toml
+[package.metadata.honig.api]
+descriptions = ["openapi.yaml"]
+client = true
+server = true
+```
+
+[Settings](settings.md) lists every setting. This page explains the tasks that need more than one line.
+
+## Generate only the client or only the server
+
+`client` and `server` each accept `true`, `false` or a table. A table turns that half on and sets its options:
+
+| Value | What is generated |
+|---|---|
+| `client = false` | No client. |
+| `client = true` | The client. |
+| `client = { allow_unknown_values = true }` | The client. Its responses accept values that the description does not list. See [Types](types.md#values-that-the-description-does-not-list). |
+| `server = true` | The server. |
+| `server = { allow_unimplemented = true }` | The server. A method that you do not write answers `501`. |
+
+The `honig` dependency needs the `client` feature for a client and the `server` feature for a server.
+
+## Generate a subset of the operations
+
+`operations` keeps only the listed operations by their `operationId`:
+
+```toml
+[package.metadata.honig.api]
+descriptions = ["openapi.yaml"]
+operations = ["getOrder"]
+```
+
+The setting applies to the client and the server. The module contains only the types that the listed operations reach.
+
+## Merge several root documents
+
+Some APIs describe themselves in many complete documents, one per area. List them. A `*` matches the files of a directory:
+
+```toml
+[package.metadata.honig.api]
+descriptions = ["specs/*.yaml"]
+```
+
+honig bundles each file against its own directory and upgrades it to OpenAPI 3.2 alone. Then the paths, webhooks, components and tags merge into one module. These rules apply:
+
+- **Same host:** files whose one server differs only in its path share the host. The base path of each file moves into its paths. `/login` under `/api/client/v3` becomes `/api/client/v3/login`. One base URL of the client then serves every operation.
+- **Different hosts:** the files keep their servers on their path items.
+- **Conflicts:** one method of one path in two files is an error. One component name with two different values is an error too.
+
+Overlays apply to the merged document.
+
+## Patch a description with overlays
+
+An [Overlay](https://spec.openapis.org/overlay/latest.html) changes a description that you do not own. You do not edit the description itself. List the overlays in the module table:
+
+```toml
+[package.metadata.honig.api]
+descriptions = ["vendor/openapi.yaml"]
+overlays = ["public.overlay.yaml"]
+```
+
+This overlay removes one path and sets one `operationId`:
+
+```yaml
+overlay: 1.2.0
+info: {title: Public operations, version: "1"}
+actions:
+  - target: $.paths['/internal']
+    remove: true
+  - target: $.paths['/products'].get
+    update: {operationId: listProducts}
+```
+
+- Overlays apply in the listed order to the description as written. This happens before honig bundles the `$ref`s.
+- honig supports Overlay 1.0 to 1.2 with every action: `update`, `remove`, `copy` and the reusable actions under `components.actions`.
+- Targets are RFC 9535 JSONPath.
+- honig reports a broken action with its index and skips it. The other actions still apply.
+- `cargo honig check` applies the overlays too. A changed overlay makes the module stale.
+
+## Generate several APIs in one crate
+
+A crate often serves its own API and calls other APIs. Add one table per module:
+
+```toml
+[package.metadata.honig.api]
+descriptions = ["own.yaml"]
+client = false
+
+[package.metadata.honig.billing]
+descriptions = ["vendor/billing.yaml"]
+server = false
+operations = ["createInvoice", "getInvoice"]
+```
+
+Then declare each module with `mod api;` and `mod billing;`.
+
+- The table name is the module name. It must be a Rust identifier and not a keyword.
+- The generated code of a module depends only on its description and its table.
+- The `honig` dependency needs the features of every module. One module with XML bodies needs the `xml` feature for the crate.
+- Each module has its own types. Identical schemas in two descriptions are two types, so the two APIs can change independently. Convert between the types with `From` impls.
+
+`cargo honig generate` writes every module. `cargo honig generate billing` writes one module and still checks the features of all modules. `check` and `validate` accept a module name in the same way.
+
+The `examples/shop` crate of the [tutorial](tutorial-server.md) has a second module, `supplier`, that is a client for a book supplier.
+
+## Use a workspace
+
+Each member keeps its own `[package.metadata.honig.<module>]` tables. Run the commands in the member or at the workspace root:
+
+| Command at a virtual workspace root | Effect |
+|---|---|
+| `cargo honig generate` | Runs for every member with module tables. `check` does the same. |
+| `cargo honig generate -p shop` | Runs for the member `shop` only. |
+| `cargo honig generate billing` | Runs for each member with the module `billing`. |
+
+A member with `honig = { workspace = true }` lists its features. The `[workspace.dependencies]` table of the root pins the version.

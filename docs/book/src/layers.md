@@ -1,45 +1,53 @@
 # Layers
 
-Tower layers wrap the whole server or each operation. The rustdoc of `Server::operation_layer` compares the two:
+A tower layer wraps the whole server or each operation. This page shows where each kind of layer goes.
+
+## Choose where a layer goes
+
+### `Server::operation_layer`
 
 {{#include generated/operation-layer.md}}
 
-## Inside
+## Add a timeout or a limit
 
-Layers inside the server answer in the error schema. Timeouts, load shedding and concurrency limits answer `503`:
+A layer inside the server answers in the error schema of the description. Timeouts, load shedding and concurrency limits answer `503`:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:inside}}
 ```
 
-## Rate limits
+## Limit the request rate
 
-OpenAPI cannot express a rate limit. Enforce one with tower's `AsyncFilterLayer`. It runs before the body is consumed. The request's extensions contain the operation and the principal. An `ApiError` it returns goes out in the error schema:
+OpenAPI cannot express a rate limit. Enforce it with the `AsyncFilterLayer` of tower. The layer runs before the body is consumed. The extensions of the request contain the operation and the caller. An `ApiError` that the layer returns goes out in the error schema:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:rate-limit}}
 ```
 
-`req.extensions().get::<api::Operation>()` is the generated `api::Operation`: one variant per operation. Match on it to treat operations apart. `Rejection::operation` of `error_response`, `Context::operation` of a handler and the `operation` of the wide event are the same enum:
+## Treat operations differently
+
+`req.extensions().get::<api::Operation>()` returns the generated `api::Operation` enum. It has one variant per operation, so a `match` on it handles each operation separately:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:per-operation}}
 ```
 
-## A layer for any API
+The same enum appears in three other places: `Rejection::operation` in `error_response`, `Context::operation` in a handler and the `operation` field of the wide event.
 
-A plain tower `Layer` fits any honig server. Its service accepts `honig::Request` and identifies the operation by the `MatchedOperation` in the extensions:
+## Write a layer for any API
+
+A plain tower `Layer` fits every honig server. Its service accepts `honig::Request`. It identifies the operation by the `MatchedOperation` in the extensions:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:any-api}}
 ```
 
-## Outside
+## Add layers outside the server
 
-tower-http layers go outside the server. A layer outside that answers on its own can render the description's error schema with `errors()`:
+tower-http layers go outside the server. A layer outside that answers by itself can use `errors()` to answer in the error schema of the description:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:outside}}
 ```
 
-[Recipes](recipes.md#a-full-stack) puts layers outside and inside the server in one stack. It also maps the errors of outside layers that fail with a timeout or a full queue.
+Two recipes continue from here: [Order a middleware stack](recipe-stack.md) and [Map the errors of outer layers](recipe-outer-errors.md).

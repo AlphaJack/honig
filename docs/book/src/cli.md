@@ -1,32 +1,92 @@
 # Command line
 
-`cargo honig --help` lists the commands:
-
 ```text
 {{#include generated/cli-help.txt}}
 ```
 
-## Check a description
+Every command exits with one of these codes:
 
-`validate` checks a description against its own version and prints what is wrong. It exits with 1 on an error.
+| Code | Meaning |
+|---|---|
+| 0 | Success. |
+| 1 | The description or the generated code is wrong. |
+| 2 | The command line or a file around the description is wrong, such as `Cargo.toml`. |
 
-```sh
+## `init`
+
+`cargo honig init <description>` adds the table of the module `api` to `Cargo.toml`. It then prints the commands that your crate still needs:
+
+```console
+$ cargo honig init openapi.yaml
+added [package.metadata.honig.api] to Cargo.toml
+next: cargo add honig@=x.y.z -F client,server,regress
+next: cargo add serde -F derive
+next: cargo add serde_json
+next: cargo honig generate
+```
+
+`init` writes only the table. It stops when `Cargo.toml` already has a `[package.metadata.honig]` table.
+
+## `generate`
+
+`cargo honig generate` writes every module of `Cargo.toml`. It never edits `Cargo.toml`.
+
+| Argument | Effect |
+|---|---|
+| `generate billing` | Writes only the module `billing`. |
+| `generate -p shop` | Writes only the modules of the workspace member `shop`. |
+
+`generate` stops with code 2 when the `honig` dependency does not fit the generated code. The message contains the command that fixes it:
+
+```console
+$ cargo honig generate
+error: Cargo.toml: the honig dependency lacks the features that generated code needs. Run `cargo add honig -F regress`
+```
+
+```console
+$ cargo honig generate
+error: Cargo.toml: the honig dependency requires `^0.0.2`, generated code needs `=x.y.z`. Run `cargo add honig@=x.y.z`
+```
+
+After a successful run `generate` prints hints for what your crate still lacks, such as the `pub mod api;` line.
+
+## `check`
+
+`cargo honig check` fails when a module is stale. A module is stale when `generate` would change a file. Run it in CI:
+
+```console
+$ cargo honig check
+stale generated code in src/api:
+  types.rs (changed)
+  operations.rs (changed)
+  client.rs (changed)
+  server.rs (changed)
+run `cargo honig generate`
+```
+
+`check` accepts a module and `-p` as `generate` does.
+
+## `validate`
+
+`cargo honig validate` validates a description against its own OpenAPI version and prints each problem:
+
+```console
 $ cargo honig validate openapi.yaml
 ok: openapi.yaml
 $ cargo honig validate broken.yaml
 error: /info: missing field `version`
 ```
 
-Each diagnostic starts with a JSON pointer into the document. `generate` fails on the same errors: code from a description with an error would differ from what it says. Warnings do not stop it.
+Each diagnostic starts with a JSON pointer into the document.
 
-## A description from someone else
+| Argument | Validates |
+|---|---|
+| A file | That description. |
+| A module | The descriptions of that module. |
+| None | The descriptions of every module. |
 
-honig follows every `$ref` and `externalValue` of a description. A file ref may name any path on your machine, also outside the folder of the description, such as `../../secrets.yaml` or an absolute path. A URL ref is fetched, also from a host of your internal network. So a description that you did not write can make `generate`, `check` and `validate` read your files and call your hosts.
+`generate` fails on the same errors. Warnings do not stop `generate`.
 
-Run honig only on descriptions you trust. To fetch no URL at all, install the generator without remote refs:
+## Options
 
-```sh
-cargo install cargo-honig --no-default-features --features overlays
-```
-
-A URL ref then fails generation with a pointer to it.
+`--manifest <PATH>` selects another `Cargo.toml`. `--quiet` prints only errors. [OpenAPI upgrades](upgrading.md) lists the warnings that `--quiet` hides during an upgrade.

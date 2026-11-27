@@ -3,7 +3,7 @@ cargo honig: OpenAPI 3.2 to a Rust client and server
 Usage: cargo honig [OPTIONS] <COMMAND>
 
 Commands:
-  init      Add the module `api` to Cargo.toml and the `honig` dependency with your adapters
+  init      Add the module `api` to Cargo.toml and print the `cargo add` lines that the crate needs
   generate  Generate the modules set in Cargo.toml files
   check     Fail if a module is stale
   validate  Validate under its own OpenAPI version and print diagnostics

@@ -1,0 +1,73 @@
+# Files and streams
+
+Binary bodies use `api::Blob`. Sequences of items use `api::Items<T>`. Both can stream, so a large body never has to fit in memory.
+
+## Send a binary response
+
+Build the `Blob` that fits the body:
+
+| Body | Constructor |
+|---|---|
+| Bytes in memory | `Blob::from(bytes)` |
+| A large download | `Blob::stream` with any `Stream` of chunks |
+| A file that can open at an offset | `Blob::ranged`. The server opens it where a requested range starts. |
+
+A response that declares a media range, such as `image/*` or `*/*`, has no single type to send. Set the type of the blob with `Blob::with_media`. The response goes out with that type when it fits the range and with `application/octet-stream` otherwise. A client gets the type back with `Blob::media`.
+
+The catalog serves the photo of a product in the format of its upload:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:photo-get}}
+```
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:download}}
+```
+
+## Receive an upload
+
+A binary request body reaches the handler as it arrives. A `Blob` is a `Stream` of its chunks, so the server never buffers a whole upload. A handler that writes a file writes each chunk as it comes.
+
+This handler keeps the photo in memory, so it calls `collect`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:photo-put}}
+```
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:upload}}
+```
+
+## Send a sequence of items
+
+JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
+
+| Items | Constructor |
+|---|---|
+| A list in memory | `Items::List(vec)` |
+| Items as they are produced | `Items::stream` with any `Stream` of items |
+| Server-sent events with their fields | `Items::events` |
+
+The server does not validate the items that your code produces.
+
+## Receive a sequence of items
+
+A sequential request body is a `Stream` of its items. The server validates each item as it decodes it. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#errors-inside-a-stream).
+
+## Send server-sent events
+
+The records of `Items::events` contain the `id` and the event type of each event. They can also contain a `retry` and comments. A client that reconnects sends the last `id` back as `Last-Event-ID`:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:stream}}
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:feed}}
+```
+
+Answer `204` to a client that must stop reconnecting.
+
+## Range requests
+
+{{#include generated/ranges.md}}

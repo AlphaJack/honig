@@ -98,7 +98,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
             reconnect_rs.clone(),
             plain_links(&item_docs(&read(&reconnect_rs)?, "    pub fn reconnecting")?),
         ),
-        ("errors.md", error_rs.clone(), plain_links(&variants_page(&read(&error_rs)?, "pub enum Error")?)),
+        ("errors.md", error_rs.clone(), plain_links(&variants_page(&read(&error_rs)?, "pub enum ClientError")?)),
         ("error-fields.md", reject_rs.clone(), plain_links(&variants_page(&reject, "pub enum ProblemMember")?)),
         ("error-rendering.md", reject_rs, plain_links(&item_docs(&reject, "    pub fn response")?)),
         ("formats.md", root.join("src").join("emit").join("rust").join("syntax.rs"), formats_page()),
@@ -145,6 +145,7 @@ fn item_docs(source: &str, item: &str) -> Result<String> {
 
 /// One row per variant of the enum that starts with `item`: its name and its rustdoc. Its fields are left out.
 fn variants_page(source: &str, item: &str) -> Result<String> {
+    anyhow::ensure!(source.lines().any(|l| l.starts_with(item)), "no `{item}`");
     let lines = source.lines().skip_while(|l| !l.starts_with(item)).skip(1);
     let mut page = "| Variant | Meaning |\n|---|---|\n".to_owned();
     let mut docs: Vec<&str> = vec![];
@@ -218,7 +219,9 @@ fn module_files_page(dir: &Path) -> Result<String> {
         .map(|entry| entry.map(|e| e.file_name().to_string_lossy().into_owned()))
         .collect::<Result<_, _>>()?;
     written.sort();
-    let mut listed: Vec<String> = crate::emit::rust::FILES.iter().map(|(file, _)| (*file).to_owned()).collect();
+    // A row such as `mod.rs or <output>.rs` starts with the file that the directory contains.
+    let mut listed: Vec<String> =
+        crate::emit::rust::FILES.iter().map(|(file, _)| file.split(' ').next().unwrap_or(file).to_owned()).collect();
     listed.sort();
     anyhow::ensure!(written == listed, "`emit::rust::FILES` lists {listed:?} but a module contains {written:?}");
     let mut page = "| File | Contents |\n|---|---|\n".to_owned();
@@ -374,6 +377,11 @@ fn features_page_has_one_row_per_feature() {
 #[test]
 fn a_feature_without_docs_is_an_error() {
     assert!(features_page("[features]\nx = []\n", str::to_owned).is_err());
+}
+
+#[test]
+fn a_missing_enum_is_an_error() {
+    assert!(variants_page("pub enum A {\n}\n", "pub enum B").is_err());
 }
 
 #[test]

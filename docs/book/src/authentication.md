@@ -1,22 +1,30 @@
 # Authentication
 
-Your `Api` has one `verify_` method and one associated type per security scheme that its operations use: `verify_key` and `type Key` for a scheme `key`. The method gets the credential that the request presented for that scheme and answers who is calling as that type, or `None` for a credential that is not valid:
+You write one `verify_` method per security scheme that the operations use. The server calls it with the credential of the request. Your method answers who is calling.
+
+## Verify a credential
+
+A scheme `key` gives your `Api` the method `verify_key` and the associated type `Key`. The method returns a `Key` for a valid credential and `None` for an invalid credential:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:credentials}}
 ```
 
-An `Api` without the method does not compile, so no credential reaches an operation unchecked. A method receives the credential as its scheme carries it:
+The argument depends on the scheme:
 
 | Scheme | Argument |
 |---|---|
-| `apiKey`, `http bearer`, `oauth2`, `openIdConnect`, another `http` scheme | the key or token as `&str` |
-| `http basic` | `api::Basic { user, password }` |
-| `mutualTLS` | none: check what your TLS terminator vouched for from the request |
+| `apiKey`, `http bearer`, `oauth2`, `openIdConnect`, another `http` scheme | The key or token as `&str`. |
+| `http basic` | `api::Basic { user, password }`. |
+| `mutualTLS` | None. See [Client certificates](#client-certificates). |
+
+## What a handler receives
+
+### `Verified`
 
 {{#include generated/principals.md}}
 
-A handler matches the `Security` of its operation. With `security: [{key: [], session: []}]` it gets `Security::KeyAndSession(key, session)`, both values, and checks that they belong to one caller. The catalog has one API key, so this example is a shop whose checkout needs the key of its app and the session of the shopper:
+This shop needs two credentials for its checkout: the key of the app and the session of the shopper. The handler gets `Security::KeyAndSession(key, session)` and verifies that both belong to one caller:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/security.yaml:checkout}}
@@ -26,37 +34,23 @@ A handler matches the `Security` of its operation. With `security: [{key: [], se
 {{#include ../../../tests/e2e/tests/v32_security.rs:checkout}}
 ```
 
-Every `401` of an operation carries `WWW-Authenticate` with a challenge for its `http` schemes (`Bearer`, `Basic`), also one that your handler returns. An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme to put in a challenge (RFC 9110 section 11.6.1), so a `401` for one carries none.
+`server::credentials(req)` returns one `Credential` variant per security scheme that the operation matched. A scheme added to the description is then a compile error until your code handles it.
 
-`server::credentials(req)` gives one `Credential` variant per security scheme that the operation matched. A scheme added to the description is then a compile error until you handle it.
+## The `WWW-Authenticate` header
 
-## Request context
+Every `401` of an operation contains `WWW-Authenticate` with a challenge for its `http` schemes (`Bearer`, `Basic`). This includes a `401` that your handler returns.
 
-Values that outer tower layers attach also reach the `verify_` methods. So does the address of the client:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:request-context}}
-```
-
-[Recipes](recipes.md#claims-from-an-auth-layer-you-already-run) maps the claims of a JWT or session layer that you already run to who is calling.
-
-## Signatures over the body
-
-Some schemes sign the body, such as webhooks that carry a signature of the body in a header. The layer that checks the signature collects the body with `honig::read_body(&mut req).await`. The operation decodes the same bytes and collects nothing again:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:signed-body}}
-```
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:read-body}}
-```
-
-A layer that does not call `read_body` runs before the body is consumed. So a refused request never consumes its body. A client signs in its transport: the request is final there, body included. `reqwest-middleware` and tower layers work too.
+An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme for a challenge (RFC 9110 section 11.6.1). A `401` for such a scheme has no `WWW-Authenticate`.
 
 ## Scopes and roles
 
-A scheme with scopes or roles has an enum of its own: `server::PatScope` for a scheme `pat`. Its `verify_` method returns `api::Granted { value, scopes }`, the scopes that the credential grants. The server checks them against the operation's requirement and answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope"` when one is missing. One enum per scheme keeps a token of one scheme from granting a scope of another. The catalog's API key grants no scopes, so this example is a shop whose orders need a token with `orders:read` or `orders:write`:
+A scheme with scopes or roles has an enum of its own, such as `server::PatScope` for a scheme `pat`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
+
+The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope"`.
+
+Each scheme has its own enum. So a token of one scheme cannot grant a scope of another scheme.
+
+The orders of this shop need a token with `orders:read` or `orders:write`:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/scopes.yaml:scopes}}
@@ -66,6 +60,32 @@ A scheme with scopes or roles has an enum of its own: `server::PatScope` for a s
 {{#include ../../../tests/e2e/tests/v32_scopes.rs:scopes}}
 ```
 
+## Use the request in `verify_`
+
+A `verify_` method also receives the request. It can use values that outer tower layers attached and the address of the client:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:request-context}}
+```
+
+[Reuse an auth layer](recipe-claims.md) maps the claims of a JWT or session layer to the caller.
+
+## Verify a signature over the body
+
+Some schemes sign the body. An example is a webhook with a signature of its body in a header. The layer that verifies the signature collects the body with `honig::read_body(&mut req).await`. The operation then decodes the same bytes and collects nothing again:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:signed-body}}
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:read-body}}
+```
+
+A layer that does not call `read_body` runs before the body is consumed. So a refused request never consumes its body.
+
+A client signs in its transport, where the request is final and includes the body. `reqwest-middleware` layers and tower layers can sign too.
+
 ## Client certificates
 
-A `mutualTLS` scheme is satisfied only when its `verify_` method answers `Some`. It checks what your TLS terminator vouched for, such as a header that it sets or an extension that a layer outside the server adds.
+A `mutualTLS` scheme passes only when its `verify_` method returns `Some`. The method has no credential argument. It inspects what your TLS terminator verified, such as a header that the terminator sets or an extension that a layer outside the server adds.

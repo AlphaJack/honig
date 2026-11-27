@@ -1,32 +1,62 @@
 # Observability
 
-Every request that reaches the server produces one wide event. Under `into_axum` a path that the description does not declare gets one only through [the fallback in Adapters](adapters.md#axum). The event contains these fields:
+The server produces one wide event per request. A wide event is one record with the facts of the request. You send it to your logs from a layer.
 
-- the operation and route
-- the status and duration
+## The wide event
+
+The event contains these fields:
+
+- the operation and the route
+- the status and the duration
 - the body sizes
-- the security schemes and scopes
-- the failure kind if there is one
-- `panic`: the message of a handler that panicked. The server answers `500` in the error schema without it.
+- the security schemes and the scopes
+- the kind of failure, when the request failed
+- `panic`: the message of a handler that panicked
 
-Layers add fields with `req.event().set(key, value)`. Handlers add fields with `ctx.event.set(key, value)`. A key is an `EventKey`. Declare it as a `const` such as `const TENANT: EventKey = EventKey::new("tenant")`. Then a key that has the name of a built-in field fails to compile.
+The server answers `500` in the error schema to a panic. The response does not contain the message.
 
-The server puts the event in the extensions of the response. A layer outside the server reads it there and sends it anywhere, as `TraceLayer::on_response` of tower-http does:
+The [tutorial](tutorial-server.md#run-it) shows an event as JSON.
+
+Under `into_axum` a path that the description does not declare produces an event only with [the server as the fallback](adapters.md#serve-with-axum).
+
+## Send the event to your logs
+
+The server puts the event in the extensions of the response. A layer outside the server gets it from there and sends it anywhere. `TraceLayer::on_response` of tower-http works in the same way:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:events}}
 ```
 
+## Add your own fields
+
+| Where | Call |
+|---|---|
+| A layer | `req.event().set(key, value)` |
+| A handler | `ctx.event.set(key, value)` |
+
+A key is an `EventKey`. Declare it as a constant:
+
+```rust
+const TENANT: EventKey = EventKey::new("tenant");
+```
+
+A key with the name of a built-in field then fails to compile.
+
 ## Tracing
 
-With the `tracing` adapter each request runs in a span that wraps your layers and handler. The span follows the HTTP server conventions of OpenTelemetry (`otel.name`, `http.route` and `http.response.status_code`). Export the spans with `tracing-opentelemetry`.
+With the `tracing` feature each request runs in a span. The span wraps your layers and your handler. It follows the HTTP server conventions of OpenTelemetry: `otel.name`, `http.route` and `http.response.status_code`. Export the spans with `tracing-opentelemetry`.
 
 ## Trace context
 
-The `tracing-opentelemetry` adapter adds W3C Trace Context. The span of a request then continues the trace that its `traceparent` header identifies. The requests of the client carry the `traceparent` and `tracestate` of the current span. A request that already has a `traceparent` keeps it. Spans join only once a `tracing-opentelemetry` layer exports them:
+The `tracing-opentelemetry` feature adds W3C Trace Context:
+
+- **Server:** the span of a request continues the trace that its `traceparent` header identifies.
+- **Client:** each request carries the `traceparent` and `tracestate` of the current span. A request that already has a `traceparent` keeps it.
+
+Spans join a trace only after a `tracing-opentelemetry` layer exports them:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:trace-context}}
 ```
 
-honig is built against `opentelemetry` 0.33 and `tracing-opentelemetry` 0.34. Depend on the same versions. A span from another version carries no context that honig can use.
+honig is built against `opentelemetry` 0.33 and `tracing-opentelemetry` 0.34. Depend on the same versions. A span from another version has no context that honig can use.
