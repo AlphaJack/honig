@@ -1,11 +1,11 @@
 # honig
 
 <!-- ANCHOR: lead -->
-honig generates a Rust client and a Rust server from an OpenAPI description.
+honig: OpenAPI 3.2 to a Rust client and server.
 
 You write the description first. After each change to it, the compiler shows every place where your code must follow.
 
-honig generates from OpenAPI 3.2. It upgrades a Swagger 2.0, OpenAPI 3.0 or OpenAPI 3.1 description to 3.2 first.
+honig also accepts a Swagger 2.0, OpenAPI 3.0 or OpenAPI 3.1 description. It upgrades the description to 3.2 first.
 <!-- ANCHOR_END: lead -->
 
 ## Install
