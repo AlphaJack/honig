@@ -17,13 +17,13 @@ Honig knows no value for any other required member. So the description decides w
 |---|---|
 | None | Default. Refusals go out as RFC 9457 `problem+json`. |
 | Only `problem+json` and text bodies | Default. |
-| Any other body, such as `{code, message}` | You write it. The crate does not compile without it. |
+| Any other body, such as `{message}` | You write it. The crate does not compile without it. |
 
 A body with the members of the RFC under `application/json` counts as "any other body". The server fills by name only the media type that the RFC defines.
 
 ## Write `error_response`
 
-The catalog declares its own `Error` with a `code` and a `message`:
+The catalog declares its own `Error` with a `message`:
 
 ```rust
 {{#include ../../../examples/shop/src/lib.rs:error_response}}
