@@ -46,7 +46,7 @@ The book's [tutorial](https://alphajack.github.io/honig/tutorial-server.html) bu
 <!-- ANCHOR: update -->
 Run `cargo honig generate` after every change to the description. Each place where your code must follow is then a compile error. A new operation is a missing method of your server. A new response is a missing match arm in the code that calls the client.
 
-Run `cargo honig check` in CI. It fails when the module does not match the description or the version of the generator.
+Run `cargo honig generate --check` in CI. It fails when the module does not match the description or the version of the generator.
 <!-- ANCHOR_END: update -->
 
 ### Update honig

@@ -80,7 +80,7 @@ actions:
 - honig supports Overlay 1.0 to 1.2 with every action: `update`, `remove`, `copy` and the reusable actions under `components.actions`.
 - Targets are RFC 9535 JSONPath.
 - honig reports a broken action with its index and skips it. The other actions still apply.
-- `cargo honig check` applies the overlays too. A changed overlay makes the module stale.
+- `cargo honig generate --check` applies the overlays too. A changed overlay makes the module stale.
 
 ## Generate several APIs in one crate
 
@@ -104,7 +104,7 @@ Then declare each module with `mod api;` and `mod billing;`.
 - The `honig` dependency needs the features of every module. One module with XML bodies needs the `xml` feature for the crate.
 - Each module has its own types. Identical schemas in two descriptions are two types, so the two APIs can change independently. Convert between the types with `From` impls.
 
-`cargo honig generate` writes every module. `cargo honig generate billing` writes one module and still checks the features of all modules. `check` and `validate` accept a module name in the same way.
+`cargo honig generate` writes every module. `cargo honig generate billing` writes one module and still checks the features of all modules. `validate` accepts a module name in the same way.
 
 The `examples/shop` crate of the [tutorial](tutorial-server.md) has a second module, `supplier`, that is a client for a book supplier.
 
@@ -114,7 +114,7 @@ Each member keeps its own `[package.metadata.honig.<module>]` tables. Run the co
 
 | Command at a virtual workspace root | Effect |
 |---|---|
-| `cargo honig generate` | Runs for every member with module tables. `check` does the same. |
+| `cargo honig generate` | Runs for every member with module tables. |
 | `cargo honig generate -p shop` | Runs for the member `shop` only. |
 | `cargo honig generate billing` | Runs for each member with the module `billing`. |
 

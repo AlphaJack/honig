@@ -40,7 +40,13 @@ A library accepts more than its format allows:
 | `uuid` | `{...}` |
 | `url` | a space |
 
-So honig validates the text first and the library parses it second. This applies wherever the type appears: a property, a branch of a union, a newtype, a parameter or a body. A server that decodes a request and a client that decodes a response validate in the same way. The items of a streamed body are validated one at a time.
+So honig validates the text first and the library parses it second. This applies wherever the type appears:
+
+- a property or a newtype
+- a branch of a union
+- a parameter or a body
+
+A server that decodes a request and a client that decodes a response validate in the same way. The items of a streamed body are validated one at a time.
 
 `jiff` stores nanoseconds. A fraction of a second with more than nine digits is cut to nine.
 

@@ -35,6 +35,7 @@ next: cargo honig generate
 |---|---|
 | `generate billing` | Writes only the module `billing`. |
 | `generate -p shop` | Writes only the modules of the workspace member `shop`. |
+| `generate --check` | Writes nothing. Fails when a module is stale. |
 
 `generate` stops with code 2 when the `honig` dependency does not fit the generated code. The message contains the command that fixes it:
 
@@ -50,12 +51,12 @@ error: Cargo.toml: the honig dependency requires `^0.0.2`, generated code needs 
 
 After a successful run `generate` prints hints for what your crate still lacks, such as the `pub mod api;` line.
 
-## `check`
+### `generate --check`
 
-`cargo honig check` fails when a module is stale. A module is stale when `generate` would change a file. Run it in CI:
+`cargo honig generate --check` writes nothing. It fails when a module is stale. A module is stale when it differs from what `generate` writes. Run it in CI:
 
 ```console
-$ cargo honig check
+$ cargo honig generate --check
 stale generated code in src/api:
   types.rs (changed)
   operations.rs (changed)
@@ -63,8 +64,6 @@ stale generated code in src/api:
   server.rs (changed)
 run `cargo honig generate`
 ```
-
-`check` accepts a module and `-p` as `generate` does.
 
 ## `validate`
 

@@ -57,10 +57,10 @@ Each `match` on the response of `get_product` needs a `Gone` arm.
 
 ## Keep the module fresh in CI
 
-`cargo honig check` exits with 1 when the module is stale. After an edit to the description without `generate` it prints:
+`cargo honig generate --check` writes nothing and exits with 1 when the module is stale. After an edit to the description without `generate` it prints:
 
 ```console
-$ cargo honig check
+$ cargo honig generate --check
 stale generated code in src/api:
   types.rs (changed)
   operations.rs (changed)
