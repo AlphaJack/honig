@@ -13,11 +13,7 @@ A server is your type that implements the generated `server::Api` trait. The tra
 
 [Adapters](adapters.md) shows both. [Server options](server-options.md) lists the options of the server.
 
-The server stores your `Api` in an `Arc` and shares it across requests without a clone. Code outside the server sometimes needs the same state, such as a WebSocket route or a background job. Pass an `Arc` and keep a clone of it:
-
-```rust
-api::Server::new(Arc::clone(&catalog))
-```
+The server stores your `Api` in an `Arc` and shares it across requests without a clone. Code outside the server sometimes needs the same state, such as a WebSocket route or a background job. Pass an `Arc` and keep a clone of it, as in `api::Server::new(Arc::clone(&catalog))`.
 
 ## Answer a request
 

@@ -86,11 +86,7 @@ With `jiff` on, `time()` and `offset()` return the parts as `jiff` types.
 
 The exact text is kept wherever the number appears, also in the branches of a `oneOf`. One exception exists. The `Other` variant of an open union stores a `serde_json::Value`, and that value rounds.
 
-For arithmetic, parse the digits into a decimal type of a library:
-
-```rust
-d.as_str().parse::<rust_decimal::Decimal>()
-```
+For arithmetic, parse the digits into a decimal type of a library with `d.as_str().parse::<rust_decimal::Decimal>()`.
 
 decimal128 allows at most 34 significant digits within its exponent range. Use it for numbers past the 28 significant digits that `rust_decimal` supports.
 

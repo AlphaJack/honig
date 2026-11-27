@@ -13,9 +13,15 @@ Add an operation that restocks a product to `openapi.yaml`:
     post:
       operationId: restockProduct
       parameters:
-        - {name: productId, in: path, required: true, schema: {type: integer, format: int64}}
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
       responses:
-        '204': {description: Restocked}
+        '204':
+          description: Restocked
 ```
 
 Generate and build:
@@ -24,9 +30,9 @@ Generate and build:
 $ cargo honig generate
 $ cargo check
 error[E0046]: not all trait items implemented, missing: `restock_product`
-  --> examples/shop/src/lib.rs:51:1
+  --> examples/shop/src/lib.rs:70:1
    |
-51 |   impl api::Api for Catalog {
+70 |   impl api::Api for Catalog {
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 ```
 
@@ -47,13 +53,15 @@ Generate and build again:
 $ cargo honig generate
 $ cargo check --all-targets
 error[E0004]: non-exhaustive patterns: `shop::api::operations::get_product::Response::Gone` not covered
-  --> examples/shop/tests/client.rs:11:11
-   |
-11 |     match client.get_product(ops::get_product::Params::new(0)).await? {
-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `shop::api::operations::get_product::Response::Gone` not covered
+   --> examples/shop/src/main.rs:133:11
+    |
+133 |     match client.get_product(ops::get_product::Params::new(id)).await? {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `shop::api::operations::get_product::Response::Gone` not covered
 ```
 
-Each `match` on the response of `get_product` needs a `Gone` arm.
+The error is in the `get` function of [Use the client](tutorial-client.md#call-an-operation). Each `match` on the response of `get_product` needs a `Gone` arm.
+
+The variant `Gone` comes from the status. `410` has the reason phrase "Gone" in HTTP, as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling.
 
 ## Keep the module fresh in CI
 

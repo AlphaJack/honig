@@ -29,7 +29,12 @@ fn help_is_the_page_of_the_book() {
     assert!(out.status.success());
     let help = String::from_utf8_lossy(&out.stdout);
     assert!(help.starts_with(&format!("cargo honig: {}\n", env!("CARGO_PKG_DESCRIPTION"))), "{help}");
-    let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/book/src/generated/cli-help.txt");
+    let page = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs")
+        .join("book")
+        .join("src")
+        .join("generated")
+        .join("cli-help.txt");
     assert_eq!(help, std::fs::read_to_string(page).unwrap());
     assert!(help.trim_end().ends_with(&format!("{}/settings.html", env!("CARGO_PKG_HOMEPAGE"))), "{help}");
 }

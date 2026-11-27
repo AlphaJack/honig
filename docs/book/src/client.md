@@ -7,7 +7,7 @@ The generated `Client` has one method per operation of the description. The exam
 A client needs a transport and the credentials of the API:
 
 ```rust
-{{#include ../../../examples/shop/tests/client.rs:client}}
+{{#include ../../../examples/shop/tests/client.rs:new-client}}
 ```
 
 The transport sends the requests. [Adapters](adapters.md) lists the transports.

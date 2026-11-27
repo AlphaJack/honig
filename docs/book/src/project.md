@@ -15,15 +15,14 @@ server = true
 
 `client` and `server` each accept `true`, `false` or a table. A table turns that half on and sets its options:
 
-| Value | What is generated |
-|---|---|
-| `client = false` | No client. |
-| `client = true` | The client. |
-| `client = { allow_unknown_values = true }` | The client. Its responses accept values that the description does not list. See [Types](types.md#values-that-the-description-does-not-list). |
-| `server = true` | The server. |
-| `server = { allow_unimplemented = true }` | The server. A method that you do not write answers `501`. |
-
-The `honig` dependency needs the `client` feature for a client and the `server` feature for a server.
+| Value | What is generated | Ideal for |
+|---|---|---|
+| `client = true` | A client that validates the responses of the server. | A server that follows its description. |
+| `client = { allow_unknown_values = true }` | A client whose responses accept values that the description does not list. See [Types](types.md#values-that-the-description-does-not-list). | A server that adds values before its description lists them. |
+| `client = false` | No client. | A crate that only serves the API. |
+| `server = true` | A server that must implement every operation. | A complete implementation of the description. |
+| `server = { allow_unimplemented = true }` | A server where a missing `Api` method answers `501 Not Implemented`. | A partial implementation. Each method that you write is still checked in full. |
+| `server = false` | No server. | A crate that only calls the API. |
 
 ## Generate a subset of the operations
 

@@ -28,10 +28,10 @@ The generated `api::Api` trait has one method per operation. Your type implement
 Each handler has the same shape:
 
 - `params` contains the parameters and the body. They are already decoded and validated.
-- `ctx` contains the request context, such as who sent the request.
+- `ctx` contains the request context, such as who sent the request. `create_product` uses it to refuse a partner.
 - The return value is a variant of the `Response` enum of the operation. The enum has one variant per response that the description declares.
 
-`verify_api_key` checks the API key. The trait has it because the description declares the `apiKey` scheme. [Authentication](authentication.md) explains it.
+`verify_api_key` maps the API key to a `Caller`: the staff or a partner. The trait has it because the description declares the `apiKey` scheme. [Authentication](authentication.md) explains it.
 
 `error_response` writes the error body for a request that the server refuses. The trait asks for it because the catalog declares its own `Error` schema. [Errors](server-errors.md) explains it.
 
@@ -58,7 +58,7 @@ Send a product with that key. Its SKU breaks the `pattern` of the description:
 $ curl -X POST http://127.0.0.1:3000/v1/products \
     -H 'X-API-Key: secret' -H 'Content-Type: application/json' \
     -d '{"kind": "physical", "name": "Desk lamp", "sku": "lamp"}'
-{"code":400,"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
+{"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
 ```
 
 The server answered `400` before any handler ran. The body is the `Error` schema of the catalog.
@@ -66,7 +66,7 @@ The server answered `400` before any handler ran. The body is the `Error` schema
 The server also prints one line per request:
 
 ```json
-{"duration_us":1871,"error":"invalid","method":"POST","operation":"create_product","request_bytes":51,"response_bytes":72,"route":"/products","schemes":["apiKey"],"status":400,"violations":1}
+{"duration_us":964,"error":"invalid","method":"POST","operation":"create_product","request_bytes":56,"response_bytes":61,"route":"/products","schemes":["apiKey"],"status":400,"violations":1}
 ```
 
 [Observability](observability.md) explains this event.

@@ -222,15 +222,15 @@ fn the_bench_limits_on_the_performance_page_are_the_benches_ones() {
     assert!(page.contains(&steepest), "the page should say {steepest}");
 }
 
-/// The Overlay versions that the settings page names are the ones that `overlay::apply` accepts.
+/// The Overlay versions that the page of the overlays gives are the ones that `overlay::apply` accepts.
 #[test]
-fn the_overlay_versions_on_the_settings_page_are_the_accepted_ones() {
+fn the_overlay_versions_in_the_book_are_the_accepted_ones() {
     let overlay = source("src/overlay.rs");
     let list = overlay.lines().find_map(|l| l.trim().strip_prefix("if ![")).unwrap();
     let all: Vec<&str> =
         list.split("].iter()").next().unwrap().split(", ").map(|v| v.trim_matches(['"', '.'])).collect();
     let range = format!("Overlay {} to {}", all[0], all[all.len() - 1]);
-    assert!(source("docs/book/src/settings.md").contains(&range), "the settings page should say {range}");
+    assert!(source("docs/book/src/project.md").contains(&range), "the page of the overlays should say {range}");
 }
 
 /// Each `api::` or `honig::` path in the docs, such as `api::Nullable::Absent`, without generics or arguments.

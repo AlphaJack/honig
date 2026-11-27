@@ -34,13 +34,7 @@ The server puts the event in the extensions of the response. A layer outside the
 | A layer | `req.event().set(key, value)` |
 | A handler | `ctx.event.set(key, value)` |
 
-A key is an `EventKey`. Declare it as a constant:
-
-```rust
-const TENANT: EventKey = EventKey::new("tenant");
-```
-
-A key with the name of a built-in field then fails to compile.
+A key is an `EventKey`. Declare it as a constant, such as `const TENANT: EventKey = EventKey::new("tenant");`. A key with the name of a built-in field then fails to compile.
 
 ## Tracing
 

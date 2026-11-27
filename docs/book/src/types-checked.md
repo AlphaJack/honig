@@ -62,11 +62,7 @@ In a handler `?` turns a `BuildError` into a `500`. The inputs of a handler are 
 
 ## Build a constant
 
-A string with only `minLength` and `maxLength` has `from_static`. It counts the characters when the crate builds, so a literal outside the limits is a build error:
-
-```rust
-const GREETING: AddNoteBody = AddNoteBody::from_static("hi").expect("a note");
-```
+A string with only `minLength` and `maxLength` has `from_static`. It counts the characters when the crate builds, so a literal outside the limits is a build error. An example is `const GREETING: AddNoteBody = AddNoteBody::from_static("hi").expect("a note");`.
 
 A type with a `pattern` or a `format` has no `from_static`. Those checks cannot run in a constant.
 
