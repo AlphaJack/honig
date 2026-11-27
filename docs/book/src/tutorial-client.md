@@ -39,8 +39,8 @@ $ SHOP_API_KEY=secret cargo run -p shop -- add "Desk lamp" --kind physical --sku
 }
 $ SHOP_API_KEY=secret cargo run -p shop -- get 7
 Error: "no such product"
-$ SHOP_API_KEY=partner cargo run -p shop -- add "Desk lamp" --kind physical
-Error: "only staff add products"
+$ SHOP_API_KEY=invalidkey cargo run -p shop -- add "Desk lamp" --kind physical
+Error: "401: Unauthorized"
 $ SHOP_API_KEY=secret cargo run -p shop -- add "Desk lamp" --kind physical --sku lamp
 error: invalid value 'lamp' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4}$`
 ```
@@ -48,7 +48,7 @@ error: invalid value 'lamp' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4
 | Command | What happened |
 |---|---|
 | `get 7` | The server answered the declared `404`. |
-| `add` with the key `partner` | The server answered the declared `403`. Only the staff add products. |
+| `add` with an invalid key | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant. |
 | `add` with `--sku lamp` | Nothing was sent. The SKU is a [checked type](types-checked.md), so the command line refused it. |
 
 Next: [change the API](tutorial-change.md) and let the compiler find the code to update.
