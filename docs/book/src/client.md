@@ -36,7 +36,7 @@ A method accepts `Params` by value or by reference. Pass `&params` to keep the v
 
 A method returns the `Response` enum of its operation. The enum has one variant per response that the description declares. A declared error response such as `404` is `Ok` from the call, because the description declares it.
 
-`into_result` splits the response. The success becomes the `Ok` value. Every other response becomes an `Err` that `?` converts into any error type. Deleting a product answers `204` or `404`:
+`into_result` splits the response. The success becomes the `Ok` value. Every other response becomes an `Err` that `?` turns into any error type. Deleting a product answers `204` or `404`:
 
 ```yaml
 {{#include ../../../examples/shop/openapi.yaml:delete}}

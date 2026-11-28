@@ -102,7 +102,7 @@ Then declare each module with `mod api;` and `mod billing;`.
 - The table name is the module name. It must be a Rust identifier and not a keyword.
 - The generated code of a module depends only on its description and its table.
 - The `honig` dependency needs the features of every module. One module with XML bodies needs the `xml` feature for the crate.
-- Each module has its own types. Identical schemas in two descriptions are two types, so the two APIs can change independently. Convert between the types with `From` impls.
+- Each module has its own types. Identical schemas in two descriptions are two types, so the two APIs can change independently. Write `From` impls between the types.
 
 `cargo honig generate` writes every module. `cargo honig generate billing` writes one module and still checks the features of all modules. `validate` accepts a module name in the same way.
 

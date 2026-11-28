@@ -57,9 +57,9 @@ The builder has one setter per property. A setter accepts anything that parses i
 
 "Typestate" means that the type of the builder records which required properties are set. Each setter of a required property returns a builder of another type. Only the type with every required property set has `build`.
 
-`.build()` at the end enforces that a missing required property is a compile error. The order of the properties in the description does not matter.
+`.build()` exists only after every required property is set. So a missing required property is a compile error. The order of the properties in the description does not matter.
 
-`build` returns a `Result`. It converts every field and returns the first failure, such as a SKU that breaks its `pattern`. [Checked types](types-checked.md#build-a-struct-with-checked-fields) explains the conversion.
+`build` returns a `Result`. It parses every field and returns the first failure, such as a SKU that breaks its `pattern`. [Checked types](types-checked.md#build-a-struct-with-checked-fields) explains the parsing.
 
 When the description adds a required property, code that builds the type stops compiling until it sets the property.
 

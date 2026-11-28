@@ -18,7 +18,7 @@ A layer inside the server answers in the error schema of the description. Timeou
 
 ## Limit the request rate
 
-OpenAPI cannot express a rate limit. Enforce it with the `AsyncFilterLayer` of tower. The layer runs before the body is consumed. The extensions of the request contain the operation and the caller. An `ApiError` that the layer returns goes out in the error schema:
+OpenAPI cannot express a rate limit. Limit the rate with the `AsyncFilterLayer` of tower. The layer runs before the body is consumed. The extensions of the request contain the operation and the caller. An `ApiError` that the layer returns goes out in the error schema:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:rate-limit}}

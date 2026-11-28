@@ -1,6 +1,6 @@
 # Store API values in a database
 
-Keep the types of your database plain and convert at the handler. Three reasons support this:
+Keep the types of your database plain and parse them into the API types in the handler. Three reasons support this:
 
 - Different promises. A generated type such as `PhysicalSku` accepts only what the description allows on the wire. A column contains what you stored, possibly under an older version of the description.
 - One place decides. The API decides in the handler what it serves. A pattern that you tighten for new clients does not break the old rows.
@@ -12,7 +12,7 @@ The `Physical` product of the catalog has a SKU with a `pattern`:
 {{#include ../../../examples/shop/openapi.yaml:physical}}
 ```
 
-A row stores the SKU as text. The API type needs the checked SKU, so the conversion cannot be forgotten:
+A row stores the SKU as text. The API type needs the checked SKU, so the parsing cannot be forgotten:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:storage}}
