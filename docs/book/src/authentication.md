@@ -69,6 +69,14 @@ The orders of this shop need a token with `orders:read` or `orders:write`:
 {{#include ../../../tests/fixtures/v32/scopes.yaml:scopes}}
 ```
 
+The shop stores the owner and the scopes of each token:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_scopes.rs:tokens}}
+```
+
+`verify_pat` looks the token up and returns both:
+
 ```rust
 {{#include ../../../tests/e2e/tests/v32_scopes.rs:scopes}}
 ```

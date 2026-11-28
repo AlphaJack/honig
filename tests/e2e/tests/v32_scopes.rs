@@ -5,36 +5,51 @@
 
 use std::future::Future;
 
+use std::collections::BTreeMap;
+
 use e2e::v32_scopes::api::{self, operations as ops, server::PatScope};
 
 fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
     std::future::ready(Ok(r))
 }
 
-/// The token text lists the permissions it grants: `Bearer read+write`. `bad` is no token at all.
-struct Server;
+// ANCHOR: tokens
+/// The orders of a shop. It stores the owner of each token and what the token may do.
+struct Server {
+    tokens: BTreeMap<String, Token>,
+}
+
+struct Token {
+    owner: String,
+    scopes: Vec<PatScope>,
+}
+// ANCHOR_END: tokens
+
+impl Server {
+    /// A server with one token per set of permissions, each called after what it may do.
+    fn new() -> Self {
+        let token = |scopes: &[PatScope]| Token { owner: "ann".to_owned(), scopes: scopes.to_vec() };
+        let tokens = [
+            ("read", token(&[PatScope::OrdersRead])),
+            ("write", token(&[PatScope::OrdersWrite])),
+            ("read+write", token(&[PatScope::OrdersRead, PatScope::OrdersWrite])),
+            ("admin", token(&[])),
+        ];
+        Self { tokens: tokens.into_iter().map(|(text, token)| (text.to_owned(), token)).collect() }
+    }
+}
 
 impl api::Api for Server {
-    type Pat = ();
+    type Pat = String;
     // ANCHOR: scopes
-    /// Who owns the token and the permissions that it grants. The server checks them against the operation.
+    /// The owner of the token and the permissions that it grants. `None` for a token that the shop does not know.
     async fn verify_pat(
         &self,
         token: &str,
         _: &api::Request,
-    ) -> Result<Option<honig::Granted<(), PatScope>>, api::ApiError> {
-        if token == "bad" {
-            return Ok(None);
-        }
-        let scopes = token
-            .split('+')
-            .filter_map(|p| match p {
-                "read" => Some(PatScope::OrdersRead),
-                "write" => Some(PatScope::OrdersWrite),
-                _ => None,
-            })
-            .collect();
-        Ok(Some(honig::Granted { value: (), scopes }))
+    ) -> Result<Option<honig::Granted<String, PatScope>>, api::ApiError> {
+        let found = self.tokens.get(token);
+        Ok(found.map(|token| honig::Granted { value: token.owner.clone(), scopes: token.scopes.clone() }))
     }
     // ANCHOR_END: scopes
 
@@ -70,7 +85,7 @@ fn answer(api: impl api::Api, method: &'static str, path: &str, token: Option<&s
 }
 
 fn send(method: &'static str, path: &str, token: Option<&str>) -> u16 {
-    answer(Server, method, path, token).status().as_u16()
+    answer(Server::new(), method, path, token).status().as_u16()
 }
 
 #[test]
@@ -88,7 +103,7 @@ fn a_single_requirement_needs_its_permission() {
 
 #[test]
 fn a_missing_permission_is_403_with_insufficient_scope() {
-    let resp = answer(Server, "POST", "/orders", Some("read"));
+    let resp = answer(Server::new(), "POST", "/orders", Some("read"));
     assert_eq!(resp.status().as_u16(), 403);
     assert_eq!(
         resp.headers().get("www-authenticate").and_then(|v| v.to_str().ok()),
@@ -231,7 +246,7 @@ fn with_request_id(rejection: api::Rejection) -> api::Response {
 
 #[test]
 fn a_problem_carries_the_request_id_as_instance() {
-    let service = api::Server::new(Server).error_response(with_request_id).into_service();
+    let service = api::Server::new(Server::new()).error_response(with_request_id).into_service();
     let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("x-request-id", honig::http::HeaderValue::from_static("7f3a"));
     let resp = honig::block_on(service.handle(req));
