@@ -63,6 +63,6 @@ error: invalid value 'lamp' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4
 | `get 0` | The server answered the `200` for that `id`. |
 | `get 7` | No product has this `id`. The server answered the declared `404`. |
 | `add` with an invalid key | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant. |
-| `add` with `--sku lamp` | Nothing was sent. The SKU is a [checked type](types-checked.md), so the command line refused it. |
+| `add` with an invalid `--sku` | Nothing was sent. The SKU is a [checked type](types-checked.md), so the command line refused it. |
 
 Next: [change the API](tutorial-change.md) and let the compiler find the code to update.
