@@ -2,6 +2,14 @@
 
 A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. This page explains how a value selects its branch and which descriptions get a warning.
 
+## Use a union in Rust
+
+The product of the tutorial catalog is a `oneOf` of a physical and a digital product. Build the struct of one branch and wrap it in its variant. Read it back with a `match`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:union}}
+```
+
 ## How a value selects its branch
 
 | Keyword | Rule |

@@ -3,7 +3,9 @@
 #![expect(clippy::disallowed_methods, reason = "runs the server of the example")]
 
 use shop::Catalog;
+// ANCHOR: use
 use shop::api::{self, operations as ops, types};
+// ANCHOR_END: use
 
 // ANCHOR: client
 // ANCHOR: new-client

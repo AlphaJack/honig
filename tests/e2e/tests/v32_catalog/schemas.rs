@@ -16,6 +16,21 @@ fn a_struct_starts_from_its_required_properties() -> Result<(), e2e::v32_catalog
     Ok(())
 }
 
+/// A union is an enum: one variant per branch around the struct of that branch.
+#[test]
+fn a_union_wraps_the_struct_of_its_branch() -> Result<(), e2e::v32_catalog::api::BuildError> {
+    // ANCHOR: union
+    let lamp = types::PhysicalRequest::builder().name("Desk lamp").sku("LMP-0042").build()?;
+    let product = types::ProductRequest::Physical(lamp);
+    let name = match &product {
+        types::ProductRequest::Physical(physical) => &physical.name,
+        types::ProductRequest::Digital(digital) => &digital.name,
+    };
+    // ANCHOR_END: union
+    assert_eq!(name, "Desk lamp");
+    Ok(())
+}
+
 /// A struct literal and a decoded text make the same value as the builder.
 #[test]
 fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std::error::Error>> {

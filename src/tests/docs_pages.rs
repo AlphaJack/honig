@@ -321,7 +321,7 @@ fn turned_on(name: &str) -> String {
         Some(Trigger::Half(Side::Server)) => "You generate the server".to_owned(),
         Some(Trigger::Half(Side::Both)) => "You generate either half".to_owned(),
         Some(Trigger::Description) => "The description calls for it".to_owned(),
-        Some(Trigger::Library(_)) => "Optional: you use this adapter".to_owned(),
+        Some(Trigger::Library(_)) => "Optional: you use this library".to_owned(),
         Some(Trigger::Types) => "Optional: you want these types".to_owned(),
         Some(Trigger::Chosen) | None => "Optional".to_owned(),
     }

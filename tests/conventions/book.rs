@@ -198,6 +198,15 @@ fn a_version_follows_its_crate_name() {
     );
 }
 
+/// The Rust version that "Getting started" asks for is the one of the workspace.
+#[test]
+fn the_rust_version_in_the_book_is_the_one_of_the_workspace() {
+    let manifest = source("Cargo.toml");
+    let version = manifest.lines().find_map(|l| l.strip_prefix("rust-version = ")).unwrap().trim_matches('"');
+    let needed = format!("Rust {version} or newer");
+    assert!(source("docs/book/src/getting-started.md").contains(&needed), "the page should say {needed}");
+}
+
 /// The anchor that mdBook gives a heading: lowercase, a space as `-`, and only letters, digits, `-` and `_` kept.
 fn anchor(heading: &str) -> String {
     let kept = |c: char| match c {

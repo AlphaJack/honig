@@ -148,6 +148,26 @@ async fn the_full_stack_runs_in_order() {
     assert!(text(mallory).await.starts_with("{\"message\":"));
 }
 
+// ANCHOR: with-body
+/// A `409` with a body of the catalog's own error type. A handler returns it as `Err(out_of_stock())`.
+fn out_of_stock() -> api::ApiError {
+    let body = types::Error::new("the product is out of stock".to_owned());
+    api::ApiError::new(honig::http::StatusCode::CONFLICT, "out of stock").with_body("application/json", &body)
+}
+// ANCHOR_END: with-body
+
+#[tokio::test]
+async fn an_error_goes_out_with_its_own_body() {
+    let refuse = tower::filter::AsyncFilterLayer::new(|_: api::Request| {
+        std::future::ready(Err::<api::Request, _>(out_of_stock()))
+    });
+    let resp =
+        get(api::Server::new(Catalog::default()).operation_layer(refuse).into_router(), "/v1/products", None).await;
+    assert_eq!(resp.status(), 409);
+    assert_eq!(resp.headers()["content-type"], "application/json");
+    assert_eq!(text(resp).await, r#"{"message":"the product is out of stock"}"#);
+}
+
 // ANCHOR: storage
 /// A product as the database stores it: plain columns that know nothing of the API.
 pub struct ProductRow {

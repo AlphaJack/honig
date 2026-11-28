@@ -95,4 +95,6 @@ Each diagnostic starts with a JSON pointer into the document.
 
 ## Options
 
-`--manifest <PATH>` selects another `Cargo.toml`. `--quiet` prints only errors. `--deny-warnings` makes `validate` and `generate` fail on a warning as on an error, so CI can refuse a warning. [OpenAPI upgrades](upgrading.md) lists the warnings that `--quiet` hides during an upgrade.
+Two options work with every command: `--manifest <PATH>` selects another `Cargo.toml`, and `--quiet` prints only errors.
+
+`--deny-warnings` is an option of `validate` and `generate`. It makes them fail on a warning as on an error, so CI can refuse a warning. [OpenAPI upgrades](upgrading.md) lists the warnings that `--quiet` hides during an upgrade.

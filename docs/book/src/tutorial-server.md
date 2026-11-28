@@ -25,6 +25,12 @@ The generated `api::Api` trait has one method per operation. Your type implement
 {{#include ../../../examples/shop/src/lib.rs:catalog}}
 ```
 
+The code of this book shortens the paths of the generated module with one `use` line:
+
+```rust
+{{#include ../../../examples/shop/tests/client.rs:use}}
+```
+
 Each handler has the same shape:
 
 - `params` contains the parameters and the body. They are already decoded into their types. The body of `create_product` is a `ProductRequest`, a product without its `id`. The server chooses the `id`.

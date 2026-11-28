@@ -4,13 +4,13 @@
 |---|---|---|---|
 | `client` | tower-service | The generated client: the `Transport` bound over tower services and `TowerTransport` | You generate the client |
 | `server` | tower-service | The generated server: a tower `Service`, routing, conditional requests and the wide event | You generate the server |
-| `reqwest` | reqwest | `ReqwestTransport`: async client with streaming bodies | Optional: you use this adapter |
-| `reqwest-middleware` | reqwest-middleware | `ReqwestMiddlewareTransport`: retries, tracing and caching from your middleware stack | Optional: you use this adapter |
-| `ureq` | ureq | `UreqTransport`: blocking client | Optional: you use this adapter |
-| `gloo-net` | gloo-net | `GlooTransport`: browser `fetch` on `wasm32` only | Optional: you use this adapter |
-| `axum` | axum | `Server::into_router` and the address of the client from the `ConnectInfo` of axum | Optional: you use this adapter |
-| `tracing` | tracing | A span per request with its operation, route and status, in the conventions of OpenTelemetry | Optional: you use this adapter |
-| `tracing-opentelemetry` | opentelemetry | W3C Trace Context: `traceparent` and `tracestate` | Optional: you use this adapter |
+| `reqwest` | reqwest | `ReqwestTransport`: async client with streaming bodies | Optional: you use this library |
+| `reqwest-middleware` | reqwest-middleware | `ReqwestMiddlewareTransport`: retries, tracing and caching from your middleware stack | Optional: you use this library |
+| `ureq` | ureq | `UreqTransport`: blocking client | Optional: you use this library |
+| `gloo-net` | gloo-net | `GlooTransport`: browser `fetch` on `wasm32` only | Optional: you use this library |
+| `axum` | axum | `Server::into_router` and the address of the client from the `ConnectInfo` of axum | Optional: you use this library |
+| `tracing` | tracing | A span per request with its operation, route and status, in the conventions of OpenTelemetry | Optional: you use this library |
+| `tracing-opentelemetry` | opentelemetry | W3C Trace Context: `traceparent` and `tracestate` | Optional: you use this library |
 | `jiff` | jiff | `date-time`, `date`, `date-time-local` and `time-local` as `jiff` types, and `FullTime` in them | Optional: you want these types |
 | `uuid` | uuid | `uuid` as `uuid::Uuid` | Optional: you want these types |
 | `url` | url | `uri` as `url::Url` | Optional: you want these types |

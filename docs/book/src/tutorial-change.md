@@ -36,7 +36,7 @@ error[E0046]: not all trait items implemented, missing: `restock_product`
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 ```
 
-The server does not build until `Catalog` has a `restock_product` method.
+The server does not build until `Catalog` has a `restock_product` method. Write it like the other handlers of [Write the server](tutorial-server.md#implement-the-api-trait): it receives `params` and `ctx` and returns the `Response` of its operation.
 
 ## Add a response
 
@@ -59,7 +59,7 @@ error[E0004]: non-exhaustive patterns: `shop::api::operations::get_product::Resp
     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `shop::api::operations::get_product::Response::Gone` not covered
 ```
 
-The error is in the `get` method of [Use the client](tutorial-client.md#call-an-operation). Each `match` on the response of `get_product` needs a `Gone` arm.
+The error is in the `get` method of [Use the client](tutorial-client.md#call-an-operation). Each `match` on the response of `get_product` needs a `Gone` arm. Write it like the `NotFound` arm next to it.
 
 The variant `Gone` comes from the status. `410` has the reason phrase "Gone" in HTTP, as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling.
 

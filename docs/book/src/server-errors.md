@@ -33,7 +33,11 @@ The catalog declares its own `Error` with a `message`:
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` from a handler to refuse a request. `with_body` sets a body of your own error type on the `ApiError`. The body is encoded as JSON.
+Return `Err(api::ApiError)` from a handler to refuse a request. `with_body` sets a body of your own error type on the `ApiError`. The body is encoded as JSON under the media type that you pass:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:with-body}}
+```
 
 ## Change the default problem body
 
