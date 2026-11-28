@@ -15,22 +15,7 @@ With the `uuid` feature a `format: uuid` string is a `uuid::Uuid`. Without the f
 
 Honig re-exports each library. Generated code refers to `honig::uuid::Uuid`, so your crate needs no `uuid` dependency of its own. Your code can still write `uuid::Uuid` with its own `uuid` dependency of the same major version. Cargo then builds one copy.
 
-## String types
-
-A format without its feature is a string type of Honig, such as `api::UuidStr` or `api::DateTimeStr`:
-
-- `try_from`, `parse` and decoding validate the string as the library does when it parses.
-- The type derefs to `str`.
-
-Some formats need a Honig feature for their validation. `generate` stops and prints the `cargo add` line when that feature is off. [Cargo features](features.md) lists the features.
-
-Mail addresses and host names are always string types of Honig. They need the `idn` feature:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:email}}
-```
-
-## Validation before the library parses
+### Validation before the library parses
 
 A library accepts more than its format allows:
 
@@ -49,6 +34,21 @@ So Honig validates the string first and the library parses it second. This appli
 A server that decodes a request and a client that decodes a response validate in the same way. The items of a streamed body are validated one at a time.
 
 `jiff` stores nanoseconds. A fraction of a second with more than nine digits is cut to nine.
+
+## Honig string types
+
+A format without its feature is a string type of Honig, such as `api::UuidStr` or `api::DateTimeStr`:
+
+- `try_from`, `parse` and decoding validate the string as the library does when it parses.
+- The type derefs to `str`.
+
+Some formats need a Honig feature for their validation. `generate` stops and prints the `cargo add` line when that feature is off. [Cargo features](features.md) lists the features.
+
+Mail addresses and host names are always string types of Honig. They need the `idn` feature:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:email}}
+```
 
 ## Use your own type for a format
 

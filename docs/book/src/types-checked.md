@@ -43,7 +43,7 @@ A checked type behaves as its value:
 - The conversion: a setter of the builder accepts a number for a checked number and a `&str` for a checked string. In a struct literal, `try_into` does the same conversion.
 - The error: a failure points to the field with a JSON pointer, as a refused request does. An example is ``/sku: does not match `^[A-Z]{3}-[0-9]{4}$` ``.
 
-The builder of `Physical` is the type `types::builders::Physical`.
+The builder of `PhysicalRequest` is the type `types::builders::PhysicalRequest`.
 
 ## Handle the error
 

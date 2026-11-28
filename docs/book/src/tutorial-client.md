@@ -33,6 +33,14 @@ Start the server as in [Write the server](tutorial-server.md). Then run the comm
 ```console
 $ SHOP_API_KEY=secret cargo run -p shop -- add "Desk lamp" --kind physical --sku LMP-0001
 {
+  "id": 0,
+  "kind": "physical",
+  "name": "Desk lamp",
+  "sku": "LMP-0001"
+}
+$ SHOP_API_KEY=secret cargo run -p shop -- get 0
+{
+  "id": 0,
   "kind": "physical",
   "name": "Desk lamp",
   "sku": "LMP-0001"
@@ -47,7 +55,9 @@ error: invalid value 'lamp' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4
 
 | Command | What happened |
 |---|---|
-| `get 7` | The server answered the declared `404`. |
+| `add` | The server chose the `id` and returned it with the product. |
+| `get 0` | The server answered the `200` for that `id`. |
+| `get 7` | No product has this `id`. The server answered the declared `404`. |
 | `add` with an invalid key | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant. |
 | `add` with `--sku lamp` | Nothing was sent. The SKU is a [checked type](types-checked.md), so the command line refused it. |
 
