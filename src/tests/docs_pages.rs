@@ -219,9 +219,7 @@ fn module_files_page(dir: &Path) -> Result<String> {
         .map(|entry| entry.map(|e| e.file_name().to_string_lossy().into_owned()))
         .collect::<Result<_, _>>()?;
     written.sort();
-    // A row such as `mod.rs or <output>.rs` starts with the file that the directory contains.
-    let mut listed: Vec<String> =
-        crate::emit::rust::FILES.iter().map(|(file, _)| file.split(' ').next().unwrap_or(file).to_owned()).collect();
+    let mut listed: Vec<String> = crate::emit::rust::FILES.iter().map(|(file, _)| (*file).to_owned()).collect();
     listed.sort();
     anyhow::ensure!(written == listed, "`emit::rust::FILES` lists {listed:?} but a module contains {written:?}");
     let mut page = "| File | Contents |\n|---|---|\n".to_owned();

@@ -2,12 +2,41 @@
 
 use e2e::v32_catalog::api::types;
 
+/// `new` and the builder make the same value.
 #[test]
-fn a_struct_starts_from_its_required_properties() {
+fn a_struct_starts_from_its_required_properties() -> Result<(), e2e::v32_catalog::api::BuildError> {
     // ANCHOR: new
-    let lamp = types::Physical { fragile: Some(true), ..types::Physical::new("Desk lamp".into()) };
+    let lamp = types::Physical {
+        sku: Some("LMP-0042".try_into()?),
+        fragile: Some(true),
+        ..types::Physical::new("Desk lamp".into())
+    };
     // ANCHOR_END: new
-    assert_eq!(lamp.name, "Desk lamp");
+    assert_eq!(lamp, types::Physical::builder().name("Desk lamp").sku("LMP-0042").fragile(true).build()?);
+    Ok(())
+}
+
+/// A struct literal and a decoded text make the same value as the builder.
+#[test]
+fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std::error::Error>> {
+    let built = types::Physical::builder().name("Desk lamp").sku("LMP-0042").fragile(true).build()?;
+    // ANCHOR: literal
+    let lamp = types::Physical {
+        kind: types::PhysicalKind,
+        name: "Desk lamp".to_owned(),
+        fragile: Some(true),
+        sku: Some("LMP-0042".try_into()?),
+    };
+    // ANCHOR_END: literal
+    assert_eq!(lamp, built);
+    // ANCHOR: decode
+    let text = r#"{"kind": "physical", "name": "Desk lamp", "fragile": true, "sku": "LMP-0042"}"#;
+    let lamp: types::Physical = serde_json::from_str(text)?;
+    // ANCHOR_END: decode
+    assert_eq!(lamp, built);
+    let off_pattern = r#"{"kind": "physical", "name": "Desk lamp", "sku": "lamp"}"#;
+    assert!(serde_json::from_str::<types::Physical>(off_pattern).is_err());
+    Ok(())
 }
 
 #[test]

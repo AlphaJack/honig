@@ -17,10 +17,10 @@ server = true
 
 | Value | What is generated | Ideal for |
 |---|---|---|
-| `client = true` | A client that validates the responses of the server. | A server that follows its description. |
-| `client = { allow_unknown_values = true }` | A client whose responses accept values that the description does not list. See [Types](types.md#values-that-the-description-does-not-list). | A server that adds values before its description lists them. |
+| `client = true` | A strict client that validates the responses of the server. | A server that follows its description. |
+| `client = { allow_unknown_values = true }` | A lenient client whose responses accept values that are not listed in the description. See [Types](types.md#values-that-the-description-does-not-list). | Compatibility with new values introduced in future API revisions. |
 | `client = false` | No client. | A crate that only serves the API. |
-| `server = true` | A server that must implement every operation. | A complete implementation of the description. |
+| `server = true` | A strict server that must implement every operation. | A complete implementation of the description. |
 | `server = { allow_unimplemented = true }` | A server where a missing `Api` method answers `501 Not Implemented`. | A partial implementation. Each method that you write is still checked in full. |
 | `server = false` | No server. | A crate that only calls the API. |
 
@@ -38,7 +38,7 @@ The setting applies to the client and the server. The module contains only the t
 
 ## Merge several root documents
 
-Some APIs describe themselves in many complete documents, one per area. List them. A `*` matches the files of a directory:
+Some APIs (e.g. Matrix) describe themselves in many complete documents, one per area. A `*` matches the files of a directory:
 
 ```toml
 [package.metadata.honig.api]
@@ -55,12 +55,13 @@ Overlays apply to the merged document.
 
 ## Patch a description with overlays
 
-An [Overlay](https://spec.openapis.org/overlay/latest.html) changes a description that you do not own. You do not edit the description itself. List the overlays in the module table:
+An [Overlay](https://spec.openapis.org/overlay/latest.html) changes a description that you do not own without editing the description itself.
+Add the overlays in the module table:
 
 ```toml
 [package.metadata.honig.api]
 descriptions = ["vendor/openapi.yaml"]
-overlays = ["public.overlay.yaml"]
+overlays = ["errata.overlay.yaml"]
 ```
 
 This overlay removes one path and sets one `operationId`:
@@ -83,7 +84,7 @@ actions:
 
 ## Generate several APIs in one crate
 
-A crate often serves its own API and calls other APIs. Add one table per module:
+A crate can serve its own API and calls other APIs. Add one table per module:
 
 ```toml
 [package.metadata.honig.api]
@@ -109,7 +110,7 @@ The `examples/shop` crate of the [tutorial](tutorial-server.md) has a second mod
 
 ## Use a workspace
 
-Each member keeps its own `[package.metadata.honig.<module>]` tables. Run the commands in the member or at the workspace root:
+Each member of a workspace keeps its own `[package.metadata.honig.<module>]` tables. Run the commands in the member or at the workspace root:
 
 | Command at a virtual workspace root | Effect |
 |---|---|
@@ -117,4 +118,4 @@ Each member keeps its own `[package.metadata.honig.<module>]` tables. Run the co
 | `cargo honig generate -p shop` | Runs for the member `shop` only. |
 | `cargo honig generate billing` | Runs for each member with the module `billing`. |
 
-A member with `honig = { workspace = true }` lists its features. The `[workspace.dependencies]` table of the root pins the version.
+A member with `honig = { workspace = true }` still manage its own Honig features. The `[workspace.dependencies]` table of the root pins the version.

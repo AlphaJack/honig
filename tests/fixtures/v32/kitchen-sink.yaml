@@ -215,7 +215,6 @@ components:
         point: {type: array, prefixItems: [{type: number}, {type: number}], unevaluatedItems: false}
         attrs: {type: object, patternProperties: {'^x_': {type: string}}, propertyNames: {pattern: '^[a-z_]+$'}, minProperties: 0, maxProperties: 20, unevaluatedProperties: false}
         weight: {type: number, multipleOf: 0.01, exclusiveMinimum: 0}
-        # Inside `$id` a `#` reference resolves against that `$id` (JSON Schema): the document's own base reaches Owner.
         owner: {$ref: 'https://example.com/apis/kitchen-sink.yaml#/components/schemas/Owner', description: Overrides description}
       dependentRequired: {nickname: [name]}
       dependentSchemas: {secret: {required: [id]}}

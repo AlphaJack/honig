@@ -7,7 +7,7 @@ A checked type is a type that only a valid value can have. Honig writes one for 
 | Schema | Keywords that make it a checked type |
 |---|---|
 | String | `pattern`, `minLength`, `maxLength` |
-| Integer or number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
+| Nnumber | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
 
 The catalog of the [tutorial](tutorial-server.md) has a product with a SKU:
 
@@ -38,33 +38,36 @@ A checked type behaves as its value:
 
 ## Build a struct with checked fields
 
-`try_into` builds the value where Rust knows the type of the field:
+[Build a struct](types.md#build-a-struct) shows the four ways to build a value. Two things are specific to a checked field:
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:try-into}}
-```
-
-A builder is shorter for several fields. Each setter accepts anything that converts to the type of its field: a number for a checked number, a `&str` for a string, a checked string or an enum. `build` converts every field and returns the first failure. So the whole value needs one `?`:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:builder}}
-```
-
-The error points to the field with a JSON pointer, as a refused request does: ``/sku: does not match `^[A-Z]{3}-[0-9]{4}$` ``.
+- The conversion: a setter of the builder accepts a number for a checked number and a `&str` for a checked string. In a struct literal, `try_into` does the same conversion.
+- The error: a failure points to the field with a JSON pointer, as a refused request does. An example is ``/sku: does not match `^[A-Z]{3}-[0-9]{4}$` ``.
 
 The builder of `Physical` is the type `types::builders::Physical`.
 
 ## Handle the error
 
-`try_from`, `parse` and `build` all fail with `api::BuildError`. A function that mixes them needs no `Box<dyn Error>`.
+`try_from`, `parse` and `build` all fail with `api::BuildError`.
 
 In a handler `?` turns a `BuildError` into a `500`. The inputs of a handler are already valid, so an invalid value there came from the data of the server itself.
 
 ## Build a constant
 
-A string with only `minLength` and `maxLength` has `from_static`. It counts the characters when the crate builds, so a literal outside the limits is a build error. An example is `const GREETING: AddNoteBody = AddNoteBody::from_static("hi").expect("a note");`.
+Use `from_static` for a fixed value that your code always sends, such as a standard note on an order.
 
-A type with a `pattern` or a `format` has no `from_static`. Those checks cannot run in a constant.
+`try_from` validates at run time, and a `const` cannot call it. `from_static` is a function that the compiler itself can run. Here `AddNoteBody` is a string with `maxLength: 5`:
+
+| Code | Result |
+|---|---|
+| `const NOTE: AddNoteBody = AddNoteBody::from_static("hi").expect("a note");` | The crate builds. `NOTE` is a checked value with no check at run time. |
+| The same line with `"hello there"` | The crate does not build. The compiler reports the `expect` with its message `a note`. |
+
+It works in two steps:
+
+1. `from_static` counts the characters. It returns `Some` when the length fits and `None` when it does not.
+2. `expect` in a `const` runs while the crate builds. So a `None` is a build error and not a panic at run time.
+
+Only a string whose constraints are `minLength` and `maxLength` has `from_static`. A type with a `pattern` or a `format` has none, because those checks cannot run in a constant.
 
 ## Defaults
 
@@ -75,30 +78,54 @@ A `default` that its own schema refuses fails generation. A field cannot start a
 ## How keywords apply
 
 - Integers are exact. A fractional bound rounds inward. `multipleOf: 2.5` on an integer accepts the multiples of 5.
-- An impossible bound refuses every value. `maximum: -1` on a `uint8` leaves no valid value.
+- An impossible bound fails generation, such as `maximum: -1` on a `uint8`.
 - `format: byte`: `minLength`, `maxLength` and `pattern` apply to the base64 text.
 - A `format` with its own type, such as `uuid` or `date-time`: `pattern`, `minLength` and `maxLength` apply to the text that the value serializes to.
 - `x-rust-type`: a constraint applies to the JSON value before it converts to [your type](types-custom.md).
 
 ## Whole schemas
 
-Some keywords say what no Rust type can express:
+Some rules are about a whole value and not about one property. These keywords declare such rules:
 
-- `not`, `contains` and `dependentRequired`
-- `if`/`then` beyond the constants of one property
-- a `oneOf` with a discriminator that does not pin its branches
-- tuples and `$dynamicRef`
+| Keyword | Rule |
+|---|---|
+| `dependentRequired` | A property is required when another one is present. |
+| `not` | The value must not match a schema. |
+| `contains` | An array must contain an item that matches a schema. |
+| `if` with `then` or `else`, beyond the constants of one property | A rule applies only when a condition is true. |
+| A `oneOf` with a discriminator that does not pin its branches | Exactly one branch must match. |
+| Tuples and `$dynamicRef` | Each position or each binding has its own schema. |
 
-A struct or union whose schema has such keywords is a checked type around its shape. `Product` wraps a `ProductFields`. `Vehicle` wraps a `VehicleVariants`. The checked type derefs to its shape. `try_from` and decoding validate the whole schema. The builder fills the fields and validates the whole value in `build`.
-
-This product schema uses many of these keywords:
+This product uses `dependentRequired`. It needs an end date when it has a sale price:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/kitchen-sink.yaml:product}}
+Product:
+  type: object
+  required:
+    - name
+  properties:
+    name:
+      type: string
+    salePrice:
+      type: integer
+    saleEnds:
+      type: string
+      format: date
+  dependentRequired:
+    salePrice:
+      - saleEnds
 ```
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_kitchen_sink.rs:whole-schema}}
-```
+No struct can express that rule. So `Product` is a checked type around a plain struct, `ProductFields`. Decoding and `build` validate the rule:
 
-A property, parameter or body with such keywords of its own gets a checked type with its own name, such as `ProductAttrs`. A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.
+| Value | Result |
+|---|---|
+| `{"name": "Desk lamp"}` | Valid: no `salePrice` means `salePrice` can be omitted |
+| `{"name": "Desk lamp", "salePrice": 900, "saleEnds": "2026-12-24"}` | Valid: both `salePrice` and `salePrice` are present |
+| `{"name": "Desk lamp", "salePrice": 900}` | Error: `` `saleEnds` is required when `salePrice` is present ``. |
+
+`Product` derefs to `ProductFields`, so `product.name` works as on any struct.
+
+The same happens for every keyword of the table.
+
+A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.

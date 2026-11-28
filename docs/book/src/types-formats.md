@@ -1,8 +1,8 @@
 # String formats
 
-A string with a `format` becomes a type that only text of that format can have. Choose between the text types of Honig and the types of a library. [Format types](formats.md) lists the type of every format.
+A string with a `format` becomes a type that only string of that format can have. Choose between the string types of Honig and the types of a library. [Format types](formats.md) lists the type of every format.
 
-## Choose library types with features
+## Library types
 
 The type features of the `honig` dependency select the type of each format:
 
@@ -11,20 +11,20 @@ The type features of the `honig` dependency select the type of each format:
 honig = { version = "=x.y.z", features = ["client", "server", "uuid", "url", "ipnet", "jiff"] }
 ```
 
-With the `uuid` feature a `format: uuid` string is a `uuid::Uuid`. Without the feature it is the text type `api::UuidStr`.
+With the `uuid` feature a `format: uuid` string is a `uuid::Uuid`. Without the feature it is the string type `api::UuidStr`.
 
 Honig re-exports each library. Generated code refers to `honig::uuid::Uuid`, so your crate needs no `uuid` dependency of its own. Your code can still write `uuid::Uuid` with its own `uuid` dependency of the same major version. Cargo then builds one copy.
 
-## Text types
+## String types
 
-A format without its feature is a text type of Honig, such as `api::UuidStr` or `api::DateTimeStr`:
+A format without its feature is a string type of Honig, such as `api::UuidStr` or `api::DateTimeStr`:
 
-- `try_from`, `parse` and decoding validate the text as the library does when it parses.
+- `try_from`, `parse` and decoding validate the string as the library does when it parses.
 - The type derefs to `str`.
 
 Some formats need a Honig feature for their validation. `generate` stops and prints the `cargo add` line when that feature is off. [Cargo features](features.md) lists the features.
 
-Mail addresses and host names are always text types of Honig. They need the `idn` feature:
+Mail addresses and host names are always string types of Honig. They need the `idn` feature:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:email}}
@@ -40,7 +40,7 @@ A library accepts more than its format allows:
 | `uuid` | `{...}` |
 | `url` | a space |
 
-So Honig validates the text first and the library parses it second. This applies wherever the type appears:
+So Honig validates the string first and the library parses it second. This applies wherever the type appears:
 
 - a property or a newtype
 - a branch of a union

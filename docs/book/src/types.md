@@ -4,21 +4,70 @@ Honig writes one Rust type per schema of the description. This page shows how a 
 
 ## How a schema maps to a type
 
+### Single values
+
 | Schema | Rust type |
 |---|---|
-| An object | A struct with one field per property. |
-| A string or integer `enum` | An enum with one unit variant per listed value. It is `Copy`. |
-| A `oneOf` or `anyOf` | An enum with one variant per branch. See [Unions and conditions](types-unions.md). |
+| `type: string` | `String` |
+| `type: integer` | `i64`. With `format: int32` it is `i32`. A format from `int8` to `uint16` gives the Rust integer of the same width. |
+| `type: number` | `f64`. With `format: float` it is `f32`. |
+| `type: boolean` | `bool` |
+| `type: "null"` | `()` |
 | A string with a `format` | The type of the format. See [String formats](types-formats.md). |
 | A string or number with a constraint such as `pattern` or `maximum` | A [checked type](types-checked.md). |
+| A string or integer `enum` | An enum with one unit variant per listed value. It is `Copy`. |
 | A `const` | A unit struct that decodes only its value. |
-| An array with `minItems == maxItems` | `[T; N]`. |
-| An integer with a format from `int8` to `uint16` | The Rust integer of the same width. |
+
+### Lists and maps
+
+| Schema | Rust type |
+|---|---|
+| `type: array` | `Vec<T>` |
+| An array with `uniqueItems` | A [checked type](types-checked.md) around a `Vec<T>`. |
+| An array with `minItems` equal to `maxItems` | An array of that length. |
+| An array with `prefixItems` | A tuple with one element per position. |
+| An object with only `additionalProperties` | `BTreeMap<String, T>` |
+
+### Objects and combinations
+
+| Schema | Rust type |
+|---|---|
+| An object with `properties` | A struct with one field per property. |
+| An `allOf` | One struct with the properties of every branch. |
+| A `oneOf` or `anyOf` | An enum with one variant per branch. See [Unions and conditions](types-unions.md). |
+| An `if` with `then` or `else` | An enum with one variant per case. See [Conditional schemas](types-unions.md#conditional-schemas). |
+| Several types, such as `type: [string, integer]` | An enum with one variant per type. |
+| A type with `"null"`, such as `type: [string, "null"]` | `Option<T>`. See [Optional and nullable properties](#optional-and-nullable-properties). |
+| A named schema of a single value, such as `Name: {type: string}` | A type alias: `type Name = String`. |
 | An empty schema `{}` | `serde_json::Value`. See [Untyped JSON](#untyped-json). |
 
 ## Build a struct
 
-Every struct has a builder. A struct also has `new` when its arguments cannot be confused.
+A struct can be built in four ways. The typestate builder is the preferred one.
+
+### Typestate builder
+
+Every struct has a typestate builder:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:builder}}
+```
+
+The builder has one setter per property. A setter accepts anything that converts to the type of its field, such as a `&str` for a `String`.
+
+"Typestate" means that the type of the builder records which required properties are set. Each setter of a required property returns a builder of another type. Only the type with every required property set has `build`.
+
+`.build()` at the end enforces that a missing required property is a compile error. The order of the properties in the description does not matter.
+
+`build` returns a `Result`. It converts every field and returns the first failure, such as a SKU that breaks its `pattern`. [Checked types](types-checked.md#build-a-struct-with-checked-fields) explains the conversion.
+
+When the description adds a required property, code that builds the type stops compiling until it sets the property.
+
+Downside: `build` always returns a `Result`, also when no field can fail.
+
+### `new`
+
+A struct also has `new` when its arguments cannot be confused.
 
 `new` accepts the required properties. A property with a `default` starts at that default. Every other optional property starts empty:
 
@@ -29,33 +78,94 @@ Every struct has a builder. A struct also has `new` when its arguments cannot be
 A struct has `new` only when both of these conditions are true:
 
 - No required property is a [checked type](types-checked.md).
-- No two required properties have the same Rust type. An alias counts as the type behind it. `Sku` and `Title` that are both aliases of `String` count as one type.
+- No two required properties have the same Rust type. An alias counts as the type behind it. For instance, `Sku` and `Title` that are both aliases of `String` count as one type, so `new` is not offered.
 
-So two swapped arguments of `new` are always a type error.
+These restrictions have the following advantages:
 
-The builder has one setter per property. `build` exists only after every required property is set, so a missing property is a compile error. The order of the properties in the description does not matter. [Checked types](types-checked.md#build-a-struct-with-checked-fields) shows a builder.
+- `new` is infallible.
+- It is not possible to silently swap arguments after properties are reordered in the description.
+- A change in number, format and type of properties becomes a type error.
 
-When the description adds a required property, the property becomes an argument. Code that builds the type stops compiling until it sets the property.
+Downsides: not every struct has `new`, and each optional property needs the struct update syntax with `Some`.
+
+### Struct literal
+
+Every field is public, so a struct literal works too:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:literal}}
+```
+
+Downsides:
+
+- A literal must specify every field, also the marker `kind` and each `Option`.
+- A new optional property in the description breaks every literal. The builder and `new` keep compiling in that case.
+- A checked field still needs its own conversion, such as `try_into`.
+
+### Decode from JSON
+
+Every struct implements `Deserialize`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:decode}}
+```
+
+Decoding validates the value as the server validates a request. A SKU that breaks its `pattern` is an error.
+
+Downsides:
+
+- The compiler does not see the text. A missing required property is an error only when the code runs.
+- A misspelt optional property is ignored without an error, as every [undeclared property](#values-that-the-description-does-not-list) is.
+- A change to the description does not stop the build. The text fails later, at run time.
 
 ## Request and response types
 
-A schema with `readOnly` or `writeOnly` properties becomes two types. Here `Login` has a `readOnly` property `token` and a `writeOnly` property `password`:
+Some properties travel in one direction only:
+
+| Keyword | Meaning | In this product |
+|---|---|---|
+| `readOnly` | The server sets it. A client must not send it. | `id` |
+| `writeOnly` | A client sends it. The server never returns it. | `cost`, the price that the shop paid |
+
+```yaml
+Product:
+  type: object
+  required:
+    - id
+    - name
+    - cost
+  properties:
+    id:
+      type: integer
+      readOnly: true
+    name:
+      type: string
+    cost:
+      type: integer
+      writeOnly: true
+```
+
+A schema with such properties becomes two types:
 
 | Type | Used for | Fields |
 |---|---|---|
-| `Login` | Responses | `token`. No `password`. |
-| `LoginRequest` | Request bodies and parameters | `password`. No `token`. |
+| `Product` | Responses | `id` and `name`. No `cost`. |
+| `ProductRequest` | Request bodies and parameters | `name` and `cost`. No `id`. |
 
-Each field is required in Rust where the schema requires it. A request without a password is a compile error and not a runtime failure.
+Each field is required in Rust where the schema requires it. So the compiler stops three mistakes:
 
-A type that contains such a type splits too. `Session` with a `Login` inside becomes `Session` and `SessionRequest`.
+- A response cannot leak the `cost`. `Product` has no such field.
+- A client cannot invent an `id`. `ProductRequest` has no such field.
+- A request without a `cost` and a response without an `id` do not compile.
+
+A type that contains such a type splits too. `Order` with a `Product` inside becomes `Order` and `OrderRequest`.
 
 ## Optional and nullable properties
 
 | The property is | Rust type |
 |---|---|
 | Required and not nullable | `T` |
-| Optional or nullable, but not both | `Option<T>` |
+| Optional or nullable | `Option<T>` |
 | Optional and nullable | `api::Nullable<T>` |
 
 `api::Nullable<T>` has three variants: `Absent`, `Null` and `Value(T)`. A `PATCH` body needs all three. `Absent` leaves the property unchanged and `Null` clears it.
