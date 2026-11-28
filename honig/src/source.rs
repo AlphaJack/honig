@@ -385,6 +385,18 @@ impl Blob {
         }
     }
 
+    /// Returns the same body with every byte in memory, and its media type: an upload stored as it came.
+    ///
+    /// # Errors
+    /// As [`ByteStream::collect`].
+    pub async fn buffered(self) -> Result<Self, ClientError> {
+        let body = match self.body {
+            BlobBody::Bytes(b) => BlobBody::Bytes(b),
+            BlobBody::Stream(s) => BlobBody::Bytes(s.collect_bytes().await?),
+        };
+        Ok(Self { body, media: self.media })
+    }
+
     /// Returns the body as a request or a response carries it: bytes or chunks still to come. Shared bytes are not
     /// copied.
     pub fn into_body(self) -> Body {
@@ -738,9 +750,28 @@ pub enum Sse<T> {
     Comment(String),
 }
 
+impl<T> Sse<T> {
+    /// Returns the item as an event with the `id` and no name.
+    pub fn with_id(id: impl Into<String>, item: T) -> Self {
+        Self::Event { id: Some(id.into()), event: None, item }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Blob, Body, BodyError, ByteStream};
+    use super::{Blob, Body, BodyError, ByteStream, Sse};
+
+    #[test]
+    fn an_event_with_an_id_has_no_name() {
+        assert_eq!(Sse::with_id("7", 1), Sse::Event { id: Some("7".to_owned()), event: None, item: 1 });
+    }
+
+    #[test]
+    fn a_buffered_upload_keeps_its_bytes_and_media() {
+        let upload = Blob::stream(futures_util::stream::iter(["ab", "c"])).with_media("image/png");
+        let buffered = crate::block_on(upload.buffered()).unwrap();
+        assert_eq!(buffered, Blob::from(b"abc".to_vec()).with_media("image/png"));
+    }
 
     fn pieces(pieces: &[&'static str]) -> ByteStream {
         let pieces: Vec<Result<bytes::Bytes, crate::ClientError>> =
