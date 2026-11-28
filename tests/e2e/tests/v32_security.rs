@@ -156,6 +156,26 @@ struct Server {
 
 type Answer<T> = Result<T, api::ApiError>;
 
+/// Who a credential belongs to: the account, and the scheme that the credential came with.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Holder {
+    scheme: String,
+    account: String,
+}
+
+impl Holder {
+    /// The holder that the identity provider calls `scheme:account`.
+    fn of(value: &str) -> Option<Self> {
+        let (scheme, account) = value.split_once(':')?;
+        Some(Self { scheme: scheme.to_owned(), account: account.to_owned() })
+    }
+
+    /// The holder as the identity provider calls it.
+    fn principal(&self) -> String {
+        format!("{}:{}", self.scheme, self.account)
+    }
+}
+
 impl Server {
     fn record(&self, seen: Seen) {
         if let Ok(mut s) = self.seen.lock() {
@@ -188,9 +208,9 @@ impl api::Api for Server {
     type Bearer = String;
     type Oauth = String;
     type Oidc = String;
-    type Key = String;
+    type Key = Holder;
     type QueryKey = String;
-    type Session = String;
+    type Session = Holder;
     type Login = String;
     type Cert = String;
 
@@ -207,14 +227,14 @@ impl api::Api for Server {
     async fn verify_oidc(&self, _: &str, request: &api::Request) -> Answer<Option<honig::Granted<String, OidcScope>>> {
         Ok(Self::scopes("oidc", request, OidcScope::from_name))
     }
-    async fn verify_key(&self, _: &str, request: &api::Request) -> Answer<Option<String>> {
-        Ok(Self::check("key", request))
+    async fn verify_key(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
+        Ok(Self::check("key", request).as_deref().and_then(Holder::of))
     }
     async fn verify_query_key(&self, _: &str, request: &api::Request) -> Answer<Option<String>> {
         Ok(Self::check("query_key", request))
     }
-    async fn verify_session(&self, _: &str, request: &api::Request) -> Answer<Option<String>> {
-        Ok(Self::check("session", request))
+    async fn verify_session(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
+        Ok(Self::check("session", request).as_deref().and_then(Holder::of))
     }
     async fn verify_login(&self, _: api::Basic<'_>, request: &api::Request) -> Answer<Option<String>> {
         Ok(Self::check("login", request))
@@ -254,8 +274,11 @@ impl api::Api for Server {
         _: ops::read::Params,
         ctx: &api::Context<'_, ops::read::Security<Self>>,
     ) -> Answer<ops::read::Response> {
-        let (ops::read::Security::Oauth(who) | ops::read::Security::Key(who)) = &ctx.security;
-        self.record(Seen::Principal(who.clone()));
+        let who = match &ctx.security {
+            ops::read::Security::Oauth(who) => who.clone(),
+            ops::read::Security::Key(holder) => holder.principal(),
+        };
+        self.record(Seen::Principal(who));
         *self.presented.lock().unwrap() = api::server::credentials(ctx).iter().map(|c| format!("{c:?}")).collect();
         Ok(ops::read::Response::NoContent)
     }
@@ -274,16 +297,15 @@ impl api::Api for Server {
         _: ops::checkout::Params,
         ctx: &api::Context<'_, ops::checkout::Security<Self>>,
     ) -> Answer<ops::checkout::Response> {
-        // Both credentials must be of one caller: a key of one and a session of another is no one.
-        let ops::checkout::Security::KeyAndSession(key, session) = &ctx.security;
-        let subject = |value: &str| value.split_once(':').map(|(_, who)| who.to_owned());
-        if subject(key) != subject(session) {
+        // The key of the app and the session of the shopper must belong to one account.
+        let ops::checkout::Security::KeyAndSession(app, shopper) = &ctx.security;
+        if app.account != shopper.account {
             return Err(api::ApiError::new(
                 honig::http::StatusCode::UNAUTHORIZED,
-                "the key and the session are of two callers",
+                "the key and the session are of two accounts",
             ));
         }
-        self.record(Seen::Principal(key.clone()));
+        self.record(Seen::Principal(app.principal()));
         Ok(ops::checkout::Response::NoContent)
     }
     // ANCHOR_END: checkout

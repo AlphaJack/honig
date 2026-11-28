@@ -4,7 +4,15 @@ Write one `verify_` method per security scheme that the operations use. The serv
 
 ## Verify a credential
 
-A scheme `key` gives your `Api` the method `verify_key` and the associated type `Key`. The method returns a `Key` for a valid credential and `None` for an invalid credential:
+A scheme `apiKey` gives your `Api` the method `verify_api_key` and the associated type `ApiKey`. The method returns an `ApiKey` for a valid credential and `None` for an invalid credential.
+
+This shop has several sellers. It stores the seller of each API key:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:sellers}}
+```
+
+`ApiKey` is the seller, a `String`. `verify_api_key` looks the key up:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:credentials}}
@@ -20,11 +28,15 @@ The argument depends on the scheme:
 
 ## What a handler receives
 
-### `Verified`
+A handler gets the value of `verify_` in `ctx.security`. Here `list_products` returns only the products of the seller who sent the request:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:per-user}}
+```
 
 {{#include generated/principals.md}}
 
-This shop needs two credentials for its checkout: the key of the app and the session of the shopper. The handler gets `Security::KeyAndSession(key, session)` and verifies that both belong to one caller:
+A checkout needs two credentials: the key of the app and the session of the shopper. The handler gets `Security::KeyAndSession(app, shopper)`, both values, and compares their accounts:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/security.yaml:checkout}}

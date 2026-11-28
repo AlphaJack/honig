@@ -1,9 +1,23 @@
 //! Who sent the request. `verify_api_key` finds them from the key or from what outer layers attached.
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
 
-use e2e::v32_catalog::api::{self, operations as ops};
+use e2e::v32_catalog::api::{self, operations as ops, types};
 use tower::ServiceExt;
+
+/// The operations that a server of this file does not serve.
+macro_rules! not_here {
+    ($($operation:ident),*) => {$(
+        async fn $operation(
+            &self,
+            _: ops::$operation::Params,
+            _: &api::Context<'_, ops::$operation::Security<Self>>,
+        ) -> Result<ops::$operation::Response, api::ApiError> {
+            Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+        }
+    )*};
+}
 
 /// What an authentication layer in front of the router attached.
 #[derive(Clone)]
@@ -40,55 +54,15 @@ impl api::Api for Server {
         let ops::list_products::Security::ApiKey(who) = &ctx.security;
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
     }
-    async fn create_product(
-        &self,
-        _: ops::create_product::Params,
-        _: &api::Context<'_, ops::create_product::Security<Self>>,
-    ) -> Result<ops::create_product::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
-    }
-    async fn get_product(
-        &self,
-        _: ops::get_product::Params,
-        _: &api::Context<'_, ops::get_product::Security<Self>>,
-    ) -> Result<ops::get_product::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
-    }
-    async fn export_products(
-        &self,
-        _: ops::export_products::Params,
-        _: &api::Context<'_, ops::export_products::Security<Self>>,
-    ) -> Result<ops::export_products::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
-    }
-    async fn delete_product(
-        &self,
-        _: ops::delete_product::Params,
-        _: &api::Context<'_, ops::delete_product::Security<Self>>,
-    ) -> Result<ops::delete_product::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
-    }
-    async fn get_product_photo(
-        &self,
-        _: ops::get_product_photo::Params,
-        _: &api::Context<'_, ops::get_product_photo::Security<Self>>,
-    ) -> Result<ops::get_product_photo::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
-    }
-    async fn put_product_photo(
-        &self,
-        _: ops::put_product_photo::Params,
-        _: &api::Context<'_, ops::put_product_photo::Security<Self>>,
-    ) -> Result<ops::put_product_photo::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
-    }
-    async fn stream_product_events(
-        &self,
-        _: ops::stream_product_events::Params,
-        _: &api::Context<'_, ops::stream_product_events::Security<Self>>,
-    ) -> Result<ops::stream_product_events::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
-    }
+    not_here!(
+        create_product,
+        get_product,
+        export_products,
+        delete_product,
+        get_product_photo,
+        put_product_photo,
+        stream_product_events
+    );
 }
 
 fn serve() -> axum::Router {
@@ -118,33 +92,87 @@ fn without_the_layer_authentication_refuses() {
     assert_eq!(list(serve()).status(), 401);
 }
 
-// ANCHOR: credentials
-/// Who an API key belongs to. Nobody for a key that nobody has.
-fn holder(key: &str, _: &api::Request) -> Option<String> {
-    (key == "secret").then(|| "ann".to_owned())
+// ANCHOR: sellers
+/// A shop of several sellers. Each seller has an API key and products of its own.
+struct Sellers {
+    /// The seller that each API key belongs to.
+    keys: BTreeMap<String, String>,
+    /// The products of each seller.
+    products: BTreeMap<String, Vec<types::Product>>,
+}
+// ANCHOR_END: sellers
+
+impl api::Api for Sellers {
+    fn error_response(rejection: api::Rejection) -> api::Response {
+        super::error_body(rejection)
+    }
+
+    // ANCHOR: credentials
+    type ApiKey = String;
+
+    /// The seller that the key belongs to. `None` for a key that nobody has: the server answers 401.
+    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<String>, api::ApiError> {
+        Ok(self.keys.get(key).cloned())
+    }
+    // ANCHOR_END: credentials
+
+    // ANCHOR: per-user
+    /// The products of the seller who sent the request, and of no other seller.
+    async fn list_products(
+        &self,
+        _: ops::list_products::Params,
+        ctx: &api::Context<'_, ops::list_products::Security<Self>>,
+    ) -> Result<ops::list_products::Response, api::ApiError> {
+        let ops::list_products::Security::ApiKey(seller) = &ctx.security;
+        let body = self.products.get(seller).cloned().unwrap_or_default();
+        Ok(ops::list_products::Response::Ok { body, x_next: None })
+    }
+    // ANCHOR_END: per-user
+
+    not_here!(
+        create_product,
+        get_product,
+        export_products,
+        delete_product,
+        get_product_photo,
+        put_product_photo,
+        stream_product_events
+    );
 }
 
-fn authenticated() -> axum::Router {
-    api::Server::new(Server(holder)).into_axum()
+/// A product with this ID and name.
+fn product(id: i64, name: &str) -> types::Product {
+    types::Product::Physical(types::Physical::new(id, name.to_owned()))
 }
-// ANCHOR_END: credentials
 
-fn list_with_key(key: &str) -> axum::http::Response<axum::body::Body> {
+/// Ann sells a desk lamp and Bob an office chair.
+fn sellers() -> axum::Router {
+    let owned = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
+    let products =
+        [("ann".to_owned(), vec![product(0, "Desk lamp")]), ("bob".to_owned(), vec![product(1, "Office chair")])];
+    let shop = Sellers { keys: owned(&[("key-of-ann", "ann"), ("key-of-bob", "bob")]), products: products.into() };
+    api::Server::new(shop).into_axum()
+}
+
+/// The status and the products that `GET /v1/products` answers to this key.
+fn list_with_key(key: &str) -> (u16, Vec<types::Product>) {
     let req =
         axum::http::Request::get("/v1/products").header("X-API-Key", key).body(axum::body::Body::empty()).unwrap();
-    honig::block_on(authenticated().oneshot(req)).unwrap()
+    let resp = honig::block_on(sellers().oneshot(req)).unwrap();
+    let status = resp.status().as_u16();
+    let body = honig::block_on(axum::body::to_bytes(resp.into_body(), usize::MAX)).unwrap();
+    (status, serde_json::from_slice(&body).unwrap_or_default())
 }
 
 #[test]
-fn a_known_key_names_the_caller() {
-    let resp = list_with_key("secret");
-    assert_eq!(resp.status(), 200);
-    assert_eq!(resp.headers()["x-next"], "ann");
+fn a_seller_lists_only_its_own_products() {
+    assert_eq!(list_with_key("key-of-ann"), (200, vec![product(0, "Desk lamp")]));
+    assert_eq!(list_with_key("key-of-bob"), (200, vec![product(1, "Office chair")]));
 }
 
 #[test]
 fn an_unknown_key_is_refused() {
-    assert_eq!(list_with_key("guess").status(), 401);
+    assert_eq!(list_with_key("guess").0, 401);
 }
 
 /// The `Debug` of a client, as a log line shows it, holds its transport and none of its credentials.
