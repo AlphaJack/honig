@@ -284,12 +284,12 @@ impl val::api::Api for Members {
 /// The generated servers, each under the prefix of its fixture.
 pub fn generated() -> Router {
     Router::new()
-        .nest("/mp", mp::api::Server::new(Scans).max_body_bytes(LIMIT).into_axum())
-        .nest("/up", up::api::Server::new(Files).max_body_bytes(LIMIT).into_axum())
-        .nest("/dl", dl::api::Server::new(Exports).max_body_bytes(LIMIT).into_axum())
-        .nest("/sse", sse::api::Server::new(Tiles).max_body_bytes(LIMIT).into_axum())
-        .nest("/xml", xml::api::Server::new(Books).max_body_bytes(LIMIT).into_axum())
-        .nest("/val", val::api::Server::new(Members).max_body_bytes(LIMIT).into_axum())
+        .nest("/mp", mp::api::Server::new(Scans).max_body_bytes(LIMIT).into_router())
+        .nest("/up", up::api::Server::new(Files).max_body_bytes(LIMIT).into_router())
+        .nest("/dl", dl::api::Server::new(Exports).max_body_bytes(LIMIT).into_router())
+        .nest("/sse", sse::api::Server::new(Tiles).max_body_bytes(LIMIT).into_router())
+        .nest("/xml", xml::api::Server::new(Books).max_body_bytes(LIMIT).into_router())
+        .nest("/val", val::api::Server::new(Members).max_body_bytes(LIMIT).into_router())
 }
 
 async fn baseline_scan(mut form: Multipart) -> StatusCode {

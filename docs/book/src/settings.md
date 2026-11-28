@@ -31,7 +31,7 @@ Each table `[package.metadata.honig.<module>]` is one module and sets what is ge
 `operations = ["getOrder"]` on the module table keeps only those operations, by `operationId`, for both halves: the
 client calls them, the server serves them, and the module contains only the types that they reach.
 
-An adapter is a feature of honig. `features = ["client", "reqwest"]` adds `ReqwestTransport` and `features = ["server", "axum"]` adds `into_axum`. [Adapters](adapters.md) lists them all.
+An adapter is a feature of honig. `features = ["client", "reqwest"]` adds `ReqwestTransport` and `features = ["server", "axum"]` adds `into_router`. [Adapters](adapters.md) lists them all.
 
 ## Several root documents
 

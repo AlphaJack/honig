@@ -146,7 +146,7 @@ fn a_body_that_fails_partway_is_an_error_and_not_a_short_body() {
 async fn a_body_that_fails_partway_breaks_the_connection() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}", listener.local_addr().unwrap());
-    let app = api::Server::new(Server::default()).into_axum();
+    let app = api::Server::new(Server::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let c = Client::new(honig::ReqwestTransport::new(base_url).unwrap());
     let broken = c.get_export(ops::get_export::Params { id: "broken".to_owned() }).await;

@@ -6,7 +6,7 @@ A server is your type that implements the generated `server::Api`. It has one me
 {{#rustdoc_include ../../../examples/shop/src/lib.rs:catalog}}
 ```
 
-`api::Server::new(Catalog::default())` builds the server. `into_axum()` serves it as an axum `Router`. `into_service()` serves it as a tower `Service` for hyper and other servers. See [Adapters](adapters.md).
+`api::Server::new(Catalog::default())` builds the server. `into_router()` serves it as an axum `Router`. `into_service()` serves it as a tower `Service` for hyper and other servers. See [Adapters](adapters.md).
 
 A handler answers with a variant of the operation's `Response`. A `2XX` range or a `default` response carries a `status` of its own enum, such as `DefaultStatus::Conflict`, with the registered codes that no other response of the operation declares. A status that a client would decode as another variant does not compile.
 

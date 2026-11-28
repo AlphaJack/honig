@@ -111,7 +111,7 @@ reqwest-middleware = ["reqwest", "dep:reqwest-middleware"]
 ureq = ["client", "dep:ureq"]
 ## `GlooTransport`: browser `fetch` on `wasm32` only
 gloo-net = ["client", "dep:gloo-net", "dep:web-sys", "dep:js-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
-## `Server::into_axum` and the address of the client from the `ConnectInfo` of axum
+## `Server::into_router` and the address of the client from the `ConnectInfo` of axum
 # `tokio`: `ConnectInfo`. `axum::serve` puts the address of the client there.
 axum = ["server", "dep:axum", "axum/tokio"]
 ## A span per request with its operation, route and status, in the conventions of OpenTelemetry

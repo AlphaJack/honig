@@ -89,7 +89,7 @@ async fn the_client_retries_until_the_server_answers() {
                 Ok(req)
             })
         }))
-        .into_axum();
+        .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
@@ -109,7 +109,7 @@ async fn the_client_sends_a_failed_post_once() {
                 "starting up",
             )))
         }))
-        .into_axum();
+        .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });

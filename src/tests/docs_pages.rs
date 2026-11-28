@@ -85,7 +85,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         &service,
         "pub struct Server",
         "impl<O: Operations, L> Server<O, L> {",
-        &["operation_layer", "into_service", "into_axum"],
+        &["operation_layer", "into_service", "into_router"],
     )?;
     Ok(vec![
         ("cli-help.txt", root.join("src").join("cli.rs"), crate::cli::usage()),

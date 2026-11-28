@@ -8,7 +8,7 @@ An adapter is compiled whenever its feature is on. Depend on the major version o
 
 ## axum
 
-`into_axum()` returns a `Router` with a route per path template. It merges next to your own routes or nests under a prefix:
+`into_router()` returns a `Router` with a route per path template. It merges next to your own routes or nests under a prefix:
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:server}}
