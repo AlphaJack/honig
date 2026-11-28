@@ -85,7 +85,7 @@ fn a_request_continues_the_callers_trace() {
 /// event. Leave the fallback out to give those paths to routes of your own.
 fn with_fallback(lines: Arc<Mutex<Vec<String>>>) -> axum::Router {
     let server = || api::Server::new(Catalog::default());
-    server().into_axum().fallback_service(server().into_service()).layer(tower::util::MapResponseLayer::new(
+    server().into_router().fallback_service(server().into_service()).layer(tower::util::MapResponseLayer::new(
         move |resp: axum::response::Response| {
             if let (Some(event), Ok(mut lines)) = (resp.extensions().get::<api::RequestEvent>(), lines.lock()) {
                 lines.push(event.to_json());
@@ -155,7 +155,7 @@ async fn a_trace_layer_reads_the_event_of_a_refusal() {
         },
     );
     let server = || api::Server::new(Catalog::default());
-    let app = server().into_axum().fallback_service(server().into_service()).layer(trace);
+    let app = server().into_router().fallback_service(server().into_service()).layer(trace);
     for path in ["/v1/products/7", "/nowhere"] {
         let req = axum::http::Request::get(path).body(axum::body::Body::empty()).unwrap();
         app.clone().oneshot(req).await.unwrap();

@@ -188,7 +188,7 @@ impl<O: Operations, L> Server<O, L> {
     /// added is the outermost as with the `ServiceBuilder` of tower. Pass one `ServiceBuilder` to see the order top
     /// to bottom.
     ///
-    /// A layer here and one on the axum `Router` that `into_axum` returns differ:
+    /// A layer here and one on the axum `Router` that `into_router` returns differ:
     ///
     /// - An `operation_layer` runs once routing found the operation and its credentials passed. Its extensions contain
     ///   the operation, the credentials and the [`Passed`] alternative. Its errors go out in the error
@@ -257,7 +257,7 @@ impl<O: Operations, L> Server<O, L> {
     /// Returns an axum `Router` with a route per path template. Merge it next to your own routes or `nest` it under a
     /// prefix. Paths that it does not declare fall through to the fallback of your router.
     #[cfg(feature = "axum")]
-    pub fn into_axum(self) -> axum::Router
+    pub fn into_router(self) -> axum::Router
     where
         L: Layer<Endpoint<O>>,
         L::Service: Service<Request, Response = Response> + Clone + Send + Sync + 'static,

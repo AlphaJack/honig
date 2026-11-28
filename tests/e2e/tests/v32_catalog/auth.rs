@@ -92,7 +92,7 @@ impl api::Api for Server {
 }
 
 fn serve() -> axum::Router {
-    api::Server::new(Server(find_caller)).into_axum()
+    api::Server::new(Server(find_caller)).into_router()
 }
 
 fn list(router: axum::Router) -> axum::http::Response<axum::body::Body> {
@@ -125,7 +125,7 @@ fn holder(key: &str, _: &api::Request) -> Option<String> {
 }
 
 fn authenticated() -> axum::Router {
-    api::Server::new(Server(holder)).into_axum()
+    api::Server::new(Server(holder)).into_router()
 }
 // ANCHOR_END: credentials
 

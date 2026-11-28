@@ -56,7 +56,7 @@ fn subject(_: &str, req: &api::Request) -> Option<String> {
 }
 
 fn with_claims() -> axum::Router {
-    api::Server::new(super::auth::Server(subject)).into_axum().layer(tower::util::MapRequestLayer::new(claims_layer))
+    api::Server::new(super::auth::Server(subject)).into_router().layer(tower::util::MapRequestLayer::new(claims_layer))
 }
 // ANCHOR_END: claims
 
@@ -67,7 +67,7 @@ fn with_claims() -> axum::Router {
 fn guarded(max_in_flight: usize) -> axum::Router {
     let server = api::Server::new(Catalog::default());
     let errors = server.errors();
-    server.into_axum().layer(
+    server.into_router().layer(
         tower::ServiceBuilder::new()
             .layer(axum::error_handling::HandleErrorLayer::new(move |e: tower::BoxError| {
                 let status = if e.is::<tower::timeout::error::Elapsed>() {
@@ -99,7 +99,7 @@ fn full_stack() -> axum::Router {
             let refusal = api::ApiError::new(honig::http::StatusCode::FORBIDDEN, "blocked");
             std::future::ready(if blocked { Err(refusal) } else { Ok(req) })
         }))
-        .into_axum()
+        .into_router()
         // Outside the server, on every request before routing. The last one added runs first.
         .layer(tower::util::MapRequestLayer::new(claims_layer))
         .layer(tower_http::cors::CorsLayer::permissive())

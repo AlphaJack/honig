@@ -18,7 +18,7 @@ fn limited() -> axum::Router {
         .operation_layer(tower::timeout::TimeoutLayer::new(Duration::from_secs(10)))
         .operation_layer(tower::load_shed::LoadShedLayer::new())
         .operation_layer(tower::limit::ConcurrencyLimitLayer::new(64))
-        .into_axum()
+        .into_router()
 }
 // ANCHOR_END: inside
 
@@ -34,7 +34,7 @@ fn rate_limited(limit: u32) -> axum::Router {
                 .with_header(honig::http::header::RETRY_AFTER, honig::http::HeaderValue::from_static("60"));
             std::future::ready(if over { Err(refusal) } else { Ok(req) })
         }))
-        .into_axum()
+        .into_router()
 }
 // ANCHOR_END: rate-limit
 
@@ -65,7 +65,7 @@ fn writes_limited(limit: u32) -> axum::Router {
                 Ok(req)
             })
         }))
-        .into_axum()
+        .into_router()
 }
 // ANCHOR_END: per-operation
 
@@ -85,7 +85,7 @@ fn plain_text_errors() -> axum::Router {
             *response.body_mut() = honig::Body::from(reason.detail().unwrap_or_default());
             response
         })
-        .into_axum()
+        .into_router()
 }
 // ANCHOR_END: error-response
 
@@ -96,7 +96,7 @@ fn with_cors() -> axum::Router {
     let server = api::Server::new(Catalog::default());
     let errors = server.errors();
     server
-        .into_axum()
+        .into_router()
         .fallback(move || {
             std::future::ready(errors.response(honig::http::StatusCode::NOT_FOUND, "no such page").into_response())
         })
@@ -292,7 +292,7 @@ impl e2e::v32_scopes::api::Api for Orders {
 #[tokio::test]
 async fn one_tower_layer_serves_any_api() {
     let counts = CountByOperationLayer::default();
-    let catalog = api::Server::new(Catalog::default()).operation_layer(counts.clone()).into_axum();
+    let catalog = api::Server::new(Catalog::default()).operation_layer(counts.clone()).into_router();
     let orders = e2e::v32_scopes::api::Server::new(Orders).operation_layer(counts.clone()).into_service();
     assert_eq!(get(catalog, "/v1/products").await.status(), 200);
     let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();

@@ -1,6 +1,6 @@
 # Observability
 
-Every request that reaches the server produces one wide event. Under `into_axum` a path that the description does not declare gets one only through [the fallback in Adapters](adapters.md#axum). The event contains these fields:
+Every request that reaches the server produces one wide event. Under `into_router` a path that the description does not declare gets one only through [the fallback in Adapters](adapters.md#axum). The event contains these fields:
 
 - the operation and route
 - the status and duration
