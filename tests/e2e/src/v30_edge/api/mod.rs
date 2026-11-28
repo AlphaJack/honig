@@ -39,5 +39,5 @@ mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, BuildError, ClientError, DateTimeStr, InstanceLocation, Message,
     Nullable, Passed, ProblemMember, ProblemSchema, Reason, Request, Response, Secured,
-    ServerUrl, Transport, UuidStr, Verified, Violation, send,
+    ServerUrl, StatusCode, Transport, UuidStr, Verified, Violation, send,
 };

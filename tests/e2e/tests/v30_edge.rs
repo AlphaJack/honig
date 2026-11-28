@@ -243,3 +243,10 @@ fn rejections_use_the_described_error_schema() {
     let v: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
     assert_eq!(v["errors"][0]["pointer"], "#/status", "{v}");
 }
+
+/// `api::StatusCode` builds an error without the path of the `http` crate: the same status and body.
+#[test]
+fn an_error_takes_the_status_of_the_api_module() {
+    let short = api::ApiError::new(api::StatusCode::CONFLICT, "out of stock");
+    assert_eq!(short, api::ApiError::new(honig::http::StatusCode::CONFLICT, "out of stock"));
+}
