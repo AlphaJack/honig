@@ -31,7 +31,7 @@ Each handler has the same shape:
 - `ctx` contains the request context, such as who sent the request. `create_product` uses it to refuse a partner.
 - The return value is a variant of the `Response` enum of the operation. The enum has one variant per response that the description declares.
 
-`verify_api_key` maps the API key to a `Caller`: the staff or a partner. The trait has it because the description declares the `apiKey` scheme. [Authentication](authentication.md) explains it.
+`verify_api_key` maps the API key to a `Role`: the staff or a partner. The trait has it because the description declares the `apiKey` scheme. [Authentication](authentication.md) explains it.
 
 `error_response` writes the error body for a request that the server refuses. The trait asks for it because the catalog declares its own `Error` schema. [Errors](server-errors.md) explains it.
 

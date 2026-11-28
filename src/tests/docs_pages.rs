@@ -56,7 +56,7 @@ fn out_dir() -> PathBuf {
 /// - `formats.md`: the Rust type of each string format as the generator picks it
 /// - `checked-text.md`: honig's text types that only a valid value of their format can be
 /// - `module-files.md`: the files of a generated module from `emit::rust::FILES`
-/// - `principals.md`, `operation-layer.md`: the rustdoc of `Verified` and of `Server::operation_layer`
+/// - `verified.md`, `operation-layer.md`: the rustdoc of `Verified` and of `Server::operation_layer`
 /// - `upgrade-v20.md`, `upgrade-v30.md`, `upgrade-v31.md`, `upgrade-any.md`: the module docs of the upgrade passes
 fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
     let root = super::root();
@@ -108,7 +108,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
             formats_rs.clone(),
             plain_links(&checked_text_page(&read(&formats_rs)?, &read(&formatted_rs)?)),
         ),
-        ("principals.md", auth_rs.clone(), plain_links(&item_docs(&read(&auth_rs)?, "pub struct Verified")?)),
+        ("verified.md", auth_rs.clone(), plain_links(&item_docs(&read(&auth_rs)?, "pub struct Verified")?)),
         ("operation-layer.md", service_rs, plain_links(&item_docs(&service, "    pub fn operation_layer")?)),
         ("upgrade-v20.md", v20.clone(), module_docs(&read(&v20)?)),
         ("upgrade-v30.md", v30.clone(), module_docs(&read(&v30)?)),

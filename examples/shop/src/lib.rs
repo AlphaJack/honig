@@ -19,7 +19,7 @@ pub const PARTNER_KEY: &str = "partner";
 // ANCHOR: catalog
 /// Who a valid key belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Caller {
+pub enum Role {
     /// Changes the catalog.
     Staff,
     /// Only looks at the catalog.
@@ -68,14 +68,14 @@ impl Catalog {
 }
 
 impl api::Api for Catalog {
-    type ApiKey = Caller;
+    type ApiKey = Role;
 
     /// Checks the `X-API-Key` of a request: who the key belongs to, or nobody (401).
-    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<Caller>, api::ApiError> {
+    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<Role>, api::ApiError> {
         Ok(if key == self.api_key.as_deref().unwrap_or(API_KEY) {
-            Some(Caller::Staff)
+            Some(Role::Staff)
         } else {
-            (key == PARTNER_KEY).then_some(Caller::Partner)
+            (key == PARTNER_KEY).then_some(Role::Partner)
         })
     }
 
@@ -102,8 +102,8 @@ impl api::Api for Catalog {
         params: ops::create_product::Params,
         ctx: &api::Context<'_, ops::create_product::Security<Self>>,
     ) -> Result<ops::create_product::Response, api::ApiError> {
-        let ops::create_product::Security::ApiKey(caller) = ctx.security;
-        if caller != Caller::Staff {
+        let ops::create_product::Security::ApiKey(role) = ctx.security;
+        if role != Role::Staff {
             let error = types::Error::new("only staff members can add products".to_owned());
             return Ok(ops::create_product::Response::Forbidden(error));
         }

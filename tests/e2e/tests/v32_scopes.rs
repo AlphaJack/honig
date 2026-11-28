@@ -171,14 +171,14 @@ impl api::Api for Named {
         _: ops::open::Params,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
-        // An operation without `security` sees no caller.
+        // An operation without `security` sees no sender.
         ok(ops::open::Response::NoContent)
     }
 }
 
 #[test]
 fn each_operation_takes_the_caller_its_security_asks_for() {
-    assert_eq!(answer(Named, "GET", "/orders", Some("ann")).status(), 204, "a principal reaches a secured operation");
+    assert_eq!(answer(Named, "GET", "/orders", Some("ann")).status(), 204, "the sender reaches a secured operation");
     assert_eq!(answer(Named, "GET", "/orders", Some("anon")).status(), 401, "nobody does not");
     assert_eq!(answer(Named, "GET", "/public", None).status(), 204, "a public operation needs nobody");
 }

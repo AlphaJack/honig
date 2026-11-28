@@ -51,12 +51,12 @@ fn claims_layer(mut req: axum::extract::Request) -> axum::extract::Request {
 
 /// The `verify_` method of the scheme maps the claims to the value of its scheme. A request without claims is
 /// nobody.
-fn subject(_: &str, req: &api::Request) -> Option<String> {
+fn sender(_: &str, req: &api::Request) -> Option<String> {
     req.extensions().get::<Claims>().map(|claims| claims.sub.clone())
 }
 
 fn with_claims() -> axum::Router {
-    api::Server::new(super::auth::Server(subject)).into_axum().layer(tower::util::MapRequestLayer::new(claims_layer))
+    api::Server::new(super::auth::Server(sender)).into_axum().layer(tower::util::MapRequestLayer::new(claims_layer))
 }
 // ANCHOR_END: claims
 
@@ -87,7 +87,7 @@ fn guarded(max_in_flight: usize) -> axum::Router {
 // ANCHOR: stack
 /// Every kind of layer in one server. A request passes them top to bottom.
 fn full_stack() -> axum::Router {
-    api::Server::new(super::auth::Server(subject))
+    api::Server::new(super::auth::Server(sender))
         // Inside the server, after routing and the check of the credentials that the description asks for. Their
         // errors go out in the error schema.
         .operation_layer(tower::timeout::TimeoutLayer::new(Duration::from_secs(10)))

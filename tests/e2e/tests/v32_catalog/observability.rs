@@ -75,9 +75,9 @@ fn a_request_continues_the_callers_trace() {
     }))
     .with_api_key("secret");
     let checkout = tracing::info_span!("checkout");
-    let caller = trace_id(&checkout);
+    let sender = trace_id(&checkout);
     honig::block_on(client.get_product(ops::get_product::Params::new(7)).instrument(checkout)).unwrap();
-    assert_eq!(*seen.lock().unwrap(), Some(caller));
+    assert_eq!(*seen.lock().unwrap(), Some(sender));
 }
 
 // ANCHOR: axum-fallback

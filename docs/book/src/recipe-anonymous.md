@@ -1,8 +1,8 @@
-# Limit anonymous callers
+# Limit anonymous requests
 
-A public endpoint often limits anonymous callers and not signed-in callers.
+A public endpoint often limits anonymous requests and not the requests of a signed-in user.
 
-An operation accepts both kinds of caller when its `security` contains an empty alternative, such as `[{}, {bearer: []}]`. Anyone can browse the deals of this shop:
+An operation accepts both kinds of request when its `security` contains an empty alternative, such as `[{}, {bearer: []}]`. Anyone can browse the deals of this shop:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/security.yaml:deals}}

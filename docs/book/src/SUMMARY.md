@@ -34,7 +34,7 @@
 
 - [Serve a web app next to the API](recipe-spa.md)
 - [Reuse an auth layer](recipe-claims.md)
-- [Limit anonymous callers](recipe-anonymous.md)
+- [Limit anonymous requests](recipe-anonymous.md)
 - [Map the errors of outer layers](recipe-outer-errors.md)
 - [Order a middleware stack](recipe-stack.md)
 - [Serve a WebSocket](recipe-websocket.md)

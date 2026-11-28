@@ -68,7 +68,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Product'
         '403':
-          description: The caller is not staff
+          description: The key does not belong to the staff
           content:
             application/json:
               schema:

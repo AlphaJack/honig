@@ -23,7 +23,7 @@ fn limited() -> axum::Router {
 // ANCHOR_END: inside
 
 // ANCHOR: rate-limit
-/// At most `limit` requests. A real limiter keys its count by caller and time window. It keeps it in the same way in
+/// At most `limit` requests. A real limiter keys its count by sender and time window. It keeps it in the same way in
 /// an `Arc` because the layer is cloned for every request.
 fn rate_limited(limit: u32) -> axum::Router {
     let used = Arc::new(AtomicU32::new(0));

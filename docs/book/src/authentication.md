@@ -34,7 +34,7 @@ A handler gets the value of `verify_` in `ctx.security`. Here `list_products` re
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:per-user}}
 ```
 
-{{#include generated/principals.md}}
+{{#include generated/verified.md}}
 
 A checkout needs two credentials: the key of the app and the session of the shopper. The handler gets `Security::KeyAndSession(app, shopper)`, both values, and compares their accounts:
 
@@ -89,7 +89,7 @@ A `verify_` method also receives the request. It can use values that outer tower
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:request-context}}
 ```
 
-[Reuse an auth layer](recipe-claims.md) maps the claims of a JWT or session layer to the caller.
+[Reuse an auth layer](recipe-claims.md) maps the claims of a JWT or session layer to the sender of the request.
 
 ## Verify a signature over the body
 

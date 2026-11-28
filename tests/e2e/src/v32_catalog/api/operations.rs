@@ -148,7 +148,7 @@ pub mod create_product {
     pub enum Response {
         /// Created
         Created(types::Product),
-        /// The caller is not staff
+        /// The key does not belong to the staff
         Forbidden(types::Error),
         /// Error
         Default { status: DefaultStatus, body: types::Error },
