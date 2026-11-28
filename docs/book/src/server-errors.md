@@ -53,6 +53,17 @@ The `error_response` option of a server replaces the function of the `Api` for t
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:error-response}}
 ```
 
+## Errors of layers
+
+An error of a layer reaches `error_response` only when the layer is inside the server:
+
+| Layer | Its error | What the client gets |
+|---|---|---|
+| An `operation_layer` of yours | An `ApiError` | The status of the `ApiError`, through `error_response`. |
+| A generic tower layer as an `operation_layer`, such as `Timeout`, `LoadShed` or `ConcurrencyLimit` | Its own error | `503`, through `error_response`. |
+| A layer outside the server that answers by itself | A response that the layer writes | That response as it is. Pass it through `errors()` to answer in the error schema. See [Layers](layers.md#add-layers-outside-the-server). |
+| A layer outside the server that fails and writes no response | An error | Nothing until you map it. See [Map the errors of outer layers](recipe-outer-errors.md). |
+
 ## Reference
 
 ### `Rejection::response`
