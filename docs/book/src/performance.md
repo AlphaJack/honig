@@ -1,12 +1,16 @@
 # Performance
 
-Four choices affect the speed of a Honig server or client. Each section says when the choice matters. The last section shows how to measure.
+These are various performance 
 
 ## Use mimalloc
 
 Decoding a JSON body allocates every string and every `Vec` in it. With the system allocator, allocation is the largest cost after parsing.
 
-Add `mimalloc = "0.1"` to `[dependencies]`. Then declare it in `main.rs` with `#[global_allocator] static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;`.
+Run `cargo add mimalloc`, then declare it in `main.rs` with 
+
+```
+#[global_allocator] static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+```
 
 ## Turn on `simd` for large bodies
 
@@ -29,19 +33,9 @@ The span and the log line of the `tracing` feature cost a fixed amount per reque
 
 ## Give each `pattern` a `maxLength`
 
-A `pattern` is matched by `regress`, the ECMA-262 engine that JSON Schema asks for. The engine backtracks. At a dead end it goes back and tries the other ways to match.
+An ECMA-262 `pattern` is matched by `regress`, which is a backtracking engine with no guarantee for linear time.
 
-A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\s*$`, needs polynomial or exponential time on a long value that almost matches. One match of a short value is cheap. A large array of fields with a pattern adds up.
+A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\s*$`, needs polynomial or exponential time on a long value that almost matches. One match of a short value is cheap, but a large array of fields with a pattern adds up.
 
-The server refuses a value past its `maxLength` before the pattern runs. So give each pattern that can backtrack a `maxLength`. Without it a client can send a value as long as `max_body_bytes` allows and keep the server busy with one request.
-
-## Run the benches
-
-`cargo bench -p honig --all-features` times Honig from 256 B to 16 MiB.
-
-CI also counts instructions under Valgrind with `--bench scaling`. It fails when a path costs more than n^1.3.
-
-Compare these two runs to see what SIMD gives:
-
-- `--bench simd --features multipart`
-- `--bench simd --features multipart,simd`
+You should give each pattern that can backtrack a `maxLength`, as the server refuses a value past its `maxLength` before the pattern runs.
+Without it, a client can send a value as long as `max_body_bytes` and keep the server busy with one single request.
