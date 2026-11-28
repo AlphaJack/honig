@@ -9,7 +9,7 @@ use std::fmt;
 pub enum ClientError {
     /// The request could not be sent or the connection broke off (connection or TLS for example).
     Transport(String),
-    /// A parameter or the body could not be serialized.
+    /// A parameter or the body could not be encoded.
     Encode(String),
     /// A documented response does not fit its schema. `pointer` says where.
     Decode {

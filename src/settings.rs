@@ -35,7 +35,7 @@ pub(crate) const SETTINGS: [(&str, Option<&str>, &str); 11] = [
         "objects without additionalProperties keep undeclared properties in a map",
     ),
     ("overlays", Some("[]"), "Overlays (1.0 to 1.2) applied in order to the description"),
-    ("formats", Some("{}"), "your own types for formats with a check, like { uuid = \"crate::Id\" }"),
+    ("formats", Some("{}"), "your own types for string formats, like { uuid = \"crate::Id\" }"),
     ("derives", Some("{}"), "extra derives on every type or on one type by Rust name, like { \"*\" = [\"Hash\"] }"),
 ];
 

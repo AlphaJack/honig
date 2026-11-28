@@ -3,9 +3,10 @@
 What a `verify_` method of the `Api` found for a credential and the scopes that the credential grants.
 
 The `Api` has one `verify_` method and one associated type per security scheme that its operations use, and does
-not compile without them. The server checks that a request presents the credentials that its operation declares.
-It calls the method of each scheme of an alternative, at most once per request, and checks the scopes that the
-credentials grant. Each operation then gets what its `security` asks for in `ctx.security`:
+not compile without them. The server refuses a request without the credentials that its operation declares.
+It calls the method of each scheme of an alternative, at most once per request, and compares the scopes that the
+credentials grant with the scopes that the operation needs. Each operation then gets what its `security` asks
+for in `ctx.security`:
 
 | The operation's `security` | `ctx.security` | When no alternative passes |
 |---|---|---|

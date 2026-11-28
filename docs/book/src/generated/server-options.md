@@ -4,7 +4,7 @@ A server for the operations `O` with the tower layers `L` between routing and ea
 
 The generated `api::Server::new(api)` starts one. Layers run in the order that they are added. The first one is the
 outermost as with the `ServiceBuilder` of tower. Each one is a tower `Service` of `http::Request<Body>`. It
-answers with a `Response` or with an error that converts into an `ApiError`. That error goes out in the error
+answers with a `Response` or with an error that becomes an `ApiError`. That error goes out in the error
 schema that the description declares. Generic tower layers (`Timeout`, `LoadShed` and `ConcurrencyLimit`) fit
 too. Their `BoxError` becomes a `503`.
 
@@ -19,7 +19,7 @@ tower-http:
   no layer around it.
 - A streamed `Blob` fails the chunk that goes past the limit. The handler gets that error, and
   `?` answers `413` in the error schema of the description.
-- `read_body` in a layer buffers up to the same limit. A layer that checks a signature over the body and the
+- `read_body` in a layer buffers up to the same limit. A layer that verifies a signature over the body and the
   operation that decodes it agree on one number.
 
 A layer outside can only lower the limit. It refuses a request early when its `Content-Length` is too large. Its
@@ -29,7 +29,8 @@ while the server receives it. The server sees a broken body and answers `400`, n
 ### `error_response`
 
 Sets the response for a request that the server answers without the response of your handler. The cause is no
-route, bad input, missing credentials, the `Err` of a layer, validation, a handler `Err` or an encoding failure.
+route, bad input, missing credentials, the `Err` of a layer, a value that does not fit, a handler `Err` or an
+encoding failure.
 Default: the `error_response` of the generated `Api`. This one replaces it for this server alone.
 
 ### `errors`

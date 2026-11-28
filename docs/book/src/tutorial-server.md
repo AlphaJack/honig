@@ -63,10 +63,23 @@ $ curl -X POST http://127.0.0.1:3000/v1/products \
 
 The server answered `400` before any handler ran. The body is the `Error` schema of the catalog.
 
-The server also prints one line per request:
+The server also prints one line per request. It is shown on several lines here:
 
 ```json
-{"duration_us":964,"error":"invalid","method":"POST","operation":"create_product","request_bytes":56,"response_bytes":61,"route":"/products","schemes":["apiKey"],"status":400,"violations":1}
+{
+  "duration_us": 964,
+  "error": "invalid",
+  "method": "POST",
+  "operation": "create_product",
+  "request_bytes": 56,
+  "response_bytes": 61,
+  "route": "/products",
+  "schemes": [
+    "apiKey"
+  ],
+  "status": 400,
+  "violations": 1
+}
 ```
 
 [Observability](observability.md) explains this event.

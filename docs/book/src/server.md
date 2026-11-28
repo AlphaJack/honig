@@ -32,8 +32,17 @@ The server parses each value of a request into its type while it decodes. Each t
 The first invalid value stops the decoding. The server answers `400` with the violation and its JSON pointer:
 
 ```json
-{"title": "Bad Request", "status": 400, "detail": "/body/name: at least 2 characters required, found 1",
- "errors": [{"detail": "at least 2 characters required, found 1", "pointer": "#/name"}]}
+{
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "/body/name: at least 2 characters required, found 1",
+  "errors": [
+    {
+      "detail": "at least 2 characters required, found 1",
+      "pointer": "#/name"
+    }
+  ]
+}
 ```
 
 This body is RFC 9457 `problem+json`. `errors` is the extension from the validation example of the RFC. Each entry has a `detail` and a JSON `pointer`. The pointer of a body value points into the request content. Every other pointer points into the request, such as `#/query/limit`.

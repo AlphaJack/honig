@@ -11,5 +11,5 @@
 | `tests` | no | `false` | generate a test that the description's examples decode |
 | `keep_unknown_properties` | no | `false` | objects without additionalProperties keep undeclared properties in a map |
 | `overlays` | no | `[]` | Overlays (1.0 to 1.2) applied in order to the description |
-| `formats` | no | `{}` | your own types for formats with a check, like { uuid = "crate::Id" } |
+| `formats` | no | `{}` | your own types for string formats, like { uuid = "crate::Id" } |
 | `derives` | no | `{}` | extra derives on every type or on one type by Rust name, like { "*" = ["Hash"] } |
