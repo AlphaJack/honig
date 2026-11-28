@@ -17,9 +17,3 @@ A row stores the SKU as text. The API type needs the checked SKU, so the parsing
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:storage}}
 ```
-
-A constraint in a migration makes the database itself refuse a malformed SKU from every service that writes to it:
-
-```sql
-ALTER TABLE products ADD CONSTRAINT sku_format CHECK (sku ~ '^[A-Z]{3}-[0-9]{4}$');
-```

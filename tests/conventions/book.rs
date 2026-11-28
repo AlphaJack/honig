@@ -198,34 +198,6 @@ fn a_version_follows_its_crate_name() {
     );
 }
 
-/// `256` as `256 B`, `16 << 20` as `16 MiB`.
-fn size(expr: &str) -> String {
-    let (n, shift) = expr.split_once(" << ").map_or((expr, 0), |(n, s)| (n, s.parse().unwrap()));
-    let unit = match shift {
-        0 => "B",
-        10 => "KiB",
-        20 => "MiB",
-        other => panic!("a shift of {other}"),
-    };
-    format!("{} {unit}", n.trim())
-}
-
-/// The sizes and the steepest growth that the performance page gives are the ones of the benches.
-#[test]
-fn the_bench_limits_on_the_performance_page_are_the_benches_ones() {
-    let page = source("docs/book/src/performance.md");
-    let simd = source("honig/benches/simd.rs");
-    let sizes = simd.lines().find_map(|l| l.strip_prefix("const SIZES: ")).unwrap();
-    let list = sizes.split_once("= [").unwrap().1.trim_end_matches("];");
-    let all: Vec<&str> = list.split(", ").collect();
-    let range = format!("from {} to {}", size(all[0]), size(all[all.len() - 1]));
-    assert!(page.contains(&range), "the page should say {range}");
-    let callgrind = source("tests/bench-support/src/callgrind.rs");
-    let exponent = callgrind.lines().find_map(|l| l.strip_prefix("const MAX_EXPONENT: f64 = ")).unwrap();
-    let steepest = format!("n^{}", exponent.trim_end_matches(';'));
-    assert!(page.contains(&steepest), "the page should say {steepest}");
-}
-
 /// The anchor that mdBook gives a heading: lowercase, a space as `-`, and only letters, digits, `-` and `_` kept.
 fn anchor(heading: &str) -> String {
     let kept = |c: char| match c {

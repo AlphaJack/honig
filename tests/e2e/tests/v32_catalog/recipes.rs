@@ -6,6 +6,7 @@ use e2e::v32_catalog::api::{self, types};
 use tower::ServiceExt;
 
 use super::Catalog;
+use super::auth::{Claims, Gated};
 
 // ANCHOR: spa
 /// A web app and its API on one port. The API lives under its base path `/v1`, so an unknown `/v1/...` path gets a
@@ -32,15 +33,7 @@ fn web_app() -> axum::Router {
 }
 // ANCHOR_END: spa
 
-// ANCHOR: claims
-/// What an auth layer that you already run puts in the extensions, such as the claims of a JWT. Its fields are its
-/// own, not the value of your scheme.
-#[derive(Clone)]
-struct Claims {
-    sub: String,
-}
-
-/// A stand-in for that layer: it trusts `Authorization: Bearer <sub>`. A real one checks a signature.
+/// The auth layer of these tests: the bearer token is the subject of the claims.
 fn claims_layer(mut req: axum::extract::Request) -> axum::extract::Request {
     let sub = req.headers().get("authorization").and_then(|v| v.to_str().ok()?.strip_prefix("Bearer "));
     if let Some(sub) = sub.map(str::to_owned) {
@@ -49,16 +42,9 @@ fn claims_layer(mut req: axum::extract::Request) -> axum::extract::Request {
     req
 }
 
-/// The `verify_` method of the scheme maps the claims to the value of its scheme. A request without claims is
-/// nobody.
-fn sender(_: &str, req: &api::Request) -> Option<String> {
-    req.extensions().get::<Claims>().map(|claims| claims.sub.clone())
-}
-
 fn with_claims() -> axum::Router {
-    api::Server::new(super::auth::Server(sender)).into_router().layer(tower::util::MapRequestLayer::new(claims_layer))
+    api::Server::new(Gated).into_router().layer(tower::util::MapRequestLayer::new(claims_layer))
 }
-// ANCHOR_END: claims
 
 // ANCHOR: outer-errors
 /// Layers outside the server that fail with an error, such as a timeout or a full queue. axum turns such an error
@@ -87,13 +73,13 @@ fn guarded(max_in_flight: usize) -> axum::Router {
 // ANCHOR: stack
 /// Every kind of layer in one server. A request passes them top to bottom.
 fn full_stack() -> axum::Router {
-    api::Server::new(super::auth::Server(sender))
+    api::Server::new(Gated)
         // Inside the server, after routing and the check of the credentials that the description asks for. Their
         // errors go out in the error schema.
         .operation_layer(tower::timeout::TimeoutLayer::new(Duration::from_secs(10)))
         // The alternative that passed is in the extensions already: this layer sees who sent the request.
         .operation_layer(tower::filter::AsyncFilterLayer::new(|req: api::Request| {
-            let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<super::auth::Server>>>();
+            let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<Gated>>>();
             let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
             let blocked = keys.any(|who| who == "mallory");
             let refusal = api::ApiError::new(honig::http::StatusCode::FORBIDDEN, "blocked");

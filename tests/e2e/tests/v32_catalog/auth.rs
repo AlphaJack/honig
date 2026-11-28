@@ -65,6 +65,51 @@ impl api::Api for Server {
     );
 }
 
+// ANCHOR: claims
+/// What the auth layer that you already run puts in the extensions of a request that it accepted.
+#[derive(Clone)]
+pub(super) struct Claims {
+    pub(super) sub: String,
+}
+// ANCHOR_END: claims
+
+/// A catalog behind an auth layer.
+pub(super) struct Gated;
+
+impl api::Api for Gated {
+    fn error_response(rejection: api::Rejection) -> api::Response {
+        super::error_body(rejection)
+    }
+
+    // ANCHOR: claims-verify
+    type ApiKey = String;
+
+    /// The layer in front already checked the request, so the key is not checked again. The subject of the claims is
+    /// who sent the request. A request without claims gets `401`.
+    async fn verify_api_key(&self, _: &str, req: &api::Request) -> Result<Option<String>, api::ApiError> {
+        Ok(req.extensions().get::<Claims>().map(|claims| claims.sub.clone()))
+    }
+    // ANCHOR_END: claims-verify
+
+    async fn list_products(
+        &self,
+        _: ops::list_products::Params,
+        ctx: &api::Context<'_, ops::list_products::Security<Self>>,
+    ) -> Result<ops::list_products::Response, api::ApiError> {
+        let ops::list_products::Security::ApiKey(who) = &ctx.security;
+        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
+    }
+    not_here!(
+        create_product,
+        get_product,
+        export_products,
+        delete_product,
+        get_product_photo,
+        put_product_photo,
+        stream_product_events
+    );
+}
+
 fn serve() -> axum::Router {
     api::Server::new(Server(user_from_layer)).into_router()
 }
