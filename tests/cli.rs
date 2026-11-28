@@ -119,9 +119,17 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     assert_eq!(code, Some(2));
     assert!(err.contains("already has [package.metadata.honig]"), "{err}");
 
-    let (code, _, err) = in_crate(&dir, &["generate"]);
+    // Without the honig dependency `generate` writes the module and says the line that adds the dependency, as it
+    // does for serde. `--check` stops: a module without its dependency does not build.
+    let add = format!("cargo add honig@={version} -F {}", SHOP.join(","));
+    let (code, _, err) = in_crate(&dir, &["generate", "--check"]);
     assert_eq!(code, Some(2));
-    assert!(err.contains(&format!("is missing. Run `cargo add honig@={version} -F {}`", SHOP.join(","))), "{err}");
+    assert!(err.contains(&format!("is missing. Run `{add}`")), "{err}");
+    let (code, _, err) = in_crate(&dir, &["generate"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert!(err.contains(&format!("hint: run `{add}`\nhint: run `cargo add serde -F derive`")), "{err}");
+    assert!(dir.join("src").join("api").join("mod.rs").is_file(), "generate wrote no module");
+    std::fs::remove_dir_all(dir.join("src").join("api")).unwrap();
     add_runtime(&dir, SHOP);
 
     let (code, _, err) = in_crate(&dir, &["generate", "--check"]);
@@ -137,6 +145,40 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     let (code, out, err) = in_crate(&dir, &["generate", "--check"]);
     assert_eq!(code, Some(0), "{err}");
     assert!(out.contains("up to date: "), "{out}");
+}
+
+/// A path dependency on honig without a version is the honig at that path: its own version must be the generator's.
+#[test]
+fn a_path_dependency_counts_with_the_version_at_its_path() {
+    let dir = scratch_crate("cli_path_dependency");
+    in_crate(&dir, &["init", "openapi.yaml"]);
+    let local = |path: &Path| {
+        let features: Vec<String> = SHOP.iter().map(|f| format!("\"{f}\"")).collect();
+        let base = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
+        let base = base.split("\n[dependencies]").next().unwrap().to_owned();
+        let line = format!(
+            "\n[dependencies]\nhonig = {{ path = {:?}, features = [{}] }}\n",
+            path.display().to_string(),
+            features.join(", ")
+        );
+        std::fs::write(dir.join("Cargo.toml"), base + &line).unwrap();
+    };
+    local(&Path::new(env!("CARGO_MANIFEST_DIR")).join("honig"));
+    let (code, _, err) = in_crate(&dir, &["generate"]);
+    assert_eq!(code, Some(0), "{err}");
+
+    let other = dir.join("old-honig");
+    std::fs::create_dir_all(other.join("src")).unwrap();
+    std::fs::write(other.join("src").join("lib.rs"), "").unwrap();
+    let features: String = SHOP.iter().map(|f| format!("{f} = []\n")).collect();
+    let manifest =
+        format!("[package]\nname = \"honig\"\nversion = \"0.0.1\"\nedition = \"2024\"\n\n[features]\n{features}");
+    std::fs::write(other.join("Cargo.toml"), manifest).unwrap();
+    local(&other);
+    let (code, _, err) = in_crate(&dir, &["generate"]);
+    assert_eq!(code, Some(2), "{err}");
+    let version = env!("CARGO_PKG_VERSION");
+    assert!(err.contains(&format!("at its `path` is `0.0.1`, generated code needs `={version}`")), "{err}");
 }
 
 #[test]

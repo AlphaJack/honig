@@ -185,10 +185,10 @@ Two settings decide what happens to an unlisted property or value. They answer d
 
 | Setting | Applies to | Effect |
 |---|---|---|
-| `keep_unknown_fields = true` | Objects without `additionalProperties`, in requests and responses | The undeclared properties go into a map, so a value keeps them when you send it back. The default `false` ignores them. |
+| `keep_unknown_properties = true` | Objects without `additionalProperties`, in requests and responses | The undeclared properties go into a map, so a value keeps them when you send it back. The default `false` ignores them. |
 | `client = { allow_unknown_values = true }` | The responses of a client | A response accepts what a server added. An unlisted enum value or union branch decodes as `Other`. An undeclared property of a closed object is ignored. |
 
-An object without `additionalProperties` never refuses an undeclared property. `keep_unknown_fields` only decides whether the property is kept.
+An object without `additionalProperties` never refuses an undeclared property. `keep_unknown_properties` only decides whether the property is kept.
 
 A closed object has `additionalProperties: false`. It refuses an undeclared property unless `allow_unknown_values = true` applies to the response.
 
@@ -198,7 +198,7 @@ With `allow_unknown_values` the requests stay strict. Each affected type gets a 
 
 JSON that the description leaves untyped is a `serde_json::Value`:
 
-- The undeclared properties of an object with `keep_unknown_fields = true`.
+- The undeclared properties of an object with `keep_unknown_properties = true`.
 - A `{}` schema and an `additionalProperties` without a type.
 - The `Other` variant of an open union.
 

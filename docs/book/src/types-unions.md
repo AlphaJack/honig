@@ -6,7 +6,7 @@ A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. This page 
 
 | Keyword | Rule |
 |---|---|
-| `anyOf` | The first branch that decodes the value wins. All keywords of the branch count. |
+| `anyOf` | The branch that keeps the most properties of the value wins. On a tie it is the first of them. All keywords of the branch count. |
 | `oneOf` | Honig decodes every branch. Exactly one branch must accept the value. |
 
 ### `anyOf`
@@ -56,11 +56,13 @@ This is `enum Note { Integer(i64), Other(serde_json::Value) }`. The value `true`
 
 ## Ambiguous branches
 
-`generate` reports a union whose branches overlap. Three cases are a warning, and the code then misbehaves at run time. One case is an error:
+`generate` reports a union whose branches overlap. Most cases are a warning, and one is an error. The table says what each does at run time:
 
 | Description | At generation | At run time | Fix |
 |---|---|---|---|
-| One value can match two object branches of an `anyOf`, or of a `oneOf` without a discriminator. | Warning. | Silent. The first branch decodes the value. Properties that only the second branch declares are dropped. | Make the branches differ. See the list below. |
+| One object branch of an `anyOf` declares every property of another. | Nothing. | The value decodes as the branch that keeps all of its properties. Nothing is lost. | None needed. |
+| Two object branches of an `anyOf` each declare a property that the other lacks. | Warning. | Silent for a value with both properties. It decodes as the first branch, and the property of the second is dropped. | Make the branches differ. See the list below. |
+| One value can match two object branches of a `oneOf` without a discriminator. | Warning. | Error for such a value: `matches 2 of oneOf, not exactly one`. | Make the branches differ. See the list below. |
 | Only the discriminator property separates the branches of a `oneOf`, and no branch pins it. | Warning. | Error for a value that fits both branches: `matches 2 of oneOf, not exactly one`. A server answers `400`. A value that fits one branch decodes. | Pin the property with `const` in each branch. |
 | Two branches of a `oneOf` are the same schema except for annotations such as `title`. | Warning. | Error for every value of that schema, with the same message. Values of the other branches decode. | Remove one of the two branches. |
 | Every branch of a `oneOf` has such a twin. | Error. No code is generated. | Nothing runs. | Remove the duplicate branches. |
@@ -104,10 +106,10 @@ Notify:
             type: string
 ```
 
-The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Otherwise(NotifyOtherwise) }`. `NotifyEmail` has a required `email: String`.
+The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Else(NotifyElse) }`. `NotifyEmail` has a required `email: String`.
 
-- `Otherwise` contains every other value. Its type has the base properties.
-- A lone `if`/`then`/`else` becomes the same kind of enum. `else` is the `Otherwise` variant. `else: false` leaves no `Otherwise`.
+- `Else` contains every value that no `if` tests. Its type has the base properties.
+- A lone `if`/`then`/`else` becomes the same kind of enum. Its `else` is the `Else` variant. `else: false` leaves no `Else`.
 - An `if` on `enum: [email, mail]` gives one variant for both values: `EmailOrMail`.
 - A condition that no type can express, such as a range or a `not`, is still enforced. The server validates it on every request.
 

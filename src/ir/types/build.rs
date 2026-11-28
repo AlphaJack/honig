@@ -18,6 +18,7 @@ use crate::json::join;
 use crate::json::{Doc, pointer};
 use crate::validate::v32::indexed;
 
+mod fits;
 mod keywords;
 mod union;
 
@@ -60,7 +61,7 @@ pub(crate) struct Builder<'a> {
     /// Nesting depth of `ty` calls: a guard against runaway inline expansion.
     depth: usize,
     /// Objects without `additionalProperties` keep unknown keys too (config
-    /// `keep_unknown_fields = true`); explicitly open objects always do.
+    /// `keep_unknown_properties = true`); explicitly open objects always do.
     pub keep_unknown: bool,
     /// The generated crate's dependencies (`-` as `_`): an object-form `x-rust-type` refers to one of them.
     pub crates: Vec<String>,
@@ -983,6 +984,7 @@ impl<'a> Builder<'a> {
                 | Ty::F32
                 | Ty::F64
                 | Ty::Decimal
+                | Ty::Decimal128
                 | Ty::String
         )
     }
@@ -1057,7 +1059,8 @@ impl<'a> Builder<'a> {
             // The registry lists the integer formats for `number` too.
             Some("number") if format == "float" => Ty::F32,
             // "A fixed point decimal number of unspecified precision and range". Its digits and never an f64.
-            Some("number") if matches!(format, "decimal" | "decimal128") => Ty::Decimal,
+            Some("number") if format == "decimal" => Ty::Decimal,
+            Some("number") if format == "decimal128" => Ty::Decimal128,
             Some("number") => int_format(format).unwrap_or(Ty::F64),
             // 3.0 `format: byte` is base64 like 3.1 `contentEncoding: base64`; 3.1 writes 3.0's `format: binary`
             // as a `contentMediaType` that is not text.
@@ -1173,8 +1176,7 @@ impl<'a> Builder<'a> {
         None
     }
 
-    /// Finishes the space: resolves placeholders, drops defaults that the type of their field cannot represent and
-    /// breaks cycles with `Box`.
+    /// Finishes the space: resolves placeholders, checks the defaults of fields and breaks cycles with `Box`.
     pub(crate) fn finish(mut self) -> TypeSpace {
         self.fill_deferred();
         let subschemas = self.build_subschemas();
@@ -1187,26 +1189,7 @@ impl<'a> Builder<'a> {
             }
         }
         by_kind_when_known(&mut self.defs);
-        let unfit: Vec<(usize, usize)> = (self.defs.iter().enumerate())
-            .filter_map(|(i, d)| if let Kind::Struct(s) = &d.kind { Some((i, s)) } else { None })
-            .flat_map(|(i, s)| s.fields.iter().enumerate().map(move |(j, f)| (i, j, f)))
-            .filter(|(_, _, f)| f.default.is_some() && !self.literal_type(&f.ty))
-            .map(|(i, j, _)| (i, j))
-            .collect();
-        for (i, j) in unfit {
-            let owner = self.defs[i].name.words().join("_");
-            if let Kind::Struct(s) = &mut self.defs[i].kind {
-                self.diags.warning(
-                    "",
-                    format!(
-                        "`{owner}.{}` has a `default` that no Rust value of its type writes: the field has none and is optional",
-                        s.fields[j].wire
-                    ),
-                );
-                // Only optional properties carry a default.
-                (s.fields[j].default, s.fields[j].required) = (None, false);
-            }
-        }
+        self.check_defaults();
         let mut space = TypeSpace::new(self.defs);
         space.subschemas = subschemas;
         break_cycles(&mut space);

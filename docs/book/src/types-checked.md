@@ -75,6 +75,8 @@ A `default` of the description is already a checked value in the field that star
 
 A `default` that its own schema refuses fails generation. A field cannot start at a value that its type does not allow.
 
+An object or a list as a `default` fills its field too. Honig verifies at generation that it decodes as the type of the field. A default that Honig cannot verify, such as one inside a `format` or a union, is a warning, and the field then has no default.
+
 ## How keywords apply
 
 - Integers are exact. A fractional bound rounds inward. `multipleOf: 2.5` on an integer accepts the multiples of 5.

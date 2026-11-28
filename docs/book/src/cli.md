@@ -38,7 +38,7 @@ cargo honig generate
 | `generate -p shop` | Writes only the modules of the workspace member `shop`. |
 | `generate --check` | Writes nothing. See [`generate --check`](#generate---check). |
 
-`generate` stops with code 2 when the `honig` dependency does not fit the generated code. The message contains the command that fixes it:
+`generate` stops with code 2 when the `honig` dependency lacks a feature or has another version than the generator. The message contains the command that fixes it:
 
 ```console
 $ cargo honig generate
@@ -50,7 +50,7 @@ $ cargo honig generate
 error: Cargo.toml: the honig dependency requires `^0.0.2`, generated code needs `=x.y.z`. Run `cargo add honig@=x.y.z`
 ```
 
-After a successful run `generate` prints hints for what your crate still lacks, such as the `pub mod api;` line.
+After a successful run `generate` prints hints for what your crate still lacks, such as the `pub mod api;` line. A crate without the `honig` dependency also gets its module, and the `cargo add honig` line as a hint.
 
 ### `generate --check`
 

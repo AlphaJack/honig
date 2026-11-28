@@ -11,8 +11,8 @@ use super::super::{
 };
 use super::Builder;
 use super::keywords::{
-    ANNOTATIONS, MAX_SCHEMA_DEPTH, both, dependent_names, literal_default, property_examples, regex, struct_patterns,
-    type_set, union_keyword, value_kind,
+    ANNOTATIONS, MAX_SCHEMA_DEPTH, both, dependent_names, property_examples, regex, struct_patterns, type_set,
+    union_keyword, value_kind,
 };
 use crate::ir::names::{Name, reserved, unique, unique_sorted};
 use crate::json;
@@ -42,12 +42,11 @@ impl Builder<'_> {
                 let read_only = prop.get("readOnly") == Some(&Value::Bool(true));
                 let write_only = prop.get("writeOnly") == Some(&Value::Bool(true));
                 let read_write = read_only || write_only;
-                // A literal default makes an optional field always present. Whether `ty` can represent it
-                // is known once every component is filled: `finish` drops the ones it cannot.
+                // A default makes an optional field always present. Whether it decodes as `ty` is known once
+                // every component is filled: `finish` checks it.
                 // A count of the properties sees the ones sent: a default filled in would count one that was not.
                 let counted = o.contains_key("minProperties") || o.contains_key("maxProperties");
-                self.warn_unapplied_default(prop, &fptr);
-                let default = literal_default(prop).filter(|_| {
+                let default = prop.get("default").cloned().filter(|_| {
                     !required.contains(wire.as_str()) && !read_write && !dependent.contains(wire.as_str()) && !counted
                 });
                 fields.push(Field {
@@ -459,7 +458,7 @@ impl Builder<'_> {
     }
 
     /// Names the variants still named `VariantN` after their tags (`Email`,
-    /// `EmailOrSms` or `Otherwise` for the fallback of a conditional union). Their
+    /// `EmailOrSms` or `Else` for the fallback of a conditional union). Their
     /// inline type does too (`NotifyEmail`).
     pub(super) fn name_by_tag(
         &mut self,
@@ -472,7 +471,7 @@ impl Builder<'_> {
         for (i, v) in out.iter_mut().enumerate() {
             let generic = v.name.is_numbered("variant");
             let new = if Some(i) == fallback {
-                Name::new("Otherwise")
+                Name::new("Else")
             } else if v.tags.is_empty() {
                 match hints.get(i).cloned().flatten() {
                     Some(h) => Name::new(&h),
@@ -706,7 +705,7 @@ pub(crate) fn kind_name(ty: &Ty) -> &'static str {
     match ty {
         Ty::Bool => "Bool",
         Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => "Integer",
-        Ty::F32 | Ty::F64 | Ty::Decimal => "Number",
+        Ty::F32 | Ty::F64 | Ty::Decimal | Ty::Decimal128 => "Number",
         Ty::String => "String",
         Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) => "Array",
         Ty::Map(_) => "Object",
@@ -958,7 +957,7 @@ impl<'d> Kinds<'d> {
         match ty {
             Ty::Bool => JsonKind::Bool,
             Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => JsonKind::Integer,
-            Ty::F32 | Ty::F64 | Ty::Decimal => JsonKind::Number,
+            Ty::F32 | Ty::F64 | Ty::Decimal | Ty::Decimal128 => JsonKind::Number,
             Ty::String | Ty::Bytes | Ty::Binary | Ty::Format(_) => JsonKind::String,
             Ty::Any => JsonKind::Any,
             Ty::Unit => JsonKind::Null,
@@ -1019,18 +1018,6 @@ impl<'d> Kinds<'d> {
 }
 
 impl Builder<'_> {
-    /// Warns about the `default` of a property that is no string, number or boolean: no field applies it.
-    fn warn_unapplied_default(&mut self, prop: &Value, ptr: &str) {
-        if let Some(d) = prop.get("default").filter(|d| !json::is_scalar(d)) {
-            self.diags.warning(
-                join(ptr, "default"),
-                format!("the default `{d}` is no string, number or boolean: the field has none"),
-            );
-        }
-    }
-}
-
-impl Builder<'_> {
     /// Does the JSON pointer `tokens` (unescaped) reach a value of `ty`? A property must be declared, an index must be
     /// one of an array. A map, an untyped value, a union or a type still being built may hold anything.
     pub(crate) fn pointer_reaches(&self, ty: &Ty, tokens: &[String]) -> bool {
@@ -1063,6 +1050,7 @@ impl Builder<'_> {
             | Ty::F32
             | Ty::F64
             | Ty::Decimal
+            | Ty::Decimal128
             | Ty::String
             | Ty::Bytes
             | Ty::Binary

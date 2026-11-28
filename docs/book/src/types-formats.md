@@ -79,8 +79,8 @@ With `jiff` on, `time()` and `offset()` return the parts as `jiff` types.
 |---|---|---|
 | `{type: number, format: decimal}` | `api::Decimal` | Keeps every digit of the number. |
 | `{type: string, format: decimal}` | `api::DecimalStr` | Keeps every digit. Validated as a decimal. |
-| `{type: number, format: decimal128}` | A [checked type](types-checked.md) around `api::Decimal` | Enforces the limits of IEEE 754 decimal128. |
-| `{type: string, format: decimal128}` | `api::Decimal128Str` | Enforces the limits of IEEE 754 decimal128. |
+| `{type: number, format: decimal128}` | `api::Decimal128` | Keeps every digit. Enforces the limits of IEEE 754 decimal128. |
+| `{type: string, format: decimal128}` | `api::Decimal128Str` | Keeps every digit. Enforces the limits of IEEE 754 decimal128. |
 
 Exception: the `Other` variant of an open union stores a `serde_json::Value`, and that value rounds.
 

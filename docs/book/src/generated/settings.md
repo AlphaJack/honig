@@ -9,7 +9,7 @@
 | `server` | no | `true` | generate the server; a table sets allow_unimplemented = true |
 | `operations` | no | `all operations` | operationIds to generate |
 | `tests` | no | `false` | generate a test that the description's examples decode |
-| `keep_unknown_fields` | no | `false` | objects without additionalProperties keep unknown keys in a map |
+| `keep_unknown_properties` | no | `false` | objects without additionalProperties keep undeclared properties in a map |
 | `overlays` | no | `[]` | Overlays (1.0 to 1.2) applied in order to the description |
 | `formats` | no | `{}` | your own types for formats with a check, like { uuid = "crate::Id" } |
 | `derives` | no | `{}` | extra derives on every type or on one type by Rust name, like { "*" = ["Hash"] } |

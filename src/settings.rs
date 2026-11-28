@@ -29,7 +29,11 @@ pub(crate) const SETTINGS: [(&str, Option<&str>, &str); 11] = [
     ("server", Some("true"), "generate the server; a table sets allow_unimplemented = true"),
     ("operations", Some("all operations"), "operationIds to generate"),
     ("tests", Some("false"), "generate a test that the description's examples decode"),
-    ("keep_unknown_fields", Some("false"), "objects without additionalProperties keep unknown keys in a map"),
+    (
+        "keep_unknown_properties",
+        Some("false"),
+        "objects without additionalProperties keep undeclared properties in a map",
+    ),
     ("overlays", Some("[]"), "Overlays (1.0 to 1.2) applied in order to the description"),
     ("formats", Some("{}"), "your own types for formats with a check, like { uuid = \"crate::Id\" }"),
     ("derives", Some("{}"), "extra derives on every type or on one type by Rust name, like { \"*\" = [\"Hash\"] }"),
@@ -64,7 +68,7 @@ pub(crate) struct Settings {
     pub allow_unimplemented: bool,
     /// Extra derives as (Rust type name or `*`, derive paths).
     pub derives: Vec<(String, Vec<String>)>,
-    /// `keep_unknown_fields = true`.
+    /// `keep_unknown_properties = true`.
     pub keep_unknown: bool,
     /// `false` with `client = { allow_unknown_values = true }`: response types accept an enum value or a property that
     /// the description does not list. Requests are always strict.
@@ -155,6 +159,23 @@ pub(crate) struct Dependency {
     pub features: Vec<String>,
     /// Its version requirement, such as `=0.0.3`. `*` without one.
     pub req: String,
+    /// The version of the package at its `path`, for a path dependency on honig.
+    pub local: Option<String>,
+}
+
+/// Returns the version of the package whose manifest is at `path`, as cargo resolves it (`version.workspace = true`).
+///
+/// # Errors
+/// Cargo cannot read the manifest.
+fn local_version(path: &Path) -> Result<String, Error> {
+    let metadata = crate::disk::cargo_metadata(path)?;
+    let here = crate::disk::canonical(path.to_path_buf());
+    let package = metadata
+        .packages
+        .iter()
+        .find(|p| crate::disk::canonical(p.manifest_path.clone().into_std_path_buf()) == here)
+        .ok_or_else(|| Error::Metadata { path: path.to_path_buf(), problem: "is no package".to_owned() })?;
+    Ok(package.version.to_string())
 }
 
 impl Manifest {
@@ -176,17 +197,20 @@ impl Manifest {
                 .collect();
             return Ok(Self { members: Some(members), ..Self::default() });
         };
-        let deps = package
-            .dependencies
-            .iter()
-            .filter(|d| d.kind == cargo_metadata::DependencyKind::Normal)
-            .map(|d| Dependency {
+        let mut deps = vec![];
+        for d in package.dependencies.iter().filter(|d| d.kind == cargo_metadata::DependencyKind::Normal) {
+            let local = match &d.path {
+                Some(dir) if d.name == RUNTIME => Some(local_version(&dir.join("Cargo.toml").into_std_path_buf())?),
+                Some(_) | None => None,
+            };
+            deps.push(Dependency {
                 name: d.rename.clone().unwrap_or_else(|| d.name.clone()),
                 package: d.name.clone(),
                 features: d.features.clone(),
                 req: d.req.to_string(),
-            })
-            .collect();
+                local,
+            });
+        }
         Ok(Self {
             doc,
             name: Some(package.name.to_string()),
@@ -211,6 +235,7 @@ impl Manifest {
                     package: entry.and_then(|e| e.get("package")?.as_str()).unwrap_or(name).to_owned(),
                     features: string_array(entry.and_then(|e| e.get("features"))).unwrap_or_default(),
                     req: item.as_str().or_else(|| entry?.get("version")?.as_str()).unwrap_or("*").to_owned(),
+                    local: None,
                 });
             }
         }
@@ -459,7 +484,7 @@ pub(crate) fn settings<'a>(module: impl Into<Module<'a>>, path: &Path) -> Result
                 .map(PathBuf::from)
                 .collect(),
         },
-        keep_unknown: flag("keep_unknown_fields", false)?,
+        keep_unknown: flag("keep_unknown_properties", false)?,
     })
 }
 
@@ -773,12 +798,15 @@ mod tests {
     }
 
     #[test]
-    fn keep_unknown_fields_is_a_flag() {
+    fn keep_unknown_properties_is_a_flag() {
         let one =
             |module: &str| modules_of(&format!("[package.metadata.honig.api]\ndescriptions = [\"a.yaml\"]\n{module}"));
         assert!(!one("").unwrap()[0].keep_unknown, "dropped unless set");
-        assert!(one("keep_unknown_fields = true\n").unwrap()[0].keep_unknown);
-        assert!(one("keep_unknown_fields = \"keep\"\n").unwrap_err().to_string().contains("true or false"));
+        assert!(one("keep_unknown_properties = true\n").unwrap()[0].keep_unknown);
+        assert!(one("keep_unknown_properties = \"keep\"\n").unwrap_err().to_string().contains("true or false"));
+        // The name before the rename is no setting: the error lists the settings, and the new name is among them.
+        let old = one("keep_unknown_fields = true\n").unwrap_err().to_string();
+        assert!(old.contains("no setting `keep_unknown_fields`") && old.contains("keep_unknown_properties"), "{old}");
         assert!(one("unknown_fields = \"keep\"\n").unwrap_err().to_string().contains("no setting `unknown_fields`"));
     }
 

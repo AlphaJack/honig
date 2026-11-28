@@ -6,7 +6,7 @@ Find the message or the symptom, then follow the fix.
 
 | Message | Cause | Fix |
 |---|---|---|
-| `the honig dependency is missing` | The crate has no `honig` dependency. | Run the `cargo add` line of the message. |
+| `the honig dependency is missing` | `generate --check` ran on a crate without the `honig` dependency. Plain `generate` writes the module and prints the line as a hint. | Run the `cargo add` line of the message. |
 | `the honig dependency lacks the features that generated code needs` | The description uses something that needs a feature, such as a `pattern`. | Run the `cargo add honig -F ...` line of the message. |
 | `the honig dependency requires ..., generated code needs ...` | The generator and the `honig` dependency have different versions. | Run the `cargo add honig@=...` line of the message. |
 | `stale generated code in src/api` | The description, an overlay or the generator changed after the last `generate`. | Run `cargo honig generate` and commit the module. |
