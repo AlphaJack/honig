@@ -65,7 +65,7 @@ This is `enum Note { Integer(i64), Other(serde_json::Value) }`. The value `true`
 | One value can match two object branches of a `oneOf` without a discriminator. | Warning. | Error for such a value: `matches 2 of oneOf, not exactly one`. | Make the branches differ. See the list below. |
 | Only the discriminator property separates the branches of a `oneOf`, and no branch pins it. | Warning. | Error for a value that fits both branches: `matches 2 of oneOf, not exactly one`. A server answers `400`. A value that fits one branch decodes. | Pin the property with `const` in each branch. |
 | Two branches of a `oneOf` are the same schema except for annotations such as `title`. | Warning. | Error for every value of that schema, with the same message. Values of the other branches decode. | Remove one of the two branches. |
-| Every branch of a `oneOf` has such a twin. | Error. No code is generated. | Nothing runs. | Remove the duplicate branches. |
+| Every branch of a `oneOf` has such a twin. | Error. | Nothing runs. | Remove the duplicate branches. |
 
 Each of these differences separates two object branches:
 
