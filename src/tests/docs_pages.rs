@@ -68,7 +68,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
     );
     let (error_rs, reject_rs) = (src.join("error.rs"), src.join("reject.rs"));
     let auth_rs = src.join("server").join("auth.rs");
-    let (formats_rs, formatted_rs) = (src.join("formats.rs"), src.join("formatted.rs"));
+    let formats_rs = src.join("formats.rs");
     let runtime_toml = root.join("honig").join("Cargo.toml");
     let upgrade = root.join("src").join("upgrade");
     let (v20, v30, v31, any) = (
@@ -103,11 +103,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         ("error-rendering.md", reject_rs, plain_links(&item_docs(&reject, "    pub fn response")?)),
         ("formats.md", root.join("src").join("emit").join("rust").join("syntax.rs"), formats_page()),
         ("settings.md", root.join("src").join("settings.rs"), settings_page()),
-        (
-            "checked-text.md",
-            formats_rs.clone(),
-            plain_links(&checked_text_page(&read(&formats_rs)?, &read(&formatted_rs)?)),
-        ),
+        ("checked-text.md", formats_rs.clone(), plain_links(&checked_text_page(&read(&formats_rs)?))),
         ("verified.md", auth_rs.clone(), plain_links(&item_docs(&read(&auth_rs)?, "pub struct Verified")?)),
         ("operation-layer.md", service_rs, plain_links(&item_docs(&service, "    pub fn operation_layer")?)),
         ("upgrade-v20.md", v20.clone(), module_docs(&read(&v20)?)),
@@ -173,44 +169,83 @@ fn settings_page() -> String {
     page
 }
 
+/// The Rust type of `format` as the generator picks it with `libs`.
+fn format_cell(libs: &crate::settings::FormatLibs, format: crate::ir::types::Format) -> String {
+    let path = crate::emit::rust::syntax::format_ty(libs, format).to_string();
+    format!("`{}`", path.replace(' ', "").replace("::honig::", "api::"))
+}
+
+/// Every format in the order of its name.
+fn formats_by_name() -> Vec<crate::ir::types::Format> {
+    let mut all = crate::ir::types::Format::ALL.to_vec();
+    all.sort_by_key(|f| f.name());
+    all
+}
+
 /// The Rust type of each string format: without the type features of Honig and with all of them. The generator's
-/// own choice makes each cell.
+/// own choice makes each cell. A format that no feature changes has an empty last cell.
 fn formats_page() -> String {
-    use crate::ir::types::Format;
     use crate::settings::FormatLibs;
     let none = FormatLibs::default();
     let all = FormatLibs { uuid: true, url: true, ipnet: true, jiff: true, ..Default::default() };
-    let ty = |libs: &FormatLibs, f| {
-        let path = crate::emit::rust::syntax::format_ty(libs, f).to_string();
-        format!("`{}`", path.replace(' ', "").replace("::honig::", "api::"))
-    };
     let mut page =
         "| Format | Without its feature | With `uuid`, `url`, `ipnet` and `jiff` |\n|---|---|---|\n".to_owned();
-    for f in Format::ALL {
-        page.push_str(&format!("| `{}` | {} | {} |\n", f.name(), ty(&none, f), ty(&all, f)));
+    for f in formats_by_name() {
+        let (plain, featured) = (format_cell(&none, f), format_cell(&all, f));
+        let featured = if featured == plain { String::new() } else { featured };
+        page.push_str(&format!("| `{}` | {plain} | {featured} |\n", f.name()));
     }
     page
 }
 
-/// One row per checked text type of honig: its format, its `Formatted` alias in `formatted` and the rustdoc of
-/// its marker in `formats`.
-fn checked_text_page(formats: &str, formatted: &str) -> String {
-    let mut page = "| Format | Type | Accepts |\n|---|---|---|\n".to_owned();
+/// What the formats accept whose type is not a text type of Honig.
+const OTHER_TYPES: [(&str, &str); 5] = [
+    ("base64url", "Bytes in the URL-safe alphabet of RFC 4648 section 5. Padding is optional."),
+    ("char", "One Unicode character."),
+    ("ipv4", "An IPv4 address as four decimal numbers."),
+    ("ipv6", "An IPv6 address of RFC 4291 section 2.2."),
+    ("time", "RFC 3339 `full-time` with an offset."),
+];
+
+/// One row per format: its type without a type feature and what that type accepts. For a checked text type of
+/// Honig that is the rustdoc of its marker in `formats`, without the format that the rustdoc starts with.
+fn checked_text_page(formats: &str) -> String {
+    let mut accepts: Vec<(String, String)> =
+        OTHER_TYPES.iter().map(|(format, what)| ((*format).to_owned(), (*what).to_owned())).collect();
     let mut lines = formats.lines();
     while lines.by_ref().any(|l| l.trim_start().starts_with("marker!(")) {
         let block: Vec<&str> = lines.by_ref().take_while(|l| l.trim() != ");").collect();
-        let docs: Vec<&str> = block.iter().filter_map(|l| doc_text(l, "///")).collect();
+        let docs = block.iter().filter_map(|l| doc_text(l, "///")).collect::<Vec<_>>().join(" ");
         let mut rest = block.iter().map(|l| l.trim()).filter(|l| !l.starts_with("///"));
-        let marker = rest.next().unwrap_or_default().trim_end_matches(',');
-        let format = rest.next().unwrap_or_default().trim_end_matches(',').trim_matches('"');
-        let alias = format!(" = Formatted<format::{marker}>;");
-        let Some(name) = formatted.lines().find_map(|l| l.strip_prefix("pub type")?.strip_suffix(alias.as_str()))
-        else {
-            continue;
-        };
-        page.push_str(&format!("| `{format}` | `api::{}` | {} |\n", name.trim(), docs.join(" ")));
+        let format = rest.nth(1).unwrap_or_default().trim_end_matches(',').trim_matches('"');
+        let what = docs.split_once(": ").map_or(docs.as_str(), |(_, what)| what);
+        let mut letters = what.chars();
+        let first = letters.next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
+        accepts.push((format.to_owned(), format!("{first}{}", letters.as_str())));
+    }
+    let mut page = "| Format | Type | Accepts |\n|---|---|---|\n".to_owned();
+    for f in formats_by_name() {
+        let what = accepts.iter().find(|(format, _)| format == f.name()).map(|(_, what)| what.as_str());
+        let ty = format_cell(&crate::settings::FormatLibs::default(), f);
+        page.push_str(&format!("| `{}` | {ty} | {} |\n", f.name(), what.unwrap_or_default()));
     }
     page
+}
+
+/// Both format tables have one row per format in the order of its name, and each row says what its type accepts.
+#[test]
+fn the_format_tables_list_every_format_by_name() {
+    let formats = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("honig").join("src").join("formats.rs")).unwrap();
+    for page in [formats_page(), checked_text_page(&formats)] {
+        let rows: Vec<Vec<&str>> = page.lines().skip(2).map(|l| l.split(" | ").collect()).collect();
+        let listed: Vec<&str> = rows.iter().map(|r| r[0].trim_start_matches("| ").trim_matches('`')).collect();
+        let by_name: Vec<&str> = formats_by_name().iter().map(|f| f.name()).collect();
+        assert_eq!(listed, by_name);
+    }
+    for row in checked_text_page(&formats).lines().skip(2) {
+        let what = row.rsplit(" | ").next().unwrap().trim_end_matches(" |");
+        assert!(what.starts_with(char::is_uppercase), "{row}");
+    }
 }
 
 /// One row per file of the generated module in `dir`: its name and the first line of its module docs.

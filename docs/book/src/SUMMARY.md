@@ -38,7 +38,6 @@
 - [Map the errors of outer layers](recipe-outer-errors.md)
 - [Order a middleware stack](recipe-stack.md)
 - [Serve a WebSocket](recipe-websocket.md)
-- [Store API values in a database](recipe-storage.md)
 
 # Reference
 

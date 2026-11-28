@@ -2,7 +2,7 @@
 
 Find the message or the symptom, then follow the fix.
 
-## Messages of `cargo honig`
+## Generation errors
 
 | Message | Cause | Fix |
 |---|---|---|
@@ -20,9 +20,9 @@ Find the message or the symptom, then follow the fix.
 | `non-exhaustive patterns` on a `Response` | The description has a new response. | Add the match arm. |
 | `recursion limit reached while expanding $crate::object!` | A struct has about as many fields as the `recursion_limit` of the crate, which is 128 by default. | Raise the limit on the first line of the crate root (`src/lib.rs` or `src/main.rs`): `#![recursion_limit = "256"]`. Do not put it in the generated module. |
 
-## Symptoms at runtime
+## Runtime issues
 
-| Symptom | Cause | Fix |
+| Issue | Cause | Fix |
 |---|---|---|
 | Every `https` request fails. | Your crate turned the default features of `reqwest` or `ureq` off, so no TLS library is compiled. | Add `rustls` or `native-tls`. See [Adapters](adapters.md#tls). |
 | The binary stops with an illegal instruction. | It was built with `target-cpu=native` and runs on an older CPU. | Target the oldest CPU that you deploy to. See [Performance](performance.md#turn-on-simd-for-large-bodies). |

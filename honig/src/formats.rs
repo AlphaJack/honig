@@ -107,12 +107,12 @@ pub mod format {
         "uri"
     );
     marker!(
-        /// `ipv4-cidr`: an IPv4 address block.
+        /// `ipv4-cidr`: an IPv4 address block in the notation of RFC 4632 section 3.1.
         Ipv4Cidr,
         "ipv4-cidr"
     );
     marker!(
-        /// `ipv6-cidr`: an IPv6 address block.
+        /// `ipv6-cidr`: an IPv6 address block in the notation of RFC 4291 section 2.3.
         Ipv6Cidr,
         "ipv6-cidr"
     );
