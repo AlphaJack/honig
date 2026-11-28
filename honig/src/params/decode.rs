@@ -521,7 +521,7 @@ pub fn json_param<T: Serialize>(v: &T) -> Result<Value, ClientError> {
     Ok(if j.is_null() { Value::Null } else { Value::String(j.to_string()) })
 }
 
-/// Deserializes a parameter value. The error points to the parameter by `at` (`/header/X-Filter`).
+/// Decodes a parameter value. The error points to the parameter by `at` (`/header/X-Filter`).
 pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Reason> {
     match v {
         Some(Value::String(s)) => serde_json::from_str(&s).map_err(|e| Reason::invalid(at, e.to_string())),

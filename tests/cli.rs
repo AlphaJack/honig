@@ -74,10 +74,10 @@ fn scratch_crate(name: &str) -> PathBuf {
     dir
 }
 
-/// honig features that the code generated from the `shop` description needs, in the order of honig's `[features]`.
+/// `honig` features that the code generated from the `shop` description needs, in the order of Honig's `[features]`.
 const SHOP: &[&str] = &["client", "server", "base64", "cookie", "idn", "multipart", "oauth", "pkce", "xml"];
 
-/// Adds honig of this checkout to the crate in `dir` with `features`, as `cargo add` would.
+/// Adds Honig of this checkout to the crate in `dir` with `features`, as `cargo add` would.
 fn add_runtime(dir: &Path, features: &[&str]) {
     let manifest = dir.join("Cargo.toml");
     let runtime = Path::new(env!("CARGO_MANIFEST_DIR")).join("honig");
@@ -119,7 +119,7 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     assert_eq!(code, Some(2));
     assert!(err.contains("already has [package.metadata.honig]"), "{err}");
 
-    // Without the honig dependency `generate` writes the module and says the line that adds the dependency, as it
+    // Without the `honig` dependency `generate` writes the module and says the line that adds the dependency, as it
     // does for serde. `--check` stops: a module without its dependency does not build.
     let add = format!("cargo add honig@={version} -F {}", SHOP.join(","));
     let (code, _, err) = in_crate(&dir, &["generate", "--check"]);
@@ -147,7 +147,7 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     assert!(out.contains("up to date: "), "{out}");
 }
 
-/// A path dependency on honig without a version is the honig at that path: its own version must be the generator's.
+/// A path dependency on Honig without a version is the Honig at that path: its own version must be the generator's.
 #[test]
 fn a_path_dependency_counts_with_the_version_at_its_path() {
     let dir = scratch_crate("cli_path_dependency");

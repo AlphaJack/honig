@@ -1,16 +1,16 @@
-//! The bodies of honig's macros as text. `prettyplease` prints a macro body as raw tokens with one space between each,
+//! The bodies of Honig's macros as text. `prettyplease` prints a macro body as raw tokens with one space between each,
 //! wrapped where the line ends: a builder of twenty fields reads as one block of tokens. These print each body as a
 //! person would write it.
 
 use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 
-/// The honig macros whose body is a list: each entry goes on a line of its own.
+/// The Honig macros whose body is a list: each entry goes on a line of its own.
 const LISTS: [&str; 3] = ["typestate_builder", "response_error", "union_serialize"];
 
 /// The longest body that stays on the line of its call, as `prettyplease` prints it.
 const INLINE: usize = 80;
 
-/// Returns `file` printed by `prettyplease`, with the body of each honig macro printed as written: items for
+/// Returns `file` printed by `prettyplease`, with the body of each Honig macro printed as written: items for
 /// `object!`, one entry per line for the list macros. A macro inside an inline module is printed at its indentation.
 pub(crate) fn unparse(mut file: syn::File) -> String {
     let mut bodies = Vec::new();
@@ -37,7 +37,7 @@ pub(crate) fn unparse(mut file: syn::File) -> String {
     out
 }
 
-/// Puts a placeholder item in place of each honig macro of `items` and their inline modules whose body prints better
+/// Puts a placeholder item in place of each Honig macro of `items` and their inline modules whose body prints better
 /// than `prettyplease` prints it, and keeps the placeholder with that text.
 fn mark(items: &mut [syn::Item], bodies: &mut Vec<(String, String)>) {
     for item in items {
@@ -59,14 +59,14 @@ fn mark(items: &mut [syn::Item], bodies: &mut Vec<(String, String)>) {
     }
 }
 
-/// Is `path` that of a honig macro, `::honig::<name>`?
+/// Is `path` that of a Honig macro, `::honig::<name>`?
 pub(super) fn honig_macro(path: &syn::Path) -> bool {
     path.leading_colon.is_some()
         && path.segments.len() == 2
         && path.segments.first().is_some_and(|s| s.ident == "honig")
 }
 
-/// Returns a call of a honig macro whose body is items, `::honig::object! { .. }`, with the body printed as those
+/// Returns a call of a Honig macro whose body is items, `::honig::object! { .. }`, with the body printed as those
 /// items. `None` for any other macro or a body that does not parse as items.
 fn items_macro_text(m: &syn::ItemMacro) -> Option<String> {
     let path = &m.mac.path;
@@ -82,7 +82,7 @@ fn items_macro_text(m: &syn::ItemMacro) -> Option<String> {
     Some(format!("::honig::{name}! {{\n{body}}}\n"))
 }
 
-/// Returns a call of a honig list macro with one entry of each braced list per line. `None` for another macro, and for
+/// Returns a call of a Honig list macro with one entry of each braced list per line. `None` for another macro, and for
 /// a body short enough for the line of its call.
 fn list_macro_text(m: &syn::ItemMacro) -> Option<String> {
     let path = &m.mac.path;

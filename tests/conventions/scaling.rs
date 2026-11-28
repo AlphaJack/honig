@@ -1,4 +1,4 @@
-//! Every honig function that reads input is a path of `honig/benches/paths`, or [`BOUNDED`] says why its input cannot
+//! Every Honig function that reads input is a path of `honig/benches/paths`, or [`BOUNDED`] says why its input cannot
 //! grow. `scaling` checks the paths for growth. A function that it leaves out could grow quadratically unseen.
 
 use std::fs;

@@ -230,8 +230,8 @@ impl ::honig::__private::XmlShape for Meta {
         &NODE
     }
 }
-/// One builder per struct, started by its `builder`. Each setter accepts anything that converts to the type
-/// of its field. `build` returns the first field that did not convert.
+/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
+/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

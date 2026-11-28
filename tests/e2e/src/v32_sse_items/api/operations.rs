@@ -28,7 +28,7 @@ pub mod tile_stream {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Items<types::TileEvent>, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -65,7 +65,7 @@ pub mod tile_lines {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Items<types::TileEvent>, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -102,7 +102,7 @@ pub mod tile_updates {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(
             self,
         ) -> Result<::honig::Items<types::TileUpdatesOkItem>, Box<Self>> {
@@ -142,7 +142,7 @@ pub mod chat_stream {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(
             self,
         ) -> Result<
@@ -189,7 +189,7 @@ pub mod tile_batch {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
@@ -226,7 +226,7 @@ pub mod tile_top {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Items<types::TileEvent>, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),

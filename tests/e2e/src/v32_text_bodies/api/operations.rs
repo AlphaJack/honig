@@ -50,7 +50,7 @@ pub mod add_note {
         pub x_count: Option<i64>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, x_count } => Ok(Success { body, x_count }),
@@ -92,7 +92,7 @@ pub mod set_mood {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),

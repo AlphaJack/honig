@@ -307,8 +307,8 @@ impl<Id: crate::Operation> ErrorResponses<Id> {
 
 /// The operation at the end of your layers.
 ///
-/// It buffers the body, decodes, validates, runs your handler and encodes its response. It gets the [`Passed`] alternative that
-/// the server put in the request's extensions.
+/// It buffers the body, decodes it into its types, runs your handler and encodes its response. It gets the [`Passed`]
+/// alternative that the server put in the request's extensions.
 pub struct Endpoint<O: Operations> {
     shared: Arc<Shared<O>>,
 }
@@ -404,7 +404,7 @@ where
     S::Error: Into<ApiError>,
     S::Future: Send + 'static,
 {
-    /// Serves a request in the types of honig without a framework. A generated client also sends to the
+    /// Serves a request in the types of Honig without a framework. A generated client also sends to the
     /// service itself: `Client::new(server.into_service())` runs both in memory.
     pub fn handle(&self, req: Request) -> BoxFuture<'static, Response> {
         let (head, body) = req.into_parts();

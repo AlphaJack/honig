@@ -31,7 +31,7 @@ pub(crate) enum Location {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// Parameter serialization style.
+/// Parameter encoding style.
 pub(crate) enum Style {
     /// `simple`: `a,b`.
     Simple,
@@ -70,7 +70,7 @@ pub(crate) struct Param {
     pub explode: bool,
     /// `allowReserved`: reserved characters are sent unencoded.
     pub allow_reserved: bool,
-    /// Parameter declared with `content`: the value is serialized with that media type.
+    /// Parameter declared with `content`: the value is encoded with that media type.
     pub content: Option<MediaKind>,
     /// `description`.
     pub doc: Option<String>,
@@ -117,7 +117,7 @@ pub(crate) struct Content {
     pub media: String,
     /// The Media Type Object's `description` (3.2).
     pub doc: Option<String>,
-    /// How the body is serialized.
+    /// How the body is encoded.
     pub kind: MediaKind,
     /// The type of the body (for sequences: a list of items).
     pub ty: Ty,
@@ -136,7 +136,7 @@ pub(crate) struct Content {
     /// Form fields with an `encoding` `style`/`explode`/`allowReserved` as
     /// (property, style, explode, allowReserved, shape: `Array`/`Object`/`Prim`).
     pub form_styles: Vec<(String, Style, bool, bool, &'static str)>,
-    /// The examples of an XML media type with both a `dataValue` and its serialized form (`serializedValue` or an
+    /// The examples of an XML media type with both a `dataValue` and its encoded form (`serializedValue` or an
     /// `externalValue` file) as (JSON pointer, value, XML text). A generated test decodes one into the other.
     pub serialized: Vec<(String, Value, String)>,
     /// `multipart/form-data` properties whose schema says `contentEncoding: base64`: each part goes out base64
@@ -679,7 +679,7 @@ fn param_value(
 }
 
 /// Returns parameters: operation-level ones override path-level ones (name + in).
-/// Is the header parameter one that OAS says "SHALL be ignored"? honig manages `Content-Type`, `Accept` and
+/// Is the header parameter one that OAS says "SHALL be ignored"? Honig manages `Content-Type`, `Accept` and
 /// `Authorization`; for a required `Authorization` the warning points at security schemes.
 fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &str) -> bool {
     if !["content-type", "accept", "authorization"].contains(&wire.to_ascii_lowercase().as_str()) {
@@ -794,7 +794,7 @@ fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name, params: &[P
     for (prop, e) in encoding {
         let Some(Value::Object(hs)) = e.get("headers") else { continue };
         let eptr = join(&join(&mptr, "encoding"), prop);
-        // `Content-Type` is `encoding.contentType`'s; `Content-Disposition` is honig's.
+        // `Content-Type` is `encoding.contentType`'s; `Content-Disposition` is Honig's.
         for (hname, h) in hs
             .iter()
             .filter(|(n, _)| !n.eq_ignore_ascii_case("content-type") && !n.eq_ignore_ascii_case("content-disposition"))
@@ -881,7 +881,7 @@ pub(crate) fn examples_of(b: &mut Builder<'_>, obj: &Value, ptr: &str, json: boo
 }
 
 /// Examples of a parameter or header that give both `dataValue` and
-/// `serializedValue` as (JSON pointer, value, serialized form).
+/// `serializedValue` as (JSON pointer, value, encoded form).
 fn serialized_of(b: &Builder<'_>, obj: &Value, ptr: &str) -> Vec<(String, Value, String)> {
     let Some(Value::Object(m)) = obj.get("examples") else { return vec![] };
     m.iter()
@@ -892,7 +892,7 @@ fn serialized_of(b: &Builder<'_>, obj: &Value, ptr: &str) -> Vec<(String, Value,
             if let Some(wire) = e.get("serializedValue").and_then(Value::as_str) {
                 return Some((join(&at, "serializedValue"), data, wire.to_owned()));
             }
-            // The serialized form in a file of its own (`./examples/orders.xml`). It was loaded with the document.
+            // The encoded form in a file of its own (`./examples/orders.xml`). It was loaded with the document.
             let uri = e.get("externalValue")?.as_str()?;
             let text = b.doc.externals.get(uri)?.as_ref().ok()?.clone();
             Some((join(&at, "externalValue"), data, text))
@@ -1071,7 +1071,7 @@ fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &str, prefix: &Name) -
     for (hname, h) in hs.iter().filter(|(n, _)| !n.eq_ignore_ascii_case("content-type")) {
         let Some((h, hptr)) = resolve_value(b, h, &join(&join(rptr, "headers"), hname)) else { continue };
         // `content` (one media type) instead of `schema`. The header carries
-        // the serialization of that media type typed by its schema. JSON is
+        // the encoding of that media type typed by its schema. JSON is
         // written as JSON text. Other media types (`text/plain`) carry the
         // text of the value itself as the `simple` style does.
         let media = h.get("content").and_then(Value::as_object).and_then(|m| m.iter().next()).and_then(|(m, mo)| {

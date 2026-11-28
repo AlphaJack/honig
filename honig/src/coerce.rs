@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::binary::{BINARY, raw_part};
 use crate::raw_value::RAW_VALUE;
 
-/// Deserializes a JSON value whose scalars may be strings (paths, queries, headers, forms).
+/// Decodes a JSON value whose scalars may be strings (paths, queries, headers, forms).
 #[derive(Debug)]
 pub struct Coerce(pub Value);
 

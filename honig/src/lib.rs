@@ -130,8 +130,8 @@ pub use url;
 #[cfg(feature = "uuid")]
 pub use uuid;
 
-/// What generated code calls: codecs, parameter styles, routing, validation checks and `serve`. It is not for your
-/// code. It changes with the generator. The version of honig is pinned to the version of the generator.
+/// What generated code calls: codecs, parameter styles, routing, the checks of a value and `serve`. It is not for your
+/// code. It changes with the generator. The version of Honig is pinned to the version of the generator.
 #[doc(hidden)]
 pub mod __private {
     pub use crate::auth::*;

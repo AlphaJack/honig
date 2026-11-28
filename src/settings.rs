@@ -283,7 +283,7 @@ impl Manifest {
         out
     }
 
-    /// Returns the dependency on honig, by package so a renamed one counts too.
+    /// Returns the dependency on Honig, by package so a renamed one counts too.
     pub(crate) fn runtime(&self) -> Option<&Dependency> {
         self.deps.iter().find(|d| d.package == RUNTIME)
     }
@@ -574,7 +574,7 @@ pub(crate) enum Side {
     Both,
 }
 
-/// When the generated code needs a honig feature. Every feature is yours to list. `generate` stops when one that the
+/// When the generated code needs a `honig` feature. Every feature is yours to list. `generate` stops when one that the
 /// code needs is missing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Trigger {
@@ -591,7 +591,7 @@ pub(crate) enum Trigger {
     Chosen,
 }
 
-/// Every honig feature and when the generated code needs it.
+/// Every `honig` feature and when the generated code needs it.
 ///
 /// The book's table of features shows this one.
 pub(crate) const FEATURES: [(&str, Trigger); 22] = [
@@ -671,7 +671,7 @@ impl NamedType {
     }
 }
 
-/// The types of string formats: the type features of honig and the `formats` table. A format with neither is its
+/// The types of string formats: the type features of Honig and the `formats` table. A format with neither is its
 /// checked text.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct FormatLibs {

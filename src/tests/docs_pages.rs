@@ -46,15 +46,15 @@ fn out_dir() -> PathBuf {
 /// Each page's file name and text:
 ///
 /// - `cli-help.txt`: the command's `--help`
-/// - `server-options.md`: the rustdoc of the `Server` builder of honig with one section per method
-/// - `features.md`: the cargo features of honig from the `##` comments of its `Cargo.toml`
+/// - `server-options.md`: the rustdoc of the `Server` builder of Honig with one section per method
+/// - `features.md`: the cargo features of Honig from the `##` comments of its `Cargo.toml`
 /// - `server-steps.md`, `ranges.md`: the module docs of the server and of its range requests
 /// - `reconnect.md`: the rustdoc of `ItemStream::reconnecting`
 /// - `errors.md`, `error-fields.md`: the variants of `ClientError` and of `ProblemMember` with their rustdoc
 /// - `error-rendering.md`: the rustdoc of `Rejection::response`
 /// - `settings.md`: every setting of a module from `SETTINGS`
 /// - `formats.md`: the Rust type of each string format as the generator picks it
-/// - `checked-text.md`: honig's text types that only a valid value of their format can be
+/// - `checked-text.md`: Honig's text types that only a valid value of their format can be
 /// - `module-files.md`: the files of a generated module from `emit::rust::FILES`
 /// - `verified.md`, `operation-layer.md`: the rustdoc of `Verified` and of `Server::operation_layer`
 /// - `upgrade-v20.md`, `upgrade-v30.md`, `upgrade-v31.md`, `upgrade-any.md`: the module docs of the upgrade passes
@@ -173,7 +173,7 @@ fn settings_page() -> String {
     page
 }
 
-/// The Rust type of each string format: without the type features of honig and with all of them. The generator's
+/// The Rust type of each string format: without the type features of Honig and with all of them. The generator's
 /// own choice makes each cell.
 fn formats_page() -> String {
     use crate::ir::types::Format;
@@ -278,7 +278,7 @@ fn methods_page(source: &str, item: &str, block: &str, elsewhere: &[&str]) -> Re
     Ok(page)
 }
 
-/// When generated code needs honig feature `name`, as [`crate::settings::FEATURES`] says.
+/// When generated code needs `honig` feature `name`, as [`crate::settings::FEATURES`] says.
 fn turned_on(name: &str) -> String {
     use crate::settings::{FEATURES, Side, Trigger};
     match FEATURES.iter().find(|(n, _)| *n == name).map(|(_, t)| t) {

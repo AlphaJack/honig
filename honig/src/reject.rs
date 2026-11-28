@@ -431,7 +431,7 @@ impl<Id> Rejection<Id> {
     }
 
     /// Returns `body` as the JSON error body of the reason, with its status and headers. A body that your handler or a
-    /// layer set ([`ApiError::with_body`]) goes out instead. A `body` that does not serialize gives
+    /// layer set ([`ApiError::with_body`]) goes out instead. A `body` that does not encode gives
     /// [`Rejection::response`].
     pub fn json<T: serde::Serialize + ?Sized>(&self, body: &T) -> Response {
         if let Some(own) = self.reason.own() {

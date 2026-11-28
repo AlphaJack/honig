@@ -170,7 +170,7 @@ pub struct ProductRow {
     pub sku: Option<String>,
 }
 
-/// The row as the API's product. `Physical` takes a checked SKU, so the conversion cannot be left out. A stored SKU
+/// The row as the API's product. `Physical` takes a checked SKU, so the parsing cannot be left out. A stored SKU
 /// that the pattern of the API refuses is an `Err` here, and `?` in a handler answers `500`.
 fn physical(row: ProductRow) -> Result<types::Physical, honig::BuildError> {
     let sku = row.sku.map(types::PhysicalSku::try_from).transpose()?;

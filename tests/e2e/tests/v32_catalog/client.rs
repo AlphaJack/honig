@@ -206,7 +206,7 @@ async fn the_feed_resumes_after_the_last_event_read() {
     assert_eq!(*asked.lock().unwrap(), [None, Some("e1".to_owned()), Some("e2".to_owned())]);
 }
 
-/// `into_result` gives the success and any other response as an `Err` that `?` converts into any error type.
+/// `into_result` gives the success and any other response as an `Err` that `?` turns into any error type.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error>> {
     let gone = catalog(|_| std::future::ready(honig::__private::new_response(204))).client;

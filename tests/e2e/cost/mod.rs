@@ -749,13 +749,13 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static GLOBAL: Counting = Counting;
 
-/// The mutexes that honig makes for one request that a generated server answers: the slot of the request body
+/// The mutexes that Honig makes for one request that a generated server answers: the slot of the request body
 /// and the `RequestEvent`. The baselines make none.
 #[allow(dead_code, reason = "the time bench does not count allocations")]
 pub const SERVER_LOCKS: u64 = 2;
 
 /// The allocations of a `std::sync::Mutex` on its first lock. Where std builds it on a pthread mutex (Apple targets)
-/// it boxes one: 1. Where it builds it on a futex (Linux, the CI) none: 0. honig makes a few per request.
+/// it boxes one: 1. Where it builds it on a futex (Linux, the CI) none: 0. Honig makes a few per request.
 #[allow(dead_code, reason = "the time bench does not count allocations")]
 pub fn lock_box() -> u64 {
     let lock = std::sync::Mutex::new(());
@@ -851,7 +851,7 @@ pub async fn times_of(head: &impl AsyncFn(), base: &impl AsyncFn(), rounds: usiz
     }
 }
 
-/// honig that requests are served on. One thread: the allocations that it counts are the request's.
+/// Honig that requests are served on. One thread: the allocations that it counts are the request's.
 pub fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a tokio runtime")
 }

@@ -341,7 +341,7 @@ fn paths(text: &str) -> Vec<String> {
 }
 
 /// Each name in an `api::` or `honig::` path of the docs exists. A member such as `Absent` in `api::Nullable::Absent`
-/// is a word of the file that defines `Nullable`, and any other name a word of honig's source or of a generated
+/// is a word of the file that defines `Nullable`, and any other name a word of Honig's source or of a generated
 /// module. So a rename such as `Response::Success` to `Response::Successful` cannot leave the old name on a page.
 #[test]
 fn names_in_the_docs_exist() {

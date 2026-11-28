@@ -854,7 +854,7 @@ fn either(patterns: &[TokenStream]) -> TokenStream {
     if let [one] = patterns { one.clone() } else { quote!((#(#patterns)|*)) }
 }
 
-/// Returns `Display` and `Error` for `Response`: its status and variant, so that `?` converts it into any error type.
+/// Returns `Display` and `Error` for `Response`: its status and variant, so that `?` turns it into any error type.
 fn response_error(op: &Operation) -> TokenStream {
     let arms = op.responses.iter().map(|r| {
         let variant = pascal_ident(&r.variant);
@@ -886,8 +886,7 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
         let patterns = either(&failures.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
         quote!(other @ #patterns => Err(Box::new(other)),)
     });
-    let doc =
-        " Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.";
+    let doc = " Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.";
     let (success, arm, item) = match successes[..] {
         [] => return None,
         [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[index]),

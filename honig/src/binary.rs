@@ -27,7 +27,7 @@ thread_local! {
 }
 
 /// Runs `f` inside a multipart conversion. There is one for the whole of an encode or decode. So a part marked while
-/// the body is split is still there when the value is deserialized. A conversion already open is joined.
+/// the body is split is still there when the value is decoded. A conversion already open is joined.
 #[cfg(feature = "multipart")]
 pub(crate) fn raw_parts<R>(f: impl FnOnce() -> R) -> R {
     /// Closes the conversion also when `f` unwinds. A worker thread must not keep its parts.

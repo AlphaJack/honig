@@ -92,7 +92,7 @@ fn a_handler_returns_its_operations_result() {
     assert!(server.contains("Output = ops::a::Result>"), "{server}");
 }
 
-/// honig's checked text of a format sits beside the types that hold it: `types::UuidStr`. A schema of that name
+/// Honig's checked text of a format sits beside the types that hold it: `types::UuidStr`. A schema of that name
 /// keeps it.
 #[test]
 fn format_strs_sit_beside_the_types() {
@@ -326,7 +326,7 @@ fn the_authorization_code_client_alone_turns_on_pkce() {
     assert!(!features("shape-pkce-none", &credentials, &both).contains(&crate::settings::PKCE));
 }
 
-/// A client of any `OAuth` 2.0 flow, or of discovery alone, turns on honig's `oauth` helpers.
+/// A client of any `OAuth` 2.0 flow, or of discovery alone, turns on Honig's `oauth` helpers.
 #[test]
 fn each_oauth_flow_alone_turns_on_oauth() {
     let urls = json!({"tokenUrl": "https://shop.example/token", "authorizationUrl": "https://shop.example/auth",
@@ -447,7 +447,7 @@ fn a_tag_too_deep_is_left_out() {
     assert!(!ops.contains("pub mod tags"), "{ops}");
 }
 
-/// The string formats of a description turn on honig features that check them, and nothing else: `idn` for mail
+/// The string formats of a description turn on `honig` features that check them, and nothing else: `idn` for mail
 /// addresses and host names (typed or not), `regress` for `regex` without a library, `jiff` for `time` with jiff dates.
 #[test]
 fn formats_turn_on_the_features_that_check_them() {
@@ -731,7 +731,7 @@ fn a_text_error_body_is_filled() {
 }
 
 /// Each operation sets the name of its span by the HTTP server conventions of OpenTelemetry. The `tracing`
-/// feature of honig opens it. So generated code never refers to `tracing`.
+/// feature of Honig opens it. So generated code never refers to `tracing`.
 #[test]
 fn operations_carry_their_otel_span_name() {
     let doc = common::spec(
@@ -747,7 +747,7 @@ fn operations_carry_their_otel_span_name() {
         common::file(&common::generate("shape-span", &doc, &crate::emit::Options::default()), "server.rs").to_owned();
     let squashed: String = server.split_whitespace().collect();
     assert!(squashed.contains(r#""GET","/products/{productId}","GET/products/{productId}""#), "{server}");
-    // The span itself is honig's `tracing` feature: generated code never refers to `tracing`.
+    // The span itself is Honig's `tracing` feature: generated code never refers to `tracing`.
     assert!(!server.contains("tracing"), "{server}");
 }
 
@@ -1137,7 +1137,7 @@ fn an_any_of_is_judged_by_its_variants() {
     assert!(types.contains("of `oneOf`, not exactly one"), "the `oneOf` counts: {types}");
 }
 
-/// `format: time` is honig's `FullTime` whatever the date library: neither date library has a time with an
+/// `format: time` is Honig's `FullTime` whatever the date library: neither date library has a time with an
 /// offset, and `FullTime` stores plain numbers.
 #[test]
 fn a_time_with_its_offset_is_a_full_time_with_any_date_library() {
@@ -1262,7 +1262,7 @@ fn a_range_check_names_its_bounds() {
     );
 }
 
-/// A pattern check prints its pattern once, in its `static`: honig writes the message from it. A checked type
+/// A pattern check prints its pattern once, in its `static`: Honig writes the message from it. A checked type
 /// also exposes it as `PATTERN`.
 #[test]
 fn a_pattern_is_printed_once_per_check() {
@@ -2037,7 +2037,7 @@ fn a_part_encoding_nests_three_deep_at_most() {
     }
 }
 
-/// Binary data in JSON is base64: a field of it turns on honig's `base64`, as does a list of it.
+/// Binary data in JSON is base64: a field of it turns on Honig's `base64`, as does a list of it.
 #[test]
 fn binary_data_turns_on_base64() {
     for field in [
@@ -2113,7 +2113,7 @@ fn a_response_summary_and_description_of_one_text_show_once() {
 }
 
 /// Extra derives from the settings go on every type (`*`) or on one by its Rust name, once each, and never a derive
-/// that honig writes itself.
+/// that Honig writes itself.
 #[test]
 fn extra_derives_go_where_the_settings_say() {
     let obj = json!({"type": "object", "properties": {"a": {"type": "string"}}});
@@ -2579,8 +2579,8 @@ fn a_reorder_of_union_branches_keeps_their_names() {
     assert_eq!(first, items(true));
 }
 
-/// A generated module calls honig by its path: it has no `runtime.rs` and no `runtime::`. Its root re-exports the items
-/// of honig that the generated signatures refer to, and none that they do not.
+/// A generated module calls Honig by its path: it has no `runtime.rs` and no `runtime::`. Its root re-exports the items
+/// of Honig that the generated signatures refer to, and none that they do not.
 #[test]
 fn a_module_calls_honig_by_its_path() {
     let ok = json!({"description": "ok", "content": {"application/json": {"schema": {"type": "string"}}}});

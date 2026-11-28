@@ -86,7 +86,7 @@ fn an_email_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error
     Ok(())
 }
 
-/// A builder converts each field and returns the first one that does not convert, with its pointer.
+/// A builder parses each field and returns the first one that does not parse, with its pointer.
 #[test]
 fn a_builder_needs_one_question_mark() -> Result<(), Box<dyn std::error::Error>> {
     // ANCHOR: builder

@@ -267,7 +267,7 @@ mod axum_routes {
     }
 }
 
-/// Generic tower layers fit between routing and the operations: their `BoxError` converts into an `ApiError`.
+/// Generic tower layers fit between routing and the operations: their `BoxError` becomes an `ApiError`.
 #[test]
 fn generic_tower_layers_fit_between_routing_and_the_operations() {
     let service = api::Server::new(Server { heavy: false })

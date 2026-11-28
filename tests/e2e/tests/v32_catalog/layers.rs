@@ -213,7 +213,7 @@ fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
 }
 
 // ANCHOR: any-api
-/// A tower layer for any honig server: it counts the requests of each operation by its name. It is a plain
+/// A tower layer for any Honig server: it counts the requests of each operation by its name. It is a plain
 /// `tower::Layer` over `http` requests that gets the `MatchedOperation` that the server puts in the extensions.
 #[derive(Clone, Default)]
 struct CountByOperationLayer(Arc<std::sync::Mutex<std::collections::BTreeMap<&'static str, u32>>>);

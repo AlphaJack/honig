@@ -69,7 +69,7 @@ impl serde::ser::Error for NotScalar {
     }
 }
 
-/// Serializes a scalar the way `serde_json::Value` would spell it.
+/// Encodes a scalar the way `serde_json::Value` would spell it.
 struct ScalarText;
 
 macro_rules! scalar_text_display {

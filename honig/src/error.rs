@@ -127,8 +127,8 @@ impl ApiError {
         Self { status, message: message.into(), headers: Box::default(), body: None }
     }
 
-    /// Sets the error's body to `body` serialized as JSON under `media` (`application/problem+json`). `body` is
-    /// your own error type whatever schema it follows. A body that does not serialize leaves the error without one.
+    /// Sets the error's body to `body` encoded as JSON under `media` (`application/problem+json`). `body` is
+    /// your own error type whatever schema it follows. A body that does not encode leaves the error without one.
     #[must_use]
     pub fn with_body<T: serde::Serialize + ?Sized>(mut self, media: impl Into<Cow<'static, str>>, body: &T) -> Self {
         self.body = serde_json::to_vec(&crate::finite::Finite(body)).ok().map(|bytes| (media.into(), bytes.into()));

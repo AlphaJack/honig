@@ -1,12 +1,12 @@
-//! What generated builders share. A setter accepts anything that converts to the type of its field. A value that does
-//! not convert is kept as the first error, and `build` returns it. So a chain of setters needs one `?` and not one per
+//! What generated builders share. A setter accepts anything that parses into the type of its field. A value that does
+//! not parse is kept as the first error, and `build` returns it. So a chain of setters needs one `?` and not one per
 //! field.
 
 use std::fmt;
 
 use crate::violation::Violation;
 
-/// A value that its schema refuses: the field of a builder whose value did not convert, or a rule of the whole
+/// A value that its schema refuses: the field of a builder whose value did not parse, or a rule of the whole
 /// value. It contains one [`Violation`], as a refused request does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BuildError(Violation);
@@ -44,11 +44,11 @@ impl fmt::Display for BuildError {
 
 impl std::error::Error for BuildError {}
 
-/// Returns `value` converted to the type of `field`.
+/// Returns `value` parsed into the type of `field`.
 ///
 /// # Errors
 ///
-/// The value does not convert: the error points to the field.
+/// The value does not parse: the error points to the field.
 pub fn field<F, V>(field: &'static str, value: V) -> Result<F, BuildError>
 where
     V: TryInto<F>,
@@ -60,18 +60,18 @@ where
     })
 }
 
-/// Builds a `T` one field at a time and keeps the first field that does not convert.
+/// Builds a `T` one field at a time and keeps the first field that does not parse.
 #[derive(Debug)]
 #[must_use = "a builder does nothing until `build`"]
 pub struct Builder<T>(Result<T, BuildError>);
 
 impl<T> Builder<T> {
-    /// Starts from what `start` returns: the value made from its required fields, or the first that did not convert.
+    /// Starts from what `start` returns: the value made from its required fields, or the first that did not parse.
     pub fn start(start: impl FnOnce() -> Result<T, BuildError>) -> Self {
         Self(start())
     }
 
-    /// Sets `field` through `put` once `value` converts. After an error it does nothing: the first error stays.
+    /// Sets `field` through `put` once `value` parses. After an error it does nothing: the first error stays.
     pub fn set<F, V>(self, name: &'static str, value: V, put: impl FnOnce(&mut T, F)) -> Self
     where
         V: TryInto<F>,
@@ -91,7 +91,7 @@ impl<T> Builder<T> {
     ///
     /// # Errors
     ///
-    /// The first field whose value did not convert.
+    /// The first field whose value did not parse.
     pub fn build(self) -> Result<T, BuildError> {
         self.0
     }

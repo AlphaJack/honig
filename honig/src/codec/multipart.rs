@@ -83,7 +83,7 @@ pub fn multipart_encode<T: Serialize>(v: &T, types: &[(&str, &str)]) -> Result<(
 }
 
 /// Returns [`multipart_encode`] with extra (property, header, value) part headers.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn multipart_encode_with<T: Serialize>(
     v: &T,
     types: &[(&str, &str)],

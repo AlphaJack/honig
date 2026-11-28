@@ -155,7 +155,7 @@ fn the_callback_goes_where_the_request_says() {
     assert_eq!(created_callback(&request).as_deref(), Some("https://hooks.example.com/a"));
 }
 
-/// `into_result` gives the success and any other response as an `Err` that `?` converts into any error type.
+/// `into_result` gives the success and any other response as an `Err` that `?` turns into any error type.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error>> {
     let gone = shop(|_| std::future::ready(honig::__private::new_response(204)));

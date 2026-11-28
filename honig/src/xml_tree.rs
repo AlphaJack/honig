@@ -106,7 +106,7 @@ fn lists(fields: &[XmlField<XmlNode>], key: &str) -> bool {
 }
 
 /// Encodes an XML body. `null` is written as `xsi:nil="true"`.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn xml_encode<T: Serialize + XmlShape>(v: &T) -> Result<Vec<u8>, ClientError> {
     Ok(encode::body(v, T::xml())?.into_bytes())
 }

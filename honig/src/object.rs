@@ -3,7 +3,7 @@
 
 /// Writes an object type: the struct with the serde attributes of each field, and its `Serialize` and `Deserialize`.
 /// `Deserialize` decodes through `NoSeq`: `type: object` accepts no array. The serde attributes refer to `::honig::`
-/// paths, so the calling crate depends on honig by that name. The body is a struct, so it looks and prints as one.
+/// paths, so the calling crate depends on Honig by that name. The body is a struct, so it looks and prints as one.
 ///
 /// A marker first on a field picks its kind:
 ///

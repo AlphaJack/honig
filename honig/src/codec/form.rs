@@ -71,7 +71,7 @@ pub fn form_encode<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
 
 /// Returns [`form_encode`] where fields with a `style` encode like query parameters.
 /// Fields follow the schema's property order.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn form_encode_styled<T: Serialize>(v: &T, styles: &[(&str, Enc)]) -> Result<Vec<u8>, ClientError> {
     form_encode_with(v, styles, &[])
 }
@@ -79,7 +79,7 @@ pub fn form_encode_styled<T: Serialize>(v: &T, styles: &[(&str, Enc)]) -> Result
 /// Returns [`form_encode_styled`] that writes fields whose `encoding.contentType` is XML or JSON in that syntax.
 ///
 /// 3.2 "Parsing and Serializing": `extra` as `application/xml` and an `id` string as `application/json`.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn form_encode_with<T: Serialize>(
     v: &T,
     styles: &[(&str, Enc)],
@@ -363,7 +363,7 @@ mod tests {
     use super::*;
 
     /// A form writes the fields in their order, a list as one pair per item, and leaves out a `None`. A value that does
-    /// not serialize is an error, not an empty form.
+    /// not encode is an error, not an empty form.
     #[test]
     fn a_form_writes_its_fields_in_order() {
         #[derive(serde::Serialize)]

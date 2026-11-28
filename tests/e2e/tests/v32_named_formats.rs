@@ -1,5 +1,5 @@
 //! A type that the `formats` table sets represents its format. `named-formats.toml` sets `String` for `date-time`.
-//! `String` accepts any text: honig checks the format before it does.
+//! `String` accepts any text: Honig checks the format before it does.
 
 use e2e::v32_named_formats::api::types;
 

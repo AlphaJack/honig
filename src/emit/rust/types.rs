@@ -102,7 +102,7 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
     quote! { #header #strs #(#items)* #builders }
 }
 
-/// Returns `pub use` of honig's checked text types that `items` hold, so that they sit beside the types of the
+/// Returns `pub use` of Honig's checked text types that `items` hold, so that they sit beside the types of the
 /// description. A type of the description with the same name keeps it.
 fn format_strs(space: &Space<'_>, items: &[TokenStream]) -> Option<TokenStream> {
     let text: String = items.iter().map(ToString::to_string).collect();
@@ -298,13 +298,13 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
         #doc
         pub type #name = #ty;
     });
-    // The limits of the schema run on the JSON value before it converts to your type.
+    // The limits of the schema run on the JSON value before your type parses it.
     let limits = def.own.limits();
     if limits != crate::ir::types::Constraints::default() {
         let check = format_ident!("{}Limits", pascal(&def.name));
         let checks = super::checks::json_checks(&limits, &quote!(json));
         let doc = lit(&format!(
-            "The limits of `{}` in the description, checked before a value converts to it.",
+            "The limits of `{}` in the description, checked before your type parses a value.",
             pascal(&def.name)
         ));
         items.push(quote! {
@@ -722,7 +722,8 @@ fn structure(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, s: &St
         let funs = defaults.iter().map(|(f, e)| {
             let (fun, t) = (format_ident!("default_{}", snake(&f.name)), ty(space, &f.ty, false));
             let constness = const_default(space, f).then(|| quote!(const));
-            let panics = decoded_default(f).then(|| quote!(#[doc = " # Panics"] #[doc = ""] #[doc = " Never: generation checked that the default decodes."]));
+            let panics = decoded_default(f)
+                .then(|| quote!(#[doc = " # Panics"] #[doc = ""] #[doc = " Never: generation decoded the default."]));
             // Serde's `default = "..."` needs a path; users get defaults through `Default`.
             quote!(#[doc(hidden)] #panics #[must_use] pub #constness fn #fun() -> #t { #e })
         });
@@ -793,8 +794,8 @@ fn builders_mod(builders: &[TokenStream], names_types: bool) -> Option<TokenStre
     });
     (!builders.is_empty()).then(|| {
         quote! {
-            /// One builder per struct, started by its `builder`. Each setter accepts anything that converts to the type
-            /// of its field. `build` returns the first field that did not convert.
+            /// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
+            /// of its field. `build` returns the first field that did not parse.
             pub mod builders {
                 #types_import
                 #(#builders)*
@@ -803,7 +804,7 @@ fn builders_mod(builders: &[TokenStream], names_types: bool) -> Option<TokenStre
     })
 }
 
-/// Does `t` contain a value that only a checked conversion makes: a checked type, the text of a format without its
+/// Does `t` contain a value that only parsing makes: a checked type, the text of a format without its
 /// library, a mail address or host name, or one of them in a list, map, option or box? Each such field needs a `?`,
 /// which a builder gathers into one. Other fields build with `new` and struct update.
 fn holds_checked(space: &Space<'_>, t: &Ty) -> bool {
@@ -932,7 +933,7 @@ fn json_string(items: &mut Vec<TokenStream>, space: &Space<'_>, def: &TypeDef, t
     });
 }
 
-/// Emits a closed integer enum with one variant per listed value. Any other value fails to convert or decode.
+/// Emits a closed integer enum with one variant per listed value. Any other value fails to parse or decode.
 fn int_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[(Name, i64)]) {
     let n = pascal_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
@@ -1224,7 +1225,7 @@ fn reads_json(subschemas: Option<&TokenStream>, checks: &TokenStream) -> bool {
     subschemas.is_some_and(reads) || reads(checks)
 }
 
-/// Returns a `const`. It is a unit struct that serializes to the value and decodes only it.
+/// Returns a `const`. It is a unit struct that encodes to the value and decodes only it.
 fn constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serde_json::Value) {
     let n = pascal_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
@@ -1260,7 +1261,7 @@ fn constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serde_json::Val
     });
 }
 
-/// Returns a `const` of an object or a list: a unit struct that serializes to the value and decodes only it, as JSON
+/// Returns a `const` of an object or a list: a unit struct that encodes to the value and decodes only it, as JSON
 /// Schema compares values.
 fn structured_constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serde_json::Value) {
     let n = pascal_ident(&def.name);

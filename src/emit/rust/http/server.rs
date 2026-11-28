@@ -58,8 +58,8 @@ fn operation_type(op: &Operation) -> proc_macro2::Ident {
     ident(if is_path(op) { "Operation" } else { "WebhookOperation" })
 }
 
-/// Returns `name`: one variant per operation of `ops`, each to its `::honig::__private::Op`. Then honig types typed by it
-/// under the names in `aliases` (`Context` to `::honig::Context`), the one way your code refers to them.
+/// Returns `name`: one variant per operation of `ops`, each to its `::honig::__private::Op`. Then Honig types typed
+/// by it under the names in `aliases` (`Context` to `::honig::Context`), the one way your code refers to them.
 fn operation_enum(name: &str, ops: &[&Operation], aliases: &[(&str, &str)]) -> TokenStream {
     let name = ident(name);
     let variants = ops.iter().map(|op| operation_variant(op));
