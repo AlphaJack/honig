@@ -213,26 +213,42 @@ fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
 }
 
 // ANCHOR: any-api
-/// A tower layer for any Honig server: it counts the requests of each operation by its name. It is a plain
-/// `tower::Layer` over `http` requests that gets the `MatchedOperation` that the server puts in the extensions.
-#[derive(Clone, Default)]
-struct CountByOperationLayer(Arc<std::sync::Mutex<std::collections::BTreeMap<&'static str, u32>>>);
+type Counts = Arc<std::sync::Mutex<std::collections::BTreeMap<&'static str, u32>>>;
 
-impl<S> tower::Layer<S> for CountByOperationLayer {
-    type Service = CountByOperation<S>;
+/// A tower layer for any Honig server: it counts the requests of each operation. `O` is the generated `Operation`
+/// of the API that it serves. The layer gets it from the extensions and labels the count with its name.
+struct CountByOperationLayer<O> {
+    counts: Counts,
+    api: std::marker::PhantomData<O>,
+}
 
-    fn layer(&self, inner: S) -> CountByOperation<S> {
-        CountByOperation { inner, counts: Arc::clone(&self.0) }
+impl<O> CountByOperationLayer<O> {
+    fn new(counts: Counts) -> Self {
+        Self { counts, api: std::marker::PhantomData }
+    }
+}
+
+impl<O> Clone for CountByOperationLayer<O> {
+    fn clone(&self) -> Self {
+        Self::new(Arc::clone(&self.counts))
+    }
+}
+
+impl<S, O> tower::Layer<S> for CountByOperationLayer<O> {
+    type Service = CountByOperation<S, O>;
+
+    fn layer(&self, inner: S) -> CountByOperation<S, O> {
+        CountByOperation { inner, layer: self.clone() }
     }
 }
 
 #[derive(Clone)]
-struct CountByOperation<S> {
+struct CountByOperation<S, O> {
     inner: S,
-    counts: Arc<std::sync::Mutex<std::collections::BTreeMap<&'static str, u32>>>,
+    layer: CountByOperationLayer<O>,
 }
 
-impl<S: tower::Service<honig::Request>> tower::Service<honig::Request> for CountByOperation<S> {
+impl<S: tower::Service<honig::Request>, O: honig::Operation> tower::Service<honig::Request> for CountByOperation<S, O> {
     type Response = S::Response;
     type Error = S::Error;
     type Future = S::Future;
@@ -242,8 +258,8 @@ impl<S: tower::Service<honig::Request>> tower::Service<honig::Request> for Count
     }
 
     fn call(&mut self, req: honig::Request) -> S::Future {
-        if let Some(routed) = req.extensions().get::<honig::MatchedOperation>() {
-            *self.counts.lock().unwrap().entry(routed.name()).or_default() += 1;
+        if let Some(operation) = req.extensions().get::<O>() {
+            *self.layer.counts.lock().unwrap().entry(operation.name()).or_default() += 1;
         }
         self.inner.call(req)
     }
@@ -291,13 +307,17 @@ impl e2e::v32_scopes::api::Api for Orders {
 /// One tower layer on two APIs: each request is counted under its own API's operation.
 #[tokio::test]
 async fn one_tower_layer_serves_any_api() {
-    let counts = CountByOperationLayer::default();
-    let catalog = api::Server::new(Catalog::default()).operation_layer(counts.clone()).into_axum();
-    let orders = e2e::v32_scopes::api::Server::new(Orders).operation_layer(counts.clone()).into_service();
+    let counts = Counts::default();
+    let catalog = api::Server::new(Catalog::default())
+        .operation_layer(CountByOperationLayer::<api::Operation>::new(Arc::clone(&counts)))
+        .into_axum();
+    let orders = e2e::v32_scopes::api::Server::new(Orders)
+        .operation_layer(CountByOperationLayer::<e2e::v32_scopes::api::Operation>::new(Arc::clone(&counts)))
+        .into_service();
     assert_eq!(get(catalog, "/v1/products").await.status(), 200);
     let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", honig::http::HeaderValue::from_static("Bearer read"));
     assert_eq!(orders.handle(req).await.status().as_u16(), 204);
-    let seen: Vec<(&str, u32)> = counts.0.lock().unwrap().iter().map(|(k, v)| (*k, *v)).collect();
+    let seen: Vec<(&str, u32)> = counts.lock().unwrap().iter().map(|(k, v)| (*k, *v)).collect();
     assert_eq!(seen, [("list_orders", 1), ("list_products", 1)]);
 }

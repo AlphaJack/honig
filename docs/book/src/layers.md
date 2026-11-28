@@ -36,7 +36,9 @@ The same enum appears in three other places: `Rejection::operation` in `error_re
 
 ## Write a layer for any API
 
-A plain tower `Layer` fits every Honig server. Its service accepts `honig::Request`. It identifies the operation by the `MatchedOperation` in the extensions:
+A plain tower `Layer` fits every Honig server. Its service accepts `honig::Request`. Such a layer does not behave differently per operation. It labels its counts, logs and traces with the operation.
+
+It cannot mention your `api::Operation`, so it is generic over the `honig::Operation` trait that every generated enum implements. `name()` gives the label, such as `get_product`, and `route()` the path template:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:any-api}}
