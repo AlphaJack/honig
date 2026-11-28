@@ -10,6 +10,7 @@ Build the `Blob` that fits the body:
 |---|---|
 | Bytes in memory | `Blob::from(bytes)` |
 | A large download | `Blob::stream` with any `Stream` of chunks |
+| A download that can fail partway, such as a file that is read while it is sent | `Blob::try_stream`. An error breaks the response off, so the client never accepts a short body as a whole one. |
 | A file that can open at an offset | `Blob::ranged`. The server opens it where a requested range starts. |
 
 A response that declares a media range, such as `image/*` or `*/*`, has no single type to send. Set the type of the blob with `Blob::with_media`. The response goes out with that type when it fits the range and with `application/octet-stream` otherwise. A client gets the type back with `Blob::media`.

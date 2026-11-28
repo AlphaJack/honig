@@ -59,7 +59,7 @@ An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme for a challe
 
 A scheme with scopes or roles has an enum of its own, such as `server::PatScope` for a scheme `pat`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
 
-The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope"`.
+The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`. The header lists the scopes that the operation requires. The message lists the missing ones.
 
 Each scheme has its own enum. So a token of one scheme cannot grant a scope of another scheme.
 
