@@ -6,7 +6,7 @@ The client has helper methods for each OAuth2 flow that a security scheme declar
 
 `authorize_<s>` fetches the token of a client credentials flow.
 
-A device authorization flow (OpenAPI 3.2) shows a code to the user and then polls. This shop declares one on its `oauth2` scheme:
+A device authorization flow (OpenAPI 3.2) shows a code to the user and then polls. The catalog of the tutorial has only an API key. This example is another API whose `oauth2` scheme declares such a flow:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/shop.yaml:device-flow}}

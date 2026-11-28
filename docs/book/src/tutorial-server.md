@@ -57,8 +57,10 @@ Send a product with that key. Its SKU breaks the `pattern` of the description:
 ```console
 $ curl -X POST http://127.0.0.1:3000/v1/products \
     -H 'X-API-Key: secret' -H 'Content-Type: application/json' \
-    -d '{"kind": "physical", "name": "Desk lamp", "sku": "lamp"}'
+    -d '{"kind": "physical", "name": "Desk lamp", "sku": "lamp"}' \
+    -w '\n%{http_code}\n'
 {"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
+400
 ```
 
 The server answered `400` before any handler ran. The body is the `Error` schema of the catalog.

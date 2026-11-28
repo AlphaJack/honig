@@ -13,7 +13,7 @@ use super::auth::{Claims, Gated};
 /// `404` in the error schema. Every other path serves the app: a file of `dist` or else its `index.html`, so that the
 /// app's own router handles the path. `dist` is compiled into the binary, so the server ships as one file.
 #[derive(rust_embed::Embed)]
-#[folder = "tests/v32_catalog/dist"]
+#[folder = "dist"]
 struct Dist;
 
 async fn app(uri: axum::http::Uri) -> axum::response::Response {

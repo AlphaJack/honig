@@ -46,7 +46,8 @@ pub enum ClientError {
         /// Raw response body. Its `Debug` shows it as text.
         body: bytes::Bytes,
     },
-    /// A body still arriving went past a limit in bytes: the `max_body_bytes` of the server.
+    /// The body of a request went past the `max_body_bytes` of a server while it arrived. Only code on the server
+    /// side gets this error: a handler that streams the body, or a layer.
     TooLarge(usize),
     /// The client has no credentials for any alternative of the operation's `security`, so the request is not sent. The
     /// text lists the alternatives: schemes joined with `+` when one needs several, or with `or` when one can choose which one to send.

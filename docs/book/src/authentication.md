@@ -36,7 +36,7 @@ A handler gets the value of `verify_` in `ctx.security`. Here `list_products` re
 
 {{#include generated/verified.md}}
 
-A checkout needs two credentials: the key of the app and the session of the shopper. The handler gets `Security::KeyAndSession(app, shopper)`, both values, and compares their accounts:
+The catalog of the tutorial has one scheme, an API key. The next example is another API, a checkout. It needs two credentials: the key of the app and the session of the shopper. The handler gets `Security::KeyAndSession(app, shopper)`, both values, and compares their accounts:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/security.yaml:checkout}}
@@ -63,13 +63,13 @@ The server compares the granted scopes with the requirement of the operation. Wh
 
 Each scheme has its own enum. So a token of one scheme cannot grant a scope of another scheme.
 
-The orders of this shop need a token with `orders:read` or `orders:write`:
+The catalog has no scopes. This example is another API, for orders. Its operations need a token with `orders:read` or `orders:write`:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/scopes.yaml:scopes}}
 ```
 
-The shop stores the owner and the scopes of each token:
+Its server stores the owner and the scopes of each token:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_scopes.rs:tokens}}
@@ -83,13 +83,17 @@ The shop stores the owner and the scopes of each token:
 
 ## Use the request in `verify_`
 
-A `verify_` method also receives the request. It can use values that outer tower layers attached and the address of the client:
+A `verify_` method also receives the request. It can use a value that a tower layer outside the server attached. Here an auth layer in front already checked the request and attached its claims:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:request-context}}
+{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:claims}}
 ```
 
-[Reuse an auth layer](recipe-claims.md) maps the claims of a JWT or session layer to the sender of the request.
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:claims-verify}}
+```
+
+`honig::peer(req.extensions())` returns the address of the client in the same way. [Reuse an auth layer](recipe-claims.md) has the whole recipe.
 
 ## Verify a signature over the body
 

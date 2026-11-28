@@ -2,7 +2,7 @@
 
 A public endpoint often limits anonymous requests and not the requests of a signed-in user.
 
-An operation accepts both kinds of request when its `security` contains an empty alternative, such as `[{}, {bearer: []}]`. Anyone can browse the deals of this shop:
+An operation accepts both kinds of request when its `security` contains an empty alternative, such as `[{}, {bearer: []}]`. Every operation of the tutorial catalog needs its key. This example is another API, for deals. Anyone can browse them:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/security.yaml:deals}}
@@ -10,7 +10,7 @@ An operation accepts both kinds of request when its `security` contains an empty
 
 The limit is an `operation_layer`. It runs after the server verified the credentials:
 
-- When the token passed, `api::Passed` is in the extensions of the request.
+- When the token passed, `api::Passed` is in the extensions of the request. Its type parameter is `api::server::SchemeValue<Server>`: the generated enum of what the `verify_` methods of your `Api` return. `Server` is your type that implements `Api`.
 - A token that the `Api` refuses gets `401`. So an invalid token never falls back to the anonymous limit.
 
 ```rust

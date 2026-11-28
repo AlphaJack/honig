@@ -21,10 +21,10 @@ Under `into_router` a path that the description does not declare produces an eve
 
 ## Send the event to your logs
 
-The server puts the event in the extensions of the response. A layer outside the server gets it from there and sends it anywhere. `TraceLayer::on_response` of tower-http works in the same way:
+The server puts the event in the extensions of the response. A layer outside the server gets it from there and sends it anywhere. The server of the tutorial prints one JSON line per request. `TraceLayer::on_response` of tower-http works in the same way:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:events}}
+{{#include ../../../examples/shop/src/main.rs:server}}
 ```
 
 ## Add your own fields

@@ -37,7 +37,7 @@ Return `Err(api::ApiError)` from a handler to refuse a request. `with_body` sets
 
 ## Change the default problem body
 
-`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Set a member and send it with `into_response()`. This server sets `instance` to the request ID of the client. Its description declares no error body:
+`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Set a member and send it with `into_response()`. The catalog declares an error body of its own, so this example is another API whose description declares none. Its server sets `instance` to the request ID of the client:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_scopes.rs:problem-instance}}

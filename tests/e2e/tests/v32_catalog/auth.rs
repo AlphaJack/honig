@@ -26,14 +26,12 @@ struct User(&'static str);
 /// Finds the user with its function: from the key, or from what a layer in front of the router attached.
 pub(super) struct Server(pub(super) fn(&str, &api::Request) -> Option<String>);
 
-// ANCHOR: request-context
 /// The user that a layer in front of the router authenticated, with the address of the client.
 fn user_from_layer(_: &str, req: &api::Request) -> Option<String> {
     let user = req.extensions().get::<User>()?;
     let address = honig::peer(req.extensions())?;
     Some(format!("{} from {address}", user.0))
 }
-// ANCHOR_END: request-context
 
 impl api::Api for Server {
     fn error_response(rejection: api::Rejection) -> api::Response {

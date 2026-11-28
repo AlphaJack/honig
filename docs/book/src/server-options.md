@@ -1,6 +1,6 @@
 # Server options
 
-This page is the rustdoc of `honig::Server` and of its methods.
+`api::Server::new(api)` returns the server. These methods set its options.
 
 {{#include generated/server-options.md}}
 

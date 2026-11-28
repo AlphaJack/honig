@@ -10,13 +10,13 @@ use std::sync::{Mutex, MutexGuard};
 
 use api::{operations as ops, types};
 
+// ANCHOR: server
+// ANCHOR: catalog
 /// The API key of the staff when the shop is given no other: see [`Catalog::with_api_key`].
 pub const API_KEY: &str = "secret";
 /// The API key of a partner.
 pub const PARTNER_KEY: &str = "partner";
 
-// ANCHOR: server
-// ANCHOR: catalog
 /// Who a valid key belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {

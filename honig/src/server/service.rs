@@ -162,13 +162,14 @@ struct Shared<O: Operations> {
     config: Config<O::Operation>,
 }
 
-/// A server for the operations `O` with the tower layers `L` between routing and each operation.
+/// The server of an API: its operations with the tower layers between routing and each operation.
 ///
-/// The generated `api::Server::new(api)` starts one. Layers run in the order that they are added. The first one is the
-/// outermost as with the `ServiceBuilder` of tower. Each one is a tower `Service` of `http::Request<Body>`. It
-/// answers with a [`Response`] or with an error that becomes an [`ApiError`]. That error goes out in the error
-/// schema that the description declares. Generic tower layers (`Timeout`, `LoadShed` and `ConcurrencyLimit`) fit
-/// too. Their `BoxError` becomes a `503`.
+/// The generated `api::Server::new(api)` starts one. Layers run in the order in which they are added. The first one is
+/// the outermost, as with the `ServiceBuilder` of tower.
+///
+/// Each layer is a tower `Service` of `http::Request<Body>`. It answers with a [`Response`] or with an error that
+/// becomes an [`ApiError`]. That error goes out in the error schema that the description declares. Generic tower
+/// layers such as `Timeout`, `LoadShed` and `ConcurrencyLimit` fit too. Their `BoxError` becomes a `503`.
 pub struct Server<O: Operations, L = Identity> {
     ops: O,
     layer: L,
@@ -192,17 +193,19 @@ impl<O: Operations> Server<O> {
 }
 
 impl<O: Operations, L> Server<O, L> {
-    /// Adds a tower layer between routing and the operations. It goes inside the layers added before. The first one
-    /// added is the outermost as with the `ServiceBuilder` of tower. Pass one `ServiceBuilder` to see the order top
-    /// to bottom.
+    /// Adds a tower layer between routing and the operations.
     ///
-    /// A layer here and one on the axum `Router` that `into_router` returns differ:
+    /// The layer goes inside the layers added before. The first one added is the outermost, as with the
+    /// `ServiceBuilder` of tower. Pass one `ServiceBuilder` to see the order top to bottom.
     ///
-    /// - An `operation_layer` runs once routing found the operation and its credentials passed. Its extensions contain
-    ///   the operation, the credentials and the [`Passed`] alternative. Its errors go out in the error
-    ///   schema of the description. It fits limits per sender, permissions, signatures and timeouts.
-    /// - An axum `Router::layer` runs on every request, also to unknown paths. It knows no operation yet, and its
-    ///   errors go out with the body that it writes. It fits CORS, compression and request IDs.
+    /// A layer added here and a layer on the axum `Router` that `into_router` returns differ:
+    ///
+    /// | | `operation_layer` | `Router::layer` of axum |
+    /// |---|---|---|
+    /// | Runs | After routing found the operation and its credentials passed | On every request, also to unknown paths |
+    /// | Knows | The operation, the credentials and the [`Passed`] alternative, in the extensions | No operation yet |
+    /// | Its errors | Go out in the error schema of the description | Go out with the body that the layer writes |
+    /// | Fits | Limits per sender, permissions, signatures and timeouts | CORS, compression and request IDs |
     pub fn operation_layer<T>(self, layer: T) -> Server<O, Stack<T, L>> {
         let Self { ops, layer: outer, config } = self;
         Server { ops, layer: Stack::new(layer, outer), config }
@@ -221,18 +224,22 @@ impl<O: Operations, L> Server<O, L> {
     ///   operation that decodes it agree on one number.
     ///
     /// A layer outside can only lower the limit. It refuses a request early when its `Content-Length` is too large. Its
-    /// answer then has its own body: map it through [`ErrorResponses::response`]. A body without `Content-Length` fails
-    /// while the server receives it. The server sees a broken body and answers `400`, not `413`.
+    /// answer then has its own body. Map that answer to the error schema with [`Server::errors`].
+    ///
+    /// A body without `Content-Length` that such a layer cuts off fails while the server receives it. The server sees
+    /// a broken body and answers `400`, not `413`.
     #[must_use]
     pub fn max_body_bytes(mut self, limit: usize) -> Self {
         self.config.max_body_bytes = limit;
         self
     }
 
-    /// Sets the response for a request that the server answers without the response of your handler. The cause is no
-    /// route, bad input, missing credentials, the `Err` of a layer, a value that does not fit, a handler `Err` or an
-    /// encoding failure.
-    /// Default: the `error_response` of the generated `Api`. This one replaces it for this server alone.
+    /// Sets the response for a request that the server answers itself, without the response of your handler.
+    ///
+    /// The causes are: no route, bad input, missing credentials, the `Err` of a layer, a value that does not fit, the
+    /// `Err` of a handler and an encoding failure.
+    ///
+    /// Default: the `error_response` of the generated `Api`. This method replaces it for this server alone.
     #[must_use]
     pub fn error_response(
         mut self,
@@ -242,8 +249,8 @@ impl<O: Operations, L> Server<O, L> {
         self
     }
 
-    /// Returns the error responses of the description for a layer outside the server. Such a layer is a timeout, a body
-    /// limit or an IP flood guard. It then answers in the same error schema as the operations.
+    /// Returns the error responses of the description for a layer outside the server, such as a timeout, a body limit
+    /// or an IP flood guard. Such a layer then answers in the same error schema as the operations.
     #[must_use]
     pub fn errors(&self) -> ErrorResponses<O::Operation> {
         ErrorResponses { config: self.config.clone(), schemas: self.ops.errors() }
