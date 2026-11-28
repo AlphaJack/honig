@@ -13,7 +13,7 @@ honig = { version = "=x.y.z", features = ["client", "server", "uuid", "url", "ip
 
 With the `uuid` feature a `format: uuid` string is a `uuid::Uuid`. Without the feature it is the string type `api::UuidStr`.
 
-Honig re-exports each library. Generated code refers to `honig::uuid::Uuid`, so your crate needs no `uuid` dependency of its own. Your code can still write `uuid::Uuid` with its own `uuid` dependency of the same major version. Cargo then builds one copy.
+Honig re-exports each library and the generated module does too. Write `api::uuid::Uuid`, so your crate needs no `uuid` dependency of its own. Your code can still write `uuid::Uuid` with its own `uuid` dependency of the same major version. Cargo then builds one copy.
 
 ### Stricter than the library
 

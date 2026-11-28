@@ -122,8 +122,8 @@ No struct can express that rule. So `Product` is a checked type around a plain s
 
 | Value | Result |
 |---|---|
-| `{"name": "Desk lamp"}` | Valid: no `salePrice` means `salePrice` can be omitted |
-| `{"name": "Desk lamp", "salePrice": 900, "saleEnds": "2026-12-24"}` | Valid: both `salePrice` and `salePrice` are present |
+| `{"name": "Desk lamp"}` | Valid: no `salePrice` means `saleEnds` can be omitted |
+| `{"name": "Desk lamp", "salePrice": 900, "saleEnds": "2026-12-24"}` | Valid: both `salePrice` and `saleEnds` are present |
 | `{"name": "Desk lamp", "salePrice": 900}` | Error: `` `saleEnds` is required when `salePrice` is present ``. |
 
 `Product` derefs to `ProductFields`, so `product.name` works as on any struct.

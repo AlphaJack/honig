@@ -37,11 +37,12 @@ cargo binstall cargo-honig
    `init` prints the commands that your crate still needs. For a description with a `pattern` the output is:
 
    ```console
-   added [package.metadata.honig.api] to Cargo.toml
-   next: cargo add honig@=x.y.z -F client,server,regress
-   next: cargo add serde -F derive
-   next: cargo add serde_json
-   next: cargo honig generate
+   added [package.metadata.honig.api] to Cargo.toml, run these commands next:
+
+   cargo add honig@=x.y.z -F client,server,regress
+   cargo add serde -F derive
+   cargo add serde_json
+   cargo honig generate
    ```
 
    `x.y.z` is the version of your generator.

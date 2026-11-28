@@ -30,4 +30,4 @@ Every helper accepts the client ID first and the secret second. The two argument
 
 ## Scopes
 
-A scheme with scopes has a scope enum. Its helpers accept the scopes as that enum, such as `&[api::operations::PatScope::Read]`. A scope that the description does not list does not compile.
+A scheme with scopes has a scope enum. Its helpers accept the scopes as that enum, such as `&[ops::PatScope::OrdersRead]`. A scope that the description does not list does not compile.

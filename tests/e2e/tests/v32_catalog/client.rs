@@ -209,9 +209,9 @@ async fn the_feed_resumes_after_the_last_event_read() {
 /// `into_result` gives the success and any other response as an `Err` that `?` turns into any error type.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error>> {
-    let gone = catalog(|_| std::future::ready(honig::__private::new_response(204))).client;
+    let client = catalog(|_| std::future::ready(honig::__private::new_response(204))).client;
     // ANCHOR: into-ok
-    gone.delete_product(ops::delete_product::Params::new(7)).await?.into_result()?;
+    client.delete_product(ops::delete_product::Params::new(7)).await?.into_result()?;
     // ANCHOR_END: into-ok
     let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"})))).client;
     let err = missing.delete_product(ops::delete_product::Params::new(7)).await?.into_result().unwrap_err();

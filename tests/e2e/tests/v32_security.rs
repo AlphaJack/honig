@@ -190,14 +190,10 @@ impl Server {
         }
     }
 
-    fn scopes<S>(
-        scheme: &str,
-        request: &api::Request,
-        from: fn(&str) -> Option<S>,
-    ) -> Option<honig::Granted<String, S>> {
+    fn scopes<S>(scheme: &str, request: &api::Request, from: fn(&str) -> Option<S>) -> Option<api::Granted<String, S>> {
         match verdict(scheme, &creds_of(request)) {
             Verdict::Valid { value, scopes } => {
-                Some(honig::Granted { value, scopes: scopes.into_iter().filter_map(from).collect() })
+                Some(api::Granted { value, scopes: scopes.into_iter().filter_map(from).collect() })
             }
             Verdict::Absent | Verdict::Refused => None,
         }
@@ -217,14 +213,10 @@ impl api::Api for Server {
     async fn verify_bearer(&self, _: &str, request: &api::Request) -> Answer<Option<String>> {
         Ok(Self::check("bearer", request))
     }
-    async fn verify_oauth(
-        &self,
-        _: &str,
-        request: &api::Request,
-    ) -> Answer<Option<honig::Granted<String, OauthScope>>> {
+    async fn verify_oauth(&self, _: &str, request: &api::Request) -> Answer<Option<api::Granted<String, OauthScope>>> {
         Ok(Self::scopes("oauth", request, OauthScope::from_name))
     }
-    async fn verify_oidc(&self, _: &str, request: &api::Request) -> Answer<Option<honig::Granted<String, OidcScope>>> {
+    async fn verify_oidc(&self, _: &str, request: &api::Request) -> Answer<Option<api::Granted<String, OidcScope>>> {
         Ok(Self::scopes("oidc", request, OidcScope::from_name))
     }
     async fn verify_key(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
@@ -296,7 +288,7 @@ impl api::Api for Server {
         &self,
         _: ops::checkout::Params,
         ctx: &api::Context<'_, ops::checkout::Security<Self>>,
-    ) -> Answer<ops::checkout::Response> {
+    ) -> Result<ops::checkout::Response, api::ApiError> {
         // The key of the app and the session of the shopper must belong to one account.
         let ops::checkout::Security::KeyAndSession(app, shopper) = &ctx.security;
         if app.account != shopper.account {

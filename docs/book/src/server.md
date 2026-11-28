@@ -1,6 +1,6 @@
 # Server
 
-A server is your type that implements the generated `server::Api` trait. The trait has one method per operation. [Write the server](tutorial-server.md) shows a whole `Api`. This page explains what the server does around your handlers.
+A server is your type that implements the generated `api::Api` trait. The trait has one method per operation. [Write the server](tutorial-server.md) shows a whole `Api`. This page explains what the server does around your handlers.
 
 ## Start the server
 

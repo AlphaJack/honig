@@ -47,9 +47,9 @@ impl api::Api for Server {
         &self,
         token: &str,
         _: &api::Request,
-    ) -> Result<Option<honig::Granted<String, PatScope>>, api::ApiError> {
+    ) -> Result<Option<api::Granted<String, PatScope>>, api::ApiError> {
         let found = self.tokens.get(token);
-        Ok(found.map(|token| honig::Granted { value: token.owner.clone(), scopes: token.scopes.clone() }))
+        Ok(found.map(|token| api::Granted { value: token.owner.clone(), scopes: token.scopes.clone() }))
     }
     // ANCHOR_END: scopes
 
@@ -147,9 +147,9 @@ impl api::Api for Named {
         &self,
         token: &str,
         _: &api::Request,
-    ) -> Result<Option<honig::Granted<String, PatScope>>, api::ApiError> {
+    ) -> Result<Option<api::Granted<String, PatScope>>, api::ApiError> {
         let scopes = vec![PatScope::OrdersRead, PatScope::OrdersWrite];
-        Ok((token != "anon").then(|| honig::Granted { value: token.to_owned(), scopes }))
+        Ok((token != "anon").then(|| api::Granted { value: token.to_owned(), scopes }))
     }
 
     fn list_orders(
@@ -191,12 +191,8 @@ struct Revoked;
 
 impl api::Api for Revoked {
     type Pat = ();
-    async fn verify_pat(
-        &self,
-        _: &str,
-        _: &api::Request,
-    ) -> Result<Option<honig::Granted<(), PatScope>>, api::ApiError> {
-        Ok(Some(honig::Granted { value: (), scopes: vec![PatScope::OrdersRead, PatScope::OrdersWrite] }))
+    async fn verify_pat(&self, _: &str, _: &api::Request) -> Result<Option<api::Granted<(), PatScope>>, api::ApiError> {
+        Ok(Some(api::Granted { value: (), scopes: vec![PatScope::OrdersRead, PatScope::OrdersWrite] }))
     }
 
     fn list_orders(
