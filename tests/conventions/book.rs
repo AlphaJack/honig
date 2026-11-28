@@ -222,6 +222,99 @@ fn the_bench_limits_on_the_performance_page_are_the_benches_ones() {
     assert!(page.contains(&steepest), "the page should say {steepest}");
 }
 
+/// The anchor that mdBook gives a heading: lowercase, a space as `-`, and only letters, digits, `-` and `_` kept.
+fn anchor(heading: &str) -> String {
+    let kept = |c: char| match c {
+        ' ' => Some('-'),
+        c if c.is_alphanumeric() || c == '-' || c == '_' => Some(c),
+        _ => None,
+    };
+    heading.trim().to_lowercase().chars().filter_map(kept).collect()
+}
+
+/// The anchors of the headings of the page at `path`, and of each page that it includes whole.
+fn anchors(path: &std::path::Path) -> Vec<String> {
+    let (mut found, mut fenced) = (vec![], false);
+    for line in fs::read_to_string(path).unwrap().lines() {
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        } else if fenced {
+        } else if let Some(page) =
+            included(line.trim()).filter(|t| std::path::Path::new(t).extension().is_some_and(|e| e == "md"))
+        {
+            let dir = path.parent().unwrap().to_path_buf();
+            found.extend(anchors(&page.split('/').fold(dir, |p, part| p.join(part))));
+        } else if line.starts_with('#') {
+            found.push(anchor(line.trim_start_matches('#')));
+        }
+    }
+    found
+}
+
+/// A link to a heading, `[Types](types.md#build-a-struct)` or `[below](#options)`, points at a heading that the page
+/// has. mdBook builds a link to a missing heading without a word.
+#[test]
+fn links_to_a_heading_find_it() {
+    let book = root().join("docs").join("book").join("src");
+    let mut broken = vec![];
+    for entry in fs::read_dir(&book).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "md") {
+            continue;
+        }
+        let mut fenced = false;
+        for (i, line) in fs::read_to_string(&path).unwrap().lines().enumerate() {
+            fenced ^= line.trim_start().starts_with("```");
+            let targets = line.split("](").skip(1).filter_map(|rest| rest.split_once(')')).map(|(target, _)| target);
+            for (target, (page, wanted)) in targets.filter_map(|t| Some((t, t.split_once('#')?))) {
+                let to = if page.is_empty() { path.clone() } else { book.join(page) };
+                let local = !page.contains(':') && to.extension().is_some_and(|e| e == "md");
+                if !fenced && local && !anchors(&to).iter().any(|a| a == wanted) {
+                    let file = path.strip_prefix(root()).unwrap().display();
+                    broken.push(format!("{file}:{}: {target}", i + 1));
+                }
+            }
+        }
+    }
+    assert!(broken.is_empty(), "links to a heading that the page does not have:\n{}", broken.join("\n"));
+}
+
+#[test]
+fn a_heading_becomes_its_anchor() {
+    assert_eq!(anchor(" Add Honig to your crate"), "add-honig-to-your-crate");
+    assert_eq!(anchor(" `generate --check`"), "generate---check");
+}
+
+/// The `file:line` of each table header in `text` below a module table, such as `[package.metadata.honig.api.derives]`.
+fn subtables(file: &str, text: &str) -> Vec<String> {
+    let header = |line: &str| {
+        let path = line.trim().strip_prefix("[package.metadata.honig.")?.strip_suffix(']')?;
+        path.contains('.').then_some(())
+    };
+    text.lines().enumerate().filter(|(_, l)| header(l).is_some()).map(|(i, _)| format!("{file}:{}", i + 1)).collect()
+}
+
+/// A setting with a table of its own is written on one line in the module table, as `client = { .. }` is. So every
+/// example has one shape: the header of the module and one line per setting.
+#[test]
+fn settings_examples_have_no_table_below_the_module() {
+    let book = root().join("docs").join("book").join("src");
+    let mut pages: Vec<_> = fs::read_dir(&book).unwrap().map(|e| e.unwrap().path()).collect();
+    pages.extend([root().join("README.md"), root().join("honig").join("README.md")]);
+    let mut found = vec![];
+    for path in pages.iter().filter(|p| p.extension().is_some_and(|e| e == "md")) {
+        let file = path.strip_prefix(root()).unwrap().display().to_string();
+        found.extend(subtables(&file, &fs::read_to_string(path).unwrap()));
+    }
+    assert!(found.is_empty(), "write the setting on one line in the module table:\n{}", found.join("\n"));
+}
+
+#[test]
+fn a_table_below_a_module_is_found() {
+    let page = "[package.metadata.honig.api]\nderives = { Order = [\"Hash\"] }\n[package.metadata.honig.api.derives]\n";
+    assert_eq!(subtables("page.md", page), ["page.md:3"]);
+}
+
 /// The Overlay versions that the page of the overlays gives are the ones that `overlay::apply` accepts.
 #[test]
 fn the_overlay_versions_in_the_book_are_the_accepted_ones() {

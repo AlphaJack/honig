@@ -4,12 +4,11 @@ This page shows how to add derives to the generated types and how to replace a g
 
 ## Add derives
 
-The `derives` table adds derives to every type (`"*"`) or to one type by its Rust name:
+The `derives` setting adds derives to every type (`"*"`) or to one type by its Rust name:
 
 ```toml
-[package.metadata.honig.api.derives]
-"*" = ["Hash"]
-Order = ["sqlx::FromRow"]
+[package.metadata.honig.api]
+derives = { "*" = ["Hash"], Order = ["sqlx::FromRow"] }
 ```
 
 Honig skips a derive that the generator already emits.
@@ -49,4 +48,4 @@ Honig uses the type only when your crate depends on that crate. Otherwise it war
 
 ## Replace the type of a format
 
-The `formats` setting maps a string format to a type of yours for the whole module. See [String formats](types-formats.md#use-your-own-type-for-a-format).
+The `formats` setting maps a string format to a type of yours for the whole module. See [String formats](types-formats.md#your-own-types).

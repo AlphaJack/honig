@@ -49,7 +49,7 @@ pub enum ClientError {
     /// A body still arriving went past a limit in bytes: the `max_body_bytes` of the server.
     TooLarge(usize),
     /// The client has no credentials for any alternative of the operation's `security`, so the request is not sent. The
-    /// text lists the alternatives: schemes joined with `+` when one needs several, alternatives joined with `or`.
+    /// text lists the alternatives: schemes joined with `+` when one needs several, or with `or` when one can choose which one to send.
     MissingCredentials(String),
 }
 

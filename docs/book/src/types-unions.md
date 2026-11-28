@@ -9,20 +9,61 @@ A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. This page 
 | `anyOf` | The first branch that decodes the value wins. All keywords of the branch count. |
 | `oneOf` | Honig decodes every branch. Exactly one branch must accept the value. |
 
-A union is closed. A value that no branch accepts fails decoding.
+### `anyOf`
 
-A union has an `Other(serde_json::Value)` variant only when the schema itself accepts any value. That is the case for a branch of `{}` and for keywords such as `properties` without a `type`. A value of another kind is then valid.
+```yaml
+Price:
+  anyOf:
+    - type: integer
+    - type: string
+```
+
+This is `enum Price { Integer(i64), String(String) }`:
+
+| Value | Result |
+|---|---|
+| `900` | `Price::Integer(900)` |
+| `"on request"` | `Price::String("on request")` |
+| `true` | Error: `matches no variant`. |
+
+### `oneOf`
+
+The branches of the shop's `Product` each pin `kind` with a `const`. So exactly one branch accepts a value:
+
+```yaml
+Product:
+  oneOf:
+    - $ref: '#/components/schemas/Physical'
+    - $ref: '#/components/schemas/Digital'
+```
+
+A value with `"kind": "digital"` is `Product::Digital`. A value with another `kind` fails decoding.
+
+### A union is closed
+
+A value that no branch accepts fails decoding, as `true` does above.
+
+A union has an `Other(serde_json::Value)` variant only when the schema itself accepts any value. That is the case for a branch of `{}` and for keywords such as `properties` without a `type`:
+
+```yaml
+Note:
+  anyOf:
+    - type: integer
+    - {}
+```
+
+This is `enum Note { Integer(i64), Other(serde_json::Value) }`. The value `true` decodes as `Note::Other`.
 
 ## Ambiguous branches
 
-Honig warns when the branches of a union overlap:
+`generate` reports a union whose branches overlap. Three cases are a warning, and the code then misbehaves at run time. One case is an error:
 
-| Description | Result | Fix |
-|---|---|---|
-| One value can match two object branches of an `anyOf`, or of a `oneOf` without a discriminator. | The first branch keeps the value. Properties that only the second branch declares are dropped. | Make the branches differ. See the list below. |
-| Only the discriminator property separates the branches of a `oneOf`, and no branch pins it. | A warning. | Pin the property with `const` in each branch. |
-| Two branches of a `oneOf` are the same schema except for annotations such as `title`. | Both branches accept the value, so the `oneOf` refuses every value of that schema. | Remove one of the two branches. |
-| Every branch of a `oneOf` has such a twin. | The `oneOf` refuses every value. Generation fails. | Remove the duplicate branches. |
+| Description | At generation | At run time | Fix |
+|---|---|---|---|
+| One value can match two object branches of an `anyOf`, or of a `oneOf` without a discriminator. | Warning. | Silent. The first branch decodes the value. Properties that only the second branch declares are dropped. | Make the branches differ. See the list below. |
+| Only the discriminator property separates the branches of a `oneOf`, and no branch pins it. | Warning. | Error for a value that fits both branches: `matches 2 of oneOf, not exactly one`. A server answers `400`. A value that fits one branch decodes. | Pin the property with `const` in each branch. |
+| Two branches of a `oneOf` are the same schema except for annotations such as `title`. | Warning. | Error for every value of that schema, with the same message. Values of the other branches decode. | Remove one of the two branches. |
+| Every branch of a `oneOf` has such a twin. | Error. No code is generated. | Nothing runs. | Remove the duplicate branches. |
 
 Each of these differences separates two object branches:
 
@@ -37,10 +78,30 @@ Each of these differences separates two object branches:
 ```yaml
 Notify:
   type: object
-  properties: {type: {type: string}}
+  properties:
+    type:
+      type: string
   allOf:
-    - {if: {properties: {type: {const: email}}}, then: {required: [email], properties: {email: {type: string}}}}
-    - {if: {properties: {type: {const: sms}}},   then: {required: [phone], properties: {phone: {type: string}}}}
+    - if:
+        properties:
+          type:
+            const: email
+      then:
+        required:
+          - email
+        properties:
+          email:
+            type: string
+    - if:
+        properties:
+          type:
+            const: sms
+      then:
+        required:
+          - phone
+        properties:
+          phone:
+            type: string
 ```
 
 The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Otherwise(NotifyOtherwise) }`. `NotifyEmail` has a required `email: String`.
@@ -52,19 +113,50 @@ The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Otherwise(Notif
 
 ## Generic schemas
 
-Honig writes one type per binding of a `$dynamicRef` generic:
+Honig writes one type per binding of a `$dynamicRef` generic. Here `Page` leaves its item open and `ProductPage` binds it to `Product`:
 
-- `ProductPage: {$ref: Page, $defs: {item: {$dynamicAnchor: item, $ref: Product}}}` becomes a struct with `items: Vec<Product>`.
-- A recursive `Tree<T>` bound to `string` becomes `StringTree { value: String, children: Vec<StringTree> }`.
+```yaml
+Page:
+  type: object
+  required:
+    - items
+  properties:
+    items:
+      type: array
+      items:
+        $dynamicRef: '#item'
+  $defs:
+    item:
+      $dynamicAnchor: item
+ProductPage:
+  $ref: '#/components/schemas/Page'
+  $defs:
+    item:
+      $dynamicAnchor: item
+      $ref: '#/components/schemas/Product'
+```
+
+`ProductPage` is a struct with `items: Vec<Product>`.
+
+A recursive generic works in the same way. A `Tree` bound to `string` becomes `StringTree { value: String, children: Vec<StringTree> }`.
 
 ## Schemas that refer to themselves
 
 A schema can refer back to itself through `properties` or `items`. That is a recursive type.
 
-A schema that refers back to itself only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning (JSON Schema 2020-12 section 9.4.1). Validation of one value never ends. Honig handles it in this way:
+A schema that refers back to itself only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning (JSON Schema 2020-12 section 9.4.1). Validation of one value never ends:
+
+```yaml
+Amount:
+  anyOf:
+    - $ref: '#/components/schemas/Amount'
+    - type: integer
+```
+
+`generate` warns here, and `Amount` is `i64`. Honig handles the cases in this way:
 
 | Description | Result |
 |---|---|
-| `Amount: {anyOf: [{$ref: Amount}, {type: integer}]}` | A warning. The reference counts as a schema that accepts no value, so `Amount` is an integer. |
-| `{allOf: [{$ref: Amount}]}`, where nothing is left | Generation fails. |
-| A reference back through `oneOf`, `not` or `if` | Generation fails. A branch that accepts nothing changes what the other branches mean. |
+| `Amount: {anyOf: [{$ref: Amount}, {type: integer}]}` | Warning: the reference counts as a schema that accepts no value, so `Amount` is an integer. |
+| `{allOf: [{$ref: Amount}]}` | Generation fails: nothing is left |
+| A reference back through `oneOf`, `not` or `if` | Generation fails: a branch that accepts nothing changes what the other branches mean. |

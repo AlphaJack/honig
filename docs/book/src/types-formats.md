@@ -2,7 +2,7 @@
 
 A string with a `format` becomes a type that only string of that format can have. Choose between the string types of Honig and the types of a library. [Format types](formats.md) lists the type of every format.
 
-## Library types
+## 3rd-party library types
 
 The type features of the `honig` dependency select the type of each format:
 
@@ -50,7 +50,7 @@ Mail addresses and host names are always string types of Honig. They need the `i
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:email}}
 ```
 
-## Use your own type for a format
+## Your own types
 
 The `formats` setting maps a format to a type of yours:
 
@@ -79,16 +79,12 @@ With `jiff` on, `time()` and `offset()` return the parts as `jiff` types.
 |---|---|---|
 | `{type: number, format: decimal}` | `api::Decimal` | Keeps every digit of the number. |
 | `{type: string, format: decimal}` | `api::DecimalStr` | Keeps every digit. Validated as a decimal. |
-| `{type: number, format: decimal128}` | `api::Decimal` | Enforces the limits of IEEE 754 decimal128. |
+| `{type: number, format: decimal128}` | A [checked type](types-checked.md) around `api::Decimal` | Enforces the limits of IEEE 754 decimal128. |
 | `{type: string, format: decimal128}` | `api::Decimal128Str` | Enforces the limits of IEEE 754 decimal128. |
 
-`api::Decimal` parses the exact text of the number. `12345678901234567.89` arrives and leaves as written. An `f64` rounds that number.
-
-The exact text is kept wherever the number appears, also in the branches of a `oneOf`. One exception exists. The `Other` variant of an open union stores a `serde_json::Value`, and that value rounds.
+Exception: the `Other` variant of an open union stores a `serde_json::Value`, and that value rounds.
 
 For arithmetic, parse the digits into a decimal type of a library with `d.as_str().parse::<rust_decimal::Decimal>()`.
-
-decimal128 allows at most 34 significant digits within its exponent range. Use it for numbers past the 28 significant digits that `rust_decimal` supports.
 
 ## Binary data
 
