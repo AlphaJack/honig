@@ -39,9 +39,10 @@ pub(crate) const SETTINGS: [(&str, Option<&str>, &str); 11] = [
     ("derives", Some("{}"), "extra derives on every type or on one type by Rust name, like { \"*\" = [\"Hash\"] }"),
 ];
 
-/// Returns what `init` writes for the description `spec`: the module `api` with the settings that most crates change.
-pub(crate) fn init_table(spec: &str) -> String {
-    format!("[{ROOT}.{DEFAULT_MODULE}]\ndescriptions = [\"{spec}\"]\nclient = true\nserver = true\n")
+/// Returns what `init` writes for the description `spec`: the module `module` with the settings that most crates
+/// change.
+pub(crate) fn init_table(spec: &str, module: &str) -> String {
+    format!("[{ROOT}.{module}]\ndescriptions = [\"{spec}\"]\nclient = true\nserver = true\n")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -312,7 +313,7 @@ fn matches_star(path: &Path, prefix: &str, suffix: &str) -> bool {
 pub(crate) const RUNTIME: &str = "honig";
 
 /// The table that contains one table per module.
-const ROOT: &str = "package.metadata.honig";
+pub(crate) const ROOT: &str = "package.metadata.honig";
 
 /// The module that `init` writes and that tests use: `[package.metadata.honig.api]`, generated into `src/api`.
 pub(crate) const DEFAULT_MODULE: &str = "api";
@@ -350,6 +351,20 @@ impl<'a> From<&'a Manifest> for Module<'a> {
     }
 }
 
+/// Returns why `name` cannot name a module: it is a setting, no Rust identifier or a keyword.
+pub(crate) fn unfit_name(name: &str) -> Option<String> {
+    let fix = "Name the table like a module, such as `billing`";
+    if keys().any(|k| k == name) {
+        Some(format!("`{name}` is a setting of one module. {fix}"))
+    } else if !crate::text::is_identifier(name) {
+        Some(format!("`{name}` is not a Rust identifier. {fix}"))
+    } else if crate::text::KEYWORDS.contains(&name) {
+        Some(format!("`{name}` is a Rust keyword. {fix}"))
+    } else {
+        None
+    }
+}
+
 /// Returns the modules that `manifest` sets, in the order that it writes them: one per table in
 /// `[package.metadata.honig]`. A setting written there itself is an error that says where it goes.
 ///
@@ -371,16 +386,10 @@ pub(crate) fn modules<'a>(manifest: &'a Manifest, path: &Path) -> Result<Vec<Mod
             return Err(Error::Module { table: ROOT.to_owned(), problem });
         };
         let module = Module { manifest, name, table: Some(module_table) };
-        let fix = "Name the table like a module, such as `billing`";
-        let problem = if !crate::text::is_identifier(name) {
-            format!("`{name}` is not a Rust identifier. {fix}")
-        } else if crate::text::KEYWORDS.contains(&name) {
-            format!("`{name}` is a Rust keyword. {fix}")
-        } else {
-            out.push(module);
-            continue;
-        };
-        return Err(Error::Module { table: module.path(), problem });
+        if let Some(problem) = unfit_name(name) {
+            return Err(Error::Module { table: module.path(), problem });
+        }
+        out.push(module);
     }
     if out.is_empty() {
         let problem = format!("has no module. Add [{ROOT}.{DEFAULT_MODULE}] with its `descriptions`");
@@ -739,7 +748,7 @@ mod tests {
     #[test]
     fn init_writes_the_defaults() {
         assert_eq!(
-            init_table("openapi.yaml"),
+            init_table("openapi.yaml", DEFAULT_MODULE),
             "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]\nclient = true\nserver = true\n"
         );
         let read = |tables: &str| {
@@ -747,7 +756,7 @@ mod tests {
             settings(modules(&parse(tables), path).unwrap()[0], path).unwrap()
         };
         let (example, defaults) = (
-            read(&init_table("openapi.yaml")),
+            read(&init_table("openapi.yaml", DEFAULT_MODULE)),
             read("[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]"),
         );
         let shown =

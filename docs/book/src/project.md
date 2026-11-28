@@ -104,6 +104,8 @@ Then declare each module with `mod api;` and `mod billing;`.
 - The `honig` dependency needs the features of every module. One module with XML bodies needs the `xml` feature for the crate.
 - Each module has its own types. Identical schemas in two descriptions are two types, so the two APIs can change independently. Write `From` impls between the types.
 
+`cargo honig init billing.yaml --module billing` adds the table of a second module.
+
 `cargo honig generate` writes every module. `cargo honig generate billing` writes one module and still checks the features of all modules. `validate` accepts a module name in the same way.
 
 The `examples/shop` crate of the [tutorial](tutorial-server.md) has a second module, `supplier`, that is a client for a book supplier.

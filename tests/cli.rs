@@ -117,7 +117,7 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
 
     let (code, _, err) = in_crate(&dir, &["init", "openapi.yaml"]);
     assert_eq!(code, Some(2));
-    assert!(err.contains("already has [package.metadata.honig]"), "{err}");
+    assert!(err.contains("already has [package.metadata.honig.api]"), "{err}");
 
     // Without the `honig` dependency `generate` writes the module and says the line that adds the dependency, as it
     // does for serde. `--check` stops: a module without its dependency does not build.
@@ -145,6 +145,34 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     let (code, out, err) = in_crate(&dir, &["generate", "--check"]);
     assert_eq!(code, Some(0), "{err}");
     assert!(out.contains("up to date: "), "{out}");
+}
+
+/// `init --module` adds a module next to the first. It refuses a module that the crate has and a name that is no module.
+#[test]
+fn init_adds_a_second_module() {
+    let dir = scratch_crate("cli_init_module");
+    std::fs::copy(fixture("shop.yaml"), dir.join("supplier.yaml")).unwrap();
+    assert_eq!(in_crate(&dir, &["init", "openapi.yaml"]).0, Some(0));
+    let (code, out, err) = in_crate(&dir, &["init", "supplier.yaml", "--module", "supplier"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert!(out.contains("added [package.metadata.honig.supplier]"), "{out}");
+    let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
+    for table in [
+        "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]",
+        "[package.metadata.honig.supplier]\ndescriptions = [\"supplier.yaml\"]\nclient = true\nserver = true\n",
+    ] {
+        assert!(manifest.contains(table), "{table} missing from:\n{manifest}");
+    }
+
+    let (code, _, err) = in_crate(&dir, &["init", "supplier.yaml", "--module", "supplier"]);
+    assert_eq!(code, Some(2));
+    assert!(err.contains("Cargo.toml already has [package.metadata.honig.supplier]"), "{err}");
+    for (module, problem) in [("in stock", "is not a Rust identifier"), ("client", "is a setting of one module")] {
+        let (code, _, err) = in_crate(&dir, &["init", "supplier.yaml", "--module", module]);
+        assert_eq!(code, Some(2));
+        assert!(err.contains(&format!("`{module}` {problem}")), "{err}");
+    }
+    assert_eq!(std::fs::read_to_string(dir.join("Cargo.toml")).unwrap(), manifest, "a refused init wrote");
 }
 
 /// A path dependency on Honig without a version is the Honig at that path: its own version must be the generator's.

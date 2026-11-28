@@ -3,7 +3,7 @@ cargo honig: Code generator that turns an OpenAPI 3.2 description into a Rust cl
 Usage: cargo honig [OPTIONS] <COMMAND>
 
 Commands:
-  init      Add the module `api` to Cargo.toml and print the `cargo add` lines that the crate needs
+  init      Add a module to Cargo.toml and print the `cargo add` lines that the crate needs
   generate  Generate the modules set in Cargo.toml files
   validate  Validate under its own OpenAPI version and print diagnostics
   help      Print this message or the help of the given subcommand(s)

@@ -27,8 +27,13 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Add the module `api` to Cargo.toml and print the `cargo add` lines that the crate needs
-    Init { spec: String },
+    /// Add a module to Cargo.toml and print the `cargo add` lines that the crate needs
+    Init {
+        spec: String,
+        /// The module to add
+        #[arg(long, default_value = settings::DEFAULT_MODULE)]
+        module: String,
+    },
     /// Generate the modules set in Cargo.toml files
     Generate {
         /// Only this module of [package.metadata.honig]
@@ -58,8 +63,8 @@ enum Command {
 enum Failure {
     /// A file, the manifest or the generated code.
     Generator(crate::error::Error),
-    /// `init` on a manifest that already has `[package.metadata.honig]`.
-    AlreadySet(PathBuf),
+    /// `init` on a manifest that already has the module: its table.
+    AlreadySet(PathBuf, String),
     /// No package that the workspace command names has the modules that it asks for.
     NoMember(String),
 }
@@ -68,7 +73,7 @@ impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Generator(e) => e.fmt(f),
-            Self::AlreadySet(path) => write!(f, "{} already has [package.metadata.honig]", path.display()),
+            Self::AlreadySet(path, table) => write!(f, "{} already has [{table}]", path.display()),
             Self::NoMember(why) => f.write_str(why),
         }
     }
@@ -107,7 +112,7 @@ fn print(d: &Diagnostics, quiet: bool) {
 fn dispatch(command: Command, args: &Args) -> Result<ExitCode, Failure> {
     match command {
         Command::Validate { spec, deny_warnings } => validate(spec.as_deref(), &Args { deny_warnings, ..args.clone() }),
-        Command::Init { spec } => init(&spec, args),
+        Command::Init { spec, module } => init(&spec, &module, args),
         Command::Generate { module, package, check, deny_warnings } => {
             in_members(check, module.as_deref(), package.as_deref(), &Args { deny_warnings, ..args.clone() })
         }
@@ -376,19 +381,20 @@ fn serde_lines(manifest: &settings::Manifest) -> Vec<&'static str> {
         .collect()
 }
 
-fn init(spec: &str, args: &Args) -> Result<ExitCode, Failure> {
+fn init(spec: &str, module: &str, args: &Args) -> Result<ExitCode, Failure> {
     let text = crate::disk::read(&args.manifest)?;
     let manifest = settings::Manifest::load(&args.manifest)?;
-    if manifest.table().is_some() {
-        return Err(Failure::AlreadySet(args.manifest.clone()));
+    let table = format!("{}.{module}", settings::ROOT);
+    if let Some(problem) = settings::unfit_name(module) {
+        return Err(crate::error::Error::Module { table, problem }.into());
     }
-    let out = format!("{}\n\n{}", text.trim_end(), settings::init_table(&spec.replace('\\', "/")));
+    if manifest.table().is_some_and(|t| t.contains_key(module)) {
+        return Err(Failure::AlreadySet(args.manifest.clone(), table));
+    }
+    let out = format!("{}\n\n{}", text.trim_end(), settings::init_table(&spec.replace('\\', "/"), module));
     crate::disk::write(&args.manifest, &out)?;
     // Each command is a line of its own, so the block pastes into a shell.
-    args.say(format_args!(
-        "added [package.metadata.honig.api] to {}, run these commands next:\n",
-        args.manifest.display()
-    ));
+    args.say(format_args!("added [{table}] to {}, run these commands next:\n", args.manifest.display()));
     if manifest.runtime().is_none() {
         // The features that `generate` will ask for. A description that does not generate yet needs the halves.
         let written = settings::Manifest::load(&args.manifest)?;

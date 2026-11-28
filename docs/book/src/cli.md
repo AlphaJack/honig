@@ -14,7 +14,7 @@ Every command exits with one of these codes:
 
 ## `init`
 
-`cargo honig init <description>` adds the table of the module `api` to `Cargo.toml`. It then prints the commands that your crate still needs:
+`cargo honig init <description>` adds the table of a module to `Cargo.toml`. The module is `api` unless `--module` says another. It then prints the commands that your crate still needs:
 
 ```console
 $ cargo honig init openapi.yaml
@@ -26,7 +26,13 @@ cargo add serde_json
 cargo honig generate
 ```
 
-`init` writes only the table. It stops when `Cargo.toml` already has a `[package.metadata.honig]` table.
+`init` writes only the table. Add a second module with `--module`:
+
+```console
+$ cargo honig init supplier.yaml --module supplier
+```
+
+`init` stops when `Cargo.toml` already has the table of that module.
 
 ## `generate`
 

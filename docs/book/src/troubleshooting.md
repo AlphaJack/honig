@@ -10,7 +10,7 @@ Find the message or the symptom, then follow the fix.
 | `the honig dependency lacks the features that generated code needs` | The description uses something that needs a feature, such as a `pattern`. | Run the `cargo add honig -F ...` line of the message. |
 | `the honig dependency requires ..., generated code needs ...` | The generator and the `honig` dependency have different versions. | Run the `cargo add honig@=...` line of the message. |
 | `stale generated code in src/api` | The description, an overlay or the generator changed after the last `generate`. | Run `cargo honig generate` and commit the module. |
-| `Cargo.toml already has [package.metadata.honig]` | `init` ran on a crate that Honig already set up. | Edit the table by hand. See [Settings](settings.md). |
+| `Cargo.toml already has [package.metadata.honig.api]` | `init` ran for a module that the crate already has. | Edit the table by hand, see [Settings](settings.md). For another module run `init` with `--module`. |
 
 ## Compile errors
 
