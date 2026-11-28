@@ -33,7 +33,7 @@ The catalog declares its own `Error` with a `message`:
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` from a handler to refuse a request. `with_body` sets a body of your own error type on the `ApiError`. The body is serialized as JSON.
+Return `Err(api::ApiError)` from a handler to refuse a request. `with_body` sets a body of your own error type on the `ApiError`. The body is encoded as JSON.
 
 ## Change the default problem body
 

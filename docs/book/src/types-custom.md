@@ -28,10 +28,10 @@ Money:
 
 `types::Money` becomes an alias of your type. Your type must meet two conditions:
 
-- It serializes like the schema.
+- It encodes as the schema describes.
 - It implements `Debug`, `Clone`, `PartialEq` and the serde traits.
 
-Honig validates the constraints of the schema on each value that it decodes into your type. This applies to a body, a parameter and a field. The validation runs before the conversion. Values that your code builds or sends are not validated.
+Honig applies the constraints of the schema to each value that it decodes into your type. This applies to a body, a parameter and a field. A value that breaks a constraint is refused before your type parses it. Values that your code builds or sends pass as they are.
 
 ## Reuse a type of another crate
 

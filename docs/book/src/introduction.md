@@ -12,7 +12,7 @@
 | `Client` | One method per operation. Each method returns one enum variant per declared response. |
 | `Api` | A trait with one method per operation. Your server implements it. |
 
-You write the handlers and the calls. Honig writes the code between them: routing, decoding and parsing. It also verifies credentials and writes error responses.
+You write the handlers and the calls. Honig writes the code between them: routing, decoding and parsing. It also asks your code to verify credentials, and it writes error responses.
 
 ## What the compiler catches
 

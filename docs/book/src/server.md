@@ -25,9 +25,9 @@ A `2XX` range or a `default` response contains a `status` field. The type of the
 
 {{#include generated/server-steps.md}}
 
-## Validation
+## Invalid requests
 
-The server validates a request against every constraint of its schemas while it decodes. Each value is a [checked type](types-checked.md) or a type that enforces its keywords. Your handler receives only valid parameters.
+The server parses each value of a request into its type while it decodes. Each type is a [checked type](types-checked.md) or a type that accepts only what its keywords allow. So your handler receives only valid parameters.
 
 The first invalid value stops the decoding. The server answers `400` with the violation and its JSON pointer:
 

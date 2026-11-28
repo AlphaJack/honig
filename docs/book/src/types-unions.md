@@ -111,7 +111,7 @@ The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Else(NotifyElse
 - `Else` contains every value that no `if` tests. Its type has the base properties.
 - A lone `if`/`then`/`else` becomes the same kind of enum. Its `else` is the `Else` variant. `else: false` leaves no `Else`.
 - An `if` on `enum: [email, mail]` gives one variant for both values: `EmailOrMail`.
-- A condition that no type can express, such as a range or a `not`, is still enforced. The server validates it on every request.
+- A condition that no type can express, such as a range or a `not`, still applies. The server refuses a request that breaks it.
 
 ## Generic schemas
 
@@ -146,7 +146,7 @@ A recursive generic works in the same way. A `Tree` bound to `string` becomes `S
 
 A schema can refer back to itself through `properties` or `items`. That is a recursive type.
 
-A schema that refers back to itself only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning (JSON Schema 2020-12 section 9.4.1). Validation of one value never ends:
+A schema that refers back to itself only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning (JSON Schema 2020-12 section 9.4.1). Matching one value against it never ends:
 
 ```yaml
 Amount:

@@ -2,7 +2,7 @@
 
 Keep the types of your database plain and convert at the handler. Three reasons support this:
 
-- Different promises. A generated type such as `PhysicalSku` validates what the description says about the wire. A column contains what you stored, possibly under an older version of the description.
+- Different promises. A generated type such as `PhysicalSku` accepts only what the description allows on the wire. A column contains what you stored, possibly under an older version of the description.
 - One place decides. The API decides in the handler what it serves. A pattern that you tighten for new clients does not break the old rows.
 - No dependency on Honig. Your database crate does not depend on the crate of the generated module.
 

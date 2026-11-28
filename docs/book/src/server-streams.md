@@ -48,11 +48,11 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 | Items as they are produced | `Items::stream` with any `Stream` of items |
 | Server-sent events with their fields | `Items::events` |
 
-The server does not validate the items that your code produces.
+The server sends the items that your code produces as they are.
 
 ## Receive a sequence of items
 
-A sequential request body is a `Stream` of its items. The server validates each item as it decodes it. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#errors-inside-a-stream).
+A sequential request body is a `Stream` of its items. The server parses each item into its type as it arrives. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#errors-inside-a-stream).
 
 ## Send server-sent events
 

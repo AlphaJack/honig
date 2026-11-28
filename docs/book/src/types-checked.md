@@ -15,7 +15,7 @@ The catalog of the [tutorial](tutorial-server.md) has a product with a SKU:
 {{#include ../../../examples/shop/openapi.yaml:physical}}
 ```
 
-`try_from` validates the keywords and returns the first keyword that the value breaks. Decoding does the same:
+`try_from` parses a value into the type. It fails with the first keyword that the value breaks. Decoding does the same:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:pattern}}
@@ -40,7 +40,7 @@ A checked type behaves as its value:
 
 [Build a struct](types.md#build-a-struct) shows the four ways to build a value. Two things are specific to a checked field:
 
-- The conversion: a setter of the builder accepts a number for a checked number and a `&str` for a checked string. In a struct literal, `try_into` does the same conversion.
+- Parsing: a setter of the builder accepts a number for a checked number and a `&str` for a checked string, and parses it. In a struct literal, `try_into` does the same.
 - The error: a failure points to the field with a JSON pointer, as a refused request does. An example is ``/sku: does not match `^[A-Z]{3}-[0-9]{4}$` ``.
 
 The builder of `PhysicalRequest` is the type `types::builders::PhysicalRequest`.
@@ -55,11 +55,11 @@ In a handler `?` turns a `BuildError` into a `500`. The inputs of a handler are 
 
 Use `from_static` for a fixed value that your code always sends, such as a standard note on an order.
 
-`try_from` validates at run time, and a `const` cannot call it. `from_static` is a function that the compiler itself can run. Here `AddNoteBody` is a string with `maxLength: 5`:
+`try_from` parses at run time, and a `const` cannot call it. `from_static` is a function that the compiler itself can run. Here `AddNoteBody` is a string with `maxLength: 5`:
 
 | Code | Result |
 |---|---|
-| `const NOTE: AddNoteBody = AddNoteBody::from_static("hi").expect("a note");` | The crate builds. `NOTE` is a checked value with no check at run time. |
+| `const NOTE: AddNoteBody = AddNoteBody::from_static("hi").expect("a note");` | The crate builds. `NOTE` is a checked value, and nothing is parsed at run time. |
 | The same line with `"hello there"` | The crate does not build. The compiler reports the `expect` with its message `a note`. |
 
 It works in two steps:
@@ -67,7 +67,7 @@ It works in two steps:
 1. `from_static` counts the characters. It returns `Some` when the length fits and `None` when it does not.
 2. `expect` in a `const` runs while the crate builds. So a `None` is a build error and not a panic at run time.
 
-Only a string whose constraints are `minLength` and `maxLength` has `from_static`. A type with a `pattern` or a `format` has none, because those checks cannot run in a constant.
+Only a string whose constraints are `minLength` and `maxLength` has `from_static`. A type with a `pattern` or a `format` has none, because a `pattern` and a `format` cannot be matched in a constant.
 
 ## Defaults
 
@@ -75,15 +75,15 @@ A `default` of the description is already a checked value in the field that star
 
 A `default` that its own schema refuses fails generation. A field cannot start at a value that its type does not allow.
 
-An object or a list as a `default` fills its field too. Honig verifies at generation that it decodes as the type of the field. A default that Honig cannot verify, such as one inside a `format` or a union, is a warning, and the field then has no default.
+An object or a list as a `default` fills its field too. Honig decodes it at generation into the type of the field. A default that Honig cannot decode there, such as one inside a `format` or a union, is a warning, and the field then has no default.
 
 ## How keywords apply
 
 - Integers are exact. A fractional bound rounds inward. `multipleOf: 2.5` on an integer accepts the multiples of 5.
 - An impossible bound fails generation, such as `maximum: -1` on a `uint8`.
 - `format: byte`: `minLength`, `maxLength` and `pattern` apply to the base64 text.
-- A `format` with its own type, such as `uuid` or `date-time`: `pattern`, `minLength` and `maxLength` apply to the text that the value serializes to.
-- `x-rust-type`: a constraint applies to the JSON value before it converts to [your type](types-custom.md).
+- A `format` with its own type, such as `uuid` or `date-time`: `pattern`, `minLength` and `maxLength` apply to the text that the value encodes to.
+- `x-rust-type`: a constraint applies to the JSON value before [your type](types-custom.md) parses it.
 
 ## Whole schemas
 
@@ -118,7 +118,7 @@ Product:
       - saleEnds
 ```
 
-No struct can express that rule. So `Product` is a checked type around a plain struct, `ProductFields`. Decoding and `build` validate the rule:
+No struct can express that rule. So `Product` is a checked type around a plain struct, `ProductFields`. Decoding and `build` refuse a value that breaks the rule:
 
 | Value | Result |
 |---|---|

@@ -53,7 +53,7 @@ Every struct has a typestate builder:
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:builder}}
 ```
 
-The builder has one setter per property. A setter accepts anything that converts to the type of its field, such as a `&str` for a `String`.
+The builder has one setter per property. A setter accepts anything that parses into the type of its field, such as a `&str` for a `String`.
 
 "Typestate" means that the type of the builder records which required properties are set. Each setter of a required property returns a builder of another type. Only the type with every required property set has `build`.
 
@@ -100,7 +100,7 @@ Downsides:
 
 - A literal must specify every field, also the marker `kind` and each `Option`.
 - A new optional property in the description breaks every literal. The builder and `new` keep compiling in that case.
-- A checked field still needs its own conversion, such as `try_into`.
+- A checked field still needs its own parsing, such as `try_into`.
 
 ### Decode from JSON
 
@@ -110,7 +110,7 @@ Every struct implements `Deserialize`:
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:decode}}
 ```
 
-Decoding validates the value as the server validates a request. A SKU that breaks its `pattern` is an error.
+Decoding parses the value as the server parses a request. A SKU that breaks its `pattern` is an error.
 
 Downsides:
 

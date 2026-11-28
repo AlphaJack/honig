@@ -27,7 +27,7 @@ The generated `api::Api` trait has one method per operation. Your type implement
 
 Each handler has the same shape:
 
-- `params` contains the parameters and the body. They are already decoded and validated. The body of `create_product` is a `ProductRequest`, a product without its `id`. The server chooses the `id`.
+- `params` contains the parameters and the body. They are already decoded into their types. The body of `create_product` is a `ProductRequest`, a product without its `id`. The server chooses the `id`.
 - `ctx` contains the request context, such as who sent the request. `create_product` uses it to refuse a partner.
 - The return value is a variant of the `Response` enum of the operation. The enum has one variant per response that the description declares.
 

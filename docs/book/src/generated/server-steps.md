@@ -17,8 +17,8 @@ out in the error schema of the description:
    consumes its body. `read_body` buffers it for a layer that needs it. A layer refuses with an `ApiError`.
 5. Body. The server buffers the body up to `max_body_bytes` and refuses a larger one with 413. An operation
    that streams its body skips this step.
-6. Decoding and validation. The server decodes the parameters and the body into their types. It refuses an
-   invalid value with 400 and a `Content-Type` that the operation does not declare with 415.
+6. Decoding. The server decodes the parameters and the body and parses each value into its type. It refuses a
+   value that does not fit with 400 and a `Content-Type` that the operation does not declare with 415.
 7. Handler. Your method of the `Api` runs with the decoded parameters.
 8. Response. The server encodes the response of the handler and puts the wide event in its extensions. The
    response then passes the layers again, the innermost first.

@@ -29,9 +29,9 @@ The span and the log line of the `tracing` feature cost a fixed amount per reque
 
 ## Give each `pattern` a `maxLength`
 
-`pattern` validation runs on `regress`, the ECMA-262 engine that JSON Schema asks for. The engine backtracks. At a dead end it goes back and tries the other ways to match.
+A `pattern` is matched by `regress`, the ECMA-262 engine that JSON Schema asks for. The engine backtracks. At a dead end it goes back and tries the other ways to match.
 
-A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\s*$`, needs polynomial or exponential time on a long value that almost matches. One validation of a short value is cheap. A large array of fields with a pattern adds up.
+A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\s*$`, needs polynomial or exponential time on a long value that almost matches. One match of a short value is cheap. A large array of fields with a pattern adds up.
 
 The server refuses a value past its `maxLength` before the pattern runs. So give each pattern that can backtrack a `maxLength`. Without it a client can send a value as long as `max_body_bytes` allows and keep the server busy with one request.
 

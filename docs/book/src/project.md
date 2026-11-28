@@ -17,11 +17,11 @@ server = true
 
 | Value | What is generated | Ideal for |
 |---|---|---|
-| `client = true` | A strict client that validates the responses of the server. | A server that follows its description. |
+| `client = true` | A strict client. It refuses a response that does not fit the description. | A server that follows its description. |
 | `client = { allow_unknown_values = true }` | A lenient client whose responses accept values that are not listed in the description. See [Types](types.md#values-that-the-description-does-not-list). | Compatibility with new values introduced in future API revisions. |
 | `client = false` | No client. | A crate that only serves the API. |
 | `server = true` | A strict server that must implement every operation. | A complete implementation of the description. |
-| `server = { allow_unimplemented = true }` | A server where a missing `Api` method answers `501 Not Implemented`. | A partial implementation. Each method that you write is still checked in full. |
+| `server = { allow_unimplemented = true }` | A server where a missing `Api` method answers `501 Not Implemented`. | A partial implementation. Each method that you write still has the full types of its operation. |
 | `server = false` | No server. | A crate that only calls the API. |
 
 ## Generate a subset of the operations
