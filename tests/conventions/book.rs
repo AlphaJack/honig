@@ -61,7 +61,10 @@ const OTHER_APIS: [(&str, &str); 6] = [
     ("tests/e2e/tests/v32_scopes.rs:scopes", "the API key of the catalog grants no scopes"),
     ("tests/e2e/tests/v32_security.rs:checkout", "the catalog has one API key, not two credentials at once"),
     ("tests/e2e/tests/v32_security.rs:optional-rate-limit", "every operation of the catalog needs its key"),
-    ("tests/e2e/tests/v32_kitchen_sink.rs:whole-schema", "the catalog has no keyword that a Rust type cannot say"),
+    (
+        "tests/e2e/tests/v32_security.rs:checkout-end",
+        "the end of the same handler, after a line that only the test needs",
+    ),
 ];
 
 /// The `file:line: target` of each Rust include in `text` that is neither from the running example nor listed in

@@ -305,10 +305,12 @@ impl api::Api for Server {
                 "the key and the session are of two accounts",
             ));
         }
+        // ANCHOR_END: checkout
         self.record(Seen::Principal(app.principal()));
+        // ANCHOR: checkout-end
         Ok(ops::checkout::Response::NoContent)
     }
-    // ANCHOR_END: checkout
+    // ANCHOR_END: checkout-end
     async fn login(
         &self,
         _: ops::login::Params,

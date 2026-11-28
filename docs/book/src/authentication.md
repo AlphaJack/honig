@@ -44,6 +44,7 @@ A checkout needs two credentials: the key of the app and the session of the shop
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_security.rs:checkout}}
+{{#include ../../../tests/e2e/tests/v32_security.rs:checkout-end}}
 ```
 
 `server::credentials(req)` returns one `Credential` variant per security scheme that the operation matched. A scheme added to the description is then a compile error until your code handles it.
