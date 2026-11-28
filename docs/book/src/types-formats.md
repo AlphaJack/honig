@@ -34,7 +34,7 @@ Mail addresses and host names are always string types of Honig. They need the `i
 
 A library accepts more than its format allows:
 
-| Library | Accepts, although the format does not |
+| Library | Accepts, although the OpenAPI standard does not |
 |---|---|
 | `jiff` | `2024-06-19 08:30Z` as a `date-time` |
 | `uuid` | `{...}` |
