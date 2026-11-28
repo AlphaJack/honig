@@ -1,5 +1,7 @@
 # Introduction
 
+<img src="assets/favicon.svg" alt="a dripping honeycomb cell" width="64" height="64" align="right">
+
 {{#include ../../../README.md:lead}}
 
 ## What you get
