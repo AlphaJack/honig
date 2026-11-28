@@ -21,17 +21,17 @@ macro_rules! not_here {
 
 /// What an authentication layer in front of the router attached.
 #[derive(Clone)]
-struct Principal(&'static str);
+struct User(&'static str);
 
-/// Finds the caller with its function: from the key, or from what a layer in front of the router attached.
+/// Finds the user with its function: from the key, or from what a layer in front of the router attached.
 pub(super) struct Server(pub(super) fn(&str, &api::Request) -> Option<String>);
 
 // ANCHOR: request-context
-/// Who sent the request: the layer in front of the router and the client's address.
-fn find_caller(_: &str, req: &api::Request) -> Option<String> {
-    let principal = req.extensions().get::<Principal>()?;
-    let peer = honig::peer(req.extensions())?;
-    Some(format!("{} from {peer}", principal.0))
+/// The user that a layer in front of the router authenticated, with the address of the client.
+fn user_from_layer(_: &str, req: &api::Request) -> Option<String> {
+    let user = req.extensions().get::<User>()?;
+    let address = honig::peer(req.extensions())?;
+    Some(format!("{} from {address}", user.0))
 }
 // ANCHOR_END: request-context
 
@@ -66,7 +66,7 @@ impl api::Api for Server {
 }
 
 fn serve() -> axum::Router {
-    api::Server::new(Server(find_caller)).into_axum()
+    api::Server::new(Server(user_from_layer)).into_axum()
 }
 
 fn list(router: axum::Router) -> axum::http::Response<axum::body::Body> {
@@ -79,7 +79,7 @@ fn list(router: axum::Router) -> axum::http::Response<axum::body::Body> {
 fn layer_values_and_connect_info_reach_the_operation_layers() {
     let peer: SocketAddr = "192.0.2.7:4100".parse().unwrap();
     let router = serve()
-        .layer(axum::Extension(Principal("ann")))
+        .layer(axum::Extension(User("ann")))
         // What `into_make_service_with_connect_info` attaches.
         .layer(axum::Extension(axum::extract::ConnectInfo(peer)));
     let resp = list(router);
