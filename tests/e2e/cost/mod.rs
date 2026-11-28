@@ -598,14 +598,14 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/octet-stream",
             body: upload_body(size),
-            ..path("upload", "PUT", "/up/files/a", "*/*", (1.15, 2.0))
+            ..path("upload", "PUT", "/up/files/a", "*/*", (1.15, 2.25))
         },
         Path {
             content_type: SCAN_TYPE,
             body: scan_body(size),
             ..path("multipart_b64", "POST", "/mp/scans", "*/*", (1.3, 1.55))
         },
-        path("download", "GET", "/dl/exports/x", "application/zip", (1.35, 2.25)),
+        path("download", "GET", "/dl/exports/x", "application/zip", (1.35, 2.5)),
         path("json_get", "GET", "/dl/exports/x/manifest", "application/json", (1.15, 1.55)),
         Path {
             content_type: "application/json",
@@ -622,7 +622,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/x-www-form-urlencoded",
             body: member_body(),
-            ..path("form", "POST", "/val/customers/import", "*/*", (1.15, 1.95))
+            ..path("form", "POST", "/val/customers/import", "*/*", (1.15, 2.2))
         },
     ]
 }

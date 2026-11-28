@@ -123,17 +123,23 @@ async fn the_shop_takes_the_key_it_is_given() {
 
 /// The first line that `serve` prints, with `SHOP_API_KEY` set to `key` or not set.
 fn first_line_of_serve(key: Option<&str>) -> String {
-    use std::io::BufRead;
+    use std::io::{BufRead, Read};
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_shop"));
-    command.args(["--addr", "127.0.0.1:0", "serve"]).env_remove("SHOP_API_KEY").stdout(std::process::Stdio::piped());
+    command.args(["--addr", "127.0.0.1:0", "serve"]).env_remove("SHOP_API_KEY");
+    command.stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
     if let Some(key) = key {
         command.env("SHOP_API_KEY", key);
     }
     let mut server = command.spawn().unwrap();
+    // Open until the server stops: on a closed pipe its next line panics.
+    let mut stdout = std::io::BufReader::new(server.stdout.take().unwrap());
     let mut line = String::new();
-    std::io::BufReader::new(server.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    stdout.read_line(&mut line).unwrap();
     server.kill().unwrap();
     server.wait().unwrap();
+    let mut stderr = String::new();
+    server.stderr.take().unwrap().read_to_string(&mut stderr).unwrap();
+    assert!(stderr.is_empty(), "{stderr}");
     line
 }
 
