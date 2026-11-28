@@ -47,7 +47,7 @@ impl<T: api::Transport> Shop<T> {
 async fn the_client_creates_and_reads_a_product_from_the_server() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_axum();
+    let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let shop = Shop::connect(&base_url);
     let guide = types::ProductRequest::Digital(types::DigitalRequest::new("Repair guide".to_owned()));
@@ -62,7 +62,7 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
 async fn a_wrong_key_is_refused() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_axum();
+    let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = api::Client::new(honig::ReqwestTransport::new(base_url).expect("a base URL")).with_api_key("guess");
     let answer = client.get_product(ops::get_product::Params::new(0)).await;
@@ -78,7 +78,7 @@ async fn a_wrong_key_is_refused() {
 async fn a_photo_comes_back_as_it_went_up() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_axum();
+    let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = Shop::connect(&base_url).client;
     let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
@@ -103,7 +103,7 @@ async fn a_photo_comes_back_as_it_went_up() {
 async fn a_partner_reads_and_cannot_add() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_axum();
+    let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = api::Client::new(honig::ReqwestTransport::new(base_url).unwrap()).with_api_key(shop::PARTNER_KEY);
     let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
@@ -120,7 +120,7 @@ async fn a_partner_reads_and_cannot_add() {
 async fn the_shop_takes_the_key_it_is_given() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default().with_api_key("s3cret".to_owned())).into_axum();
+    let app = api::Server::new(Catalog::default().with_api_key("s3cret".to_owned())).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let get = |key: &'static str| {
         let client = api::Client::new(honig::ReqwestTransport::new(&base_url).unwrap()).with_api_key(key);

@@ -242,7 +242,7 @@ mod axum_routes {
         axum::Router::new()
             .route("/health", axum::routing::get(|| async { "up" }))
             .fallback(|| async { axum::http::StatusCode::IM_A_TEAPOT })
-            .merge(api::Server::new(Server { heavy: false }).into_axum())
+            .merge(api::Server::new(Server { heavy: false }).into_router())
     }
 
     fn status(method: &str, path: &str) -> u16 {

@@ -65,7 +65,7 @@ static ROUTES: &[::honig::__private::Node] = &[
 static PATHS: &[&str] = &["/any", "/products", "/tags"];
 pub struct Routes<A>(std::sync::Arc<A>);
 /// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
-/// then `into_axum` or `into_service`.
+/// then `into_router` or `into_service`.
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {

@@ -4,7 +4,7 @@ An adapter connects the generated code to an HTTP library. Each adapter is a car
 
 | Task | Adapter |
 |---|---|
-| Serve with axum | `axum` feature: `into_axum()` |
+| Serve with axum | `axum` feature: `into_router()` |
 | Serve with hyper or another server | No feature: `into_service()` |
 | Send requests with `reqwest` | `reqwest` feature: `ReqwestTransport` |
 | Add retries and caching | `reqwest-middleware` feature: `ReqwestMiddlewareTransport`. See [Retries and caching](client-retries.md). |
@@ -15,7 +15,7 @@ Depend on the same major version of a library as Honig does. Otherwise cargo bui
 
 ## Serve with axum
 
-`into_axum()` returns a `Router` with one route per path template. Merge it next to your own routes or nest it under a prefix:
+`into_router()` returns a `Router` with one route per path template. Merge it next to your own routes or nest it under a prefix:
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:server}}

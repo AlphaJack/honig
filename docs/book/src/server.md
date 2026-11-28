@@ -8,7 +8,7 @@ A server is your type that implements the generated `server::Api` trait. The tra
 
 | Method | Result |
 |---|---|
-| `into_axum()` | An axum `Router`. |
+| `into_router()` | An axum `Router`. |
 | `into_service()` | A tower `Service` for hyper and other servers. |
 
 [Adapters](adapters.md) shows both. [Server options](server-options.md) lists the options of the server.

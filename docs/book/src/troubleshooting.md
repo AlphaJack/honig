@@ -27,5 +27,5 @@ Find the message or the symptom, then follow the fix.
 | Every `https` request fails. | Your crate turned the default features of `reqwest` or `ureq` off, so no TLS library is compiled. | Add `rustls` or `native-tls`. See [Adapters](adapters.md#tls). |
 | The binary stops with an illegal instruction. | It was built with `target-cpu=native` and runs on an older CPU. | Target the oldest CPU that you deploy to. See [Performance](performance.md#turn-on-simd-for-large-bodies). |
 | axum panics when it merges two routers. | Both routers have a fallback. | Set the fallback once, on the router that you serve. See [Adapters](adapters.md#serve-with-axum). |
-| An unknown path gets a bare `404` with no body. | Under `into_axum` the path fell through to the default fallback of the router. | Set the server as the fallback. See [Adapters](adapters.md#serve-with-axum). |
+| An unknown path gets a bare `404` with no body. | Under `into_router` the path fell through to the default fallback of the router. | Set the server as the fallback. See [Adapters](adapters.md#serve-with-axum). |
 | A stream method never returns. | The plain method waits for the whole body of a feed that never ends. | Call `<op>_stream`. See [Streams](client-streams.md). |

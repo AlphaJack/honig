@@ -37,7 +37,7 @@ Each handler has the same shape:
 
 ## Serve it
 
-`api::Server::new` wraps your `Api`. `into_axum()` turns the server into an axum `Router`:
+`api::Server::new` wraps your `Api`. `into_router()` turns the server into an axum `Router`:
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:server}}

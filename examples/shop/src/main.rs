@@ -103,7 +103,7 @@ async fn serve(addr: &str, catalog: Catalog) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     println!("serving the catalog on http://{addr}/v1");
     // One JSON line per request: the operation, the status, the duration, the body sizes and more.
-    let app = api::Server::new(catalog).into_axum().layer(axum::middleware::map_response(log));
+    let app = api::Server::new(catalog).into_router().layer(axum::middleware::map_response(log));
     axum::serve(listener, app).await
 }
 

@@ -17,7 +17,7 @@ The server answers `500` in the error schema to a panic. The response does not c
 
 The [tutorial](tutorial-server.md#run-it) shows an event as JSON.
 
-Under `into_axum` a path that the description does not declare produces an event only with [the server as the fallback](adapters.md#serve-with-axum).
+Under `into_router` a path that the description does not declare produces an event only with [the server as the fallback](adapters.md#serve-with-axum).
 
 ## Send the event to your logs
 

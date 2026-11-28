@@ -66,7 +66,7 @@ impl api::Api for Server {
 }
 
 fn serve() -> axum::Router {
-    api::Server::new(Server(user_from_layer)).into_axum()
+    api::Server::new(Server(user_from_layer)).into_router()
 }
 
 fn list(router: axum::Router) -> axum::http::Response<axum::body::Body> {
@@ -151,7 +151,7 @@ fn sellers() -> axum::Router {
     let products =
         [("ann".to_owned(), vec![product(0, "Desk lamp")]), ("bob".to_owned(), vec![product(1, "Office chair")])];
     let shop = Sellers { keys: owned(&[("key-of-ann", "ann"), ("key-of-bob", "bob")]), products: products.into() };
-    api::Server::new(shop).into_axum()
+    api::Server::new(shop).into_router()
 }
 
 /// The status and the products that `GET /v1/products` answers to this key.
