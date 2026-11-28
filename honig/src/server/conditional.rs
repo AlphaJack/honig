@@ -24,6 +24,20 @@ pub struct CacheValidators<'a> {
     pub last_modified: Option<&'a str>,
 }
 
+impl<'a> CacheValidators<'a> {
+    /// Returns the validators of a resource that has only an `ETag`.
+    #[must_use]
+    pub const fn etag(etag: &'a str) -> Self {
+        Self { etag: Some(etag), last_modified: None }
+    }
+
+    /// Returns the validators of a resource that has only a `Last-Modified` date.
+    #[must_use]
+    pub const fn last_modified(date: &'a str) -> Self {
+        Self { etag: None, last_modified: Some(date) }
+    }
+}
+
 impl<C, Id> Context<'_, C, Id> {
     /// Checks the request's preconditions against the resource's current validators before changing it: `None` when
     /// the resource does not exist.
@@ -216,6 +230,13 @@ pub(crate) fn http_date(text: &str) -> Option<i64> {
 mod tests {
     use super::*;
     use crate::{RequestEvent, server::auth::SatisfiedSecurity};
+
+    #[test]
+    fn one_validator_leaves_the_other_out() {
+        assert_eq!(CacheValidators::etag("\"v1\""), CacheValidators { etag: Some("\"v1\""), last_modified: None });
+        let date = "Sun, 06 Nov 1994 08:49:37 GMT";
+        assert_eq!(CacheValidators::last_modified(date), CacheValidators { etag: None, last_modified: Some(date) });
+    }
 
     #[test]
     fn the_three_date_forms_read_the_same_instant() {
