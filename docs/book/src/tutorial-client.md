@@ -1,8 +1,12 @@
 # Use the client
 
-The generated `Client` has one method per operation. The `shop` binary of the example has one command per method. This page shows the code of its `get` command.
+The generated `Client` has one method per operation. The `shop` binary of the example wraps it in a struct of its own, with one method per command. This page shows that struct and its `get` method.
 
 ## Create a client
+
+```rust
+{{#include ../../../examples/shop/src/main.rs:shop}}
+```
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:client}}
@@ -16,7 +20,7 @@ The transport sends the requests. [Adapters](adapters.md) lists the other transp
 {{#include ../../../examples/shop/src/main.rs:get}}
 ```
 
-`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. The `add` command calls `create_product` in the same way.
+`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. The `add` method calls `create_product` in the same way.
 
 A call returns a Rust `Result` around the `Response`. So `Ok` appears with two meanings:
 

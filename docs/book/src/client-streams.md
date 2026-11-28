@@ -36,9 +36,27 @@ The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items 
 | An item that already arrived, with `uniqueItems` | `Err` |
 | The stream ends before `minItems` | `Err` |
 
-## Binary responses
+## Binary bodies
 
-A binary response returns the `Response` before its body arrives. `resp.into_body().into_stream()` yields the raw chunks.
+A binary body is an `api::Blob`, in a response and in a request.
+
+To receive one, use the `body` of the response variant. The call returns before the body arrives:
+
+| You want | Call |
+|---|---|
+| Each chunk as it arrives | `body.next().await`. A `Blob` is a `Stream` of its chunks. |
+| Every byte in memory | `body.collect().await` |
+| The media type that the server sent | `body.media()` |
+
+To send one, build the `Blob` that fits the upload:
+
+| Upload | Constructor |
+|---|---|
+| Bytes in memory | `Blob::from(bytes)` |
+| Chunks that your code produces, such as a file that it reads | `Blob::stream` with any `Stream` of chunks. The request goes out chunked. |
+| Chunks of a known total length | `Blob::sized`. The request goes out with `Content-Length`, for a server that accepts no chunked body. |
+
+A streamed upload cannot be sent twice, so [a retry](client-retries.md) does not repeat it.
 
 ## Reconnect a stream of events
 

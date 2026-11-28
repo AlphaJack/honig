@@ -4,11 +4,13 @@ The generated `Client` has one method per operation of the description. The exam
 
 ## Create a client
 
-A client needs a transport and the credentials of the API:
+A client needs a transport and the credentials of the API. Application code keeps the client in a struct of its own:
 
 ```rust
 {{#include ../../../examples/shop/tests/client.rs:new-client}}
 ```
+
+The examples of this page are methods of such a `Shop`. Each calls the generated client as `self.client`.
 
 The transport sends the requests. [Adapters](adapters.md) lists the transports.
 

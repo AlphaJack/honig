@@ -53,13 +53,13 @@ Generate and build again:
 $ cargo honig generate
 $ cargo check --all-targets
 error[E0004]: non-exhaustive patterns: `shop::api::operations::get_product::Response::Gone` not covered
-   --> examples/shop/src/main.rs:148:11
+   --> examples/shop/src/main.rs:162:15
     |
-148 |     match client.get_product(ops::get_product::Params::new(id)).await? {
-    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `shop::api::operations::get_product::Response::Gone` not covered
+162 |         match self.client.get_product(ops::get_product::Params::new(id)).await? {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `shop::api::operations::get_product::Response::Gone` not covered
 ```
 
-The error is in the `get` function of [Use the client](tutorial-client.md#call-an-operation). Each `match` on the response of `get_product` needs a `Gone` arm.
+The error is in the `get` method of [Use the client](tutorial-client.md#call-an-operation). Each `match` on the response of `get_product` needs a `Gone` arm.
 
 The variant `Gone` comes from the status. `410` has the reason phrase "Gone" in HTTP, as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling.
 
