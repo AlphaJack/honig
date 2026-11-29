@@ -62,4 +62,4 @@ Spans join a trace only after a `tracing-opentelemetry` layer exports them:
 ```
 
 > [!WARNING]
-> Depend on the same versions of `opentelemetry` and `tracing-opentelemetry` as Honig does. A span from another version has no context that Honig can use. `cargo tree -d` lists a library that is built in two versions.
+> Depend on the same versions of `opentelemetry` and `tracing-opentelemetry` as Honig does. A span from another version has no context that Honig can use. See [Cargo features](features.md).

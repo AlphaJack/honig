@@ -81,7 +81,7 @@ error[E0004]: non-exhaustive patterns: `shop::api::operations::get_product::Resp
 
 This time the error is on the client side, in the `get` function of [Use the client](tutorial-client.md#call-an-operation). Every `match` on the response of `get_product` needs a `Gone` arm. Write it like the `NotFound` arm next to it.
 
-Where does the name `Gone` come from? From the status. `410` has the reason phrase "Gone" in HTTP, just as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling.
+Where does the name `Gone` come from? From the status. `410` has the reason phrase "Gone" in HTTP, just as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling. [Names](names.md) lists the other rules.
 
 ## You know the loop now
 

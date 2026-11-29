@@ -6,6 +6,6 @@ The last column says when you need each feature:
 
 {{#include generated/features.md}}
 
-A feature of a library fixes the major version of that library for your crate. `cargo tree -d` lists a library that is built twice. `tracing-opentelemetry` is the strictest: see [Trace context](observability.md#trace-context).
+A feature of a library fixes the major version of that library for your crate. With another version cargo builds two copies of the library, and their types don't match. `cargo tree -d` lists a library that is built twice. `tracing-opentelemetry` is the strictest: see [Trace context](observability.md#trace-context).
 
 [Adapters](adapters.md) shows each adapter in use.

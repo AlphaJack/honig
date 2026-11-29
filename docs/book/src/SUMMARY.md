@@ -53,6 +53,7 @@
 - [Descriptions and modules](project.md)
 - [Settings](settings.md)
 - [Cargo features](features.md)
+- [Names](names.md)
 - [Schema to type](schema-types.md)
 - [Schema rules](schema-rules.md)
 - [Format types](formats.md)
