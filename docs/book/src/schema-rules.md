@@ -58,7 +58,7 @@ No plain struct can express that rule. So `Product` becomes a checked type aroun
 | `{"name": "Acacia honey", "salePrice": 900, "saleEnds": "2026-12-24"}` | Valid: both are present. |
 | `{"name": "Acacia honey", "salePrice": 900}` | Error: `` `saleEnds` is required when `salePrice` is present ``. |
 
-`Product` derefs to `ProductFields`, so `product.name` works as on any struct. The other keywords of the table work the same way.
+`product.as_ref()` returns its `ProductFields`, so `product.as_ref().name` reads a field. The other keywords of the table work the same way.
 
 A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.
 

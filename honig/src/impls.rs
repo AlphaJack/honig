@@ -109,12 +109,6 @@ macro_rules! checked_str_impls {
                 Self::try_from(s)
             }
         }
-        impl std::ops::Deref for $n {
-            type Target = str;
-            fn deref(&self) -> &str {
-                &self.0
-            }
-        }
         impl AsRef<str> for $n {
             fn as_ref(&self) -> &str {
                 &self.0
@@ -160,17 +154,16 @@ macro_rules! checked_num_impls {
                 self.0
             }
         }
+        impl AsRef<$t> for $n {
+            fn as_ref(&self) -> &$t {
+                &self.0
+            }
+        }
         impl std::str::FromStr for $n {
             type Err = $crate::BuildError;
             fn from_str(s: &str) -> Result<Self, $crate::BuildError> {
                 let v: $t = s.parse().map_err(|e| $crate::BuildError::value(format!("{e}")))?;
                 Self::try_from(v)
-            }
-        }
-        impl std::ops::Deref for $n {
-            type Target = $t;
-            fn deref(&self) -> &$t {
-                &self.0
             }
         }
         impl std::fmt::Display for $n {
@@ -213,12 +206,6 @@ macro_rules! checked_impls {
                 self.0
             }
         }
-        impl std::ops::Deref for $n {
-            type Target = $t;
-            fn deref(&self) -> &$t {
-                &self.0
-            }
-        }
         impl AsRef<$t> for $n {
             fn as_ref(&self) -> &$t {
                 &self.0
@@ -243,17 +230,16 @@ macro_rules! checked_decimal_impls {
                 self.0
             }
         }
+        impl AsRef<$t> for $n {
+            fn as_ref(&self) -> &$t {
+                &self.0
+            }
+        }
         impl std::str::FromStr for $n {
             type Err = $crate::BuildError;
             fn from_str(s: &str) -> Result<Self, $crate::BuildError> {
                 let v: $t = s.parse().map_err(|e| $crate::BuildError::value(format!("{e}")))?;
                 Self::try_from(v)
-            }
-        }
-        impl std::ops::Deref for $n {
-            type Target = $t;
-            fn deref(&self) -> &$t {
-                &self.0
             }
         }
         impl std::fmt::Display for $n {

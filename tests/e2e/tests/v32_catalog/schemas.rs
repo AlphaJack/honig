@@ -60,7 +60,7 @@ fn try_into_builds_a_checked_field() -> Result<(), shop::api::BuildError> {
     let honey =
         types::JarRequest { sku: Some("ACA-0042".try_into()?), ..types::JarRequest::new("Acacia honey".to_owned()) };
     // ANCHOR_END: try-into
-    assert_eq!(honey.sku.as_deref(), Some("ACA-0042"));
+    assert_eq!(honey.sku.as_ref().map(types::JarSku::as_str), Some("ACA-0042"));
     Ok(())
 }
 
@@ -95,8 +95,7 @@ fn an_email_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error
     assert!(honig::EmailStr::try_from("ann").is_err());
     println!("{}", to.as_str());
     // ANCHOR_END: email
-    // It derefs to `str`, as every checked text does.
-    assert_eq!(to.len(), "ann@example.com".len());
+    assert_eq!(to.as_str().len(), "ann@example.com".len());
     assert_eq!(to, "ann@example.com");
     Ok(())
 }
@@ -149,7 +148,7 @@ fn a_checked_value_behaves_as_its_value() -> Result<(), api::BuildError> {
     // ANCHOR: checked-use
     let sku = types::JarSku::try_from("ACA-0042")?;
     assert_eq!(sku, "ACA-0042"); // compares with a `&str`
-    assert!(sku.starts_with("ACA")); // derefs to `str`
+    assert!(sku.as_str().starts_with("ACA"));
     let text: String = sku.into_inner();
 
     let limit = types::ListProductsLimit::try_from(20)?;

@@ -82,8 +82,8 @@ fn price(sku: &str) -> Option<Decimal> {
 
 fn total(cart: &types::Cart) -> Result<honig::DecimalStr, api::ApiError> {
     let mut total = Decimal::ZERO;
-    for item in cart.items.iter() {
-        let price = price(&item.sku)
+    for item in cart.items.as_ref() {
+        let price = price(item.sku.as_str())
             .ok_or_else(|| api::ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar"))?;
         total += price * Decimal::from(item.quantity.get());
     }
@@ -159,7 +159,7 @@ impl api::Api for Storefront {
             return Ok(ops::create_account::Response::Conflict);
         }
         let hashing = tokio::task::spawn_blocking(move || {
-            Argon2::default().hash_password(password.as_bytes()).map(|hash| hash.to_string())
+            Argon2::default().hash_password(password.as_str().as_bytes()).map(|hash| hash.to_string())
         });
         let password_hash = hashing.await.map_err(internal)?.map_err(internal)?;
         let mut accounts = lock(&self.accounts)?;
@@ -184,7 +184,7 @@ impl api::Api for Storefront {
         };
         let verifying = tokio::task::spawn_blocking(move || {
             let hash = PasswordHash::new(&stored)?;
-            Argon2::default().verify_password(password.as_bytes(), &hash)
+            Argon2::default().verify_password(password.as_str().as_bytes(), &hash)
         });
         if verifying.await.map_err(internal)?.is_err() {
             return Ok(ops::sign_in::Response::Unauthorized);
@@ -237,7 +237,7 @@ impl api::Api for Storefront {
         if *app != shopper.account {
             return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
         }
-        let jars: i32 = params.body.items.iter().map(|item| item.quantity.get()).sum();
+        let jars: i32 = params.body.items.as_ref().iter().map(|item| item.quantity.get()).sum();
         let total = total(&params.body)?;
         let mut orders = lock(&self.orders)?;
         let id = i64::try_from(orders.len()).unwrap_or(i64::MAX);

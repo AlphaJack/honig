@@ -226,9 +226,16 @@ pub(crate) fn decimal128(s: &str) -> Result<(), String> {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Decimal128(Decimal);
 
-impl std::ops::Deref for Decimal128 {
-    type Target = Decimal;
-    fn deref(&self) -> &Decimal {
+impl Decimal128 {
+    /// Returns the digits as written.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        self.0.as_str()
+    }
+}
+
+impl AsRef<Decimal> for Decimal128 {
+    fn as_ref(&self) -> &Decimal {
         &self.0
     }
 }

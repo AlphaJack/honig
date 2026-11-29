@@ -38,7 +38,7 @@ So Honig matches the string against the format first and lets the library parse 
 Without its feature a format is a string type of Honig, such as `api::UuidStr` or `api::DateTimeStr`:
 
 - `try_from`, `parse` and decoding accept the same strings as the library type.
-- The type derefs to `str`.
+- `as_str` returns the text.
 
 Some formats need a Honig feature to be parsed. `generate` stops and prints the `cargo add` line when that feature is off.
 

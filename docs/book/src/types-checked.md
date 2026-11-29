@@ -33,10 +33,10 @@ A checked type behaves as its value:
 
 | Type | Behaviour |
 |---|---|
-| Checked string | It derefs to `str` and compares with `&str`. |
-| Checked number | It derefs to its number and compares with that number. |
+| Checked string | `as_str` returns the text. It compares with `&str`. |
+| Checked number | `get` returns the number. It compares with that number. |
 
-`get` and `into_inner` return the value. `parse` builds a checked value from text.
+`into_inner` returns the value and consumes the checked one. `parse` builds a checked value from text.
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:checked-use}}

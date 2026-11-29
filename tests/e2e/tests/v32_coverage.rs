@@ -17,18 +17,19 @@ fn const_properties_are_unit_types() {
 #[test]
 fn optional_const_properties_hold_only_their_value() {
     let t: types::TextNote = serde_json::from_value(json!({"kind": "text", "text": "hi"})).unwrap();
-    assert_eq!(t.kind, Some(types::TextNoteKind));
+    assert_eq!(t.as_ref().kind, Some(types::TextNoteKind));
     let none: types::TextNote = serde_json::from_value(json!({"text": "hi"})).unwrap();
-    assert_eq!(none.kind, None);
+    assert_eq!(none.as_ref().kind, None);
 }
 
 #[test]
 fn fixed_length_arrays_are_rust_arrays() {
     let t: types::TextNote = serde_json::from_value(json!({"text": "hi"})).unwrap();
-    assert_eq!(t.point, None);
+    assert_eq!(t.as_ref().point, None);
     let full: types::TextNote =
         serde_json::from_value(json!({"text": "hi", "point": [1.5, 2.5], "rgb": [1, 2, 3]})).unwrap();
-    let (point, rgb): (Option<[f64; 2]>, Option<[u8; 3]>) = (full.point, full.rgb.clone().map(Into::into));
+    let (point, rgb): (Option<[f64; 2]>, Option<[u8; 3]>) =
+        (full.as_ref().point, full.as_ref().rgb.clone().map(Into::into));
     assert_eq!((point, rgb), (Some([1.5, 2.5]), Some([1, 2, 3])));
     let short = json!({"text": "hi", "point": [1.5]});
     assert!(serde_json::from_value::<types::TextNote>(short).is_err(), "a point has exactly 2 numbers");
@@ -52,7 +53,9 @@ fn an_object_or_list_default_fills_the_field() {
 #[test]
 fn nested_one_of_variants_are_pascal_case() {
     let point: types::Crop = serde_json::from_value(json!({"x": 1, "y": 2})).unwrap();
-    let types::CropVariants::Variant1(types::CropVariant1::Variant2(inner)) = &*point else { panic!("{point:?}") };
+    let types::CropVariants::Variant1(types::CropVariant1::Variant2(inner)) = point.as_ref() else {
+        panic!("{point:?}")
+    };
     assert_eq!((inner.x, inner.y), (Some(1), Some(2)));
 }
 
