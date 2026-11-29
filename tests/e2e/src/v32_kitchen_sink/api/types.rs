@@ -702,6 +702,11 @@ pub enum Not2 {
 ::honig::by_kind_deserialize!(
     Not2 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<Not2Object> for Not2 {
+    fn from(branch: Not2Object) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -1039,6 +1044,16 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
         )
     }
 }
+impl From<Candle> for ShapeVariants {
+    fn from(branch: Candle) -> Self {
+        Self::Candle(branch)
+    }
+}
+impl From<Jar> for ShapeVariants {
+    fn from(branch: Jar) -> Self {
+        Self::Jar(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -1182,6 +1197,16 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
+    }
+}
+impl From<CandleRequest> for ShapeRequestVariants {
+    fn from(branch: CandleRequest) -> Self {
+        Self::Candle(branch)
+    }
+}
+impl From<JarRequest> for ShapeRequestVariants {
+    fn from(branch: JarRequest) -> Self {
+        Self::Jar(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]

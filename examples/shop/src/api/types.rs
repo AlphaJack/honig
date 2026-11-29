@@ -33,6 +33,34 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for Product {
         }
     }
 }
+impl From<Jar> for Product {
+    fn from(branch: Jar) -> Self {
+        Self::Jar(branch)
+    }
+}
+impl From<Course> for Product {
+    fn from(branch: Course) -> Self {
+        Self::Course(branch)
+    }
+}
+impl Product {
+    ///Returns `id`, which every branch has.
+    #[must_use]
+    pub const fn id(&self) -> &i64 {
+        match self {
+            Self::Jar(branch) => &branch.id,
+            Self::Course(branch) => &branch.id,
+        }
+    }
+    ///Returns `name`, which every branch has.
+    #[must_use]
+    pub const fn name(&self) -> &String {
+        match self {
+            Self::Jar(branch) => &branch.name,
+            Self::Course(branch) => &branch.name,
+        }
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Jar {
@@ -225,6 +253,26 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ProductRequest {
             0 => v.decode_into(Self::Jar),
             1 => v.decode_into(Self::Course),
             _ => Err(serde::de::Error::custom("matches no variant")),
+        }
+    }
+}
+impl From<JarRequest> for ProductRequest {
+    fn from(branch: JarRequest) -> Self {
+        Self::Jar(branch)
+    }
+}
+impl From<CourseRequest> for ProductRequest {
+    fn from(branch: CourseRequest) -> Self {
+        Self::Course(branch)
+    }
+}
+impl ProductRequest {
+    ///Returns `name`, which every branch has.
+    #[must_use]
+    pub const fn name(&self) -> &String {
+        match self {
+            Self::Jar(branch) => &branch.name,
+            Self::Course(branch) => &branch.name,
         }
     }
 }

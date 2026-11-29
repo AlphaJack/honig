@@ -1,0 +1,114 @@
+//! What a union offers beside its variants: `From` each branch, and a getter of a property that every branch has.
+
+use std::collections::BTreeSet;
+
+use proc_macro2::TokenStream;
+use quote::quote;
+
+use super::defaults::field_default;
+use crate::emit::rust::space::Space;
+use crate::emit::rust::syntax::{pascal_ident, snake_ident, ty};
+use crate::ir::types::{Field, Kind, Struct, Ty, TypeDef, Union, UnionMode};
+
+/// The methods of the traits that a union implements. An inherent method of that name would hide the trait's.
+const TRAIT_METHODS: [&str; 17] = [
+    "borrow",
+    "borrow_mut",
+    "clone",
+    "clone_from",
+    "clone_into",
+    "deserialize",
+    "eq",
+    "fmt",
+    "from",
+    "into",
+    "ne",
+    "serialize",
+    "to_owned",
+    "to_string",
+    "try_from",
+    "try_into",
+    "type_id",
+];
+
+/// Returns `From<Branch>` for each branch when no two branches have one Rust type, and a getter of each property that
+/// every branch has with one Rust type and a value. `open`: the union also stores a value that no branch accepts, which
+/// has no property to return.
+pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bool) -> TokenStream {
+    let n = pascal_ident(&def.name);
+    // An alias is the type behind it: two aliases of `String` would be two `From<String>`.
+    let types: Vec<String> =
+        u.variants.iter().map(|v| ty(space, space.types.unalias(&v.ty), false).to_string()).collect();
+    let distinct = types.iter().collect::<BTreeSet<_>>().len() == types.len() && !types.contains(&n.to_string());
+    let froms = u.variants.iter().filter(|_| distinct).map(|v| {
+        let (variant, t) = (pascal_ident(&v.name), ty(space, &v.ty, false));
+        quote! {
+            impl From<#t> for #n {
+                fn from(branch: #t) -> Self {
+                    Self::#variant(branch)
+                }
+            }
+        }
+    });
+    let patterns: Vec<_> = u
+        .variants
+        .iter()
+        .map(|v| {
+            let variant = pascal_ident(&v.name);
+            quote!(Self::#variant(branch))
+        })
+        .collect();
+    let fields = if open { vec![] } else { shared(space, u) };
+    let getters: Vec<_> = fields
+        .into_iter()
+        .map(|(f, t)| {
+            let (name, doc) = (snake_ident(&f.name), format!("Returns `{}`, which every branch has.", f.wire));
+            quote! {
+                #[doc = #doc]
+                #[must_use]
+                pub const fn #name(&self) -> &#t {
+                    match self {
+                        #(#patterns => &branch.#name,)*
+                    }
+                }
+            }
+        })
+        .collect();
+    let getters = (!getters.is_empty()).then(|| quote!(impl #n { #(#getters)* }));
+    quote!(#(#froms)* #getters)
+}
+
+/// Returns the properties that every branch of `u` stores with a value and one Rust type, with that type. The
+/// discriminator is left out: the variant already tells its value.
+fn shared<'a>(space: &'a Space<'_>, u: &'a Union) -> Vec<(&'a Field, TokenStream)> {
+    let structs: Option<Vec<&Struct>> = u
+        .variants
+        .iter()
+        .map(|v| {
+            let Ty::Named(id) = space.types.unalias(&v.ty) else { return None };
+            let Kind::Struct(s) = &space.types.get(*id).kind else { return None };
+            Some(s)
+        })
+        .collect();
+    let Some((first, rest)) = structs.as_deref().and_then(<[_]>::split_first) else { return vec![] };
+    let tag = match &u.mode {
+        UnionMode::Tagged { property, .. } => Some(property.as_str()),
+        UnionMode::Untagged | UnionMode::ByKind => None,
+    };
+    let valued = |f: &Field| f.required || field_default(space, f).is_some();
+    first
+        .fields
+        .iter()
+        .filter(|f| valued(f) && Some(f.wire.as_str()) != tag && !TRAIT_METHODS.contains(&f.name.snake().as_str()))
+        .filter_map(|f| {
+            let t = ty(space, &f.ty, false);
+            let same = |g: &Field| {
+                g.wire == f.wire
+                    && g.name == f.name
+                    && valued(g)
+                    && ty(space, &g.ty, false).to_string() == t.to_string()
+            };
+            rest.iter().all(|s| s.fields.iter().any(same)).then_some((f, t))
+        })
+        .collect()
+}

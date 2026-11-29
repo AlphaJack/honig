@@ -60,6 +60,16 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for Discriminated {
         }
     }
 }
+impl From<EmailRequest> for Discriminated {
+    fn from(branch: EmailRequest) -> Self {
+        Self::EmailRequest(branch)
+    }
+}
+impl From<SmsRequest> for Discriminated {
+    fn from(branch: SmsRequest) -> Self {
+        Self::SmsRequest(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IfThen {
     Email(IfThenEmail),
@@ -97,6 +107,21 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for IfThen {
         }
     }
 }
+impl From<IfThenEmail> for IfThen {
+    fn from(branch: IfThenEmail) -> Self {
+        Self::Email(branch)
+    }
+}
+impl From<IfThenSms> for IfThen {
+    fn from(branch: IfThenSms) -> Self {
+        Self::Sms(branch)
+    }
+}
+impl From<IfThenElse> for IfThen {
+    fn from(branch: IfThenElse) -> Self {
+        Self::Else(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConstOneOf {
     Email(ConstOneOfEmail),
@@ -131,6 +156,16 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ConstOneOf {
             1 => v.decode_into(Self::Sms),
             _ => Err(serde::de::Error::custom("matches no variant")),
         }
+    }
+}
+impl From<ConstOneOfEmail> for ConstOneOf {
+    fn from(branch: ConstOneOfEmail) -> Self {
+        Self::Email(branch)
+    }
+}
+impl From<ConstOneOfSms> for ConstOneOf {
+    fn from(branch: ConstOneOfSms) -> Self {
+        Self::Sms(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -203,6 +238,26 @@ impl<'de> serde::Deserialize<'de> for Delivery {
         )
     }
 }
+impl From<DeliveryPickup> for Delivery {
+    fn from(branch: DeliveryPickup) -> Self {
+        Self::Pickup(branch)
+    }
+}
+impl From<DeliveryAddress> for Delivery {
+    fn from(branch: DeliveryAddress) -> Self {
+        Self::Address(branch)
+    }
+}
+impl Delivery {
+    ///Returns `orderId`, which every branch has.
+    #[must_use]
+    pub const fn order_id(&self) -> &String {
+        match self {
+            Self::Pickup(branch) => &branch.order_id,
+            Self::Address(branch) => &branch.order_id,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeliveryMethod {
     Pickup(DeliveryMethodPickup),
@@ -267,6 +322,16 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
         )
     }
 }
+impl From<DeliveryMethodPickup> for DeliveryMethod {
+    fn from(branch: DeliveryMethodPickup) -> Self {
+        Self::Pickup(branch)
+    }
+}
+impl From<Address> for DeliveryMethod {
+    fn from(branch: Address) -> Self {
+        Self::Address(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Address {
@@ -310,6 +375,16 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for Shipping {
         }
     }
 }
+impl From<ShippingUs> for Shipping {
+    fn from(branch: ShippingUs) -> Self {
+        Self::Us(branch)
+    }
+}
+impl From<ShippingElse> for Shipping {
+    fn from(branch: ShippingElse) -> Self {
+        Self::Else(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Contact {
     EmailOrMail(ContactEmailOrMail),
@@ -346,6 +421,21 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for Contact {
             1 => v.decode_into(Self::Sms),
             _ => v.decode_into(Self::Else),
         }
+    }
+}
+impl From<ContactEmailOrMail> for Contact {
+    fn from(branch: ContactEmailOrMail) -> Self {
+        Self::EmailOrMail(branch)
+    }
+}
+impl From<ContactSms> for Contact {
+    fn from(branch: ContactSms) -> Self {
+        Self::Sms(branch)
+    }
+}
+impl From<ContactElse> for Contact {
+    fn from(branch: ContactElse) -> Self {
+        Self::Else(branch)
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]

@@ -2318,6 +2318,26 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ItemVariants {
         }
     }
 }
+impl From<Product> for ItemVariants {
+    fn from(branch: Product) -> Self {
+        Self::Product(branch)
+    }
+}
+impl From<Variant> for ItemVariants {
+    fn from(branch: Variant) -> Self {
+        Self::Variant(branch)
+    }
+}
+impl ItemVariants {
+    ///Returns `name`, which every branch has.
+    #[must_use]
+    pub const fn name(&self) -> &String {
+        match self {
+            Self::Product(branch) => &branch.name,
+            Self::Variant(branch) => &branch.name,
+        }
+    }
+}
 /// A item which can be either a product or a variant
 #[derive(Debug, Clone, PartialEq)]
 pub enum ItemRequestVariants {
@@ -2359,6 +2379,26 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ItemRequestVariants {
             0 => v.decode_into(Self::Product),
             1 => v.decode_into(Self::Variant),
             _ => Err(serde::de::Error::custom("matches no variant")),
+        }
+    }
+}
+impl From<ProductRequest> for ItemRequestVariants {
+    fn from(branch: ProductRequest) -> Self {
+        Self::Product(branch)
+    }
+}
+impl From<VariantRequest> for ItemRequestVariants {
+    fn from(branch: VariantRequest) -> Self {
+        Self::Variant(branch)
+    }
+}
+impl ItemRequestVariants {
+    ///Returns `name`, which every branch has.
+    #[must_use]
+    pub const fn name(&self) -> &String {
+        match self {
+            Self::Product(branch) => &branch.name,
+            Self::Variant(branch) => &branch.name,
         }
     }
 }

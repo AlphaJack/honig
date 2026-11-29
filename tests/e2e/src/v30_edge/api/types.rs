@@ -336,6 +336,16 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
         )
     }
 }
+impl From<Card> for OrderPayment {
+    fn from(branch: Card) -> Self {
+        Self::Card(branch)
+    }
+}
+impl From<Sepa> for OrderPayment {
+    fn from(branch: Sepa) -> Self {
+        Self::Sepa(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OrderDiscount {
     Money(Money),
@@ -361,6 +371,11 @@ impl<'de> serde::Deserialize<'de> for OrderDiscount {
             | ::honig::__private::Kind::String
             | ::honig::__private::Kind::Array => Ok(Self::Other(v.into_value())),
         }
+    }
+}
+impl From<Money> for OrderDiscount {
+    fn from(branch: Money) -> Self {
+        Self::Money(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
@@ -532,6 +547,16 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for VehicleVariants {
             1 => v.decode_into(Self::Van),
             _ => Err(serde::de::Error::custom("matches no variant")),
         }
+    }
+}
+impl From<Car> for VehicleVariants {
+    fn from(branch: Car) -> Self {
+        Self::Car(branch)
+    }
+}
+impl From<Van> for VehicleVariants {
+    fn from(branch: Van) -> Self {
+        Self::Van(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]

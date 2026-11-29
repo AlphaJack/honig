@@ -281,6 +281,12 @@ pub enum ElementsWithAttributesAndTextOkItem {
     ElementsWithAttributesAndTextOkItem { Object => Object }; Null | Bool | Integer |
     Number | String | Array => Other
 );
+impl From<ElementsWithAttributesAndTextOkItemObject>
+for ElementsWithAttributesAndTextOkItem {
+    fn from(branch: ElementsWithAttributesAndTextOkItemObject) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ElementsWithAttributesAndTextOkItemObject {

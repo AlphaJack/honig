@@ -3079,3 +3079,28 @@ fn a_merged_struct_stores_the_names_that_a_member_pattern_judges() {
     let fields = fields.split_once('}').map(|(f, _)| f).unwrap_or_default();
     assert!(fields.contains("additional_properties:std::collections::BTreeMap<String,serde_json::Value>"), "{fields}");
 }
+
+/// A union reads a property without a `match` only when every branch has it with a value and one type, and takes a
+/// branch with `into` only when no two branches have one type.
+#[test]
+fn a_union_reads_only_what_every_branch_has() {
+    let types = |schemas: serde_json::Value| {
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
+        common::file(&common::generate("union-access", &doc, &crate::emit::Options::default()), "types.rs").to_owned()
+    };
+    let object = |required: &[&str]| {
+        json!({"type": "object", "required": required,
+            "properties": {"name": {"type": "string"}, "note": {"type": "string"}, "seats": {"type": "integer"}}})
+    };
+    let mut both = object(&["name", "seats"]);
+    both["properties"]["seats"] = json!({"type": "string"});
+    let union = json!({"oneOf": [{"$ref": "#/components/schemas/A"}, {"$ref": "#/components/schemas/B"}]});
+    let code = types(json!({"A": object(&["name", "seats"]), "B": both, "U": union}));
+    assert!(code.contains("pub const fn name(&self) -> &String"), "{code}");
+    assert!(!code.contains("fn note("), "an optional property has no getter: {code}");
+    assert!(!code.contains("fn seats("), "two types of one property have no getter: {code}");
+    assert!(code.contains("impl From<A> for U"), "{code}");
+    let same = json!({"anyOf": [{"$ref": "#/components/schemas/Sku"}, {"$ref": "#/components/schemas/Title"}]});
+    let code = types(json!({"Sku": {"type": "string"}, "Title": {"type": "string"}, "Code": same}));
+    assert!(!code.contains("impl From<"), "two branches of one type: {code}");
+}
