@@ -285,16 +285,26 @@ impl<'a, C, Id> Context<'a, C, Id> {
         self.request.headers()
     }
 
-    /// Returns the address of the client when the framework knows it: the `ConnectInfo<SocketAddr>` of axum or a
-    /// `SocketAddr` in the request extensions.
+    /// Returns the address of the client: a [`ClientAddr`] that a layer of yours set, else the address of the
+    /// connection when the framework knows it.
     pub fn peer(&self) -> Option<std::net::SocketAddr> {
         peer(self.request.extensions())
     }
 }
 
-/// Returns the address of the client. That is the `ConnectInfo<SocketAddr>` of axum or a `SocketAddr` in the request
-/// extensions.
+/// The address of the client that a layer of yours found.
+///
+/// A layer finds it in the `Forwarded` header of a proxy that you trust, for example. [`peer`] returns it before the
+/// address of the connection, which behind a proxy is the proxy's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClientAddr(pub std::net::SocketAddr);
+
+/// Returns the address of the client: a [`ClientAddr`] in the request extensions, else the `ConnectInfo<SocketAddr>`
+/// of axum, else a `SocketAddr` in the request extensions.
 pub fn peer(extensions: &http::Extensions) -> Option<std::net::SocketAddr> {
+    if let Some(ClientAddr(addr)) = extensions.get() {
+        return Some(*addr);
+    }
     #[cfg(feature = "axum")]
     {
         use axum::extract::{ConnectInfo, connect_info::MockConnectInfo};
