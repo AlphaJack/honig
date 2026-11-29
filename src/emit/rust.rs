@@ -36,6 +36,40 @@ pub(crate) struct Options {
     pub binary: bool,
     /// The crate's dependencies by name and by package name: an object-form `x-rust-type` refers to one of them.
     pub crates: Vec<String>,
+    /// The name that the crate refers to the module by, for the handlers that `generate` prints. `None`: `api`.
+    pub module: Option<String>,
+}
+
+/// The method of an operation as your `impl` of the server trait writes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Handler {
+    /// The name of the method.
+    pub name: String,
+    /// The server trait: `Api`, or `Webhooks` for a webhook or callback.
+    pub server_trait: &'static str,
+    /// The method with a `todo!()` body, indented to paste into the `impl`.
+    pub code: String,
+}
+
+/// Returns the handler of each operation that the server serves. None without the server.
+///
+/// # Errors
+/// Tokens that do not form a Rust file. That is a bug in the generator.
+pub(crate) fn handlers(api: &Api, opts: &super::Options) -> Result<Vec<Handler>, Error> {
+    let module = opts.rust.module.as_deref().unwrap_or(crate::settings::DEFAULT_MODULE);
+    let served = api.http.operations.iter().filter(|op| opts.operations.as_ref().is_none_or(|l| http::listed(l, op)));
+    served
+        .filter(|_| opts.server)
+        .map(|op| {
+            let method = http::api_handler(op, module);
+            let server_trait = http::server_trait(op);
+            let named = syntax::ident(server_trait);
+            let printed = syntax::print("handler", quote!(impl #named for Server { #method }), false)?;
+            let lines: Vec<&str> = printed.lines().collect();
+            let code = lines.get(1..lines.len().saturating_sub(1)).unwrap_or_default().join("\n");
+            Ok(Handler { name: syntax::snake_ident(&op.name).to_string(), server_trait, code })
+        })
+        .collect()
 }
 
 /// Returns what only the emitter sees in a description it can generate: the required headers of error responses.
@@ -205,7 +239,8 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
 }
 
 /// Returns the names of Honig that `trees` refer to by `::honig::<name>` and that `root` does not declare: the library
-/// items that your code meets in the generated signatures. Macros and the hidden `__private` stay out.
+/// items that your code meets in the generated signatures. With `ApiError` or `ClientError` also `StatusCode`, the
+/// status that builds and matches them. Macros and the hidden `__private` stay out.
 fn library_names(trees: &[(&str, TokenStream)], root: &TokenStream) -> Vec<proc_macro2::Ident> {
     use proc_macro2::TokenTree;
     use std::collections::BTreeSet;
@@ -234,6 +269,9 @@ fn library_names(trees: &[(&str, TokenStream)], root: &TokenStream) -> Vec<proc_
     let (mut used, mut declared) = (BTreeSet::new(), BTreeSet::new());
     for (_, tokens) in trees {
         walk(tokens.clone(), &mut used, &mut BTreeSet::new());
+    }
+    if used.contains("ApiError") || used.contains("ClientError") {
+        used.insert("StatusCode".to_owned());
     }
     walk(root.clone(), &mut BTreeSet::new(), &mut declared);
     used.difference(&declared).map(|n| syntax::ident(n)).collect()

@@ -49,7 +49,6 @@ hyper-util = { version = "0.1", default-features = false, features = ["tokio", "
 # reqwest 0.13. It is still an alpha. `moka` keeps the cache in memory.
 reqwest-retry = "0.9"
 http-cache-reqwest = { version = "=1.0.0-alpha.11", default-features = false, features = ["manager-moka", "url-standard", "reqwest-middleware"] }
-async-trait = "0.1"
 http = "1"
 # `tests/v32_uploads.rs` sends a body in frames.
 http-body = "1"

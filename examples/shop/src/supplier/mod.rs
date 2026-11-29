@@ -25,4 +25,6 @@ pub mod types;
 pub mod client;
 #[rustfmt::skip]
 pub use client::Client;
-pub use ::honig::{ApiError, ClientError, Message, Nullable, ServerUrl, Transport, send};
+pub use ::honig::{
+    ApiError, ClientError, Message, Nullable, ServerUrl, StatusCode, Transport, send,
+};

@@ -30,7 +30,7 @@ fn rate_limited(limit: u32) -> axum::Router {
     api::Server::new(Catalog::default())
         .operation_layer(tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
             let over = used.fetch_add(1, Ordering::Relaxed) >= limit;
-            let refusal = api::ApiError::new(honig::http::StatusCode::TOO_MANY_REQUESTS, "rate limit exceeded")
+            let refusal = api::ApiError::new(api::StatusCode::TOO_MANY_REQUESTS, "rate limit exceeded")
                 .with_header(honig::http::header::RETRY_AFTER, honig::http::HeaderValue::from_static("60"));
             std::future::ready(if over { Err(refusal) } else { Ok(req) })
         }))
@@ -60,7 +60,7 @@ fn writes_limited(limit: u32) -> axum::Router {
             };
             let over = limited && used.fetch_add(1, Ordering::Relaxed) >= limit;
             std::future::ready(if over {
-                Err(api::ApiError::new(honig::http::StatusCode::TOO_MANY_REQUESTS, "too many writes"))
+                Err(api::ApiError::new(api::StatusCode::TOO_MANY_REQUESTS, "too many writes"))
             } else {
                 Ok(req)
             })
@@ -98,7 +98,7 @@ fn with_cors() -> axum::Router {
     server
         .into_router()
         .fallback(move || {
-            std::future::ready(errors.response(honig::http::StatusCode::NOT_FOUND, "no such page").into_response())
+            std::future::ready(errors.response(api::StatusCode::NOT_FOUND, "no such page").into_response())
         })
         .layer(tower_http::cors::CorsLayer::permissive())
 }
@@ -178,7 +178,7 @@ async fn layers_outside_answer_in_the_error_schema() {
 async fn verify(mut req: api::Request) -> Result<api::Request, api::ApiError> {
     let len = honig::read_body(&mut req).await?.len();
     let ok = req.headers().get("x-signature").and_then(|v| v.to_str().ok()) == Some(len.to_string().as_str());
-    if ok { Ok(req) } else { Err(api::ApiError::new(honig::http::StatusCode::UNAUTHORIZED, "bad signature")) }
+    if ok { Ok(req) } else { Err(api::ApiError::new(api::StatusCode::UNAUTHORIZED, "bad signature")) }
 }
 // ANCHOR_END: signed-body
 

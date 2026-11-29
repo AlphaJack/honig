@@ -36,6 +36,6 @@ pub use ::honig::{
     Decimal, Decimal128, Decimal128Str, DecimalStr, DurationStr, FullTime, HttpDateStr,
     InstanceLocation, IriReferenceStr, IriStr, JsonPointerStr, Message, Passed,
     ProblemSchema, Reason, RegexStr, RelativeJsonPointerStr, Request, Response,
-    ServerUrl, TimeLocalStr, Transport, UriReferenceStr, UriTemplateStr, UuidStr,
-    Verified, Violation, ipnet, send, url,
+    ServerUrl, StatusCode, TimeLocalStr, Transport, UriReferenceStr, UriTemplateStr,
+    UuidStr, Verified, Violation, ipnet, send, url,
 };

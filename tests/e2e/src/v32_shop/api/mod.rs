@@ -88,6 +88,6 @@ pub use ::honig::{
     ApiError, AuthMetadata, Basic, Binary, Body, BuildError, ClientError, DateTimeStr,
     DeviceCode, DevicePoll, EmailStr, Exchange, Framing, Granted, InstanceLocation,
     ItemStream, Items, Message, Nullable, Passed, Pkce, ProblemSchema, Reason, Request,
-    Response, Secured, ServerUrl, Streamed, Token, Transport, UriReferenceStr, UuidStr,
-    Verified, Violation, send, send_streaming, url,
+    Response, Secured, ServerUrl, StatusCode, Streamed, Token, Transport,
+    UriReferenceStr, UuidStr, Verified, Violation, send, send_streaming, url,
 };

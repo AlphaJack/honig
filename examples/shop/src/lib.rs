@@ -49,9 +49,7 @@ impl Photo {
 
 /// The value of `mutex`, or a `500` when a handler panicked while it held it.
 fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, api::ApiError> {
-    mutex
-        .lock()
-        .map_err(|_| api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
+    mutex.lock().map_err(|_| api::ApiError::new(api::StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
 }
 
 impl Catalog {
@@ -207,20 +205,14 @@ impl api::Api for Catalog {
         if self.product(params.product_id)?.is_none() {
             return Ok(ops::put_product_photo::Response::NotFound);
         }
-        let media = params.body.media().map(str::to_owned);
-        // A chunk past `max_body_bytes` is an `Err`: `?` answers `413`.
-        let blob = api::Blob::from(params.body.collect().await?);
-        let blob = match media {
-            Some(media) => blob.with_media(media),
-            None => blob,
-        };
+        // Every byte in memory, with the media type of the upload. A chunk past `max_body_bytes` is an `Err`: `?`
+        // answers `413`.
+        let blob = params.body.buffered().await?;
         let mut photos = lock(&self.photos)?;
         let current = photos.get(&params.product_id);
         let (version, etag) = (current.map_or(1, |p| p.version + 1), current.map(Photo::etag));
         // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
-        ctx.preconditions(
-            etag.as_deref().map(|etag| honig::CacheValidators { etag: Some(etag), last_modified: None }),
-        )?;
+        ctx.preconditions(etag.as_deref().map(honig::CacheValidators::etag))?;
         photos.insert(params.product_id, Photo { blob, version });
         Ok(ops::put_product_photo::Response::NoContent)
     }

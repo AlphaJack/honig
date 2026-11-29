@@ -16,7 +16,7 @@ The catalog declares the callback `productCreated` on `createProduct`:
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:send}}
 ```
 
-The body is a `ProductRequest`, because a callback is a request and `id` is `readOnly`. It is an `Option`, because the description does not mark the body as `required`.
+The body is a `ProductRequest`, because a callback is a request and `id` is `readOnly`.
 
 ## Receive it
 

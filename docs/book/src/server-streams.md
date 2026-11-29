@@ -29,7 +29,7 @@ The catalog serves the photo of a product in the format of its upload:
 
 A binary request body reaches the handler as it arrives. A `Blob` is a `Stream` of its chunks, so the server never buffers a whole upload. A handler that writes a file writes each chunk as it comes.
 
-This handler keeps the photo in memory, so it calls `collect`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`:
+This handler keeps the photo in memory, so it calls `buffered`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`:
 
 ```yaml
 {{#include ../../../examples/shop/openapi.yaml:photo-put}}

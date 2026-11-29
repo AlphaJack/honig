@@ -28,15 +28,24 @@ Generate and build:
 
 ```console
 $ cargo honig generate
+hint: add the handler of the new operation `restock_product` to your `impl api::Api`:
+    async fn restock_product(
+        &self,
+        params: ops::restock_product::Params,
+        ctx: &api::Context<'_, ops::restock_product::Security<Self>>,
+    ) -> ops::restock_product::Result {
+        todo!()
+    }
+
 $ cargo check
 error[E0046]: not all trait items implemented, missing: `restock_product`
-  --> examples/shop/src/lib.rs:76:1
+  --> examples/shop/src/lib.rs:74:1
    |
-76 |   impl api::Api for Catalog {
+74 |   impl api::Api for Catalog {
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 ```
 
-The server does not build until `Catalog` has a `restock_product` method. Write it like the other handlers of [Write the server](tutorial-server.md#implement-the-api-trait): it receives `params` and `ctx` and returns the `Response` of its operation.
+The server does not build until `Catalog` has a `restock_product` method. `generate` printed the method with its signature and a `todo!()` body: paste it into the `impl`. Then write it like the other handlers of [Write the server](tutorial-server.md#implement-the-api-trait): it receives `params` and `ctx` and returns the `Response` of its operation.
 
 ## Add a response
 

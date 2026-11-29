@@ -1179,13 +1179,7 @@ fn create_product_product_created_post_params(
         &["application/json"],
     )?;
     Ok(ops::create_product_product_created_post::Params {
-        body: if body.is_empty()
-            && ::honig::Message::header(req, "content-type").is_none()
-        {
-            None
-        } else {
-            Some(::honig::__private::json_decode(None, &body)?)
-        },
+        body: ::honig::__private::json_decode(None, &body)?,
     })
 }
 fn create_product_product_created_post_encode(

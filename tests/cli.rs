@@ -175,6 +175,44 @@ fn init_adds_a_second_module() {
     assert_eq!(std::fs::read_to_string(dir.join("Cargo.toml")).unwrap(), manifest, "a refused init wrote");
 }
 
+/// After a new operation `generate` prints its handler as it pastes into the `impl`. The first `generate` prints none.
+#[test]
+fn generate_prints_the_handler_of_a_new_operation() {
+    let dir = scratch_crate("cli_new_handler");
+    let description = |extra: &str| {
+        let list =
+            r#""/products": {"get": {"operationId": "listProducts", "responses": {"204": {"description": "listed"}}}}"#;
+        format!(
+            r#"{{"openapi": "3.2.0", "info": {{"title": "Shop", "version": "1"}}, "paths": {{{list}{extra}}},
+            "components": {{"securitySchemes": {{"apiKey": {{"type": "apiKey", "in": "header", "name": "X-API-Key"}}}}}}}}"#
+        )
+    };
+    std::fs::write(dir.join("openapi.yaml"), description("")).unwrap();
+    assert_eq!(in_crate(&dir, &["init", "openapi.yaml"]).0, Some(0));
+    add_runtime(&dir, &["client", "server"]);
+    let (code, _, err) = in_crate(&dir, &["generate"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert!(!err.contains("new operation"), "{err}");
+
+    let restock = r#", "/products/{id}/restock": {"post": {"operationId": "restockProduct", "security": [{"apiKey": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {"204": {"description": "restocked"}}}}"#;
+    std::fs::write(dir.join("openapi.yaml"), description(restock)).unwrap();
+    let (code, _, err) = in_crate(&dir, &["generate"]);
+    assert_eq!(code, Some(0), "{err}");
+    let handler = "hint: add the handler of the new operation `restock_product` to your `impl api::Api`:
+    async fn restock_product(
+        &self,
+        params: ops::restock_product::Params,
+        ctx: &api::Context<'_, ops::restock_product::Security<Self>>,
+    ) -> ops::restock_product::Result {
+        todo!()
+    }
+";
+    assert!(err.contains(handler), "{err}");
+    assert!(!err.contains("`list_products`"), "{err}");
+}
+
 /// A path dependency on Honig without a version is the Honig at that path: its own version must be the generator's.
 #[test]
 fn a_path_dependency_counts_with_the_version_at_its_path() {

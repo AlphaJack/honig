@@ -95,6 +95,8 @@ pub use formatted::{RelativeJsonPointerStr, TimeLocalStr, UriReferenceStr, UriSt
 pub use full_time::FullTime;
 /// The `http` crate that [`Request`], [`Response`] and their parts come from.
 pub use http;
+/// The status of an [`ApiError`] that a handler builds and of a [`ClientError`] that a client meets.
+pub use http::StatusCode;
 #[cfg(feature = "ipnet")]
 pub use ipnet;
 #[cfg(feature = "jiff")]
@@ -194,7 +196,7 @@ pub mod __private {
 #[cfg(feature = "reqwest")]
 pub use client::adapters::reqwest::{Execute, ReqwestTransport};
 #[cfg(feature = "reqwest-middleware")]
-pub use client::adapters::reqwest_middleware::ReqwestMiddlewareTransport;
+pub use client::adapters::reqwest_middleware::{IdempotentOnly, ReqwestMiddlewareTransport};
 #[cfg(feature = "client")]
 pub use client::adapters::tower::TowerTransport;
 #[cfg(feature = "ureq")]

@@ -32,7 +32,7 @@ The code of this book shortens the paths of the generated module with one `use` 
 {{#include ../../../examples/shop/tests/client.rs:use}}
 ```
 
-`api` is the generated module. It re-exports the items of the `honig` crate that its signatures use, such as `api::ApiError`. Every other item of the library has a `honig::` path, such as `honig::ReqwestTransport` and `honig::http::StatusCode`.
+`api` is the generated module. It re-exports the items of the `honig` crate that its signatures use, such as `api::ApiError`. Every other item of the library has a `honig::` path, such as `honig::ReqwestTransport` and `honig::CacheValidators`.
 
 ### A handler
 

@@ -57,9 +57,9 @@ fn guarded(max_in_flight: usize) -> axum::Router {
         tower::ServiceBuilder::new()
             .layer(axum::error_handling::HandleErrorLayer::new(move |e: tower::BoxError| {
                 let status = if e.is::<tower::timeout::error::Elapsed>() {
-                    honig::http::StatusCode::GATEWAY_TIMEOUT
+                    api::StatusCode::GATEWAY_TIMEOUT
                 } else {
-                    honig::http::StatusCode::SERVICE_UNAVAILABLE
+                    api::StatusCode::SERVICE_UNAVAILABLE
                 };
                 std::future::ready(errors.response(status, e.to_string()))
             }))
@@ -82,7 +82,7 @@ fn full_stack() -> axum::Router {
             let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<Gated>>>();
             let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
             let blocked = keys.any(|who| who == "mallory");
-            let refusal = api::ApiError::new(honig::http::StatusCode::FORBIDDEN, "blocked");
+            let refusal = api::ApiError::new(api::StatusCode::FORBIDDEN, "blocked");
             std::future::ready(if blocked { Err(refusal) } else { Ok(req) })
         }))
         .into_router()
@@ -152,7 +152,7 @@ async fn the_full_stack_runs_in_order() {
 /// A `409` with a body of the catalog's own error type. A handler returns it as `Err(out_of_stock())`.
 fn out_of_stock() -> api::ApiError {
     let body = types::Error::new("the product is out of stock".to_owned());
-    api::ApiError::new(honig::http::StatusCode::CONFLICT, "out of stock").with_body("application/json", &body)
+    api::ApiError::new(api::StatusCode::CONFLICT, "out of stock").with_body("application/json", &body)
 }
 // ANCHOR_END: with-body
 
@@ -200,7 +200,7 @@ async fn the_server_answers_its_health_route_and_stops_when_told() {
 fn stock(report: &str) -> Result<u32, api::ApiError> {
     report.trim().parse().map_err(|cause: std::num::ParseIntError| {
         tracing::error!(%cause, "the report of the warehouse is no number");
-        api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "the stock is unavailable")
+        api::ApiError::new(api::StatusCode::INTERNAL_SERVER_ERROR, "the stock is unavailable")
     })
 }
 // ANCHOR_END: own-error

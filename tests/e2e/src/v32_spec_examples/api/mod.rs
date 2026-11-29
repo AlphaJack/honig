@@ -37,6 +37,6 @@ mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, Body, BuildError, ClientError, DateTimeStr, Framing,
     InstanceLocation, ItemStream, Items, Message, Nullable, PartTypes, Passed,
-    ProblemSchema, Reason, Request, Response, ServerUrl, Streamed, Transport,
+    ProblemSchema, Reason, Request, Response, ServerUrl, StatusCode, Streamed, Transport,
     UriReferenceStr, UuidStr, Verified, Violation, send, send_streaming, url,
 };

@@ -105,7 +105,7 @@ async fn the_event_holds_the_reason_of_a_refusal() {
     let server = api::Server::new(Catalog::default())
         .operation_layer(tower::filter::AsyncFilterLayer::new(|_: api::Request| {
             std::future::ready(Err::<api::Request, _>(api::ApiError::new(
-                honig::http::StatusCode::UNAUTHORIZED,
+                api::StatusCode::UNAUTHORIZED,
                 "expired session",
             )))
         }))

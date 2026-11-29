@@ -38,28 +38,6 @@ async fn hyper_serves_the_catalog_and_ureq_calls_it() {
 }
 
 // ANCHOR: retry
-/// Retries only methods that RFC 9110 calls idempotent. `RetryTransientMiddleware` alone retries any method. A `POST`
-/// sent twice may create twice.
-struct IdempotentOnly<M>(M);
-
-#[async_trait::async_trait]
-impl<M: reqwest_middleware::Middleware> reqwest_middleware::Middleware for IdempotentOnly<M> {
-    async fn handle(
-        &self,
-        req: reqwest::Request,
-        extensions: &mut http::Extensions,
-        next: reqwest_middleware::Next<'_>,
-    ) -> reqwest_middleware::Result<reqwest::Response> {
-        use reqwest::Method;
-        let idempotent = [Method::GET, Method::HEAD, Method::OPTIONS, Method::PUT, Method::DELETE];
-        if idempotent.contains(req.method()) {
-            self.0.handle(req, extensions, next).await
-        } else {
-            next.run(req, extensions).await
-        }
-    }
-}
-
 /// A client that keeps an in-memory HTTP cache and revalidates with `If-None-Match`. It retries transient failures
 /// (a lost connection, 5xx, 429) of idempotent requests with exponential backoff. It is a `reqwest-middleware` stack
 /// sent through `ReqwestMiddlewareTransport`.
@@ -70,7 +48,7 @@ fn retrying(base_url: &str) -> api::Client<honig::ReqwestMiddlewareTransport> {
         HttpCache { mode: CacheMode::Default, manager: MokaManager::default(), options: HttpCacheOptions::default() };
     let stack = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
         .with(Cache(cache))
-        .with(IdempotentOnly(reqwest_retry::RetryTransientMiddleware::new_with_policy(policy)))
+        .with(honig::IdempotentOnly(reqwest_retry::RetryTransientMiddleware::new_with_policy(policy)))
         .build();
     api::Client::new(honig::ReqwestMiddlewareTransport::with_client(stack, base_url).expect("a base URL"))
         .with_api_key("secret")
@@ -84,7 +62,7 @@ async fn the_client_retries_until_the_server_answers() {
         .operation_layer(tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
             let fail = failures.fetch_sub(1, std::sync::atomic::Ordering::Relaxed) > 0;
             std::future::ready(if fail {
-                Err(api::ApiError::new(honig::http::StatusCode::SERVICE_UNAVAILABLE, "starting up"))
+                Err(api::ApiError::new(api::StatusCode::SERVICE_UNAVAILABLE, "starting up"))
             } else {
                 Ok(req)
             })
@@ -105,7 +83,7 @@ async fn the_client_sends_a_failed_post_once() {
         .operation_layer(tower::filter::AsyncFilterLayer::new(move |_: api::Request| {
             seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             std::future::ready(Err::<api::Request, _>(api::ApiError::new(
-                honig::http::StatusCode::SERVICE_UNAVAILABLE,
+                api::StatusCode::SERVICE_UNAVAILABLE,
                 "starting up",
             )))
         }))

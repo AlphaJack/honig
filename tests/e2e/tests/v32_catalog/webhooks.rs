@@ -11,7 +11,7 @@ async fn notify(
     url: &str,
     product: types::ProductRequest,
 ) -> Result<(), api::ClientError> {
-    let params = ops::create_product_product_created_post::Params { body: Some(product) };
+    let params = ops::create_product_product_created_post::Params::new(product);
     sender.create_product_product_created_post(url, params).await?;
     Ok(())
 }
@@ -41,7 +41,7 @@ impl api::Webhooks for Inbox {
         params: ops::create_product_product_created_post::Params,
         _: &api::WebhookContext<'_, ops::create_product_product_created_post::Security<Self>>,
     ) -> ops::create_product_product_created_post::Result {
-        self.products.lock().unwrap().extend(params.body);
+        self.products.lock().unwrap().push(params.body);
         Ok(ops::create_product_product_created_post::Response::NoContent)
     }
 }
