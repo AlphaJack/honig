@@ -2,6 +2,11 @@
 
 What Honig does with the less common keywords of a schema. Come here when a generated type or a warning surprises you.
 
+## What Honig is tested against
+
+- The JSON Schema Test Suite: each case becomes a property of a generated type, and the type must decode every valid instance and refuse every invalid one. Generated types pass 2045 of its 2082 tests for 2020-12. `tests/fixtures/json-schema-test-suite.known` lists each test that fails with its reason, and the run fails when that list is no longer true.
+- The OpenAPI test suites of 3.1 and 3.2: every valid description loads without an error, and every invalid one fails with an error.
+
 ## Defaults
 
 A `default` of the description is already a checked value in the field that starts at it.
