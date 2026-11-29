@@ -20,6 +20,8 @@ pub struct Generated {
     pub types: usize,
     /// Runtime features the description needs whatever the crate depends on: the codecs it calls.
     pub runtime_features: Vec<&'static str>,
+    /// The method of each operation as your `impl` of the server trait writes it.
+    pub(crate) handlers: Vec<rust::Handler>,
 }
 
 /// Loads, validates, builds the IR and emits formatted files.
@@ -136,8 +138,16 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
             return Err(diagnostics);
         }
     };
+    let handlers = match rust::handlers(api, opts) {
+        Ok(handlers) => handlers,
+        Err(e) => {
+            diagnostics.error("", format!("{e} (a honig bug: please report it)"));
+            return Err(diagnostics);
+        }
+    };
     diagnostics.0.extend(rust::warnings(api, opts));
     Ok(Generated {
+        handlers,
         runtime_features: needs::runtime_features(
             api,
             &opts.rust.libs,

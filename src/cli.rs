@@ -261,6 +261,7 @@ fn generate_modules(manifest: &settings::Manifest, only: Option<&str>, args: &Ar
                 libs: settings::format_libs(module)?,
                 binary: cfg.binary,
                 crates: manifest.dependency_names(),
+                module: Some(module_name(&cfg)),
             },
         };
         let mut generated = match generate_all(&cfg.spec_paths()?, &opts) {
@@ -333,6 +334,8 @@ fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<E
             ),
         }));
     }
+    let before: Vec<Option<String>> =
+        selected.iter().map(|m| crate::disk::read(&m.cfg.output_path().join("server.rs")).ok()).collect();
     for m in selected {
         crate::disk::write_module(&m.cfg.output_path(), &m.cfg.root_path(), &m.generated.files)?;
     }
@@ -345,6 +348,9 @@ fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<E
         ));
     }
     if !args.quiet {
+        for (m, before) in selected.iter().zip(&before) {
+            new_handlers(m, before.as_deref());
+        }
         let cfgs: Vec<&settings::Settings> = selected.iter().map(|m| &m.cfg).collect();
         hints(&cfgs, runtime, &args.manifest);
     }
@@ -361,7 +367,7 @@ fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
         eprintln!("hint: run `{line}`");
     }
     for cfg in cfgs {
-        let module = cfg.output.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let module = module_name(cfg);
         let declared = ["lib.rs", "main.rs"]
             .iter()
             .filter_map(|r| crate::disk::read(&cfg.root.join("src").join(r)).ok())
@@ -369,6 +375,26 @@ fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
         if !declared {
             eprintln!("hint: add `pub mod {module};` to src/lib.rs (or src/main.rs)");
         }
+    }
+}
+
+/// Returns the name that the crate refers to the module of `cfg` by: the last part of its `output`.
+fn module_name(cfg: &settings::Settings) -> String {
+    cfg.output.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
+}
+
+/// Prints the method of each operation that `before`, the server of a module before `generate`, lacks: the handler that
+/// your `impl` must add. A module generated for the first time prints none.
+fn new_handlers(m: &Module, before: Option<&str>) {
+    let Some(before) = before else { return };
+    for h in m.generated.handlers.iter().filter(|h| !before.contains(&format!("fn {}(", h.name))) {
+        eprintln!(
+            "hint: add the handler of the new operation `{}` to your `impl {}::{}`:",
+            h.name,
+            module_name(&m.cfg),
+            h.server_trait
+        );
+        eprintln!("{}", h.code);
     }
 }
 
