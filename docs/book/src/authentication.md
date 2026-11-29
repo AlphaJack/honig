@@ -122,4 +122,4 @@ The catalog has no such scheme, so this example is another API with a scheme `ce
 {{#include ../../../tests/e2e/tests/v32_mtls.rs:verify-cert}}
 ```
 
-The terminator must remove that header from every request that comes from outside. Otherwise a client sets it itself.
+The terminator must remove those headers from every request that comes from outside. Otherwise a client sets them itself.
