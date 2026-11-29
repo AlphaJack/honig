@@ -775,6 +775,7 @@ dependencies = [
  "serde_json",
  "serde_urlencoded",
  "sha2",
+ "shop",
  "subtle",
  "tokio",
  "tokio-tungstenite 0.30.0",

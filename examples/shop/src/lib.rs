@@ -64,6 +64,11 @@ impl Catalog {
         self
     }
 
+    /// How many products the catalog has.
+    pub fn count(&self) -> Result<usize, api::ApiError> {
+        Ok(self.products()?.iter().flatten().count())
+    }
+
     fn products(&self) -> Result<MutexGuard<'_, Vec<Option<types::Product>>>, api::ApiError> {
         lock(&self.products)
     }

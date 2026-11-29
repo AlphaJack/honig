@@ -5,7 +5,7 @@ use sha2::Digest as _;
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 
-use e2e::v32_catalog::api::{self, operations as ops, types};
+use shop::api::{self, operations as ops, types};
 use tower::ServiceExt;
 
 /// The operations that a server of this file does not serve.

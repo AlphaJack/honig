@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use e2e::v32_catalog::api;
 use futures_util::{SinkExt, StreamExt};
+use shop::api;
 
 use super::Catalog;
 
@@ -23,7 +23,7 @@ fn with_live_updates() -> axum::Router {
 
 async fn count_products(mut socket: WebSocket, catalog: Arc<Catalog>) {
     while let Some(Ok(Message::Text(_))) = socket.recv().await {
-        let count = catalog.products().map_or(0, |products| products.len());
+        let count = catalog.count().unwrap_or(0);
         if socket.send(Message::Text(count.to_string().into())).await.is_err() {
             break;
         }
