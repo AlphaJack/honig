@@ -399,17 +399,18 @@ fn generate_names_a_package_or_output_that_does_not_fit() {
     assert!(err.contains("Give each module its own `output`"), "{err}");
 }
 
-/// The `shop` description passes with one warning. `--deny-warnings` makes it an error: `validate` exits with 1, and
-/// `generate` writes nothing, with or without `--check`.
+/// The `coverage` description passes with one warning. `--deny-warnings` makes it an error: `validate` exits with 1,
+/// and `generate` writes nothing, with or without `--check`.
 #[test]
 fn deny_warnings_fails_on_a_warning() {
-    let spec = fixture("shop.yaml");
+    let spec = fixture("coverage.yaml");
     let spec = spec.to_str().unwrap();
     assert_eq!(run(&["validate", spec]).status.code(), Some(0));
     let denied = run(&["validate", spec, "--deny-warnings"]);
     assert_eq!(denied.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&denied.stderr).starts_with("error: /components/schemas/Item/oneOf"));
+    assert!(String::from_utf8_lossy(&denied.stderr).starts_with("error: /components/schemas/OneOfOverlap/oneOf"));
     let dir = scratch_crate("cli_deny_warnings");
+    std::fs::copy(fixture("coverage.yaml"), dir.join("openapi.yaml")).unwrap();
     in_crate(&dir, &["init", "openapi.yaml"]);
     add_runtime(&dir, SHOP);
     for args in [&["generate", "--deny-warnings"][..], &["generate", "--check", "--deny-warnings"]] {
