@@ -264,7 +264,7 @@ pub fn decode_querystring(raw_query: &str, at: &str, form: bool) -> Result<Optio
         Ok(Some(Value::Object(o)))
     } else {
         let text = pct_decode(raw_query).ok_or_else(|| malformed(at))?;
-        serde_json::from_str(&text).map(Some).map_err(|e| Reason::invalid(at, e.to_string()))
+        serde_json::from_str(&text).map(Some).map_err(|e| refused(at, e))
     }
 }
 
@@ -306,6 +306,11 @@ pub fn decode_cookie(
     })
 }
 
+/// Returns the refusal of the value at `at`: the rule of `e` without the value that it quotes.
+fn refused(at: &str, e: impl std::fmt::Display) -> Reason {
+    Reason::invalid(at, crate::text::without_value(e))
+}
+
 /// Creates [`from_param`] for a scalar parameter given as its decoded text. `at` is where the parameter is in the
 /// request (`/query/limit`): a violation points to it.
 ///
@@ -314,7 +319,7 @@ pub fn decode_cookie(
 pub fn from_text<T: DeserializeOwned>(v: Option<Cow<'_, str>>, at: &str) -> Result<T, Reason> {
     match v {
         None => from_param(None, at),
-        Some(s) => T::deserialize(Text(s)).map_err(|e| Reason::invalid(at, e.to_string())),
+        Some(s) => T::deserialize(Text(s)).map_err(|e| refused(at, e)),
     }
 }
 
@@ -419,7 +424,7 @@ macro_rules! text_num {
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
             match crate::coerce::number::<$ty>(&self.0, $ok) {
                 Some(n) => v.$visit(n),
-                None => Err(crate::coerce::not_a_number(&self.0, $format)),
+                None => Err(crate::coerce::not_a_number($format)),
             }
         }
     };
@@ -439,7 +444,7 @@ impl<'de> Deserializer<'de> for Text<'_> {
     crate::coerce::numbers!(text_num);
 
     fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
-        crate::coerce::boolean(&self.0).map_or_else(|| Err(crate::coerce::not_a_boolean(&self.0)), |b| v.visit_bool(b))
+        crate::coerce::boolean(&self.0).map_or_else(|| Err(crate::coerce::not_a_boolean()), |b| v.visit_bool(b))
     }
 
     fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
@@ -511,7 +516,7 @@ pub fn from_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, 
     match v {
         // Not sent: what the decoder says about `null` adds nothing.
         None => T::deserialize(Value::Null).map_err(|_not_optional| Reason::invalid(at, "is required")),
-        Some(v) => T::deserialize(Coerce(v)).map_err(|e| Reason::invalid(at, e.to_string())),
+        Some(v) => T::deserialize(Coerce(v)).map_err(|e| refused(at, e)),
     }
 }
 
@@ -524,7 +529,7 @@ pub fn json_param<T: Serialize>(v: &T) -> Result<Value, ClientError> {
 /// Decodes a parameter value. The error points to the parameter by `at` (`/header/X-Filter`).
 pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Reason> {
     match v {
-        Some(Value::String(s)) => serde_json::from_str(&s).map_err(|e| Reason::invalid(at, e.to_string())),
+        Some(Value::String(s)) => serde_json::from_str(&s).map_err(|e| refused(at, e)),
         other => from_param(other, at),
     }
 }

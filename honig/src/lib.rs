@@ -76,6 +76,8 @@ pub use builder::BuildError;
 pub use builder_typestate::{Set, Unset, put};
 pub use bytes::Bytes;
 pub use checks::{InstanceLocation, Violation};
+#[cfg(all(feature = "client", feature = "cookie"))]
+pub use client::auth::{CookieCredential, CookieJar};
 #[cfg(feature = "oauth")]
 pub use client::oauth::{AuthMetadata, DeviceCode, DevicePoll, Token};
 #[cfg(feature = "pkce")]
@@ -111,13 +113,13 @@ pub use server::auth::{Basic, Granted, Passed, Verified};
 #[cfg(feature = "server")]
 pub use server::conditional::CacheValidators;
 #[cfg(feature = "server")]
-pub use server::event::peer;
+pub use server::event::{ClientAddr, peer};
 #[cfg(feature = "server")]
 pub use server::event::{Context, EventKey, RequestEvent, RequestEventFields};
 #[cfg(feature = "server")]
 pub use server::operation::Operation;
 #[cfg(feature = "server")]
-pub use server::service::{ApiService, Endpoint, ErrorResponses, MatchedOperation, Secured, Server, read_body};
+pub use server::service::{ApiService, Endpoint, ErrorResponses, Secured, Server, read_body};
 pub use servers::ServerUrl;
 pub use source::{Blob, Body, ByteStream, Sse};
 pub use stream::{Framing, ItemStream, Items, Streamed};

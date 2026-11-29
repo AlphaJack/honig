@@ -6,7 +6,7 @@
 //! the `Api` refuses is 401, also on an operation that accepts anonymous requests. A missing scope is 403. An operation
 //! with `security: []` needs nothing.
 
-use honig::http::StatusCode;
+use honig::http::{HeaderValue, StatusCode};
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_security::api::{
@@ -373,7 +373,7 @@ fn send(method: &'static str, path: &str, creds: &Creds) -> Outcome {
     let target = creds.query_key.map_or_else(|| path.to_owned(), |k| format!("{path}?key={k}"));
     let mut req = honig::__private::new_request(method, target, vec![]).unwrap();
     let mut set = |name: &'static str, value: String| {
-        req.headers_mut().append(name, honig::http::HeaderValue::try_from(value).unwrap());
+        req.headers_mut().append(name, HeaderValue::try_from(value).unwrap());
     };
     match creds.auth {
         Auth::None => {}
@@ -499,11 +499,10 @@ fn a_handler_gets_only_the_credentials_that_passed() {
     let read = |creds: Creds| {
         let mut req = honig::__private::new_request("GET", "/read".to_owned(), vec![]).unwrap();
         if let Auth::Bearer(t) = creds.auth {
-            req.headers_mut()
-                .append("authorization", honig::http::HeaderValue::try_from(format!("Bearer {t}")).unwrap());
+            req.headers_mut().append("authorization", HeaderValue::try_from(format!("Bearer {t}")).unwrap());
         }
         if let Some(k) = creds.key {
-            req.headers_mut().append("x-key", honig::http::HeaderValue::try_from(k).unwrap());
+            req.headers_mut().append("x-key", HeaderValue::try_from(k).unwrap());
         }
         let server = Arc::new(Server::default());
         let resp = honig::block_on(api::Server::new(Arc::clone(&server)).into_service().handle(req));
@@ -540,11 +539,29 @@ fn anonymous_callers_are_limited_and_signed_in_ones_are_not() {
     let get = |token: Option<&str>| {
         let mut req = honig::__private::new_request("GET", "/deals".to_owned(), vec![]).unwrap();
         if let Some(t) = token {
-            req.headers_mut()
-                .append("authorization", honig::http::HeaderValue::try_from(format!("Bearer {t}")).unwrap());
+            req.headers_mut().append("authorization", HeaderValue::try_from(format!("Bearer {t}")).unwrap());
         }
         honig::block_on(service.handle(req)).status().as_u16()
     };
     assert_eq!([get(None), get(None), get(None)], [204, 204, 429], "the third anonymous request is over the limit");
     assert_eq!([get(Some("b-ann")), get(Some("b-ann"))], [204, 204], "a signed-in sender is not counted");
+}
+
+/// A session cookie that a browser or a cookie store holds: the client sends its key and no cookie of its own, the jar
+/// adds the cookie on the way, and `checkout`, which needs both, answers 204.
+#[test]
+fn a_cookie_of_the_jar_meets_the_session_requirement() {
+    let service = api::Server::new(Arc::new(Server::default())).into_service();
+    let own = Arc::new(Mutex::new(None));
+    let seen = Arc::clone(&own);
+    let jar = tower::service_fn(move |mut req: api::Request| {
+        *seen.lock().unwrap() = req.headers().get("cookie").cloned();
+        req.headers_mut().insert("cookie", HeaderValue::from_static("session=s-ann"));
+        let answered = service.handle(req);
+        async move { Ok::<_, std::convert::Infallible>(answered.await) }
+    });
+    let client = api::Client::new(jar).with_key("k-ann").with_session(honig::CookieJar);
+    let done = honig::block_on(client.checkout(ops::checkout::Params::default()));
+    assert_eq!(done.ok(), Some(ops::checkout::Response::NoContent));
+    assert_eq!(*own.lock().unwrap(), None, "the client sends no cookie of its own");
 }

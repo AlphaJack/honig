@@ -19,7 +19,7 @@ macro_rules! str_enum_impls {
             fn try_from(s: &str) -> Result<Self, $crate::BuildError> {
                 match s {
                     $($w => Ok(Self::$v),)*
-                    other => Err($crate::__private::not_one_of(other, &[$($w),*])),
+                    _ => Err($crate::__private::not_one_of(&[$($w),*])),
                 }
             }
         }

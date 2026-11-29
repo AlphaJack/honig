@@ -115,26 +115,21 @@ impl Secured for Request {
     }
 }
 
-/// What the server found out about a request before your layers, in its extensions.
+/// What the server found out about a request before your layers, in its extensions: the credentials that
+/// [`Secured`] gives, the body limit of [`read_body`] and where the path variables are. A layer identifies the
+/// operation by the generated `Operation` enum, also a layer for any API through the [`Operation`](crate::Operation)
+/// trait. A name as text would invite a `match` that is not exhaustive:
 ///
-/// A layer for any API identifies the operation here, as axum's `MatchedPath`. A layer for one API uses the generated
-/// `Operation` instead. The credentials come through [`Secured`].
+/// ```compile_fail
+/// let name = honig::MatchedOperation::name;
+/// ```
 #[derive(Debug, Clone)]
-pub struct MatchedOperation {
-    name: &'static str,
+pub(crate) struct MatchedOperation {
     satisfied: SatisfiedSecurity,
     body_limit: usize,
     /// The target that was routed and where its path variables are: the operation reads them as routed.
     uri: http::Uri,
     spans: Spans,
-}
-
-impl MatchedOperation {
-    /// Returns the operation as generated code spells it (`get_order`).
-    #[must_use]
-    pub const fn name(&self) -> &'static str {
-        self.name
-    }
 }
 
 /// Returns the body of a request in a layer, buffered whole on the first call.
@@ -440,13 +435,20 @@ where
         let (shared, stack) = (Arc::clone(&self.shared), self.stack.clone());
         Box::pin(async move {
             let (head, body) = req.into_parts();
+            // Over HTTP/1 a body past the limit is read on for a while, so the client reads the 413 and not a broken
+            // pipe.
+            let http1 = head.version < http::Version::HTTP_2;
             // A request without a body (a `GET`) gets no slot for one.
             let body = if http_body::Body::is_end_stream(&body) {
                 Body::default()
             } else {
-                Body::stream(unread(body, &head.headers, shared.config.max_body_bytes))
+                Body::stream(unread(body, &head.headers, shared.config.max_body_bytes, http1))
             };
-            Ok(respond(shared, stack, head, body).await)
+            let mut resp = respond(shared, stack, head, body).await;
+            if http1 && resp.status() == http::StatusCode::PAYLOAD_TOO_LARGE {
+                resp.headers_mut().insert(http::header::CONNECTION, http::HeaderValue::from_static("close"));
+            }
+            Ok(resp)
         })
     }
 }
@@ -498,7 +500,7 @@ where
     }
     extensions.insert(operation);
     extensions.insert(event.clone());
-    extensions.insert(MatchedOperation { name: op.name, satisfied, body_limit: config.max_body_bytes, uri, spans });
+    extensions.insert(MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans });
     let through = async {
         std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(Into::into)?;
         stack.call(req).await.map_err(Into::into)

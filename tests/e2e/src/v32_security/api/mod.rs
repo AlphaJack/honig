@@ -32,6 +32,7 @@ pub use server::Api;
 #[rustfmt::skip]
 pub use server::{Operation, Context, Rejection, RequestEvent, Server};
 pub use ::honig::{
-    ApiError, AuthMetadata, Basic, ClientError, Granted, Passed, ProblemSchema, Reason,
-    Request, Response, Secured, ServerUrl, Token, Transport, Verified, send,
+    ApiError, AuthMetadata, Basic, ClientError, CookieCredential, Granted, Passed,
+    ProblemSchema, Reason, Request, Response, Secured, ServerUrl, Token, Transport,
+    Verified, send,
 };

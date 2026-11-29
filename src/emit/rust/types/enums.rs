@@ -796,9 +796,9 @@ pub(super) mod rtkind {
     }
 }
 
-/// Returns the message of a value that a closed enum does not list: `{other}` receives the value. Braces in the values
-/// are escaped.
+/// Returns the message of a value that a closed enum does not list. It names the values that the enum lists, not the
+/// refused one.
 pub(super) fn one_of(values: impl Iterator<Item = String>) -> String {
     let allowed = values.map(|v| format!("`{v}`")).collect::<Vec<_>>().join(", ");
-    format!("`{{other}}` is not one of {}", allowed.replace('{', "{{").replace('}', "}}"))
+    format!("is not one of {allowed}")
 }

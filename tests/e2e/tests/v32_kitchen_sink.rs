@@ -51,7 +51,7 @@ fn integer_enum_values_are_checked() {
     assert_eq!(types::SubmitFormBodyPriority::try_from(2), Ok(types::SubmitFormBodyPriority::N2));
     assert_eq!(
         types::SubmitFormBodyPriority::try_from(7).map_err(|e| e.to_string()),
-        Err("`7` is not one of `1`, `2`, `3`".to_owned())
+        Err("is not one of `1`, `2`, `3`".to_owned())
     );
     assert!(serde_json::from_str::<types::SubmitFormBodyPriority>("7").is_err());
 }
@@ -118,7 +118,7 @@ fn a_closed_enum_refuses_unknown_values_and_writes_every_value_back() {
     assert_eq!(kind.to_string(), "book");
     assert_eq!("book".parse::<types::ProductKind>(), Ok(kind));
     let err = serde_json::from_str::<types::ProductKind>("\"bird\"").expect_err("not listed");
-    assert!(err.to_string().starts_with("`bird` is not one of `"), "{err}");
+    assert!(err.to_string().starts_with("is not one of `"), "{err}");
     assert!(types::ProductKind::try_from("bird").is_err());
 }
 
@@ -584,4 +584,26 @@ fn an_error_inside_a_checked_value_keeps_its_pointer() {
     let nested = br#"{"name": "Lamp", "kind": "gadget", "owner": {"children": [{"children": 5}]}}"#;
     assert_eq!(pointer(nested), "/owner/children/0/children");
     assert_eq!(pointer(br#"{"name": "Lamp", "kind": "gadget", "tags": "x"}"#), "/tags");
+}
+
+/// Over HTTP/1.1 a client that still sends a body past the limit reads the 413, not a broken pipe: the server reads on
+/// for a while before it answers and closes.
+#[tokio::test]
+async fn a_body_past_the_limit_gets_its_413_over_http1() {
+    let router = api::Server::new(Products::default()).max_body_bytes(1 << 20).into_router();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    let body = format!(r#"{{"name": "{}", "kind": "gadget"}}"#, "x".repeat(3_000_000));
+    let client = reqwest::Client::builder().http1_only().build().unwrap();
+    for _ in 0..20 {
+        let sent = client
+            .post(&url)
+            .bearer_auth("t")
+            .header("content-type", "application/json")
+            .body(body.clone())
+            .send()
+            .await;
+        assert_eq!(sent.map(|r| r.status().as_u16()).map_err(|e| format!("{e:?}")), Ok(413));
+    }
 }

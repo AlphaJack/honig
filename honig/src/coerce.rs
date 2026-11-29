@@ -58,9 +58,9 @@ pub(crate) fn number<T: std::str::FromStr>(text: &str, ok: impl FnOnce(&T) -> bo
     crate::decimal::is_json_number(text).then(|| text.parse::<T>().ok()).flatten().filter(ok)
 }
 
-/// Returns why `text` is not a number of the `format` of a schema.
-pub(crate) fn not_a_number(text: &str, format: &str) -> CoerceError {
-    CoerceError(format!("`{text}` is not a number in the range of `{format}`"))
+/// Returns why a text is not a number of the `format` of a schema.
+pub(crate) fn not_a_number(format: &str) -> CoerceError {
+    CoerceError(format!("is not a number in the range of `{format}`"))
 }
 
 /// Returns `text` as a boolean: `true` or `1`, `false` or `0`, with spaces around.
@@ -72,9 +72,9 @@ pub(crate) fn boolean(text: &str) -> Option<bool> {
     }
 }
 
-/// Returns why `text` is not a boolean.
-pub(crate) fn not_a_boolean(text: &str) -> CoerceError {
-    CoerceError(format!("`{text}` is not a boolean"))
+/// Returns why a text is not a boolean.
+pub(crate) fn not_a_boolean() -> CoerceError {
+    CoerceError("is not a boolean".to_owned())
 }
 
 /// Text parsed as a number of `$ty` by [`number`].
@@ -84,7 +84,7 @@ macro_rules! coerce_num {
             match self.0 {
                 Value::String(s) => match number::<$ty>(&s, $ok) {
                     Some(n) => v.$visit(n),
-                    None => Err(not_a_number(&s, $format)),
+                    None => Err(not_a_number($format)),
                 },
                 other => other.$method(v).map_err(CoerceError::from),
             }
@@ -130,7 +130,7 @@ impl<'de> Deserializer<'de> for Coerce {
         match self.0 {
             Value::String(s) => match boolean(&s) {
                 Some(b) => v.visit_bool(b),
-                None => Err(not_a_boolean(&s)),
+                None => Err(not_a_boolean()),
             },
             other @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_)) => {
                 other.deserialize_bool(v).map_err(CoerceError::from)
@@ -262,7 +262,7 @@ impl<'de> Deserializer<'de> for Coerce {
                 }
                 _ => match serde_json::from_str::<Value>(&s) {
                     Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
-                    _ => Err(CoerceError(format!("expected an object, found `{s}`"))),
+                    _ => Err(CoerceError("expected an object".to_owned())),
                 },
             },
             other @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_)) => {
@@ -351,7 +351,7 @@ mod tests {
         }
         assert!(read::<f64>("1e400").is_err() && read::<f32>("1e39").is_err(), "past the format's range: infinite");
         assert!(read::<u8>("256").is_err() && read::<i32>("1.5").is_err());
-        assert_eq!(read::<f64>("NaN").unwrap_err().0, "`NaN` is not a number in the range of `double`");
+        assert_eq!(read::<f64>("NaN").unwrap_err().0, "is not a number in the range of `double`");
     }
 
     #[test]
@@ -384,7 +384,7 @@ mod tests {
         assert_eq!(read::<Vec<i32>>("[1, 2]").ok(), Some(vec![1, 2]));
         assert_eq!(read::<Vec<String>>("[x").ok(), Some(vec!["[x".to_owned()]));
         assert_eq!(read::<Vec<String>>("a").ok(), Some(vec!["a".to_owned()]));
-        assert_eq!(read::<bool>("yes").unwrap_err().to_string(), "`yes` is not a boolean");
+        assert_eq!(read::<bool>("yes").unwrap_err().to_string(), "is not a boolean");
     }
 
     /// A multipart part declared XML is parsed as XML when an object is wanted. A part of another media type is not.

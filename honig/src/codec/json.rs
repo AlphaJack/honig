@@ -50,7 +50,7 @@ pub fn json_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Res
         .and_then(|v| de.end().map(|()| v).map_err(|e| (String::new(), e)));
     value.map_err(|(pointer, e)| ClientError::Decode {
         status,
-        message: e.to_string(),
+        message: crate::text::without_value(e),
         body: bytes::Bytes::copy_from_slice(body),
         pointer,
     })

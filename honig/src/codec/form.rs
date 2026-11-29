@@ -142,7 +142,12 @@ pub fn form_decode_with<T: DeserializeOwned>(
             .and_then(|fields| crate::path::deserialize::<_, T>(Coerce(Value::Object(fields))).err())
             .map(|(pointer, _)| pointer)
             .unwrap_or_default();
-        ClientError::Decode { status, message: e.to_string(), body: bytes::Bytes::copy_from_slice(body), pointer }
+        ClientError::Decode {
+            status,
+            message: crate::text::without_value(e),
+            body: bytes::Bytes::copy_from_slice(body),
+            pointer,
+        }
     })
 }
 
@@ -194,7 +199,12 @@ pub fn form_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Res
             .err()
             .map(|(pointer, _)| pointer)
             .unwrap_or_default();
-        ClientError::Decode { status, message: e.to_string(), body: bytes::Bytes::copy_from_slice(body), pointer }
+        ClientError::Decode {
+            status,
+            message: crate::text::without_value(e),
+            body: bytes::Bytes::copy_from_slice(body),
+            pointer,
+        }
     })
 }
 

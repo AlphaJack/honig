@@ -873,7 +873,10 @@ pub(crate) const PATHS: &[Path] = &[
     },
     Path {
         name: "not_one_of",
-        prepare: |size| (size, on(mixed(size), |v| runtime::not_one_of(v, &["red", "green"]).to_string().len())),
+        prepare: |size| {
+            let allowed = |v: &String| runtime::not_one_of(&v.split(' ').collect::<Vec<_>>()).to_string().len();
+            (size, on(mixed(size), allowed))
+        },
     },
     Path {
         name: "check_format",

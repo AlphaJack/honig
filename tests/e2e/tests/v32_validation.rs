@@ -218,7 +218,7 @@ fn the_first_violation_is_reported_with_its_path() {
         v["errors"].clone()
     };
     let ok = json!({"name": "Ann", "tier": "gold"});
-    assert_eq!(first("limit=0", &ok), json!([{"detail": "0 is less than the minimum 1", "pointer": "#/query/limit"}]));
+    assert_eq!(first("limit=0", &ok), json!([{"detail": "is less than the minimum 1", "pointer": "#/query/limit"}]));
     let old = json!({"name": "Ann", "tier": "gold", "age": 150, "score": 1.2});
     assert_eq!(first("limit=5", &old)[0]["pointer"], "#/age");
 }
@@ -229,7 +229,7 @@ fn an_unlisted_enum_value_is_a_bad_request() {
     let r = send("limit=5", "core", &json!({"name":"Ann","tier":"platinum","age":150}));
     assert_eq!(r.status().as_u16(), 400);
     let v: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
-    assert_eq!(v["errors"], json!([{"detail": "`platinum` is not one of `gold`, `standard`", "pointer": "#/tier"}]));
+    assert_eq!(v["errors"], json!([{"detail": "is not one of `gold`, `standard`", "pointer": "#/tier"}]));
 }
 
 /// A string with a `pattern` is a type that only `TryFrom` (and decoding) builds.
@@ -394,7 +394,7 @@ fn the_bounds_of_a_union_branch_are_checked() {
     };
     assert!(customer(json!({"loyalty": 4, "note": "fine"})).is_empty());
     assert!(customer(json!({"loyalty": "VIP", "note": null})).is_empty());
-    assert_eq!(customer(json!({"loyalty": 11})), ["#/loyalty 11 is greater than the maximum 10"]);
+    assert_eq!(customer(json!({"loyalty": 11})), ["#/loyalty is greater than the maximum 10"]);
     assert_eq!(customer(json!({"loyalty": "GOLD"})), ["#/loyalty at most 3 characters allowed, found 4"]);
     assert_eq!(customer(json!({"note": "too long"})), ["#/note at most 5 characters allowed, found 8"]);
 }
@@ -469,7 +469,7 @@ fn an_unfillable_error_schema_falls_back_to_rfc_9457() {
     );
     let body: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
     assert_eq!((body["title"].as_str(), body.get("code")), (Some("Bad Request"), None), "{body}");
-    assert_eq!(violations(&r), ["#/age 200 must be less than 150"], "{body}");
+    assert_eq!(violations(&r), ["#/age must be less than 150"], "{body}");
 }
 
 /// `email` and `idn-hostname` are types that only a valid value can be (`honig::EmailStr` and `api::IdnHostnameStr`). A
@@ -484,7 +484,7 @@ fn mail_addresses_and_host_names_are_types() {
         let r = send("limit=5", "core", &body);
         assert_eq!(r.status().as_u16(), 400);
         let text = String::from_utf8_lossy(r.body().bytes());
-        assert!(text.contains(&format!("`{bad}` is not a valid")), "{text}");
+        assert!(text.contains("is not a valid") && !text.contains(bad), "{text}");
     }
     assert!(honig::EmailStr::try_from("x").is_err(), "nor can a handler build one");
 }
@@ -508,8 +508,8 @@ fn a_refusal_fills_the_declared_schema() {
     );
     let body: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
     // The body decodes as its type: the wrong type is a violation of the whole body.
-    let detail = "/body: invalid type: string \"none\", expected a sequence";
-    let errors = json!([{"detail": "invalid type: string \"none\", expected a sequence", "pointer": "#"}]);
+    let detail = "/body: invalid type: expected a sequence";
+    let errors = json!([{"detail": "invalid type: expected a sequence", "pointer": "#"}]);
     assert_eq!(body, json!({"detail": detail, "object": "error", "errors": errors}));
 }
 
@@ -591,7 +591,7 @@ fn a_builder_converts_each_field_and_returns_the_first_error() -> Result<(), Box
         .email("x")
         .build()
         .expect_err("150 is past the limit");
-    assert_eq!(err.to_string(), "/age: 150 must be less than 150", "the first error");
+    assert_eq!(err.to_string(), "/age: must be less than 150", "the first error");
     let err = types::Customer::builder().name("anna").tier("gold").age(30).build().expect_err("a lowercase name");
     assert_eq!(err.violation().instance_location, "/name", "{err}");
     assert!(err.to_string().starts_with("/name: "), "{err}");
@@ -605,7 +605,7 @@ fn decimal_keywords_are_exact() {
     let decodes = |v: &str| serde_json::from_str::<types::Exact>(v).map_err(|e| e.to_string());
     assert!(decodes(r#"{"tenth": 0.1}"#).is_ok());
     let below = decodes(r#"{"tenth": 0.09999999999999999999}"#).expect_err("below 0.1");
-    assert!(below.starts_with("0.09999999999999999999 is less than the minimum 0.1"), "{below}");
+    assert!(below.starts_with("is less than the minimum 0.1"), "{below}");
     assert!(decodes(r#"{"cents": 100000000000000000.01}"#).is_ok());
     let past = decodes(r#"{"cents": 100000000000000000.001}"#).expect_err("not a multiple of 0.01");
     assert!(past.starts_with("is not a multiple of 0.01"), "{past}");

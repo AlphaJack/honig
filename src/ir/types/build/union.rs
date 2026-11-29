@@ -296,7 +296,7 @@ impl Builder<'_> {
                 required.extend(json::strs(r).map(String::from));
             }
             if let Some(ap) = mo.get("additionalProperties") {
-                additional = Some(ap.clone());
+                additional = Some(stored_additional(mo, ap));
             }
             judged |= mo.contains_key("patternProperties") || mo.contains_key("unevaluatedProperties");
         }
@@ -310,7 +310,7 @@ impl Builder<'_> {
         }
         // The schema's own `additionalProperties` wins over its members'.
         if let Some(ap) = o.get("additionalProperties") {
-            additional = Some(ap.clone());
+            additional = Some(stored_additional(o, ap));
         }
         if !object_like {
             // allOf of non-objects such as [$ref: SomeEnum, {description}]. The first member with the `type` that
@@ -610,6 +610,13 @@ impl Builder<'_> {
         let mode = if kinds.len() == variants.len() { UnionMode::ByKind } else { UnionMode::Untagged };
         Kind::Union(Union { variants, mode, open: false, rest: false, exclusive: false })
     }
+}
+
+/// Returns the `additionalProperties` that the struct of a merged `allOf` stores for `ap` of `schema`. Beside the
+/// `patternProperties` of its schema it judges only the names that no pattern matches, and the merged struct keeps no
+/// patterns: it stores any value (`true`), which the check of that schema judges by its name.
+fn stored_additional(schema: &serde_json::Map<String, Value>, ap: &Value) -> Value {
+    if schema.contains_key("patternProperties") && ap.is_object() { Value::Bool(true) } else { ap.clone() }
 }
 
 /// Picks the mode of a union while it is built. A variant whose type is still being built then has no kind yet, so the

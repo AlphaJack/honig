@@ -31,37 +31,41 @@ impl<T> Client<T> {
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("bearer".to_owned(), value.into());
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_oauth(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("oauth".to_owned(), value.into());
+        self.credentials.insert("oauth".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_oidc(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("oidc".to_owned(), value.into());
+        self.credentials.insert("oidc".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("key".to_owned(), value.into());
+        self.credentials.insert("key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_query_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("query_key".to_owned(), value.into());
+        self.credentials.insert("query_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_session(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("session".to_owned(), value.into());
+    pub fn with_session(mut self, value: impl Into<::honig::CookieCredential>) -> Self {
+        self.credentials
+            .insert(
+                "session".to_owned(),
+                ::honig::__private::cookie_value(value.into()),
+            );
         self
     }
     #[must_use]
     pub fn with_login(mut self, user: &str, password: &str) -> Self {
-        self.credentials.insert("login".to_owned(), format!("{user}:{password}"));
+        self.credentials.insert("login".to_owned(), Some(format!("{user}:{password}")));
         self
     }
 }
@@ -80,7 +84,7 @@ impl<T: ::honig::Transport> Client<T> {
                 scopes.iter().copied().map(ops::OauthScope::as_str),
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), token.access_token);
+        self.credentials.insert("oauth".to_owned(), Some(token.access_token));
         Ok(self)
     }
     pub async fn refresh_oauth(
@@ -97,7 +101,7 @@ impl<T: ::honig::Transport> Client<T> {
                 client_secret,
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), token.access_token.clone());
+        self.credentials.insert("oauth".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     pub async fn discover_oidc(

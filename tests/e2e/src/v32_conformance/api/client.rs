@@ -26,12 +26,19 @@ impl<T> Client<T> {
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("bearer".to_owned(), value.into());
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_cookie_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("cookieKey".to_owned(), value.into());
+    pub fn with_cookie_key(
+        mut self,
+        value: impl Into<::honig::CookieCredential>,
+    ) -> Self {
+        self.credentials
+            .insert(
+                "cookieKey".to_owned(),
+                ::honig::__private::cookie_value(value.into()),
+            );
         self
     }
 }

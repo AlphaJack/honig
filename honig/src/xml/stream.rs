@@ -264,7 +264,7 @@ macro_rules! number_leaf {
                 Role::Text { object } => match self.leaf_text(object)? {
                     Ok(text) => match crate::coerce::number::<$ty>(&text, $ok) {
                         Some(n) => v.$visit(n),
-                        None => Err(crate::coerce::not_a_number(&text, $format)),
+                        None => Err(crate::coerce::not_a_number($format)),
                     },
                     Err(value) => XmlDe(value).$method(v),
                 },
@@ -284,7 +284,7 @@ impl<'de> Deserializer<'de> for Element<'_, '_> {
             Role::Text { object } => match self.leaf_text(object)? {
                 Ok(text) => match crate::coerce::boolean(&text) {
                     Some(b) => v.visit_bool(b),
-                    None => Err(crate::coerce::not_a_boolean(&text)),
+                    None => Err(crate::coerce::not_a_boolean()),
                 },
                 Err(value) => XmlDe(value).deserialize_bool(v),
             },
