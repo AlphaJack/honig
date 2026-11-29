@@ -554,13 +554,15 @@ fn a_cookie_of_the_jar_meets_the_session_requirement() {
     let service = api::Server::new(Arc::new(Server::default())).into_service();
     let own = Arc::new(Mutex::new(None));
     let seen = Arc::clone(&own);
-    let jar = tower::service_fn(move |mut req: api::Request| {
+    let transport = tower::service_fn(move |mut req: api::Request| {
         *seen.lock().unwrap() = req.headers().get("cookie").cloned();
         req.headers_mut().insert("cookie", HeaderValue::from_static("session=s-ann"));
         let answered = service.handle(req);
         async move { Ok::<_, std::convert::Infallible>(answered.await) }
     });
-    let client = api::Client::new(jar).with_key("k-ann").with_session(honig::CookieJar);
+    // ANCHOR: cookie-jar
+    let client = api::Client::new(transport).with_key("k-ann").with_session(honig::CookieJar);
+    // ANCHOR_END: cookie-jar
     let done = honig::block_on(client.checkout(ops::checkout::Params::default()));
     assert_eq!(done.ok(), Some(ops::checkout::Response::NoContent));
     assert_eq!(*own.lock().unwrap(), None, "the client sends no cookie of its own");

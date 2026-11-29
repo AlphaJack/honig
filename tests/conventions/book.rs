@@ -55,7 +55,8 @@ fn rust_in_the_book_comes_from_tested_files() {
 const RUNNING_EXAMPLE: [&str; 2] = ["examples/shop/", "tests/e2e/tests/v32_catalog/"];
 
 /// The Rust includes that call another API, each with why.
-const OTHER_APIS: [(&str, &str); 12] = [
+const OTHER_APIS: [(&str, &str); 13] = [
+    ("tests/e2e/tests/v32_security.rs:cookie-jar", "the catalog has no API key in a cookie"),
     ("tests/e2e/tests/v32_text_bodies.rs:constant", "the catalog has no string that only its length constrains"),
     ("tests/e2e/tests/v32_sse_items.rs:receive-items", "the catalog has no sequence as a request body"),
     ("tests/e2e/tests/v32_mtls.rs:verify-cert", "the catalog has no mutualTLS scheme"),

@@ -41,6 +41,7 @@
 - [Send and receive a callback](recipe-callbacks.md)
 - [Keep your own types apart](recipe-domain.md)
 - [Add a health route and stop gracefully](recipe-operate.md)
+- [Find the client behind a proxy](recipe-proxy.md)
 
 # Reference
 

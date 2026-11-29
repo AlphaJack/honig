@@ -1,7 +1,10 @@
 //! Recipes: whole setups that combine the pieces of the other pages.
 
 use honig::http::StatusCode;
+use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
+
+use axum::extract::ConnectInfo;
 
 use e2e::v32_catalog::api::{self, operations as ops, types};
 use tower::ServiceExt;
@@ -168,6 +171,60 @@ async fn an_error_goes_out_with_its_own_body() {
     assert_eq!(resp.status(), 409);
     assert_eq!(resp.headers()["content-type"], "application/json");
     assert_eq!(text(resp).await, r#"{"message":"the product is out of stock"}"#);
+}
+
+// ANCHOR: proxy
+/// Finds the address of the client behind your reverse proxies and attaches it as `honig::ClientAddr`. `trusted` are
+/// the addresses of your proxies. The header counts only on a connection from one of them. The client is the last hop
+/// of `X-Forwarded-For` that is no proxy of yours: every hop before it is text that the client itself may have sent.
+fn client_addr(trusted: &[IpAddr], mut req: axum::extract::Request) -> axum::extract::Request {
+    let connection = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|info| info.0.ip());
+    if connection.is_some_and(|proxy| trusted.contains(&proxy)) {
+        let forwarded = req.headers().get_all("x-forwarded-for").iter().filter_map(|value| value.to_str().ok());
+        let mut hops = forwarded.flat_map(|value| value.split(',')).filter_map(|hop| hop.trim().parse::<IpAddr>().ok());
+        if let Some(client) = hops.rfind(|hop| !trusted.contains(hop)) {
+            // The header has no port.
+            req.extensions_mut().insert(honig::ClientAddr(SocketAddr::new(client, 0)));
+        }
+    }
+    req
+}
+
+/// The API behind the proxy at `proxy`. `into_make_service_with_connect_info` gives each request the address of its
+/// connection.
+async fn serve_behind(listener: tokio::net::TcpListener, proxy: IpAddr) -> std::io::Result<()> {
+    let app = api::Server::new(Catalog::default())
+        .into_router()
+        .layer(tower::util::MapRequestLayer::new(move |req| client_addr(&[proxy], req)));
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await
+}
+// ANCHOR_END: proxy
+
+#[test]
+fn the_client_is_the_last_hop_that_is_no_proxy() {
+    let proxy: IpAddr = [10, 0, 0, 1].into();
+    let request = |from: [u8; 4], forwarded: &str| {
+        let mut req = axum::http::Request::get("/v1/products")
+            .header("x-forwarded-for", forwarded)
+            .body(axum::body::Body::empty())
+            .unwrap();
+        req.extensions_mut().insert(ConnectInfo(SocketAddr::from((from, 4000))));
+        honig::peer(client_addr(&[proxy], req).extensions()).map(|addr| addr.ip().to_string())
+    };
+    // The first hop is what the client claimed. The proxy appended the address that it saw.
+    assert_eq!(request([10, 0, 0, 1], "1.2.3.4, 203.0.113.7").as_deref(), Some("203.0.113.7"));
+    assert_eq!(request([10, 0, 0, 1], "203.0.113.7, 10.0.0.1").as_deref(), Some("203.0.113.7"));
+    // A connection that does not come from the proxy: its header counts for nothing.
+    assert_eq!(request([198, 51, 100, 9], "1.2.3.4").as_deref(), Some("198.51.100.9"));
+}
+
+#[tokio::test]
+async fn the_server_behind_a_proxy_answers() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
+    tokio::spawn(serve_behind(listener, [127, 0, 0, 1].into()));
+    let answer = reqwest::Client::new().get(url).header("X-API-Key", "secret").send().await.unwrap();
+    assert_eq!(answer.status(), 200);
 }
 
 // ANCHOR: operate

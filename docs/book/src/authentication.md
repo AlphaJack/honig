@@ -22,7 +22,7 @@ The argument depends on the scheme:
 
 | Scheme | Argument |
 |---|---|
-| `apiKey`, `http bearer`, `oauth2`, `openIdConnect`, another `http` scheme | The key or token as `&str`. |
+| `apiKey`, `http bearer`, `oauth2`, `openIdConnect`, another `http` scheme | The key or token as `&str`. For an `apiKey` in a cookie it is the value of the cookie. |
 | `http basic` | `api::Basic { user, password }`. |
 | `mutualTLS` | None. See [Client certificates](#client-certificates). |
 
@@ -94,7 +94,7 @@ Its server stores the owner and the scopes of each token, by the SHA-256 of the 
 
 A `verify_` method also receives the request. It can use a value that a tower layer outside the server attached, such as the claims of an auth layer that you already run. [Reuse an auth layer](recipe-claims.md) shows it.
 
-`honig::peer(req.extensions())` returns the address of the client in the same way.
+`honig::peer(req.extensions())` returns the address of the client in the same way. Behind a reverse proxy see [Find the client behind a proxy](recipe-proxy.md).
 
 ## Verify a signature over the body
 

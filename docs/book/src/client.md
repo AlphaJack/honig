@@ -22,6 +22,12 @@ The base URL is yours to set: a test server, a staging host or the server of the
 
 Each security scheme of the description has a setter with its name, such as `with_api_key` or `with_bearer_auth`. A misspelt scheme is a compile error.
 
+A scheme whose API key is in a cookie accepts `honig::CookieJar` in place of a value. The client then sends no `Cookie` header of its own, because the browser or the cookie store of your HTTP client sends the cookie. The catalog has no such scheme, so this example is another API with the schemes `key` and `session`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_security.rs:cookie-jar}}
+```
+
 ## Pass parameters
 
 Each method accepts the `Params` struct of its operation. `Params` has one field per parameter and one for the body.
@@ -149,5 +155,6 @@ The client compiles for `wasm32-unknown-unknown` and sends through the `fetch` o
 
 2. Set `server = false` in the module table.
 3. Build the client on `honig::browser::GlooTransport::new("/api")?`.
+4. For a session cookie, set the scheme to `honig::CookieJar`. A browser refuses a `Cookie` header that code sets. For another origin also call `.prepare(|r| r.credentials(web_sys::RequestCredentials::Include))` on the transport.
 
 Futures on wasm32 are not `Send`. In a transport service of your own, write `+ honig::MaybeSend` and not `+ Send` on the futures. The service then compiles for both targets.
