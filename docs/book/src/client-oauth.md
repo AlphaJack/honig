@@ -1,12 +1,14 @@
 # OAuth2
 
-The client has helper methods for each OAuth2 flow that a security scheme declares. They need the `oauth` feature of Honig. `<s>` below is the name of the scheme.
+Getting an OAuth2 token is a small protocol of its own. You don't have to implement it: the client has helper methods for each flow that a security scheme declares. They need the `oauth` feature of Honig.
+
+On this page `<s>` stands for the name of the scheme. For a scheme called `oauth2` the method `authorize_<s>` is `authorize_oauth2`.
 
 ## Client credentials and device authorization
 
-`authorize_<s>` fetches the token of a client credentials flow.
+For a client credentials flow, `authorize_<s>` fetches the token. That's the whole flow.
 
-A device authorization flow (OpenAPI 3.2) shows a code to the user and then polls. The catalog of the tutorial has only an API key. This example is another API whose `oauth2` scheme declares such a flow:
+A device authorization flow (OpenAPI 3.2) is the one you know from TVs and command line tools: the program shows a code, the user types it on another device, and the program polls until they did. The catalog of the tutorial has only an API key, so this example is another API whose `oauth2` scheme declares such a flow:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/shop.yaml:device-flow}}
@@ -15,6 +17,8 @@ A device authorization flow (OpenAPI 3.2) shows a code to the user and then poll
 ```rust
 {{#include ../../../tests/e2e/tests/v32_shop/client.rs:device-flow}}
 ```
+
+Once the poll returns `Ready`, the token is the credential of the client. Your next call just works.
 
 ## The other flows
 
@@ -26,8 +30,8 @@ A device authorization flow (OpenAPI 3.2) shows a code to the user and then poll
 | Refresh | `refresh_<s>(client_id, secret, refresh_token)` |
 | OpenID Connect and RFC 8414 | `discover_<s>()` returns the token, authorization and device endpoints |
 
-Every helper accepts the client ID first and the secret second. The two arguments stay in one position for every flow.
+Every helper accepts the client ID first and the secret second, so you never have to look up the order.
 
 ## Scopes
 
-A scheme with scopes has a scope enum. Its helpers accept the scopes as that enum, such as `&[ops::PatScope::OrdersRead]`. A scope that the description does not list does not compile.
+A scheme with scopes has a scope enum, and its helpers accept the scopes as that enum, such as `&[ops::PatScope::OrdersRead]`. A scope that the description doesn't list doesn't compile. No more typos in scope strings.

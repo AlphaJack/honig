@@ -12,6 +12,7 @@ create-missing = false
 site-url = "/honig/"
 # The favicon doubles as the logo that pages and the README show.
 theme = "src/assets"
+additional-js = ["mermaid.min.js", "mermaid-init.js"]
 
 # No Run button: every snippet needs the generated `api` module or the `honig` crate, which the Rust playground has not.
 [output.html.playground]
@@ -20,3 +21,7 @@ runnable = false
 [output.html.fold]
 enable = true
 level = 1
+
+# The diagrams. `mdbook-mermaid install docs/book` writes the two scripts of `additional-js`.
+[preprocessor.mermaid]
+command = "mdbook-mermaid"

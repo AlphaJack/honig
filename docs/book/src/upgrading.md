@@ -1,8 +1,8 @@
 # OpenAPI upgrades
 
-Honig generates from OpenAPI 3.2 only. It upgrades a 2.0, 3.0 or 3.1 description one version at a time. Most of a description stays unchanged.
+Is your description not OpenAPI 3.2 yet? You don't have to convert it. Honig generates from 3.2 only, but it upgrades a 2.0, 3.0 or 3.1 description for you, one version at a time. Most of a description stays unchanged.
 
-`cargo honig generate` prints a warning for each change on this page. `--quiet` hides the warnings.
+This page lists what does change. `cargo honig generate` prints a warning for each change. `--quiet` hides the warnings.
 
 ## Swagger 2.0 to 3.0
 

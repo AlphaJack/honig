@@ -1,6 +1,8 @@
 # Use the client
 
-The generated `Client` has one method per operation. The `shop` binary of the example calls it from its commands. This page shows how the binary creates the client and how its `get` command calls `getProduct`.
+The server is running. Now let's call it. Honig generated a `Client` from the same description, with one method per operation.
+
+The `shop` binary of the example uses that client in its commands. We'll look at two things: how the binary creates the client and how its `get` command calls `getProduct`.
 
 ## Create a client
 
@@ -8,9 +10,11 @@ The generated `Client` has one method per operation. The `shop` binary of the ex
 {{#include ../../../examples/shop/src/main.rs:client}}
 ```
 
-- The transport sends the requests. It needs the `reqwest` feature of `honig`. [Adapters](adapters.md) lists the other transports.
+A client needs two things: a way to send requests and a credential.
+
+- The transport sends the requests. This one needs the `reqwest` feature of `honig`. [Adapters](adapters.md) lists the others.
 - The URL ends in `/v1`, the path of the `servers` URL in the description.
-- `with_api_key` sets the credential. `key` is the value of `SHOP_API_KEY`.
+- `with_api_key` sets the credential. The method exists because the description declares the scheme `apiKey`.
 - `Client` and `Failure` are two aliases of the example. They only shorten the signatures.
 
 ## Call an operation
@@ -19,9 +23,9 @@ The generated `Client` has one method per operation. The `shop` binary of the ex
 {{#include ../../../examples/shop/src/main.rs:get}}
 ```
 
-`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. The `add` command calls `create_product` in the same way.
+`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. The compiler makes sure you handle both. The `add` command calls `create_product` in the same way.
 
-A call returns a Rust `Result` around the `Response`. So `Ok` appears with two meanings:
+One thing trips people up at first: `Ok` appears with two meanings. A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 
 | What arrives | The call returns |
 |---|---|
@@ -31,7 +35,7 @@ A call returns a Rust `Result` around the `Response`. So `Ok` appears with two m
 
 ## Run it
 
-Start the server as in [Write the server](tutorial-server.md). Then run the commands in another terminal:
+Start the server as in [Write the server](tutorial-server.md#run-it). Then run these commands in another terminal:
 
 ```console
 $ SHOP_API_KEY=secret cargo run -p shop -- add "Desk lamp" --kind physical --sku LMP-0001
@@ -56,12 +60,16 @@ $ SHOP_API_KEY=secret cargo run -p shop -- add "Desk lamp" --kind physical --sku
 error: invalid value 'lamp' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4}$`
 ```
 
+Let's go through what happened:
+
 | Command | What happened |
 |---|---|
 | `add` | The server chose the `id` and returned it with the product. |
 | `get 0` | The server answered the `200` for that `id`. |
 | `get 7` | No product has this `id`. The server answered the declared `404`. |
 | `add` with an invalid key | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant. |
-| `add` with an invalid `--sku` | Nothing was sent. The SKU is a [checked type](types-checked.md), so the command line refused it. |
+| `add` with an invalid `--sku` | Nothing was sent! The SKU is a [checked type](types-checked.md), so the command line refused it. |
+
+Look at the last row again. The same `pattern` protects the server and the client, and you wrote it once, in the description.
 
 Next: [change the API](tutorial-change.md) and let the compiler find the code to update.

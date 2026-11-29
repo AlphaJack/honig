@@ -5,7 +5,9 @@
 ```sh
 # to test the browser client
 rustup target add wasm32-unknown-unknown
-cargo binstall cargo-nextest cargo-deny cargo-hack cargo-acyclic mdbook
+cargo binstall cargo-nextest cargo-deny cargo-hack cargo-acyclic mdbook mdbook-mermaid
+# to build the book: writes the two scripts of its diagrams
+mdbook-mermaid install docs/book
 # for cargo-acyclic
 rustup component add rust-analyzer
 ```

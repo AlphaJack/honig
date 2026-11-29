@@ -1,24 +1,26 @@
 # Authentication
 
-Write one `verify_` method per security scheme that the operations use. The server calls it with the credential of the request. Your method says who sent the request.
+Authentication with Honig has a clear split of work. Honig finds the credential in the request and refuses a request without one. You answer a single question: who does this credential belong to?
+
+You answer it in one `verify_` method per security scheme of your description.
 
 ## Verify a credential
 
-A scheme `apiKey` gives your `Api` the method `verify_api_key` and the associated type `ApiKey`. The method returns an `ApiKey` for a valid credential and `None` for an invalid credential.
+A scheme called `apiKey` gives your `Api` the method `verify_api_key` and the associated type `ApiKey`. The type is yours to choose: whatever your handlers want to know about the sender. The method returns that value for a valid credential and `None` for an invalid one.
 
-This shop has several sellers. It stores the seller of each API key by the SHA-256 of the key, so it stores no key and the duration of a lookup tells nothing about one:
+Let's look at a shop with several sellers. It stores the seller of each API key by the SHA-256 of the key. So it stores no key at all, and the duration of a lookup tells an attacker nothing:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:sellers}}
 ```
 
-`ApiKey` is the seller, a `String`. `verify_api_key` looks the digest of the key up:
+Here `ApiKey` is the seller, a `String`. `verify_api_key` looks up the digest of the key:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:credentials}}
 ```
 
-The argument depends on the scheme:
+The argument of the method depends on the scheme:
 
 | Scheme | Argument |
 |---|---|
@@ -28,15 +30,19 @@ The argument depends on the scheme:
 
 ## What a handler receives
 
-A handler gets the value of `verify_` in `ctx.security`. Here `list_products` returns only the products of the seller who sent the request:
+Whatever your `verify_` method returned arrives in the handler as `ctx.security`. Here `list_products` returns only the products of the seller who sent the request:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:per-user}}
 ```
 
+No header parsing and no lookup in the handler. It gets the seller, already verified.
+
 {{#include generated/verified.md:5:}}
 
-The catalog of the tutorial has one scheme, an API key. The next example is another API, a checkout. It needs two credentials: the key of the app and the session of the shopper. The handler gets `Security::KeyAndSession(app, shopper)`, both values, and compares their accounts:
+### Two credentials at once
+
+An operation can ask for two credentials together. The catalog of the tutorial has one scheme, so this example is another API, a checkout. It needs the key of the app and the session of the shopper. The handler gets both values as `Security::KeyAndSession(app, shopper)` and compares their accounts:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/security.yaml:checkout}}
@@ -49,7 +55,7 @@ The catalog of the tutorial has one scheme, an API key. The next example is anot
 
 ## Credentials in a layer
 
-An [operation layer](layers.md) runs after the server checked the credentials. It gets them through the request in two forms:
+An [operation layer](layers.md) runs after the server checked the credentials. So a layer can ask who is calling, in two forms:
 
 | Call | Returns |
 |---|---|
@@ -60,17 +66,17 @@ An [operation layer](layers.md) runs after the server checked the credentials. I
 
 ## The `WWW-Authenticate` header
 
-Every `401` of an operation contains `WWW-Authenticate` with a challenge for its `http` schemes (`Bearer`, `Basic`). This includes a `401` that your handler returns.
+You don't write this header. Every `401` of an operation contains `WWW-Authenticate` with a challenge for its `http` schemes (`Bearer`, `Basic`). That includes a `401` that your handler returns.
 
-An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme for a challenge (RFC 9110 section 11.6.1). A `401` for such a scheme has no `WWW-Authenticate`.
+An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme for a challenge. A `401` for such a scheme has no `WWW-Authenticate`.
 
 ## Scopes and roles
 
-A scheme with scopes or roles has an enum of its own, such as `ops::PatScope` for a scheme `pat`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
+Does a scheme have scopes or roles? Then you say which ones a credential grants, and Honig checks them against each operation.
 
-The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`. The header lists the scopes that the operation requires. The message lists the missing ones.
+A scheme with scopes has an enum of its own, such as `ops::PatScope` for a scheme `pat`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
 
-Each scheme has its own enum. So a token of one scheme cannot grant a scope of another scheme.
+The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`. So a handler runs only for a sender who may call it.
 
 The catalog has no scopes. This example is another API, for orders. Its operations need a token with `orders:read` or `orders:write`:
 
@@ -84,21 +90,25 @@ Its server stores the owner and the scopes of each token, by the SHA-256 of the 
 {{#include ../../../tests/e2e/tests/v32_scopes.rs:tokens}}
 ```
 
-`verify_pat` looks the digest of the token up and returns both:
+`verify_pat` looks up the digest of the token and returns both:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_scopes.rs:scopes}}
 ```
 
+Each scheme has its own enum. So a token of one scheme can't grant a scope of another scheme.
+
 ## Use the request in `verify_`
 
-A `verify_` method also receives the request. It can use a value that a tower layer outside the server attached, such as the claims of an auth layer that you already run. [Reuse an auth layer](recipe-claims.md) shows it.
+A `verify_` method also receives the request. That's useful when a tower layer outside the server already did the work, such as an auth layer that you run today: the method can use the claims that the layer attached. [Reuse an auth layer](recipe-claims.md) shows how.
 
 `honig::peer(req.extensions())` returns the address of the client in the same way. Behind a reverse proxy see [Find the client behind a proxy](recipe-proxy.md).
 
 ## Verify a signature over the body
 
-Some schemes sign the body. An example is a webhook with a signature of its body in a header. Collect the body with `honig::read_body(&mut req).await` in the layer that verifies the signature. The operation then decodes the same bytes and collects nothing again:
+Some schemes sign the body. A webhook with a signature of its body in a header is the usual example. To check it you need the bytes of the body before the handler runs.
+
+Collect them with `honig::read_body(&mut req).await` in the layer that verifies the signature. The operation then decodes the same bytes, and nothing is collected twice:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:signed-body}}
@@ -108,13 +118,13 @@ Some schemes sign the body. An example is a webhook with a signature of its body
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:read-body}}
 ```
 
-A layer that does not call `read_body` runs before the body is consumed. So a refused request never consumes its body.
+The length of the body stands in for a real HMAC here, to keep the example short.
 
 In a client, sign in the transport, where the request is final and includes the body. `reqwest-middleware` layers and tower layers can sign too.
 
 ## Client certificates
 
-A `mutualTLS` scheme passes only when its `verify_` method returns `Some`. The method has no credential argument. It inspects what your TLS terminator verified, such as a header that the terminator sets or an extension that a layer outside the server adds.
+With `mutualTLS` the credential is a certificate, and your TLS terminator verifies it before the request reaches you. So the `verify_` method has no credential argument. It inspects what the terminator reported, such as a header that the terminator sets.
 
 The catalog has no such scheme, so this example is another API with a scheme `cert`:
 
@@ -122,4 +132,5 @@ The catalog has no such scheme, so this example is another API with a scheme `ce
 {{#include ../../../tests/e2e/tests/v32_mtls.rs:verify-cert}}
 ```
 
-The terminator must remove those headers from every request that comes from outside. Otherwise a client sets them itself.
+> [!WARNING]
+> Your terminator must remove those headers from every request that comes from outside. Otherwise a client sets them itself and walks right in.

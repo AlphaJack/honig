@@ -10,6 +10,11 @@ use clap::{Parser, Subcommand};
 use shop::Catalog;
 use shop::api::{self, operations as ops, types};
 
+// ANCHOR: allocator
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+// ANCHOR_END: allocator
+
 /// The catalog of a shop: its server and a client for it.
 #[derive(Parser)]
 struct Cli {

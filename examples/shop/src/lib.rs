@@ -28,6 +28,7 @@ pub enum Role {
 }
 // ANCHOR_END: role
 
+// ANCHOR: catalog
 /// The catalog in memory. The ID of a product is its index. A deleted product leaves its place empty.
 #[derive(Default)]
 pub struct Catalog {
@@ -35,6 +36,7 @@ pub struct Catalog {
     products: Mutex<Vec<Option<types::Product>>>,
     photos: Mutex<BTreeMap<i64, Photo>>,
 }
+// ANCHOR_END: catalog
 
 /// A photo as it was uploaded, with its media type. Each upload is a new version, which the `ETag` names.
 struct Photo {

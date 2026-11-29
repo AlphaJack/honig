@@ -1,8 +1,10 @@
 # Add a health route and stop gracefully
 
-A load balancer asks a route such as `/healthz` whether the server runs. The route needs no API key and is no part of the API. Add it to the axum `Router` next to the generated routes.
+Two things that every deployed server needs, and neither is part of your API.
 
-`with_graceful_shutdown` of axum stops the server when its future resolves. The server then accepts no new connection and lets the open requests finish:
+**A health route.** A load balancer asks a route such as `/healthz` whether the server runs. The route needs no API key. Add it to the axum `Router`, next to the generated routes.
+
+**A graceful stop.** `with_graceful_shutdown` of axum stops the server when its future resolves. The server then accepts no new connection and lets the open requests finish.
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:operate}}

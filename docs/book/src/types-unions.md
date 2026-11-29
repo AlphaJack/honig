@@ -1,10 +1,12 @@
 # Unions and conditions
 
-A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. This page explains how a value selects its branch and which descriptions get a warning.
+"A product is physical or digital." In OpenAPI that's a `oneOf`. In Rust it's an enum, and that's exactly what Honig gives you: one variant per branch.
+
+This page shows how to use such an enum, how a value selects its branch and what Honig warns you about.
 
 ## Use a union in Rust
 
-The product of the tutorial catalog is a `oneOf` of a physical and a digital product. Build the struct of one branch and wrap it in its variant. Read it back with a `match`:
+The product of the tutorial catalog is a `oneOf` of a physical and a digital product. Build the struct of one branch and wrap it in its variant. Get it back out with a `match`:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:union}}
@@ -12,10 +14,12 @@ The product of the tutorial catalog is a `oneOf` of a physical and a digital pro
 
 ## How a value selects its branch
 
+When JSON arrives, which variant does it become? That depends on the keyword:
+
 | Keyword | Rule |
 |---|---|
-| `anyOf` | The branch that keeps the most properties of the value wins. On a tie it is the first of them. All keywords of the branch count. |
-| `oneOf` | Honig decodes every branch. Exactly one branch must accept the value. |
+| `anyOf` | The branch that keeps the most properties of the value wins. On a tie it is the first of them. |
+| `oneOf` | Exactly one branch must accept the value. |
 
 ### `anyOf`
 
@@ -49,9 +53,9 @@ A value with `"kind": "digital"` is `Product::Digital`. A value with another `ki
 
 ### A union is closed
 
-A value that no branch accepts fails decoding, as `true` does above.
+A value that no branch accepts fails decoding, as `true` does above. You never get a surprise variant.
 
-A union has an `Other(serde_json::Value)` variant only when the schema itself accepts any value. That is the case for a branch of `{}` and for keywords such as `properties` without a `type`:
+There's one case where a union has an `Other(serde_json::Value)` variant: when the schema itself accepts any value. A branch of `{}` does that:
 
 ```yaml
 Note:
@@ -64,7 +68,7 @@ This is `enum Note { Integer(i64), Other(serde_json::Value) }`. The value `true`
 
 ## Ambiguous branches
 
-`generate` reports a union whose branches overlap. Most cases are a warning, and one is an error. The table says what each does at run time:
+Unions are where descriptions most often go wrong: two branches overlap, and one value fits both. `generate` finds these cases for you. Here's what each one means and how to fix it:
 
 | Description | At generation | At run time | Fix |
 |---|---|---|---|
@@ -75,15 +79,17 @@ This is `enum Note { Integer(i64), Other(serde_json::Value) }`. The value `true`
 | Two branches of a `oneOf` are the same schema except for annotations such as `title`. | Warning. | Error for every value of that schema, with the same message. Values of the other branches decode. | Remove one of the two branches. |
 | Every branch of a `oneOf` has such a twin. | Error. | Nothing runs. | Remove the duplicate branches. |
 
-Each of these differences separates two object branches:
+Any one of these differences separates two object branches:
 
 - a required property that the other branch lacks or declares with another type
 - a `const` tag
 - `additionalProperties: false` on one branch
 
+The `const` tag is the clearest of the three. The shop's `Product` uses it.
+
 ## Conditional schemas
 
-`if`/`then` blocks that test one property against constants become an enum, like a `oneOf` with a discriminator:
+Some descriptions say the same thing with `if`/`then`. When the blocks test one property against constants, you still get an enum, just like a `oneOf` with a discriminator:
 
 ```yaml
 Notify:
@@ -123,7 +129,7 @@ The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Else(NotifyElse
 
 ## Generic schemas
 
-Honig writes one type per binding of a `$dynamicRef` generic. Here `Page` leaves its item open and `ProductPage` binds it to `Product`:
+Do you have a `Page` schema that wraps products in one place and orders in another? With `$dynamicRef` you describe it once. Honig writes one type per binding. Here `Page` leaves its item open and `ProductPage` binds it to `Product`:
 
 ```yaml
 Page:
@@ -152,9 +158,9 @@ A recursive generic works in the same way. A `Tree` bound to `string` becomes `S
 
 ## Schemas that refer to themselves
 
-A schema can refer back to itself through `properties` or `items`. That is a recursive type.
+A schema can refer back to itself through `properties` or `items`. That's a recursive type, and it works.
 
-A schema that refers back to itself only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning (JSON Schema 2020-12 section 9.4.1). Matching one value against it never ends:
+A schema that refers back to itself only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` is different. It has no defined meaning, because matching one value against it never ends:
 
 ```yaml
 Amount:
@@ -163,10 +169,10 @@ Amount:
     - type: integer
 ```
 
-`generate` warns here, and `Amount` is `i64`. Honig handles the cases in this way:
+`generate` warns here, and `Amount` is `i64`. In general:
 
 | Description | Result |
 |---|---|
 | `Amount: {anyOf: [{$ref: Amount}, {type: integer}]}` | Warning: the reference counts as a schema that accepts no value, so `Amount` is an integer. |
-| `{allOf: [{$ref: Amount}]}` | Generation fails: nothing is left |
+| `{allOf: [{$ref: Amount}]}` | Generation fails: nothing is left. |
 | A reference back through `oneOf`, `not` or `if` | Generation fails: a branch that accepts nothing changes what the other branches mean. |

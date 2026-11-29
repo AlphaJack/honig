@@ -1,14 +1,16 @@
 # Find the client behind a proxy
 
-Behind a reverse proxy every connection comes from the proxy. `honig::peer` and the wide event then give the address of the proxy. The proxy writes the address that it saw into `X-Forwarded-For`.
+Behind a reverse proxy every connection comes from the proxy. So `honig::peer` and the wide event show the address of the proxy, which is rarely what you want. The proxy writes the address that it saw into `X-Forwarded-For`.
 
-Honig trusts no such header by itself, because a client can send the header too. A layer of yours decides which proxies to trust. It attaches the address that it found as `honig::ClientAddr`. `peer` returns a `ClientAddr` before the address of the connection:
+Why doesn't Honig just use that header? Because a client can send the header too. Only you know which proxies to trust. So a layer of yours decides, and attaches the address that it found as `honig::ClientAddr`. From then on `peer` returns that address:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:proxy}}
 ```
 
 The layer goes outside the server, so the address is there when your `verify_` methods and your operation layers run.
+
+Here's what `peer` returns with this layer:
 
 | Request | Address that `peer` returns |
 |---|---|

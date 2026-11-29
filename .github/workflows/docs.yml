@@ -23,12 +23,13 @@ jobs:
       - name: Install mdbook
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          tool: mdbook
+          tool: mdbook,mdbook-mermaid
       # The book shows the version it documents: in its title, and in place of each `x.y.z`.
       - name: Build the book
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "honig") | .version')
           sed -i "s/x\.y\.z/$version/g" README.md docs/book/src/*.md
+          mdbook-mermaid install docs/book
           MDBOOK_BOOK__TITLE="Honig $version" mdbook build docs/book
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

@@ -1,6 +1,6 @@
 # Your own types
 
-This page shows how to add derives to the generated types and how to replace a generated type with a type of yours.
+The generated types are a good default. But sometimes you want more: a `sqlx` derive on a struct, or your own `Money` type in place of a generated one. This page shows both.
 
 ## Add derives
 
@@ -11,13 +11,13 @@ The `derives` setting adds derives to every type (`"*"`) or to one type by its R
 derives = { "*" = ["Hash"], Order = ["sqlx::FromRow"] }
 ```
 
-Honig skips a derive that the generator already emits.
+Honig skips a derive that the generator already emits, so you can't add one twice.
 
 String and integer enums have only unit variants and are `Copy`. So derives that need unit-only enums fit them, such as `sqlx::Type`.
 
 ## Reuse a type of your crate
 
-Put `x-rust-type` on a schema to use a type that you already have. Honig then generates no type for the schema:
+Do you already have a type for a schema? Put `x-rust-type` on the schema, and Honig generates no type for it:
 
 ```yaml
 Money:
@@ -31,7 +31,7 @@ Money:
 - It encodes as the schema describes.
 - It implements `Debug`, `Clone`, `PartialEq` and the serde traits.
 
-Honig applies the constraints of the schema to each value that it decodes into your type. This applies to a body, a parameter and a field. A value that breaks a constraint is refused before your type parses it. Values that your code builds or sends pass as they are.
+The constraints of the schema still protect you. Honig applies them to each value that it decodes into your type, so a value that breaks a constraint is refused before your type parses it. Values that your own code builds or sends pass as they are.
 
 ## Reuse a type of another crate
 
@@ -48,4 +48,4 @@ Honig uses the type only when your crate depends on that crate. Otherwise it war
 
 ## Replace the type of a format
 
-The `formats` setting maps a string format to a type of yours for the whole module. See [String formats](types-formats.md#your-own-types).
+Want one type of yours for every `uuid` or `date-time` of the module? The `formats` setting does that. See [String formats](types-formats.md#your-own-types).

@@ -1,8 +1,19 @@
 # Change the API
 
+APIs change. This is where Honig pays off: you change the description, and the compiler shows you the rest.
+
+```mermaid
+flowchart LR
+    edit["Edit openapi.yaml"] --> generate["cargo honig generate"]
+    generate --> check["cargo check"]
+    check -- "compile errors" --> fix["Fix your code"]
+    fix --> check
+    check -- "it builds" --> done["Done"]
+```
+
 {{#include ../../../README.md:update}}
 
-This page makes two changes to the catalog and shows the compile error of each.
+Let's make two changes to the catalog and watch the compiler react to each.
 
 ## Add an operation
 
@@ -45,11 +56,11 @@ error[E0046]: not all trait items implemented, missing: `restock_product`
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 ```
 
-The server does not build until `Catalog` has a `restock_product` method. `generate` printed the method with its signature and a `todo!()` body: paste it into the `impl`. Then write it like the other handlers of [Write the server](tutorial-server.md#implement-the-api-trait): it receives `params` and `ctx` and returns the `Response` of its operation.
+The server doesn't build until `Catalog` has a `restock_product` method. And you don't have to work out the signature: `generate` printed the whole method with a `todo!()` body. Paste it into the `impl` and fill it in like the handlers of [Write the server](tutorial-server.md#implement-the-api-trait).
 
 ## Add a response
 
-Add a `410` response to `getProduct`:
+Now add a `410` response to `getProduct`:
 
 ```yaml
         '410':
@@ -68,8 +79,12 @@ error[E0004]: non-exhaustive patterns: `shop::api::operations::get_product::Resp
     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `shop::api::operations::get_product::Response::Gone` not covered
 ```
 
-The error is in the `get` function of [Use the client](tutorial-client.md#call-an-operation). Each `match` on the response of `get_product` needs a `Gone` arm. Write it like the `NotFound` arm next to it.
+This time the error is on the client side, in the `get` function of [Use the client](tutorial-client.md#call-an-operation). Every `match` on the response of `get_product` needs a `Gone` arm. Write it like the `NotFound` arm next to it.
 
-The variant `Gone` comes from the status. `410` has the reason phrase "Gone" in HTTP, as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling.
+Where does the name `Gone` come from? From the status. `410` has the reason phrase "Gone" in HTTP, just as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling.
 
-You now know the whole loop: edit the description, generate, fix the compile errors. The [guides](types.md) explain each part in depth.
+## You know the loop now
+
+Edit the description, generate, fix the compile errors. That's all there is to it.
+
+From here, the [guides](types.md) explain each part in depth. Pick the one you need.

@@ -1,6 +1,16 @@
 # Send and receive a callback
 
-A callback is a request that the server sends to a URL of the client. A webhook is the same without a first request. Honig generates both sides for each: `api::WebhookClient` sends and the `api::Webhooks` trait receives.
+"Call me back when it's done." A callback is a request that the server sends to a URL of the client. A webhook is the same without a first request. Honig generates both sides for each: `api::WebhookClient` sends and the `api::Webhooks` trait receives.
+
+```mermaid
+sequenceDiagram
+    participant partner as Partner
+    participant shop as Shop
+    partner->>shop: createProduct with notify=URL
+    shop-->>partner: 201 Created
+    shop->>partner: productCreated callback to URL
+    partner-->>shop: 204 No Content
+```
 
 The catalog declares the callback `productCreated` on `createProduct`:
 
@@ -20,10 +30,10 @@ The body is a `ProductRequest`, because a callback is a request and `id` is `rea
 
 ## Receive it
 
-A receiver implements `api::Webhooks` as a server implements `api::Api`. `api::webhook(receiver, "productCreated")` returns the server of that one callback. It answers at whatever URL you mount it on:
+Receiving feels just like writing a server. A receiver implements `api::Webhooks` as a server implements `api::Api`. `api::webhook(receiver, "productCreated")` returns the server of that one callback. It answers at whatever URL you mount it on:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:receive}}
 ```
 
-The sender sets a key with `with_api_key` and the receiver verifies it, because the `security` of the description applies to the callback too.
+The `security` of the description applies to the callback too. So the sender sets a key with `with_api_key`, and the receiver verifies it.
