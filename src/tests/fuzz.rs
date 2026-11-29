@@ -233,7 +233,7 @@ fn gen_schema(r: &mut Rng<'_>, depth: usize, named: usize, profile: Profile) -> 
     }
 }
 
-/// Gives each object branch of a union a required property of its own: honig refuses object branches that no keyword
+/// Gives each object branch of a union a required property of its own: Honig refuses object branches that no keyword
 /// tells apart.
 fn apart(branches: Vec<S>) -> Vec<S> {
     let tag = |i: usize| Prop { name: format!("branch{i}"), s: S::Bool, required: true, nullable: false };

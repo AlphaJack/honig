@@ -23,7 +23,7 @@ fn types_rs(test: &str, jiff: bool) -> String {
     common::file(&common::generate(test, &doc, &opts), "types.rs").to_owned()
 }
 
-/// `time` has an offset (`08:30:06Z`) that no `jiff` time type represents. It is honig's `FullTime`, plain
+/// `time` has an offset (`08:30:06Z`) that no `jiff` time type represents. It is Honig's `FullTime`, plain
 /// numbers, with or without `jiff`.
 #[test]
 fn time_is_a_full_time_with_any_date_library() {
@@ -139,7 +139,7 @@ fn a_pattern_beside_a_typed_format_is_checked_on_its_text() {
 }
 
 /// A type that the `formats` table sets replaces a library for its format. Its text is checked first, as a
-/// library's is: the type may accept more than the format allows. It has no `Default` that honig could know of.
+/// library's is: the type may accept more than the format allows. It has no `Default` that Honig could know of.
 #[test]
 fn a_named_type_holds_its_format_with_the_text_checked() {
     let doc = common::spec(

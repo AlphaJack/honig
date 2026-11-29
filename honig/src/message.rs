@@ -208,7 +208,7 @@ pub fn header_lines(headers: &http::HeaderMap, name: &str, array: bool) -> Optio
 }
 
 /// Returns a `Set-Cookie` value as header lines: one per array item.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn encode_header_lines<T: Serialize + ?Sized>(v: &T) -> Result<Vec<String>, ClientError> {
     Ok(match to_value(v)? {
         Value::Null => vec![],

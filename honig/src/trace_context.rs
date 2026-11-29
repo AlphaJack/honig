@@ -35,7 +35,7 @@ pub fn propagate_trace(req: &mut Request) {
     let _ = req;
 }
 
-/// The span of the caller that a request identifies in its `traceparent`. It is kept while the request goes through the
+/// The span of the sender that a request identifies in its `traceparent`. It is kept while the request goes through the
 /// layers.
 #[cfg(feature = "server")]
 #[derive(Debug, Default)]
@@ -63,7 +63,7 @@ impl Remote {
         }
     }
 
-    /// Makes `span` a child of the caller's span.
+    /// Makes `span` a child of the span of the sender.
     #[cfg(feature = "tracing")]
     #[cfg_attr(not(feature = "tracing-opentelemetry"), expect(clippy::unused_self, reason = "a no-op here"))]
     pub(crate) fn adopt(self, span: &tracing::Span) {

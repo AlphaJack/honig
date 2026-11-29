@@ -5,28 +5,30 @@ pub mod api;
 /// A client for the book supplier: a second module from `supplier.yaml`.
 pub mod supplier;
 
+use honig::http::StatusCode;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
+use subtle::ConstantTimeEq as _;
 
 use api::{operations as ops, types};
-use honig::http::StatusCode;
 
 /// The API key of the staff when the shop is given no other: see [`Catalog::with_api_key`].
 pub const API_KEY: &str = "secret";
 /// The API key of a partner.
 pub const PARTNER_KEY: &str = "partner";
 
-// ANCHOR: server
-// ANCHOR: catalog
+// ANCHOR: role
 /// Who a valid key belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Caller {
+pub enum Role {
     /// Changes the catalog.
     Staff,
     /// Only looks at the catalog.
     Partner,
 }
+// ANCHOR_END: role
 
+// ANCHOR: catalog
 /// The catalog in memory. The ID of a product is its index. A deleted product leaves its place empty.
 #[derive(Default)]
 pub struct Catalog {
@@ -34,6 +36,7 @@ pub struct Catalog {
     products: Mutex<Vec<Option<types::Product>>>,
     photos: Mutex<BTreeMap<i64, Photo>>,
 }
+// ANCHOR_END: catalog
 
 /// A photo as it was uploaded, with its media type. Each upload is a new version, which the `ETag` names.
 struct Photo {
@@ -64,19 +67,29 @@ impl Catalog {
     fn products(&self) -> Result<MutexGuard<'_, Vec<Option<types::Product>>>, api::ApiError> {
         lock(&self.products)
     }
+
+    /// The product with this ID. `None` when it was deleted or never added.
+    fn product(&self, id: i64) -> Result<Option<types::Product>, api::ApiError> {
+        let products = self.products()?;
+        Ok(usize::try_from(id).ok().and_then(|i| products.get(i)?.clone()))
+    }
 }
 
 impl api::Api for Catalog {
-    type ApiKey = Caller;
+    // ANCHOR: verify
+    type ApiKey = Role;
 
     /// Checks the `X-API-Key` of a request: who the key belongs to, or nobody (401).
-    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<Caller>, api::ApiError> {
-        Ok(if key == self.api_key.as_deref().unwrap_or(API_KEY) {
-            Some(Caller::Staff)
+    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<Role>, api::ApiError> {
+        // In constant time: the duration of the comparison says nothing about the key.
+        let is = |expected: &str| bool::from(key.as_bytes().ct_eq(expected.as_bytes()));
+        Ok(if is(self.api_key.as_deref().unwrap_or(API_KEY)) {
+            Some(Role::Staff)
         } else {
-            (key == PARTNER_KEY).then_some(Caller::Partner)
+            is(PARTNER_KEY).then_some(Role::Partner)
         })
     }
+    // ANCHOR_END: verify
 
     // ANCHOR: error_response
     /// A request that the server refuses itself (no route, bad input, a handler `Err`) in the shop's `Error`: the
@@ -90,19 +103,20 @@ impl api::Api for Catalog {
         &self,
         params: ops::list_products::Params,
         _: &api::Context<'_, ops::list_products::Security<Self>>,
-    ) -> Result<ops::list_products::Response, api::ApiError> {
+    ) -> ops::list_products::Result {
         let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
         let body = self.products()?.iter().flatten().take(limit).cloned().collect();
         Ok(ops::list_products::Response::Ok { body, x_next: None })
     }
 
+    // ANCHOR: create-product
     async fn create_product(
         &self,
         params: ops::create_product::Params,
         ctx: &api::Context<'_, ops::create_product::Security<Self>>,
-    ) -> Result<ops::create_product::Response, api::ApiError> {
-        let ops::create_product::Security::ApiKey(caller) = ctx.security;
-        if caller != Caller::Staff {
+    ) -> ops::create_product::Result {
+        let ops::create_product::Security::ApiKey(role) = ctx.security;
+        if role != Role::Staff {
             let error = types::Error::new("only staff members can add products".to_owned());
             return Ok(ops::create_product::Response::Forbidden(error));
         }
@@ -123,25 +137,26 @@ impl api::Api for Catalog {
         products.push(Some(product.clone()));
         Ok(ops::create_product::Response::Created(product))
     }
+    // ANCHOR_END: create-product
 
+    // ANCHOR: get-product
     async fn get_product(
         &self,
         params: ops::get_product::Params,
         _: &api::Context<'_, ops::get_product::Security<Self>>,
-    ) -> Result<ops::get_product::Response, api::ApiError> {
-        let found = usize::try_from(params.product_id).ok().and_then(|i| self.products().ok()?.get(i).cloned());
-        Ok(match found.flatten() {
+    ) -> ops::get_product::Result {
+        Ok(match self.product(params.product_id)? {
             Some(product) => ops::get_product::Response::Ok(product),
             None => ops::get_product::Response::NotFound(types::Error::new("no such product".to_owned())),
         })
     }
-    // ANCHOR_END: catalog
+    // ANCHOR_END: get-product
 
     async fn delete_product(
         &self,
         params: ops::delete_product::Params,
         _: &api::Context<'_, ops::delete_product::Security<Self>>,
-    ) -> Result<ops::delete_product::Response, api::ApiError> {
+    ) -> ops::delete_product::Result {
         let mut products = self.products()?;
         let gone = usize::try_from(params.product_id).ok().and_then(|i| products.get_mut(i)?.take());
         Ok(match gone {
@@ -150,12 +165,13 @@ impl api::Api for Catalog {
         })
     }
 
+    // ANCHOR: export
     /// The catalog in the media type that the client prefers: JSON, or CSV with the kind and the name of each product.
     async fn export_products(
         &self,
         params: ops::export_products::Params,
         _: &api::Context<'_, ops::export_products::Security<Self>>,
-    ) -> Result<ops::export_products::Response, api::ApiError> {
+    ) -> ops::export_products::Result {
         let products: Vec<types::Product> = self.products()?.iter().flatten().cloned().collect();
         let body = match params.media {
             ops::export_products::Media::Json => ops::export_products::OkBody::Json(products),
@@ -170,6 +186,7 @@ impl api::Api for Catalog {
         };
         Ok(ops::export_products::Response::Ok(body))
     }
+    // ANCHOR_END: export
 
     // ANCHOR: download
     /// The photo in the image format it was uploaded in. `image/*` declares a range: the blob says which image it is.
@@ -177,7 +194,7 @@ impl api::Api for Catalog {
         &self,
         params: ops::get_product_photo::Params,
         _: &api::Context<'_, ops::get_product_photo::Security<Self>>,
-    ) -> Result<ops::get_product_photo::Response, api::ApiError> {
+    ) -> ops::get_product_photo::Result {
         let photos = lock(&self.photos)?;
         let Some(photo) = photos.get(&params.product_id) else {
             return Ok(ops::get_product_photo::Response::NotFound);
@@ -192,25 +209,18 @@ impl api::Api for Catalog {
         &self,
         params: ops::put_product_photo::Params,
         ctx: &api::Context<'_, ops::put_product_photo::Security<Self>>,
-    ) -> Result<ops::put_product_photo::Response, api::ApiError> {
-        let index = usize::try_from(params.product_id).ok();
-        if !index.is_some_and(|i| self.products().is_ok_and(|p| p.get(i).is_some_and(Option::is_some))) {
+    ) -> ops::put_product_photo::Result {
+        if self.product(params.product_id)?.is_none() {
             return Ok(ops::put_product_photo::Response::NotFound);
         }
-        let media = params.body.media().map(str::to_owned);
-        // The chunks as they arrive. One past `max_body_bytes` is an `Err`: `?` answers `413`.
-        let blob = api::Blob::from(params.body.collect().await?);
-        let blob = match media {
-            Some(media) => blob.with_media(media),
-            None => blob,
-        };
+        // Every byte in memory, with the media type of the upload. A chunk past `max_body_bytes` is an `Err`: `?`
+        // answers `413`.
+        let blob = params.body.buffered().await?;
         let mut photos = lock(&self.photos)?;
         let current = photos.get(&params.product_id);
         let (version, etag) = (current.map_or(1, |p| p.version + 1), current.map(Photo::etag));
         // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
-        ctx.preconditions(
-            etag.as_deref().map(|etag| honig::CacheValidators { etag: Some(etag), last_modified: None }),
-        )?;
+        ctx.preconditions(etag.as_deref().map(honig::CacheValidators::etag))?;
         photos.insert(params.product_id, Photo { blob, version });
         Ok(ops::put_product_photo::Response::NoContent)
     }
@@ -221,10 +231,7 @@ impl api::Api for Catalog {
         &self,
         _: ops::stream_product_events::Params,
         _: &api::Context<'_, ops::stream_product_events::Security<Self>>,
-    ) -> Result<ops::stream_product_events::Response, api::ApiError> {
+    ) -> ops::stream_product_events::Result {
         Ok(ops::stream_product_events::Response::NoContent)
     }
-    // ANCHOR: catalog
 }
-// ANCHOR_END: catalog
-// ANCHOR_END: server

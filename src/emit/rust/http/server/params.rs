@@ -199,7 +199,7 @@ pub(crate) fn server_params(
     let vars: Vec<String> = template(&op.path).into_iter().filter_map(Result::err).collect();
     let fields = op.params.iter().map(|p| {
         let (wire, at) = (lit(&p.wire), lit(&param_pointer(p)));
-        // A parameter with `content` is one serialized string on the wire.
+        // A parameter with `content` is one encoded string on the wire.
         let shape =
             if p.content.is_some() { quote!(::honig::__private::Shape::Primitive) } else { shape(space, &p.ty) };
         let (s, explode) = (style(p), p.explode);

@@ -1,4 +1,4 @@
-//! Serving one operation once your layers let it through. The steps are the body, decoding, validation, your handler
+//! Serving one operation once your layers let it through. The steps are the body, decoding, your handler
 //! and encoding in that order. Generated code gives what differs per operation. That is an [`Op`], a decoder and an
 //! encoder.
 
@@ -206,8 +206,8 @@ impl<A: Sync, C: Sync, P: Send, R, Id: Send + Sync> OpSteps<C, Id> for Steps<'_,
 
 /// Serves `routed` as the operation of `call` for who your layers found.
 ///
-/// Read the body, decode, validate, run your handler and encode its response. Every failure goes through the error
-/// renderer.
+/// Read the body, decode it into its types, run your handler and encode its response. Every failure goes through
+/// the error renderer.
 pub async fn serve<C, Id: Operation>(
     routed: Routed<'_>,
     call: Call<'_, C, Id>,

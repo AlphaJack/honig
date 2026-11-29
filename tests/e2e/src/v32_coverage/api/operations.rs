@@ -86,7 +86,7 @@ pub mod archive {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
@@ -131,7 +131,7 @@ pub mod unarchive {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
@@ -211,7 +211,7 @@ pub mod add_note {
         pub x_tags: Option<types::AddNoteCreatedXTags>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Created { body, x_count, x_tags } => {
@@ -269,7 +269,7 @@ pub mod find_box {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::Box2, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),

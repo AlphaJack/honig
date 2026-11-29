@@ -28,7 +28,7 @@ pub mod list_products {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::ProductPage, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -65,7 +65,7 @@ pub mod tag_tree {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::StringTree, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -102,7 +102,7 @@ pub mod any_page {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::Page, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),

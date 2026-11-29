@@ -1,6 +1,6 @@
-//! the honig dependency in the target crate's `Cargo.toml`.
+//! the `honig` dependency in the target crate's `Cargo.toml`.
 //!
-//! Generated code needs honig at exactly the version of the generator (`=x.y.z`) with the features that it
+//! Generated code needs Honig at exactly the version of the generator (`=x.y.z`) with the features that it
 //! calls. The dependency is yours: `generate` stops and prints the `cargo add` line that fixes it. A crate without
 //! the dependency gets its modules and that line as a hint. `generate --check` stops for it too.
 
@@ -8,17 +8,17 @@ use crate::emit::rust::RUNTIME_VERSION;
 use crate::error::Error;
 use crate::settings::{FEATURES, Manifest, RUNTIME};
 
-/// Checks that the crate depends on honig at the version of the generator with every feature in `needed`.
+/// Checks that the crate depends on Honig at the version of the generator with every feature in `needed`.
 ///
 /// # Errors
-/// The crate has no honig dependency, it requires another version or it lacks a feature in `needed`.
+/// The crate has no `honig` dependency, it requires another version or it lacks a feature in `needed`.
 pub(crate) fn check_runtime(manifest: &Manifest, needed: &[&str]) -> Result<(), Error> {
     let needed = in_order(needed);
     let version = format!("={RUNTIME_VERSION}");
     let Some(dep) = manifest.runtime() else {
         return Err(Error::Runtime(format!("is missing. Run `{}`", add_line(&needed))));
     };
-    // A path dependency without a version is the honig at that path: its own version counts.
+    // A path dependency without a version is the Honig at that path: its own version counts.
     let local = dep.req == "*" && dep.local.is_some();
     if let Some(found) = dep.local.as_deref().filter(|v| local && *v != RUNTIME_VERSION) {
         return Err(Error::Runtime(format!(
@@ -52,12 +52,12 @@ fn pins(req: &str) -> bool {
     exact || caret
 }
 
-/// Returns `needed` in the order of honig's `[features]`, whatever order the modules found them in.
+/// Returns `needed` in the order of Honig's `[features]`, whatever order the modules found them in.
 fn in_order<'f>(needed: &[&'f str]) -> Vec<&'f str> {
     FEATURES.iter().map(|(name, _)| *name).filter(|name| needed.contains(name)).collect()
 }
 
-/// Returns the `cargo add` line of honig at the version of the generator with the features in `needed`.
+/// Returns the `cargo add` line of Honig at the version of the generator with the features in `needed`.
 pub(crate) fn add_line(needed: &[&str]) -> String {
     let needed = in_order(needed);
     let features = if needed.is_empty() { String::new() } else { format!(" -F {}", needed.join(",")) };

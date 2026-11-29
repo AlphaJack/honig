@@ -11,7 +11,7 @@ use crate::ClientError;
 
 /// Encodes a JSON body.
 pub fn json_encode<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
-    // Serialize into the reusable buffer of this thread and then copy out exactly.
+    // Encode into the reusable buffer of this thread and then copy out exactly.
     // That is one allocation per body and not one per doubling of a growing `Vec`.
     JSON_BUF.with(|buf| match buf.try_borrow_mut() {
         Ok(mut b) => {

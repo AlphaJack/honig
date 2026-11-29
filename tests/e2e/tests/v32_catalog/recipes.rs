@@ -1,19 +1,23 @@
 //! Recipes: whole setups that combine the pieces of the other pages.
 
+use honig::http::StatusCode;
+use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
-use e2e::v32_catalog::api::{self, types};
+use axum::extract::ConnectInfo;
+
+use e2e::v32_catalog::api::{self, operations as ops, types};
 use tower::ServiceExt;
 
 use super::Catalog;
-use honig::http::StatusCode;
+use super::auth::{Claims, Gated};
 
 // ANCHOR: spa
 /// A web app and its API on one port. The API lives under its base path `/v1`, so an unknown `/v1/...` path gets a
 /// `404` in the error schema. Every other path serves the app: a file of `dist` or else its `index.html`, so that the
 /// app's own router handles the path. `dist` is compiled into the binary, so the server ships as one file.
 #[derive(rust_embed::Embed)]
-#[folder = "tests/v32_catalog/dist"]
+#[folder = "dist"]
 struct Dist;
 
 async fn app(uri: axum::http::Uri) -> axum::response::Response {
@@ -33,15 +37,7 @@ fn web_app() -> axum::Router {
 }
 // ANCHOR_END: spa
 
-// ANCHOR: claims
-/// What an auth layer that you already run puts in the extensions, such as the claims of a JWT. Its fields are its
-/// own, not the value of your scheme.
-#[derive(Clone)]
-struct Claims {
-    sub: String,
-}
-
-/// A stand-in for that layer: it trusts `Authorization: Bearer <sub>`. A real one checks a signature.
+/// The auth layer of these tests: the bearer token is the subject of the claims.
 fn claims_layer(mut req: axum::extract::Request) -> axum::extract::Request {
     let sub = req.headers().get("authorization").and_then(|v| v.to_str().ok()?.strip_prefix("Bearer "));
     if let Some(sub) = sub.map(str::to_owned) {
@@ -50,16 +46,9 @@ fn claims_layer(mut req: axum::extract::Request) -> axum::extract::Request {
     req
 }
 
-/// The `verify_` method of the scheme maps the claims to the value of its scheme. A request without claims is
-/// nobody.
-fn subject(_: &str, req: &api::Request) -> Option<String> {
-    req.extensions().get::<Claims>().map(|claims| claims.sub.clone())
-}
-
 fn with_claims() -> axum::Router {
-    api::Server::new(super::auth::Server(subject)).into_router().layer(tower::util::MapRequestLayer::new(claims_layer))
+    api::Server::new(Gated).into_router().layer(tower::util::MapRequestLayer::new(claims_layer))
 }
-// ANCHOR_END: claims
 
 // ANCHOR: outer-errors
 /// Layers outside the server that fail with an error, such as a timeout or a full queue. axum turns such an error
@@ -88,17 +77,18 @@ fn guarded(max_in_flight: usize) -> axum::Router {
 // ANCHOR: stack
 /// Every kind of layer in one server. A request passes them top to bottom.
 fn full_stack() -> axum::Router {
-    api::Server::new(super::auth::Server(subject))
+    api::Server::new(Gated)
         // Inside the server, after routing and the check of the credentials that the description asks for. Their
         // errors go out in the error schema.
         .operation_layer(tower::timeout::TimeoutLayer::new(Duration::from_secs(10)))
         // The alternative that passed is in the extensions already: this layer sees who sent the request.
-        .operation_layer(tower::filter::AsyncFilterLayer::new(|req: api::Request| {
-            let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<super::auth::Server>>>();
+        .operation_layer(tower::filter::FilterLayer::new(|req: api::Request| {
+            let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<Gated>>>();
             let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
-            let blocked = keys.any(|who| who == "mallory");
-            let refusal = api::ApiError::new(StatusCode::FORBIDDEN, "blocked");
-            std::future::ready(if blocked { Err(refusal) } else { Ok(req) })
+            if keys.any(|who| who == "mallory") {
+                return Err(api::ApiError::new(StatusCode::FORBIDDEN, "blocked"));
+            }
+            Ok(req)
         }))
         .into_router()
         // Outside the server, on every request before routing. The last one added runs first.
@@ -163,6 +153,141 @@ async fn the_full_stack_runs_in_order() {
     assert!(text(mallory).await.starts_with("{\"message\":"));
 }
 
+// ANCHOR: with-body
+/// A `409` with a body of the catalog's own error type. A handler returns it as `Err(out_of_stock())`.
+fn out_of_stock() -> api::ApiError {
+    let body = types::Error::new("the product is out of stock".to_owned());
+    api::ApiError::new(StatusCode::CONFLICT, "out of stock").with_body("application/json", &body)
+}
+// ANCHOR_END: with-body
+
+#[tokio::test]
+async fn an_error_goes_out_with_its_own_body() {
+    let refuse = tower::filter::AsyncFilterLayer::new(|_: api::Request| {
+        std::future::ready(Err::<api::Request, _>(out_of_stock()))
+    });
+    let resp =
+        get(api::Server::new(Catalog::default()).operation_layer(refuse).into_router(), "/v1/products", None).await;
+    assert_eq!(resp.status(), 409);
+    assert_eq!(resp.headers()["content-type"], "application/json");
+    assert_eq!(text(resp).await, r#"{"message":"the product is out of stock"}"#);
+}
+
+// ANCHOR: proxy
+/// Finds the address of the client behind your reverse proxies and attaches it as `honig::ClientAddr`. `trusted` are
+/// the addresses of your proxies. The header counts only on a connection from one of them. The client is the last hop
+/// of `X-Forwarded-For` that is no proxy of yours: every hop before it is text that the client itself may have sent.
+fn client_addr(trusted: &[IpAddr], mut req: axum::extract::Request) -> axum::extract::Request {
+    let connection = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|info| info.0.ip());
+    if connection.is_some_and(|proxy| trusted.contains(&proxy)) {
+        let forwarded = req.headers().get_all("x-forwarded-for").iter().filter_map(|value| value.to_str().ok());
+        let mut hops = forwarded.flat_map(|value| value.split(',')).filter_map(|hop| hop.trim().parse::<IpAddr>().ok());
+        if let Some(client) = hops.rfind(|hop| !trusted.contains(hop)) {
+            // The header has no port.
+            req.extensions_mut().insert(honig::ClientAddr(SocketAddr::new(client, 0)));
+        }
+    }
+    req
+}
+
+/// The API behind the proxy at `proxy`. `into_make_service_with_connect_info` gives each request the address of its
+/// connection.
+async fn serve_behind(listener: tokio::net::TcpListener, proxy: IpAddr) -> std::io::Result<()> {
+    let app = api::Server::new(Catalog::default())
+        .into_router()
+        .layer(tower::util::MapRequestLayer::new(move |req| client_addr(&[proxy], req)));
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await
+}
+// ANCHOR_END: proxy
+
+#[test]
+fn the_client_is_the_last_hop_that_is_no_proxy() {
+    let proxy: IpAddr = [10, 0, 0, 1].into();
+    let request = |from: [u8; 4], forwarded: &str| {
+        let mut req = axum::http::Request::get("/v1/products")
+            .header("x-forwarded-for", forwarded)
+            .body(axum::body::Body::empty())
+            .unwrap();
+        req.extensions_mut().insert(ConnectInfo(SocketAddr::from((from, 4000))));
+        honig::peer(client_addr(&[proxy], req).extensions()).map(|addr| addr.ip().to_string())
+    };
+    // The first hop is what the client claimed. The proxy appended the address that it saw.
+    assert_eq!(request([10, 0, 0, 1], "1.2.3.4, 203.0.113.7").as_deref(), Some("203.0.113.7"));
+    assert_eq!(request([10, 0, 0, 1], "203.0.113.7, 10.0.0.1").as_deref(), Some("203.0.113.7"));
+    // A connection that does not come from the proxy: its header counts for nothing.
+    assert_eq!(request([198, 51, 100, 9], "1.2.3.4").as_deref(), Some("198.51.100.9"));
+}
+
+#[tokio::test]
+async fn the_server_behind_a_proxy_answers() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
+    tokio::spawn(serve_behind(listener, [127, 0, 0, 1].into()));
+    let answer = reqwest::Client::new().get(url).header("X-API-Key", "secret").send().await.unwrap();
+    assert_eq!(answer.status(), 200);
+}
+
+// ANCHOR: operate
+/// The API with a health route that the description does not declare. When `stop` resolves the server accepts no new
+/// connection and lets the open requests finish.
+async fn serve(
+    listener: tokio::net::TcpListener,
+    stop: impl Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
+    let app =
+        api::Server::new(Catalog::default()).into_router().route("/healthz", axum::routing::get(|| async { "ok" }));
+    axum::serve(listener, app).with_graceful_shutdown(stop).await
+}
+// ANCHOR_END: operate
+
+#[tokio::test]
+async fn the_server_answers_its_health_route_and_stops_when_told() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/healthz", listener.local_addr().unwrap());
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let server = tokio::spawn(serve(listener, async {
+        stopped.await.ok();
+    }));
+    assert_eq!(reqwest::get(url).await.unwrap().text().await.unwrap(), "ok", "no API key: the route is not of the API");
+    stop.send(()).unwrap();
+    server.await.unwrap().unwrap();
+}
+
+// ANCHOR: default-status
+/// The `default` response of `createProduct` with the status `409`. `DefaultStatus` has no `Created` and no
+/// `Forbidden`, because the operation declares `201` and `403` as responses of their own.
+fn duplicate_sku() -> ops::create_product::Response {
+    ops::create_product::Response::Default {
+        status: ops::create_product::DefaultStatus::Conflict,
+        body: types::Error::new("a product has this SKU already".to_owned()),
+    }
+}
+// ANCHOR_END: default-status
+
+#[test]
+fn a_default_response_says_its_status() {
+    let ops::create_product::Response::Default { status, .. } = duplicate_sku() else { panic!("not the default") };
+    assert_eq!(status.as_u16(), 409);
+}
+
+// ANCHOR: own-error
+/// The stock of a product from the report of the warehouse. A report that is no number is a `500`. The client gets a
+/// fixed message, because the message of an `ApiError` goes out in the error body. The cause goes to the log.
+fn stock(report: &str) -> Result<u32, api::ApiError> {
+    report.trim().parse().map_err(|cause: std::num::ParseIntError| {
+        tracing::error!(%cause, "the report of the warehouse is no number");
+        api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the stock is unavailable")
+    })
+}
+// ANCHOR_END: own-error
+
+#[test]
+fn a_failure_of_the_server_keeps_its_cause_from_the_client() {
+    assert_eq!(stock(" 12\n"), Ok(12));
+    let refused = stock("twelve").unwrap_err();
+    assert_eq!((refused.status.as_u16(), refused.message.as_str()), (500, "the stock is unavailable"));
+}
+
 // ANCHOR: storage
 /// A product as the database stores it: plain columns that know nothing of the API.
 pub struct ProductRow {
@@ -171,7 +296,7 @@ pub struct ProductRow {
     pub sku: Option<String>,
 }
 
-/// The row as the API's product. `Physical` takes a checked SKU, so the conversion cannot be left out. A stored SKU
+/// The row as the API's product. `Physical` takes a checked SKU, so the parsing cannot be left out. A stored SKU
 /// that the pattern of the API refuses is an `Err` here, and `?` in a handler answers `500`.
 fn physical(row: ProductRow) -> Result<types::Physical, honig::BuildError> {
     let sku = row.sku.map(types::PhysicalSku::try_from).transpose()?;

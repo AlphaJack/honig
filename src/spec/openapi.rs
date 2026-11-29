@@ -263,7 +263,7 @@ pub(crate) enum ParameterStyle {
     SpaceDelimited,
     PipeDelimited,
     DeepObject,
-    /// 3.2: RFC 6265 cookie serialization.
+    /// 3.2: RFC 6265 cookie encoding.
     Cookie,
 }
 
@@ -418,7 +418,7 @@ pub(crate) struct Example {
     pub summary: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// 3.2: the example as a data value (before serialization).
+    /// 3.2: the example as a data value (before encoding).
     #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub data_value: Option<Value>,
     /// 3.2: the example exactly as it appears on the wire.

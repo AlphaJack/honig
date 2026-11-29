@@ -10,6 +10,11 @@ use clap::{Parser, Subcommand};
 use shop::Catalog;
 use shop::api::{self, operations as ops, types};
 
+// ANCHOR: allocator
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+// ANCHOR_END: allocator
+
 /// The catalog of a shop: its server and a client for it.
 #[derive(Parser)]
 struct Cli {
@@ -59,13 +64,10 @@ enum Kind {
 }
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+async fn main() -> Result<(), Failure> {
     let cli = Cli::parse();
     let key = cli.api_key;
-    // ANCHOR: client
-    let transport = honig::ReqwestTransport::new(format!("http://{}/v1", cli.addr))?;
-    let client = api::Client::new(transport).with_api_key(key.as_deref().unwrap_or(shop::API_KEY));
-    // ANCHOR_END: client
+    let client = connect(&cli.addr, key.as_deref().unwrap_or(shop::API_KEY))?;
     match cli.command {
         Command::Serve => {
             let catalog = match key {
@@ -77,15 +79,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             serve(&cli.addr, catalog).await?;
         }
-        Command::List { limit } => {
-            let params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
-            match client.list_products(params).await? {
-                ops::list_products::Response::Ok { body, .. } => println!("{}", serde_json::to_string_pretty(&body)?),
-                ops::list_products::Response::Default { status, body } => {
-                    return Err(answer(status.as_u16(), &body).into());
-                }
-            }
-        }
+        Command::List { limit } => print(&list(&client, limit).await?)?,
         Command::Add { name, kind, sku, fragile, downloads } => {
             let product = match kind {
                 Kind::Physical if downloads.is_none() => {
@@ -102,9 +96,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }),
                 _ => return Err("--sku and --fragile describe a physical product, --downloads a digital one".into()),
             };
-            add(&client, product).await?;
+            print(&add(&client, product).await?)?;
         }
-        Command::Get { id } => get(&client, id).await?,
+        Command::Get { id } => print(&get(&client, id).await?)?,
     }
     Ok(())
 }
@@ -113,9 +107,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 async fn serve(addr: &str, catalog: Catalog) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     println!("serving the catalog on http://{addr}/v1");
-    // One JSON line per request: the operation, the status, the duration, the body sizes and more.
-    let app = api::Server::new(catalog).into_router().layer(axum::middleware::map_response(log));
-    axum::serve(listener, app).await
+    let app = api::Server::new(catalog).into_router();
+    axum::serve(listener, logged(app)).await
+}
+// ANCHOR_END: server
+
+// ANCHOR: log
+/// Adds a layer that prints one JSON line per request: the operation, the status, the duration, the body sizes and
+/// more.
+fn logged(app: axum::Router) -> axum::Router {
+    app.layer(axum::middleware::map_response(log))
 }
 
 /// Prints the wide event that the server put in the extensions of the response.
@@ -125,33 +126,52 @@ async fn log(resp: axum::response::Response) -> axum::response::Response {
     }
     resp
 }
-// ANCHOR_END: server
+// ANCHOR_END: log
 
-// ANCHOR: add
-/// Adds `product` to the catalog and prints it as the server stored it, with its ID.
-async fn add(
-    client: &api::Client<impl api::Transport>,
-    product: types::ProductRequest,
-) -> Result<(), Box<dyn std::error::Error>> {
-    match client.create_product(ops::create_product::Params::new(product)).await? {
-        ops::create_product::Response::Created(product) => println!("{}", serde_json::to_string_pretty(&product)?),
-        ops::create_product::Response::Forbidden(error) => return Err(error.message.into()),
-        ops::create_product::Response::Default { status, body } => return Err(answer(status.as_u16(), &body).into()),
-    }
-    Ok(())
+// ANCHOR: client
+type Client = api::Client<honig::ReqwestTransport>;
+type Failure = Box<dyn std::error::Error + Send + Sync>;
+
+/// Connects to the catalog at `addr` with the API key `key`.
+fn connect(addr: &str, key: &str) -> Result<Client, Failure> {
+    let transport = honig::ReqwestTransport::new(format!("http://{addr}/v1"))?;
+    Ok(api::Client::new(transport).with_api_key(key))
 }
-// ANCHOR_END: add
+// ANCHOR_END: client
+
+/// Returns at most `limit` products.
+async fn list(client: &Client, limit: Option<types::ListProductsLimit>) -> Result<Vec<types::Product>, Failure> {
+    let params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
+    match client.list_products(params).await? {
+        ops::list_products::Response::Ok { body, .. } => Ok(body),
+        ops::list_products::Response::Default { status, body } => Err(answer(status.as_u16(), &body).into()),
+    }
+}
+
+/// Adds `product` to the catalog and returns it as the server stored it, with its ID.
+async fn add(client: &Client, product: types::ProductRequest) -> Result<types::Product, Failure> {
+    match client.create_product(ops::create_product::Params::new(product)).await? {
+        ops::create_product::Response::Created(product) => Ok(product),
+        ops::create_product::Response::Forbidden(error) => Err(error.message.into()),
+        ops::create_product::Response::Default { status, body } => Err(answer(status.as_u16(), &body).into()),
+    }
+}
 
 // ANCHOR: get
-/// Prints the product with this ID.
-async fn get(client: &api::Client<impl api::Transport>, id: i64) -> Result<(), Box<dyn std::error::Error>> {
+/// Returns the product with this ID.
+async fn get(client: &Client, id: i64) -> Result<types::Product, Failure> {
     match client.get_product(ops::get_product::Params::new(id)).await? {
-        ops::get_product::Response::Ok(product) => println!("{}", serde_json::to_string_pretty(&product)?),
-        ops::get_product::Response::NotFound(error) => return Err(error.message.into()),
+        ops::get_product::Response::Ok(product) => Ok(product),
+        ops::get_product::Response::NotFound(error) => Err(error.message.into()),
     }
-    Ok(())
 }
 // ANCHOR_END: get
+
+/// Prints `value` as JSON.
+fn print(value: &impl serde::Serialize) -> Result<(), Failure> {
+    println!("{}", serde_json::to_string_pretty(value)?);
+    Ok(())
+}
 
 /// An error that the server answered with.
 fn answer(status: u16, error: &types::Error) -> String {

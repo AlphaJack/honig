@@ -282,7 +282,8 @@ const OK: &str = r#"{"at":"2024-06-19T08:30:06Z","id":"01234567-89ab-4def-8123-4
 "two":["2024-06-19","2024-06-20"],"stamp":"2024-06-19T08:30:06Z","extra":"2024-06-19",
 "by_kind":"2024-06-19T08:30:06Z","same_kind":"01234567-89ab-4def-8123-456789abcdef","rec":["2024-06-19",null]}"#;
 
-/// Decodes `json` as a server decodes a request and a client a response: the text of library types is validated.
+/// Decodes `json` as a server decodes a request and a client a response: the text of library types is matched
+/// against its format.
 fn decodes(json: &str) -> bool {
     serde_json::from_str::<api::types::Validated>(json).is_ok()
 }
@@ -418,8 +419,8 @@ fn validated_paths() -> serde_json::Value {
     })
 }
 
-/// Parameters and bodies of requests that are library types have their text validated. Responses are left to the
-/// library.
+/// Parameters and bodies of requests that are library types have their text matched against the format. Responses
+/// are left to the library.
 #[test]
 #[ignore = "compiles generated crates"]
 fn library_types_in_requests_read_only_their_format() {

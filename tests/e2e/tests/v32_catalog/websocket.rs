@@ -1,4 +1,4 @@
-//! WebSockets. OpenAPI cannot describe them. So honig generates nothing for them. Serve one as a plain axum route next
+//! WebSockets. OpenAPI cannot describe them. So Honig generates nothing for them. Serve one as a plain axum route next
 //! to the generated routes. Share state through your own `Arc`.
 
 use std::sync::Arc;

@@ -792,7 +792,7 @@ impl<'a> Builder<'a> {
     /// means that the schema maps to an existing type expression.
     fn named_kind(&mut self, s: &Value, ptr: &str, name: &Name) -> Option<Kind> {
         // `unevaluatedProperties` judges the names that its branches and members leave. The run-time check sees the
-        // value as it re-serializes, so the objects it contains keep the names that they do not declare.
+        // value as it re-encodes, so the objects it contains keep the names that they do not declare.
         let unevaluated = s.get("unevaluatedProperties").is_some_and(|u| u != &Value::Bool(true));
         let keep = self.keep_unknown;
         self.keep_unknown |= unevaluated;

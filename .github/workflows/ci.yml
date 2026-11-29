@@ -118,9 +118,11 @@ jobs:
       - name: Install mdbook
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          tool: mdbook
+          tool: mdbook,mdbook-mermaid
       - name: Build the book
-        run: mdbook build docs/book
+        run: |
+          mdbook-mermaid install docs/book
+          mdbook build docs/book
 
   # Each runtime feature alone and no features. `--workspace` turns on every feature that the e2e crate asks for. So only
   # this job finds a missing `cfg` or a test without the feature that it needs. Three shards split the features.

@@ -120,7 +120,7 @@ fn send(method: &'static str, path: &str, headers: &[(&str, &str)], body: Option
 }
 
 /// JSON Schema 2020-12 section 10.3.2.3: with `additionalProperties: false` an
-/// undeclared property fails validation.
+/// undeclared property is refused.
 #[test]
 fn additional_properties_false_rejects_an_undeclared_property() {
     assert_eq!(send("POST", "/closed", &[], Some(r#"{"a":"x"}"#)).status().as_u16(), 204);

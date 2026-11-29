@@ -158,7 +158,7 @@ fn xml_check_fn() -> TokenStream {
     }
 }
 
-/// Returns every XML media type example with its serialized form: `xml::<Body>(&mut bad, at, dataValue, text);`.
+/// Returns every XML media type example with its encoded form: `xml::<Body>(&mut bad, at, dataValue, text);`.
 fn xml_checks(api: &Api, space: &Space<'_>) -> Vec<TokenStream> {
     api.http
         .operations

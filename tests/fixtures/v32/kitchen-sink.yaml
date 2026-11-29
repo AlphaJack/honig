@@ -259,7 +259,6 @@ components:
           type: number
           multipleOf: 0.01
           exclusiveMinimum: 0
-        # Inside `$id` a `#` reference resolves against that `$id` (JSON Schema): the document's own base reaches Owner.
         owner:
           $ref: 'https://example.com/apis/kitchen-sink.yaml#/components/schemas/Owner'
           description: Overrides description

@@ -457,9 +457,9 @@ fn a_typed_error_is_sent_as_it_is() {
     assert_eq!(body, json!({"code": "TAKEN", "status": 409, "detail": "the name is taken"}));
 }
 
-/// `Problem` requires a `code` from a closed list and accepts no other property. honig cannot fill it for a
+/// `Problem` requires a `code` from a closed list and accepts no other property. Honig cannot fill it for a
 /// request that it refuses itself. So it answers RFC 9457 and not a body that breaks the schema. Nor does it borrow
-/// `Refusal`, which `createShipment` declares and honig can fill.
+/// `Refusal`, which `createShipment` declares and Honig can fill.
 #[test]
 fn an_unfillable_error_schema_falls_back_to_rfc_9457() {
     let r = create_customer(&json!({"name": "Ann", "tier": "standard", "age": 200}));
@@ -575,7 +575,7 @@ fn a_recursive_union_decides_each_value_once() {
     assert!(err.to_string().contains("matches 2 of `oneOf`"), "{err}");
 }
 
-/// A builder accepts raw values for its fields and converts each one. `build` returns the first that did not convert,
+/// A builder accepts raw values for its fields and parses each one. `build` returns the first that did not parse,
 /// named as the description spells it. The required properties are the arguments of `builder`.
 #[test]
 fn a_builder_converts_each_field_and_returns_the_first_error() -> Result<(), Box<dyn std::error::Error>> {
@@ -818,7 +818,7 @@ fn a_map_component_checks_a_value_built_in_code() {
 }
 
 /// A builder checks the rules across fields too, not only each field: `build` refuses a value that breaks
-/// `dependentRequired` or `not`, although every field converts.
+/// `dependentRequired` or `not`, although every field parses.
 #[test]
 fn a_builder_checks_the_rules_across_fields() {
     let parcels =
@@ -856,7 +856,7 @@ fn a_length_on_base64_bytes_is_checked_on_their_text() {
     assert!(token("QUJDREVGR0g=").is_err(), "12 characters");
 }
 
-/// A limit beside a type of yours (`x-rust-type: i64`) is checked on the JSON value before it converts.
+/// A limit beside a type of yours (`x-rust-type: i64`) is checked on the JSON value before your type parses it.
 #[test]
 fn a_limit_beside_a_type_of_yours_is_checked() {
     let wallet = |cents: i64| serde_json::from_value::<types::Wallet>(serde_json::json!({"cents": cents}));

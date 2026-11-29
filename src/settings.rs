@@ -21,26 +21,21 @@ pub(crate) const SETTINGS: [(&str, Option<&str>, &str); 11] = [
     (
         "descriptions",
         None,
-        "the descriptions relative to Cargo.toml, like [\"openapi.yaml\"]; several, such as [\"a.yaml\", \"api/*.yaml\"], merge",
+        "a list of descriptions relative to Cargo.toml, like [\"openapi.yaml\"] or [\"openapi/*.yaml\"]",
     ),
     ("output", Some("\"src/<module>\""), "the module directory"),
     ("mod_rs", Some("true"), "true writes the root of the module as `<output>/mod.rs`, false as `<output>.rs`"),
     ("client", Some("true"), "generate the client; a table sets allow_unknown_values = true"),
     ("server", Some("true"), "generate the server; a table sets allow_unimplemented = true"),
-    (
-        "operations",
-        Some("every one"),
-        "the only operations, by operationId, that the client calls and the server serves; the module contains only the \
-         types that they reach",
-    ),
+    ("operations", Some("all operations"), "operationIds to generate"),
     ("tests", Some("false"), "generate a test that the description's examples decode"),
     (
         "keep_unknown_properties",
         Some("false"),
         "objects without additionalProperties keep undeclared properties in a map",
     ),
-    ("overlays", Some("[]"), "Overlays (1.0 to 1.2) applied in order to the spec"),
-    ("formats", Some("{}"), "your own types for formats with a check, like { uuid = \"crate::Id\" }"),
+    ("overlays", Some("[]"), "Overlays (1.0 to 1.2) applied in order to the description"),
+    ("formats", Some("{}"), "your own types for string formats, like { uuid = \"crate::Id\" }"),
     ("derives", Some("{}"), "extra derives on every type or on one type by Rust name, like { \"*\" = [\"Hash\"] }"),
 ];
 
@@ -289,7 +284,7 @@ impl Manifest {
         out
     }
 
-    /// Returns the dependency on honig, by package so a renamed one counts too.
+    /// Returns the dependency on Honig, by package so a renamed one counts too.
     pub(crate) fn runtime(&self) -> Option<&Dependency> {
         self.deps.iter().find(|d| d.package == RUNTIME)
     }
@@ -588,7 +583,7 @@ pub(crate) enum Side {
     Both,
 }
 
-/// When the generated code needs a honig feature. Every feature is yours to list. `generate` stops when one that the
+/// When the generated code needs a `honig` feature. Every feature is yours to list. `generate` stops when one that the
 /// code needs is missing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Trigger {
@@ -605,7 +600,7 @@ pub(crate) enum Trigger {
     Chosen,
 }
 
-/// Every honig feature and when the generated code needs it.
+/// Every `honig` feature and when the generated code needs it.
 ///
 /// The book's table of features shows this one.
 pub(crate) const FEATURES: [(&str, Trigger); 22] = [
@@ -685,7 +680,7 @@ impl NamedType {
     }
 }
 
-/// The types of string formats: the type features of honig and the `formats` table. A format with neither is its
+/// The types of string formats: the type features of Honig and the `formats` table. A format with neither is its
 /// checked text.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct FormatLibs {

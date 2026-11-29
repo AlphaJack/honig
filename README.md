@@ -1,17 +1,28 @@
-# honig
+# Honig
+
+<img src="https://raw.githubusercontent.com/AlphaJack/honig/main/docs/book/src/assets/favicon.svg" alt="a dripping honeycomb cell" width="64" height="64" align="right">
 
 <!-- ANCHOR: lead -->
-honig: OpenAPI 3.2 to a Rust client and server.
+Honig is a code generator that turns an OpenAPI 3.2 description into a Rust client and server.
 
-It is meant for spec-first workflow and catches drift from the OpenAPI description at compile time.
+You install two crates:
 
-It supports OpenAPI 3.2 and earlier, focusing on both correctness and runtime performance.
+| Crate | Kind | What it does |
+|---|---|---|
+| `cargo-honig` | Binary | The command `cargo honig`. It generates a Rust module from your OpenAPI description. |
+| `honig` | Library | A dependency of your crate. The generated module calls it for HTTP, routing, authentication and codecs. |
+
+You write the description and your business logic. Honig writes the API layer between them: routing, decoding, parsing and error responses.
+
+When the description changes, the compiler points at every line of yours that has to follow.
+
+Is your description Swagger 2.0, OpenAPI 3.0 or OpenAPI 3.1? That works too. Honig upgrades it to 3.2 first.
 <!-- ANCHOR_END: lead -->
 
 ## Install
 
 <!-- ANCHOR: install -->
-honig installs as a pre-built binary with [cargo-binstall](https://github.com/cargo-bins/cargo-binstall):
+Install Honig as a pre-built binary with [cargo-binstall](https://github.com/cargo-bins/cargo-binstall):
 
 ```sh
 cargo binstall cargo-honig
@@ -21,38 +32,53 @@ cargo binstall cargo-honig
 ## Getting started
 
 <!-- ANCHOR: getting-started -->
-These commands add honig to your crate:
+1. Tell Honig where your description is. `init` adds a small table to your `Cargo.toml`:
 
-```sh
-cargo honig init path/to/openapi.yaml
-cargo add honig@=x.y.z -F client,server,...
-cargo honig generate
-```
+   ```sh
+   cargo honig init path/to/openapi.yaml
+   ```
 
-`init` adds the `[package.metadata.honig.api]` section to your `Cargo.toml` and prints the exact `cargo add` lines:
-`honig` with every feature that the description needs, such as `regress` for a `pattern`.
-`generate` writes the module to `src/api`. It never edits `Cargo.toml`.
-When the code needs a `honig` feature that is off, `generate` stops and prints the `cargo add` line that turns it on.
+   `init` also prints the commands that your crate still needs. For a description with a `pattern` you'll see:
 
-Then you can declare the module in `src/lib.rs` or `src/main.rs`:
+   ```console
+   added [package.metadata.honig.api] to Cargo.toml, run these commands next:
 
-```rust
-pub mod api;
-```
+   cargo add honig@=x.y.z -F client,server,regress
+   cargo add serde -F derive
+   cargo add serde_json
+   cargo honig generate
+   ```
+
+   `x.y.z` is the version of your generator.
+
+2. Run the printed `cargo add` lines. The `honig` line already lists every feature that your description needs, such as `regress` for a `pattern`.
+
+3. Generate the module:
+
+   ```sh
+   cargo honig generate
+   ```
+
+   You now have the module in `src/api`. If the code needs a `honig` feature that is off, `generate` stops and prints the `cargo add` line that turns it on.
+
+4. Declare the module in your `src/lib.rs` or `src/main.rs`:
+
+   ```rust
+   pub mod api;
+   ```
 <!-- ANCHOR_END: getting-started -->
 
-The book's [recipes](https://alphajack.github.io/honig/recipes.html) build whole setups: a server and its client, a web app next to its API, auth from a layer that you already run, and a full middleware stack.
+That's the whole setup. The book's [tutorial](https://alphajack.github.io/honig/tutorial-server.html) continues from here: it builds the server and the client of a small shop.
 
 ### Update the API
 
 <!-- ANCHOR: update -->
-`cargo honig generate` updates the module after every change to the description.
-Every place your code must change becomes a compile error: a new operation is a missing method, a new response is a missing match arm.
+Did the description change? Run `cargo honig generate` again. Every place where your code has to follow is now a compile error. A new operation is a missing method of your server. A new response is a missing match arm in the code that calls the client.
 
-Run `cargo honig generate --check` in CI to assert that the module is up to date with the description or the generator.
+Add `cargo honig generate --check` to your CI. It fails when the module doesn't match the description or the version of the generator.
 <!-- ANCHOR_END: update -->
 
-### Update honig
+### Update Honig
 
 <!-- ANCHOR: upgrade -->
 Install the new generator, then generate again:
@@ -62,9 +88,9 @@ cargo binstall cargo-honig
 cargo honig generate
 ```
 
-`generate` moves the `honig` dependency to the version of the generator. The two always match: the generated code calls runtime internals that change between versions.
+The generator and the `honig` dependency must have the same version. If they don't, `generate` stops and prints the `cargo add` line that sets the version. Run that line and generate again.
 <!-- ANCHOR_END: upgrade -->
 
 ## Full documentation
 
-The [book](https://alphajack.github.io/honig) covers usage and features.
+The [book](https://alphajack.github.io/honig) has a tutorial, guides, recipes and the reference.

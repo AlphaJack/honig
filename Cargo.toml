@@ -1,6 +1,6 @@
 [package]
 name = "cargo-honig"
-description = "OpenAPI 3.2 to a Rust client and server"
+description = "Code generator that turns an OpenAPI 3.2 description into a Rust client and server"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

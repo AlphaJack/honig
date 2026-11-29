@@ -15,7 +15,7 @@ use crate::{ClientError, coerce::Coerce};
 ///
 /// `types` maps a position or `"*"` to a content
 /// type. `("prefix", n)` marks a trailing list. Returns (content type, body).
-/// Errors: the value is not an array or does not serialize.
+/// Errors: the value is not an array or does not encode.
 pub fn mixed_encode<T: Serialize>(
     v: &T,
     media: &str,

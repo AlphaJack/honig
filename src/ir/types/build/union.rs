@@ -90,11 +90,11 @@ impl Builder<'_> {
             _ => None,
         };
         // `additionalProperties: false` (JSON Schema 2020-12 section 10.3.2.3). An
-        // undeclared property fails validation. `patternProperties` and
+        // undeclared property is refused. `patternProperties` and
         // `unevaluatedProperties` admit more names, which their checks judge. A readOnly / writeOnly property is
         // declared even where its split type leaves it out. So such structs stay open too.
         // `patternProperties`, `unevaluatedProperties` and `propertyNames` judge the names a struct does not declare.
-        // Their checks see the value as it re-serializes, so those names must survive decoding.
+        // Their checks see the value as it re-encodes, so those names must survive decoding.
         // A dependent keyword that uses a name the struct does not declare looks for that name. With
         // `additionalProperties: false` that name is refused anyway: the struct stays closed.
         let undeclared_dependent = o.get("additionalProperties") != Some(&Value::Bool(false))

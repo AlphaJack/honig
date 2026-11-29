@@ -14,7 +14,7 @@ use crate::text::decode_err;
 const LIST_ATTRIBUTES: [&str; 1] = ["hreflang"];
 
 /// Encodes a linkset (the `application/linkset+json` model) as `Link` header text.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn linkset_encode<T: Serialize>(v: &T) -> Result<String, ClientError> {
     let value = to_value(v)?;
     let mut links = vec![];

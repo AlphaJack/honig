@@ -1,15 +1,25 @@
 <!-- Generated from honig/src/client/reconnect.rs by src/tests/docs_pages.rs. Edit the source, not this file. -->
 
-Reconnects the stream through `transport` when it ends or breaks off, as the `EventSource` of a browser
-does.
+Reconnects the stream when it ends or breaks off, as the `EventSource` of a browser does.
 
-It keeps a clone of `transport`: wrap a transport that is not `Clone` in an `Arc`. It waits
-`ItemStream::retry` (3 seconds until the server sends a `retry`). Then it sends `req` again with
-`Last-Event-ID`, so the server can resume after the last event received. An event that the connection broke
-inside is dropped. So no event is received twice.
+The stream keeps a clone of the transport. Wrap a transport that is not `Clone` in an `Arc`.
 
-A failed reconnection is an `Err` and the next poll tries again. Each time it waits twice as long, up to a
-minute. A `429` or `5xx` counts as failed. The stream ends on a `204` or another status, on a response that is
-not `text/event-stream` and after `ItemStream::max_retries` failed reconnections in a row.
-`ItemStream::no_reconnect` ends it with the body. Other framings and a `req` of `None` end where the body
-ends: a streamed request body cannot be sent twice.
+1. The stream waits for `ItemStream::retry`: the `retry` of the server, or 3 seconds until the server sends
+   one.
+2. It sends the same request again with `Last-Event-ID`. The server resumes after the last event that arrived
+   whole.
+3. It discards an event that the connection broke inside. The server sends that event again. So no event is
+   lost or received twice.
+
+A failed reconnection is an `Err`, and the next poll tries again. Each wait is twice as long as the one before,
+up to a minute. A `429` or `5xx` counts as failed.
+
+The stream ends in these cases:
+
+- The server answers `204` or another status.
+- The response is not `text/event-stream`.
+- `ItemStream::max_retries` reconnections failed in a row.
+- `ItemStream::no_reconnect` was called. The stream then ends with its body.
+
+Only an event stream reconnects. A stream of another framing ends where its body ends. So does a stream
+without a request to send again: a streamed request body cannot be sent twice.

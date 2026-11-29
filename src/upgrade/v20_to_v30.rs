@@ -6,7 +6,7 @@
 //! | a response `schema` | `content`, one entry per `produces` media type |
 //! | inline type keywords of other parameters and headers | their `schema` |
 //! | `collectionFormat` | `style` and `explode` |
-//! | `collectionFormat: tsv` | `x-collection-format: tsv`: 3.x has no tab style, but honig still encodes it |
+//! | `collectionFormat: tsv` | `x-collection-format: tsv`: 3.x has no tab style, but Honig still encodes it |
 //! | `type: file` | `type: string` with `format: binary` |
 //! | `x-nullable` | `nullable` |
 //!
