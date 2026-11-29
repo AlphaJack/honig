@@ -127,33 +127,6 @@ pub(crate) fn format_ty(libs: &FormatLibs, f: Format) -> TokenStream {
     library_ty(libs, f).unwrap_or_else(|| text_ty(f))
 }
 
-/// Honig's checked text types of the formats: `::honig::UuidStr` and the rest.
-pub(crate) const FORMAT_STRS: [&str; 23] = [
-    "DateStr",
-    "DateTimeLocalStr",
-    "DateTimeStr",
-    "Decimal128Str",
-    "DecimalStr",
-    "DurationStr",
-    "EmailStr",
-    "HostnameStr",
-    "HttpDateStr",
-    "IdnEmailStr",
-    "IdnHostnameStr",
-    "Ipv4CidrStr",
-    "Ipv6CidrStr",
-    "IriReferenceStr",
-    "IriStr",
-    "JsonPointerStr",
-    "RegexStr",
-    "RelativeJsonPointerStr",
-    "TimeLocalStr",
-    "UriReferenceStr",
-    "UriStr",
-    "UriTemplateStr",
-    "UuidStr",
-];
-
 /// Returns Honig type of the text of a format that the crate has no library type for: `::honig::UuidStr` and so
 /// on. Only text of the format is one.
 fn text_ty(f: Format) -> TokenStream {
