@@ -27,8 +27,10 @@ impl api::Api for Server {
     /// the certificate is who sent the request.
     async fn verify_cert(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
         let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok());
-        let verified = header("x-client-verify") == Some("SUCCESS");
-        Ok(header("x-client-subject").filter(|_| verified).map(str::to_owned))
+        if header("x-client-verify") != Some("SUCCESS") {
+            return Ok(None);
+        }
+        Ok(header("x-client-subject").map(str::to_owned))
     }
     async fn verify_bearer(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
         Ok(Some(()))
