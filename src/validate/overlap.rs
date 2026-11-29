@@ -194,6 +194,35 @@ impl Found<'_> {
         let own = branch.get("properties").and_then(|p| p.get(prop)).is_some_and(crate::json::fixes_one_value);
         own || branch.get("allOf").and_then(Value::as_array).is_some_and(|m| m.iter().any(|m| self.pins(m, prop, seen)))
     }
+
+    /// Returns the values that `branch` allows for `prop`: its `const`, or the list of its `enum`. `None` when it
+    /// allows any.
+    fn tag_values(&self, branch: &Value, prop: &str, seen: &mut Vec<String>) -> Option<Vec<Value>> {
+        if let Some(r) = branch.get("$ref").and_then(Value::as_str) {
+            if seen.iter().any(|s| s == r) {
+                return None;
+            }
+            seen.push(r.to_owned());
+            let values = self.doc.get(r).map(|target| self.tag_values(target, prop, seen));
+            seen.pop();
+            return values.flatten();
+        }
+        let own =
+            branch.get("properties").and_then(|p| p.get(prop)).and_then(|s| match (s.get("const"), s.get("enum")) {
+                (Some(c), _) => Some(vec![c.clone()]),
+                (None, Some(Value::Array(values))) => Some(values.clone()),
+                (None, _) => None,
+            });
+        if own.is_some() {
+            return own;
+        }
+        for member in branch.get("allOf").and_then(Value::as_array).into_iter().flatten() {
+            if let Some(values) = self.tag_values(member, prop, seen) {
+                return Some(values);
+            }
+        }
+        None
+    }
 }
 
 /// Is `key` a keyword that never changes which values a schema accepts?
@@ -248,6 +277,14 @@ impl Visit for Found<'_> {
         };
         let Some(branches) = s.get("oneOf").and_then(Value::as_array) else { return };
         if branches.len() < 2 {
+            return;
+        }
+        // Tags that no two branches share tell every value apart, as a `const` in each would.
+        let tags: Option<Vec<Vec<Value>>> = branches.iter().map(|b| self.tag_values(b, prop, &mut vec![])).collect();
+        let shared = |tags: &[Vec<Value>]| {
+            tags.iter().enumerate().any(|(i, a)| tags[i + 1..].iter().any(|b| a.iter().any(|v| b.contains(v))))
+        };
+        if tags.is_some_and(|tags| !shared(&tags)) {
             return;
         }
         let loose: Vec<String> = branches
@@ -349,6 +386,23 @@ mod tests {
             "Candle": item(json!({"enum": ["candle"]})), "Jar": item(json!({"const": "jar"}))
         }}});
         assert_eq!(warnings(pinned), Vec::<String>::new());
+    }
+
+    /// Tag enums that no two branches share tell every value apart: no warning. A value in two of them still warns.
+    #[test]
+    fn tags_whose_enums_never_overlap_are_fixed() {
+        let item = |values: Value| json!({"type": "object", "properties": {"type": {"enum": values}, "name": {"type": "string"}}});
+        let doc = |product: Value, variant: Value| {
+            json!({"openapi": "3.2.0", "components": {"schemas": {
+                "Item": {"oneOf": [{"$ref": "#/components/schemas/Product"}, {"$ref": "#/components/schemas/Variant"}],
+                        "discriminator": {"propertyName": "type"}},
+                "Product": item(product), "Variant": item(variant)
+            }}})
+        };
+        let apart = doc(json!(["honey", "course", "tasting"]), json!(["size", "color", "edition"]));
+        assert_eq!(warnings(apart), Vec::<String>::new());
+        let shared = doc(json!(["honey", "size"]), json!(["size", "color"]));
+        assert_eq!(warnings(shared).len(), 1);
     }
 
     /// A branch that pins its tag through a long chain of `$ref`s and `allOf` members pins it: every link is
