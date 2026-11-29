@@ -1,10 +1,10 @@
 //! The client page of the book on the catalog: the response media type, a conditional request, links, callbacks,
 //! event streams and `into_result`. Each runs against a server in memory that answers as the catalog would.
 
+use honig::http::HeaderValue;
 use std::time::Duration;
 
 use assert_matches::assert_matches;
-use futures_util::StreamExt;
 
 use super::{api, lamp, ops, types};
 
@@ -77,7 +77,7 @@ async fn a_304_says_the_held_copy_is_current() {
     let shop = catalog(|req| {
         assert_eq!(header(&req, "If-None-Match"), Some(r#""v1""#));
         let mut not_modified = honig::__private::new_response(304);
-        not_modified.headers_mut().append("etag", honig::http::HeaderValue::from_static(r#""v1""#));
+        not_modified.headers_mut().append("etag", HeaderValue::from_static(r#""v1""#));
         std::future::ready(not_modified)
     });
     assert_eq!(shop.product_if_changed(7, r#""v1""#).await.unwrap(), None);
@@ -87,7 +87,10 @@ impl<T: api::Transport> Shop<T> {
     // ANCHOR: params
     /// At most ten products with `tag`. The builder sets each parameter by its name. Each call borrows `params`, so
     /// the second attempt after a failed connection sends the same value.
-    async fn tagged(&self, tag: &str) -> Result<ops::list_products::Response, Box<dyn std::error::Error>> {
+    async fn tagged(
+        &self,
+        tag: &str,
+    ) -> Result<ops::list_products::Response, Box<dyn std::error::Error + Send + Sync>> {
         let params = ops::list_products::Params::builder().limit(10).tags(vec![tag.to_owned()]).build()?;
         match self.client.list_products(&params).await {
             Err(api::ClientError::Transport(_)) => Ok(self.client.list_products(&params).await?),
@@ -217,9 +220,10 @@ impl<T: api::Transport> Shop<T> {
     // ANCHOR: stream
     /// The product events of one connection, decoded as they arrive.
     async fn product_events(&self) -> Result<Vec<types::ProductEvent>, api::ClientError> {
+        use futures_util::StreamExt as _;
         let params = ops::stream_product_events::Params::new();
         let api::Streamed::Ok(stream) = self.client.stream_product_events(params).await? else {
-            return Ok(vec![]); // another declared status, decoded whole
+            return Ok(vec![]); // the declared `204`: the feed has ended
         };
         let mut stream = stream.no_reconnect();
         let mut events = vec![];
@@ -243,9 +247,10 @@ impl<T: api::Transport> Shop<T> {
     /// asks again with `Last-Event-ID`. So no event is lost or received twice. It ends when the server answers `204` or
     /// after five failed reconnections in a row.
     async fn follow(&self, mut on_event: impl FnMut(types::ProductEvent)) -> Result<(), api::ClientError> {
+        use futures_util::StreamExt as _;
         let params = ops::stream_product_events::Params::new();
         let api::Streamed::Ok(stream) = self.client.stream_product_events(params).await? else {
-            return Ok(()); // another declared status: the feed is gone
+            return Ok(()); // the declared `204`: the feed has ended
         };
         let mut stream = stream.max_retries(5);
         while let Some(event) = stream.next().await {
@@ -280,7 +285,7 @@ async fn the_feed_resumes_after_the_last_event_read() {
 impl<T: api::Transport> Shop<T> {
     // ANCHOR: into-ok
     /// Deletes the product `id`. Any answer but the `204` is an `Err`.
-    async fn delete(&self, id: i64) -> Result<(), Box<dyn std::error::Error>> {
+    async fn delete(&self, id: i64) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         self.client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()?;
         Ok(())
     }
@@ -289,7 +294,8 @@ impl<T: api::Transport> Shop<T> {
 
 /// `into_result` gives the success and any other response as an `Err` that `?` turns into any error type.
 #[tokio::test]
-async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error>> {
+async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error + Send + Sync>>
+{
     catalog(|_| std::future::ready(honig::__private::new_response(204))).delete(7).await?;
     let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"})))).client;
     let err = missing.delete_product(ops::delete_product::Params::new(7)).await?.into_result().unwrap_err();

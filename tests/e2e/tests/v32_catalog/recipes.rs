@@ -79,12 +79,13 @@ fn full_stack() -> axum::Router {
         // errors go out in the error schema.
         .operation_layer(tower::timeout::TimeoutLayer::new(Duration::from_secs(10)))
         // The alternative that passed is in the extensions already: this layer sees who sent the request.
-        .operation_layer(tower::filter::AsyncFilterLayer::new(|req: api::Request| {
+        .operation_layer(tower::filter::FilterLayer::new(|req: api::Request| {
             let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<Gated>>>();
             let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
-            let blocked = keys.any(|who| who == "mallory");
-            let refusal = api::ApiError::new(StatusCode::FORBIDDEN, "blocked");
-            std::future::ready(if blocked { Err(refusal) } else { Ok(req) })
+            if keys.any(|who| who == "mallory") {
+                return Err(api::ApiError::new(StatusCode::FORBIDDEN, "blocked"));
+            }
+            Ok(req)
         }))
         .into_router()
         // Outside the server, on every request before routing. The last one added runs first.

@@ -125,7 +125,7 @@ async fn log(resp: axum::response::Response) -> axum::response::Response {
 
 // ANCHOR: client
 type Client = api::Client<honig::ReqwestTransport>;
-type Failure = Box<dyn std::error::Error>;
+type Failure = Box<dyn std::error::Error + Send + Sync>;
 
 /// Connects to the catalog at `addr` with the API key `key`.
 fn connect(addr: &str, key: &str) -> Result<Client, Failure> {

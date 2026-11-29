@@ -517,18 +517,19 @@ fn a_handler_gets_only_the_credentials_that_passed() {
 }
 
 // ANCHOR: optional-rate-limit
-type Filter = std::future::Ready<Result<api::Request, api::ApiError>>;
-
 /// Anonymous shoppers of `/deals` get at most `limit` requests. A sender whose token passed is never limited: the
 /// layer runs after the server checked the credentials, so the alternative that passed is in the extensions. A real limiter keys the
 /// anonymous count by the client's address (`honig::peer`) and a time window.
-fn limit_anonymous(limit: u32) -> tower::filter::AsyncFilterLayer<impl Fn(api::Request) -> Filter + Clone> {
+fn limit_anonymous(
+    limit: u32,
+) -> tower::filter::FilterLayer<impl Fn(api::Request) -> Result<api::Request, api::ApiError> + Clone> {
     let used = Arc::new(std::sync::atomic::AtomicU32::new(0));
-    tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
+    tower::filter::FilterLayer::new(move |req: api::Request| {
         let signed_in = req.extensions().get::<api::Passed<api::server::SchemeValue<Server>>>().is_some();
-        let over = !signed_in && used.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= limit;
-        let refusal = api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "sign in for more requests");
-        std::future::ready(if over { Err(refusal) } else { Ok(req) })
+        if !signed_in && used.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= limit {
+            return Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "sign in for more requests"));
+        }
+        Ok(req)
     })
 }
 // ANCHOR_END: optional-rate-limit

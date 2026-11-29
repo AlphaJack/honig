@@ -2,7 +2,7 @@
 //! transport of your own.
 
 use assert_matches::assert_matches;
-use honig::http::StatusCode;
+use honig::http::{HeaderValue, StatusCode};
 use std::sync::Arc;
 
 use e2e::v32_catalog::api::{self, operations as ops, types};
@@ -24,7 +24,7 @@ async fn serve_with_hyper(listener: tokio::net::TcpListener) -> std::io::Result<
 // ANCHOR: ureq
 /// The blocking client. `block_on` returns once the response is received with no async runtime.
 fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::ClientError> {
-    let client = api::Client::new(honig::UreqTransport::new(base_url).expect("a base URL")).with_api_key("secret");
+    let client = api::Client::new(honig::UreqTransport::new(base_url)?).with_api_key("secret");
     honig::block_on(client.list_products(ops::list_products::Params::new()))
 }
 // ANCHOR_END: ureq
@@ -42,7 +42,7 @@ async fn hyper_serves_the_catalog_and_ureq_calls_it() {
 /// A client that keeps an in-memory HTTP cache and revalidates with `If-None-Match`. It retries transient failures
 /// (a lost connection, 5xx, 429) of idempotent requests with exponential backoff. It is a `reqwest-middleware` stack
 /// sent through `ReqwestMiddlewareTransport`.
-fn retrying(base_url: &str) -> api::Client<honig::ReqwestMiddlewareTransport> {
+fn retrying(base_url: &str) -> Result<api::Client<honig::ReqwestMiddlewareTransport>, api::ClientError> {
     use http_cache_reqwest::{Cache, CacheMode, HttpCache, HttpCacheOptions, MokaManager};
     let policy = reqwest_retry::policies::ExponentialBackoff::builder().build_with_max_retries(3);
     let cache =
@@ -51,8 +51,8 @@ fn retrying(base_url: &str) -> api::Client<honig::ReqwestMiddlewareTransport> {
         .with(Cache(cache))
         .with(honig::IdempotentOnly(reqwest_retry::RetryTransientMiddleware::new_with_policy(policy)))
         .build();
-    api::Client::new(honig::ReqwestMiddlewareTransport::with_client(stack, base_url).expect("a base URL"))
-        .with_api_key("secret")
+    let transport = honig::ReqwestMiddlewareTransport::with_client(stack, base_url)?;
+    Ok(api::Client::new(transport).with_api_key("secret"))
 }
 // ANCHOR_END: retry
 
@@ -72,7 +72,7 @@ async fn the_client_retries_until_the_server_answers() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
-    let listed = retrying(&base_url).list_products(ops::list_products::Params::new()).await.unwrap();
+    let listed = retrying(&base_url).unwrap().list_products(ops::list_products::Params::new()).await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
 }
 
@@ -92,7 +92,7 @@ async fn the_client_sends_a_failed_post_once() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
-    let created = retrying(&base_url).create_product(ops::create_product::Params::new(lamp())).await.unwrap();
+    let created = retrying(&base_url).unwrap().create_product(ops::create_product::Params::new(lamp())).await.unwrap();
     assert_matches!(
         created,
         ops::create_product::Response::Default { status: ops::create_product::DefaultStatus::ServiceUnavailable, .. }
@@ -141,7 +141,7 @@ async fn a_client_of_your_own_settings_calls_the_server() {
 fn with_request_id(transport: impl api::Transport) -> impl api::Transport {
     tower::ServiceBuilder::new()
         .map_request(|mut req: api::Request| {
-            req.headers_mut().insert("x-request-id", honig::http::HeaderValue::from_static("req-1"));
+            req.headers_mut().insert("x-request-id", HeaderValue::from_static("req-1"));
             req
         })
         .service(transport)

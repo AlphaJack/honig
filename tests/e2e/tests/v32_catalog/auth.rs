@@ -67,8 +67,8 @@ impl api::Api for Server {
 // ANCHOR: claims
 /// What the auth layer that you already run puts in the extensions of a request that it accepted.
 #[derive(Clone)]
-pub(super) struct Claims {
-    pub(super) sub: String,
+pub struct Claims {
+    pub sub: String,
 }
 // ANCHOR_END: claims
 

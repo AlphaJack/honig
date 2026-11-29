@@ -9,7 +9,7 @@ fn a_struct_starts_from_its_required_properties() -> Result<(), e2e::v32_catalog
     let lamp = types::PhysicalRequest {
         sku: Some("LMP-0042".try_into()?),
         fragile: Some(true),
-        ..types::PhysicalRequest::new("Desk lamp".into())
+        ..types::PhysicalRequest::new("Desk lamp".to_owned())
     };
     // ANCHOR_END: new
     assert_eq!(lamp, types::PhysicalRequest::builder().name("Desk lamp").sku("LMP-0042").fragile(true).build()?);
@@ -57,8 +57,10 @@ fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std:
 #[test]
 fn try_into_builds_a_checked_field() -> Result<(), e2e::v32_catalog::api::BuildError> {
     // ANCHOR: try-into
-    let lamp =
-        types::PhysicalRequest { sku: Some("LMP-0042".try_into()?), ..types::PhysicalRequest::new("Desk lamp".into()) };
+    let lamp = types::PhysicalRequest {
+        sku: Some("LMP-0042".try_into()?),
+        ..types::PhysicalRequest::new("Desk lamp".to_owned())
+    };
     // ANCHOR_END: try-into
     assert_eq!(lamp.sku.as_deref(), Some("LMP-0042"));
     Ok(())

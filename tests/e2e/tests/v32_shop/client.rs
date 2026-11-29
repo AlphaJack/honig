@@ -74,12 +74,14 @@ impl<T: api::Transport> Shop<T> {
     async fn sign_in(&mut self) -> Result<(), api::ClientError> {
         let code = self.client.device_start_oauth2("shop-cli", &[ops::Oauth2Scope::ReadProducts]).await?;
         println!("Open {} and enter {}", code.verification_uri, code.user_code);
+        let mut wait = Duration::from_secs(code.interval);
         loop {
+            tokio::time::sleep(wait).await;
             match self.client.device_poll_oauth2("shop-cli", &code).await? {
                 api::DevicePoll::Ready(_) => return Ok(()), // the token is now the client's credential
-                api::DevicePoll::Pending | api::DevicePoll::SlowDown => {
-                    tokio::time::sleep(Duration::from_secs(code.interval)).await;
-                }
+                api::DevicePoll::Pending => {}
+                // RFC 8628 section 3.5: wait five seconds longer from now on.
+                api::DevicePoll::SlowDown => wait += Duration::from_secs(5),
             }
         }
     }

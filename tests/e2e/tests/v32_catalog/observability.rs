@@ -117,7 +117,8 @@ fn a_request_continues_the_callers_trace() {
 /// An axum router whose undeclared paths reach the server too. They then get its 404 in the error schema and a wide
 /// event. Leave the fallback out to give those paths to routes of your own.
 fn with_fallback() -> axum::Router {
-    let server = || api::Server::new(Catalog::default());
+    let catalog = Arc::new(Catalog::default());
+    let server = || api::Server::new(Arc::clone(&catalog));
     server().into_router().fallback_service(server().into_service())
 }
 // ANCHOR_END: axum-fallback

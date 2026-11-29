@@ -16,9 +16,9 @@ struct Shop<T> {
 
 impl Shop<honig::ReqwestTransport> {
     /// Connects to the catalog at `base_url` with the API key of the staff.
-    fn connect(base_url: &str) -> Self {
-        let transport = honig::ReqwestTransport::new(base_url).expect("a base URL");
-        Self { client: api::Client::new(transport).with_api_key(shop::API_KEY) }
+    fn connect(base_url: &str) -> Result<Self, api::ClientError> {
+        let transport = honig::ReqwestTransport::new(base_url)?;
+        Ok(Self { client: api::Client::new(transport).with_api_key(shop::API_KEY) })
     }
 }
 // ANCHOR_END: new-client
@@ -51,7 +51,7 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let shop = Shop::connect(&base_url);
+    let shop = Shop::connect(&base_url).unwrap();
     let guide = types::ProductRequest::Digital(types::DigitalRequest::new("Repair guide".to_owned()));
     assert!(shop.create_and_read(guide).await.unwrap().is_some());
     let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
@@ -82,7 +82,7 @@ async fn a_photo_comes_back_as_it_went_up() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let client = Shop::connect(&base_url).client;
+    let client = Shop::connect(&base_url).unwrap().client;
     let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
     client.create_product(ops::create_product::Params::new(lamp)).await.unwrap();
     let png = || api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
