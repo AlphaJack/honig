@@ -3,6 +3,7 @@
 //! OR. A token that grants either permission passes. `verify_pat` returns the
 //! permissions of a token as the typed `PatScope`, and the server checks them.
 
+use honig::http::StatusCode;
 use std::future::Future;
 
 use std::collections::BTreeMap;
@@ -192,7 +193,7 @@ impl api::Api for Revoked {
         _: ops::list_orders::Params,
         _: &api::Context<'_, ops::list_orders::Security<Self>>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
-        std::future::ready(Err(api::ApiError::new(honig::http::StatusCode::UNAUTHORIZED, "the token was revoked")))
+        std::future::ready(Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the token was revoked")))
     }
     fn create_order(
         &self,

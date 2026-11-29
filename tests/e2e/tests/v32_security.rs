@@ -6,6 +6,7 @@
 //! the `Api` refuses is 401, also on an operation that accepts anonymous requests. A missing scope is 403. An operation
 //! with `security: []` needs nothing.
 
+use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_security::api::{
@@ -292,10 +293,7 @@ impl api::Api for Server {
         // The key of the app and the session of the shopper must belong to one account.
         let ops::checkout::Security::KeyAndSession(app, shopper) = &ctx.security;
         if app.account != shopper.account {
-            return Err(api::ApiError::new(
-                honig::http::StatusCode::UNAUTHORIZED,
-                "the key and the session are of two accounts",
-            ));
+            return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
         }
         // ANCHOR_END: checkout
         self.record(Seen::Sender(app.text()));
@@ -529,7 +527,7 @@ fn limit_anonymous(limit: u32) -> tower::filter::AsyncFilterLayer<impl Fn(api::R
     tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
         let signed_in = req.extensions().get::<api::Passed<api::server::SchemeValue<Server>>>().is_some();
         let over = !signed_in && used.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= limit;
-        let refusal = api::ApiError::new(honig::http::StatusCode::TOO_MANY_REQUESTS, "sign in for more requests");
+        let refusal = api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "sign in for more requests");
         std::future::ready(if over { Err(refusal) } else { Ok(req) })
     })
 }

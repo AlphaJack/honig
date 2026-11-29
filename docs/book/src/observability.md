@@ -31,10 +31,16 @@ The server puts the event in the extensions of the response. A layer outside the
 
 | Where | Call |
 |---|---|
-| A layer | `req.event().set(key, value)` |
+| An operation layer | The `api::RequestEvent` in the extensions of the request, then `event.set(key, value)` |
 | A handler | `ctx.event.set(key, value)` |
 
-A key is an `EventKey`. Declare it as a constant, such as `const TENANT: EventKey = EventKey::new("tenant");`. A key with the name of a built-in field then fails to compile.
+A key is a `honig::EventKey`. Declare it as a constant. A key with the name of a built-in field then fails to compile:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:event-field}}
+```
+
+Add the layer with `operation_layer(tower::util::MapRequestLayer::new(with_tenant))`. A layer outside the server finds no event in the request, because the server creates the event after routing.
 
 ## Tracing
 

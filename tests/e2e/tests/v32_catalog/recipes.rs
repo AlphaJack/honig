@@ -1,8 +1,9 @@
 //! Recipes: whole setups that combine the pieces of the other pages.
 
+use honig::http::StatusCode;
 use std::time::Duration;
 
-use e2e::v32_catalog::api::{self, types};
+use e2e::v32_catalog::api::{self, operations as ops, types};
 use tower::ServiceExt;
 
 use super::Catalog;
@@ -57,9 +58,9 @@ fn guarded(max_in_flight: usize) -> axum::Router {
         tower::ServiceBuilder::new()
             .layer(axum::error_handling::HandleErrorLayer::new(move |e: tower::BoxError| {
                 let status = if e.is::<tower::timeout::error::Elapsed>() {
-                    honig::http::StatusCode::GATEWAY_TIMEOUT
+                    StatusCode::GATEWAY_TIMEOUT
                 } else {
-                    honig::http::StatusCode::SERVICE_UNAVAILABLE
+                    StatusCode::SERVICE_UNAVAILABLE
                 };
                 std::future::ready(errors.response(status, e.to_string()))
             }))
@@ -82,7 +83,7 @@ fn full_stack() -> axum::Router {
             let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<Gated>>>();
             let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
             let blocked = keys.any(|who| who == "mallory");
-            let refusal = api::ApiError::new(honig::http::StatusCode::FORBIDDEN, "blocked");
+            let refusal = api::ApiError::new(StatusCode::FORBIDDEN, "blocked");
             std::future::ready(if blocked { Err(refusal) } else { Ok(req) })
         }))
         .into_router()
@@ -152,7 +153,7 @@ async fn the_full_stack_runs_in_order() {
 /// A `409` with a body of the catalog's own error type. A handler returns it as `Err(out_of_stock())`.
 fn out_of_stock() -> api::ApiError {
     let body = types::Error::new("the product is out of stock".to_owned());
-    api::ApiError::new(honig::http::StatusCode::CONFLICT, "out of stock").with_body("application/json", &body)
+    api::ApiError::new(StatusCode::CONFLICT, "out of stock").with_body("application/json", &body)
 }
 // ANCHOR_END: with-body
 
@@ -194,13 +195,30 @@ async fn the_server_answers_its_health_route_and_stops_when_told() {
     server.await.unwrap().unwrap();
 }
 
+// ANCHOR: default-status
+/// The `default` response of `createProduct` with the status `409`. `DefaultStatus` has no `Created` and no
+/// `Forbidden`, because the operation declares `201` and `403` as responses of their own.
+fn duplicate_sku() -> ops::create_product::Response {
+    ops::create_product::Response::Default {
+        status: ops::create_product::DefaultStatus::Conflict,
+        body: types::Error::new("a product has this SKU already".to_owned()),
+    }
+}
+// ANCHOR_END: default-status
+
+#[test]
+fn a_default_response_says_its_status() {
+    let ops::create_product::Response::Default { status, .. } = duplicate_sku() else { panic!("not the default") };
+    assert_eq!(status.as_u16(), 409);
+}
+
 // ANCHOR: own-error
 /// The stock of a product from the report of the warehouse. A report that is no number is a `500`. The client gets a
 /// fixed message, because the message of an `ApiError` goes out in the error body. The cause goes to the log.
 fn stock(report: &str) -> Result<u32, api::ApiError> {
     report.trim().parse().map_err(|cause: std::num::ParseIntError| {
         tracing::error!(%cause, "the report of the warehouse is no number");
-        api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "the stock is unavailable")
+        api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the stock is unavailable")
     })
 }
 // ANCHOR_END: own-error

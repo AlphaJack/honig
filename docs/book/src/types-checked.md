@@ -38,6 +38,10 @@ A checked type behaves as its value:
 
 `get` and `into_inner` return the value. `parse` builds a checked value from text.
 
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:checked-use}}
+```
+
 ## Build a struct with checked fields
 
 [Build a struct](types.md#build-a-struct) shows the four ways to build a value. Two things are specific to a checked field:
@@ -55,12 +59,13 @@ In a handler `?` turns a `BuildError` into a `500`. The inputs of a handler are 
 
 Use `from_static` for a fixed value that your code always sends, such as a standard note on an order.
 
-`try_from` parses at run time, and a `const` cannot call it. `from_static` is a function that the compiler itself can run. Here `AddNoteBody` is a string with `maxLength: 5`:
+`try_from` parses at run time, and a `const` cannot call it. `from_static` is a function that the compiler itself can run. The catalog has no such string, so this example is another API. Its `AddNoteBody` is a string with `maxLength: 5`:
 
-| Code | Result |
-|---|---|
-| `const NOTE: AddNoteBody = AddNoteBody::from_static("hi").expect("a note");` | The crate builds. `NOTE` is a checked value, and nothing is parsed at run time. |
-| The same line with `"hello there"` | The crate does not build. The compiler reports the `expect` with its message `a note`. |
+```rust
+{{#include ../../../tests/e2e/tests/v32_text_bodies.rs:constant}}
+```
+
+The crate builds. `NOTE` is a checked value, and nothing is parsed at run time. With `"hello there"` the crate does not build. The compiler reports the `expect` with its message `a note`.
 
 It works in two steps:
 

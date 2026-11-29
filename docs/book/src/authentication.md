@@ -115,3 +115,11 @@ In a client, sign in the transport, where the request is final and includes the 
 ## Client certificates
 
 A `mutualTLS` scheme passes only when its `verify_` method returns `Some`. The method has no credential argument. It inspects what your TLS terminator verified, such as a header that the terminator sets or an extension that a layer outside the server adds.
+
+The catalog has no such scheme, so this example is another API with a scheme `cert`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_mtls.rs:verify-cert}}
+```
+
+The terminator must remove that header from every request that comes from outside. Otherwise a client sets it itself.

@@ -21,6 +21,12 @@ A handler returns a variant of the `Response` enum of its operation.
 
 A `2XX` range or a `default` response contains a `status` field. The type of the field is an enum of its own, such as `DefaultStatus::Conflict`. The enum has the registered status codes that no other response of the operation declares. So a status that a client decodes as another variant does not compile.
 
+`createProduct` declares `201`, `403` and a `default`. A handler answers `409` through the `default`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:default-status}}
+```
+
 ## How the server processes a request
 
 {{#include generated/server-steps.md}}
@@ -59,6 +65,16 @@ An operation can declare several media types for one response. The server answer
 |---|---|
 | The same Rust type | Returns that type. The server selects the encoding. |
 | Different Rust types | Receives the choice as a typed `media` field of `Params`. |
+
+The catalog exports its products as JSON or as CSV. The two bodies have different Rust types, so the handler matches on `params.media`:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:media}}
+```
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:export}}
+```
 
 ## Conditional requests
 

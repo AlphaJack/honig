@@ -1,6 +1,6 @@
 //! Types: structs built from their required properties and strings that only a valid value can be.
 
-use e2e::v32_catalog::api::types;
+use e2e::v32_catalog::api::{self, types};
 
 /// `new` and the builder make the same value.
 #[test]
@@ -111,5 +111,51 @@ fn a_builder_needs_one_question_mark() -> Result<(), Box<dyn std::error::Error>>
     let err =
         types::PhysicalRequest::builder().name("Desk lamp").sku("lamp").build().expect_err("a SKU off its pattern");
     assert_eq!(err.to_string(), "/sku: does not match `^[A-Z]{3}-[0-9]{4}$`");
+    Ok(())
+}
+
+// ANCHOR: nullable
+/// What a digital product says about its downloads. The property is optional and nullable, so it has three states.
+fn downloads(product: &types::Digital) -> String {
+    match product.downloads {
+        api::Nullable::Absent => "not stated".to_owned(),
+        api::Nullable::Null => "no limit".to_owned(),
+        api::Nullable::Value(left) => format!("{left} left"),
+    }
+}
+// ANCHOR_END: nullable
+
+#[test]
+fn an_optional_nullable_property_has_three_states() {
+    let decoded = |json: &str| downloads(&serde_json::from_str(json).unwrap());
+    assert_eq!(decoded(r#"{"id": 1, "kind": "digital", "name": "E-book"}"#), "not stated");
+    assert_eq!(decoded(r#"{"id": 1, "kind": "digital", "name": "E-book", "downloads": null}"#), "no limit");
+    assert_eq!(decoded(r#"{"id": 1, "kind": "digital", "name": "E-book", "downloads": 3}"#), "3 left");
+}
+
+#[test]
+fn an_enum_has_one_variant_per_listed_value() -> Result<(), api::BuildError> {
+    // ANCHOR: enum
+    let event = types::ProductEventEvent::try_from("created")?;
+    assert_eq!(event, types::ProductEventEvent::Created);
+    assert_eq!(event.as_str(), "created");
+    assert!(types::ProductEventEvent::try_from("renamed").is_err());
+    // ANCHOR_END: enum
+    Ok(())
+}
+
+#[test]
+fn a_checked_value_behaves_as_its_value() -> Result<(), api::BuildError> {
+    // ANCHOR: checked-use
+    let sku = types::PhysicalSku::try_from("LMP-0042")?;
+    assert_eq!(sku, "LMP-0042"); // compares with a `&str`
+    assert!(sku.starts_with("LMP")); // derefs to `str`
+    let text: String = sku.into_inner();
+
+    let limit = types::ListProductsLimit::try_from(20)?;
+    assert!(limit < 50); // compares with its number
+    let number: i32 = limit.get();
+    // ANCHOR_END: checked-use
+    assert_eq!((text.as_str(), number), ("LMP-0042", 20));
     Ok(())
 }

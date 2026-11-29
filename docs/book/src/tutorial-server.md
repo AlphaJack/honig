@@ -34,6 +34,8 @@ The code of this book shortens the paths of the generated module with one `use` 
 
 `api` is the generated module. It re-exports the items of the `honig` crate that its signatures use, such as `api::ApiError`. Every other item of the library has a `honig::` path, such as `honig::ReqwestTransport` and `honig::CacheValidators`.
 
+The snippets also write `StatusCode` for `honig::http::StatusCode`. Each file imports it once with `use honig::http::StatusCode;`.
+
 ### Write a handler
 
 The method of `getProduct` returns one product:

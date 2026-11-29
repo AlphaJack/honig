@@ -5,6 +5,7 @@ pub mod api;
 /// A client for the book supplier: a second module from `supplier.yaml`.
 pub mod supplier;
 
+use honig::http::StatusCode;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
@@ -49,9 +50,7 @@ impl Photo {
 
 /// The value of `mutex`, or a `500` when a handler panicked while it held it.
 fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, api::ApiError> {
-    mutex
-        .lock()
-        .map_err(|_| api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
+    mutex.lock().map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
 }
 
 impl Catalog {
@@ -161,6 +160,7 @@ impl api::Api for Catalog {
         })
     }
 
+    // ANCHOR: export
     /// The catalog in the media type that the client prefers: JSON, or CSV with the kind and the name of each product.
     async fn export_products(
         &self,
@@ -181,6 +181,7 @@ impl api::Api for Catalog {
         };
         Ok(ops::export_products::Response::Ok(body))
     }
+    // ANCHOR_END: export
 
     // ANCHOR: download
     /// The photo in the image format it was uploaded in. `image/*` declares a range: the blob says which image it is.

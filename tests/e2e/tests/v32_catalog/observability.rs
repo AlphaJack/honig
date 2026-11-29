@@ -1,5 +1,6 @@
 //! Observability: one wide event per request with fields that your handlers and layers add.
 
+use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_catalog::api::{self, operations as ops};
@@ -29,6 +30,41 @@ async fn every_request_logs_one_event() {
     let event: serde_json::Value = serde_json::from_str(&lines[0]).unwrap();
     assert_eq!(event["operation"], "get_product");
     assert_eq!(event["status"], 404);
+}
+
+// ANCHOR: event-field
+/// The field `tenant` of the wide event. A key with the name of a built-in field does not compile.
+const TENANT: honig::EventKey = honig::EventKey::new("tenant");
+
+/// A layer that adds the tenant of each request to its wide event. A handler does the same with
+/// `ctx.event.set(TENANT, tenant)`.
+fn with_tenant(mut req: api::Request) -> api::Request {
+    let tenant = req.headers().get("x-tenant").and_then(|v| v.to_str().ok()).unwrap_or("none").to_owned();
+    if let Some(event) = req.extensions_mut().get_mut::<api::RequestEvent>() {
+        event.set(TENANT, tenant);
+    }
+    req
+}
+// ANCHOR_END: event-field
+
+#[tokio::test]
+async fn a_layer_adds_a_field_to_the_event() {
+    let lines = Arc::new(Mutex::new(vec![]));
+    let seen = Arc::clone(&lines);
+    let service = tower::ServiceBuilder::new()
+        .map_response(move |resp: api::Response| {
+            seen.lock().unwrap().extend(resp.extensions().get::<api::RequestEvent>().map(api::RequestEvent::to_json));
+            resp
+        })
+        .service(
+            api::Server::new(Catalog::default())
+                .operation_layer(tower::util::MapRequestLayer::new(with_tenant))
+                .into_service(),
+        );
+    let client = api::Client::new(service).with_api_key("secret");
+    client.get_product(ops::get_product::Params::new(7)).await.unwrap();
+    let event: serde_json::Value = serde_json::from_str(&lines.lock().unwrap()[0]).unwrap();
+    assert_eq!(event["tenant"], "none");
 }
 
 // ANCHOR: trace-context
@@ -104,10 +140,7 @@ async fn the_event_holds_the_reason_of_a_refusal() {
     let record = Arc::clone(&seen);
     let server = api::Server::new(Catalog::default())
         .operation_layer(tower::filter::AsyncFilterLayer::new(|_: api::Request| {
-            std::future::ready(Err::<api::Request, _>(api::ApiError::new(
-                honig::http::StatusCode::UNAUTHORIZED,
-                "expired session",
-            )))
+            std::future::ready(Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, "expired session")))
         }))
         .into_service();
     let service = tower::ServiceBuilder::new()

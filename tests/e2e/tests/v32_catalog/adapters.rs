@@ -2,6 +2,7 @@
 //! transport of your own.
 
 use assert_matches::assert_matches;
+use honig::http::StatusCode;
 use std::sync::Arc;
 
 use e2e::v32_catalog::api::{self, operations as ops, types};
@@ -62,7 +63,7 @@ async fn the_client_retries_until_the_server_answers() {
         .operation_layer(tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
             let fail = failures.fetch_sub(1, std::sync::atomic::Ordering::Relaxed) > 0;
             std::future::ready(if fail {
-                Err(api::ApiError::new(honig::http::StatusCode::SERVICE_UNAVAILABLE, "starting up"))
+                Err(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "starting up"))
             } else {
                 Ok(req)
             })
@@ -83,7 +84,7 @@ async fn the_client_sends_a_failed_post_once() {
         .operation_layer(tower::filter::AsyncFilterLayer::new(move |_: api::Request| {
             seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             std::future::ready(Err::<api::Request, _>(api::ApiError::new(
-                honig::http::StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::SERVICE_UNAVAILABLE,
                 "starting up",
             )))
         }))

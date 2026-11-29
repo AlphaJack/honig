@@ -83,6 +83,30 @@ async fn a_304_says_the_held_copy_is_current() {
     assert_eq!(shop.product_if_changed(7, r#""v1""#).await.unwrap(), None);
 }
 
+impl<T: api::Transport> Shop<T> {
+    // ANCHOR: params
+    /// At most ten products with `tag`. The builder sets each parameter by its name. Each call borrows `params`, so
+    /// the second attempt after a failed connection sends the same value.
+    async fn tagged(&self, tag: &str) -> Result<ops::list_products::Response, Box<dyn std::error::Error>> {
+        let params = ops::list_products::Params::builder().limit(10).tags(vec![tag.to_owned()]).build()?;
+        match self.client.list_products(&params).await {
+            Err(api::ClientError::Transport(_)) => Ok(self.client.list_products(&params).await?),
+            other => Ok(other?),
+        }
+    }
+    // ANCHOR_END: params
+}
+
+#[tokio::test]
+async fn the_builder_sets_each_parameter_by_its_name() {
+    let shop = catalog(|req| {
+        assert_eq!(req.uri().query(), Some("limit=10&tags=lamps"));
+        std::future::ready(json(200, &serde_json::json!([])))
+    });
+    let listed = shop.tagged("lamps").await.unwrap();
+    assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
+}
+
 // ANCHOR: links
 /// The `deleteProduct` call that the `DeleteProduct` link of a `getProduct` response fills: the ID of the request.
 fn delete_link(request: &ops::get_product::Params, body: &serde_json::Value) -> Option<ops::delete_product::Params> {

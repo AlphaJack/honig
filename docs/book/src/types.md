@@ -170,9 +170,39 @@ A type that contains such a type splits too. `Order` with a `Product` inside bec
 
 `api::Nullable<T>` has three variants: `Absent`, `Null` and `Value(T)`. A `PATCH` body needs all three. `Absent` leaves the property unchanged and `Null` clears it.
 
+The `downloads` of a digital product in the tutorial catalog is optional and nullable:
+
+```yaml
+downloads:
+  type:
+    - integer
+    - "null"
+  format: int32
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:nullable}}
+```
+
 ## Enums
 
-String and integer enums are closed. Each listed value is a variant. Any other value fails `try_from` and fails decoding:
+String and integer enums are closed. Each listed value is a variant. The `event` of a product event lists two values:
+
+```yaml
+event:
+  type: string
+  enum:
+    - created
+    - deleted
+```
+
+The inline schema is the `event` of `ProductEvent`, so the type is `ProductEventEvent`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:enum}}
+```
+
+Any other value fails `try_from` and fails decoding:
 
 - A server answers `400` to a request with an unlisted value.
 - A client returns a decode error for a response with an unlisted value.

@@ -1,5 +1,6 @@
 //! Who sent the request. `verify_api_key` finds them from the key or from what outer layers attached.
 
+use honig::http::StatusCode;
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 
@@ -14,7 +15,7 @@ macro_rules! not_here {
             _: ops::$operation::Params,
             _: &api::Context<'_, ops::$operation::Security<Self>>,
         ) -> ops::$operation::Result {
-            Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+            Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
         }
     )*};
 }

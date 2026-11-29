@@ -36,6 +36,12 @@ Each method accepts the `Params` struct of its operation. `Params` has one field
 
 An operation without required values has `Params::new()` without arguments.
 
+`listProducts` has two optional parameters. The builder sets them by name:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:params}}
+```
+
 A method accepts `Params` by value or by reference. Pass `&params` to keep the value for a retry. JSON, XML, form and multipart bodies are encoded from the reference without a copy.
 
 ## Handle the response
@@ -134,8 +140,14 @@ The URL of a callback comes from the request that declares it. The catalog notif
 
 The client compiles for `wasm32-unknown-unknown` and sends through the `fetch` of the browser:
 
-1. Depend on `gloo-net` with its `http` feature under `[target.'cfg(target_arch = "wasm32")'.dependencies]`. Native builds then skip it. The adapter compiles on wasm32 only.
-2. Turn on the `gloo-net` feature of `honig` and set `server = false`.
+1. Depend on `gloo-net` with its `http` feature for wasm32 only, and turn on the `gloo-net` feature of `honig`. Native builds then skip the library. The adapter compiles on wasm32 only.
+
+   ```sh
+   cargo add gloo-net -F http --target 'cfg(target_arch = "wasm32")'
+   cargo add honig -F gloo-net
+   ```
+
+2. Set `server = false` in the module table.
 3. Build the client on `honig::browser::GlooTransport::new("/api")?`.
 
 Futures on wasm32 are not `Send`. In a transport service of your own, write `+ honig::MaybeSend` and not `+ Send` on the futures. The service then compiles for both targets.
