@@ -48,7 +48,7 @@ fn small_integer_formats_are_their_rust_types() {
         assert!(serde_json::from_value::<types::Event>(out_of_range).is_err());
     }
     // The explicit `minimum: 1024` still applies inside `uint16`.
-    assert_eq!(with_port(80).err(), Some("80 is less than the minimum 1024".to_owned()));
+    assert_eq!(with_port(80).err(), Some("is less than the minimum 1024".to_owned()));
     assert!(with_port(1024).is_ok());
 }
 
@@ -85,7 +85,7 @@ fn a_format_without_its_library_is_checked_as_text() {
         let mut event = json!({"id": ID, "at": AT});
         event[field] = json!(bad);
         let err = serde_json::from_value::<types::Event>(event).expect_err(field).to_string();
-        assert!(err.starts_with(&format!("`{bad}` is not a valid ")), "{field}: {err}");
+        assert!(err.starts_with("is not a valid ") && !err.contains(bad), "{field}: {err}");
     }
 }
 
@@ -103,7 +103,7 @@ fn a_decimal_number_keeps_every_digit() {
         r#"{"id":"01234567-89ab-4def-8123-456789abcdef","at":"2024-06-01T12:30:00Z","amount":-1}"#,
     )
     .expect_err("`minimum: 0` still applies");
-    assert!(negative.to_string().starts_with("-1 is less than the minimum 0"), "{negative}");
+    assert!(negative.to_string().starts_with("is less than the minimum 0"), "{negative}");
 }
 
 /// `char`, `uri` (with `url`) and the CIDR formats (with `ipnet`) are typed. Without jiff the local date and time
@@ -221,7 +221,7 @@ fn a_union_checks_its_branch_and_refuses_a_value_no_branch_takes() {
     };
     assert!(event(json!({"payment": {"method": "Transfer", "amount": 0}})).is_ok());
     let below = event(json!({"payment": {"method": "Transfer", "amount": -0.01}})).expect_err("below the minimum");
-    assert!(below.to_string().starts_with("-0.01 is less than the minimum 0"), "{below}");
+    assert!(below.to_string().starts_with("is less than the minimum 0"), "{below}");
     assert!(event(json!({"payment": {"method": "Cash", "amount": 1}})).is_err());
     assert!(event(json!({"charge": {"refund": 1}})).is_ok());
     assert!(event(json!({"charge": {"neither": 1}})).is_err());
@@ -269,6 +269,6 @@ fn decimal128_holds_what_ieee_decimal128_holds() {
     let sum = event(&format!(r#""sum": {digits35}"#)).expect_err("35 digits");
     assert!(sum.contains("has 35 significant digits, more than the 34 of decimal128"), "{sum}");
     let total = event(&format!(r#""total": "{digits35}""#)).expect_err("35 digits");
-    assert!(total.starts_with(&format!("`{digits35}` is not a valid decimal128")), "{total}");
+    assert!(total.starts_with("is not a valid decimal128"), "{total}");
     assert!(event(r#""sum": 1e6145"#).is_err(), "past the exponent range");
 }

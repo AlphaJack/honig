@@ -40,7 +40,7 @@ impl<F: Format> TryFrom<String> for Formatted<F> {
         if crate::checks::is_format(&value, F::NAME) {
             Ok(Self(value, PhantomData))
         } else {
-            Err(BuildError::value(format!("`{value}` is not a valid {}", F::NAME)))
+            Err(BuildError::value(format!("is not a valid {}", F::NAME)))
         }
     }
 }
@@ -216,7 +216,7 @@ mod tests {
         assert_eq!(id.len(), 36, "derefs to `str`");
         assert_eq!(
             UuidStr::try_from("{01234567-89ab-4def-8123-456789abcdef}"),
-            Err(BuildError::value("`{01234567-89ab-4def-8123-456789abcdef}` is not a valid uuid".to_owned()))
+            Err(BuildError::value("is not a valid uuid".to_owned()))
         );
         assert!("P1M".parse::<DurationStr>().is_ok());
         assert!("1 month".parse::<DurationStr>().is_err());
@@ -227,6 +227,6 @@ mod tests {
         let day: DateStr = serde_json::from_str(r#""2024-06-19""#).expect("a date");
         assert_eq!(serde_json::to_string(&day).expect("encodes"), r#""2024-06-19""#);
         let err = serde_json::from_str::<DateStr>(r#""2024-6-19""#).expect_err("not a full-date");
-        assert!(err.to_string().starts_with("`2024-6-19` is not a valid date"), "{err}");
+        assert!(err.to_string().starts_with("is not a valid date"), "{err}");
     }
 }

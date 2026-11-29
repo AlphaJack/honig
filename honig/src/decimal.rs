@@ -86,7 +86,7 @@ impl FromStr for Decimal {
         if is_json_number(s) {
             Ok(Self(s.to_owned()))
         } else {
-            Err(crate::BuildError::value(format!("`{s}` is not a decimal number")))
+            Err(crate::BuildError::value("is not a decimal number".to_owned()))
         }
     }
 }
@@ -297,7 +297,7 @@ mod tests {
     fn a_decimal_that_does_not_parse_is_a_build_error() {
         let parse = |s: &str| -> Result<Decimal, crate::BuildError> { s.parse() };
         assert!(parse("1.50").is_ok());
-        assert_eq!(parse("x").unwrap_err().to_string(), "`x` is not a decimal number");
+        assert_eq!(parse("x").unwrap_err().to_string(), "is not a decimal number");
     }
 
     const WIDE: &str = "12345678901234567.89";
@@ -348,6 +348,6 @@ mod tests {
         assert_eq!((Decimal::from(-5_i64).to_string(), Decimal::from(5_u64).to_string()), ("-5".into(), "5".into()));
         let read = Decimal::deserialize(IntoDeserializer::<de::value::Error>::into_deserializer(-7_i64));
         assert_eq!(read.map(|d| d.to_string()), Ok("-7".to_owned()));
-        assert_eq!("x".parse::<Decimal>().unwrap_err().to_string(), "`x` is not a decimal number");
+        assert_eq!("x".parse::<Decimal>().unwrap_err().to_string(), "is not a decimal number");
     }
 }

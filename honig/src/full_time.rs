@@ -48,8 +48,7 @@ impl std::str::FromStr for FullTime {
     type Err = crate::BuildError;
 
     fn from_str(text: &str) -> Result<Self, crate::BuildError> {
-        let wrong =
-            || crate::BuildError::value(format!("`{text}` is not a time with an offset (RFC 3339 `full-time`)"));
+        let wrong = || crate::BuildError::value("is not a time with an offset (RFC 3339 `full-time`)".to_owned());
         if !is_full_time(text) {
             return Err(wrong());
         }
@@ -227,7 +226,7 @@ mod tests {
         assert_eq!((t.hour, t.minute, t.second, t.offset_seconds, t.leap_second), (15, 59, 59, -28_800, true));
         assert_eq!(
             "08:30:06".parse::<FullTime>().unwrap_err().to_string(),
-            "`08:30:06` is not a time with an offset (RFC 3339 `full-time`)"
+            "is not a time with an offset (RFC 3339 `full-time`)"
         );
         assert!("22:59:60Z".parse::<FullTime>().is_err(), "a leap second ends a UTC day");
         assert_eq!(FullTime::default().to_string(), "00:00:00Z");
