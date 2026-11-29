@@ -214,18 +214,24 @@ impl api::Api for Catalog {
         _: ops::put_product_photo::Security<Self>,
         ctx: &api::Context<'_>,
     ) -> ops::put_product_photo::Result {
-        if self.product(params.product_id)?.is_none() {
+        let id = params.product_id;
+        if self.product(id)?.is_none() {
             return Ok(ops::put_product_photo::Response::NotFound);
         }
+        // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
+        let check = |photos: &BTreeMap<i64, Photo>| {
+            ctx.preconditions(photos.get(&id).map(Photo::etag).as_deref().map(honig::CacheValidators::etag))
+        };
+        // Before a byte of the upload arrives: a stale client sends no photo for nothing.
+        check(&*lock(&self.photos)?)?;
         // Every byte in memory, with the media type of the upload. A chunk past `max_body_bytes` is an `Err`: `?`
         // answers `413`.
         let blob = params.body.buffered().await?;
         let mut photos = lock(&self.photos)?;
-        let current = photos.get(&params.product_id);
-        let (version, etag) = (current.map_or(1, |p| p.version + 1), current.map(Photo::etag));
-        // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
-        ctx.preconditions(etag.as_deref().map(honig::CacheValidators::etag))?;
-        photos.insert(params.product_id, Photo { blob, version });
+        // Again: another upload may have stored a version while this one arrived.
+        check(&photos)?;
+        let version = photos.get(&id).map_or(1, |photo| photo.version + 1);
+        photos.insert(id, Photo { blob, version });
         Ok(ops::put_product_photo::Response::NoContent)
     }
     // ANCHOR_END: upload

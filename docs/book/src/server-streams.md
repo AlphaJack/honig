@@ -37,7 +37,7 @@ A binary request body reaches your handler as a `Stream` of its chunks, so the s
 {{#include ../../../examples/shop/src/lib.rs:upload}}
 ```
 
-[Conditional requests](server.md#conditional-requests) explains the call to `ctx.preconditions`.
+The handler checks `If-Match` twice. The first check runs before a byte of the photo arrives, so a client with a stale version uploads nothing. The second runs under the lock, because another upload may have stored a version meanwhile. [Conditional requests](server.md#conditional-requests) explains `ctx.preconditions`.
 
 ## Receive a form with a file
 
