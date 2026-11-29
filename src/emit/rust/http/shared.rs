@@ -242,17 +242,15 @@ pub(crate) fn body_ty(space: &Space<'_>, contents: &[Content], enum_name: &str) 
     }
 }
 
-/// Does a success response carry one Rust type in every media type that it declares? Then it is that type. The server
-/// encodes it in the media type that `Accept` chose. Streamed and binary bodies keep a variant each. So does a
-/// response declared once in `components/responses`, whose enum the operations share.
+/// Does a response carry one Rust type in every media type that it declares? Then it is that type, also when it is
+/// declared once in `components/responses`. The server encodes it in the media type that `Accept` chose, or in its
+/// first one when `Accept` chose a media type of the success that it does not declare. Streamed and binary bodies keep
+/// a variant each.
 pub(crate) fn collapses(space: &Space<'_>, r: &Resp) -> bool {
     let structured =
         |c: &Content| matches!(c.kind, MediaKind::Json | MediaKind::Xml | MediaKind::Form | MediaKind::Text);
     let first = r.contents.first().map(|c| content_ty(space, c).to_string());
-    r.is_success()
-        && r.shared.is_none()
-        && r.contents.len() > 1
-        && r.contents.iter().all(|c| structured(c) && Some(content_ty(space, c).to_string()) == first)
+    r.contents.len() > 1 && r.contents.iter().all(|c| structured(c) && Some(content_ty(space, c).to_string()) == first)
 }
 
 /// Returns the type of the body of a response. Its one type when it [`collapses`]. Otherwise as [`body_ty`] says.

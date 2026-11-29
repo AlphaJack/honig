@@ -62,7 +62,11 @@ fn responses_mod(space: &Space<'_>, ops: &[Operation]) -> Option<TokenStream> {
     for op in ops {
         let bx = boxing(space, op);
         for (i, r) in op.responses.iter().enumerate() {
-            let Some(shared) = r.shared.as_ref().filter(|_| r.contents.len() > 1).map(|s| off_prelude(s, "Response"))
+            let Some(shared) = r
+                .shared
+                .as_ref()
+                .filter(|_| r.contents.len() > 1 && !crate::emit::rust::http::shared::collapses(space, r))
+                .map(|s| off_prelude(s, "Response"))
             else {
                 continue;
             };
@@ -171,7 +175,8 @@ pub(crate) fn operation_mod(
         op.params.iter().map(|p| &p.ty).chain(op.body.iter().flat_map(|b| b.contents.iter().map(|c| &c.ty))).chain(
             // A shared response's body is typed in `responses`; its headers stay here.
             op.responses.iter().flat_map(|r| {
-                let own = r.shared.is_none() || r.contents.len() < 2;
+                let own =
+                    r.shared.is_none() || r.contents.len() < 2 || crate::emit::rust::http::shared::collapses(space, r);
                 r.contents.iter().filter(move |_| own).map(|c| &c.ty).chain(r.headers.iter().map(|h| &h.ty))
             }),
         );

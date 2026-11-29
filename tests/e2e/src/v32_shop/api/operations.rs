@@ -357,12 +357,12 @@ pub mod create_product {
         },
         /// Bad Request
         BadRequest {
-            body: BadRequestBody,
+            body: types::BadRequestError,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
         },
         /// Forbidden
-        Forbidden(ForbiddenBody),
+        Forbidden(types::ForbiddenError),
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -392,7 +392,7 @@ pub mod create_product {
         /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
-            body: BadRequestBody,
+            body: types::BadRequestError,
             x_request_id: Option<::honig::UuidStr>,
         ) -> Self {
             Self::BadRequest {
@@ -402,7 +402,7 @@ pub mod create_product {
         }
         /// Returns `Forbidden` from each of its values.
         #[must_use]
-        pub const fn forbidden(body: ForbiddenBody) -> Self {
+        pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
     }
@@ -432,8 +432,6 @@ pub mod create_product {
             }
         }
     }
-    pub type BadRequestBody = super::responses::BadRequest;
-    pub type ForbiddenBody = super::responses::Forbidden;
     /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
         /// The alternative of `BearerAuth`, with what each `verify_` method found.
@@ -572,7 +570,7 @@ pub mod query_products {
         },
         /// Bad Request
         BadRequest {
-            body: BadRequestBody,
+            body: types::BadRequestError,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
         },
@@ -597,7 +595,7 @@ pub mod query_products {
         /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
-            body: BadRequestBody,
+            body: types::BadRequestError,
             x_request_id: Option<::honig::UuidStr>,
         ) -> Self {
             Self::BadRequest {
@@ -621,7 +619,6 @@ pub mod query_products {
             }
         }
     }
-    pub type BadRequestBody = super::responses::BadRequest;
 }
 /// Filter products using a single, structured query string. The `filter` parameter sets `in` to `querystring` (new in `OpenAPI` 3.2), which describes the entire query string as one value via a media type instead of listing each query parameter individually.
 pub mod search_products {
@@ -769,7 +766,7 @@ pub mod get_product {
             last_modified: Option<::honig::DateTimeStr>,
         },
         /// Not Found
-        NotFound(NotFoundBody),
+        NotFound(types::NotFoundError),
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -794,7 +791,7 @@ pub mod get_product {
         }
         /// Returns `NotFound` from each of its values.
         #[must_use]
-        pub const fn not_found(body: NotFoundBody) -> Self {
+        pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
@@ -826,7 +823,6 @@ pub mod get_product {
             }
         }
     }
-    pub type NotFoundBody = super::responses::NotFound;
     pub mod links {
         /// Delete this product using the ID from the request path.
         #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -922,14 +918,14 @@ pub mod update_product {
         Ok(Box<types::Product>),
         /// Bad Request
         BadRequest {
-            body: BadRequestBody,
+            body: types::BadRequestError,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
         },
         /// Forbidden
-        Forbidden(ForbiddenBody),
+        Forbidden(types::ForbiddenError),
         /// Not Found
-        NotFound(NotFoundBody),
+        NotFound(types::NotFoundError),
         /// The product changed since the client fetched it
         PreconditionFailed,
     }
@@ -953,7 +949,7 @@ pub mod update_product {
         /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
-            body: BadRequestBody,
+            body: types::BadRequestError,
             x_request_id: Option<::honig::UuidStr>,
         ) -> Self {
             Self::BadRequest {
@@ -963,12 +959,12 @@ pub mod update_product {
         }
         /// Returns `Forbidden` from each of its values.
         #[must_use]
-        pub const fn forbidden(body: ForbiddenBody) -> Self {
+        pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
         /// Returns `NotFound` from each of its values.
         #[must_use]
-        pub const fn not_found(body: NotFoundBody) -> Self {
+        pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
@@ -984,9 +980,6 @@ pub mod update_product {
             }
         }
     }
-    pub type BadRequestBody = super::responses::BadRequest;
-    pub type ForbiddenBody = super::responses::Forbidden;
-    pub type NotFoundBody = super::responses::NotFound;
     /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
         /// The alternative of `BearerAuth`, with what each `verify_` method found.
@@ -1041,6 +1034,7 @@ pub mod update_product {
 }
 /// Deprecated, since deleting a product breaks its open orders.
 pub mod delete_product {
+    use super::super::types;
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/products/{productId}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1069,7 +1063,7 @@ pub mod delete_product {
         /// No Content
         NoContent,
         /// Not Found
-        NotFound(NotFoundBody),
+        NotFound(types::NotFoundError),
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -1082,7 +1076,7 @@ pub mod delete_product {
     impl Response {
         /// Returns `NotFound` from each of its values.
         #[must_use]
-        pub const fn not_found(body: NotFoundBody) -> Self {
+        pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
@@ -1095,7 +1089,6 @@ pub mod delete_product {
             }
         }
     }
-    pub type NotFoundBody = super::responses::NotFound;
     /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
         /// The alternative of `BearerAuth`, with what each `verify_` method found.
@@ -1173,7 +1166,7 @@ pub mod copy_product {
             location: Option<::honig::url::Url>,
         },
         /// Not Found
-        NotFound(NotFoundBody),
+        NotFound(types::NotFoundError),
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -1197,7 +1190,7 @@ pub mod copy_product {
         }
         /// Returns `NotFound` from each of its values.
         #[must_use]
-        pub const fn not_found(body: NotFoundBody) -> Self {
+        pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
@@ -1216,7 +1209,6 @@ pub mod copy_product {
             }
         }
     }
-    pub type NotFoundBody = super::responses::NotFound;
     /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
         /// The alternative of `BearerAuth`, with what each `verify_` method found.
@@ -1333,7 +1325,7 @@ pub mod upload_image {
     pub enum Response {
         /// Image uploaded
         Ok {
-            body: OkBody,
+            body: types::ImageUploadedMessage,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
             /// Cache control directives
@@ -1341,14 +1333,14 @@ pub mod upload_image {
         },
         /// Bad Request
         BadRequest {
-            body: BadRequestBody,
+            body: types::BadRequestError,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
         },
         /// Forbidden
-        Forbidden(ForbiddenBody),
+        Forbidden(types::ForbiddenError),
         /// Not Found
-        NotFound(NotFoundBody),
+        NotFound(types::NotFoundError),
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -1364,7 +1356,7 @@ pub mod upload_image {
         /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(
-            body: OkBody,
+            body: types::ImageUploadedMessage,
             x_request_id: Option<::honig::UuidStr>,
             x_cache_control: Option<String>,
         ) -> Self {
@@ -1377,7 +1369,7 @@ pub mod upload_image {
         /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
-            body: BadRequestBody,
+            body: types::BadRequestError,
             x_request_id: Option<::honig::UuidStr>,
         ) -> Self {
             Self::BadRequest {
@@ -1387,19 +1379,19 @@ pub mod upload_image {
         }
         /// Returns `Forbidden` from each of its values.
         #[must_use]
-        pub const fn forbidden(body: ForbiddenBody) -> Self {
+        pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
         /// Returns `NotFound` from each of its values.
         #[must_use]
-        pub const fn not_found(body: NotFoundBody) -> Self {
+        pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
     /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
-        pub body: OkBody,
+        pub body: types::ImageUploadedMessage,
         pub x_request_id: Option<::honig::UuidStr>,
         pub x_cache_control: Option<String>,
     }
@@ -1420,10 +1412,6 @@ pub mod upload_image {
             }
         }
     }
-    pub type OkBody = super::responses::ImageUploaded;
-    pub type BadRequestBody = super::responses::BadRequest;
-    pub type ForbiddenBody = super::responses::Forbidden;
-    pub type NotFoundBody = super::responses::NotFound;
     /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
         /// The alternative of `BearerAuth`, with what each `verify_` method found.
@@ -1600,12 +1588,12 @@ pub mod upload_photos {
         },
         /// Bad Request
         BadRequest {
-            body: BadRequestBody,
+            body: types::BadRequestError,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
         },
         /// Not Found
-        NotFound(NotFoundBody),
+        NotFound(types::NotFoundError),
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -1631,7 +1619,7 @@ pub mod upload_photos {
         /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
-            body: BadRequestBody,
+            body: types::BadRequestError,
             x_request_id: Option<::honig::UuidStr>,
         ) -> Self {
             Self::BadRequest {
@@ -1641,7 +1629,7 @@ pub mod upload_photos {
         }
         /// Returns `NotFound` from each of its values.
         #[must_use]
-        pub const fn not_found(body: NotFoundBody) -> Self {
+        pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
@@ -1664,8 +1652,6 @@ pub mod upload_photos {
             }
         }
     }
-    pub type BadRequestBody = super::responses::BadRequest;
-    pub type NotFoundBody = super::responses::NotFound;
     /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
         /// The alternative of `BearerAuth`, with what each `verify_` method found.
@@ -1862,18 +1848,18 @@ pub mod create_user {
         },
         /// Bad Request
         BadRequest {
-            body: BadRequestBody,
+            body: types::BadRequestError,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
         },
         /// Unauthorized
-        Unauthorized(UnauthorizedBody),
+        Unauthorized(types::UnauthorizedError),
         /// Forbidden
-        Forbidden(ForbiddenBody),
+        Forbidden(types::ForbiddenError),
         /// Conflict
-        Conflict(ConflictBody),
+        Conflict(types::Conflict),
         /// Unprocessable Entity
-        UnprocessableEntity(UnprocessableEntityBody),
+        UnprocessableEntity(types::UnprocessableEntity),
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -1906,7 +1892,7 @@ pub mod create_user {
         /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
-            body: BadRequestBody,
+            body: types::BadRequestError,
             x_request_id: Option<::honig::UuidStr>,
         ) -> Self {
             Self::BadRequest {
@@ -1916,22 +1902,22 @@ pub mod create_user {
         }
         /// Returns `Unauthorized` from each of its values.
         #[must_use]
-        pub const fn unauthorized(body: UnauthorizedBody) -> Self {
+        pub const fn unauthorized(body: types::UnauthorizedError) -> Self {
             Self::Unauthorized(body)
         }
         /// Returns `Forbidden` from each of its values.
         #[must_use]
-        pub const fn forbidden(body: ForbiddenBody) -> Self {
+        pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
         /// Returns `Conflict` from each of its values.
         #[must_use]
-        pub const fn conflict(body: ConflictBody) -> Self {
+        pub const fn conflict(body: types::Conflict) -> Self {
             Self::Conflict(body)
         }
         /// Returns `UnprocessableEntity` from each of its values.
         #[must_use]
-        pub const fn unprocessable_entity(body: UnprocessableEntityBody) -> Self {
+        pub const fn unprocessable_entity(body: types::UnprocessableEntity) -> Self {
             Self::UnprocessableEntity(body)
         }
     }
@@ -1963,11 +1949,6 @@ pub mod create_user {
             }
         }
     }
-    pub type BadRequestBody = super::responses::BadRequest;
-    pub type UnauthorizedBody = super::responses::Unauthorized;
-    pub type ForbiddenBody = super::responses::Forbidden;
-    pub type ConflictBody = super::responses::Conflict;
-    pub type UnprocessableEntityBody = super::responses::UnprocessableEntity;
 }
 /// Trade credentials for a token.
 pub mod get_token {
@@ -2045,17 +2026,17 @@ pub mod get_token {
         },
         /// Bad Request
         BadRequest {
-            body: BadRequestBody,
+            body: types::BadRequestError,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
         },
         /// Unauthorized
-        Unauthorized(UnauthorizedBody),
+        Unauthorized(types::UnauthorizedError),
         /// Forbidden
-        Forbidden(ForbiddenBody),
+        Forbidden(types::ForbiddenError),
         /// Too Many Requests
         TooManyRequests {
-            body: TooManyRequestsBody,
+            body: types::TooManyRequestsError,
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
             /// The number of allowed requests in the current period
@@ -2083,7 +2064,7 @@ pub mod get_token {
         /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
-            body: BadRequestBody,
+            body: types::BadRequestError,
             x_request_id: Option<::honig::UuidStr>,
         ) -> Self {
             Self::BadRequest {
@@ -2093,12 +2074,12 @@ pub mod get_token {
         }
         /// Returns `Unauthorized` from each of its values.
         #[must_use]
-        pub const fn unauthorized(body: UnauthorizedBody) -> Self {
+        pub const fn unauthorized(body: types::UnauthorizedError) -> Self {
             Self::Unauthorized(body)
         }
         /// Returns `Forbidden` from each of its values.
         #[must_use]
-        pub const fn forbidden(body: ForbiddenBody) -> Self {
+        pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
     }
@@ -2137,10 +2118,6 @@ pub mod get_token {
             }
         }
     }
-    pub type BadRequestBody = super::responses::BadRequest;
-    pub type UnauthorizedBody = super::responses::Unauthorized;
-    pub type ForbiddenBody = super::responses::Forbidden;
-    pub type TooManyRequestsBody = super::responses::TooManyRequests;
 }
 /// Find yourself they say. That's what you can do here.
 pub mod get_me {
@@ -2195,9 +2172,9 @@ pub mod get_me {
             x_cache_control: Option<String>,
         },
         /// Unauthorized
-        Unauthorized(UnauthorizedBody),
+        Unauthorized(types::UnauthorizedError),
         /// Forbidden
-        Forbidden(ForbiddenBody),
+        Forbidden(types::ForbiddenError),
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -2211,12 +2188,12 @@ pub mod get_me {
     impl Response {
         /// Returns `Unauthorized` from each of its values.
         #[must_use]
-        pub const fn unauthorized(body: UnauthorizedBody) -> Self {
+        pub const fn unauthorized(body: types::UnauthorizedError) -> Self {
             Self::Unauthorized(body)
         }
         /// Returns `Forbidden` from each of its values.
         #[must_use]
-        pub const fn forbidden(body: ForbiddenBody) -> Self {
+        pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
     }
@@ -2248,8 +2225,6 @@ pub mod get_me {
             }
         }
     }
-    pub type UnauthorizedBody = super::responses::Unauthorized;
-    pub type ForbiddenBody = super::responses::Forbidden;
     /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
         /// The alternative of `BasicAuth`, with what each `verify_` method found.
@@ -2461,49 +2436,6 @@ pub mod create_product_product_discontinued {
                 Self::Ok => Ok(()),
             }
         }
-    }
-}
-pub mod responses {
-    use super::super::types;
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum BadRequest {
-        Json(types::BadRequestError),
-        Xml(types::BadRequestError),
-    }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Forbidden {
-        Json(types::ForbiddenError),
-        Xml(types::ForbiddenError),
-    }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum NotFound {
-        Json(types::NotFoundError),
-        Xml(types::NotFoundError),
-    }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ImageUploaded {
-        Json(types::ImageUploadedMessage),
-        Xml(types::ImageUploadedMessage),
-    }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Unauthorized {
-        Json(types::UnauthorizedError),
-        Xml(types::UnauthorizedError),
-    }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Conflict {
-        Json(types::Conflict),
-        Xml(types::Conflict),
-    }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum UnprocessableEntity {
-        Json(types::UnprocessableEntity),
-        Xml(types::UnprocessableEntity),
-    }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum TooManyRequests {
-        Json(types::TooManyRequestsError),
-        Xml(types::TooManyRequestsError),
     }
 }
 pub mod tags {

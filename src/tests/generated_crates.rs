@@ -221,6 +221,74 @@ fn text_and_value_agree() {
     assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
 }
 
+/// A shared response with one schema in several media types is that type, encoded in the media type that `Accept`
+/// chose: `XML` for `application/xml`, the first one for a media type of the success that it does not declare.
+#[test]
+#[ignore = "compiles generated crates"]
+fn a_shared_response_goes_out_in_the_chosen_media_type() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let out = root.join("target").join("gen-tests").join("shared-media");
+    std::fs::remove_dir_all(&out).ok();
+    let product = serde_json::json!({"$ref": "#/components/schemas/Product"});
+    let error = serde_json::json!({"$ref": "#/components/schemas/Error"});
+    let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"},
+        "paths": {"/products/{id}": {"get": {"operationId": "getProduct",
+            "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+            "responses": {
+                "200": {"description": "found", "content": {"application/json": {"schema": product},
+                    "application/xml": {"schema": product}, "text/plain": {"schema": {"type": "string"}}}},
+                "404": {"$ref": "#/components/responses/NotFound"}}}}},
+        "components": {
+            "responses": {"NotFound": {"description": "no such product",
+                "content": {"application/json": {"schema": error}, "application/xml": {"schema": error}}}},
+            "schemas": {
+                "Product": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}},
+                "Error": {"type": "object", "required": ["message"], "properties": {"message": {"type": "string"}}}}}});
+    std::fs::create_dir_all(out.join("tests")).unwrap();
+    let spec = out.join("openapi.json");
+    std::fs::write(&spec, serde_json::to_vec(&doc).unwrap()).unwrap();
+    let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
+    super::common::new_crate(&spec, &out, "shared-media", &opts);
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    let test = r#"use shared_media::api::{self, operations as ops, types};
+
+struct Shop;
+
+impl api::Api for Shop {
+    fn error_response(rejection: api::Rejection) -> honig::Response {
+        rejection.json(&types::Error::new(rejection.message()))
+    }
+
+    async fn get_product(&self, _: ops::get_product::Params, _: &api::Context<'_>) -> ops::get_product::Result {
+        Ok(ops::get_product::Response::NotFound(types::Error::new("no such product".to_owned())))
+    }
+}
+
+fn answer(accept: &str) -> (u16, String) {
+    use honig::Service;
+    let mut service = api::Server::new(Shop).into_service();
+    let req = honig::http::Request::builder().uri("/products/7").header("accept", accept).body(String::new()).unwrap();
+    let resp = honig::block_on(service.call(req)).unwrap();
+    (resp.status().as_u16(), resp.headers()["content-type"].to_str().unwrap().to_owned())
+}
+
+#[test]
+fn the_not_found_takes_the_chosen_media_type() {
+    assert_eq!(answer("application/xml"), (404, "application/xml".to_owned()));
+    assert_eq!(answer("application/json"), (404, "application/json".to_owned()));
+    assert_eq!(answer("text/plain"), (404, "application/json".to_owned()), "the first one of the 404");
+}
+"#;
+    std::fs::write(out.join("tests").join("media.rs"), test).unwrap();
+    let ran = Command::new(env!("CARGO"))
+        .args(["test", "--quiet"])
+        .current_dir(&out)
+        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
+        .output()
+        .expect("cargo runs");
+    assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
+}
+
 /// The date and time formats with `jiff`: a `time` keeps its offset and its leap second in `::honig::FullTime`.
 #[test]
 #[ignore = "compiles generated crates"]
