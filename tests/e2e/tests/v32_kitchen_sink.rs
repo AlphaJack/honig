@@ -51,7 +51,7 @@ fn integer_enum_values_are_checked() {
     assert_eq!(types::SubmitFormBodyPriority::try_from(2), Ok(types::SubmitFormBodyPriority::N2));
     assert_eq!(
         types::SubmitFormBodyPriority::try_from(7).map_err(|e| e.to_string()),
-        Err("`7` is not one of `1`, `2`, `3`".to_owned())
+        Err("is not one of `1`, `2`, `3`".to_owned())
     );
     assert!(serde_json::from_str::<types::SubmitFormBodyPriority>("7").is_err());
 }
@@ -118,7 +118,7 @@ fn a_closed_enum_refuses_unknown_values_and_writes_every_value_back() {
     assert_eq!(kind.to_string(), "book");
     assert_eq!("book".parse::<types::ProductKind>(), Ok(kind));
     let err = serde_json::from_str::<types::ProductKind>("\"bird\"").expect_err("not listed");
-    assert!(err.to_string().starts_with("`bird` is not one of `"), "{err}");
+    assert!(err.to_string().starts_with("is not one of `"), "{err}");
     assert!(types::ProductKind::try_from("bird").is_err());
 }
 

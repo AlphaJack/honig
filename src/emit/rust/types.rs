@@ -947,7 +947,7 @@ fn int_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[(Name, i64)])
             quote!(other => Ok(Self::Other(other)),),
         )
     } else {
-        (TokenStream::new(), TokenStream::new(), quote!(other => Err(::honig::BuildError::value(format!(#allowed))),))
+        (TokenStream::new(), TokenStream::new(), quote!(_ => Err(::honig::BuildError::value(#allowed.to_owned())),))
     };
     items.push(quote! {
         #doc
