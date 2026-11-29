@@ -34,4 +34,4 @@ Every helper accepts the client ID first and the secret second, so you never hav
 
 ## Scopes
 
-A scheme with scopes has a scope enum, and its helpers accept the scopes as that enum, such as `&[ops::PatScope::OrdersRead]`. A scope that the description doesn't list doesn't compile. No more typos in scope strings.
+A scheme with scopes has a scope enum, and its helpers accept the scopes as that enum, such as `&[ops::AccountScope::OrdersRead]`. A scope that the description doesn't list doesn't compile. No more typos in scope strings.

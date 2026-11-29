@@ -14,8 +14,6 @@ use e2e::v32_scopes::api::{self, operations as ops, server::PatScope};
 fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
     std::future::ready(Ok(r))
 }
-
-// ANCHOR: tokens
 /// The orders of a shop. It stores the owner of each token and what the token may do, by the SHA-256 of the token.
 struct Server {
     tokens: BTreeMap<[u8; 32], Token>,
@@ -30,7 +28,6 @@ struct Token {
     owner: String,
     scopes: Vec<PatScope>,
 }
-// ANCHOR_END: tokens
 
 impl Server {
     /// A server with one token per set of permissions, each called after what it may do.
@@ -48,7 +45,6 @@ impl Server {
 
 impl api::Api for Server {
     type Pat = String;
-    // ANCHOR: scopes
     /// The owner of the token and the permissions that it grants. `None` for a token that the shop does not know.
     async fn verify_pat(
         &self,
@@ -58,7 +54,6 @@ impl api::Api for Server {
         let found = self.tokens.get(&digest(token));
         Ok(found.map(|token| api::Granted { value: token.owner.clone(), scopes: token.scopes.clone() }))
     }
-    // ANCHOR_END: scopes
 
     fn list_orders(
         &self,
@@ -226,26 +221,4 @@ fn every_401_carries_a_challenge() {
     };
     assert_eq!(challenge(None), (401, Some("Bearer".to_owned())), "no token");
     assert_eq!(challenge(Some("read")), (401, Some("Bearer".to_owned())), "a token the handler refuses");
-}
-
-// ANCHOR: problem-instance
-/// The default RFC 9457 body, with the request ID of the client as `instance`.
-fn with_request_id(rejection: api::Rejection) -> api::Response {
-    let mut problem = rejection.problem();
-    problem.instance =
-        rejection.headers.get("x-request-id").and_then(|id| id.to_str().ok()).map(|id| format!("urn:request:{id}"));
-    problem.into_response()
-}
-// ANCHOR_END: problem-instance
-
-#[test]
-fn a_problem_carries_the_request_id_as_instance() {
-    let service = api::Server::new(Server::new()).error_response(with_request_id).into_service();
-    let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();
-    req.headers_mut().append("x-request-id", honig::http::HeaderValue::from_static("7f3a"));
-    let resp = honig::block_on(service.handle(req));
-    assert_eq!(resp.status().as_u16(), 401);
-    let body: serde_json::Value = serde_json::from_slice(resp.body().bytes()).unwrap();
-    assert_eq!(body["instance"], "urn:request:7f3a");
-    assert_eq!(body["status"], 401);
 }

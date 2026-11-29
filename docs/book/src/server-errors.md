@@ -54,10 +54,10 @@ Your handlers call databases and other services, and those fail with their own e
 
 Happy with `problem+json` but want one more member? `rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Set a member and send it with `into_response()`.
 
-The catalog declares an error body of its own, so this example is another API whose description declares none. Its server sets `instance` to the request ID of the client:
+The catalog declares an error body of its own. The [storefront](authentication.md#two-credentials-at-once) of the shop declares none, so this example comes from there. It sets `instance` to the request ID of the client:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_scopes.rs:problem-instance}}
+{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:problem-instance}}
 ```
 
 `problem()` always goes out as `application/problem+json`.

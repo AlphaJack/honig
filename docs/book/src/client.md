@@ -28,10 +28,10 @@ Want the URL from the description? `api::client::SERVERS` lists its `servers`, a
 
 ### Cookie sessions
 
-Is the API key of a scheme in a cookie, and does a browser or a cookie store already manage that cookie? Then pass `honig::CookieJar` in place of a value. The client sends no `Cookie` header of its own and leaves the cookie to them. The catalog has no such scheme, so this example is another API with the schemes `key` and `session`:
+Is the API key of a scheme in a cookie, and does a browser or a cookie store already manage that cookie? Then pass `honig::CookieJar` in place of a value. The client sends no `Cookie` header of its own and leaves the cookie to them. The catalog has no such scheme. The [storefront](authentication.md#two-credentials-at-once) of the shop does: its checkout needs the key of the app and the `session` cookie of the shopper.
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_security.rs:cookie-jar}}
+{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:cookie-jar}}
 ```
 
 ## Pass parameters

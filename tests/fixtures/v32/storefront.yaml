@@ -1,0 +1,184 @@
+# ANCHOR: all
+openapi: 3.2.0
+info:
+  title: Storefront
+  version: 1.0.0
+servers:
+  - url: https://shop.example.com/store
+paths:
+  # ANCHOR: deals
+  /deals:
+    get:
+      operationId: listDeals
+      # A visitor may browse the deals signed in or not.
+      security:
+        - {}
+        - account: []
+      responses:
+        '200':
+          description: The deals of today
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Deal'
+  # ANCHOR_END: deals
+  # ANCHOR: checkout
+  /checkout:
+    post:
+      operationId: checkout
+      # The key of the shop's app and the session of the shopper, together (AND).
+      security:
+        - app: []
+          session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Cart'
+      responses:
+        '201':
+          description: The order of the shopper
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+  # ANCHOR_END: checkout
+  # ANCHOR: orders
+  /orders:
+    get:
+      operationId: listOrders
+      # Either permission is enough (OR).
+      security:
+        - account:
+            - orders:read
+        - account:
+            - orders:write
+      responses:
+        '200':
+          description: The orders of the account
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+  /orders/{orderId}:
+    delete:
+      operationId: cancelOrder
+      security:
+        - account:
+            - orders:write
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Cancelled
+  # ANCHOR_END: orders
+  # ANCHOR: gift-note
+  /orders/{orderId}/gift-note:
+    put:
+      operationId: setGiftNote
+      security:
+        - account:
+            - orders:write
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+              maxLength: 40
+      responses:
+        '204':
+          description: Stored
+  # ANCHOR_END: gift-note
+components:
+  securitySchemes:
+    app:
+      type: apiKey
+      in: header
+      name: X-App-Key
+      description: The key of an app of the shop, such as its web shop
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+      description: The session of a shopper who signed in
+    account:
+      type: http
+      scheme: bearer
+      description: A token of an account with the permissions that the account gave it
+  schemas:
+    Deal:
+      type: object
+      required:
+        - name
+        - percentOff
+      properties:
+        name:
+          type: string
+        percentOff:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 90
+    Cart:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CartItem'
+    CartItem:
+      type: object
+      required:
+        - sku
+        - quantity
+      properties:
+        sku:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{4}$'
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+    Order:
+      type: object
+      required:
+        - id
+        - status
+        - jars
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+            - paid
+            - packed
+            - shipped
+            - delivered
+        jars:
+          type: integer
+          format: int32
+          description: How many jars the order has
+# ANCHOR_END: all

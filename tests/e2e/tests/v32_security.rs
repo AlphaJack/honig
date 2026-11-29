@@ -284,7 +284,6 @@ impl api::Api for Server {
         self.record(Seen::Sender(who.clone()));
         Ok(ops::write::Response::NoContent)
     }
-    // ANCHOR: checkout
     async fn checkout(
         &self,
         _: ops::checkout::Params,
@@ -295,12 +294,9 @@ impl api::Api for Server {
         if app.account != shopper.account {
             return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
         }
-        // ANCHOR_END: checkout
         self.record(Seen::Sender(app.text()));
-        // ANCHOR: checkout-end
         Ok(ops::checkout::Response::NoContent)
     }
-    // ANCHOR_END: checkout-end
     async fn login(
         &self,
         _: ops::login::Params,
@@ -514,39 +510,6 @@ fn a_handler_gets_only_the_credentials_that_passed() {
     let valid_key = read(Creds { auth: Auth::Bearer("forged"), key: Some("k-bob"), ..NONE });
     assert_eq!(valid_key, (204, vec![r#"Key("k-bob")"#.to_owned()]));
 }
-
-// ANCHOR: optional-rate-limit
-/// Anonymous shoppers of `/deals` get at most `limit` requests. A sender whose token passed is never limited: the
-/// layer runs after the server checked the credentials, so the alternative that passed is in the extensions. A real limiter keys the
-/// anonymous count by the client's address (`honig::peer`) and a time window.
-fn limit_anonymous(
-    limit: u32,
-) -> tower::filter::FilterLayer<impl Fn(api::Request) -> Result<api::Request, api::ApiError> + Clone> {
-    let used = Arc::new(std::sync::atomic::AtomicU32::new(0));
-    tower::filter::FilterLayer::new(move |req: api::Request| {
-        let signed_in = req.extensions().get::<api::Passed<api::server::SchemeValue<Server>>>().is_some();
-        if !signed_in && used.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= limit {
-            return Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "sign in for more requests"));
-        }
-        Ok(req)
-    })
-}
-// ANCHOR_END: optional-rate-limit
-
-#[test]
-fn anonymous_callers_are_limited_and_signed_in_ones_are_not() {
-    let service = api::Server::new(Server::default()).operation_layer(limit_anonymous(2)).into_service();
-    let get = |token: Option<&str>| {
-        let mut req = honig::__private::new_request("GET", "/deals".to_owned(), vec![]).unwrap();
-        if let Some(t) = token {
-            req.headers_mut().append("authorization", HeaderValue::try_from(format!("Bearer {t}")).unwrap());
-        }
-        honig::block_on(service.handle(req)).status().as_u16()
-    };
-    assert_eq!([get(None), get(None), get(None)], [204, 204, 429], "the third anonymous request is over the limit");
-    assert_eq!([get(Some("b-ann")), get(Some("b-ann"))], [204, 204], "a signed-in sender is not counted");
-}
-
 /// A session cookie that a browser or a cookie store holds: the client sends its key and no cookie of its own, the jar
 /// adds the cookie on the way, and `checkout`, which needs both, answers 204.
 #[test]
@@ -560,9 +523,7 @@ fn a_cookie_of_the_jar_meets_the_session_requirement() {
         let answered = service.handle(req);
         async move { Ok::<_, std::convert::Infallible>(answered.await) }
     });
-    // ANCHOR: cookie-jar
     let client = api::Client::new(transport).with_key("k-ann").with_session(honig::CookieJar);
-    // ANCHOR_END: cookie-jar
     let done = honig::block_on(client.checkout(ops::checkout::Params::default()));
     assert_eq!(done.ok(), Some(ops::checkout::Response::NoContent));
     assert_eq!(*own.lock().unwrap(), None, "the client sends no cookie of its own");

@@ -15,7 +15,6 @@ paths:
       operationId: me
       responses:
         "204": {description: Done.}
-  # ANCHOR: deals
   /deals:
     get:
       operationId: listDeals
@@ -26,7 +25,6 @@ paths:
       responses:
         "204":
           description: Done.
-  # ANCHOR_END: deals
   /read:
     get:
       operationId: read
@@ -39,7 +37,6 @@ paths:
       security: [{oauth: [read, write]}]
       responses:
         "204": {description: Done.}
-  # ANCHOR: checkout
   /checkout:
     post:
       operationId: checkout
@@ -50,7 +47,6 @@ paths:
       responses:
         "204":
           description: Done.
-  # ANCHOR_END: checkout
   /login:
     get:
       operationId: login

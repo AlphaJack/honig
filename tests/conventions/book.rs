@@ -51,27 +51,17 @@ fn rust_in_the_book_comes_from_tested_files() {
     );
 }
 
-/// Where the Rust of the running example is: the shop itself and the tests of its `catalog` fixture.
-const RUNNING_EXAMPLE: [&str; 2] = ["examples/shop/", "tests/e2e/tests/v32_catalog/"];
+/// Where the Rust of the running example is: the shop itself and the tests of its `catalog` and `storefront` fixtures.
+const RUNNING_EXAMPLE: [&str; 3] =
+    ["examples/shop/", "tests/e2e/tests/v32_catalog/", "tests/e2e/tests/v32_storefront/"];
 
 /// The Rust includes that call another API, each with why.
-const OTHER_APIS: [(&str, &str); 13] = [
-    ("tests/e2e/tests/v32_security.rs:cookie-jar", "the catalog has no API key in a cookie"),
-    ("tests/e2e/tests/v32_text_bodies.rs:constant", "the catalog has no string that only its length constrains"),
-    ("tests/e2e/tests/v32_sse_items.rs:receive-items", "the catalog has no sequence as a request body"),
-    ("tests/e2e/tests/v32_mtls.rs:verify-cert", "the catalog has no mutualTLS scheme"),
-    ("tests/e2e/tests/v32_multipart.rs:receive-form", "the catalog has no multipart form"),
+const OTHER_APIS: [(&str, &str); 5] = [
+    ("tests/e2e/tests/v32_sse_items.rs:receive-items", "the shop has no sequence as a request body"),
+    ("tests/e2e/tests/v32_mtls.rs:verify-cert", "the shop has no mutualTLS scheme"),
+    ("tests/e2e/tests/v32_multipart.rs:receive-form", "the shop has no multipart form"),
     ("tests/e2e/tests/v32_multipart.rs:send-form", "the client of the same form"),
-    ("tests/e2e/tests/v32_shop/client.rs:device-flow", "the catalog accepts only an API key"),
-    ("tests/e2e/tests/v32_scopes.rs:problem-instance", "the error body of the catalog is its own, not RFC 9457"),
-    ("tests/e2e/tests/v32_scopes.rs:scopes", "the API key of the catalog grants no scopes"),
-    ("tests/e2e/tests/v32_scopes.rs:tokens", "the struct that the same example looks its tokens up in"),
-    ("tests/e2e/tests/v32_security.rs:checkout", "the catalog has one API key, not two credentials at once"),
-    ("tests/e2e/tests/v32_security.rs:optional-rate-limit", "every operation of the catalog needs its key"),
-    (
-        "tests/e2e/tests/v32_security.rs:checkout-end",
-        "the end of the same handler, after a line that only the test needs",
-    ),
+    ("tests/e2e/tests/v32_shop/client.rs:device-flow", "the shop has no OAuth2 flow"),
 ];
 
 /// The `file:line: target` of each Rust include in `text` that is neither from the running example nor listed in
