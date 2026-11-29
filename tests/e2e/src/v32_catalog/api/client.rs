@@ -238,45 +238,6 @@ impl<T: ::honig::Transport> Client<T> {
     pub async fn stream_product_events(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::stream_product_events::Params>,
-    ) -> Result<ops::stream_product_events::Response, ::honig::ClientError> {
-        let path = String::from("/products/events");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
-        ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
-        ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        match status {
-            200 => {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["text/event-stream"],
-                )?;
-                ::honig::__private::sse_decode(Some(status), &body)
-                    .map(::honig::Items::List)
-                    .map(ops::stream_product_events::Response::Ok)
-            }
-            204 => Ok(ops::stream_product_events::Response::NoContent),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
-        }
-    }
-    pub async fn stream_product_events_stream(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::stream_product_events::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::ProductEvent>,

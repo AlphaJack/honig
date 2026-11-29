@@ -3,7 +3,7 @@
 This page shows how to add Honig to your project. You need:
 
 - An OpenAPI description.
-- A Rust crate of edition 2021 or 2024.
+- A Rust crate of edition 2024.
 - Rust 1.91 or newer.
 - An async runtime such as tokio for a server or an async client. The blocking client needs none.
 

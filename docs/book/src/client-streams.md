@@ -4,13 +4,13 @@ Some responses never fit in memory or never end. The client can decode them one 
 
 ## Decode items as they arrive
 
-A response declared as a sequence gets a second method, `<op>_stream`. A sequence is one of these:
+The method of an operation whose response is a sequence returns a `Stream`. A sequence is one of these:
 
 - JSON Lines
 - JSON text sequences
 - server-sent events
 
-`<op>_stream` returns a `Stream` that yields each item as it arrives. Consume it with `futures_util::StreamExt::next`.
+The stream yields each item as it arrives. Consume it with `futures_util::StreamExt::next`.
 
 The catalog sends each change as a server-sent event:
 
@@ -22,7 +22,7 @@ The catalog sends each change as a server-sent event:
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:stream}}
 ```
 
-The plain method without `_stream` waits for the whole body before it decodes. On a feed that never ends it waits for ever.
+Some operations offer the same response as a sequence or as one whole body, such as JSON Lines or a JSON array. They have two methods. `<op>` waits for the whole body and decodes it. `<op>_stream` yields each item as it arrives.
 
 ## Errors inside a stream
 

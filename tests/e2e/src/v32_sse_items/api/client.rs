@@ -27,38 +27,6 @@ impl<T: ::honig::Transport> Client<T> {
     pub async fn tile_stream(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::tile_stream::Params>,
-    ) -> Result<ops::tile_stream::Response, ::honig::ClientError> {
-        let path = String::from("/tiles/stream");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
-        ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["text/event-stream"],
-                )?;
-                ::honig::__private::sse_decode(Some(status), &body)
-                    .map(::honig::Items::List)
-                    .map(ops::tile_stream::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
-    }
-    pub async fn tile_stream_stream(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tile_stream::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::TileEvent>,
@@ -110,38 +78,6 @@ impl<T: ::honig::Transport> Client<T> {
         Ok(::honig::Streamed::Whole(other?))
     }
     pub async fn tile_lines(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tile_lines::Params>,
-    ) -> Result<ops::tile_lines::Response, ::honig::ClientError> {
-        let path = String::from("/tiles/lines");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/jsonl")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
-        ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/jsonl"],
-                )?;
-                ::honig::__private::jsonl_decode(Some(status), &body)
-                    .map(::honig::Items::List)
-                    .map(ops::tile_lines::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
-    }
-    pub async fn tile_lines_stream(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::tile_lines::Params>,
     ) -> Result<
@@ -196,38 +132,6 @@ impl<T: ::honig::Transport> Client<T> {
     pub async fn tile_updates(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::tile_updates::Params>,
-    ) -> Result<ops::tile_updates::Response, ::honig::ClientError> {
-        let path = String::from("/tiles/updates");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
-        ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["text/event-stream"],
-                )?;
-                ::honig::__private::sse_decode(Some(status), &body)
-                    .map(::honig::Items::List)
-                    .map(ops::tile_updates::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
-    }
-    pub async fn tile_updates_stream(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tile_updates::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::TileUpdatesOkItem>,
@@ -279,38 +183,6 @@ impl<T: ::honig::Transport> Client<T> {
         Ok(::honig::Streamed::Whole(other?))
     }
     pub async fn chat_stream(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::chat_stream::Params>,
-    ) -> Result<ops::chat_stream::Response, ::honig::ClientError> {
-        let path = String::from("/chat/stream");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
-        ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["text/event-stream"],
-                )?;
-                ::honig::__private::sse_decode(Some(status), &body)
-                    .map(::honig::Items::List)
-                    .map(ops::chat_stream::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
-    }
-    pub async fn chat_stream_stream(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::chat_stream::Params>,
     ) -> Result<
@@ -393,47 +265,6 @@ impl<T: ::honig::Transport> Client<T> {
         }
     }
     pub async fn tile_top(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tile_top::Params>,
-    ) -> Result<ops::tile_top::Response, ::honig::ClientError> {
-        let path = String::from("/tiles/top");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/jsonl")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
-        ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/jsonl"],
-                )?;
-                ::honig::__private::jsonl_decode(Some(status), &body)
-                    .and_then(|v| ::honig::__private::limit_items(
-                        Some(status),
-                        v,
-                        ::honig::__private::Limits {
-                            min: None,
-                            max: Some(2),
-                            unique: false,
-                        },
-                    ))
-                    .map(::honig::Items::List)
-                    .map(ops::tile_top::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
-    }
-    pub async fn tile_top_stream(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::tile_top::Params>,
     ) -> Result<

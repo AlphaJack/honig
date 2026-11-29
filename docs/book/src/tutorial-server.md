@@ -7,7 +7,7 @@ git clone https://github.com/AlphaJack/honig
 cd honig
 ```
 
-## The description
+## Read the description
 
 The catalog has products. A product is physical or digital. Each request needs an API key.
 
@@ -34,7 +34,7 @@ The code of this book shortens the paths of the generated module with one `use` 
 
 `api` is the generated module. It re-exports the items of the `honig` crate that its signatures use, such as `api::ApiError`. Every other item of the library has a `honig::` path, such as `honig::ReqwestTransport` and `honig::CacheValidators`.
 
-### A handler
+### Write a handler
 
 The method of `getProduct` returns one product:
 
@@ -51,7 +51,7 @@ Every handler has this shape:
 
 `self.product` is a method of `Catalog` that looks the product up. Its `?` answers `500` when the lookup fails.
 
-### The API key
+### Verify the API key
 
 The description declares the security scheme `apiKey`. So the trait asks for two more items: the type `ApiKey` and the method `verify_api_key`. The method says who a key belongs to. The type is whatever your code wants to know about that sender. The shop uses a `Role`:
 
@@ -65,7 +65,7 @@ The description declares the security scheme `apiKey`. So the trait asks for two
 
 `Some(role)` lets the request through. `None` answers `401`. [Authentication](authentication.md) explains the other schemes.
 
-### A handler that uses the sender
+### Use the sender in a handler
 
 `create_product` adds a product. Only the staff may do that:
 
@@ -77,7 +77,7 @@ The description declares the security scheme `apiKey`. So the trait asks for two
 - A partner gets the `403` that the description declares, as the variant `Forbidden`.
 - `params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. [Types](types.md#request-and-response-types) explains the two types.
 
-### The error body
+### Fill the error body
 
 The server refuses some requests before a handler runs, such as one with an invalid body. The catalog declares its own `Error` schema, so the trait asks for the function that fills it:
 

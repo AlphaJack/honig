@@ -64,7 +64,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     } else {
         (TokenStream::new(), TokenStream::new())
     };
-    // `<op>_stream` methods spell out their item type.
+    // Methods that stream items spell out their item type.
     let uses_types =
         api.http.operations.iter().filter(called).filter_map(stream_target).any(|(_, item, _)| mentions(item).0);
     let types_import = crate::emit::rust::http::shared::types_import(uses_types);
@@ -267,14 +267,21 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         ::honig::__private::propagate_trace(&mut req);
     };
     let stream = (!hook).then(|| stream_method(space, op, &p, &prelude, &respond)).flatten();
-    quote! {
-        #doc
-        #deprecated
-        pub async fn #name(&self, #url_arg #p: impl ::honig::__private::IntoArg<'_, #params_ty>) -> Result<#response_ty, ::honig::ClientError> {
-            #prelude
-            let resp = ::honig::send(&self.transport, req).await?;
-            #response
+    // A sequence has only the method that streams: one that waits for the whole body never returns on a feed.
+    let sequence = stream.is_some() && only_sequence(op);
+    let whole = (!sequence).then(|| {
+        quote! {
+            #doc
+            #deprecated
+            pub async fn #name(&self, #url_arg #p: impl ::honig::__private::IntoArg<'_, #params_ty>) -> Result<#response_ty, ::honig::ClientError> {
+                #prelude
+                let resp = ::honig::send(&self.transport, req).await?;
+                #response
+            }
         }
+    });
+    quote! {
+        #whole
         #stream
     }
 }
@@ -325,7 +332,7 @@ fn accept(op: &Operation) -> Option<String> {
 /// (response index, item type and per sequential media type: content index, media, framing).
 pub(crate) type StreamTarget<'a> = (usize, &'a Ty, Vec<(usize, &'a str, TokenStream)>);
 
-/// Returns the success response that a `<op>_stream` method yields. That is its index, the item
+/// Returns the success response that a method yields item by item. That is its index, the item
 /// type and per sequential media type (content index, media, framing).
 /// Every sequential media type must carry the same item type.
 pub(crate) fn stream_target(op: &Operation) -> Option<StreamTarget<'_>> {
@@ -365,8 +372,9 @@ pub(crate) fn stream_target(op: &Operation) -> Option<StreamTarget<'_>> {
     Some((ri, item?, seq))
 }
 
-/// Returns `<op>_stream` for a success response of a sequential media type
-/// (`itemSchema`). Items are decoded as they arrive and not as one `Vec`. `respond` decodes a whole response except
+/// Returns the method that streams a success response of a sequential media type (`itemSchema`): `<op>` when the
+/// response is a sequence in every media type, so the operation has no other method, else `<op>_stream`. Items are
+/// decoded as they arrive and not as one `Vec`. `respond` decodes a whole response except
 /// for the statuses that it is given.
 pub(crate) fn stream_method(
     space: &Space<'_>,
@@ -427,7 +435,7 @@ pub(crate) fn stream_method(
         .then(|| quote!(let again = ::honig::__private::resendable(&req);));
     let m = op_path(op);
     let server = server_arg(op, &m);
-    let f = format_ident!("{}_stream", snake(&op.name));
+    let f = if only_sequence(op) { snake_ident(&op.name) } else { format_ident!("{}_stream", snake(&op.name)) };
     let code = code(status);
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
@@ -455,9 +463,14 @@ pub(crate) fn stream_method(
     })
 }
 
-/// Returns the answer of a `<op>_stream` method to a status that it does not stream. The body is collected whole and
-/// decoded as the method without `_stream` decodes it. So a declared error arrives typed and an undeclared status is
-/// still an error.
+/// Returns whether the streamed success response of `op` is a sequence in every media type that it declares.
+fn only_sequence(op: &Operation) -> bool {
+    stream_target(op).is_some_and(|(ri, _, seq)| seq.len() == op.responses[ri].contents.len())
+}
+
+/// Returns the answer of a streaming method to a status that it does not stream. The body is collected whole and
+/// decoded into the operation's `Response`. So a declared error arrives typed and an undeclared status is still an
+/// error.
 fn other_statuses(m: &TokenStream, response: &TokenStream) -> TokenStream {
     quote! {
         let (head, body) = resp.into_parts();
@@ -599,7 +612,7 @@ fn media_check(r: &Resp) -> Option<TokenStream> {
     (!r.contents.is_empty()).then(|| quote!(::honig::__private::check_media_of(&head, &body, &[#(#media),*])?;))
 }
 
-/// Matches the status and decode the documented response. The statuses in `skip` are left out: a `<op>_stream` method
+/// Matches the status and decode the documented response. The statuses in `skip` are left out: a streaming method
 /// returned them already.
 pub(crate) fn client_response(
     space: &Space<'_>,

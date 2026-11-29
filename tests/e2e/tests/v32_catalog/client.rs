@@ -194,7 +194,7 @@ impl<T: api::Transport> Shop<T> {
     /// The product events of one connection, decoded as they arrive.
     async fn product_events(&self) -> Result<Vec<types::ProductEvent>, api::ClientError> {
         let params = ops::stream_product_events::Params::new();
-        let api::Streamed::Ok(stream) = self.client.stream_product_events_stream(params).await? else {
+        let api::Streamed::Ok(stream) = self.client.stream_product_events(params).await? else {
             return Ok(vec![]); // another declared status, decoded whole
         };
         let mut stream = stream.no_reconnect();
@@ -220,7 +220,7 @@ impl<T: api::Transport> Shop<T> {
     /// after five failed reconnections in a row.
     async fn follow(&self, mut on_event: impl FnMut(types::ProductEvent)) -> Result<(), api::ClientError> {
         let params = ops::stream_product_events::Params::new();
-        let api::Streamed::Ok(stream) = self.client.stream_product_events_stream(params).await? else {
+        let api::Streamed::Ok(stream) = self.client.stream_product_events(params).await? else {
             return Ok(()); // another declared status: the feed is gone
         };
         let mut stream = stream.max_retries(5);

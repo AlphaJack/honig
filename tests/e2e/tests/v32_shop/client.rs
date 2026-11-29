@@ -112,7 +112,7 @@ impl<T: api::Transport> Shop<T> {
     /// Every product event of the feed decoded as they arrive. The feed ends with `data: [DONE]`. That is not an event.
     async fn product_events(&self) -> Result<Vec<types::ProductEvent>, api::ClientError> {
         let params = ops::stream_product_events::Params::default();
-        let api::Streamed::Ok(mut stream) = self.client.stream_product_events_stream(params).await? else {
+        let api::Streamed::Ok(mut stream) = self.client.stream_product_events(params).await? else {
             return Ok(vec![]); // another declared status, decoded whole
         };
         let mut events = vec![];

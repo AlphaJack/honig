@@ -53,8 +53,8 @@ pub const TRIPS: [Trip; 9] = [
     trip("download", (1.65, 2.85)),
     trip("json_get", (1.35, 1.9)),
     trip("json_put", (1.35, 1.75)),
-    trip("sse", (1.3, 1.45)),
-    trip("jsonl", (1.1, 2.2)),
+    trip("sse", (1.4, 1.45)),
+    trip("jsonl", (1.15, 2.2)),
     trip("xml", (0.7, 1.2)),
     trip("form", (1.8, 2.75)),
 ];
@@ -208,14 +208,12 @@ pub async fn head(c: &Head, trip: &str) -> Result<Seen, String> {
             }
         },
         "sse" => match c.sse.tile_stream(sse::api::operations::tile_stream::Params {}).await.map_err(failed)? {
-            sse::api::operations::tile_stream::Response::Ok(items) => {
-                Seen::Tiles(items.collect().await.map_err(failed)?.into_iter().map(|t| (t.tile, t.rows)).collect())
-            }
+            honig::Streamed::Ok(items) => Seen::Tiles(streamed_tiles(items).await?),
+            honig::Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
         "jsonl" => match c.sse.tile_lines(sse::api::operations::tile_lines::Params {}).await.map_err(failed)? {
-            sse::api::operations::tile_lines::Response::Ok(items) => {
-                Seen::Tiles(items.collect().await.map_err(failed)?.into_iter().map(|t| (t.tile, t.rows)).collect())
-            }
+            honig::Streamed::Ok(items) => Seen::Tiles(streamed_tiles(items).await?),
+            honig::Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
         "xml" => match c.xml.add_book(&c.add_book).await.map_err(failed)? {
             xml::api::operations::add_book::Response::Created(b) => {
@@ -252,6 +250,12 @@ fn post(method: &str, uri: &str, content_type: &str, body: impl Into<Body>) -> R
 
 fn json<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, String> {
     serde_json::from_slice(body).map_err(|e| e.to_string())
+}
+
+/// Each tile of `items` as it arrives: its name and its rows.
+async fn streamed_tiles(items: honig::ItemStream<sse::api::types::TileEvent>) -> Result<Vec<(String, i64)>, String> {
+    use futures_util::TryStreamExt as _;
+    items.no_reconnect().map_ok(|t| (t.tile, t.rows)).try_collect().await.map_err(|e| e.to_string())
 }
 
 fn tiles<'a>(records: impl Iterator<Item = &'a [u8]>) -> Result<Seen, String> {
