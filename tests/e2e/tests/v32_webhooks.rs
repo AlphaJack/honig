@@ -4,6 +4,7 @@ use assert_matches::assert_matches;
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_webhooks::api::{self, WebhookClient, operations as ops, types};
+use honig::http::StatusCode;
 
 /// Keeps what it receives. Answers `newProduct` with `410 Gone` for a product named `stop`.
 #[derive(Default)]
@@ -80,10 +81,6 @@ fn a_webhook_server_reads_every_request_as_its_own_webhook() {
         "https://hooks.example/products",
         ops::new_product::Params::new(types::Product { id: 1, name: "Lamp".to_owned() }),
     ));
-    assert_matches!(
-        got,
-        Err(api::ClientError::UnexpectedStatus { status: honig::http::StatusCode::BAD_REQUEST, .. }),
-        "{got:?}"
-    );
+    assert_matches!(got, Err(api::ClientError::UnexpectedStatus { status: StatusCode::BAD_REQUEST, .. }), "{got:?}");
     assert!(receiver.products.lock().unwrap().is_empty() && receiver.events.lock().unwrap().is_empty());
 }

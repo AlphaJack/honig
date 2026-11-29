@@ -2580,8 +2580,7 @@ fn a_reorder_of_union_branches_keeps_their_names() {
 }
 
 /// A generated module calls Honig by its path: it has no `runtime.rs` and no `runtime::`. Its root re-exports the items
-/// of Honig that the generated signatures refer to, and none that they do not but `StatusCode`, which builds an
-/// `ApiError`.
+/// of Honig that the generated signatures refer to, and none that they do not.
 #[test]
 fn a_module_calls_honig_by_its_path() {
     let ok = json!({"description": "ok", "content": {"application/json": {"schema": {"type": "string"}}}});
@@ -2592,8 +2591,8 @@ fn a_module_calls_honig_by_its_path() {
     let root: String = common::file(&files, "mod.rs").split_whitespace().collect();
     let listed = root.split_once("pubuse::honig::{").and_then(|(_, rest)| rest.split_once('}')).map(|(l, _)| l);
     let listed: Vec<&str> = listed.unwrap_or_default().split(',').filter(|n| !n.is_empty()).collect();
-    assert!(listed.contains(&"ApiError") && listed.contains(&"StatusCode") && !listed.contains(&"block_on"), "{root}");
-    for name in listed.into_iter().filter(|n| *n != "StatusCode") {
+    assert!(listed.contains(&"ApiError") && !listed.contains(&"block_on"), "{root}");
+    for name in listed {
         let used = files.iter().any(|(f, text)| f != "mod.rs" && text.contains(&format!("::honig::{name}")));
         assert!(used, "`{name}` is re-exported but no generated file refers to it");
     }

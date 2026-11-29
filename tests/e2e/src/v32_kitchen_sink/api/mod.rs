@@ -53,6 +53,5 @@ pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BuildError, ClientError, DeviceCode,
     DevicePoll, Exchange, Framing, Granted, InstanceLocation, ItemStream, Items, Message,
     Nullable, Passed, Pkce, ProblemSchema, Reason, Request, Response, Secured, ServerUrl,
-    StatusCode, Streamed, Token, Transport, UuidStr, Verified, Violation, send,
-    send_streaming,
+    Streamed, Token, Transport, UuidStr, Verified, Violation, send, send_streaming,
 };

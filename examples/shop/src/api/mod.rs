@@ -38,6 +38,6 @@ pub use server::{webhook, Webhooks, WebhookOperation, WebhookContext};
 pub use ::honig::{
     ApiError, Blob, Body, BuildError, ClientError, Exchange, Framing, InstanceLocation,
     ItemStream, Items, Message, Nullable, Passed, ProblemSchema, Reason, Request,
-    Response, Secured, ServerUrl, StatusCode, Streamed, Transport, UriStr, Verified,
-    Violation, send, send_streaming,
+    Response, Secured, ServerUrl, Streamed, Transport, UriStr, Verified, Violation, send,
+    send_streaming,
 };

@@ -6,6 +6,7 @@ use std::task::{Context, Poll};
 
 use e2e::v32_uploads::api::{self, Client, operations as ops, types};
 use futures_util::StreamExt;
+use honig::http::StatusCode;
 
 /// Counts what arrives; refuses a body that was buffered whole before the handler ran.
 struct Server;
@@ -19,7 +20,7 @@ impl api::Api for Server {
         let mut body = params.body;
         if !body.is_streamed() {
             return Err(api::ApiError::new(
-                honig::http::StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::INTERNAL_SERVER_ERROR,
                 "the body was buffered before the handler",
             ));
         }
