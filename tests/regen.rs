@@ -93,17 +93,15 @@ fn snapshot(dir: &Path) -> Vec<(PathBuf, String)> {
 }
 
 /// `examples/shop` contains what `cargo honig generate` writes for the two module tables of its `Cargo.toml`. Its
-/// `openapi.yaml` is the `catalog` fixture and its `shipping.yaml` the `xml` fixture. Then `check` of every module and
-/// of one module finds nothing stale, and generating one module keeps `honig` features the other needs.
+/// `shipping.yaml` is the `xml` fixture. Then `check` of every module and of one module finds nothing stale, and
+/// generating one module keeps `honig` features the other needs.
 #[test]
 fn example_is_fresh() {
     let dir = root().join("examples").join("shop");
     let before = snapshot(&dir);
     let _restore = check_only().then(|| Restore { dir: dir.clone(), before: before.clone() });
-    for (fixture, spec) in [("catalog", "openapi"), ("xml", "shipping")] {
-        let text = std::fs::read_to_string(fixtures_dir().join("v32").join(format!("{fixture}.yaml")));
-        std::fs::write(dir.join(format!("{spec}.yaml")), text.unwrap()).unwrap();
-    }
+    let text = std::fs::read_to_string(fixtures_dir().join("v32").join("xml.yaml"));
+    std::fs::write(dir.join("shipping.yaml"), text.unwrap()).unwrap();
     let manifest = dir.join("Cargo.toml").display().to_string();
     let run = |args: &[&str]| {
         let args = args.iter().copied().chain(["--quiet", "--manifest", &manifest]).map(String::from);

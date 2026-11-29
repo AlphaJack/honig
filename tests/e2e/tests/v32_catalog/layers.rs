@@ -8,7 +8,7 @@ use std::time::Duration;
 use subtle::ConstantTimeEq as _;
 
 use axum::response::IntoResponse;
-use e2e::v32_catalog::api;
+use shop::api;
 use tower::ServiceExt;
 
 use super::Catalog;

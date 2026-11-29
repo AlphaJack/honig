@@ -3,7 +3,7 @@
 use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 
-use e2e::v32_catalog::api::{self, operations as ops};
+use shop::api::{self, operations as ops};
 
 use super::Catalog;
 

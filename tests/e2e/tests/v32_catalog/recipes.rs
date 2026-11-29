@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use axum::extract::ConnectInfo;
 
-use e2e::v32_catalog::api::{self, operations as ops, types};
+use shop::api::{self, operations as ops, types};
 use tower::ServiceExt;
 
 use super::Catalog;

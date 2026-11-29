@@ -5,7 +5,7 @@ use assert_matches::assert_matches;
 use honig::http::{HeaderValue, StatusCode};
 use std::sync::Arc;
 
-use e2e::v32_catalog::api::{self, operations as ops, types};
+use shop::api::{self, operations as ops, types};
 
 use super::{Catalog, honey};
 
