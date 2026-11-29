@@ -61,13 +61,17 @@ In a handler you can just use `?`. It turns a `BuildError` into a `500`. That st
 
 Do you always send the same fixed value, such as a standard note on an order? Then check it once, when the crate builds. That's what `from_static` is for.
 
-The catalog has no such string, so this example is another API. Its `AddNoteBody` is a string with `maxLength: 5`:
+The catalog has no such string. The [storefront](authentication.md#two-credentials-at-once) of the shop has one: the gift note of an order.
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_text_bodies.rs:constant}}
+```yaml
+{{#include ../../../tests/fixtures/v32/storefront.yaml:gift-note}}
 ```
 
-`NOTE` is a checked value, and nothing is parsed at run time. Try `"hello there"` and the crate doesn't build: the compiler reports the `expect` with its message `a note`.
+```rust
+{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:constant}}
+```
+
+`GIFT_NOTE` is a checked value, and nothing is parsed at run time. Try a text of more than 40 characters and the crate doesn't build: the compiler reports the `expect` with its message `a gift note`.
 
 Only a string whose constraints are `minLength` and `maxLength` has `from_static`. A `pattern` or a `format` can't be matched in a constant.
 

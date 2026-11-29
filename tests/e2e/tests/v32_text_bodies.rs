@@ -75,9 +75,7 @@ fn the_client_builds_and_decodes_text_bodies_of_their_types() {
 /// literal too long is `None`, so `.expect` on it does not compile.
 #[test]
 fn a_length_checked_text_is_a_constant() {
-    // ANCHOR: constant
     const NOTE: types::AddNoteBody = types::AddNoteBody::from_static("hi").expect("a note");
-    // ANCHOR_END: constant
     assert_eq!(NOTE.as_str(), "hi");
     const GREETING: types::AddNoteBody = types::AddNoteBody::from_static("h\u{e9}!").expect("3 characters");
     assert_eq!(GREETING.as_str(), "h\u{e9}!");

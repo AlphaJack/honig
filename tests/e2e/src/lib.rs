@@ -82,6 +82,9 @@ pub mod v32_spec_xml {
 pub mod v32_sse_items {
     pub mod api;
 }
+pub mod v32_storefront {
+    pub mod api;
+}
 pub mod v32_styles {
     pub mod api;
 }

@@ -7,7 +7,6 @@ components:
       scheme: bearer
       description: A personal access token of a shop owner.
 paths:
-  # ANCHOR: scopes
   /orders:
     get:
       operationId: listOrders
@@ -25,7 +24,6 @@ paths:
       responses:
         "204":
           description: Created.
-  # ANCHOR_END: scopes
   /public:
     get:
       operationId: open

@@ -42,15 +42,27 @@ No header parsing and no lookup in the handler. It gets the seller, already veri
 
 ### Two credentials at once
 
-An operation can ask for two credentials together. The catalog of the tutorial has one scheme, so this example is another API, a checkout. It needs the key of the app and the session of the shopper. The handler gets both values as `Security::KeyAndSession(app, shopper)` and compares their accounts:
+An operation can ask for two credentials together. The catalog of the tutorial has one scheme, so let's look at the second API of the honey shop: its storefront, where visitors browse and shoppers buy.
+
+<details>
+<summary>The whole <code>storefront.yaml</code></summary>
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/security.yaml:checkout}}
+{{#include ../../../tests/fixtures/v32/storefront.yaml:all}}
 ```
 
+</details>
+
+Its checkout needs the key of the app and the session of the shopper:
+
+```yaml
+{{#include ../../../tests/fixtures/v32/storefront.yaml:checkout}}
+```
+
+The handler gets both values as `Security::AppAndSession(app, shopper)` and compares their accounts:
+
 ```rust
-{{#include ../../../tests/e2e/tests/v32_security.rs:checkout}}
-{{#include ../../../tests/e2e/tests/v32_security.rs:checkout-end}}
+{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:checkout}}
 ```
 
 ## Credentials in a layer
@@ -74,26 +86,26 @@ An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme for a challe
 
 Does a scheme have scopes or roles? Then you say which ones a credential grants, and Honig checks them against each operation.
 
-A scheme with scopes has an enum of its own, such as `ops::PatScope` for a scheme `pat`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
+A scheme with scopes has an enum of its own, such as `ops::AccountScope` for a scheme `account`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
 
 The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`. So a handler runs only for a sender who may call it.
 
-The catalog has no scopes. This example is another API, for orders. Its operations need a token with `orders:read` or `orders:write`:
+The catalog has no scopes, but the storefront does. Its orders need a token of an account with `orders:read` or `orders:write`:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/scopes.yaml:scopes}}
+{{#include ../../../tests/fixtures/v32/storefront.yaml:orders}}
 ```
 
-Its server stores the owner and the scopes of each token, by the SHA-256 of the token:
+The storefront stores the owner and the scopes of each token, by the SHA-256 of the token:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_scopes.rs:tokens}}
+{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:accounts}}
 ```
 
-`verify_pat` looks up the digest of the token and returns both:
+`verify_account` looks up the digest of the token and returns both:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_scopes.rs:scopes}}
+{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:scopes}}
 ```
 
 Each scheme has its own enum. So a token of one scheme can't grant a scope of another scheme.
