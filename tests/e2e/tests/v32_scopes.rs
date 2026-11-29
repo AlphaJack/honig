@@ -4,55 +4,35 @@
 //! permissions of a token as the typed `PatScope`, and the server checks them.
 
 use honig::http::StatusCode;
-use sha2::Digest as _;
 use std::future::Future;
-
-use std::collections::BTreeMap;
 
 use e2e::v32_scopes::api::{self, operations as ops, server::PatScope};
 
 fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
     std::future::ready(Ok(r))
 }
-/// The orders of a shop. It stores the owner of each token and what the token may do, by the SHA-256 of the token.
-struct Server {
-    tokens: BTreeMap<[u8; 32], Token>,
-}
 
-/// The SHA-256 of a token. The shop stores no token.
-fn digest(token: &str) -> [u8; 32] {
-    sha2::Sha256::digest(token).into()
-}
+/// Each token is called after what it may do.
+struct Server;
 
-struct Token {
-    owner: String,
-    scopes: Vec<PatScope>,
-}
-
-impl Server {
-    /// A server with one token per set of permissions, each called after what it may do.
-    fn new() -> Self {
-        let token = |scopes: &[PatScope]| Token { owner: "ann".to_owned(), scopes: scopes.to_vec() };
-        let tokens = [
-            ("read", token(&[PatScope::OrdersRead])),
-            ("write", token(&[PatScope::OrdersWrite])),
-            ("read+write", token(&[PatScope::OrdersRead, PatScope::OrdersWrite])),
-            ("admin", token(&[])),
-        ];
-        Self { tokens: tokens.into_iter().map(|(text, token)| (digest(text), token)).collect() }
+fn scopes_of(token: &str) -> Option<Vec<PatScope>> {
+    match token {
+        "read" => Some(vec![PatScope::OrdersRead]),
+        "write" => Some(vec![PatScope::OrdersWrite]),
+        "read+write" => Some(vec![PatScope::OrdersRead, PatScope::OrdersWrite]),
+        "admin" => Some(vec![]),
+        _ => None,
     }
 }
 
 impl api::Api for Server {
     type Pat = String;
-    /// The owner of the token and the permissions that it grants. `None` for a token that the shop does not know.
     async fn verify_pat(
         &self,
         token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, PatScope>>, api::ApiError> {
-        let found = self.tokens.get(&digest(token));
-        Ok(found.map(|token| api::Granted { value: token.owner.clone(), scopes: token.scopes.clone() }))
+        Ok(scopes_of(token).map(|scopes| api::Granted { value: "ann".to_owned(), scopes }))
     }
 
     fn list_orders(
@@ -83,7 +63,7 @@ fn answer(api: impl api::Api, method: &'static str, path: &str, token: Option<&s
 }
 
 fn send(method: &'static str, path: &str, token: Option<&str>) -> u16 {
-    answer(Server::new(), method, path, token).status().as_u16()
+    answer(Server, method, path, token).status().as_u16()
 }
 
 #[test]
@@ -101,7 +81,7 @@ fn a_single_requirement_needs_its_permission() {
 
 #[test]
 fn a_missing_permission_is_403_with_insufficient_scope() {
-    let resp = answer(Server::new(), "POST", "/orders", Some("read"));
+    let resp = answer(Server, "POST", "/orders", Some("read"));
     assert_eq!(resp.status().as_u16(), 403);
     assert_eq!(
         resp.headers().get("www-authenticate").and_then(|v| v.to_str().ok()),
