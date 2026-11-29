@@ -10,7 +10,7 @@ When the response of an operation is a sequence, its method returns a `Stream`. 
 - JSON text sequences
 - server-sent events
 
-Consume the stream with `futures_util::StreamExt::next`.
+Read the stream one item at a time with `recv`. It is also a `Stream` for the combinators of `futures-util`.
 
 The catalog sends each change as a server-sent event:
 
