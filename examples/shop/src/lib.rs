@@ -49,7 +49,9 @@ impl Photo {
 
 /// The value of `mutex`, or a `500` when a handler panicked while it held it.
 fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, api::ApiError> {
-    mutex.lock().map_err(|_| api::ApiError::new(api::StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
+    mutex
+        .lock()
+        .map_err(|_| api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
 }
 
 impl Catalog {

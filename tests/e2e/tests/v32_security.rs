@@ -293,7 +293,7 @@ impl api::Api for Server {
         let ops::checkout::Security::KeyAndSession(app, shopper) = &ctx.security;
         if app.account != shopper.account {
             return Err(api::ApiError::new(
-                api::StatusCode::UNAUTHORIZED,
+                honig::http::StatusCode::UNAUTHORIZED,
                 "the key and the session are of two accounts",
             ));
         }
@@ -529,7 +529,7 @@ fn limit_anonymous(limit: u32) -> tower::filter::AsyncFilterLayer<impl Fn(api::R
     tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
         let signed_in = req.extensions().get::<api::Passed<api::server::SchemeValue<Server>>>().is_some();
         let over = !signed_in && used.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= limit;
-        let refusal = api::ApiError::new(api::StatusCode::TOO_MANY_REQUESTS, "sign in for more requests");
+        let refusal = api::ApiError::new(honig::http::StatusCode::TOO_MANY_REQUESTS, "sign in for more requests");
         std::future::ready(if over { Err(refusal) } else { Ok(req) })
     })
 }

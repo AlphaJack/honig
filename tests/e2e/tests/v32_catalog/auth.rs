@@ -14,7 +14,7 @@ macro_rules! not_here {
             _: ops::$operation::Params,
             _: &api::Context<'_, ops::$operation::Security<Self>>,
         ) -> ops::$operation::Result {
-            Err(api::ApiError::new(api::StatusCode::NOT_IMPLEMENTED, "not here"))
+            Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
         }
     )*};
 }

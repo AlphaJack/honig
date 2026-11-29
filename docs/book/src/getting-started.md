@@ -36,4 +36,4 @@ Next: [write the server](tutorial-server.md). The tutorial reads through a finis
 
 {{#include ../../../README.md:upgrade}}
 
-The pin is exact. So every update of Honig has these steps, also a patch release.
+Every update of Honig has these steps, also a patch release, because the pin is exact.

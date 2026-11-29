@@ -35,7 +35,9 @@ pub struct Catalog(Mutex<Vec<types::Product>>);
 
 impl Catalog {
     fn products(&self) -> Result<MutexGuard<'_, Vec<types::Product>>, api::ApiError> {
-        self.0.lock().map_err(|_| api::ApiError::new(api::StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
+        self.0
+            .lock()
+            .map_err(|_| api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
     }
 }
 
@@ -68,7 +70,7 @@ impl api::Api for Catalog {
         let mut product = serde_json::to_value(&params.body).unwrap_or_default();
         product["id"] = products.len().into();
         let product: types::Product = serde_json::from_value(product)
-            .map_err(|e| api::ApiError::new(api::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+            .map_err(|e| api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
         products.push(product.clone());
         Ok(ops::create_product::Response::Created(product))
     }
@@ -96,7 +98,7 @@ impl api::Api for Catalog {
                 Ok(ops::export_products::Response::Ok(ops::export_products::OkBody::Json(self.products()?.clone())))
             }
             ops::export_products::Media::Csv => {
-                Err(api::ApiError::new(api::StatusCode::NOT_IMPLEMENTED, "no CSV in the recipes"))
+                Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "no CSV in the recipes"))
             }
         }
     }

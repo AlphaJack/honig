@@ -192,7 +192,7 @@ impl api::Api for Revoked {
         _: ops::list_orders::Params,
         _: &api::Context<'_, ops::list_orders::Security<Self>>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
-        std::future::ready(Err(api::ApiError::new(api::StatusCode::UNAUTHORIZED, "the token was revoked")))
+        std::future::ready(Err(api::ApiError::new(honig::http::StatusCode::UNAUTHORIZED, "the token was revoked")))
     }
     fn create_order(
         &self,

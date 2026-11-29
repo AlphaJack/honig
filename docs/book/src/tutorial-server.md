@@ -53,7 +53,7 @@ Every handler has this shape:
 
 ### Verify the API key
 
-The description declares the security scheme `apiKey`. So the trait asks for two more items: the type `ApiKey` and the method `verify_api_key`. The method says who a key belongs to. The type is whatever your code wants to know about that sender. The shop uses a `Role`:
+The trait asks for two more items because the description declares the security scheme `apiKey`: the type `ApiKey` and the method `verify_api_key`. The method says who a key belongs to. The type is whatever your code wants to know about that sender. The shop uses a `Role`:
 
 ```rust
 {{#include ../../../examples/shop/src/lib.rs:role}}

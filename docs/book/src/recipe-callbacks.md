@@ -26,4 +26,4 @@ A receiver implements `api::Webhooks` as a server implements `api::Api`. `api::w
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:receive}}
 ```
 
-The `security` of the description applies to the callback too. So the sender sets a key with `with_api_key` and the receiver verifies it.
+The sender sets a key with `with_api_key` and the receiver verifies it, because the `security` of the description applies to the callback too.

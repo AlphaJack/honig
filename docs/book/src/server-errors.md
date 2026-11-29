@@ -47,7 +47,7 @@ A handler returns `api::ApiError` as its error. `?` converts only two errors int
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:own-error}}
 ```
 
-The message of an `ApiError` goes out in the error body. So write a message for the client and send the cause to your log.
+Write a message for the client and send the cause to your log, because the message of an `ApiError` goes out in the error body.
 
 ## Change the default problem body
 
