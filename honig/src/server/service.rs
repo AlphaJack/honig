@@ -558,7 +558,7 @@ async fn authorize<'r, O: Operations>(
     }
     let mut verified: Vec<(&'static str, Option<Verified<O::Value>>)> = Vec::new();
     // The scopes of the first alternative whose credentials pass but lack one: a 403 names them.
-    let (mut refused, mut lacking) = (false, None::<(&[&'static str], Vec<&'static str>)>);
+    let (mut refused, mut lacking) = (false, None::<(Scheme, &[&'static str], Vec<&'static str>)>);
     'alternative: for (alternative, alt) in requirements.iter().enumerate().filter(|(_, alt)| !alt.is_empty()) {
         let mut values = Vec::with_capacity(alt.len());
         for (scheme, required) in *alt {
@@ -581,7 +581,7 @@ async fn authorize<'r, O: Operations>(
                 }
                 Some(v) if !required.iter().all(|s| v.scopes.contains(s)) => {
                     let missing = required.iter().copied().filter(|s| !v.scopes.contains(s)).collect();
-                    lacking.get_or_insert((required, missing));
+                    lacking.get_or_insert((*scheme, required, missing));
                     continue 'alternative;
                 }
                 Some(v) => values.push(v.value.clone()),
@@ -589,8 +589,8 @@ async fn authorize<'r, O: Operations>(
         }
         return Ok((Some(Passed { alternative, values }), alt));
     }
-    if let Some((required, missing)) = lacking {
-        return Err(Reason::Denied(insufficient_scope(required, &missing)));
+    if let Some((scheme, required, missing)) = lacking {
+        return Err(Reason::Denied(insufficient_scope(scheme, required, &missing)));
     }
     if !refused && requirements.iter().any(|alt| alt.is_empty()) {
         return Ok((None, &[]));
@@ -598,15 +598,20 @@ async fn authorize<'r, O: Operations>(
     Err(Reason::Unauthorized)
 }
 
-/// Returns the `403` of credentials that lack the scopes `missing` of an alternative that requires `required`. Its
-/// challenge names the scopes that the token needs (RFC 6750 section 3), unless one is no valid header text.
-fn insufficient_scope(required: &[&str], missing: &[&str]) -> ApiError {
+/// Returns the `403` of credentials of `scheme` that lack the scopes `missing` of the `required` ones. For a bearer
+/// token its challenge names the scopes that the token needs (RFC 6750 section 3), unless one is no valid header
+/// text. Other schemes have no such challenge.
+fn insufficient_scope(scheme: Scheme, required: &[&str], missing: &[&str]) -> ApiError {
     let names: Vec<String> = missing.iter().map(|s| format!("`{s}`")).collect();
     let message = format!("the credentials lack some required scopes: {}", names.join(", "));
+    let error = ApiError::new(http::StatusCode::FORBIDDEN, message);
+    if !matches!(scheme, Scheme::Bearer(_)) {
+        return error;
+    }
     let challenge = format!("Bearer error=\"insufficient_scope\", scope=\"{}\"", required.join(" "));
     let challenge = http::HeaderValue::from_str(&challenge)
         .unwrap_or_else(|_| http::HeaderValue::from_static("Bearer error=\"insufficient_scope\""));
-    ApiError::new(http::StatusCode::FORBIDDEN, message).with_header(http::header::WWW_AUTHENTICATE, challenge)
+    error.with_header(http::header::WWW_AUTHENTICATE, challenge)
 }
 
 /// Returns one span per request. Its name and attributes follow the HTTP server conventions of OpenTelemetry.
@@ -649,6 +654,16 @@ async fn traced(
 #[cfg(test)]
 mod tests {
     use crate::ApiError;
+    use crate::auth::{KeyIn, Scheme};
+
+    #[test]
+    fn only_a_bearer_token_gets_the_challenge_of_a_missing_scope() {
+        let challenge = |scheme| super::insufficient_scope(scheme, &["staff"], &["staff"]).headers;
+        let bearer = challenge(Scheme::Bearer("token"));
+        assert_eq!(bearer[http::header::WWW_AUTHENTICATE], "Bearer error=\"insufficient_scope\", scope=\"staff\"");
+        let key = challenge(Scheme::ApiKey("apiKey", KeyIn::Header, "X-API-Key"));
+        assert!(key.get(http::header::WWW_AUTHENTICATE).is_none(), "RFC 6750 defines the challenge for bearer tokens");
+    }
 
     #[test]
     fn a_layers_boxed_error_is_503_unless_it_is_an_api_error() {

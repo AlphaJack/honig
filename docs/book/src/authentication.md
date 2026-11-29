@@ -76,7 +76,7 @@ An [operation layer](layers.md) runs after the server checked the credentials. I
 
 A scheme with scopes or roles has an enum of its own, such as `ops::AccountScope` for a scheme `account`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
 
-The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`.
+The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403`. For a bearer token the answer also has `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`, which RFC 6750 defines. Other schemes get no challenge.
 
 The catalog requires the role `staff` to add a product, as [Write the server](tutorial-server.md#verify-the-api-key) shows. The storefront has scopes too. Its orders need a token of an account with `orders:read` or `orders:write`:
 
