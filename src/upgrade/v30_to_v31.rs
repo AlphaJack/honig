@@ -11,6 +11,8 @@
 //! What is lost:
 //!
 //! - `allowEmptyValue` and `allowReserved` on a header. 3.0 allowed them there without effect. 3.1 has neither.
+//! - `allowReserved` on a parameter that is not in the query: 3.0 allowed it there without effect. Left out with a
+//!   warning, as 3.2 would apply it.
 //! - A registered extension whose field is also set. The field wins.
 
 use serde_json::{Value, json};
@@ -74,6 +76,17 @@ impl Visit for Schemas<'_> {
         // A 3.0 Header Object accepts these two Parameter Object fields with no effect on a header. 3.1 has neither.
         h.remove("allowEmptyValue");
         h.remove("allowReserved");
+    }
+
+    fn parameter(&mut self, p: &mut Obj, ptr: &str) {
+        // 3.0 applies `allowReserved` to query parameters only and lets it sit elsewhere with no effect. 3.2 would apply
+        // it, so it goes.
+        if p.get("in").and_then(Value::as_str) != Some("query") && p.remove("allowReserved").is_some() {
+            self.diags.warning(
+                crate::json::join(ptr, "allowReserved"),
+                "in OpenAPI 3.0 `allowReserved` applies to query parameters only: here it does nothing, so it is left out",
+            );
+        }
     }
 }
 
@@ -161,6 +174,24 @@ mod tests {
         let mut doc = json!({"openapi": "3.0.3", "components": {"schemas": {"S": schema}}});
         doc = upgrade(doc, &mut Diagnostics::default());
         doc["components"]["schemas"]["S"].clone()
+    }
+
+    /// `allowReserved` on a path parameter is valid in 3.0 and does nothing: it goes with a warning, not an error. On a
+    /// query parameter it stays.
+    #[test]
+    fn an_inactive_allow_reserved_is_left_out_with_a_warning() {
+        let mut d = Diagnostics::default();
+        let doc = upgrade(
+            json!({"openapi": "3.0.3", "paths": {"/a/{p}": {"parameters": [
+                {"name": "p", "in": "path", "required": true, "allowReserved": true, "schema": {"type": "string"}},
+                {"name": "q", "in": "query", "allowReserved": true, "schema": {"type": "string"}}
+            ]}}}),
+            &mut d,
+        );
+        let ps = &doc["paths"]["/a/{p}"]["parameters"];
+        assert!(ps[0].get("allowReserved").is_none());
+        assert_eq!(ps[1]["allowReserved"], true);
+        assert!(!d.has_errors() && d.iter().count() == 1, "{d:?}");
     }
 
     /// `x-jsonschema-*` keywords become JSON Schema keywords. Their subschemas are upgraded as well.
