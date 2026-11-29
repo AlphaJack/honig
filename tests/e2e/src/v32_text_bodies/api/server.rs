@@ -9,12 +9,12 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn add_note(
         &self,
         params: ops::add_note::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::add_note::Result> + Send;
     fn set_grade(
         &self,
         params: ops::set_grade::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::set_grade::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -30,7 +30,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -171,7 +171,7 @@ async fn add_note<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: add_note_params,
-        call: |a, p, c| Box::pin(a.add_note(p, c)),
+        call: |a, p, (), c| Box::pin(a.add_note(p, c)),
         encode: |r, _| add_note_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -226,7 +226,7 @@ async fn set_grade<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: set_grade_params,
-        call: |a, p, c| Box::pin(a.set_grade(p, c)),
+        call: |a, p, (), c| Box::pin(a.set_grade(p, c)),
         encode: |r, _| Ok(set_grade_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

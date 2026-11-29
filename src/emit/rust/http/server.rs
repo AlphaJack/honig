@@ -30,12 +30,12 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     let (doc, name) = (doc_opt(op.doc.as_deref()), snake_ident(&op.name));
     let m = op_path(op);
     let (params_ty, response_ty) = (quote!(#m::Params), quote!(#m::Result));
-    let security = security_type(op, &m);
+    let (security, unused) = security_arg(op, &m);
     // `allow_unimplemented`: operations added to the description
     // answer 501 until implemented instead of failing the build.
     let body = if allow_unimplemented {
         quote!({
-            let _ = (params, ctx);
+            let _ = (params, #unused ctx);
             std::future::ready(Err(::honig::ApiError::new(
                 ::honig::http::StatusCode::NOT_IMPLEMENTED,
                 "not implemented",
@@ -47,7 +47,7 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     let context = context_type(op);
     quote! {
         #doc
-        fn #name(&self, params: #params_ty, ctx: &#context<'_, #security>)
+        fn #name(&self, params: #params_ty, #security ctx: &#context<'_>)
             -> impl Future<Output = #response_ty> + Send #body
     }
 }
@@ -57,13 +57,21 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
 pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
     let (name, m) = (snake_ident(&op.name), op_path(op));
     let (module, context) = (ident(module), context_type(op));
-    // An operation without security: its context type has the default `()`.
-    let security = (!op.security.is_empty()).then(|| quote!(, #m::Security<Self>));
+    let (security, _) = security_arg(op, &m);
     quote! {
-        async fn #name(&self, params: #m::Params, ctx: &#module::#context<'_ #security>) -> #m::Result {
+        async fn #name(&self, params: #m::Params, #security ctx: &#module::#context<'_>) -> #m::Result {
             todo!()
         }
     }
+}
+
+/// Returns the argument of a handler of `op` for who sent the request and its name, to mark it used: nothing for an
+/// operation without `security`.
+fn security_arg(op: &Operation, m: &TokenStream) -> (Option<TokenStream>, Option<TokenStream>) {
+    if op.security.is_empty() {
+        return (None, None);
+    }
+    (Some(quote!(security: #m::Security<Self>,)), Some(quote!(security,)))
 }
 
 /// Returns the context type of `op`: `Context` for a path operation, `WebhookContext` for a webhook or callback.
@@ -94,7 +102,7 @@ fn operation_enum(name: &str, ops: &[&Operation], aliases: &[(&str, &str)]) -> T
     let aliases = aliases.iter().map(|(alias, base)| {
         let (alias, base) = (ident(alias), ident(base));
         match base.to_string().as_str() {
-            "Context" => quote!(pub type #alias<'a, C = ()> = ::honig::Context<'a, C, #name>;),
+            "Context" => quote!(pub type #alias<'a> = ::honig::Context<'a, #name>;),
             _ => quote!(pub type #alias = ::honig::#base<#name>;),
         }
     });
@@ -331,6 +339,11 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let info = op_static(op);
     let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
+    let call = if op.security.is_empty() {
+        quote!(|a, p, (), c| Box::pin(a.#name(p, c)))
+    } else {
+        quote!(|a, p, s, c| Box::pin(a.#name(p, s, c)))
+    };
     let serve = if op.security.is_empty() {
         quote!(::honig::__private::serve(routed, call.map(|_| ()), &steps).await)
     } else {
@@ -353,7 +366,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     quote! {
         static #info: ::honig::__private::Op = #op_value;
         async fn #name<A: #tr>(api: &A, routed: ::honig::__private::Routed<'_>, call: ::honig::__private::Call<'_, Option<::honig::Passed<<#routes<A> as ::honig::__private::Operations>::Value>>, #id>) -> ::honig::Response {
-            let steps = ::honig::__private::Steps { api, decode: #decode, call: |a, p, c| Box::pin(a.#name(p, c)), encode: #encode };
+            let steps = ::honig::__private::Steps { api, decode: #decode, call: #call, encode: #encode };
             #serve
         }
         #params_def

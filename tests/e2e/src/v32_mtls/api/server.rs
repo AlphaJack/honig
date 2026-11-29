@@ -40,17 +40,20 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn private(
         &self,
         params: ops::private::Params,
-        ctx: &Context<'_, ops::private::Security<Self>>,
+        security: ops::private::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::private::Result> + Send;
     fn token(
         &self,
         params: ops::token::Params,
-        ctx: &Context<'_, ops::token::Security<Self>>,
+        security: ops::token::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::token::Result> + Send;
     fn keyed(
         &self,
         params: ops::keyed::Params,
-        ctx: &Context<'_, ops::keyed::Security<Self>>,
+        security: ops::keyed::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::keyed::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -68,7 +71,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -330,7 +333,7 @@ async fn private<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::private::Params {}),
-        call: |a, p, c| Box::pin(a.private(p, c)),
+        call: |a, p, s, c| Box::pin(a.private(p, s, c)),
         encode: |r, _| Ok(private_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -370,7 +373,7 @@ async fn token<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::token::Params {}),
-        call: |a, p, c| Box::pin(a.token(p, c)),
+        call: |a, p, s, c| Box::pin(a.token(p, s, c)),
         encode: |r, _| Ok(token_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -410,7 +413,7 @@ async fn keyed<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::keyed::Params {}),
-        call: |a, p, c| Box::pin(a.keyed(p, c)),
+        call: |a, p, s, c| Box::pin(a.keyed(p, s, c)),
         encode: |r, _| Ok(keyed_encode(&r)),
     };
     ::honig::__private::serve_signed_in(

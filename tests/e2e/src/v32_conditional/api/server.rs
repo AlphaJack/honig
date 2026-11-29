@@ -9,17 +9,17 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn a(
         &self,
         params: ops::a::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::a::Result> + Send;
     fn b(
         &self,
         params: ops::b::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::b::Result> + Send;
     fn c(
         &self,
         params: ops::c::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::c::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -37,7 +37,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -178,7 +178,7 @@ async fn a<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: a_params,
-        call: |a, p, c| Box::pin(a.a(p, c)),
+        call: |a, p, (), c| Box::pin(a.a(p, c)),
         encode: |r, _| Ok(a_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -218,7 +218,7 @@ async fn b<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: b_params,
-        call: |a, p, c| Box::pin(a.b(p, c)),
+        call: |a, p, (), c| Box::pin(a.b(p, c)),
         encode: |r, _| Ok(b_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -258,7 +258,7 @@ async fn c<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: c_params,
-        call: |a, p, c| Box::pin(a.c(p, c)),
+        call: |a, p, (), c| Box::pin(a.c(p, c)),
         encode: |r, _| Ok(c_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

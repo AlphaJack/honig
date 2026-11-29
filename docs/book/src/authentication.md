@@ -28,13 +28,13 @@ The argument of the method depends on the scheme:
 
 ## What a handler receives
 
-What your `verify_` method returned arrives in the handler as `ctx.security`. Here `list_products` returns only the products of the seller who sent the request:
+What your `verify_` method returned arrives in the handler as its `security` argument. Here `list_products` returns only the products of the seller who sent the request:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:per-user}}
 ```
 
-[Request handling](request-handling.md#what-a-handler-gets-in-ctxsecurity) lists what `ctx.security` is for each shape of `security`.
+[Request handling](request-handling.md#what-a-handler-gets-in-its-security-argument) lists what the argument is for each shape of `security`.
 
 ### Two credentials at once
 

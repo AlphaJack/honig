@@ -11,11 +11,11 @@ The server does three things for each request:
 2. It calls the `verify_` method of each scheme of an alternative, at most once per request.
 3. It compares the scopes that the credentials grant with the scopes that the operation needs.
 
-Each operation then gets what its `security` asks for in `ctx.security`:
+The handler of each operation then gets what its `security` asks for in its `security` argument:
 
-| The operation's `security` | `ctx.security` | When no alternative passes |
+| The operation's `security` | The `security` argument | When no alternative passes |
 |---|---|---|
-| none (`security: []`) | `()` | the handler runs |
+| none (`security: []`) | none | the handler runs |
 | an empty alternative (`[{}, {apiKey: []}]`) | its `Security`, `Anonymous` for none | `Anonymous`; 401 when a method refused a credential |
 | credentials required | its `Security` | 401; 403 when only a scope is missing |
 

@@ -9,104 +9,104 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn form_with_xml(
         &self,
         params: ops::form_with_xml::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::form_with_xml::Result> + Send;
     fn parameter_examples(
         &self,
         params: ops::parameter_examples::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::parameter_examples::Result> + Send;
     fn querystring_form(
         &self,
         params: ops::querystring_form::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::querystring_form::Result> + Send;
     fn querystring_json(
         &self,
         params: ops::querystring_json::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::querystring_json::Result> + Send;
     fn basic_multipart_form(
         &self,
         params: ops::basic_multipart_form::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::basic_multipart_form::Result> + Send;
     fn multipart_form_with_encoding_objects(
         &self,
         params: ops::multipart_form_with_encoding_objects::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::multipart_form_with_encoding_objects::Result> + Send;
     fn multipart_form_with_multiple_files(
         &self,
         params: ops::multipart_form_with_multiple_files::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::multipart_form_with_multiple_files::Result> + Send;
     fn ordered_unnamed_multipart(
         &self,
         params: ops::ordered_unnamed_multipart::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::ordered_unnamed_multipart::Result> + Send;
     fn ordered_multipart_with_required_header(
         &self,
         params: ops::ordered_multipart_with_required_header::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<
         Output = ops::ordered_multipart_with_required_header::Result,
     > + Send;
     fn nested_multipart_mixed(
         &self,
         params: ops::nested_multipart_mixed::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::nested_multipart_mixed::Result> + Send;
     fn streaming_multipart(
         &self,
         params: ops::streaming_multipart::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::streaming_multipart::Result> + Send;
     fn streaming_byte_ranges(
         &self,
         params: ops::streaming_byte_ranges::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::streaming_byte_ranges::Result> + Send;
     fn querystring_jsonpath(
         &self,
         params: ops::querystring_jsonpath::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::querystring_jsonpath::Result> + Send;
     fn collection_with_links(
         &self,
         params: ops::collection_with_links::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::collection_with_links::Result> + Send;
     fn standalone_json_linkset(
         &self,
         params: ops::standalone_json_linkset::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::standalone_json_linkset::Result> + Send;
     fn linkset_body(
         &self,
         params: ops::linkset_body::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::linkset_body::Result> + Send;
     fn media_type_json(
         &self,
         params: ops::media_type_json::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::media_type_json::Result> + Send;
     fn log_stream(
         &self,
         params: ops::log_stream::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::log_stream::Result> + Send;
     fn log_excerpt(
         &self,
         params: ops::log_excerpt::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::log_excerpt::Result> + Send;
     fn server_sent_event_streams(
         &self,
         params: ops::server_sent_event_streams::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::server_sent_event_streams::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -164,7 +164,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -445,7 +445,7 @@ async fn form_with_xml<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: form_with_xml_params,
-        call: |a, p, c| Box::pin(a.form_with_xml(p, c)),
+        call: |a, p, (), c| Box::pin(a.form_with_xml(p, c)),
         encode: |r, _| Ok(form_with_xml_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -498,7 +498,7 @@ async fn parameter_examples<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| parameter_examples_params(&i),
-        call: |a, p, c| Box::pin(a.parameter_examples(p, c)),
+        call: |a, p, (), c| Box::pin(a.parameter_examples(p, c)),
         encode: |r, _| Ok(parameter_examples_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -607,7 +607,7 @@ async fn querystring_form<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| querystring_form_params(&i),
-        call: |a, p, c| Box::pin(a.querystring_form(p, c)),
+        call: |a, p, (), c| Box::pin(a.querystring_form(p, c)),
         encode: |r, _| Ok(querystring_form_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -646,7 +646,7 @@ async fn querystring_json<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| querystring_json_params(&i),
-        call: |a, p, c| Box::pin(a.querystring_json(p, c)),
+        call: |a, p, (), c| Box::pin(a.querystring_json(p, c)),
         encode: |r, _| Ok(querystring_json_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -685,7 +685,7 @@ async fn basic_multipart_form<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: basic_multipart_form_params,
-        call: |a, p, c| Box::pin(a.basic_multipart_form(p, c)),
+        call: |a, p, (), c| Box::pin(a.basic_multipart_form(p, c)),
         encode: |r, _| Ok(basic_multipart_form_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -739,7 +739,7 @@ async fn multipart_form_with_encoding_objects<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: multipart_form_with_encoding_objects_params,
-        call: |a, p, c| Box::pin(a.multipart_form_with_encoding_objects(p, c)),
+        call: |a, p, (), c| Box::pin(a.multipart_form_with_encoding_objects(p, c)),
         encode: |r, _| Ok(multipart_form_with_encoding_objects_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -810,7 +810,7 @@ async fn multipart_form_with_multiple_files<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: multipart_form_with_multiple_files_params,
-        call: |a, p, c| Box::pin(a.multipart_form_with_multiple_files(p, c)),
+        call: |a, p, (), c| Box::pin(a.multipart_form_with_multiple_files(p, c)),
         encode: |r, _| Ok(multipart_form_with_multiple_files_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -864,7 +864,7 @@ async fn ordered_unnamed_multipart<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: ordered_unnamed_multipart_params,
-        call: |a, p, c| Box::pin(a.ordered_unnamed_multipart(p, c)),
+        call: |a, p, (), c| Box::pin(a.ordered_unnamed_multipart(p, c)),
         encode: |r, _| Ok(ordered_unnamed_multipart_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -919,7 +919,7 @@ async fn ordered_multipart_with_required_header<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: ordered_multipart_with_required_header_params,
-        call: |a, p, c| Box::pin(a.ordered_multipart_with_required_header(p, c)),
+        call: |a, p, (), c| Box::pin(a.ordered_multipart_with_required_header(p, c)),
         encode: |r, _| Ok(ordered_multipart_with_required_header_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -975,7 +975,7 @@ async fn nested_multipart_mixed<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: nested_multipart_mixed_params,
-        call: |a, p, c| Box::pin(a.nested_multipart_mixed(p, c)),
+        call: |a, p, (), c| Box::pin(a.nested_multipart_mixed(p, c)),
         encode: |r, _| Ok(nested_multipart_mixed_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1034,7 +1034,7 @@ async fn streaming_multipart<A: Api>(
         api,
         decode: |_| Ok(ops::streaming_multipart::Params {
         }),
-        call: |a, p, c| Box::pin(a.streaming_multipart(p, c)),
+        call: |a, p, (), c| Box::pin(a.streaming_multipart(p, c)),
         encode: |r, _| streaming_multipart_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1077,7 +1077,7 @@ async fn streaming_byte_ranges<A: Api>(
         api,
         decode: |_| Ok(ops::streaming_byte_ranges::Params {
         }),
-        call: |a, p, c| Box::pin(a.streaming_byte_ranges(p, c)),
+        call: |a, p, (), c| Box::pin(a.streaming_byte_ranges(p, c)),
         encode: |r, _| streaming_byte_ranges_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1116,7 +1116,7 @@ async fn querystring_jsonpath<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| querystring_jsonpath_params(&i),
-        call: |a, p, c| Box::pin(a.querystring_jsonpath(p, c)),
+        call: |a, p, (), c| Box::pin(a.querystring_jsonpath(p, c)),
         encode: |r, _| Ok(querystring_jsonpath_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1161,7 +1161,7 @@ async fn collection_with_links<A: Api>(
         api,
         decode: |_| Ok(ops::collection_with_links::Params {
         }),
-        call: |a, p, c| Box::pin(a.collection_with_links(p, c)),
+        call: |a, p, (), c| Box::pin(a.collection_with_links(p, c)),
         encode: |r, _| collection_with_links_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1208,7 +1208,7 @@ async fn standalone_json_linkset<A: Api>(
         api,
         decode: |_| Ok(ops::standalone_json_linkset::Params {
         }),
-        call: |a, p, c| Box::pin(a.standalone_json_linkset(p, c)),
+        call: |a, p, (), c| Box::pin(a.standalone_json_linkset(p, c)),
         encode: |r, _| standalone_json_linkset_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1247,7 +1247,7 @@ async fn linkset_body<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::linkset_body::Params {}),
-        call: |a, p, c| Box::pin(a.linkset_body(p, c)),
+        call: |a, p, (), c| Box::pin(a.linkset_body(p, c)),
         encode: |r, _| linkset_body_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1286,7 +1286,7 @@ async fn media_type_json<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::media_type_json::Params {}),
-        call: |a, p, c| Box::pin(a.media_type_json(p, c)),
+        call: |a, p, (), c| Box::pin(a.media_type_json(p, c)),
         encode: |r, _| media_type_json_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1325,7 +1325,7 @@ async fn log_stream<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| Ok(log_stream_params(&i)),
-        call: |a, p, c| Box::pin(a.log_stream(p, c)),
+        call: |a, p, (), c| Box::pin(a.log_stream(p, c)),
         encode: |r, _| log_stream_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1395,7 +1395,7 @@ async fn log_excerpt<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| Ok(log_excerpt_params(&i)),
-        call: |a, p, c| Box::pin(a.log_excerpt(p, c)),
+        call: |a, p, (), c| Box::pin(a.log_excerpt(p, c)),
         encode: |r, _| log_excerpt_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1465,7 +1465,7 @@ async fn server_sent_event_streams<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: server_sent_event_streams_params,
-        call: |a, p, c| Box::pin(a.server_sent_event_streams(p, c)),
+        call: |a, p, (), c| Box::pin(a.server_sent_event_streams(p, c)),
         encode: |r, _| Ok(server_sent_event_streams_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

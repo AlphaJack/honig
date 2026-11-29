@@ -204,7 +204,8 @@ fn generate_prints_the_handler_of_a_new_operation() {
     async fn restock_product(
         &self,
         params: ops::restock_product::Params,
-        ctx: &api::Context<'_, ops::restock_product::Security<Self>>,
+        security: ops::restock_product::Security<Self>,
+        ctx: &api::Context<'_>,
     ) -> ops::restock_product::Result {
         todo!()
     }

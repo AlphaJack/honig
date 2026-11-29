@@ -43,7 +43,8 @@ hint: add the handler of the new operation `restock_product` to your `impl api::
     async fn restock_product(
         &self,
         params: ops::restock_product::Params,
-        ctx: &api::Context<'_, ops::restock_product::Security<Self>>,
+        security: ops::restock_product::Security<Self>,
+        ctx: &api::Context<'_>,
     ) -> ops::restock_product::Result {
         todo!()
     }

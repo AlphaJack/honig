@@ -33,32 +33,36 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn list_orders(
         &self,
         params: ops::list_orders::Params,
-        ctx: &Context<'_, ops::list_orders::Security<Self>>,
+        security: ops::list_orders::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send;
     fn create_order(
         &self,
         params: ops::create_order::Params,
-        ctx: &Context<'_, ops::create_order::Security<Self>>,
+        security: ops::create_order::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send;
     fn get_order(
         &self,
         params: ops::get_order::Params,
-        ctx: &Context<'_, ops::get_order::Security<Self>>,
+        security: ops::get_order::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_order::Result> + Send;
     fn upload_document(
         &self,
         params: ops::upload_document::Params,
-        ctx: &Context<'_, ops::upload_document::Security<Self>>,
+        security: ops::upload_document::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::upload_document::Result> + Send;
     fn cookie_form_fa(
         &self,
         params: ops::cookie_form_fa::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::cookie_form_fa::Result> + Send;
     fn cookie_form_fo(
         &self,
         params: ops::cookie_form_fo::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::cookie_form_fo::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -82,7 +86,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -347,7 +351,7 @@ async fn list_orders<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| list_orders_params(&i),
-        call: |a, p, c| Box::pin(a.list_orders(p, c)),
+        call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
         encode: |r, _| list_orders_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -484,7 +488,7 @@ async fn create_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_order_params,
-        call: |a, p, c| Box::pin(a.create_order(p, c)),
+        call: |a, p, s, c| Box::pin(a.create_order(p, s, c)),
         encode: |r, _| create_order_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -580,7 +584,7 @@ async fn get_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| get_order_params(&i),
-        call: |a, p, c| Box::pin(a.get_order(p, c)),
+        call: |a, p, s, c| Box::pin(a.get_order(p, s, c)),
         encode: |r, _| get_order_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -682,7 +686,7 @@ async fn upload_document<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: upload_document_params,
-        call: |a, p, c| Box::pin(a.upload_document(p, c)),
+        call: |a, p, s, c| Box::pin(a.upload_document(p, s, c)),
         encode: |r, _| Ok(upload_document_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -759,7 +763,7 @@ async fn cookie_form_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| cookie_form_fa_params(&i),
-        call: |a, p, c| Box::pin(a.cookie_form_fa(p, c)),
+        call: |a, p, (), c| Box::pin(a.cookie_form_fa(p, c)),
         encode: |r, _| Ok(cookie_form_fa_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -805,7 +809,7 @@ async fn cookie_form_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| cookie_form_fo_params(&i),
-        call: |a, p, c| Box::pin(a.cookie_form_fo(p, c)),
+        call: |a, p, (), c| Box::pin(a.cookie_form_fo(p, c)),
         encode: |r, _| Ok(cookie_form_fo_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

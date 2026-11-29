@@ -7,37 +7,37 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_mode(
         &self,
         params: ops::get_mode::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_mode::Result> + Send;
     fn create_customer(
         &self,
         params: ops::create_customer::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_customer::Result> + Send;
     fn create_shipment(
         &self,
         params: ops::create_shipment::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_shipment::Result> + Send;
     fn login(
         &self,
         params: ops::login::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::login::Result> + Send;
     fn add_customer(
         &self,
         params: ops::add_customer::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::add_customer::Result> + Send;
     fn add_closed(
         &self,
         params: ops::add_closed::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::add_closed::Result> + Send;
     fn add_badge(
         &self,
         params: ops::add_badge::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::add_badge::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -63,7 +63,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const ERROR_SCHEMA_0: ::honig::ProblemSchema = ::honig::ProblemSchema {
@@ -244,7 +244,7 @@ async fn get_mode<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::get_mode::Params {}),
-        call: |a, p, c| Box::pin(a.get_mode(p, c)),
+        call: |a, p, (), c| Box::pin(a.get_mode(p, c)),
         encode: |r, _| get_mode_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -283,7 +283,7 @@ async fn create_customer<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_customer_params,
-        call: |a, p, c| Box::pin(a.create_customer(p, c)),
+        call: |a, p, (), c| Box::pin(a.create_customer(p, c)),
         encode: |r, _| create_customer_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -350,7 +350,7 @@ async fn create_shipment<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_shipment_params,
-        call: |a, p, c| Box::pin(a.create_shipment(p, c)),
+        call: |a, p, (), c| Box::pin(a.create_shipment(p, c)),
         encode: |r, _| create_shipment_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -407,7 +407,7 @@ async fn login<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: login_params,
-        call: |a, p, c| Box::pin(a.login(p, c)),
+        call: |a, p, (), c| Box::pin(a.login(p, c)),
         encode: |r, _| login_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -455,7 +455,7 @@ async fn add_customer<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: add_customer_params,
-        call: |a, p, c| Box::pin(a.add_customer(p, c)),
+        call: |a, p, (), c| Box::pin(a.add_customer(p, c)),
         encode: |r, _| Ok(add_customer_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -509,7 +509,7 @@ async fn add_closed<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: add_closed_params,
-        call: |a, p, c| Box::pin(a.add_closed(p, c)),
+        call: |a, p, (), c| Box::pin(a.add_closed(p, c)),
         encode: |r, _| Ok(add_closed_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -568,7 +568,7 @@ async fn add_badge<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: add_badge_params,
-        call: |a, p, c| Box::pin(a.add_badge(p, c)),
+        call: |a, p, (), c| Box::pin(a.add_badge(p, c)),
         encode: |r, _| Ok(add_badge_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

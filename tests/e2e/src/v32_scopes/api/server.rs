@@ -19,17 +19,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn list_orders(
         &self,
         params: ops::list_orders::Params,
-        ctx: &Context<'_, ops::list_orders::Security<Self>>,
+        security: ops::list_orders::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send;
     fn create_order(
         &self,
         params: ops::create_order::Params,
-        ctx: &Context<'_, ops::create_order::Security<Self>>,
+        security: ops::create_order::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send;
     fn open(
         &self,
         params: ops::open::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::open::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -47,7 +49,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -246,7 +248,7 @@ async fn list_orders<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_orders::Params {}),
-        call: |a, p, c| Box::pin(a.list_orders(p, c)),
+        call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
         encode: |r, _| Ok(list_orders_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -292,7 +294,7 @@ async fn create_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::create_order::Params {}),
-        call: |a, p, c| Box::pin(a.create_order(p, c)),
+        call: |a, p, s, c| Box::pin(a.create_order(p, s, c)),
         encode: |r, _| Ok(create_order_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -335,7 +337,7 @@ async fn open<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::open::Params {}),
-        call: |a, p, c| Box::pin(a.open(p, c)),
+        call: |a, p, (), c| Box::pin(a.open(p, c)),
         encode: |r, _| Ok(open_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

@@ -14,7 +14,8 @@ macro_rules! not_here {
         async fn $operation(
             &self,
             _: ops::$operation::Params,
-            _: &api::Context<'_, ops::$operation::Security<Self>>,
+            _: ops::$operation::Security<Self>,
+            _: &api::Context<'_>,
         ) -> ops::$operation::Result {
             Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
         }
@@ -49,9 +50,10 @@ impl api::Api for Server {
     async fn list_products(
         &self,
         _: ops::list_products::Params,
-        ctx: &api::Context<'_, ops::list_products::Security<Self>>,
+        security: ops::list_products::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::list_products::Result {
-        let ops::list_products::Security::ApiKey(who) = &ctx.security;
+        let ops::list_products::Security::ApiKey(who) = &security;
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
     }
     not_here!(
@@ -94,9 +96,10 @@ impl api::Api for Gated {
     async fn list_products(
         &self,
         _: ops::list_products::Params,
-        ctx: &api::Context<'_, ops::list_products::Security<Self>>,
+        security: ops::list_products::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::list_products::Result {
-        let ops::list_products::Security::ApiKey(who) = &ctx.security;
+        let ops::list_products::Security::ApiKey(who) = &security;
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
     }
     not_here!(
@@ -171,9 +174,10 @@ impl api::Api for Sellers {
     async fn list_products(
         &self,
         _: ops::list_products::Params,
-        ctx: &api::Context<'_, ops::list_products::Security<Self>>,
+        security: ops::list_products::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::list_products::Result {
-        let ops::list_products::Security::ApiKey(seller) = &ctx.security;
+        let ops::list_products::Security::ApiKey(seller) = &security;
         let body = self.products.get(seller).cloned().unwrap_or_default();
         Ok(ops::list_products::Response::Ok { body, x_next: None })
     }

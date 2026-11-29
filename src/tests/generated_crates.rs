@@ -584,7 +584,8 @@ fn declared_security_needs_a_verify_method() {
         let lib = format!(
             "pub mod api;\npub use api::*;\nstruct Shop;\nimpl api::Api for Shop {{\n    type Key = ();\n{verify}\n\
              async fn list_items(&self, _: api::operations::list_items::Params, \
-             _: &api::Context<'_, api::operations::list_items::Security<Self>>) \
+             _: api::operations::list_items::Security<Self>,
+             _: &api::Context<'_>) \
              -> Result<api::operations::list_items::Response, honig::ApiError> {{\n\
              Ok(api::operations::list_items::Response::NoContent)\n}}\n}}\n\
              pub fn service() -> impl Sized {{\n    api::Server::new(Shop).into_service()\n}}\n"

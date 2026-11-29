@@ -19,7 +19,7 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
     fn order_shipped_post(
         &self,
         params: ops::order_shipped_post::Params,
-        ctx: &WebhookContext<'_, ()>,
+        ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::order_shipped_post::Result> + Send;
 }
 pub struct WebhookRoutes<A> {
@@ -45,7 +45,7 @@ impl ::honig::Operation for WebhookOperation {
         }
     }
 }
-pub type WebhookContext<'a, C = ()> = ::honig::Context<'a, C, WebhookOperation>;
+pub type WebhookContext<'a> = ::honig::Context<'a, WebhookOperation>;
 impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
     type Value = ();
     type Operation = WebhookOperation;
@@ -145,7 +145,7 @@ async fn order_shipped_post<A: Webhooks>(
     let steps = ::honig::__private::Steps {
         api,
         decode: order_shipped_post_params,
-        call: |a, p, c| Box::pin(a.order_shipped_post(p, c)),
+        call: |a, p, (), c| Box::pin(a.order_shipped_post(p, c)),
         encode: |r, _| Ok(order_shipped_post_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

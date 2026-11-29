@@ -9,12 +9,12 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_order(
         &self,
         params: ops::get_order::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_order::Result> + Send;
     fn put_order(
         &self,
         params: ops::put_order::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::put_order::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -30,7 +30,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -171,7 +171,7 @@ async fn get_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| get_order_params(&i),
-        call: |a, p, c| Box::pin(a.get_order(p, c)),
+        call: |a, p, (), c| Box::pin(a.get_order(p, c)),
         encode: |r, _| get_order_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -220,7 +220,7 @@ async fn put_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: put_order_params,
-        call: |a, p, c| Box::pin(a.put_order(p, c)),
+        call: |a, p, (), c| Box::pin(a.put_order(p, c)),
         encode: |r, _| Ok(put_order_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

@@ -40,7 +40,8 @@ impl api::Webhooks for Inbox {
     async fn create_product_product_created_post(
         &self,
         params: ops::create_product_product_created_post::Params,
-        _: &api::WebhookContext<'_, ops::create_product_product_created_post::Security<Self>>,
+        _: ops::create_product_product_created_post::Security<Self>,
+        _: &api::WebhookContext<'_>,
     ) -> ops::create_product_product_created_post::Result {
         self.products.lock().unwrap().push(params.body);
         Ok(ops::create_product_product_created_post::Response::NoContent)

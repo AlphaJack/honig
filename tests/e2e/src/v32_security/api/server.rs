@@ -82,47 +82,55 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn public(
         &self,
         params: ops::public::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::public::Result> + Send;
     fn me(
         &self,
         params: ops::me::Params,
-        ctx: &Context<'_, ops::me::Security<Self>>,
+        security: ops::me::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::me::Result> + Send;
     fn list_deals(
         &self,
         params: ops::list_deals::Params,
-        ctx: &Context<'_, ops::list_deals::Security<Self>>,
+        security: ops::list_deals::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_deals::Result> + Send;
     fn read(
         &self,
         params: ops::read::Params,
-        ctx: &Context<'_, ops::read::Security<Self>>,
+        security: ops::read::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::read::Result> + Send;
     fn write(
         &self,
         params: ops::write::Params,
-        ctx: &Context<'_, ops::write::Security<Self>>,
+        security: ops::write::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::write::Result> + Send;
     fn checkout(
         &self,
         params: ops::checkout::Params,
-        ctx: &Context<'_, ops::checkout::Security<Self>>,
+        security: ops::checkout::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::checkout::Result> + Send;
     fn login(
         &self,
         params: ops::login::Params,
-        ctx: &Context<'_, ops::login::Security<Self>>,
+        security: ops::login::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::login::Result> + Send;
     fn cert(
         &self,
         params: ops::cert::Params,
-        ctx: &Context<'_, ops::cert::Security<Self>>,
+        security: ops::cert::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::cert::Result> + Send;
     fn oidc(
         &self,
         params: ops::oidc::Params,
-        ctx: &Context<'_, ops::oidc::Security<Self>>,
+        security: ops::oidc::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::oidc::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -152,7 +160,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -588,7 +596,7 @@ async fn public<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::public::Params {}),
-        call: |a, p, c| Box::pin(a.public(p, c)),
+        call: |a, p, (), c| Box::pin(a.public(p, c)),
         encode: |r, _| Ok(public_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -613,7 +621,7 @@ async fn me<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::me::Params {}),
-        call: |a, p, c| Box::pin(a.me(p, c)),
+        call: |a, p, s, c| Box::pin(a.me(p, s, c)),
         encode: |r, _| Ok(me_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -659,7 +667,7 @@ async fn list_deals<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_deals::Params {}),
-        call: |a, p, c| Box::pin(a.list_deals(p, c)),
+        call: |a, p, s, c| Box::pin(a.list_deals(p, s, c)),
         encode: |r, _| Ok(list_deals_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -703,7 +711,7 @@ async fn read<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::read::Params {}),
-        call: |a, p, c| Box::pin(a.read(p, c)),
+        call: |a, p, s, c| Box::pin(a.read(p, s, c)),
         encode: |r, _| Ok(read_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -744,7 +752,7 @@ async fn write<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::write::Params {}),
-        call: |a, p, c| Box::pin(a.write(p, c)),
+        call: |a, p, s, c| Box::pin(a.write(p, s, c)),
         encode: |r, _| Ok(write_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -790,7 +798,7 @@ async fn checkout<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::checkout::Params {}),
-        call: |a, p, c| Box::pin(a.checkout(p, c)),
+        call: |a, p, s, c| Box::pin(a.checkout(p, s, c)),
         encode: |r, _| Ok(checkout_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -835,7 +843,7 @@ async fn login<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::login::Params {}),
-        call: |a, p, c| Box::pin(a.login(p, c)),
+        call: |a, p, s, c| Box::pin(a.login(p, s, c)),
         encode: |r, _| Ok(login_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -880,7 +888,7 @@ async fn cert<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::cert::Params {}),
-        call: |a, p, c| Box::pin(a.cert(p, c)),
+        call: |a, p, s, c| Box::pin(a.cert(p, s, c)),
         encode: |r, _| Ok(cert_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -918,7 +926,7 @@ async fn oidc<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::oidc::Params {}),
-        call: |a, p, c| Box::pin(a.oidc(p, c)),
+        call: |a, p, s, c| Box::pin(a.oidc(p, s, c)),
         encode: |r, _| Ok(oidc_encode(&r)),
     };
     ::honig::__private::serve_signed_in(

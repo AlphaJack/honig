@@ -9,7 +9,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn subscribe(
         &self,
         params: ops::subscribe::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::subscribe::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -23,7 +23,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -43,12 +43,12 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
     fn new_product(
         &self,
         params: ops::new_product::Params,
-        ctx: &WebhookContext<'_, ()>,
+        ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::new_product::Result> + Send;
     fn subscribe_on_event_post(
         &self,
         params: ops::subscribe_on_event_post::Params,
-        ctx: &WebhookContext<'_, ()>,
+        ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::subscribe_on_event_post::Result> + Send;
 }
 pub struct WebhookRoutes<A> {
@@ -76,7 +76,7 @@ impl ::honig::Operation for WebhookOperation {
         }
     }
 }
-pub type WebhookContext<'a, C = ()> = ::honig::Context<'a, C, WebhookOperation>;
+pub type WebhookContext<'a> = ::honig::Context<'a, WebhookOperation>;
 impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
     type Value = ();
     type Operation = WebhookOperation;
@@ -283,7 +283,7 @@ async fn subscribe<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: subscribe_params,
-        call: |a, p, c| Box::pin(a.subscribe(p, c)),
+        call: |a, p, (), c| Box::pin(a.subscribe(p, c)),
         encode: |r, _| Ok(subscribe_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -325,7 +325,7 @@ async fn new_product<A: Webhooks>(
     let steps = ::honig::__private::Steps {
         api,
         decode: new_product_params,
-        call: |a, p, c| Box::pin(a.new_product(p, c)),
+        call: |a, p, (), c| Box::pin(a.new_product(p, c)),
         encode: |r, _| Ok(new_product_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -369,7 +369,7 @@ async fn subscribe_on_event_post<A: Webhooks>(
     let steps = ::honig::__private::Steps {
         api,
         decode: subscribe_on_event_post_params,
-        call: |a, p, c| Box::pin(a.subscribe_on_event_post(p, c)),
+        call: |a, p, (), c| Box::pin(a.subscribe_on_event_post(p, c)),
         encode: |r, _| Ok(subscribe_on_event_post_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

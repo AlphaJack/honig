@@ -9,7 +9,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_subscription(
         &self,
         params: ops::get_subscription::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_subscription::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -23,7 +23,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -160,7 +160,7 @@ async fn get_subscription<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| get_subscription_params(&i),
-        call: |a, p, c| Box::pin(a.get_subscription(p, c)),
+        call: |a, p, (), c| Box::pin(a.get_subscription(p, c)),
         encode: |r, _| get_subscription_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
