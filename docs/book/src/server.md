@@ -25,6 +25,19 @@ A handler returns a variant of the `Response` enum of its operation. The variant
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:default-status}}
 ```
 
+## What a handler receives
+
+Every handler has two arguments: `params` with the decoded parameters and body, and `ctx` with the rest.
+
+| Member of `ctx` | What it is | See |
+|---|---|---|
+| `ctx.security` | What your `verify_` methods returned for the sender | [Authentication](authentication.md#what-a-handler-receives) |
+| `ctx.event` | The wide event of the request. Add fields with `set` | [Observability](observability.md#add-your-own-fields) |
+| `ctx.operation` | The operation as a variant of `api::Operation` | [Names](names.md#operations) |
+| `ctx.request` | The request as received, with its headers and extensions | |
+| `ctx.peer()` | The address of the client | [Find the client behind a proxy](recipe-proxy.md) |
+| `ctx.preconditions(..)` | Checks `If-Match` and its siblings against the current version | [Conditional requests](#conditional-requests) |
+
 ## How the server processes a request
 
 ```mermaid

@@ -1,0 +1,50 @@
+# Names
+
+How Honig derives each Rust name from your description. `api` is the generated module, `ops` its `operations` and `types` its `types`.
+
+## Operations
+
+| In the description | Rust name | Example |
+|---|---|---|
+| An `operationId` | The method of the `Api` and of the `Client`, and a module of `ops`, in snake case | `getProduct` is `get_product` and `ops::get_product` |
+| The parameters and the body of an operation | `Params` in its module | `ops::get_product::Params` |
+| The responses of an operation | `Response` and `Result` in its module | `ops::get_product::Response` |
+| A response status | A variant: the reason phrase of the status | `404` is `NotFound`, `410` is `Gone` |
+| A `default` response | The variant `Default` with a `status` of the type `DefaultStatus` | `Response::Default { status, body }` |
+| A `2XX` range | The variant `Successful` with a `status` of the type `SuccessfulStatus` | `Response::Successful { status }` |
+| A response header | A field of the variant, in snake case | `X-Next` is `x_next`, `ETag` is `e_tag` |
+| Several media types of one response | `Media` and a body enum named after the variant | `Media::Csv`, `OkBody::Csv` |
+| A binary response, or one that is a sequence or a whole body | A second method with `_stream` | `get_product_photo_stream` |
+| A `links` entry | A struct in `links` of the module | `ops::get_product::links::DeleteProduct` |
+| A callback | A function for its URL, and an operation named after the operation, the callback and the method | `callbacks::product_created_url`, `create_product_product_created_post` |
+| Every operation | A variant of the enum `api::Operation` | `getProduct` is `GetProduct` |
+
+## Schemas
+
+| In the description | Rust name | Example |
+|---|---|---|
+| A schema of `components` | Its name | `Product` is `types::Product` |
+| A schema with `readOnly` or `writeOnly` properties | A second type for requests, with `Request` | `types::ProductRequest` |
+| An inline schema of a property | The parent and the property | The `sku` of `Jar` is `JarSku` |
+| An inline schema of a parameter | The operation and the parameter | The `limit` of `listProducts` is `ListProductsLimit` |
+| An inline request body | The operation and `Body` | `SetGiftNoteBody` |
+| A value of an `enum` | A variant | `created` is `Created` |
+| A branch of a `oneOf` or `anyOf` | A variant: the name of the branch, or its type | `Product::Jar`, `Price::Integer` |
+| A union that accepts any value | The extra variant `Other` | `Note::Other` |
+| An `if`/`then` on a constant | A variant per constant and `Else` | `Notify::Email`, `Notify::Else` |
+| A struct with a rule about the whole value | The checked type keeps the name. Its plain struct gets `Fields` | `Product` and `ProductFields` |
+
+## Security schemes
+
+A scheme called `account` gives these names. Each is the name of the scheme in the case that Rust uses there:
+
+| What | Rust name |
+|---|---|
+| The method of your `Api` that verifies the credential | `verify_account` |
+| The type of what that method returns | The associated type `Account` |
+| The variant of `Security` in a handler | `Security::Account(value)` |
+| Two schemes of one alternative | Both names with `And`, such as `Security::AppAndSession(app, session)` |
+| An empty alternative | `Security::Anonymous` |
+| The setter of the client | `with_account` |
+| The scopes of the scheme | `AccountScope`, with `orders:read` as `OrdersRead` |
+| The OAuth2 helpers of the client | The step and the scheme, such as `authorization_url_account`, `exchange_code_account` and `refresh_account` |

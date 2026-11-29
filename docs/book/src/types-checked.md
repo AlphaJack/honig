@@ -21,7 +21,7 @@ The catalog of the [tutorial](tutorial-server.md) has a jar of honey with a SKU:
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:pattern}}
 ```
 
-An inline schema gets its name from its place: `JarSku` is the `sku` of `Jar`, and `ListProductsLimit` is the `limit` parameter of `listProducts`.
+An inline schema gets its name from its place: `JarSku` is the `sku` of `Jar`. [Names](names.md) lists every such rule.
 
 A server answers `400` to a request with an invalid value. A client returns a decode error for a response with one.
 

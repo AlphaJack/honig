@@ -13,8 +13,7 @@ An adapter connects the generated code to your HTTP library. Each adapter is a c
 
 [Cargo features](features.md) lists all of them.
 
-> [!WARNING]
-> Depend on the same major version of a library as Honig does. Otherwise cargo builds two copies of the library, and their types don't match. `cargo tree -d` lists the libraries that are built twice.
+Depend on the same major version of a library as Honig does. [Cargo features](features.md) explains why.
 
 ## Serve with axum
 

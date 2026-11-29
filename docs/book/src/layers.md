@@ -23,6 +23,21 @@ flowchart LR
 
 A rule of thumb: if the layer needs to know the operation or the sender, it goes inside. If it must see every request, it goes outside.
 
+## What an operation layer can read
+
+An operation layer runs after routing and the credentials, so the request already carries what the server found:
+
+| You want | Call | See |
+|---|---|---|
+| The operation | `req.extensions().get::<api::Operation>()` | [Treat operations differently](#treat-operations-differently) |
+| The credentials that the request presented | `api::server::credentials(&req)` | [Credentials in a layer](authentication.md#credentials-in-a-layer) |
+| What your `verify_` methods returned | `req.extensions().get::<api::Passed<api::server::SchemeValue<Catalog>>>()` | [Limit anonymous requests](recipe-anonymous.md) |
+| The wide event, to add a field | `req.extensions_mut().get_mut::<api::RequestEvent>()` | [Observability](observability.md#add-your-own-fields) |
+| The address of the client | `honig::peer(req.extensions())` | [Find the client behind a proxy](recipe-proxy.md) |
+| The body, before the operation decodes it | `honig::read_body(&mut req).await` | [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) |
+
+A layer outside the server finds none of these: it runs before routing.
+
 ## Add a timeout or a limit
 
 A layer inside the server answers in the error schema of your description. Timeouts, load shedding and concurrency limits answer `503`:
