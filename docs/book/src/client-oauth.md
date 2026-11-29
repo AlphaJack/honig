@@ -8,14 +8,14 @@ On this page `<s>` stands for the name of the scheme. For a scheme called `oauth
 
 For a client credentials flow, `authorize_<s>` fetches the token.
 
-In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and the program polls until they did. The catalog of the tutorial has only an API key, so this example is another API whose `OAuth2` scheme declares such a flow:
+In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and the program polls until they did. The staff of the honey shop sign in to their command line tool this way. The scheme `staff` of the back office declares the flow:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/shop.yaml:device-flow}}
+{{#include ../../../tests/fixtures/v32/backoffice.yaml:device-flow}}
 ```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_shop/client.rs:device-flow}}
+{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:device-flow}}
 ```
 
 Once the poll returns `Ready`, the token is the credential of the client.

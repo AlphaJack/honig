@@ -52,21 +52,15 @@ fn rust_in_the_book_comes_from_tested_files() {
 }
 
 /// Where the Rust of the running example is: the shop itself, the tests of its catalog and the tests of the
-/// `storefront` fixture.
-const RUNNING_EXAMPLE: [&str; 3] =
-    ["examples/shop/", "tests/e2e/tests/v32_catalog/", "tests/e2e/tests/v32_storefront/"];
-
-/// The Rust includes that call another API, each with why.
-const OTHER_APIS: [(&str, &str); 5] = [
-    ("tests/e2e/tests/v32_sse_items.rs:receive-items", "the shop has no sequence as a request body"),
-    ("tests/e2e/tests/v32_mtls.rs:verify-cert", "the shop has no mutualTLS scheme"),
-    ("tests/e2e/tests/v32_multipart.rs:receive-form", "the shop has no multipart form"),
-    ("tests/e2e/tests/v32_multipart.rs:send-form", "the client of the same form"),
-    ("tests/e2e/tests/v32_shop/client.rs:device-flow", "the shop has no OAuth2 flow"),
+/// `storefront` and `backoffice` fixtures.
+const RUNNING_EXAMPLE: [&str; 4] = [
+    "examples/shop/",
+    "tests/e2e/tests/v32_catalog/",
+    "tests/e2e/tests/v32_storefront/",
+    "tests/e2e/tests/v32_backoffice/",
 ];
 
-/// The `file:line: target` of each Rust include in `text` that is neither from the running example nor listed in
-/// [`OTHER_APIS`].
+/// The `file:line: target` of each Rust include in `text` that is not from the running example.
 fn elsewhere(file: &str, text: &str) -> Vec<String> {
     let mut found = vec![];
     let mut rust = false;
@@ -79,8 +73,7 @@ fn elsewhere(file: &str, text: &str) -> Vec<String> {
         let Some(target) = included(line).and_then(|t| t.strip_prefix("../../../")) else {
             continue;
         };
-        let known = RUNNING_EXAMPLE.iter().any(|dir| target.starts_with(dir))
-            || OTHER_APIS.iter().any(|(other, _)| *other == target);
+        let known = RUNNING_EXAMPLE.iter().any(|dir| target.starts_with(dir));
         if rust && !known {
             found.push(format!("{file}:{}: {target}", i + 1));
         }
@@ -99,7 +92,7 @@ fn rust_in_the_book_calls_the_running_example() {
             found.extend(elsewhere(&file, &fs::read_to_string(&path).unwrap()));
         }
     }
-    assert!(found.is_empty(), "Rust in the book that calls another API than the catalog:\n{}", found.join("\n"));
+    assert!(found.is_empty(), "Rust in the book that is not from the honey shop:\n{}", found.join("\n"));
 }
 
 #[test]

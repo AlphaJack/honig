@@ -23,7 +23,6 @@ impl api::Api for Server {
     type Bearer = ();
     type ApiKey = ();
     type BasicAuth = ();
-    // ANCHOR: verify-cert
     /// The TLS terminator in front verified the certificate. It says so in headers that it sets itself. The subject of
     /// the certificate is who sent the request.
     async fn verify_cert(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
@@ -31,7 +30,6 @@ impl api::Api for Server {
         let verified = header("x-client-verify") == Some("SUCCESS");
         Ok(header("x-client-subject").filter(|_| verified).map(str::to_owned))
     }
-    // ANCHOR_END: verify-cert
     async fn verify_bearer(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
         Ok(Some(()))
     }

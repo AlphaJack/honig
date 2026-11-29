@@ -1,0 +1,118 @@
+# ANCHOR: all
+openapi: 3.2.0
+info:
+  title: Back office
+  version: 1.0.0
+servers:
+  - url: https://shop.example.com/office
+security:
+  - staff:
+      - catalog:write
+paths:
+  # ANCHOR: import
+  /products/import:
+    post:
+      operationId: importProducts
+      requestBody:
+        required: true
+        content:
+          application/jsonl:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/StockLine'
+      responses:
+        '200':
+          description: How many lines were imported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Imported'
+  # ANCHOR_END: import
+  # ANCHOR: label
+  /products/{sku}/label:
+    put:
+      operationId: putLabel
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}-[0-9]{4}$'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - image
+              properties:
+                title:
+                  type: string
+                image: {}
+            encoding:
+              image:
+                contentType: image/png, image/jpeg
+      responses:
+        '204':
+          description: Stored
+  # ANCHOR_END: label
+  # ANCHOR: stock
+  /stock:
+    post:
+      operationId: reportStock
+      # The warehouse calls with its client certificate.
+      security:
+        - warehouse: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockLine'
+      responses:
+        '204':
+          description: Recorded
+  # ANCHOR_END: stock
+components:
+  securitySchemes:
+    # ANCHOR: device-flow
+    staff:
+      type: oauth2
+      description: A member of the staff who signed in on the web
+      flows:
+        deviceAuthorization:
+          deviceAuthorizationUrl: https://shop.example.com/oauth/device
+          tokenUrl: https://shop.example.com/oauth/token
+          scopes:
+            catalog:read: See the catalog and its stock
+            catalog:write: Change the catalog and its stock
+    # ANCHOR_END: device-flow
+    warehouse:
+      type: mutualTLS
+      description: The certificate of the warehouse
+  schemas:
+    StockLine:
+      type: object
+      required:
+        - sku
+        - jars
+      properties:
+        sku:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{4}$'
+        jars:
+          type: integer
+          format: int32
+          minimum: 0
+    Imported:
+      type: object
+      required:
+        - lines
+      properties:
+        lines:
+          type: integer
+          format: int32
+# ANCHOR_END: all

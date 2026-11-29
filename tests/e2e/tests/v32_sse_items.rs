@@ -77,7 +77,6 @@ impl api::Api for Hives {
     ) -> Result<ops::support_stream::Response, api::ApiError> {
         Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
-    // ANCHOR: receive-items
     /// Decodes the hive readings of a JSON Lines body one at a time. An item that does not parse, or one past a limit
     /// of the sequence, is an `Err`, and `?` refuses the request.
     async fn hive_batch(&self, mut params: ops::hive_batch::Params, _: &api::Context<'_>) -> ops::hive_batch::Result {
@@ -89,7 +88,6 @@ impl api::Api for Hives {
         tracing::debug!(jars, "hives received");
         Ok(ops::hive_batch::Response::NoContent)
     }
-    // ANCHOR_END: receive-items
     async fn hive_top(
         &self,
         _: ops::hive_top::Params,

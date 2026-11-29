@@ -122,10 +122,14 @@ In a client, sign in the transport, where the request is final and includes the 
 
 With `mutualTLS` your TLS terminator verifies the certificate. The `verify_` method has no credential argument and inspects what the terminator reported, such as a header.
 
-The catalog has no such scheme, so this example is another API with a scheme `cert`:
+The back office of the honey shop lets its warehouse report the stock with a certificate, as the scheme `warehouse`:
+
+```yaml
+{{#include ../../../tests/fixtures/v32/backoffice.yaml:stock}}
+```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_mtls.rs:verify-cert}}
+{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:verify-cert}}
 ```
 
 > [!WARNING]
