@@ -113,7 +113,7 @@ fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
         assert!(refused.contains("400") && refused.contains(why), "{refused}");
     }
     let read = honig::block_on(async {
-        let Ok(api::Streamed::Ok(mut items)) = client.tile_top_stream(ops::tile_top::Params {}).await else {
+        let Ok(api::Streamed::Ok(mut items)) = client.tile_top(ops::tile_top::Params {}).await else {
             panic!("the stream")
         };
         let mut read = vec![];
@@ -125,7 +125,4 @@ fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
     assert_eq!(read.len(), 3, "{read:?}");
     assert_eq!(read[1], Ok(tile("b", 2)));
     assert!(read[2].as_ref().is_err_and(|e| e.contains("at most 2 items allowed")), "{read:?}");
-    let whole =
-        honig::block_on(client.tile_top(ops::tile_top::Params {})).expect_err("received whole, three is past two");
-    assert!(whole.to_string().contains("at most 2 items allowed"), "{whole}");
 }

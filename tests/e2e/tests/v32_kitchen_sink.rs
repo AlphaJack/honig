@@ -514,8 +514,13 @@ fn query_and_event_stream_operations_round_trip() {
     assert_eq!(products.last(), Some(sent));
     let q = types::SearchQ { term: Some("lamp".to_owned()), page: Some(2), filters: None };
     let sent = ops::search::Params { q: Some(q) };
-    let want = ops::search::Response::Ok(vec![types::SearchOkItem::new(types::SearchOkItemData(lamp()))].into());
-    assert_eq!(honig::block_on(client.search(sent.clone())).ok(), Some(want));
+    let want = vec![types::SearchOkItem::new(types::SearchOkItemData(lamp()))];
+    let found = honig::block_on(async {
+        use futures_util::TryStreamExt as _;
+        let Ok(api::Streamed::Ok(items)) = client.search(sent.clone()).await else { panic!("the stream") };
+        items.no_reconnect().try_collect::<Vec<_>>().await
+    });
+    assert_eq!(found.ok(), Some(want));
     assert_eq!(products.last(), Some(sent));
 }
 

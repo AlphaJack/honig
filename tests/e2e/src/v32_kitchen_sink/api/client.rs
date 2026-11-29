@@ -1269,49 +1269,6 @@ impl<T: ::honig::Transport> Client<T> {
     pub async fn search(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::search::Params>,
-    ) -> Result<ops::search::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/search");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_querystring(
-            &mut query,
-            &::honig::__private::to_value(&p.q)?,
-            true,
-        );
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
-        ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
-        ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["text/event-stream"],
-                )?;
-                ::honig::__private::sse_decode(Some(status), &body)
-                    .map(::honig::Items::List)
-                    .map(ops::search::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
-    }
-    pub async fn search_stream(
-        &self,
-        p: impl ::honig::__private::IntoArg<'_, ops::search::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::SearchOkItem>,

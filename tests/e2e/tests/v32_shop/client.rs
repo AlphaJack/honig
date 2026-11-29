@@ -105,7 +105,7 @@ async fn product_events(
     client: &api::Client<impl api::Transport>,
 ) -> Result<Vec<types::ProductEvent>, api::ClientError> {
     let params = ops::stream_product_events::Params::default();
-    let api::Streamed::Ok(mut stream) = client.stream_product_events_stream(params).await? else {
+    let api::Streamed::Ok(mut stream) = client.stream_product_events(params).await? else {
         return Ok(vec![]); // another declared status, decoded whole
     };
     let mut events = vec![];
