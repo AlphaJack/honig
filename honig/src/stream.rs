@@ -21,11 +21,12 @@ use crate::{Body, ClientError, Request, codec::json_seq_encode, codec::jsonl_enc
 /// The byte order mark that an SSE stream may start with. It is not part of the first event.
 const BOM: &str = "\u{feff}";
 
-/// What a generated `<op>_stream` method returns.
+/// What a generated method that streams returns: `<op>` for a sequence, `<op>_stream` for a binary body or for a
+/// sequence that the operation also declares as a whole body.
 ///
 /// A success status gives the body as it arrives. Any other status that the description declares gives the
-/// `Response` of the operation. It is decoded whole like the method without `_stream`. A status that the description
-/// does not declare is `ClientError::UnexpectedStatus` as there.
+/// `Response` of the operation, decoded whole. A status that the description does not declare is
+/// `ClientError::UnexpectedStatus`.
 #[derive(Debug)]
 pub enum Streamed<S, R> {
     /// A success status: the body's chunks or items as they arrive.
@@ -37,7 +38,7 @@ pub enum Streamed<S, R> {
 /// A sequential body (JSON Lines, `json-seq` or SSE): every item in memory or items that arrive or leave one at a
 /// time.
 ///
-/// Clients receive `List`. `<op>_stream` yields items as they arrive. Server handlers receive a sequential request
+/// Clients receive `List` from a method that decodes the whole body. A method that streams yields items as they arrive. Server handlers receive a sequential request
 /// body as `Stream`: an upload of events is never buffered whole. `Items` is a `Stream` of its items. Consume them with
 /// `futures_util::StreamExt::next`.
 #[derive(Debug, Clone)]
@@ -458,7 +459,7 @@ pub trait Reconnect: crate::transport::MaybeSend {
     fn connect(&mut self, last_event_id: &str) -> Connecting;
 }
 
-/// Returns the request that a generated `<op>_stream` sent. A reconnection uses it. `None` when its body was streamed
+/// Returns the request that a generated method that streams sent. A reconnection uses it. `None` when its body was streamed
 /// because that cannot be sent twice.
 pub fn resendable(req: &Request) -> Option<Request> {
     (!req.body().is_streamed()).then(|| crate::message::copy_request(req))
@@ -472,7 +473,7 @@ pub fn resendable(req: &Request) -> Option<Request> {
 ///
 /// An arriving item is decoded where it lies as bytes arrive. A `text/event-stream` keeps the last event ID and
 /// reconnection time of the stream from every block that it parses. The WHATWG `EventSource` does the same. A stream
-/// that a generated `<op>_stream` returns also reconnects.
+/// that a generated method returns also reconnects.
 #[cfg_attr(feature = "client", doc = "See [`ItemStream::reconnecting`].")]
 pub struct ItemStream<T>(Slot<Inner<T>>);
 

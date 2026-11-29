@@ -141,7 +141,7 @@ async fn product_events(
     client: &api::Client<impl api::Transport>,
 ) -> Result<Vec<types::ProductEvent>, api::ClientError> {
     let params = ops::stream_product_events::Params::default();
-    let api::Streamed::Ok(stream) = client.stream_product_events_stream(params).await? else {
+    let api::Streamed::Ok(stream) = client.stream_product_events(params).await? else {
         return Ok(vec![]); // another declared status, decoded whole
     };
     let mut stream = stream.no_reconnect();
@@ -168,7 +168,7 @@ async fn follow(
     mut on_event: impl FnMut(types::ProductEvent),
 ) -> Result<(), api::ClientError> {
     let params = ops::stream_product_events::Params::default();
-    let api::Streamed::Ok(stream) = client.stream_product_events_stream(params).await? else {
+    let api::Streamed::Ok(stream) = client.stream_product_events(params).await? else {
         return Ok(()); // another declared status: the feed is gone
     };
     let mut stream = stream.max_retries(5);

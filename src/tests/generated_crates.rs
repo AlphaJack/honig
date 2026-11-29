@@ -540,14 +540,10 @@ fn the_client_reads_only_what_the_format_allows() {
         let client = api::Client::new(Answer { content_type: "application/json", location, body });
         honig::block_on(client.get_item(ops::get_item::Params::new(ID.parse().unwrap()))).is_ok()
     };
-    let log = |body: &'static str| {
-        let client = api::Client::new(Answer { content_type: "application/jsonl", location: "/", body });
-        honig::block_on(client.get_log(ops::get_log::Params {})).is_ok()
-    };
     let streamed = |body: &'static str| {
         let client = api::Client::new(Answer { content_type: "application/jsonl", location: "/", body });
         honig::block_on(async {
-            match client.get_log_stream(ops::get_log::Params {}).await {
+            match client.get_log(ops::get_log::Params {}).await {
                 Ok(honig::Streamed::Ok(items)) => honig::Items::Stream(items).collect().await.is_ok(),
                 _ => false,
             }
@@ -556,11 +552,10 @@ fn the_client_reads_only_what_the_format_allows() {
     let read = [
         item("https://example.com/a", "\"2024-06-19 08:30:06Z\""),
         item("https://example.com/a b", "\"2024-06-19T08:30:06Z\""),
-        log("\"2024-06-19\"\n\"20240620\"\n"),
         streamed("\"2024-06-19\"\n\"20240620\"\n"),
     ];
-    let what = "a space in a date-time, a space in a URL, a date without hyphens whole and as it arrives";
-    assert_eq!(read, [false; 4], "{what}");
+    let what = "a space in a date-time, a space in a URL, a date without hyphens as it arrives";
+    assert_eq!(read, [false; 3], "{what}");
 }
 }
 "#;
