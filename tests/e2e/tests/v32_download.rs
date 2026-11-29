@@ -11,6 +11,7 @@ use std::future::Future;
 use std::sync::Mutex;
 
 use e2e::v32_download::api::{self, Client, operations as ops};
+use honig::http::StatusCode;
 
 const CHUNKS: [&[u8]; 3] = [b"PK\x03\x04", b"\x00\xff", b"end"];
 
@@ -82,9 +83,7 @@ impl api::Api for Server {
                 e_tag: Some(format!("\"v{version}\"")),
                 last_modified: Some(LAST_MODIFIED.to_owned()),
             }),
-            Some(Err(_)) => {
-                Err(api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))
-            }
+            Some(Err(_)) => Err(api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned")),
             None => Ok(ops::get_manifest::Response::NotFound),
         })
     }
@@ -94,9 +93,10 @@ impl api::Api for Server {
         p: ops::replace_manifest::Params,
         ctx: &api::Context<'_>,
     ) -> Result<ops::replace_manifest::Response, api::ApiError> {
-        let mut manifest = self.manifest.lock().map_err(|_| {
-            api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned")
-        })?;
+        let mut manifest = self
+            .manifest
+            .lock()
+            .map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))?;
         let etag = format!("\"v{}\"", manifest.0);
         // 412 unless the client changed the version it received.
         ctx.preconditions(Some(honig::CacheValidators { etag: Some(&etag), last_modified: Some(LAST_MODIFIED) }))?;

@@ -3,6 +3,7 @@
 
 use e2e::v32_sse_items::api::{self, operations as ops, types};
 use futures_util::StreamExt;
+use honig::http::StatusCode;
 
 /// Bytes in the pieces a server flushes them in.
 fn pieces(pieces: Vec<&'static [u8]>) -> honig::ByteStream {
@@ -53,28 +54,28 @@ impl api::Api for Tiles {
         _: ops::tile_stream::Params,
         _: &api::Context<'_>,
     ) -> Result<ops::tile_stream::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not reached"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
     async fn tile_lines(
         &self,
         _: ops::tile_lines::Params,
         _: &api::Context<'_>,
     ) -> Result<ops::tile_lines::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not reached"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
     async fn tile_updates(
         &self,
         _: ops::tile_updates::Params,
         _: &api::Context<'_>,
     ) -> Result<ops::tile_updates::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not reached"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
     async fn chat_stream(
         &self,
         _: ops::chat_stream::Params,
         _: &api::Context<'_>,
     ) -> Result<ops::chat_stream::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not reached"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
     async fn tile_batch(
         &self,
@@ -82,7 +83,7 @@ impl api::Api for Tiles {
         _: &api::Context<'_>,
     ) -> Result<ops::tile_batch::Response, api::ApiError> {
         // Each item is checked as it is decoded: a body past its limits ends in an `Err`.
-        p.body.collect().await.map_err(|e| api::ApiError::new(honig::http::StatusCode::BAD_REQUEST, e.to_string()))?;
+        p.body.collect().await.map_err(|e| api::ApiError::new(StatusCode::BAD_REQUEST, e.to_string()))?;
         Ok(ops::tile_batch::Response::NoContent)
     }
     async fn tile_top(

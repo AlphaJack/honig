@@ -6,6 +6,7 @@
 use std::future::Future;
 
 use e2e::v32_scopes::api::{self, operations as ops, server::PatScope};
+use honig::http::StatusCode;
 
 fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
     std::future::ready(Ok(r))
@@ -189,7 +190,7 @@ impl api::Api for Revoked {
         _: ops::list_orders::Params,
         _: &api::Context<'_, ops::list_orders::Security<Self>>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(honig::http::StatusCode::UNAUTHORIZED, "the token was revoked")))
+        std::future::ready(Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the token was revoked")))
     }
     fn create_order(
         &self,

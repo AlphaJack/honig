@@ -3,6 +3,7 @@
 use std::net::SocketAddr;
 
 use e2e::v32_catalog::api::{self, operations as ops};
+use honig::http::StatusCode;
 use tower::ServiceExt;
 
 /// What an authentication layer in front of the router attached.
@@ -45,49 +46,49 @@ impl api::Api for Server {
         _: ops::create_product::Params,
         _: &api::Context<'_, ops::create_product::Security<Self>>,
     ) -> Result<ops::create_product::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
     }
     async fn get_product(
         &self,
         _: ops::get_product::Params,
         _: &api::Context<'_, ops::get_product::Security<Self>>,
     ) -> Result<ops::get_product::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
     }
     async fn export_products(
         &self,
         _: ops::export_products::Params,
         _: &api::Context<'_, ops::export_products::Security<Self>>,
     ) -> Result<ops::export_products::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
     }
     async fn delete_product(
         &self,
         _: ops::delete_product::Params,
         _: &api::Context<'_, ops::delete_product::Security<Self>>,
     ) -> Result<ops::delete_product::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
     }
     async fn get_product_photo(
         &self,
         _: ops::get_product_photo::Params,
         _: &api::Context<'_, ops::get_product_photo::Security<Self>>,
     ) -> Result<ops::get_product_photo::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
     }
     async fn put_product_photo(
         &self,
         _: ops::put_product_photo::Params,
         _: &api::Context<'_, ops::put_product_photo::Security<Self>>,
     ) -> Result<ops::put_product_photo::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
     }
     async fn stream_product_events(
         &self,
         _: ops::stream_product_events::Params,
         _: &api::Context<'_, ops::stream_product_events::Security<Self>>,
     ) -> Result<ops::stream_product_events::Response, api::ApiError> {
-        Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
+        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
     }
 }
 

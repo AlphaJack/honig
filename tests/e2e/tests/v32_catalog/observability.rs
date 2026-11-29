@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use e2e::v32_catalog::api::{self, operations as ops};
 
 use super::Catalog;
+use honig::http::StatusCode;
 
 // ANCHOR: events
 /// The wide event of each request as one JSON line to wherever your logs go. A layer outside the server reads it from
@@ -118,10 +119,7 @@ async fn the_event_holds_the_reason_of_a_refusal() {
     let record = Arc::clone(&seen);
     let server = api::Server::new(Catalog::default())
         .operation_layer(tower::filter::AsyncFilterLayer::new(|_: api::Request| {
-            std::future::ready(Err::<api::Request, _>(api::ApiError::new(
-                honig::http::StatusCode::UNAUTHORIZED,
-                "expired session",
-            )))
+            std::future::ready(Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, "expired session")))
         }))
         .into_service();
     let service = tower::ServiceBuilder::new()

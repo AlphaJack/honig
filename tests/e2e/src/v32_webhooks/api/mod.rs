@@ -39,5 +39,5 @@ pub use server::{Operation, Context, Rejection, RequestEvent, Server};
 pub use server::{webhook, Webhooks, WebhookOperation, WebhookContext};
 pub use ::honig::{
     ApiError, ClientError, DateTimeStr, Exchange, Message, Passed, ProblemSchema, Reason,
-    Request, Response, ServerUrl, StatusCode, Transport, Verified, send, url,
+    Request, Response, ServerUrl, Transport, Verified, send, url,
 };

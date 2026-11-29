@@ -6,6 +6,7 @@ use e2e::v32_catalog::api::{self, types};
 use tower::ServiceExt;
 
 use super::Catalog;
+use honig::http::StatusCode;
 
 // ANCHOR: spa
 /// A web app and its API on one port. The API lives under its base path `/v1`, so an unknown `/v1/...` path gets a
@@ -71,9 +72,9 @@ fn guarded(max_in_flight: usize) -> axum::Router {
         tower::ServiceBuilder::new()
             .layer(axum::error_handling::HandleErrorLayer::new(move |e: tower::BoxError| {
                 let status = if e.is::<tower::timeout::error::Elapsed>() {
-                    honig::http::StatusCode::GATEWAY_TIMEOUT
+                    StatusCode::GATEWAY_TIMEOUT
                 } else {
-                    honig::http::StatusCode::SERVICE_UNAVAILABLE
+                    StatusCode::SERVICE_UNAVAILABLE
                 };
                 std::future::ready(errors.response(status, e.to_string()))
             }))
@@ -96,7 +97,7 @@ fn full_stack() -> axum::Router {
             let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<super::auth::Server>>>();
             let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
             let blocked = keys.any(|who| who == "mallory");
-            let refusal = api::ApiError::new(honig::http::StatusCode::FORBIDDEN, "blocked");
+            let refusal = api::ApiError::new(StatusCode::FORBIDDEN, "blocked");
             std::future::ready(if blocked { Err(refusal) } else { Ok(req) })
         }))
         .into_router()

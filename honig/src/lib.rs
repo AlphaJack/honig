@@ -95,8 +95,6 @@ pub use formatted::{RelativeJsonPointerStr, TimeLocalStr, UriReferenceStr, UriSt
 pub use full_time::FullTime;
 /// The `http` crate that [`Request`], [`Response`] and their parts come from.
 pub use http;
-/// The status of an [`ApiError`] that a handler builds and of a [`ClientError`] that a client meets.
-pub use http::StatusCode;
 #[cfg(feature = "ipnet")]
 pub use ipnet;
 #[cfg(feature = "jiff")]

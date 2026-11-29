@@ -239,8 +239,7 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
 }
 
 /// Returns the names of honig that `trees` refer to by `::honig::<name>` and that `root` does not declare: the library
-/// items that your code meets in the generated signatures. With `ApiError` or `ClientError` also `StatusCode`, the
-/// status that builds and matches them. Macros and the hidden `__private` stay out.
+/// items that your code meets in the generated signatures. Macros and the hidden `__private` stay out.
 fn library_names(trees: &[(&str, TokenStream)], root: &TokenStream) -> Vec<proc_macro2::Ident> {
     use proc_macro2::TokenTree;
     use std::collections::BTreeSet;
@@ -269,9 +268,6 @@ fn library_names(trees: &[(&str, TokenStream)], root: &TokenStream) -> Vec<proc_
     let (mut used, mut declared) = (BTreeSet::new(), BTreeSet::new());
     for (_, tokens) in trees {
         walk(tokens.clone(), &mut used, &mut BTreeSet::new());
-    }
-    if used.contains("ApiError") || used.contains("ClientError") {
-        used.insert("StatusCode".to_owned());
     }
     walk(root.clone(), &mut BTreeSet::new(), &mut declared);
     used.difference(&declared).map(|n| syntax::ident(n)).collect()

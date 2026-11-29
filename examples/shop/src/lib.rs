@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
 use api::{operations as ops, types};
+use honig::http::StatusCode;
 
 /// The API key of the staff when the shop is given no other: see [`Catalog::with_api_key`].
 pub const API_KEY: &str = "secret";
@@ -49,9 +50,7 @@ impl Photo {
 
 /// The value of `mutex`, or a `500` when a handler panicked while it held it.
 fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, api::ApiError> {
-    mutex
-        .lock()
-        .map_err(|_| api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
+    mutex.lock().map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
 }
 
 impl Catalog {
