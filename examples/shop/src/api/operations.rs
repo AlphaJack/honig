@@ -685,7 +685,7 @@ pub mod put_product_photo {
         }
     }
 }
-pub mod create_product_product_created_post {
+pub mod create_product_product_created {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";

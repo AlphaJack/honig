@@ -34,7 +34,9 @@ pub mod server;
 #[rustfmt::skip]
 pub use server::Api;
 #[rustfmt::skip]
-pub use server::{webhook, Webhooks, WebhookOperation, WebhookContext};
+pub use server::{
+    webhook, Webhook, Webhooks, WebhookOperation, WebhookContext, WebhookRejection,
+};
 pub use ::honig::{
     ApiError, ClientError, Context, Message, Operation, Passed, ProblemSchema, Reason,
     Rejection, Request, Response, Server, ServerUrl, Transport, Verified, send,

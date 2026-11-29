@@ -2259,7 +2259,7 @@ pub mod get_me {
         }
     }
 }
-pub mod new_product_post {
+pub mod new_product {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -2303,7 +2303,7 @@ pub mod new_product_post {
         }
     }
 }
-pub mod create_product_product_created_post {
+pub mod create_product_product_created {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -2354,7 +2354,7 @@ pub mod create_product_product_created_post {
         }
     }
 }
-pub mod create_product_product_creation_failed_post {
+pub mod create_product_product_creation_failed {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -2398,7 +2398,7 @@ pub mod create_product_product_creation_failed_post {
         }
     }
 }
-pub mod create_product_product_discontinued_post {
+pub mod create_product_product_discontinued {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -2504,7 +2504,7 @@ pub mod tags {
             pub use super::super::super::{
                 get_all_data, create_product, query_products, search_products,
                 get_product, update_product, delete_product, copy_product, upload_image,
-                upload_photos, new_product_post,
+                upload_photos, new_product,
             };
         }
     }

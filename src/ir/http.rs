@@ -369,14 +369,15 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
                 methods.push((k.clone(), join(&join(&item_ptr, "additionalOperations"), k)));
             }
         }
+        // A webhook or callback is named after itself: the method joins only when it has two.
+        let one_method = methods.len() == 1;
         for (method, op_ptr) in methods {
             let op = pointer(&b.doc.root, &op_ptr).cloned().unwrap_or_default();
+            let verb = if one_method { String::new() } else { method.to_lowercase() };
             let fallback = match kind {
                 OpKind::Path => format!("{} {}", method.to_lowercase(), path),
-                OpKind::Webhook { name } => format!("{name} {}", method.to_lowercase()),
-                OpKind::Callback { parent, name, .. } => {
-                    format!("{} {name} {}", parent.words().join(" "), method.to_lowercase())
-                }
+                OpKind::Webhook { name } => format!("{name} {verb}"),
+                OpKind::Callback { parent, name, .. } => format!("{} {name} {verb}", parent.words().join(" ")),
             };
             let base = Name::new(op.get("operationId").and_then(Value::as_str).unwrap_or(&fallback));
             if taken.contains(&base.key()) && !b.reserved_operations.contains(&base.key()) {
@@ -487,15 +488,17 @@ fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
     }
 }
 
-/// Reports a webhook or callback with the name and the method of an earlier one: a server routes them by both.
+/// Reports a webhook, or a callback of one operation, with the name and the method of an earlier one: a server routes
+/// them by both. Callbacks of two operations may share a name.
 fn one_operation_per_hook(b: &mut Builder<'_>, ops: &[Operation]) {
-    let mut seen: BTreeMap<(&str, &str), &str> = BTreeMap::new();
+    let mut seen: BTreeMap<(Option<String>, &str, &str), &str> = BTreeMap::new();
     for op in ops {
-        let name = match &op.kind {
+        let (parent, name) = match &op.kind {
             OpKind::Path => continue,
-            OpKind::Webhook { name } | OpKind::Callback { name, .. } => name.as_str(),
+            OpKind::Webhook { name } => (None, name.as_str()),
+            OpKind::Callback { parent, name, .. } => (Some(parent.key()), name.as_str()),
         };
-        if let Some(first) = seen.insert((name, op.method.as_str()), op.pointer.as_str()) {
+        if let Some(first) = seen.insert((parent, name, op.method.as_str()), op.pointer.as_str()) {
             b.diags.error(
                 &op.pointer,
                 format!("`{} {name}` is also described by `{first}`: a server answers with the first", op.method),

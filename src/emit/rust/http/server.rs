@@ -22,8 +22,9 @@ use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, snake_ident};
 use crate::emit::rust::syntax::{ident, lit};
 use crate::ir::Api;
-use crate::ir::http::{Location, Operation, Status};
+use crate::ir::http::{Location, OpKind, Operation, Status};
 use crate::ir::media::MediaKind;
+use crate::ir::names::Name;
 
 /// Returns one `Api` trait method. With `allow_unimplemented` it has a default that answers 501.
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {
@@ -123,7 +124,7 @@ fn operation_enum(name: &str, ops: &[&Operation], aliases: &[(&str, &str)]) -> T
 /// Returns `error_response` of `Api` or `Webhooks`: how the API answers a request that the server refuses itself.
 /// Where every error body of the description is one that the server fills by name (RFC 9457 `problem+json`, a text
 /// message), it has a default. Otherwise your impl writes it.
-fn error_response_method(operation: &TokenStream, filled: bool) -> TokenStream {
+fn error_response_method(rejection: &TokenStream, filled: bool) -> TokenStream {
     let body = if filled { quote!({ rejection.response() }) } else { quote!(;) };
     let doc = if filled {
         " Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`). \
@@ -136,7 +137,7 @@ fn error_response_method(operation: &TokenStream, filled: bool) -> TokenStream {
     };
     quote! {
         #[doc = #doc]
-        fn error_response(rejection: ::honig::Rejection<#operation>) -> ::honig::Response #body
+        fn error_response(rejection: #rejection) -> ::honig::Response #body
     }
 }
 
@@ -164,7 +165,7 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
             &[("Context", "Context"), ("Rejection", "Rejection"), ("RequestEvent", "RequestEvent")],
         )
     });
-    let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Operation), filled));
+    let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
     let ops_import = crate::emit::rust::http::shared::ops_import(api);
     quote! {
         #header
@@ -198,22 +199,17 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
     let schemes = scheme_types(api, &hooks);
     let values = scheme_value_enum(api, &hooks, "WebhookSchemeValue", "Webhooks");
     let value = value_type(api, &hooks, "WebhookSchemeValue");
-    let error_response = error_response_method(&quote!(WebhookOperation), filled);
+    let error_response = error_response_method(&quote!(WebhookRejection), filled);
     let verify = verify_methods(api, &hooks, allow_unimplemented);
     let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(WebhookSchemeValue));
-    let found = hooks.iter().map(|op| {
-        let (key, method, v) = (lit(&hook_name(op)), lit(&op.method), operation_variant(op));
-        quote!((#key, #method) => Ok((WebhookOperation::#v, ::honig::__private::Spans::default())),)
-    });
-    let operations = operation_enum("WebhookOperation", &hooks, &[("WebhookContext", "Context")]);
-    let pairs = hooks.iter().map(|op| {
-        let (key, method) = (lit(&hook_name(op)), lit(&op.method));
-        quote!((#key, #method))
-    });
-    let arms = hooks.iter().map(|op| {
-        let (key, method, f) = (lit(&hook_name(op)), lit(&op.method), snake_ident(&op.name));
-        quote!((#key, #method) => #f(api, routed, call).await,)
-    });
+    let hook_enum = hook_variants(&hooks);
+    let (found, pairs, arms) = hook_arms(&hook_enum);
+    let operations = operation_enum(
+        "WebhookOperation",
+        &hooks,
+        &[("WebhookContext", "Context"), ("WebhookRejection", "Rejection")],
+    );
+    let webhook = webhook_enum(&hook_enum);
     quote! {
         /// Answers the webhooks of the API and the callbacks (`callbacks`) of its operations: the requests that it sends.
         pub trait Webhooks: Send + Sync + Sized + 'static {
@@ -223,15 +219,17 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
             #(#methods)*
         }
 
+        #webhook
+
         pub struct WebhookRoutes<A> {
             api: std::sync::Arc<A>,
-            name: &'static str,
+            webhook: Webhook,
         }
 
-        /// Returns the server of the webhook or callback `name`, answered by `api`.
+        /// Returns the server of `webhook`, answered by `api`.
         #[must_use]
-        pub fn webhook<A: Webhooks>(api: std::sync::Arc<A>, name: &'static str) -> ::honig::Server<WebhookRoutes<A>> {
-            ::honig::Server::new(WebhookRoutes { api, name })
+        pub fn webhook<A: Webhooks>(api: std::sync::Arc<A>, webhook: Webhook) -> ::honig::Server<WebhookRoutes<A>> {
+            ::honig::Server::new(WebhookRoutes { api, webhook })
         }
 
         #operations
@@ -250,10 +248,10 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
             }
 
             fn route(&self, method: &str, _: &str) -> Result<(WebhookOperation, ::honig::__private::Spans), ::honig::Reason> {
-                match (self.name, method) {
+                match (self.webhook, method) {
                     #(#found)*
-                    (name, _) => {
-                        let allowed: Vec<&'static str> = WEBHOOK_METHODS.iter().filter(|(n, _)| *n == name).map(|(_, m)| *m).collect();
+                    (webhook, _) => {
+                        let allowed: Vec<&'static str> = WEBHOOK_METHODS.iter().filter(|(w, _)| *w == webhook).map(|(_, m)| *m).collect();
                         Err(if allowed.is_empty() { ::honig::Reason::NotFound } else { ::honig::Reason::MethodNotAllowed(allowed) })
                     }
                 }
@@ -273,7 +271,7 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
                     let raw_query = uri.query().unwrap_or_default();
                     let query = ::honig::__private::parse_query(raw_query);
                     let routed = ::honig::__private::Routed { request: &mut req, caps: &[], raw_query, query: &query };
-                    match (self.name, routed.request.method().as_str()) {
+                    match (self.webhook, routed.request.method().as_str()) {
                         #(#arms)*
                         // `route` found the operation first.
                         _ => ::honig::__private::new_response(404),
@@ -282,9 +280,71 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
             }
         }
 
-        static WEBHOOK_METHODS: &[(&str, &str)] = &[#(#pairs),*];
+        static WEBHOOK_METHODS: &[(Webhook, &str)] = &[#(#pairs),*];
     }
     })
+}
+
+/// Returns for each operation of `hooks` and its variant: the arm of `route` that finds it, its `(Webhook, method)` pair
+/// and the arm of `call` that serves it.
+fn hook_arms(hooks: &[(&Operation, proc_macro2::Ident)]) -> (Vec<TokenStream>, Vec<TokenStream>, Vec<TokenStream>) {
+    let mut out = (vec![], vec![], vec![]);
+    for (op, key) in hooks {
+        let (method, v, f) = (lit(&op.method), operation_variant(op), snake_ident(&op.name));
+        out.0.push(
+            quote!((Webhook::#key, #method) => Ok((WebhookOperation::#v, ::honig::__private::Spans::default())),),
+        );
+        out.1.push(quote!((Webhook::#key, #method)));
+        out.2.push(quote!((Webhook::#key, #method) => #f(api, routed, call).await,));
+    }
+    out
+}
+
+/// Returns `Webhook`: one variant per webhook and per callback of an operation, of `hook_variants`.
+fn webhook_enum(hooks: &[(&Operation, proc_macro2::Ident)]) -> TokenStream {
+    let mut seen = std::collections::BTreeSet::new();
+    let variants = hooks.iter().filter(|(_, v)| seen.insert(v.to_string())).map(|(op, v)| {
+        let doc = lit(&match &op.kind {
+            OpKind::Callback { parent, name, .. } => format!(" The callback `{name}` of `{}`.", snake(parent)),
+            OpKind::Webhook { .. } | OpKind::Path => format!(" The webhook `{}`.", hook_name(op)),
+        });
+        quote!(#[doc = #doc] #v,)
+    });
+    quote! {
+        /// The webhooks of the API and the callbacks of its operations: [`webhook`] serves one.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+        pub enum Webhook {
+            #(#variants)*
+        }
+    }
+}
+
+/// Returns each webhook or callback operation of `hooks` with its variant of `Webhook`: the name of a webhook, the
+/// operation and the name of a callback. Operations of one webhook or callback share a variant.
+fn hook_variants<'a>(hooks: &[&'a Operation]) -> Vec<(&'a Operation, proc_macro2::Ident)> {
+    let mut taken = std::collections::BTreeSet::new();
+    let mut named: Vec<((Option<String>, &str), Name)> = Vec::new();
+    hooks
+        .iter()
+        .filter_map(|op| {
+            let (key, name) = match &op.kind {
+                OpKind::Path => return None,
+                OpKind::Webhook { name } => ((None, name.as_str()), Name::new(name)),
+                OpKind::Callback { parent, name, .. } => {
+                    ((Some(parent.key()), name.as_str()), parent.and(&Name::new(name)))
+                }
+            };
+            let name = match named.iter().find(|(k, _)| *k == key) {
+                Some((_, n)) => n.clone(),
+                None => {
+                    let n = crate::ir::names::unique(name, &mut taken);
+                    named.push((key, n.clone()));
+                    n
+                }
+            };
+            Some((*op, ident(&crate::emit::rust::names::pascal(&name))))
+        })
+        .collect()
 }
 
 /// Returns the handler of one operation: its `::honig::__private::Op` and what `::honig::__private::serve` calls to decode, run and encode

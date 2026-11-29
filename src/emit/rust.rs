@@ -321,7 +321,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
         let extra = hooks.then(|| {
             quote!(
                 #[rustfmt::skip]
-                pub use server::{webhook, Webhooks, WebhookOperation, WebhookContext};
+                pub use server::{webhook, Webhook, Webhooks, WebhookOperation, WebhookContext, WebhookRejection};
             )
         });
         // Honig's types typed by the generated `Operation`. They shadow Honig's own names that the root

@@ -12,8 +12,8 @@ async fn notify(
     url: &str,
     product: types::ProductRequest,
 ) -> Result<(), api::ClientError> {
-    let params = ops::create_product_product_created_post::Params::new(product);
-    sender.create_product_product_created_post(url, params).await?;
+    let params = ops::create_product_product_created::Params::new(product);
+    sender.create_product_product_created(url, params).await?;
     Ok(())
 }
 // ANCHOR_END: send
@@ -28,7 +28,7 @@ struct Inbox {
 impl api::Webhooks for Inbox {
     type ApiKey = ();
 
-    fn error_response(rejection: honig::Rejection<api::WebhookOperation>) -> api::Response {
+    fn error_response(rejection: api::WebhookRejection) -> api::Response {
         rejection.json(&types::Error::new(rejection.message()))
     }
 
@@ -37,20 +37,20 @@ impl api::Webhooks for Inbox {
         Ok(bool::from(key.as_bytes().ct_eq(b"from-the-shop")).then_some(()))
     }
 
-    async fn create_product_product_created_post(
+    async fn create_product_product_created(
         &self,
-        params: ops::create_product_product_created_post::Params,
-        _: ops::create_product_product_created_post::Security<Self>,
+        params: ops::create_product_product_created::Params,
+        _: ops::create_product_product_created::Security<Self>,
         _: &api::WebhookContext<'_>,
-    ) -> ops::create_product_product_created_post::Result {
+    ) -> ops::create_product_product_created::Result {
         self.products.lock().unwrap().push(params.body);
-        Ok(ops::create_product_product_created_post::Response::NoContent)
+        Ok(ops::create_product_product_created::Response::NoContent)
     }
 }
 
 /// Serves the callback at whatever URL the router is mounted on.
 fn inbox(inbox: Arc<Inbox>) -> axum::Router {
-    axum::Router::new().fallback_service(api::webhook(inbox, "productCreated").into_service())
+    axum::Router::new().fallback_service(api::webhook(inbox, api::Webhook::CreateProductProductCreated).into_service())
 }
 // ANCHOR_END: receive
 

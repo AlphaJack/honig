@@ -3,7 +3,7 @@ use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
     /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`). Default: RFC 9457 `problem+json`, or the error body of the description that it fills by name.
-    fn error_response(rejection: ::honig::Rejection<Operation>) -> ::honig::Response {
+    fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()
     }
     fn get_item(

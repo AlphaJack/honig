@@ -11,41 +11,46 @@ const fn error_schema(
 /// Answers the webhooks of the API and the callbacks (`callbacks`) of its operations: the requests that it sends.
 pub trait Webhooks: Send + Sync + Sized + 'static {
     /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`). Default: RFC 9457 `problem+json`, or the error body of the description that it fills by name.
-    fn error_response(
-        rejection: ::honig::Rejection<WebhookOperation>,
-    ) -> ::honig::Response {
+    fn error_response(rejection: WebhookRejection) -> ::honig::Response {
         rejection.response()
     }
-    fn order_shipped_post(
+    fn order_shipped(
         &self,
-        params: ops::order_shipped_post::Params,
+        params: ops::order_shipped::Params,
         ctx: &WebhookContext<'_>,
-    ) -> impl Future<Output = ops::order_shipped_post::Result> + Send;
+    ) -> impl Future<Output = ops::order_shipped::Result> + Send;
+}
+/// The webhooks of the API and the callbacks of its operations: [`webhook`] serves one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Webhook {
+    /// The webhook `orderShipped`.
+    OrderShipped,
 }
 pub struct WebhookRoutes<A> {
     api: std::sync::Arc<A>,
-    name: &'static str,
+    webhook: Webhook,
 }
-/// Returns the server of the webhook or callback `name`, answered by `api`.
+/// Returns the server of `webhook`, answered by `api`.
 #[must_use]
 pub fn webhook<A: Webhooks>(
     api: std::sync::Arc<A>,
-    name: &'static str,
+    webhook: Webhook,
 ) -> ::honig::Server<WebhookRoutes<A>> {
-    ::honig::Server::new(WebhookRoutes { api, name })
+    ::honig::Server::new(WebhookRoutes { api, webhook })
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WebhookOperation {
-    OrderShippedPost,
+    OrderShipped,
 }
 impl ::honig::Operation for WebhookOperation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
-            Self::OrderShippedPost => &ORDER_SHIPPED_POST_OP,
+            Self::OrderShipped => &ORDER_SHIPPED_OP,
         }
     }
 }
 pub type WebhookContext<'a> = ::honig::Context<'a, WebhookOperation>;
+pub type WebhookRejection = ::honig::Rejection<WebhookOperation>;
 impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
     type Value = ();
     type Operation = WebhookOperation;
@@ -62,17 +67,17 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
         method: &str,
         _: &str,
     ) -> Result<(WebhookOperation, ::honig::__private::Spans), ::honig::Reason> {
-        match (self.name, method) {
-            ("orderShipped", "POST") => {
+        match (self.webhook, method) {
+            (Webhook::OrderShipped, "POST") => {
                 Ok((
-                    WebhookOperation::OrderShippedPost,
+                    WebhookOperation::OrderShipped,
                     ::honig::__private::Spans::default(),
                 ))
             }
-            (name, _) => {
+            (webhook, _) => {
                 let allowed: Vec<&'static str> = WEBHOOK_METHODS
                     .iter()
-                    .filter(|(n, _)| *n == name)
+                    .filter(|(w, _)| *w == webhook)
                     .map(|(_, m)| *m)
                     .collect();
                 Err(
@@ -116,22 +121,22 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
                 raw_query,
                 query: &query,
             };
-            match (self.name, routed.request.method().as_str()) {
-                ("orderShipped", "POST") => order_shipped_post(api, routed, call).await,
+            match (self.webhook, routed.request.method().as_str()) {
+                (Webhook::OrderShipped, "POST") => order_shipped(api, routed, call).await,
                 _ => ::honig::__private::new_response(404),
             }
         })
     }
 }
-static WEBHOOK_METHODS: &[(&str, &str)] = &[("orderShipped", "POST")];
-static ORDER_SHIPPED_POST_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "order_shipped_post",
+static WEBHOOK_METHODS: &[(Webhook, &str)] = &[(Webhook::OrderShipped, "POST")];
+static ORDER_SHIPPED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "order_shipped",
     "POST",
     "orderShipped",
     "POST orderShipped",
     error_schema,
 );
-async fn order_shipped_post<A: Webhooks>(
+async fn order_shipped<A: Webhooks>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -144,27 +149,25 @@ async fn order_shipped_post<A: Webhooks>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: order_shipped_post_params,
-        call: |a, p, (), c| Box::pin(a.order_shipped_post(p, c)),
-        encode: |r, _| Ok(order_shipped_post_encode(&r)),
+        decode: order_shipped_params,
+        call: |a, p, (), c| Box::pin(a.order_shipped(p, c)),
+        encode: |r, _| Ok(order_shipped_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn order_shipped_post_params(
+fn order_shipped_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::order_shipped_post::Params, ::honig::Reason> {
+) -> Result<ops::order_shipped::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["application/json"],
     )?;
-    Ok(ops::order_shipped_post::Params {
+    Ok(ops::order_shipped::Params {
         body: ::honig::__private::json_decode(None, &body)?,
     })
 }
-fn order_shipped_post_encode(
-    resp: &ops::order_shipped_post::Response,
-) -> ::honig::Response {
-    let ops::order_shipped_post::Response::NoContent = resp;
+fn order_shipped_encode(resp: &ops::order_shipped::Response) -> ::honig::Response {
+    let ops::order_shipped::Response::NoContent = resp;
     ::honig::__private::new_response(204)
 }

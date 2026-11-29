@@ -1200,7 +1200,7 @@ pub mod search {
         }
     }
 }
-pub mod new_product_post {
+pub mod new_product {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -1263,7 +1263,7 @@ pub mod new_product_post {
         }
     }
 }
-pub mod create_product_on_sold_post {
+pub mod create_product_on_sold {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -1326,7 +1326,7 @@ pub mod create_product_on_sold_post {
         }
     }
 }
-pub mod create_product_shared_post {
+pub mod create_product_shared {
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
     #[derive(Debug, Clone, PartialEq, Eq)]
