@@ -59,6 +59,25 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
     assert_eq!(shop.create_and_read(honey).await.unwrap(), Some(stored), "the second product has the ID 1");
 }
 
+/// A deleted product leaves a gap: the next product gets a new ID.
+#[tokio::test]
+async fn a_deleted_id_is_not_given_again() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Catalog::default()).into_router();
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    let shop = Shop::connect(&base_url).unwrap();
+    let jar = |name: &str| types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()));
+    shop.create_and_read(jar("Acacia honey")).await.unwrap();
+    shop.create_and_read(jar("Chestnut honey")).await.unwrap();
+    let deleted = shop.client.delete_product(ops::delete_product::Params::new(1)).await.unwrap();
+    assert!(matches!(deleted, ops::delete_product::Response::NoContent));
+    let stored = types::Product::Jar(types::Jar::new(2, "Linden honey".to_owned()));
+    assert_eq!(shop.create_and_read(jar("Linden honey")).await.unwrap(), Some(stored));
+    let gone = shop.client.get_product(ops::get_product::Params::new(1)).await.unwrap();
+    assert!(matches!(gone, ops::get_product::Response::NotFound(_)));
+}
+
 /// The server accepts only the shop's key: a request with another one is refused.
 #[tokio::test]
 async fn a_wrong_key_is_refused() {
