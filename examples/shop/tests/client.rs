@@ -42,6 +42,27 @@ impl<T: api::Transport> Shop<T> {
         })
     }
     // ANCHOR_END: calls
+
+    // ANCHOR: pages
+    /// Every product of the catalog, read `limit` at a time. `None` when the server refuses a page.
+    async fn every_product(
+        &self,
+        limit: types::ListProductsLimit,
+    ) -> Result<Option<Vec<types::Product>>, api::ClientError> {
+        let mut params = ops::list_products::Params { limit: Some(limit), ..ops::list_products::Params::new() };
+        let mut products = vec![];
+        loop {
+            let ops::list_products::Response::Ok { body, x_next } = self.client.list_products(&params).await? else {
+                return Ok(None);
+            };
+            products.extend(body);
+            if x_next.is_none() {
+                return Ok(Some(products));
+            }
+            params.cursor = x_next;
+        }
+    }
+    // ANCHOR_END: pages
 }
 // ANCHOR_END: client
 
@@ -75,6 +96,33 @@ async fn the_csv_export_has_the_id_of_each_product() {
     let csv = "id,kind,name\n0,jar,\"Acacia \"\"raw\"\" honey\"\n1,course,\"Beekeeping, day 1\"\n";
     let expected = ops::export_products::Response::Ok(ops::export_products::OkBody::Csv(csv.to_owned()));
     assert_eq!(shop.client.export_products(params).await.unwrap(), expected);
+}
+
+/// The client reads every page until the server sends no cursor. A cursor that the server never sent is refused.
+#[tokio::test]
+async fn the_client_follows_the_cursor_to_the_last_page() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Catalog::default()).into_router();
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    let shop = Shop::connect(&base_url).unwrap();
+    let names = ["Acacia honey", "Chestnut honey", "Linden honey"];
+    for name in names {
+        shop.create_and_read(types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()))).await.unwrap();
+    }
+    let first = shop.client.list_products(ops::list_products::Params {
+        limit: Some(2.try_into().unwrap()),
+        ..ops::list_products::Params::new()
+    });
+    let ops::list_products::Response::Ok { body, x_next } = first.await.unwrap() else { panic!("no page") };
+    assert_eq!((body.len(), x_next.as_deref()), (2, Some("2")), "the first page and the ID it stops before");
+    let every = shop.every_product(2.try_into().unwrap()).await.unwrap().unwrap();
+    let read: Vec<_> = every.iter().map(|product| product.name().as_str()).collect();
+    assert_eq!(read, names);
+    let unknown = ops::list_products::Params { cursor: Some("next".to_owned()), ..ops::list_products::Params::new() };
+    assert!(
+        matches!(shop.client.list_products(unknown).await, Ok(ops::list_products::Response::Default { status, .. }) if status.as_u16() == 400)
+    );
 }
 
 /// A deleted product leaves a gap: the next product gets a new ID.
