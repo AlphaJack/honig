@@ -263,6 +263,10 @@ fn get_mode_encode(
 }
 static CREATE_CUSTOMER_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
+    error_media: |status| match status {
+        400..=499 => &["application/problem+json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "create_customer",
         "POST",
@@ -331,13 +335,19 @@ fn create_customer_encode(
         },
     )
 }
-static CREATE_SHIPMENT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "create_shipment",
-    "POST",
-    "/shipments",
-    "POST /shipments",
-    error_schema,
-);
+static CREATE_SHIPMENT_OP: ::honig::__private::Op = ::honig::__private::Op {
+    error_media: |status| match status {
+        400 => &["application/problem+json"],
+        _ => &[],
+    },
+    ..::honig::__private::Op::new(
+        "create_shipment",
+        "POST",
+        "/shipments",
+        "POST /shipments",
+        error_schema,
+    )
+};
 async fn create_shipment<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,

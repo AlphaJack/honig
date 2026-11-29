@@ -936,6 +936,10 @@ fn get_all_data_encode(
 static CREATE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/xml"],
+    error_media: |status| match status {
+        400 | 403 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "create_product",
         "POST",
@@ -1169,6 +1173,10 @@ fn create_product_encode(
 }
 static QUERY_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
+    error_media: |status| match status {
+        400 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "query_products",
         "QUERY",
@@ -1315,6 +1323,10 @@ fn search_products_encode(
 }
 static GET_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json", "application/xml"],
+    error_media: |status| match status {
+        404 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "get_product",
         "GET",
@@ -1441,6 +1453,10 @@ fn get_product_encode(
 static UPDATE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/xml"],
+    error_media: |status| match status {
+        400 | 403..=404 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "update_product",
         "PUT",
@@ -1685,6 +1701,10 @@ fn update_product_encode(
 }
 static DELETE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
+    error_media: |status| match status {
+        404 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "delete_product",
         "DELETE",
@@ -1826,6 +1846,10 @@ fn delete_product_encode(
 static COPY_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |status| match status {
+        404 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "copy_product",
         "COPY",
@@ -1984,6 +2008,10 @@ fn copy_product_encode(
 static UPLOAD_IMAGE_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/xml"],
+    error_media: |status| match status {
+        400 | 403..=404 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "upload_image",
         "POST",
@@ -2299,6 +2327,10 @@ fn stream_product_events_encode(
 static UPLOAD_PHOTOS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |status| match status {
+        400 | 404 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "upload_photos",
         "POST",
@@ -2606,6 +2638,10 @@ fn create_item_encode(
 }
 static CREATE_USER_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json", "application/xml"],
+    error_media: |status| match status {
+        400..=401 | 403 | 409 | 422 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "create_user",
         "POST",
@@ -2830,6 +2866,10 @@ fn create_user_encode(
 }
 static GET_TOKEN_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json", "application/xml"],
+    error_media: |status| match status {
+        400..=401 | 403 | 429 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "get_token",
         "POST",
@@ -3079,6 +3119,10 @@ fn get_token_encode(
 static GET_ME_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
     produces: &["application/json", "application/xml"],
+    error_media: |status| match status {
+        401 | 403 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new("get_me", "GET", "/me", "GET /me", error_schema)
 };
 async fn get_me<A: Api>(

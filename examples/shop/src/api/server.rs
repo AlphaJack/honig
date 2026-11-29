@@ -470,6 +470,7 @@ async fn dispatch<A: Api>(
 static LIST_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "list_products",
         "GET",
@@ -569,6 +570,7 @@ fn list_products_encode(
 static CREATE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "create_product",
         "POST",
@@ -806,6 +808,10 @@ fn stream_product_events_encode(
 static GET_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |status| match status {
+        404 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "get_product",
         "GET",
@@ -892,6 +898,10 @@ fn get_product_encode(
 }
 static DELETE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
+    error_media: |status| match status {
+        404 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "delete_product",
         "DELETE",

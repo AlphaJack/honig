@@ -27,6 +27,14 @@ pub trait Operation: Copy + Eq + std::fmt::Debug + Send + Sync + 'static {
 /// The error schema the description declares for an operation (`None`: no route) and status.
 pub type ProblemSchemas = fn(Option<&str>, u16) -> Option<&'static ProblemSchema>;
 
+/// The JSON media types that the description declares for the error body of an operation and status.
+pub type ErrorMedia = fn(u16) -> &'static [&'static str];
+
+/// Declares no media type for an error body: it goes out as `application/json`.
+const fn no_error_media(_: u16) -> &'static [&'static str] {
+    &[]
+}
+
 /// One operation as the server routes and serves it.
 #[derive(Debug)]
 pub struct Op {
@@ -47,6 +55,8 @@ pub struct Op {
     pub takes_body: bool,
     /// The description's error schemas.
     pub errors: ProblemSchemas,
+    /// The media types of its error bodies by status.
+    pub error_media: ErrorMedia,
     /// The media types of its success responses in the order of the description. `Accept` chooses among them (406
     /// when it accepts none). Empty when they have no body.
     pub produces: &'static [&'static str],
@@ -66,6 +76,17 @@ impl Op {
         span: &'static str,
         errors: ProblemSchemas,
     ) -> Self {
-        Self { name, method, route, span, security: &[], takes_body: false, errors, produces: &[], ranges: false }
+        Self {
+            name,
+            method,
+            route,
+            span,
+            security: &[],
+            takes_body: false,
+            errors,
+            error_media: no_error_media,
+            produces: &[],
+            ranges: false,
+        }
     }
 }

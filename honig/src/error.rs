@@ -1,6 +1,5 @@
 //! What a generated client call returns when it fails.
 
-use std::borrow::Cow;
 use std::fmt;
 
 #[derive(Debug)]
@@ -103,9 +102,9 @@ impl std::error::Error for ClientError {}
 
 /// An error returned by a server implementation. Becomes a response through the server's `error_response`.
 ///
-/// With a [body](ApiError::with_body) it is sent as it is. Without one the default fills the error schema that the
-/// description declares for the operation and status. Otherwise it uses RFC 9457 problem details. The generated
-/// `From<types::YourError>` sets the body from the type of your error schema.
+/// With a [body](ApiError::with_body) it is sent as it is, in the media type that the description declares for the
+/// operation and status. Without one the default fills the error schema that the description declares for them.
+/// Otherwise it uses RFC 9457 problem details.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ApiError {
@@ -117,8 +116,9 @@ pub struct ApiError {
     /// Headers that the error response carries: `WWW-Authenticate` on a 401 and `Retry-After` on a 429 or 503. Boxed:
     /// an `ApiError` stays small enough to return in a `Result` that clippy does not flag.
     pub headers: Box<http::HeaderMap>,
-    /// The response body as it is sent: (media type, bytes).
-    pub body: Option<(Cow<'static, str>, bytes::Bytes)>,
+    /// The response body as JSON. Its media type is the one that the description declares for the operation and
+    /// status, `application/json` when it declares none.
+    pub body: Option<bytes::Bytes>,
 }
 
 impl ApiError {
@@ -128,11 +128,13 @@ impl ApiError {
         Self { status, message: message.into(), headers: Box::default(), body: None }
     }
 
-    /// Sets the error's body to `body` encoded as JSON under `media` (`application/problem+json`). `body` is
-    /// your own error type whatever schema it follows. A body that does not encode leaves the error without one.
+    /// Sets the error's body to `body` encoded as JSON. `body` is your own error type whatever schema it follows. It
+    /// goes out in the JSON media type that the description declares for the operation and status, the one that
+    /// `Accept` prefers of several, and `application/json` when it declares none. A body that does not encode leaves
+    /// the error without one.
     #[must_use]
-    pub fn with_body<T: serde::Serialize + ?Sized>(mut self, media: impl Into<Cow<'static, str>>, body: &T) -> Self {
-        self.body = serde_json::to_vec(&crate::finite::Finite(body)).ok().map(|bytes| (media.into(), bytes.into()));
+    pub fn with_body<T: serde::Serialize + ?Sized>(mut self, body: &T) -> Self {
+        self.body = serde_json::to_vec(&crate::finite::Finite(body)).ok().map(Into::into);
         self
     }
 

@@ -331,6 +331,10 @@ async fn dispatch<A: Api>(
 static LIST_ORDERS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |status| match status {
+        400..=499 => &["application/problem+json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "list_orders",
         "GET",
@@ -468,6 +472,7 @@ fn list_orders_encode(
 static CREATE_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |_| &["application/problem+json"],
     ..::honig::__private::Op::new(
         "create_order",
         "POST",
@@ -564,6 +569,7 @@ fn create_order_encode(
 static GET_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |_| &["application/problem+json"],
     ..::honig::__private::Op::new(
         "get_order",
         "GET",

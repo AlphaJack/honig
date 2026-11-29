@@ -420,6 +420,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         .chain(take.then(|| quote!(takes_body: true,)))
         .chain((!produces.is_empty()).then(|| quote!(produces: &[#(#produces),*],)))
         .chain(ranges.then(|| quote!(ranges: true,)))
+        .chain(error_media(op))
         .collect();
     let new = quote!(::honig::__private::Op::new(#op_name, #method, #route, #span, error_schema));
     let op_value = if set.is_empty() { new } else { quote!(::honig::__private::Op { #(#set)* ..#new }) };
