@@ -284,6 +284,16 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for DeliveryVariants {
         }
     }
 }
+impl From<Pickup> for DeliveryVariants {
+    fn from(branch: Pickup) -> Self {
+        Self::Pickup(branch)
+    }
+}
+impl From<Courier> for DeliveryVariants {
+    fn from(branch: Courier) -> Self {
+        Self::Courier(branch)
+    }
+}
 pub type DeliveryRequestVariants = DeliveryVariants;
 /// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
 /// of its field. `build` returns the first field that did not parse.

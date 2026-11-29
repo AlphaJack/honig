@@ -387,10 +387,23 @@ fn in_threes(digits: &str, head: usize) -> String {
     starts.zip(ends).map(|(a, b)| digits.get(a..b).unwrap_or_default()).collect::<Vec<_>>().join("_")
 }
 
-/// A struct or enum that contains itself refers to itself as `Self` in its fields (`clippy::use_self`).
+/// A struct or enum that contains itself refers to itself as `Self` in its fields and in the signatures of its
+/// inherent methods (`clippy::use_self`).
 struct SelfInOwnFields;
 
 impl syn::visit_mut::VisitMut for SelfInOwnFields {
+    fn visit_item_impl_mut(&mut self, i: &mut syn::ItemImpl) {
+        let syn::Type::Path(own) = &*i.self_ty else { return };
+        let Some(own) = own.path.get_ident().cloned() else { return };
+        if i.trait_.is_none() && i.generics.params.is_empty() {
+            for item in &mut i.items {
+                if let syn::ImplItem::Fn(f) = item {
+                    syn::visit_mut::VisitMut::visit_signature_mut(&mut OwnName(&own), &mut f.sig);
+                }
+            }
+        }
+    }
+
     fn visit_item_struct_mut(&mut self, s: &mut syn::ItemStruct) {
         if s.generics.params.is_empty() {
             syn::visit_mut::VisitMut::visit_fields_mut(&mut OwnName(&s.ident), &mut s.fields);

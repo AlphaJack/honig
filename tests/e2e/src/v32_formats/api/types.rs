@@ -234,6 +234,16 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
         )
     }
 }
+impl From<EventChargeRefund> for EventCharge {
+    fn from(branch: EventChargeRefund) -> Self {
+        Self::Refund(branch)
+    }
+}
+impl From<EventChargeFee> for EventCharge {
+    fn from(branch: EventChargeFee) -> Self {
+        Self::Fee(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct EventChargeRefund {
@@ -277,6 +287,16 @@ impl<'de> serde::Deserialize<'de> for EventPayment {
             1 => v.decode_into(Self::Transfer),
             _ => Err(serde::de::Error::custom("matches no variant")),
         }
+    }
+}
+impl From<Card> for EventPayment {
+    fn from(branch: Card) -> Self {
+        Self::Card(branch)
+    }
+}
+impl From<Transfer> for EventPayment {
+    fn from(branch: Transfer) -> Self {
+        Self::Transfer(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]

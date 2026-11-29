@@ -250,6 +250,16 @@ impl<'de> serde::Deserialize<'de> for Overlap {
         )
     }
 }
+impl From<OverlapName> for Overlap {
+    fn from(branch: OverlapName) -> Self {
+        Self::Name(branch)
+    }
+}
+impl From<OverlapVariant1> for Overlap {
+    fn from(branch: OverlapVariant1) -> Self {
+        Self::Variant1(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PricedOverlap {
     Name(PricedOverlapName),
@@ -319,6 +329,16 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
+    }
+}
+impl From<PricedOverlapName> for PricedOverlap {
+    fn from(branch: PricedOverlapName) -> Self {
+        Self::Name(branch)
+    }
+}
+impl From<PricedOverlapVariant1> for PricedOverlap {
+    fn from(branch: PricedOverlapVariant1) -> Self {
+        Self::Variant1(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -410,6 +430,16 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
+    }
+}
+impl From<OneOfOverlapName> for OneOfOverlap {
+    fn from(branch: OneOfOverlapName) -> Self {
+        Self::Name(branch)
+    }
+}
+impl From<OneOfOverlapVariant1> for OneOfOverlap {
+    fn from(branch: OneOfOverlapVariant1) -> Self {
+        Self::Variant1(branch)
     }
 }
 /// `TextNote`
@@ -553,6 +583,16 @@ pub enum CropVariant1 {
     CropVariant1 { Integer => Integer, Object => Variant2 }; Null | Bool | Number |
     String | Array => none
 );
+impl From<i64> for CropVariant1 {
+    fn from(branch: i64) -> Self {
+        Self::Integer(branch)
+    }
+}
+impl From<CropVariant1Variant2> for CropVariant1 {
+    fn from(branch: CropVariant1Variant2) -> Self {
+        Self::Variant2(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct CropVariant1Variant2 {
@@ -652,6 +692,11 @@ pub enum Not {
 ::honig::by_kind_deserialize!(
     Not { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<NotObject> for Not {
+    fn from(branch: NotObject) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -680,6 +725,11 @@ pub enum Not2 {
 ::honig::by_kind_deserialize!(
     Not2 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<Not2Object> for Not2 {
+    fn from(branch: Not2Object) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -761,6 +811,16 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for NoteVariants {
         }
     }
 }
+impl From<NoteTextNote> for NoteVariants {
+    fn from(branch: NoteTextNote) -> Self {
+        Self::TextNote(branch)
+    }
+}
+impl From<NoteImageNote> for NoteVariants {
+    fn from(branch: NoteImageNote) -> Self {
+        Self::ImageNote(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct TextNoteFields {
@@ -837,6 +897,16 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
+    }
+}
+impl From<String> for CropVariants {
+    fn from(branch: String) -> Self {
+        Self::String(branch)
+    }
+}
+impl From<CropVariant1> for CropVariants {
+    fn from(branch: CropVariant1) -> Self {
+        Self::Variant1(branch)
     }
 }
 ::honig::object! {

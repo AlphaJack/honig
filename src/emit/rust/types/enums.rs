@@ -145,6 +145,7 @@ pub(super) fn union(items: &mut Vec<TokenStream>, space: &Space<'_>, cyclic: boo
     let open = has_other(u) || reads_added(def, u);
     let other = open.then(|| quote!(Other(serde_json::Value),));
     let ser = union_serialize(space, &n, u, open);
+    let access = super::access::union_access(space, def, u, open);
     items.push(quote! {
         #doc
         #[derive(Debug, Clone, PartialEq, #eq)]
@@ -154,6 +155,7 @@ pub(super) fn union(items: &mut Vec<TokenStream>, space: &Space<'_>, cyclic: boo
         }
         #ser
         #deserialize
+        #access
     });
 }
 

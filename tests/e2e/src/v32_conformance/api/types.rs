@@ -220,6 +220,16 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ProductVariants {
         }
     }
 }
+impl From<ProductJar> for ProductVariants {
+    fn from(branch: ProductJar) -> Self {
+        Self::Jar(branch)
+    }
+}
+impl From<ProductCandle> for ProductVariants {
+    fn from(branch: ProductCandle) -> Self {
+        Self::Candle(branch)
+    }
+}
 /// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
 /// of its field. `build` returns the first field that did not parse.
 pub mod builders {

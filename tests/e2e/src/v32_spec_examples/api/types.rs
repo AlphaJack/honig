@@ -390,6 +390,17 @@ pub enum MultipartFormWithEncodingObjectsBodyAlias {
     MultipartFormWithEncodingObjectsBodyAlias { String => String, Array => Array }; Null
     | Bool | Integer | Number | Object => none
 );
+impl From<MultipartFormWithEncodingObjectsBodyAliasString>
+for MultipartFormWithEncodingObjectsBodyAlias {
+    fn from(branch: MultipartFormWithEncodingObjectsBodyAliasString) -> Self {
+        Self::String(branch)
+    }
+}
+impl From<Vec<serde_json::Value>> for MultipartFormWithEncodingObjectsBodyAlias {
+    fn from(branch: Vec<serde_json::Value>) -> Self {
+        Self::Array(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct MultipartFormWithEncodingObjectsBodyAliasString(pub(super) String);
@@ -458,6 +469,11 @@ impl<'de> serde::Deserialize<'de> for OrderedMultipartWithRequiredHeaderBodyItem
             | ::honig::__private::Kind::Array
             | ::honig::__private::Kind::Object => Ok(Self::Other(v.into_value())),
         }
+    }
+}
+impl From<String> for OrderedMultipartWithRequiredHeaderBodyItem {
+    fn from(branch: String) -> Self {
+        Self::String(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -662,6 +678,16 @@ pub enum Not2 {
     Not2 { Integer | Number => Number, String => String }; Null | Bool | Array | Object
     => none
 );
+impl From<Not2String> for Not2 {
+    fn from(branch: Not2String) -> Self {
+        Self::String(branch)
+    }
+}
+impl From<Not2Number> for Not2 {
+    fn from(branch: Not2Number) -> Self {
+        Self::Number(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct Not2String(pub(super) String);
@@ -712,6 +738,11 @@ pub enum Not4 {
 ::honig::by_kind_deserialize!(
     Not4 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<Not4Object> for Not4 {
+    fn from(branch: Not4Object) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -741,6 +772,11 @@ pub enum Not5 {
 ::honig::by_kind_deserialize!(
     Not5 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<Not5Object> for Not5 {
+    fn from(branch: Not5Object) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -773,6 +809,11 @@ pub enum Not6 {
 ::honig::by_kind_deserialize!(
     Not6 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<Not6Object> for Not6 {
+    fn from(branch: Not6Object) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -979,6 +1020,24 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
+    }
+}
+impl From<ServerSentEventStreamsBodyItemEvent>
+for ServerSentEventStreamsBodyItemVariants {
+    fn from(branch: ServerSentEventStreamsBodyItemEvent) -> Self {
+        Self::Event(branch)
+    }
+}
+impl From<ServerSentEventStreamsBodyItemVariant1>
+for ServerSentEventStreamsBodyItemVariants {
+    fn from(branch: ServerSentEventStreamsBodyItemVariant1) -> Self {
+        Self::Variant1(branch)
+    }
+}
+impl From<ServerSentEventStreamsBodyItemVariant2>
+for ServerSentEventStreamsBodyItemVariants {
+    fn from(branch: ServerSentEventStreamsBodyItemVariant2) -> Self {
+        Self::Variant2(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]

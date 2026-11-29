@@ -4,11 +4,19 @@ A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch.
 
 ## Use a union in Rust
 
-The product of the tutorial catalog is a `oneOf` of a jar and a course. Build the struct of one branch and wrap it in its variant. Get it back out with a `match`:
+The product of the tutorial catalog is a `oneOf` of a jar and a course. Build the struct of one branch and wrap it with `into`. Every branch has a `name`, so the union has a `name()` method:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:union}}
 ```
+
+A property that only some branches have takes a `match`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:union-match}}
+```
+
+A union gets `From` for each branch only when no two branches have the same Rust type. It gets a method for a property only when every branch has it, required, with the same Rust type. The discriminator has none: the variant already tells it.
 
 ## How a value selects its branch
 

@@ -11,6 +11,7 @@ use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::names::Name;
 use crate::ir::types::{Checked, Field, Format, Kind, Struct, Ty, TypeDef, TypeId};
 
+mod access;
 mod defaults;
 mod enums;
 

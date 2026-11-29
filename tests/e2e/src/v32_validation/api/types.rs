@@ -341,6 +341,16 @@ impl<'de> serde::Deserialize<'de> for Slug {
         )
     }
 }
+impl From<SlugEmpty> for Slug {
+    fn from(branch: SlugEmpty) -> Self {
+        Self::Empty(branch)
+    }
+}
+impl From<SlugVariant2> for Slug {
+    fn from(branch: SlugVariant2) -> Self {
+        Self::Variant2(branch)
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct AlwaysTrue;
 impl AlwaysTrue {
@@ -454,6 +464,16 @@ impl<'de> serde::Deserialize<'de> for Code {
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
+    }
+}
+impl From<CodeVariant1> for Code {
+    fn from(branch: CodeVariant1) -> Self {
+        Self::Variant1(branch)
+    }
+}
+impl From<CodeVariant2> for Code {
+    fn from(branch: CodeVariant2) -> Self {
+        Self::Variant2(branch)
     }
 }
 ::honig::object! {
@@ -688,6 +708,16 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
         )
     }
 }
+impl From<LooseKindKind> for LooseKind {
+    fn from(branch: LooseKindKind) -> Self {
+        Self::Kind(branch)
+    }
+}
+impl From<LooseKindVariant2> for LooseKind {
+    fn from(branch: LooseKindVariant2) -> Self {
+        Self::Variant2(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct WideMax(pub(super) i32);
@@ -842,6 +872,26 @@ impl<'de> serde::Deserialize<'de> for Tree {
         out
     }
 }
+impl From<TreeVariant2> for Tree {
+    fn from(branch: TreeVariant2) -> Self {
+        Self::Variant2(branch)
+    }
+}
+impl From<TreeVariant1> for Tree {
+    fn from(branch: TreeVariant1) -> Self {
+        Self::Variant1(branch)
+    }
+}
+impl Tree {
+    ///Returns `items`, which every branch has.
+    #[must_use]
+    pub const fn items(&self) -> &Vec<Self> {
+        match self {
+            Self::Variant2(branch) => &branch.items,
+            Self::Variant1(branch) => &branch.items,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Bundle {
     Variant2(Box<BundleVariant2>),
@@ -962,6 +1012,16 @@ impl<'de> serde::Deserialize<'de> for Bundle {
         let out = Self::decide(&v, decided.and_then(Result::ok));
         memo.decide(out.as_ref().map(Self::branch).map_err(ToString::to_string));
         out
+    }
+}
+impl From<Box<BundleVariant2>> for Bundle {
+    fn from(branch: Box<BundleVariant2>) -> Self {
+        Self::Variant2(branch)
+    }
+}
+impl From<Box<BundleVariant1>> for Bundle {
+    fn from(branch: Box<BundleVariant1>) -> Self {
+        Self::Variant1(branch)
     }
 }
 ::honig::object! {
@@ -2526,6 +2586,11 @@ pub enum ShipmentInternationalMeta {
     ShipmentInternationalMeta { Object => Object }; Null | Bool | Integer | Number |
     String | Array => Other
 );
+impl From<MetaObject> for ShipmentInternationalMeta {
+    fn from(branch: MetaObject) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct MetaObject {
@@ -3068,6 +3133,16 @@ pub enum CustomerLoyalty {
     CustomerLoyalty { Integer => Variant1, String => Variant2 }; Null | Bool | Number |
     Array | Object => none
 );
+impl From<CustomerLoyaltyVariant1> for CustomerLoyalty {
+    fn from(branch: CustomerLoyaltyVariant1) -> Self {
+        Self::Variant1(branch)
+    }
+}
+impl From<CustomerLoyaltyVariant2> for CustomerLoyalty {
+    fn from(branch: CustomerLoyaltyVariant2) -> Self {
+        Self::Variant2(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerLoyaltyVariant1(pub(super) i64);
@@ -3384,6 +3459,11 @@ pub enum Not5 {
 ::honig::by_kind_deserialize!(
     Not5 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<Not5Object> for Not5 {
+    fn from(branch: Not5Object) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -3424,6 +3504,11 @@ pub enum Not6 {
 ::honig::by_kind_deserialize!(
     Not6 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<Not6Object> for Not6 {
+    fn from(branch: Not6Object) -> Self {
+        Self::Object(branch)
+    }
+}
 pub type Not6Object = Not5Object;
 pub use ObjectKind as Not6ObjectKind;
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3435,6 +3520,11 @@ pub enum Not7 {
 ::honig::by_kind_deserialize!(
     Not7 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
 );
+impl From<Not7Object> for Not7 {
+    fn from(branch: Not7Object) -> Self {
+        Self::Object(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -3862,6 +3952,16 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
         )
     }
 }
+impl From<TaggedLabel> for TaggedVariants {
+    fn from(branch: TaggedLabel) -> Self {
+        Self::Label(branch)
+    }
+}
+impl From<TaggedColour> for TaggedVariants {
+    fn from(branch: TaggedColour) -> Self {
+        Self::Colour(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImpliedVariants {
     Object(ImpliedObject),
@@ -3872,6 +3972,11 @@ pub enum ImpliedVariants {
     ImpliedVariants { Object => Object }; Null | Bool | Integer | Number | String | Array
     => Other
 );
+impl From<ImpliedObject> for ImpliedVariants {
+    fn from(branch: ImpliedObject) -> Self {
+        Self::Object(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReachVariants {
     Variant1(ReachVariant1),
@@ -3954,6 +4059,16 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
+    }
+}
+impl From<ReachVariant1> for ReachVariants {
+    fn from(branch: ReachVariant1) -> Self {
+        Self::Variant1(branch)
+    }
+}
+impl From<ReachVariant2> for ReachVariants {
+    fn from(branch: ReachVariant2) -> Self {
+        Self::Variant2(branch)
     }
 }
 ::honig::object! {
@@ -4061,6 +4176,16 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ShipmentVariants {
             0 => v.decode_into(Self::International),
             _ => v.decode_into(Self::Else),
         }
+    }
+}
+impl From<ShipmentInternational> for ShipmentVariants {
+    fn from(branch: ShipmentInternational) -> Self {
+        Self::International(branch)
+    }
+}
+impl From<ShipmentElse> for ShipmentVariants {
+    fn from(branch: ShipmentElse) -> Self {
+        Self::Else(branch)
     }
 }
 ::honig::object! {
@@ -4429,6 +4554,11 @@ pub enum Not2Variants {
     Not2Variants { Object => Object }; Null | Bool | Integer | Number | String | Array =>
     Other
 );
+impl From<Not2Object> for Not2Variants {
+    fn from(branch: Not2Object) -> Self {
+        Self::Object(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Not3Variants {
     Object(Not3Object),
@@ -4439,6 +4569,11 @@ pub enum Not3Variants {
     Not3Variants { Object => Object }; Null | Bool | Integer | Number | String | Array =>
     Other
 );
+impl From<Not3Object> for Not3Variants {
+    fn from(branch: Not3Object) -> Self {
+        Self::Object(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Not9Variants {
     Object(Not9Object),
@@ -4449,6 +4584,11 @@ pub enum Not9Variants {
     Not9Variants { Object => Object }; Null | Bool | Integer | Number | String | Array =>
     Other
 );
+impl From<Not9Object> for Not9Variants {
+    fn from(branch: Not9Object) -> Self {
+        Self::Object(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Not10Variants {
     Object(Not10Object),
@@ -4459,6 +4599,11 @@ pub enum Not10Variants {
     Not10Variants { Object => Object }; Null | Bool | Integer | Number | String | Array
     => Other
 );
+impl From<Not10Object> for Not10Variants {
+    fn from(branch: Not10Object) -> Self {
+        Self::Object(branch)
+    }
+}
 pub type Not11Variants = Not10Variants;
 pub type Not12Variants = Not10Variants;
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -4471,6 +4616,11 @@ pub enum Not13Variants {
     Not13Variants { Object => Object }; Null | Bool | Integer | Number | String | Array
     => Other
 );
+impl From<Not13Object> for Not13Variants {
+    fn from(branch: Not13Object) -> Self {
+        Self::Object(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct EntryLinesChecked(pub(super) EntryLines);
