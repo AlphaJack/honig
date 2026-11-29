@@ -22,6 +22,8 @@ Once the poll returns `Ready`, the token is the credential of the client. Your n
 
 ## The other flows
 
+The authorization code flow has a recipe of its own: [Sign in with OAuth2](recipe-oauth.md).
+
 | Flow | Methods |
 |---|---|
 | Authorization code (PKCE) | `Client::authorization_url_<s>(client_id, ..., &pkce)` and then `exchange_code_<s>(client_id, secret, code, redirect_uri, &pkce)` |

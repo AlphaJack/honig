@@ -35,6 +35,21 @@ pub trait Api: Send + Sync + Sized + 'static {
             ::honig::ApiError,
         >,
     > + Send;
+    fn create_account(
+        &self,
+        params: ops::create_account::Params,
+        ctx: &Context<'_, ()>,
+    ) -> impl Future<Output = ops::create_account::Result> + Send;
+    fn sign_in(
+        &self,
+        params: ops::sign_in::Params,
+        ctx: &Context<'_, ops::sign_in::Security<Self>>,
+    ) -> impl Future<Output = ops::sign_in::Result> + Send;
+    fn sign_out(
+        &self,
+        params: ops::sign_out::Params,
+        ctx: &Context<'_, ops::sign_out::Security<Self>>,
+    ) -> impl Future<Output = ops::sign_out::Result> + Send;
     fn list_deals(
         &self,
         params: ops::list_deals::Params,
@@ -63,6 +78,9 @@ pub trait Api: Send + Sync + Sized + 'static {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
+    CreateAccount,
+    SignIn,
+    SignOut,
     ListDeals,
     Checkout,
     ListOrders,
@@ -72,6 +90,9 @@ pub enum Operation {
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
+            Self::CreateAccount => &CREATE_ACCOUNT_OP,
+            Self::SignIn => &SIGN_IN_OP,
+            Self::SignOut => &SIGN_OUT_OP,
             Self::ListDeals => &LIST_DEALS_OP,
             Self::Checkout => &CHECKOUT_OP,
             Self::ListOrders => &LIST_ORDERS_OP,
@@ -152,6 +173,8 @@ const fn error_schema(
     None
 }
 static METHODS: &[&[(&str, Operation)]] = &[
+    &[("POST", Operation::CreateAccount)],
+    &[("POST", Operation::SignIn), ("DELETE", Operation::SignOut)],
     &[("GET", Operation::ListDeals)],
     &[("POST", Operation::Checkout)],
     &[("GET", Operation::ListOrders)],
@@ -160,34 +183,40 @@ static METHODS: &[&[(&str, Operation)]] = &[
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("deals", 1), ("orders", 3), ("checkout", 2)],
+        &[("deals", 3), ("orders", 5), ("session", 2), ("accounts", 1), ("checkout", 4)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
     ),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
-    ::honig::__private::node(&[], &[], 4, 2),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 3),
+    ::honig::__private::node(&[], &[], 6, 4),
     ::honig::__private::node(
-        &[("gift-note", 5)],
+        &[("gift-note", 7)],
         &[],
         ::honig::__private::Node::NONE,
-        3,
+        5,
     ),
-    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 4),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 6),
 ];
 static BASE_PATHS: &[&str] = &["/store"];
 static PATHS: &[&str] = &[
+    "/accounts",
     "/checkout",
     "/deals",
     "/orders",
     "/orders/{s1}",
     "/orders/{s1}/gift-note",
+    "/session",
+    "/store/accounts",
     "/store/checkout",
     "/store/deals",
     "/store/orders",
     "/store/orders/{s1}",
     "/store/orders/{s1}/gift-note",
+    "/store/session",
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 /// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
@@ -329,6 +358,9 @@ async fn dispatch<A: Api>(
     >,
 ) -> ::honig::Response {
     match op {
+        Operation::CreateAccount => Box::pin(create_account(api, routed, call)).await,
+        Operation::SignIn => Box::pin(sign_in(api, routed, call)).await,
+        Operation::SignOut => Box::pin(sign_out(api, routed, call)).await,
         Operation::ListDeals => Box::pin(list_deals(api, routed, call)).await,
         Operation::Checkout => Box::pin(checkout(api, routed, call)).await,
         Operation::ListOrders => Box::pin(list_orders(api, routed, call)).await,
@@ -336,8 +368,191 @@ async fn dispatch<A: Api>(
         Operation::SetGiftNote => Box::pin(set_gift_note(api, routed, call)).await,
     }
 }
-static LIST_DEALS_OP: ::honig::__private::Op = ::honig::__private::Op {
+static CREATE_ACCOUNT_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/json"],
+    ..::honig::__private::Op::new(
+        "create_account",
+        "POST",
+        "/accounts",
+        "POST /accounts",
+        error_schema,
+    )
+};
+async fn create_account<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: create_account_params,
+        call: |a, p, c| Box::pin(a.create_account(p, c)),
+        encode: |r, _| create_account_encode(&r),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+fn create_account_params(
+    incoming: ::honig::__private::Incoming<'_>,
+) -> Result<ops::create_account::Params, ::honig::Reason> {
+    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+    ::honig::__private::check_media(
+        ::honig::Message::content_type(req),
+        &["application/json"],
+    )?;
+    Ok(ops::create_account::Params {
+        body: ::honig::__private::json_decode(None, &body)?,
+    })
+}
+fn create_account_encode(
+    resp: &ops::create_account::Response,
+) -> Result<::honig::Response, ::honig::ClientError> {
+    Ok(
+        match resp {
+            ops::create_account::Response::Created(body) => {
+                ::honig::__private::body_response(
+                    201,
+                    "application/json",
+                    ::honig::__private::json_encode(body)?,
+                )
+            }
+            ops::create_account::Response::Conflict => {
+                ::honig::__private::new_response(409)
+            }
+        },
+    )
+}
+static SIGN_IN_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
+    ..::honig::__private::Op::new(
+        "sign_in",
+        "POST",
+        "/session",
+        "POST /session",
+        error_schema,
+    )
+};
+async fn sign_in<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: sign_in_params,
+        call: |a, p, c| Box::pin(a.sign_in(p, c)),
+        encode: |r, _| sign_in_encode(&r),
+    };
+    ::honig::__private::serve_signed_in(
+            routed,
+            call
+                .map(|passed: Option<::honig::Passed<_>>| {
+                    let passed = passed?;
+                    let mut values = passed.values.into_iter();
+                    match passed.alternative {
+                        0usize => {
+                            Some(ops::sign_in::Security::App(values.next()?.app()?))
+                        }
+                        _ => None,
+                    }
+                }),
+            &steps,
+        )
+        .await
+}
+fn sign_in_params(
+    incoming: ::honig::__private::Incoming<'_>,
+) -> Result<ops::sign_in::Params, ::honig::Reason> {
+    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+    ::honig::__private::check_media(
+        ::honig::Message::content_type(req),
+        &["application/json"],
+    )?;
+    Ok(ops::sign_in::Params {
+        body: ::honig::__private::json_decode(None, &body)?,
+    })
+}
+fn sign_in_encode(
+    resp: &ops::sign_in::Response,
+) -> Result<::honig::Response, ::honig::ClientError> {
+    Ok(
+        match resp {
+            ops::sign_in::Response::NoContent { set_cookie } => {
+                let mut r = ::honig::__private::new_response(204);
+                for h in ::honig::__private::encode_header_lines(&set_cookie)? {
+                    ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
+                }
+                r
+            }
+            ops::sign_in::Response::Unauthorized => ::honig::__private::new_response(401),
+        },
+    )
+}
+static SIGN_OUT_OP: ::honig::__private::Op = ::honig::__private::Op {
+    security: ops::SECURITY_1,
+    ..::honig::__private::Op::new(
+        "sign_out",
+        "DELETE",
+        "/session",
+        "DELETE /session",
+        error_schema,
+    )
+};
+async fn sign_out<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |_| Ok(ops::sign_out::Params {}),
+        call: |a, p, c| Box::pin(a.sign_out(p, c)),
+        encode: |r, _| sign_out_encode(&r),
+    };
+    ::honig::__private::serve_signed_in(
+            routed,
+            call
+                .map(|passed: Option<::honig::Passed<_>>| {
+                    let passed = passed?;
+                    let mut values = passed.values.into_iter();
+                    match passed.alternative {
+                        0usize => {
+                            Some(
+                                ops::sign_out::Security::Session(values.next()?.session()?),
+                            )
+                        }
+                        _ => None,
+                    }
+                }),
+            &steps,
+        )
+        .await
+}
+fn sign_out_encode(
+    resp: &ops::sign_out::Response,
+) -> Result<::honig::Response, ::honig::ClientError> {
+    let ops::sign_out::Response::NoContent { set_cookie } = resp;
+    Ok({
+        let mut r = ::honig::__private::new_response(204);
+        for h in ::honig::__private::encode_header_lines(&set_cookie)? {
+            ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
+        }
+        r
+    })
+}
+static LIST_DEALS_OP: ::honig::__private::Op = ::honig::__private::Op {
+    security: ops::SECURITY_2,
     produces: &["application/json"],
     ..::honig::__private::Op::new(
         "list_deals",
@@ -398,7 +613,7 @@ fn list_deals_encode(
     )
 }
 static CHECKOUT_OP: ::honig::__private::Op = ::honig::__private::Op {
-    security: ops::SECURITY_1,
+    security: ops::SECURITY_3,
     produces: &["application/json"],
     ..::honig::__private::Op::new(
         "checkout",
@@ -470,7 +685,7 @@ fn checkout_encode(
     )
 }
 static LIST_ORDERS_OP: ::honig::__private::Op = ::honig::__private::Op {
-    security: ops::SECURITY_2,
+    security: ops::SECURITY_4,
     produces: &["application/json"],
     ..::honig::__private::Op::new(
         "list_orders",
@@ -529,7 +744,7 @@ fn list_orders_encode(
     )
 }
 static CANCEL_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
-    security: ops::SECURITY_3,
+    security: ops::SECURITY_5,
     ..::honig::__private::Op::new(
         "cancel_order",
         "DELETE",
@@ -592,7 +807,7 @@ fn cancel_order_encode(resp: &ops::cancel_order::Response) -> ::honig::Response 
     ::honig::__private::new_response(204)
 }
 static SET_GIFT_NOTE_OP: ::honig::__private::Op = ::honig::__private::Op {
-    security: ops::SECURITY_3,
+    security: ops::SECURITY_5,
     ..::honig::__private::Op::new(
         "set_gift_note",
         "PUT",

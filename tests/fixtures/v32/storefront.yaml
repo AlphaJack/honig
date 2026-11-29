@@ -6,6 +6,64 @@ info:
 servers:
   - url: https://shop.example.com/store
 paths:
+  # ANCHOR: sign-up
+  /accounts:
+    post:
+      operationId: createAccount
+      # Anyone may create an account.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Account'
+      responses:
+        '201':
+          description: The new account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '409':
+          description: An account has this email already
+  # ANCHOR_END: sign-up
+  # ANCHOR: sign-in
+  /session:
+    post:
+      operationId: signIn
+      # The app that the shopper signs in to presents its key.
+      security:
+        - app: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '204':
+          description: Signed in. The cookie is the session
+          headers:
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+        '401':
+          description: Wrong email or password
+    delete:
+      operationId: signOut
+      security:
+        - session: []
+      responses:
+        '204':
+          description: Signed out. The cookie is cleared
+          headers:
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+  # ANCHOR_END: sign-in
   # ANCHOR: deals
   /deals:
     get:
@@ -119,19 +177,66 @@ components:
       in: cookie
       name: session
       description: The session of a shopper who signed in
+    # ANCHOR: oauth
     account:
-      type: http
-      scheme: bearer
+      type: oauth2
       description: A token of an account with the permissions that the account gave it
+      flows:
+        authorizationCode:
+          authorizationUrl: https://shop.example.com/oauth/authorize
+          tokenUrl: https://shop.example.com/oauth/token
+          refreshUrl: https://shop.example.com/oauth/token
+          scopes:
+            orders:read: See the orders of the account
+            orders:write: Change and cancel the orders of the account
+    # ANCHOR_END: oauth
   schemas:
+    # ANCHOR: account
+    Account:
+      type: object
+      required:
+        - id
+        - email
+        - password
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+    # ANCHOR_END: account
+    Credentials:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          maxLength: 128
     Deal:
       type: object
       required:
         - name
+        - price
         - percentOff
       properties:
         name:
           type: string
+        price:
+          type: string
+          format: decimal
+          description: The price of one jar in euros, before the deal
         percentOff:
           type: integer
           format: int32
@@ -166,6 +271,7 @@ components:
         - id
         - status
         - jars
+        - total
       properties:
         id:
           type: integer
@@ -181,4 +287,10 @@ components:
           type: integer
           format: int32
           description: How many jars the order has
+        # ANCHOR: total
+        total:
+          type: string
+          format: decimal
+          description: What the shopper paid in euros
+        # ANCHOR_END: total
 # ANCHOR_END: all

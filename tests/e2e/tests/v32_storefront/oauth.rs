@@ -1,0 +1,113 @@
+//! The authorization code flow with PKCE, against a token endpoint that checks the code, the redirect URI and the
+//! PKCE verifier.
+
+use std::sync::{Arc, Mutex};
+
+use super::{AccountScope, Storefront, api, ops, types};
+
+// ANCHOR: url
+const CLIENT_ID: &str = "web-shop";
+const REDIRECT_URI: &str = "https://shop.example.com/signed-in";
+
+/// Step 1: the page to send the shopper to.
+fn authorization_url(pkce: &honig::Pkce, state: &str) -> String {
+    let scopes = [AccountScope::OrdersRead];
+    api::Client::<()>::authorization_url_account(CLIENT_ID, REDIRECT_URI, &scopes, state, pkce)
+}
+// ANCHOR_END: url
+
+// ANCHOR: code
+/// Step 2: the shopper came back with `code`. The token becomes the credential of the client.
+async fn orders_after_sign_in<T: api::Transport>(
+    client: &mut api::Client<T>,
+    code: &str,
+    pkce: &honig::Pkce,
+) -> Result<(honig::Token, Vec<types::Order>), Box<dyn std::error::Error + Send + Sync>> {
+    let token = client.exchange_code_account(CLIENT_ID, None, code, REDIRECT_URI, pkce).await?;
+    let orders = client.list_orders(ops::list_orders::Params::new()).await?.into_result()?;
+    Ok((token, orders))
+}
+// ANCHOR_END: code
+
+// ANCHOR: refresh
+async fn renew<T: api::Transport>(
+    client: &mut api::Client<T>,
+    refresh_token: &str,
+) -> Result<honig::Token, api::ClientError> {
+    client.refresh_account(CLIENT_ID, None, refresh_token).await
+}
+// ANCHOR_END: refresh
+
+fn field(pairs: &str, name: &str) -> Option<String> {
+    let pairs: Vec<(String, String)> = serde_urlencoded::from_str(pairs).ok()?;
+    pairs.into_iter().find(|(key, _)| key == name).map(|(_, value)| value)
+}
+
+/// Answers the token `read` to the code `c-1` with the verifier of `challenge`, and `write` to the refresh token `r-1`.
+fn token_endpoint(challenge: &str, form: &str) -> api::Response {
+    let json = |status, body: serde_json::Value| {
+        honig::__private::body_response(status, "application/json", body.to_string().into_bytes())
+    };
+    let is = |name: &str, want: &str| field(form, name).as_deref() == Some(want);
+    let proven = field(form, "code_verifier").is_some_and(|v| honig::Pkce::from_verifier(&v).challenge == challenge);
+    let code = is("grant_type", "authorization_code")
+        && is("code", "c-1")
+        && is("client_id", CLIENT_ID)
+        && is("redirect_uri", REDIRECT_URI)
+        && proven;
+    let refresh = is("grant_type", "refresh_token") && is("refresh_token", "r-1");
+    if code {
+        json(
+            200,
+            serde_json::json!({"access_token": "read", "token_type": "Bearer", "expires_in": 3600,
+            "refresh_token": "r-1"}),
+        )
+    } else if refresh {
+        json(200, serde_json::json!({"access_token": "write", "token_type": "Bearer", "expires_in": 3600}))
+    } else {
+        json(400, serde_json::json!({"error": "invalid_grant"}))
+    }
+}
+
+#[tokio::test]
+async fn a_shopper_signs_in_with_a_code_and_the_client_keeps_the_token() {
+    let pkce = honig::Pkce::new().unwrap();
+    let url = authorization_url(&pkce, "state-1");
+    let (page, query) = url.split_once('?').unwrap();
+    assert_eq!(page, "https://shop.example.com/oauth/authorize");
+    assert_eq!(field(query, "scope").as_deref(), Some("orders:read"));
+    assert_eq!(field(query, "state").as_deref(), Some("state-1"));
+    assert_eq!(field(query, "code_challenge_method").as_deref(), Some("S256"));
+    let challenge = field(query, "code_challenge").unwrap();
+
+    let storefront = api::Server::new(Storefront::new()).into_service();
+    let bearer = Arc::new(Mutex::new(vec![]));
+    let seen = Arc::clone(&bearer);
+    let transport = tower::service_fn(move |req: api::Request| {
+        let answered = if req.uri().path() == "/oauth/token" {
+            let form = String::from_utf8_lossy(req.body().bytes()).into_owned();
+            Err(token_endpoint(&challenge, &form))
+        } else {
+            seen.lock().unwrap().push(req.headers().get("authorization").cloned());
+            Ok(storefront.handle(req))
+        };
+        async move {
+            Ok::<_, std::convert::Infallible>(match answered {
+                Ok(served) => served.await,
+                Err(token) => token,
+            })
+        }
+    });
+    let mut client = api::Client::new(transport);
+
+    let forged = honig::Pkce::new().unwrap();
+    assert!(orders_after_sign_in(&mut client, "c-1", &forged).await.is_err(), "another verifier proves nothing");
+    let (token, orders) = orders_after_sign_in(&mut client, "c-1", &pkce).await.unwrap();
+    assert!(orders.is_empty());
+    assert_eq!(token.refresh_token.as_deref(), Some("r-1"));
+    assert_eq!(*bearer.lock().unwrap(), [Some(honig::http::HeaderValue::from_static("Bearer read"))]);
+
+    renew(&mut client, "r-1").await.unwrap();
+    let cancelled = client.cancel_order(ops::cancel_order::Params::new(0)).await.unwrap();
+    assert_eq!(cancelled, ops::cancel_order::Response::NoContent, "the new token may write");
+}
