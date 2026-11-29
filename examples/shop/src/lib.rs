@@ -17,17 +17,6 @@ pub const API_KEY: &str = "secret";
 /// The API key of a partner.
 pub const PARTNER_KEY: &str = "partner";
 
-// ANCHOR: role
-/// Who a valid key belongs to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Role {
-    /// Changes the catalog.
-    Staff,
-    /// Only looks at the catalog.
-    Partner,
-}
-// ANCHOR_END: role
-
 // ANCHOR: catalog
 /// The catalog in memory.
 #[derive(Default)]
@@ -88,17 +77,24 @@ impl Catalog {
 
 impl api::Api for Catalog {
     // ANCHOR: verify
-    type ApiKey = Role;
+    type ApiKey = ();
 
-    /// Checks the `X-API-Key` of a request: who the key belongs to, or nobody (401).
-    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<Role>, api::ApiError> {
+    /// Checks the `X-API-Key` of a request: the roles that the key grants, or nobody (401).
+    async fn verify_api_key(
+        &self,
+        key: &str,
+        _: &api::Request,
+    ) -> Result<Option<api::Granted<(), ops::ApiKeyScope>>, api::ApiError> {
         // In constant time: the duration of the comparison says nothing about the key.
         let is = |expected: &str| bool::from(key.as_bytes().ct_eq(expected.as_bytes()));
-        Ok(if is(self.api_key.as_deref().unwrap_or(API_KEY)) {
-            Some(Role::Staff)
+        let scopes = if is(self.api_key.as_deref().unwrap_or(API_KEY)) {
+            vec![ops::ApiKeyScope::Staff]
+        } else if is(PARTNER_KEY) {
+            vec![]
         } else {
-            is(PARTNER_KEY).then_some(Role::Partner)
-        })
+            return Ok(None);
+        };
+        Ok(Some(api::Granted { value: (), scopes }))
     }
     // ANCHOR_END: verify
 
@@ -125,14 +121,9 @@ impl api::Api for Catalog {
     async fn create_product(
         &self,
         params: ops::create_product::Params,
-        security: ops::create_product::Security<Self>,
+        _: ops::create_product::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::create_product::Result {
-        let ops::create_product::Security::ApiKey(role) = security;
-        if role != Role::Staff {
-            let error = types::Error::new("only staff members can add products".to_owned());
-            return Ok(ops::create_product::Response::Forbidden(error));
-        }
         let mut products = self.products()?;
         let id = products.next_id;
         products.next_id += 1;

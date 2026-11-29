@@ -33,8 +33,13 @@ impl api::Webhooks for Inbox {
     }
 
     /// The shop signs in with the key that the partner gave it.
-    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(bool::from(key.as_bytes().ct_eq(b"from-the-shop")).then_some(()))
+    async fn verify_api_key(
+        &self,
+        key: &str,
+        _: &api::Request,
+    ) -> Result<Option<api::Granted<(), ops::ApiKeyScope>>, api::ApiError> {
+        let valid = bool::from(key.as_bytes().ct_eq(b"from-the-shop"));
+        Ok(valid.then(|| api::Granted { value: (), scopes: vec![] }))
     }
 
     async fn create_product_product_created(

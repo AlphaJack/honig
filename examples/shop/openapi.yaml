@@ -47,6 +47,10 @@ paths:
                 $ref: '#/components/schemas/Error'
     post:
       operationId: createProduct
+      # ANCHOR: staff
+      security:
+        - apiKey: [staff]
+      # ANCHOR_END: staff
       parameters:
         - name: notify
           in: query
