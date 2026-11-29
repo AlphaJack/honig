@@ -23,20 +23,24 @@ impl<T> Client<T> {
     const WITH: &[(&str, &str)] = &[];
 }
 impl<T: ::honig::Transport> Client<T> {
-    pub async fn add_book(
+    pub async fn create_shipment(
         &self,
-        p: impl ::honig::__private::IntoArg<'_, ops::add_book::Params>,
-    ) -> Result<ops::add_book::Response, ::honig::ClientError> {
+        p: impl ::honig::__private::IntoArg<'_, ops::create_shipment::Params>,
+    ) -> Result<ops::create_shipment::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/books");
+        let path = String::from("/shipments");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::Message::set_header(
             &mut req,
             "Accept",
             match p.media {
-                ops::add_book::Media::Xml => "application/xml, application/json;q=0.9",
-                ops::add_book::Media::Json => "application/json, application/xml;q=0.9",
+                ops::create_shipment::Media::Xml => {
+                    "application/xml, application/json;q=0.9"
+                }
+                ops::create_shipment::Media::Json => {
+                    "application/json, application/xml;q=0.9"
+                }
             },
         )?;
         ::honig::Message::set_body(
@@ -59,7 +63,7 @@ impl<T: ::honig::Transport> Client<T> {
                     &["application/xml", "application/json"],
                 )?;
                 Ok(
-                    ops::add_book::Response::Created(
+                    ops::create_shipment::Response::Created(
                         if ::honig::__private::media_matches(ct, "application/xml") {
                             ::honig::__private::xml_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(

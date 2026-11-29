@@ -84,9 +84,8 @@ fn received() -> api::Request {
     .unwrap();
     req.headers_mut()
         .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(
-        br#"{"name":"Lamp","kind":"gadget","callbackUrl":"https://hooks.example.com/adopt"}"#.to_vec(),
-    );
+    *req.body_mut() =
+        honig::Body::from(br#"{"name":"Honey","kind":"jar","callbackUrl":"https://hooks.example.com/sold"}"#.to_vec());
     req
 }
 
@@ -97,8 +96,8 @@ fn callback_urls_evaluate_their_expressions_against_the_request() {
     let params = ops::create_product::Params::new(ops::create_product::Body::Json(product));
     let exchange = api::Exchange { request: Some(&req), ..api::Exchange::default() };
     assert_eq!(
-        ops::create_product::callbacks::on_adopt_url(&params, &exchange).as_deref(),
-        Some("https://hooks.example.com/adopt"),
+        ops::create_product::callbacks::on_sold_url(&params, &exchange).as_deref(),
+        Some("https://hooks.example.com/sold"),
         "`{{$request.body#/callbackUrl}}`"
     );
     assert_eq!(
@@ -107,29 +106,29 @@ fn callback_urls_evaluate_their_expressions_against_the_request() {
         "`{{$request.query.url}}`, from `components/callbacks`"
     );
     let bare = api::Exchange::default();
-    assert_eq!(ops::create_product::callbacks::on_adopt_url(&params, &bare), None, "no request, no URL");
+    assert_eq!(ops::create_product::callbacks::on_sold_url(&params, &bare), None, "no request, no URL");
 }
 
 #[test]
 fn a_closed_enum_refuses_unknown_values_and_writes_every_value_back() {
-    let kind = types::ProductKind::Book;
-    assert_eq!(serde_json::from_str::<types::ProductKind>("\"book\"").ok(), Some(kind));
-    assert_eq!(serde_json::to_string(&kind).ok(), Some("\"book\"".to_owned()));
-    assert_eq!(kind.to_string(), "book");
-    assert_eq!("book".parse::<types::ProductKind>(), Ok(kind));
-    let err = serde_json::from_str::<types::ProductKind>("\"bird\"").expect_err("not listed");
+    let kind = types::ProductKind::Candle;
+    assert_eq!(serde_json::from_str::<types::ProductKind>("\"candle\"").ok(), Some(kind));
+    assert_eq!(serde_json::to_string(&kind).ok(), Some("\"candle\"".to_owned()));
+    assert_eq!(kind.to_string(), "candle");
+    assert_eq!("candle".parse::<types::ProductKind>(), Ok(kind));
+    let err = serde_json::from_str::<types::ProductKind>("\"soap\"").expect_err("not listed");
     assert!(err.to_string().starts_with("is not one of `"), "{err}");
-    assert!(types::ProductKind::try_from("bird").is_err());
+    assert!(types::ProductKind::try_from("soap").is_err());
 }
 
 #[test]
 fn a_pattern_newtype_reads_back_the_text_it_was_built_from() {
-    let name = types::ProductName::try_from("Desk Lamp").unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(name.as_str(), "Desk Lamp");
-    assert_eq!(AsRef::<str>::as_ref(&name), "Desk Lamp");
-    assert_eq!(name.to_string(), "Desk Lamp");
-    assert_eq!(name.into_inner(), "Desk Lamp");
-    assert!(types::ProductName::try_from("Rex1").is_err(), "breaks `^[A-Za-z ]+$`");
+    let name = types::ProductName::try_from("Acacia Honey").unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(name.as_str(), "Acacia Honey");
+    assert_eq!(AsRef::<str>::as_ref(&name), "Acacia Honey");
+    assert_eq!(name.to_string(), "Acacia Honey");
+    assert_eq!(name.into_inner(), "Acacia Honey");
+    assert!(types::ProductName::try_from("Honey1").is_err(), "breaks `^[A-Za-z ]+$`");
 }
 
 #[test]
@@ -188,19 +187,18 @@ impl Products {
     }
 }
 
-fn lamp() -> types::Product {
+fn honey() -> types::Product {
     lamp_numbered(7).unwrap_or_else(|e| panic!("{e}"))
 }
 
-/// The lamp with the id `id`. Its schema is checked whole (`types::Product` wraps `types::ProductFields`).
+/// The honey with the id `id`. Its schema is checked whole (`types::Product` wraps `types::ProductFields`).
 fn lamp_numbered(id: i64) -> Result<types::Product, api::BuildError> {
     // ANCHOR: whole-schema
-    let lamp: types::Product =
-        types::Product::builder().id(id).name("Lamp").kind(types::ProductKind::Gadget).build()?;
-    let fields: &types::ProductFields = &lamp; // reads as its fields
+    let honey: types::Product = types::Product::builder().id(id).name("Honey").kind(types::ProductKind::Jar).build()?;
+    let fields: &types::ProductFields = &honey; // reads as its fields
     // ANCHOR_END: whole-schema
-    assert_eq!(fields.name.as_str(), "Lamp");
-    Ok(lamp)
+    assert_eq!(fields.name.as_str(), "Honey");
+    Ok(honey)
 }
 
 type Answer<R> = Result<R, api::ApiError>;
@@ -253,8 +251,8 @@ impl api::Api for Products {
     ) -> Answer<ops::list_products::Response> {
         self.keep(&p);
         let body = match p.media {
-            ops::list_products::Media::Json => ops::list_products::OkBody::Json(vec![lamp()]),
-            ops::list_products::Media::Jsonl => ops::list_products::OkBody::Jsonl(vec![lamp()].into()),
+            ops::list_products::Media::Json => ops::list_products::OkBody::Json(vec![honey()]),
+            ops::list_products::Media::Jsonl => ops::list_products::OkBody::Jsonl(vec![honey()].into()),
         };
         Ok(ops::list_products::Response::Ok { body, x_next: Some("next".to_owned()), x_total: Some(1) })
     }
@@ -274,7 +272,7 @@ impl api::Api for Products {
         _: &api::Context<'_, ops::search_products::Security<Self>>,
     ) -> Answer<ops::search_products::Response> {
         self.keep(&p);
-        Ok(ops::search_products::Response::Ok(vec![lamp()]))
+        Ok(ops::search_products::Response::Ok(vec![honey()]))
     }
 
     async fn copy_products(
@@ -357,7 +355,7 @@ impl api::Api for Products {
         _: &api::Context<'_, ops::search::Security<Self>>,
     ) -> Answer<ops::search::Response> {
         self.keep(&p);
-        Ok(ops::search::Response::Ok(vec![types::SearchOkItem::new(types::SearchOkItemData(lamp()))].into()))
+        Ok(ops::search::Response::Ok(vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))].into()))
     }
 }
 
@@ -457,8 +455,8 @@ fn list_products_answers_in_the_media_type_asked_for() {
     let products = std::sync::Arc::new(Products::default());
     let client = served(&products);
     for (media, body) in [
-        (ops::list_products::Media::Json, ops::list_products::OkBody::Json(vec![lamp()])),
-        (ops::list_products::Media::Jsonl, ops::list_products::OkBody::Jsonl(vec![lamp()].into())),
+        (ops::list_products::Media::Json, ops::list_products::OkBody::Json(vec![honey()])),
+        (ops::list_products::Media::Jsonl, ops::list_products::OkBody::Jsonl(vec![honey()].into())),
     ] {
         let sent = ops::list_products::Params {
             limit: Some(5.try_into().unwrap_or_else(|e| panic!("{e}"))),
@@ -483,7 +481,7 @@ fn create_product_reads_each_body_media_type() {
     let products = std::sync::Arc::new(Products::default());
     let client = served(&products);
     let product: types::ProductRequest =
-        serde_json::from_value(serde_json::json!({"name": "Lamp", "kind": "gadget"})).unwrap_or_else(|e| panic!("{e}"));
+        serde_json::from_value(serde_json::json!({"name": "Honey", "kind": "jar"})).unwrap_or_else(|e| panic!("{e}"));
     let form =
         types::CreateProductBodyRequest { meta: Some(product.clone()), photo: Some(api::Binary::from(vec![1, 2, 3])) };
     let part: std::collections::BTreeMap<String, serde_json::Value> = [("a".to_owned(), serde_json::json!(1))].into();
@@ -505,17 +503,17 @@ fn query_and_event_stream_operations_round_trip() {
     let products = std::sync::Arc::new(Products::default());
     let client = served(&products);
     let sent = ops::search_products::Params {
-        body: Some([("kind".to_owned(), serde_json::json!("book"))].into()),
+        body: Some([("kind".to_owned(), serde_json::json!("candle"))].into()),
         ..ops::search_products::Params::new()
     };
     assert_eq!(
         honig::block_on(client.search_products(sent.clone())).ok(),
-        Some(ops::search_products::Response::Ok(vec![lamp()]))
+        Some(ops::search_products::Response::Ok(vec![honey()]))
     );
     assert_eq!(products.last(), Some(sent));
-    let q = types::SearchQ { term: Some("lamp".to_owned()), page: Some(2), filters: None };
+    let q = types::SearchQ { term: Some("honey".to_owned()), page: Some(2), filters: None };
     let sent = ops::search::Params { q: Some(q) };
-    let want = vec![types::SearchOkItem::new(types::SearchOkItemData(lamp()))];
+    let want = vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))];
     let found = honig::block_on(async {
         use futures_util::TryStreamExt as _;
         let Ok(api::Streamed::Ok(items)) = client.search(sent.clone()).await else { panic!("the stream") };
@@ -581,9 +579,9 @@ fn an_error_inside_a_checked_value_keeps_its_pointer() {
         Err(api::ClientError::Decode { pointer, .. }) => pointer,
         other => panic!("{other:?}"),
     };
-    let nested = br#"{"name": "Lamp", "kind": "gadget", "owner": {"children": [{"children": 5}]}}"#;
+    let nested = br#"{"name": "Honey", "kind": "jar", "owner": {"children": [{"children": 5}]}}"#;
     assert_eq!(pointer(nested), "/owner/children/0/children");
-    assert_eq!(pointer(br#"{"name": "Lamp", "kind": "gadget", "tags": "x"}"#), "/tags");
+    assert_eq!(pointer(br#"{"name": "Honey", "kind": "jar", "tags": "x"}"#), "/tags");
 }
 
 /// Over HTTP/1.1 a client that still sends a body past the limit reads the 413, not a broken pipe: the server reads on
@@ -594,7 +592,7 @@ async fn a_body_past_the_limit_gets_its_413_over_http1() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
-    let body = format!(r#"{{"name": "{}", "kind": "gadget"}}"#, "x".repeat(3_000_000));
+    let body = format!(r#"{{"name": "{}", "kind": "jar"}}"#, "x".repeat(3_000_000));
     let client = reqwest::Client::builder().http1_only().build().unwrap();
     for _ in 0..20 {
         let sent = client

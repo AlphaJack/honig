@@ -430,8 +430,8 @@ fn each_rule_answers_as_stated() {
         (
             "GET",
             "/login",
-            Creds { auth: Auth::Basic("ann:guess"), query_key: Some("q-cat"), ..NONE },
-            sender("query_key:cat"),
+            Creds { auth: Auth::Basic("ann:guess"), query_key: Some("q-wax"), ..NONE },
+            sender("query_key:wax"),
         ),
         ("GET", "/cert", NONE, Outcome::Refused(401)),
         ("GET", "/cert", Creds { cert: Some("SUCCESS"), ..NONE }, sender("cert:client")),
@@ -462,7 +462,7 @@ fn creds() -> impl Strategy<Value = Creds> {
     (
         auth(),
         value("k-bob"),
-        value("q-cat"),
+        value("q-wax"),
         value("s-bob"),
         prop::option::of(prop::sample::select(vec!["SUCCESS", "FAILED"])),
     )

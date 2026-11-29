@@ -316,23 +316,23 @@ fn an_anyof_whose_objects_cannot_be_told_apart_is_a_warning() {
     }
 }
 
-/// Discriminated branches that only an unpinned tag tells apart both match `{kind: "book"}`, which `oneOf` then
+/// Discriminated branches that only an unpinned tag tells apart both match `{kind: "candle"}`, which `oneOf` then
 /// refuses: a warning says so. A required property of one keeps them apart, and the unpinned tag is still a warning.
 #[test]
 fn discriminated_branches_that_only_an_unpinned_tag_separates_are_a_warning() {
-    let book = json!({"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string"}}});
-    let gadget = |required: Value| {
+    let candle = json!({"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string"}}});
+    let jar = |required: Value| {
         json!({"type": "object", "required": required,
-            "properties": {"kind": {"type": "string"}, "batteries": {"type": "boolean"}}})
+            "properties": {"kind": {"type": "string"}, "glass": {"type": "boolean"}}})
     };
-    let items = json!({"oneOf": [{"$ref": "#/components/schemas/Book"}, {"$ref": "#/components/schemas/Gadget"}],
+    let items = json!({"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
         "discriminator": {"propertyName": "kind"}});
-    for (gadget, fine) in [(gadget(json!(["kind"])), false), (gadget(json!(["kind", "batteries"])), true)] {
-        let d = doc(&json!({}), &json!({"schemas": {"Item": items, "Book": book, "Gadget": gadget}}));
+    for (jar, fine) in [(jar(json!(["kind"])), false), (jar(json!(["kind", "glass"])), true)] {
+        let d = doc(&json!({}), &json!({"schemas": {"Item": items, "Candle": candle, "Jar": jar}}));
         let path = common::write("unpinned-tag", &d, &[]);
         let made = crate::generate::generate(&path, &Options::default()).expect("a valid description generates");
         let only_tag = made.diagnostics.iter().any(|d| d.message.contains("differ only by `kind`"));
-        assert_eq!(only_tag, !fine, "a required `batteries` tells them apart: {:#?}", made.diagnostics);
+        assert_eq!(only_tag, !fine, "a required `glass` tells them apart: {:#?}", made.diagnostics);
         assert!(made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/Item/oneOf"), "a warning either way");
     }
 }
@@ -1612,14 +1612,14 @@ fn a_one_of_of_the_same_schema_twice_fails() {
         s["properties"].as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
         s
     };
-    let made = |book: Value, gadget: Value| {
-        let schemas = json!({"Book": book, "Gadget": gadget, "Item": {
-            "oneOf": [{"$ref": "#/components/schemas/Book"}, {"$ref": "#/components/schemas/Gadget"}],
+    let made = |candle: Value, jar: Value| {
+        let schemas = json!({"Candle": candle, "Jar": jar, "Item": {
+            "oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
             "discriminator": {"propertyName": "kind"}}});
         let path = common::write("same-branches", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
         crate::generate::generate(&path, &Options::default())
     };
-    let Err(d) = made(item("Book", json!({})), item("Gadget", json!({}))) else {
+    let Err(d) = made(item("Candle", json!({})), item("Jar", json!({}))) else {
         panic!("the same schema twice generates")
     };
     assert!(
@@ -1629,10 +1629,10 @@ fn a_one_of_of_the_same_schema_twice_fails() {
         d.0
     );
     let pinned = |tag: &str| json!({"kind": {"const": tag}});
-    made(item("Book", pinned("book")), item("Gadget", pinned("gadget"))).unwrap_or_else(|d| panic!("{:?}", d.0));
-    let mut book = item("Book", json!({"isbn": {"type": "string"}}));
-    book["required"] = json!(["kind", "isbn"]);
-    made(book, item("Gadget", json!({}))).unwrap_or_else(|d| panic!("{:?}", d.0));
+    made(item("Candle", pinned("candle")), item("Jar", pinned("jar"))).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let mut candle = item("Candle", json!({"batch": {"type": "string"}}));
+    candle["required"] = json!(["kind", "batch"]);
+    made(candle, item("Jar", json!({}))).unwrap_or_else(|d| panic!("{:?}", d.0));
     // One pair of twins leaves the other branches: the `oneOf` still accepts an integer, with a warning.
     let flag = json!({"schemas": {"Flag": {"oneOf": [{"type": "boolean"}, {"type": "boolean"}, {"type": "integer"}]}}});
     let path = common::write("same-branches-some", &doc(&json!({}), &flag), &[]);

@@ -120,7 +120,7 @@ fn an_any_of_tie_keeps_every_member_with_keep_unknown_properties() {
     super::common::use_local_runtime(&out.join("Cargo.toml"));
     let test = r##"#[test]
 fn a_tie_encodes_back_whole() {
-    let text = r#"{"name":"Desk lamp","color":"black","price":"900"}"#;
+    let text = r#"{"name":"Acacia honey","color":"black","price":"900"}"#;
     let listing: any_of_tie::api::types::Listing = serde_json::from_str(text).unwrap();
     let back: serde_json::Value = serde_json::to_value(&listing).unwrap();
     assert_eq!(back, serde_json::from_str::<serde_json::Value>(text).unwrap());

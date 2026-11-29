@@ -23,7 +23,7 @@ fn a_refusal_never_repeats_the_refused_value() {
         (
             "POST",
             "/v1/products",
-            r#"{"kind": "digital", "name": "E-book", "downloads": "many-SECRET"}"#,
+            r#"{"kind": "course", "name": "Beekeeping course", "seats": "many-SECRET"}"#,
             "expected i32",
         ),
         ("GET", "/v1/products?limit=SECRET-9999", "", "is not a number in the range of `int32`"),

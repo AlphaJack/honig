@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use assert_matches::assert_matches;
 
-use super::{api, lamp, ops, types};
+use super::{api, honey, ops, types};
 
 // ANCHOR: shop
 /// The catalog as the code of an application uses it. It owns the generated client.
@@ -103,10 +103,10 @@ impl<T: api::Transport> Shop<T> {
 #[tokio::test]
 async fn the_builder_sets_each_parameter_by_its_name() {
     let shop = catalog(|req| {
-        assert_eq!(req.uri().query(), Some("limit=10&tags=lamps"));
+        assert_eq!(req.uri().query(), Some("limit=10&tags=acacia"));
         std::future::ready(json(200, &serde_json::json!([])))
     });
-    let listed = shop.tagged("lamps").await.unwrap();
+    let listed = shop.tagged("acacia").await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
 }
 
@@ -121,7 +121,7 @@ fn delete_link(request: &ops::get_product::Params, body: &serde_json::Value) -> 
 #[test]
 fn the_link_carries_the_id_of_the_request() {
     let request = ops::get_product::Params::new(7);
-    let body = serde_json::json!({"kind": "physical", "name": "Desk lamp"});
+    let body = serde_json::json!({"kind": "jar", "name": "Acacia honey"});
     assert_eq!(delete_link(&request, &body), Some(ops::delete_product::Params::new(7)));
 }
 
@@ -135,7 +135,7 @@ fn created_callback(params: &ops::create_product::Params) -> Option<String> {
 #[test]
 fn the_callback_goes_where_the_request_says() {
     let notify = "https://hooks.example.com/a".parse().ok();
-    let params = ops::create_product::Params { notify, ..ops::create_product::Params::new(lamp()) };
+    let params = ops::create_product::Params { notify, ..ops::create_product::Params::new(honey()) };
     assert_eq!(created_callback(&params).as_deref(), Some("https://hooks.example.com/a"));
 }
 
@@ -179,7 +179,7 @@ fn live_feed(changes: &tokio::sync::broadcast::Sender<types::ProductEvent>) -> a
 async fn the_live_feed_sends_each_change_as_it_happens() {
     let (changes, _) = tokio::sync::broadcast::channel(8);
     let items = live_feed(&changes);
-    changes.send(created(0, "Desk lamp")).unwrap();
+    changes.send(created(0, "Acacia honey")).unwrap();
     drop(changes);
     let mut resp = honig::__private::new_response(200);
     honig::__private::set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
@@ -187,7 +187,7 @@ async fn the_live_feed_sends_each_change_as_it_happens() {
     let shop = catalog(move |_| {
         std::future::ready(resp.lock().unwrap().take().unwrap_or_else(|| honig::__private::new_response(204)))
     });
-    assert_eq!(shop.product_events().await.unwrap(), [created(0, "Desk lamp")]);
+    assert_eq!(shop.product_events().await.unwrap(), [created(0, "Acacia honey")]);
 }
 
 // ANCHOR: server-url
@@ -212,7 +212,7 @@ fn events_response(events: &[(String, types::ProductEvent)], last_event_id: Opti
 
 /// The event that the catalog sends when it adds `name` as the product `id`.
 fn created(id: i64, name: &str) -> types::ProductEvent {
-    let product = types::Product::Physical(types::Physical::new(id, name.to_owned()));
+    let product = types::Product::Jar(types::Jar::new(id, name.to_owned()));
     types::ProductEvent::new(types::ProductEventEvent::Created, product)
 }
 
@@ -237,8 +237,8 @@ impl<T: api::Transport> Shop<T> {
 
 #[tokio::test]
 async fn the_feed_is_read_to_its_end() {
-    let shop = catalog(|_| std::future::ready(events_response(&[("e1".to_owned(), created(0, "Desk lamp"))], None)));
-    assert_eq!(shop.product_events().await.unwrap(), [created(0, "Desk lamp")]);
+    let shop = catalog(|_| std::future::ready(events_response(&[("e1".to_owned(), created(0, "Acacia honey"))], None)));
+    assert_eq!(shop.product_events().await.unwrap(), [created(0, "Acacia honey")]);
 }
 
 impl<T: api::Transport> Shop<T> {
@@ -263,7 +263,7 @@ impl<T: api::Transport> Shop<T> {
 
 #[tokio::test]
 async fn the_feed_resumes_after_the_last_event_read() {
-    let events = [("e1".to_owned(), created(0, "Desk lamp")), ("e2".to_owned(), created(1, "Office chair"))];
+    let events = [("e1".to_owned(), created(0, "Acacia honey")), ("e2".to_owned(), created(1, "Chestnut honey"))];
     let asked = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
     let seen = std::sync::Arc::clone(&asked);
     // The first connection sends one event and closes. The second sends the next. The third finds the feed ended.
@@ -278,7 +278,7 @@ async fn the_feed_resumes_after_the_last_event_read() {
     });
     let mut events = vec![];
     shop.follow(|e| events.push(e)).await.unwrap();
-    assert_eq!(events, [created(0, "Desk lamp"), created(1, "Office chair")]);
+    assert_eq!(events, [created(0, "Acacia honey"), created(1, "Chestnut honey")]);
     assert_eq!(*asked.lock().unwrap(), [None, Some("e1".to_owned()), Some("e2".to_owned())]);
 }
 

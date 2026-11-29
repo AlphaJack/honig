@@ -1350,7 +1350,7 @@ mod tests {
                 "Page": {"$ref": "#/x-ext/a1"},
                 "Item": {"$ref": "#/x-ext/b2"},
                 "Again": {"$ref": "#/x-ext/b2"},
-                "Gadget": {"$ref": "#/x-ext/c3"},
+                "Jar": {"$ref": "#/x-ext/c3"},
                 "Product": {"$ref": "#/x-ext/d4"}
             }},
             "x-ext": {
@@ -1365,7 +1365,7 @@ mod tests {
         b.components();
         let s = b.finish();
         let names: Vec<&Name> = s.defs.iter().map(|d| &d.name).collect();
-        assert_eq!(names, ["Page", "Item", "Again", "Gadget", "Product"].map(Name::new).iter().collect::<Vec<_>>());
+        assert_eq!(names, ["Page", "Item", "Again", "Jar", "Product"].map(Name::new).iter().collect::<Vec<_>>());
         let Kind::Struct(page) = &by_name(&s, "Page").kind else { panic!() };
         assert_eq!(page.fields[0].ty, Ty::Vec(Box::new(Ty::Named(TypeId(1)))));
         assert_matches!(by_name(&s, "Again").kind, Kind::Alias(Ty::Named(TypeId(1))));
@@ -1375,7 +1375,7 @@ mod tests {
             product.variants.iter().map(|v| (v.name.clone(), v.tags.as_slice())).collect();
         assert_eq!(
             variants,
-            [(Name::new("Item"), &["Item".to_owned()][..]), (Name::new("Gadget"), &["Gadget".to_owned()][..])]
+            [(Name::new("Item"), &["Item".to_owned()][..]), (Name::new("Jar"), &["Jar".to_owned()][..])]
         );
     }
 
@@ -1400,7 +1400,7 @@ mod tests {
     fn struct_fields_and_inline_types() {
         let s = build(&json!({"Product": {"type": "object", "required": ["id"], "properties": {
             "id": {"type": "integer", "format": "int64"},
-            "kind": {"type": "string", "enum": ["book", "gadget"]},
+            "kind": {"type": "string", "enum": ["candle", "jar"]},
             "nick": {"type": ["string", "null"]}
         }}}));
         let Kind::Struct(st) = &by_name(&s, "Product").kind else { panic!() };
@@ -1413,15 +1413,15 @@ mod tests {
     #[test]
     fn discriminated_union() {
         let s = build(&json!({
-            "Product": {"oneOf": [{"$ref": "#/components/schemas/Book"}, {"$ref": "#/components/schemas/Gadget"}],
-                    "discriminator": {"propertyName": "kind", "mapping": {"d": "#/components/schemas/Book"}}},
-            "Book": {"type": "object", "properties": {"kind": {"type": "string"}}},
-            "Gadget": {"type": "object", "properties": {"kind": {"type": "string"}}}
+            "Product": {"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
+                    "discriminator": {"propertyName": "kind", "mapping": {"d": "#/components/schemas/Candle"}}},
+            "Candle": {"type": "object", "properties": {"kind": {"type": "string"}}},
+            "Jar": {"type": "object", "properties": {"kind": {"type": "string"}}}
         }));
         let Kind::Union(u) = &by_name(&s, "Product").kind else { panic!() };
         assert_eq!(u.mode, UnionMode::Tagged { property: "kind".into(), default: None });
         assert_eq!(u.variants[0].tags, ["d"]);
-        assert_eq!(u.variants[1].tags, ["Gadget"]);
+        assert_eq!(u.variants[1].tags, ["Jar"]);
     }
 
     #[test]

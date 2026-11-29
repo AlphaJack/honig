@@ -11,10 +11,10 @@ With Honig the answer is "nowhere". A checked type is a type that only a valid v
 | String | `pattern`, `minLength`, `maxLength` |
 | Number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
 
-The catalog of the [tutorial](tutorial-server.md) has a product with a SKU:
+The catalog of the [tutorial](tutorial-server.md) has a jar of honey with a SKU:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:physical}}
+{{#include ../../../examples/shop/openapi.yaml:jar}}
 ```
 
 `try_from` parses a value into the type. It fails with the first keyword that the value breaks. Decoding does the same:
@@ -23,7 +23,7 @@ The catalog of the [tutorial](tutorial-server.md) has a product with a SKU:
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:pattern}}
 ```
 
-Where does the name `PhysicalSku` come from? An inline schema gets its name from its place: `PhysicalSku` is the `sku` of `Physical`. In the same way `ListProductsLimit` is the `limit` parameter of `listProducts`.
+Where does the name `JarSku` come from? An inline schema gets its name from its place: `JarSku` is the `sku` of `Jar`. In the same way `ListProductsLimit` is the `limit` parameter of `listProducts`.
 
 Since decoding parses too, both sides are covered. A server answers `400` to a request with an invalid value. A client returns a decode error for a response with an invalid value.
 
@@ -127,9 +127,9 @@ No plain struct can express that rule. So `Product` becomes a checked type aroun
 
 | Value | Result |
 |---|---|
-| `{"name": "Desk lamp"}` | Valid: no `salePrice`, so `saleEnds` can be omitted. |
-| `{"name": "Desk lamp", "salePrice": 900, "saleEnds": "2026-12-24"}` | Valid: both are present. |
-| `{"name": "Desk lamp", "salePrice": 900}` | Error: `` `saleEnds` is required when `salePrice` is present ``. |
+| `{"name": "Acacia honey"}` | Valid: no `salePrice`, so `saleEnds` can be omitted. |
+| `{"name": "Acacia honey", "salePrice": 900, "saleEnds": "2026-12-24"}` | Valid: both are present. |
+| `{"name": "Acacia honey", "salePrice": 900}` | Error: `` `saleEnds` is required when `salePrice` is present ``. |
 
 `Product` derefs to `ProductFields`, so `product.name` works as on any struct. The other keywords of the table work the same way.
 

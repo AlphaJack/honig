@@ -296,23 +296,23 @@ pub struct ProductRow {
     pub sku: Option<String>,
 }
 
-/// The row as the API's product. `Physical` takes a checked SKU, so the parsing cannot be left out. A stored SKU
+/// The row as the API's product. `Jar` takes a checked SKU, so the parsing cannot be left out. A stored SKU
 /// that the pattern of the API refuses is an `Err` here, and `?` in a handler answers `500`.
-fn physical(row: ProductRow) -> Result<types::Physical, honig::BuildError> {
-    let sku = row.sku.map(types::PhysicalSku::try_from).transpose()?;
-    Ok(types::Physical { sku, ..types::Physical::new(row.id, row.name) })
+fn jar(row: ProductRow) -> Result<types::Jar, honig::BuildError> {
+    let sku = row.sku.map(types::JarSku::try_from).transpose()?;
+    Ok(types::Jar { sku, ..types::Jar::new(row.id, row.name) })
 }
 
 /// The product of the API as a row. A checked value is valid text.
-fn row(product: types::Physical) -> ProductRow {
+fn row(product: types::Jar) -> ProductRow {
     ProductRow { id: product.id, name: product.name, sku: product.sku.map(String::from) }
 }
 // ANCHOR_END: storage
 
 #[test]
 fn a_row_converts_at_the_seam() {
-    let lamp = physical(ProductRow { id: 7, name: "Desk lamp".to_owned(), sku: Some("LMP-0042".to_owned()) }).unwrap();
-    assert_eq!(row(lamp).sku.as_deref(), Some("LMP-0042"));
-    let stale = physical(ProductRow { id: 7, name: "Desk lamp".to_owned(), sku: Some("LMP-42".to_owned()) });
+    let honey = jar(ProductRow { id: 7, name: "Acacia honey".to_owned(), sku: Some("ACA-0042".to_owned()) }).unwrap();
+    assert_eq!(row(honey).sku.as_deref(), Some("ACA-0042"));
+    let stale = jar(ProductRow { id: 7, name: "Acacia honey".to_owned(), sku: Some("ACA-42".to_owned()) });
     assert_eq!(api::ApiError::from(stale.unwrap_err()).status, 500, "stored data that the API refuses");
 }

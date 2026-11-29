@@ -15,10 +15,10 @@ components:
       required: [kind]
       properties: {kind: {type: string}}
       discriminator: {propertyName: kind}
-      oneOf: [{$ref: "#/components/schemas/Gadget"}, {$ref: "#/components/schemas/Book"}]
+      oneOf: [{$ref: "#/components/schemas/Jar"}, {$ref: "#/components/schemas/Candle"}]
     # Each branch fixes its tag: a value matches exactly one, as `oneOf` requires.
-    Gadget: {type: object, required: [kind], properties: {kind: {const: Gadget}, purrs: {type: boolean}}}
-    Book: {type: object, required: [kind], properties: {kind: {const: Book}, barks: {type: boolean}}}
+    Jar: {type: object, required: [kind], properties: {kind: {const: Jar}, raw: {type: boolean}}}
+    Candle: {type: object, required: [kind], properties: {kind: {const: Candle}, scented: {type: boolean}}}
 paths:
   /public:
     get:

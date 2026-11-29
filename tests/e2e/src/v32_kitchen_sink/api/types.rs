@@ -37,11 +37,11 @@ impl Product {
 ::honig::checked_impls!(Product, ProductFields);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Book(pub(super) BookFields);
-::honig::checked_deserialize!(Book, BookFields, once);
-impl Book {
+pub struct Candle(pub(super) CandleFields);
+::honig::checked_deserialize!(Candle, CandleFields, once);
+impl Candle {
     fn checked(
-        value: BookFields,
+        value: CandleFields,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -64,13 +64,13 @@ impl Book {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Book, BookFields);
-::honig::checked_impls!(Book, BookFields);
+::honig::checked_json!(Candle, CandleFields);
+::honig::checked_impls!(Candle, CandleFields);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Gadget(pub(super) Product);
-::honig::checked_deserialize!(Gadget, Product, once);
-impl Gadget {
+pub struct Jar(pub(super) Product);
+::honig::checked_deserialize!(Jar, Product, once);
+impl Jar {
     fn checked(
         value: Product,
         json: &::honig::__private::Content<'_>,
@@ -110,8 +110,8 @@ impl Gadget {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Gadget, Product);
-::honig::checked_impls!(Gadget, Product);
+::honig::checked_json!(Jar, Product);
+::honig::checked_impls!(Jar, Product);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Owner(pub(super) OwnerFields);
@@ -154,7 +154,7 @@ impl Shape {
         {
             let out = &mut violations;
             {
-                let hits = [json.matches::<Book>(), json.matches::<Gadget>()]
+                let hits = [json.matches::<Candle>(), json.matches::<Jar>()]
                     .into_iter()
                     .filter(|hit| *hit)
                     .count();
@@ -300,10 +300,10 @@ impl TryFrom<String> for ProductName {
 ::honig::checked_str_impls!(ProductName);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ProductKind {
-    Book,
-    Gadget,
+    Candle,
+    Jar,
 }
-::honig::str_enum_impls!(ProductKind { Book => "book", Gadget => "gadget" });
+::honig::str_enum_impls!(ProductKind { Candle => "candle", Jar => "jar" });
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductAttrs(pub(super) AttrsFields);
@@ -419,16 +419,16 @@ impl TryFrom<f64> for ProductWeight {
     }
 }
 ::honig::checked_num_impls!(ProductWeight, f64);
-pub type BookId = ProductId;
-pub type BookName = ProductName;
-pub type BookKind = ProductKind;
+pub type CandleId = ProductId;
+pub type CandleName = ProductName;
+pub type CandleKind = ProductKind;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct BookAttrs(pub(super) BookAttrsFields);
-::honig::checked_deserialize!(BookAttrs, BookAttrsFields, once);
-impl BookAttrs {
+pub struct CandleAttrs(pub(super) CandleAttrsFields);
+::honig::checked_deserialize!(CandleAttrs, CandleAttrsFields, once);
+impl CandleAttrs {
     fn checked(
-        value: BookAttrsFields,
+        value: CandleAttrsFields,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -504,9 +504,9 @@ impl BookAttrs {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(BookAttrs, BookAttrsFields);
-::honig::checked_impls!(BookAttrs, BookAttrsFields);
-pub type BookWeight = ProductWeight;
+::honig::checked_json!(CandleAttrs, CandleAttrsFields);
+::honig::checked_impls!(CandleAttrs, CandleAttrsFields);
+pub type CandleWeight = ProductWeight;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SubmitFormBody {
@@ -724,7 +724,7 @@ impl Not2Object {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct Not2ObjectKind;
 impl Not2ObjectKind {
-    pub const VALUE: &'static str = "gadget";
+    pub const VALUE: &'static str = "jar";
 }
 ::honig::const_impls!(Not2ObjectKind, VALUE);
 /// Product
@@ -765,11 +765,11 @@ impl ProductRequest {
 ::honig::checked_impls!(ProductRequest, ProductRequestFields);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct BookRequest(pub(super) BookRequestFields);
-::honig::checked_deserialize!(BookRequest, BookRequestFields, once);
-impl BookRequest {
+pub struct CandleRequest(pub(super) CandleRequestFields);
+::honig::checked_deserialize!(CandleRequest, CandleRequestFields, once);
+impl CandleRequest {
     fn checked(
-        value: BookRequestFields,
+        value: CandleRequestFields,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -792,13 +792,13 @@ impl BookRequest {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(BookRequest, BookRequestFields);
-::honig::checked_impls!(BookRequest, BookRequestFields);
+::honig::checked_json!(CandleRequest, CandleRequestFields);
+::honig::checked_impls!(CandleRequest, CandleRequestFields);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct GadgetRequest(pub(super) ProductRequest);
-::honig::checked_deserialize!(GadgetRequest, ProductRequest, once);
-impl GadgetRequest {
+pub struct JarRequest(pub(super) ProductRequest);
+::honig::checked_deserialize!(JarRequest, ProductRequest, once);
+impl JarRequest {
     fn checked(
         value: ProductRequest,
         json: &::honig::__private::Content<'_>,
@@ -838,8 +838,8 @@ impl GadgetRequest {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(GadgetRequest, ProductRequest);
-::honig::checked_impls!(GadgetRequest, ProductRequest);
+::honig::checked_json!(JarRequest, ProductRequest);
+::honig::checked_impls!(JarRequest, ProductRequest);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShapeRequest(pub(super) ShapeRequestVariants);
@@ -853,7 +853,7 @@ impl ShapeRequest {
         {
             let out = &mut violations;
             {
-                let hits = [json.matches::<Book>(), json.matches::<Gadget>()]
+                let hits = [json.matches::<Candle>(), json.matches::<Jar>()]
                     .into_iter()
                     .filter(|hit| *hit)
                     .count();
@@ -949,25 +949,25 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct BookFields {
-        pub id: BookId,
-        pub name: BookName,
-        pub kind: BookKind,
+    pub struct CandleFields {
+        pub id: CandleId,
+        pub name: CandleName,
+        pub kind: CandleKind,
         #[nullable]
         pub nickname: String,
         #[optional]
-        pub tags: BookTags,
+        pub tags: CandleTags,
         #[optional]
-        pub point: BookPoint,
+        pub point: CandlePoint,
         #[optional]
-        pub attrs: BookAttrs,
+        pub attrs: CandleAttrs,
         #[optional]
-        pub weight: BookWeight,
+        pub weight: CandleWeight,
         #[optional]
         /// Overrides description
         pub owner: Owner,
         #[optional]
-        pub hardcover: bool,
+        pub scented: bool,
     }
 }
 ::honig::object! {
@@ -985,10 +985,10 @@ impl OwnerFields {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum ShapeVariants {
-    Book(Book),
-    Gadget(Gadget),
+    Candle(Candle),
+    Jar(Jar),
 }
-::honig::union_serialize!(ShapeVariants { Book, Gadget });
+::honig::union_serialize!(ShapeVariants { Candle, Jar });
 impl<'de> serde::Deserialize<'de> for ShapeVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -1000,10 +1000,10 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<Book>() {
+            match v.decode_ref::<Candle>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Book(x));
+                    found.get_or_insert(Self::Candle(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -1011,10 +1011,10 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
             }
         }
         if fit_1 {
-            match v.decode_ref::<Gadget>() {
+            match v.decode_ref::<Jar>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Gadget(x));
+                    found.get_or_insert(Self::Jar(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -1074,7 +1074,7 @@ impl AttrsFields {
         }
     }
 }
-pub type BookAttrsFields = AttrsFields;
+pub type CandleAttrsFields = AttrsFields;
 ::honig::object! {
     /// Product
     ///
@@ -1105,35 +1105,35 @@ pub type BookAttrsFields = AttrsFields;
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct BookRequestFields {
-        pub name: BookName,
-        pub kind: BookKind,
+    pub struct CandleRequestFields {
+        pub name: CandleName,
+        pub kind: CandleKind,
         #[nullable]
         pub nickname: String,
         #[optional]
         #[deprecated]
         pub secret: String,
         #[optional]
-        pub tags: BookRequestTags,
+        pub tags: CandleRequestTags,
         #[optional]
-        pub point: BookRequestPoint,
+        pub point: CandleRequestPoint,
         #[optional]
-        pub attrs: BookAttrs,
+        pub attrs: CandleAttrs,
         #[optional]
-        pub weight: BookWeight,
+        pub weight: CandleWeight,
         #[optional]
         /// Overrides description
         pub owner: Owner,
         #[optional]
-        pub hardcover: bool,
+        pub scented: bool,
     }
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum ShapeRequestVariants {
-    Book(BookRequest),
-    Gadget(GadgetRequest),
+    Candle(CandleRequest),
+    Jar(JarRequest),
 }
-::honig::union_serialize!(ShapeRequestVariants { Book, Gadget });
+::honig::union_serialize!(ShapeRequestVariants { Candle, Jar });
 impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -1145,10 +1145,10 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<BookRequest>() {
+            match v.decode_ref::<CandleRequest>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Book(x));
+                    found.get_or_insert(Self::Candle(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -1156,10 +1156,10 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
             }
         }
         if fit_1 {
-            match v.decode_ref::<GadgetRequest>() {
+            match v.decode_ref::<JarRequest>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Gadget(x));
+                    found.get_or_insert(Self::Jar(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -1287,12 +1287,12 @@ impl ProductPoint {
 }
 ::honig::checked_json!(ProductPoint, Vec < serde_json::Value >);
 ::honig::checked_impls!(ProductPoint, Vec < serde_json::Value >);
-pub type BookTags = ProductTags;
-pub type BookPoint = ProductPoint;
+pub type CandleTags = ProductTags;
+pub type CandlePoint = ProductPoint;
 pub type ProductRequestTags = ProductTags;
 pub type ProductRequestPoint = ProductPoint;
-pub type BookRequestTags = ProductTags;
-pub type BookRequestPoint = ProductPoint;
+pub type CandleRequestTags = ProductTags;
+pub type CandleRequestPoint = ProductPoint;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct NotChecked(pub(super) serde_json::Value);
@@ -1396,20 +1396,20 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Book => super::BookFields, try_from super::Book;
+        Candle => super::CandleFields, try_from super::Candle;
         required {
-            id: R0: types::BookId = "id",
-            name: R1: types::BookName = "name",
-            kind: R2: types::BookKind = "kind",
+            id: R0: types::CandleId = "id",
+            name: R1: types::CandleName = "name",
+            kind: R2: types::CandleKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            tags(tags): types::BookTags = "tags" => some, None,
-            point(point): types::BookPoint = "point" => some, None,
-            attrs(attrs): types::BookAttrs = "attrs" => some, None,
-            weight(weight): types::BookWeight = "weight" => some, None,
+            tags(tags): types::CandleTags = "tags" => some, None,
+            point(point): types::CandlePoint = "point" => some, None,
+            attrs(attrs): types::CandleAttrs = "attrs" => some, None,
+            weight(weight): types::CandleWeight = "weight" => some, None,
             owner(owner): types::Owner = "owner" => some, None,
-            hardcover(hardcover): bool = "hardcover" => some, None,
+            scented(scented): bool = "scented" => some, None,
         }
         fixed {}
     }
@@ -1440,7 +1440,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        BookAttrs => super::BookAttrsFields, try_from super::BookAttrs;
+        CandleAttrs => super::CandleAttrsFields, try_from super::CandleAttrs;
         required {}
         optional {}
         fixed {
@@ -1540,20 +1540,20 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        BookRequest => super::BookRequestFields, try_from super::BookRequest;
+        CandleRequest => super::CandleRequestFields, try_from super::CandleRequest;
         required {
-            name: R0: types::BookName = "name",
-            kind: R1: types::BookKind = "kind",
+            name: R0: types::CandleName = "name",
+            kind: R1: types::CandleKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
             secret(secret): String = "secret" => some, None,
-            tags(tags): types::BookRequestTags = "tags" => some, None,
-            point(point): types::BookRequestPoint = "point" => some, None,
-            attrs(attrs): types::BookAttrs = "attrs" => some, None,
-            weight(weight): types::BookWeight = "weight" => some, None,
+            tags(tags): types::CandleRequestTags = "tags" => some, None,
+            point(point): types::CandleRequestPoint = "point" => some, None,
+            attrs(attrs): types::CandleAttrs = "attrs" => some, None,
+            weight(weight): types::CandleWeight = "weight" => some, None,
             owner(owner): types::Owner = "owner" => some, None,
-            hardcover(hardcover): bool = "hardcover" => some, None,
+            scented(scented): bool = "scented" => some, None,
         }
         fixed {}
     }
@@ -1596,20 +1596,20 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        BookFields => super::BookFields;
+        CandleFields => super::CandleFields;
         required {
-            id: R0: types::BookId = "id",
-            name: R1: types::BookName = "name",
-            kind: R2: types::BookKind = "kind",
+            id: R0: types::CandleId = "id",
+            name: R1: types::CandleName = "name",
+            kind: R2: types::CandleKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            tags(tags): types::BookTags = "tags" => some, None,
-            point(point): types::BookPoint = "point" => some, None,
-            attrs(attrs): types::BookAttrs = "attrs" => some, None,
-            weight(weight): types::BookWeight = "weight" => some, None,
+            tags(tags): types::CandleTags = "tags" => some, None,
+            point(point): types::CandlePoint = "point" => some, None,
+            attrs(attrs): types::CandleAttrs = "attrs" => some, None,
+            weight(weight): types::CandleWeight = "weight" => some, None,
             owner(owner): types::Owner = "owner" => some, None,
-            hardcover(hardcover): bool = "hardcover" => some, None,
+            scented(scented): bool = "scented" => some, None,
         }
         fixed {}
     }
@@ -1648,20 +1648,20 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        BookRequestFields => super::BookRequestFields;
+        CandleRequestFields => super::CandleRequestFields;
         required {
-            name: R0: types::BookName = "name",
-            kind: R1: types::BookKind = "kind",
+            name: R0: types::CandleName = "name",
+            kind: R1: types::CandleKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
             secret(secret): String = "secret" => some, None,
-            tags(tags): types::BookRequestTags = "tags" => some, None,
-            point(point): types::BookRequestPoint = "point" => some, None,
-            attrs(attrs): types::BookAttrs = "attrs" => some, None,
-            weight(weight): types::BookWeight = "weight" => some, None,
+            tags(tags): types::CandleRequestTags = "tags" => some, None,
+            point(point): types::CandleRequestPoint = "point" => some, None,
+            attrs(attrs): types::CandleAttrs = "attrs" => some, None,
+            weight(weight): types::CandleWeight = "weight" => some, None,
             owner(owner): types::Owner = "owner" => some, None,
-            hardcover(hardcover): bool = "hardcover" => some, None,
+            scented(scented): bool = "scented" => some, None,
         }
         fixed {}
     }

@@ -525,7 +525,7 @@ pub mod create_product {
     }
     pub mod callbacks {
         #[must_use]
-        pub fn on_adopt_url(
+        pub fn on_sold_url(
             _request: &super::Params,
             exchange: &::honig::Exchange<'_>,
         ) -> Option<String> {
@@ -1263,7 +1263,7 @@ pub mod new_product_post {
         }
     }
 }
-pub mod create_product_on_adopt_post {
+pub mod create_product_on_sold_post {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -1383,7 +1383,7 @@ pub mod tags {
     /// See also: <https://example.com/products>
     pub mod products {
         pub use super::super::list_products;
-        pub mod gadgets {
+        pub mod jars {
             pub use super::super::super::create_product;
         }
     }

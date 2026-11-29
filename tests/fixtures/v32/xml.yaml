@@ -1,66 +1,66 @@
 openapi: 3.2.0
 info: {title: XML, version: "1"}
 paths:
-  /books:
+  /shipments:
     post:
-      operationId: addBook
+      operationId: createShipment
       requestBody:
         required: true
         content:
           application/xml:
-            schema: {$ref: '#/components/schemas/Book'}
+            schema: {$ref: '#/components/schemas/Shipment'}
       responses:
         "201":
           description: Created.
           content:
             application/xml:
-              schema: {$ref: '#/components/schemas/Book'}
+              schema: {$ref: '#/components/schemas/Shipment'}
             application/json:
-              schema: {$ref: '#/components/schemas/Book'}
+              schema: {$ref: '#/components/schemas/Shipment'}
 components:
   schemas:
-    Book:
+    Shipment:
       type: object
-      xml: {name: book, namespace: 'https://example.com/books', prefix: bk}
-      required: [id, title, authors]
+      xml: {name: shipment, namespace: 'https://example.com/shipments', prefix: sh}
+      required: [id, recipient, parcels]
       properties:
         id: {type: integer, xml: {attribute: true}}
-        lang: {type: string, xml: {nodeType: attribute}}
-        title: {type: string}
-        subtitle: {type: [string, 'null']}
-        authors:
+        service: {type: string, xml: {nodeType: attribute}}
+        recipient: {type: string}
+        company: {type: [string, 'null']}
+        parcels:
           type: array
           xml: {wrapped: true}
-          items: {$ref: '#/components/schemas/Author'}
-        tags:
+          items: {$ref: '#/components/schemas/Parcel'}
+        labels:
           type: array
-          items: {type: string, xml: {name: tag}}
-        price: {$ref: '#/components/schemas/Price'}
-        sequel: {$ref: '#/components/schemas/Book'}
-        blurb: {$ref: '#/components/schemas/Blurb'}
-        meta: {$ref: '#/components/schemas/Meta', xml: {nodeType: none}}
-    Author:
+          items: {type: string, xml: {name: label}}
+        fee: {$ref: '#/components/schemas/Fee'}
+        next: {$ref: '#/components/schemas/Shipment'}
+        note: {$ref: '#/components/schemas/Note'}
+        customs: {$ref: '#/components/schemas/Customs', xml: {nodeType: none}}
+    Parcel:
       type: object
-      xml: {name: author}
+      xml: {name: parcel}
       required: [name]
       properties:
         name: {type: string}
-        born: {type: integer}
-    Price:
+        grams: {type: integer}
+    Fee:
       type: object
       required: [amount]
       properties:
         currency: {type: string, xml: {attribute: true}}
         amount: {type: string, xml: {nodeType: text}}
-    Blurb:
+    Note:
       type: object
       required: [text]
       properties:
         format: {type: string, xml: {attribute: true}}
         text: {type: string, xml: {nodeType: cdata}}
-    Meta:
+    Customs:
       type: object
-      required: [isbn]
+      required: [tariff]
       properties:
-        isbn: {type: string}
-        pages: {type: integer}
+        tariff: {type: string}
+        pieces: {type: integer}

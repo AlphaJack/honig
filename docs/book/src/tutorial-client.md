@@ -38,26 +38,26 @@ One thing trips people up at first: `Ok` appears with two meanings. A call retur
 Start the server as in [Write the server](tutorial-server.md#run-it). Then run these commands in another terminal:
 
 ```console
-$ SHOP_API_KEY=secret cargo run -p shop -- add "Desk lamp" --kind physical --sku LMP-0001
+$ SHOP_API_KEY=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku ACA-0001
 {
   "id": 0,
-  "kind": "physical",
-  "name": "Desk lamp",
-  "sku": "LMP-0001"
+  "kind": "jar",
+  "name": "Acacia honey",
+  "sku": "ACA-0001"
 }
 $ SHOP_API_KEY=secret cargo run -p shop -- get 0
 {
   "id": 0,
-  "kind": "physical",
-  "name": "Desk lamp",
-  "sku": "LMP-0001"
+  "kind": "jar",
+  "name": "Acacia honey",
+  "sku": "ACA-0001"
 }
 $ SHOP_API_KEY=secret cargo run -p shop -- get 7
 Error: "no such product"
-$ SHOP_API_KEY=invalidkey cargo run -p shop -- add "Desk lamp" --kind physical
+$ SHOP_API_KEY=invalidkey cargo run -p shop -- add "Acacia honey" --kind jar
 Error: "401: Unauthorized"
-$ SHOP_API_KEY=secret cargo run -p shop -- add "Desk lamp" --kind physical --sku lamp
-error: invalid value 'lamp' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4}$`
+$ SHOP_API_KEY=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku acacia
+error: invalid value 'acacia' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4}$`
 ```
 
 Let's go through what happened:

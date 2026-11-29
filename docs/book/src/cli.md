@@ -31,7 +31,7 @@ cargo honig generate
 `init` writes only the table. To add a second module, pass `--module`:
 
 ```console
-$ cargo honig init supplier.yaml --module supplier
+$ cargo honig init shipping.yaml --module shipping
 ```
 
 `init` stops when `Cargo.toml` already has the table of that module.

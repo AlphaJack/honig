@@ -11,22 +11,22 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::add_note::Params,
         ctx: &Context<'_, ()>,
     ) -> impl Future<Output = ops::add_note::Result> + Send;
-    fn set_mood(
+    fn set_grade(
         &self,
-        params: ops::set_mood::Params,
+        params: ops::set_grade::Params,
         ctx: &Context<'_, ()>,
-    ) -> impl Future<Output = ops::set_mood::Result> + Send;
+    ) -> impl Future<Output = ops::set_grade::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
     AddNote,
-    SetMood,
+    SetGrade,
 }
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
             Self::AddNote => &ADD_NOTE_OP,
-            Self::SetMood => &SET_MOOD_OP,
+            Self::SetGrade => &SET_GRADE_OP,
         }
     }
 }
@@ -41,11 +41,11 @@ const fn error_schema(
 }
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::AddNote)],
-    &[("PUT", Operation::SetMood)],
+    &[("PUT", Operation::SetGrade)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("moods", 2), ("notes", 1)],
+        &[("notes", 1), ("grades", 2)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
@@ -53,7 +53,7 @@ static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
 ];
-static PATHS: &[&str] = &["/moods", "/notes"];
+static PATHS: &[&str] = &["/grades", "/notes"];
 pub struct Routes<A>(std::sync::Arc<A>);
 /// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
 /// then `into_router` or `into_service`.
@@ -146,7 +146,7 @@ async fn dispatch<A: Api>(
 ) -> ::honig::Response {
     match op {
         Operation::AddNote => Box::pin(add_note(api, routed, call)).await,
-        Operation::SetMood => Box::pin(set_mood(api, routed, call)).await,
+        Operation::SetGrade => Box::pin(set_grade(api, routed, call)).await,
     }
 }
 static ADD_NOTE_OP: ::honig::__private::Op = ::honig::__private::Op {
@@ -207,14 +207,14 @@ fn add_note_encode(
         r
     })
 }
-static SET_MOOD_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "set_mood",
+static SET_GRADE_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "set_grade",
     "PUT",
-    "/moods",
-    "PUT /moods",
+    "/grades",
+    "PUT /grades",
     error_schema,
 );
-async fn set_mood<A: Api>(
+async fn set_grade<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -225,25 +225,25 @@ async fn set_mood<A: Api>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: set_mood_params,
-        call: |a, p, c| Box::pin(a.set_mood(p, c)),
-        encode: |r, _| Ok(set_mood_encode(&r)),
+        decode: set_grade_params,
+        call: |a, p, c| Box::pin(a.set_grade(p, c)),
+        encode: |r, _| Ok(set_grade_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn set_mood_params(
+fn set_grade_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::set_mood::Params, ::honig::Reason> {
+) -> Result<ops::set_grade::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["text/plain"],
     )?;
-    Ok(ops::set_mood::Params {
+    Ok(ops::set_grade::Params {
         body: ::honig::__private::text_decode_as(None, &body)?,
     })
 }
-fn set_mood_encode(resp: &ops::set_mood::Response) -> ::honig::Response {
-    let ops::set_mood::Response::NoContent = resp;
+fn set_grade_encode(resp: &ops::set_grade::Response) -> ::honig::Response {
+    let ops::set_grade::Response::NoContent = resp;
     ::honig::__private::new_response(204)
 }

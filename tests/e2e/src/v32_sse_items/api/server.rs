@@ -6,55 +6,55 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: ::honig::Rejection<Operation>) -> ::honig::Response {
         rejection.response()
     }
-    fn tile_stream(
+    fn hive_stream(
         &self,
-        params: ops::tile_stream::Params,
+        params: ops::hive_stream::Params,
         ctx: &Context<'_, ()>,
-    ) -> impl Future<Output = ops::tile_stream::Result> + Send;
-    fn tile_lines(
+    ) -> impl Future<Output = ops::hive_stream::Result> + Send;
+    fn hive_lines(
         &self,
-        params: ops::tile_lines::Params,
+        params: ops::hive_lines::Params,
         ctx: &Context<'_, ()>,
-    ) -> impl Future<Output = ops::tile_lines::Result> + Send;
-    fn tile_updates(
+    ) -> impl Future<Output = ops::hive_lines::Result> + Send;
+    fn hive_updates(
         &self,
-        params: ops::tile_updates::Params,
+        params: ops::hive_updates::Params,
         ctx: &Context<'_, ()>,
-    ) -> impl Future<Output = ops::tile_updates::Result> + Send;
-    fn chat_stream(
+    ) -> impl Future<Output = ops::hive_updates::Result> + Send;
+    fn support_stream(
         &self,
-        params: ops::chat_stream::Params,
+        params: ops::support_stream::Params,
         ctx: &Context<'_, ()>,
-    ) -> impl Future<Output = ops::chat_stream::Result> + Send;
-    fn tile_batch(
+    ) -> impl Future<Output = ops::support_stream::Result> + Send;
+    fn hive_batch(
         &self,
-        params: ops::tile_batch::Params,
+        params: ops::hive_batch::Params,
         ctx: &Context<'_, ()>,
-    ) -> impl Future<Output = ops::tile_batch::Result> + Send;
-    fn tile_top(
+    ) -> impl Future<Output = ops::hive_batch::Result> + Send;
+    fn hive_top(
         &self,
-        params: ops::tile_top::Params,
+        params: ops::hive_top::Params,
         ctx: &Context<'_, ()>,
-    ) -> impl Future<Output = ops::tile_top::Result> + Send;
+    ) -> impl Future<Output = ops::hive_top::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
-    TileStream,
-    TileLines,
-    TileUpdates,
-    ChatStream,
-    TileBatch,
-    TileTop,
+    HiveStream,
+    HiveLines,
+    HiveUpdates,
+    SupportStream,
+    HiveBatch,
+    HiveTop,
 }
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
-            Self::TileStream => &TILE_STREAM_OP,
-            Self::TileLines => &TILE_LINES_OP,
-            Self::TileUpdates => &TILE_UPDATES_OP,
-            Self::ChatStream => &CHAT_STREAM_OP,
-            Self::TileBatch => &TILE_BATCH_OP,
-            Self::TileTop => &TILE_TOP_OP,
+            Self::HiveStream => &HIVE_STREAM_OP,
+            Self::HiveLines => &HIVE_LINES_OP,
+            Self::HiveUpdates => &HIVE_UPDATES_OP,
+            Self::SupportStream => &SUPPORT_STREAM_OP,
+            Self::HiveBatch => &HIVE_BATCH_OP,
+            Self::HiveTop => &HIVE_TOP_OP,
         }
     }
 }
@@ -68,16 +68,16 @@ const fn error_schema(
     None
 }
 static METHODS: &[&[(&str, Operation)]] = &[
-    &[("GET", Operation::TileStream)],
-    &[("GET", Operation::TileLines)],
-    &[("GET", Operation::TileUpdates)],
-    &[("POST", Operation::ChatStream)],
-    &[("POST", Operation::TileBatch)],
-    &[("GET", Operation::TileTop)],
+    &[("GET", Operation::HiveStream)],
+    &[("GET", Operation::HiveLines)],
+    &[("GET", Operation::HiveUpdates)],
+    &[("POST", Operation::SupportStream)],
+    &[("POST", Operation::HiveBatch)],
+    &[("GET", Operation::HiveTop)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("chat", 5), ("tiles", 1)],
+        &[("hives", 1), ("support", 5)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
@@ -102,12 +102,12 @@ static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 5),
 ];
 static PATHS: &[&str] = &[
-    "/chat/stream",
-    "/tiles/batch",
-    "/tiles/lines",
-    "/tiles/stream",
-    "/tiles/top",
-    "/tiles/updates",
+    "/hives/batch",
+    "/hives/lines",
+    "/hives/stream",
+    "/hives/top",
+    "/hives/updates",
+    "/support/stream",
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 /// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
@@ -200,25 +200,25 @@ async fn dispatch<A: Api>(
     >,
 ) -> ::honig::Response {
     match op {
-        Operation::TileStream => Box::pin(tile_stream(api, routed, call)).await,
-        Operation::TileLines => Box::pin(tile_lines(api, routed, call)).await,
-        Operation::TileUpdates => Box::pin(tile_updates(api, routed, call)).await,
-        Operation::ChatStream => Box::pin(chat_stream(api, routed, call)).await,
-        Operation::TileBatch => Box::pin(tile_batch(api, routed, call)).await,
-        Operation::TileTop => Box::pin(tile_top(api, routed, call)).await,
+        Operation::HiveStream => Box::pin(hive_stream(api, routed, call)).await,
+        Operation::HiveLines => Box::pin(hive_lines(api, routed, call)).await,
+        Operation::HiveUpdates => Box::pin(hive_updates(api, routed, call)).await,
+        Operation::SupportStream => Box::pin(support_stream(api, routed, call)).await,
+        Operation::HiveBatch => Box::pin(hive_batch(api, routed, call)).await,
+        Operation::HiveTop => Box::pin(hive_top(api, routed, call)).await,
     }
 }
-static TILE_STREAM_OP: ::honig::__private::Op = ::honig::__private::Op {
+static HIVE_STREAM_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["text/event-stream"],
     ..::honig::__private::Op::new(
-        "tile_stream",
+        "hive_stream",
         "GET",
-        "/tiles/stream",
-        "GET /tiles/stream",
+        "/hives/stream",
+        "GET /hives/stream",
         error_schema,
     )
 };
-async fn tile_stream<A: Api>(
+async fn hive_stream<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -229,16 +229,16 @@ async fn tile_stream<A: Api>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::tile_stream::Params {}),
-        call: |a, p, c| Box::pin(a.tile_stream(p, c)),
-        encode: |r, _| tile_stream_encode(r),
+        decode: |_| Ok(ops::hive_stream::Params {}),
+        call: |a, p, c| Box::pin(a.hive_stream(p, c)),
+        encode: |r, _| hive_stream_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn tile_stream_encode(
-    resp: ops::tile_stream::Response,
+fn hive_stream_encode(
+    resp: ops::hive_stream::Response,
 ) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::tile_stream::Response::Ok(body) = resp;
+    let ops::hive_stream::Response::Ok(body) = resp;
     Ok({
         let mut r = ::honig::__private::new_response(200);
         ::honig::__private::set_items(
@@ -250,17 +250,17 @@ fn tile_stream_encode(
         r
     })
 }
-static TILE_LINES_OP: ::honig::__private::Op = ::honig::__private::Op {
+static HIVE_LINES_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/jsonl"],
     ..::honig::__private::Op::new(
-        "tile_lines",
+        "hive_lines",
         "GET",
-        "/tiles/lines",
-        "GET /tiles/lines",
+        "/hives/lines",
+        "GET /hives/lines",
         error_schema,
     )
 };
-async fn tile_lines<A: Api>(
+async fn hive_lines<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -271,16 +271,16 @@ async fn tile_lines<A: Api>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::tile_lines::Params {}),
-        call: |a, p, c| Box::pin(a.tile_lines(p, c)),
-        encode: |r, _| tile_lines_encode(r),
+        decode: |_| Ok(ops::hive_lines::Params {}),
+        call: |a, p, c| Box::pin(a.hive_lines(p, c)),
+        encode: |r, _| hive_lines_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn tile_lines_encode(
-    resp: ops::tile_lines::Response,
+fn hive_lines_encode(
+    resp: ops::hive_lines::Response,
 ) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::tile_lines::Response::Ok(body) = resp;
+    let ops::hive_lines::Response::Ok(body) = resp;
     Ok({
         let mut r = ::honig::__private::new_response(200);
         ::honig::__private::set_items(
@@ -292,17 +292,17 @@ fn tile_lines_encode(
         r
     })
 }
-static TILE_UPDATES_OP: ::honig::__private::Op = ::honig::__private::Op {
+static HIVE_UPDATES_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["text/event-stream"],
     ..::honig::__private::Op::new(
-        "tile_updates",
+        "hive_updates",
         "GET",
-        "/tiles/updates",
-        "GET /tiles/updates",
+        "/hives/updates",
+        "GET /hives/updates",
         error_schema,
     )
 };
-async fn tile_updates<A: Api>(
+async fn hive_updates<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -313,16 +313,16 @@ async fn tile_updates<A: Api>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::tile_updates::Params {}),
-        call: |a, p, c| Box::pin(a.tile_updates(p, c)),
-        encode: |r, _| tile_updates_encode(r),
+        decode: |_| Ok(ops::hive_updates::Params {}),
+        call: |a, p, c| Box::pin(a.hive_updates(p, c)),
+        encode: |r, _| hive_updates_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn tile_updates_encode(
-    resp: ops::tile_updates::Response,
+fn hive_updates_encode(
+    resp: ops::hive_updates::Response,
 ) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::tile_updates::Response::Ok(body) = resp;
+    let ops::hive_updates::Response::Ok(body) = resp;
     Ok({
         let mut r = ::honig::__private::new_response(200);
         ::honig::__private::set_items(
@@ -334,17 +334,17 @@ fn tile_updates_encode(
         r
     })
 }
-static CHAT_STREAM_OP: ::honig::__private::Op = ::honig::__private::Op {
+static SUPPORT_STREAM_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["text/event-stream"],
     ..::honig::__private::Op::new(
-        "chat_stream",
+        "support_stream",
         "POST",
-        "/chat/stream",
-        "POST /chat/stream",
+        "/support/stream",
+        "POST /support/stream",
         error_schema,
     )
 };
-async fn chat_stream<A: Api>(
+async fn support_stream<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -355,16 +355,16 @@ async fn chat_stream<A: Api>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::chat_stream::Params {}),
-        call: |a, p, c| Box::pin(a.chat_stream(p, c)),
-        encode: |r, _| chat_stream_encode(r),
+        decode: |_| Ok(ops::support_stream::Params {}),
+        call: |a, p, c| Box::pin(a.support_stream(p, c)),
+        encode: |r, _| support_stream_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn chat_stream_encode(
-    resp: ops::chat_stream::Response,
+fn support_stream_encode(
+    resp: ops::support_stream::Response,
 ) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::chat_stream::Response::Ok(body) = resp;
+    let ops::support_stream::Response::Ok(body) = resp;
     Ok({
         let mut r = ::honig::__private::new_response(200);
         ::honig::__private::set_items(
@@ -376,17 +376,17 @@ fn chat_stream_encode(
         r
     })
 }
-static TILE_BATCH_OP: ::honig::__private::Op = ::honig::__private::Op {
+static HIVE_BATCH_OP: ::honig::__private::Op = ::honig::__private::Op {
     takes_body: true,
     ..::honig::__private::Op::new(
-        "tile_batch",
+        "hive_batch",
         "POST",
-        "/tiles/batch",
-        "POST /tiles/batch",
+        "/hives/batch",
+        "POST /hives/batch",
         error_schema,
     )
 };
-async fn tile_batch<A: Api>(
+async fn hive_batch<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -397,21 +397,21 @@ async fn tile_batch<A: Api>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: tile_batch_params,
-        call: |a, p, c| Box::pin(a.tile_batch(p, c)),
-        encode: |r, _| Ok(tile_batch_encode(&r)),
+        decode: hive_batch_params,
+        call: |a, p, c| Box::pin(a.hive_batch(p, c)),
+        encode: |r, _| Ok(hive_batch_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn tile_batch_params(
+fn hive_batch_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::tile_batch::Params, ::honig::Reason> {
+) -> Result<ops::hive_batch::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, stream, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["application/jsonl"],
     )?;
-    Ok(ops::tile_batch::Params {
+    Ok(ops::hive_batch::Params {
         body: ::honig::Items::received(&body, &stream, ::honig::Framing::JsonLines)
             .and_then(|items| {
                 items
@@ -423,21 +423,21 @@ fn tile_batch_params(
             })?,
     })
 }
-fn tile_batch_encode(resp: &ops::tile_batch::Response) -> ::honig::Response {
-    let ops::tile_batch::Response::NoContent = resp;
+fn hive_batch_encode(resp: &ops::hive_batch::Response) -> ::honig::Response {
+    let ops::hive_batch::Response::NoContent = resp;
     ::honig::__private::new_response(204)
 }
-static TILE_TOP_OP: ::honig::__private::Op = ::honig::__private::Op {
+static HIVE_TOP_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/jsonl"],
     ..::honig::__private::Op::new(
-        "tile_top",
+        "hive_top",
         "GET",
-        "/tiles/top",
-        "GET /tiles/top",
+        "/hives/top",
+        "GET /hives/top",
         error_schema,
     )
 };
-async fn tile_top<A: Api>(
+async fn hive_top<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -448,16 +448,16 @@ async fn tile_top<A: Api>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::tile_top::Params {}),
-        call: |a, p, c| Box::pin(a.tile_top(p, c)),
-        encode: |r, _| tile_top_encode(r),
+        decode: |_| Ok(ops::hive_top::Params {}),
+        call: |a, p, c| Box::pin(a.hive_top(p, c)),
+        encode: |r, _| hive_top_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn tile_top_encode(
-    resp: ops::tile_top::Response,
+fn hive_top_encode(
+    resp: ops::hive_top::Response,
 ) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::tile_top::Response::Ok(body) = resp;
+    let ops::hive_top::Response::Ok(body) = resp;
     Ok({
         let mut r = ::honig::__private::new_response(200);
         ::honig::__private::set_items(

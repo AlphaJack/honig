@@ -233,7 +233,7 @@ mod tests {
             Name::without_common_prefix(&names.iter().collect::<Vec<_>>())
                 .map(|n| n.iter().map(Name::key).collect::<Vec<_>>())
         };
-        assert_eq!(cut(&["itemBook", "itemGadget"]), Some(vec!["Book".to_owned(), "Gadget".to_owned()]));
+        assert_eq!(cut(&["itemCandle", "itemJar"]), Some(vec!["Candle".to_owned(), "Jar".to_owned()]));
         assert_eq!(cut(&["item_1", "item_2"]), None);
     }
 

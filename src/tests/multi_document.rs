@@ -27,12 +27,12 @@ fn implicit_names_in_a_referenced_document_resolve_from_the_entry_document() {
         "components": {
             "securitySchemes": {"key": {"type": "apiKey", "in": "header", "name": "X-Key"}},
             "schemas": {
-                "Gadget": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "gadget"}, "purrs": {"type": "boolean"}}},
-                "Book": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "book"}, "hardcover": {"type": "boolean"}}}
+                "Jar": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "jar"}, "raw": {"type": "boolean"}}},
+                "Candle": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "candle"}, "scented": {"type": "boolean"}}}
             }
         }
     });
-    // The referenced document is an OpenAPI document of its own with a `key` scheme and a `Gadget` of its own.
+    // The referenced document is an OpenAPI document of its own with a `key` scheme and a `Jar` of its own.
     let shared = json!({
         "openapi": "3.2.0",
         "info": {"title": "shared", "version": "1"},
@@ -42,15 +42,15 @@ fn implicit_names_in_a_referenced_document_resolve_from_the_entry_document() {
             "responses": {"200": {
                 "description": "ok",
                 "content": {"application/json": {"schema": {
-                    "oneOf": [{"$ref": "openapi.json#/components/schemas/Gadget"}, {"$ref": "openapi.json#/components/schemas/Book"}],
-                    "discriminator": {"propertyName": "kind", "mapping": {"gadget": "Gadget", "book": "Book"}}
+                    "oneOf": [{"$ref": "openapi.json#/components/schemas/Jar"}, {"$ref": "openapi.json#/components/schemas/Candle"}],
+                    "discriminator": {"propertyName": "kind", "mapping": {"jar": "Jar", "candle": "Candle"}}
                 }}},
                 "links": {"first": {"operationId": "getProduct", "parameters": {"id": "$response.body#/0/kind"}}}
             }}
         }}},
         "components": {
             "securitySchemes": {"key": {"type": "http", "scheme": "bearer"}},
-            "schemas": {"Gadget": {"type": "string"}}
+            "schemas": {"Jar": {"type": "string"}}
         }
     });
     let (api, diags) = common::build("multi-document", &entry, &[("shared.json", &shared)]);
@@ -65,14 +65,14 @@ fn implicit_names_in_a_referenced_document_resolve_from_the_entry_document() {
     assert_eq!(list.security, [vec![crate::ir::security::Requirement { scheme: "key".into(), scopes: vec![] }]]);
     let key = api.schemes.iter().find(|s| s.name == "key").expect("the scheme");
     assert_matches!(&key.kind, SchemeKind::ApiKey { location, param } if location == "header" && param == "X-Key");
-    // `mapping: {gadget: Gadget}` refers to the `Gadget` object of the entry document and not the string of the
+    // `mapping: {jar: Jar}` refers to the `Jar` object of the entry document and not the string of the
     // referenced document.
     let Ty::Named(body) = &list.responses[0].contents[0].ty else { panic!("a named union") };
     let Kind::Union(u) = &api.types.get(*body).kind else { panic!("a union") };
-    let gadget = u.variants.iter().find(|v| v.tags == ["gadget"]).expect("the `gadget` tag");
-    let Ty::Named(gadget_ty) = &gadget.ty else { panic!("a named variant") };
+    let jar = u.variants.iter().find(|v| v.tags == ["jar"]).expect("the `jar` tag");
+    let Ty::Named(gadget_ty) = &jar.ty else { panic!("a named variant") };
     let Kind::Struct(s) = &api.types.get(*gadget_ty).kind else { panic!("the entry document's object") };
-    assert!(s.fields.iter().any(|f| f.wire == "purrs"), "{s:?}");
+    assert!(s.fields.iter().any(|f| f.wire == "raw"), "{s:?}");
     // The link refers to an operation of the entry document.
     let link = &list.responses[0].links[0];
     assert_eq!(link.target, LinkTarget::Id("getProduct".into()));

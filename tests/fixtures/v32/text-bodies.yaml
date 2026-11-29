@@ -16,12 +16,12 @@ paths:
             X-Count: {description: Notes so far., content: {application/json: {schema: {type: integer}}}}
           content:
             text/plain: {schema: {type: string, pattern: '^[^a-z]*$'}}
-  /moods:
+  /grades:
     put:
-      operationId: setMood
+      operationId: setGrade
       requestBody:
         required: true
         content:
-          text/plain: {schema: {type: string, enum: [calm, loud]}}
+          text/plain: {schema: {type: string, enum: [light, dark]}}
       responses:
         "204": {description: Set.}

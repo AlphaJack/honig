@@ -24,7 +24,7 @@ mimalloc = "0.1"
 [package.metadata.honig.api]
 descriptions = ["openapi.yaml"]
 
-# The book supplier that the shop calls. Its XML bodies turn on the `xml` feature of the runtime.
-[package.metadata.honig.supplier]
-descriptions = ["supplier.yaml"]
+# The shipping provider that the shop calls. Its XML bodies turn on the `xml` feature of the runtime.
+[package.metadata.honig.shipping]
+descriptions = ["shipping.yaml"]
 server = false

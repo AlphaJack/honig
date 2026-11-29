@@ -68,7 +68,7 @@ cargo binstall cargo-honig
    ```
 <!-- ANCHOR_END: getting-started -->
 
-That's the whole setup. The book's [tutorial](https://alphajack.github.io/honig/tutorial-server.html) continues from here: it builds the server and the client of a small shop.
+That's the whole setup. The book's [tutorial](https://alphajack.github.io/honig/tutorial-server.html) continues from here: it builds the server and the client of a small honey shop.
 
 ### Update the API
 

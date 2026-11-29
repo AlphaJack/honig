@@ -44,88 +44,88 @@ impl Product {
 ::honig::checked_impls!(Product, ProductVariants);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Gadget {
-        pub kind: GadgetKind,
+    pub struct Jar {
+        pub kind: JarKind,
         #[optional]
-        pub purrs: bool,
+        pub raw: bool,
     }
 }
-impl Gadget {
+impl Jar {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            kind: GadgetKind {},
-            purrs: None,
+            kind: JarKind {},
+            raw: None,
         }
     }
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Book {
-        pub kind: BookKind,
+    pub struct Candle {
+        pub kind: CandleKind,
         #[optional]
-        pub barks: bool,
+        pub scented: bool,
     }
 }
-impl Book {
+impl Candle {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            kind: BookKind {},
-            barks: None,
+            kind: CandleKind {},
+            scented: None,
         }
     }
 }
 ::honig::object! {
-    /// Gadget
+    /// Jar
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct ProductGadget {
-        pub kind: ProductGadgetKind,
+    pub struct ProductJar {
+        pub kind: ProductJarKind,
         #[optional]
-        pub purrs: bool,
+        pub raw: bool,
     }
 }
-impl ProductGadget {
+impl ProductJar {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            kind: ProductGadgetKind {},
-            purrs: None,
+            kind: ProductJarKind {},
+            raw: None,
         }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ProductGadgetKind;
-impl ProductGadgetKind {
-    pub const VALUE: &'static str = "Gadget";
+pub struct ProductJarKind;
+impl ProductJarKind {
+    pub const VALUE: &'static str = "Jar";
 }
-::honig::const_impls!(ProductGadgetKind, VALUE);
+::honig::const_impls!(ProductJarKind, VALUE);
 ::honig::object! {
-    /// Book
+    /// Candle
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct ProductBook {
-        pub kind: ProductBookKind,
+    pub struct ProductCandle {
+        pub kind: ProductCandleKind,
         #[optional]
-        pub barks: bool,
+        pub scented: bool,
     }
 }
-impl ProductBook {
+impl ProductCandle {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            kind: ProductBookKind {},
-            barks: None,
+            kind: ProductCandleKind {},
+            scented: None,
         }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ProductBookKind;
-impl ProductBookKind {
-    pub const VALUE: &'static str = "Book";
+pub struct ProductCandleKind;
+impl ProductCandleKind {
+    pub const VALUE: &'static str = "Candle";
 }
-::honig::const_impls!(ProductBookKind, VALUE);
-pub use ProductGadgetKind as GadgetKind;
-pub use ProductBookKind as BookKind;
+::honig::const_impls!(ProductCandleKind, VALUE);
+pub use ProductJarKind as JarKind;
+pub use ProductCandleKind as CandleKind;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UploadBody {
@@ -186,22 +186,22 @@ impl Not {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProductVariants {
-    Gadget(ProductGadget),
-    Book(ProductBook),
+    Jar(ProductJar),
+    Candle(ProductCandle),
 }
-::honig::union_serialize!(ProductVariants { Book, Gadget });
+::honig::union_serialize!(ProductVariants { Candle, Jar });
 ::honig::tagged_deserialize!(ProductVariants);
 impl<'de> ::honig::__private::TaggedUnion<'de> for ProductVariants {
     const TAG: &'static str = "kind";
     fn knows(tag: &str) -> bool {
-        matches!(tag, "Gadget" | "Book")
+        matches!(tag, "Jar" | "Candle")
     }
     fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
         match tag {
-            "Gadget" => {
-                <ProductGadget as serde::Deserialize>::deserialize(d).map(Self::Gadget)
+            "Jar" => <ProductJar as serde::Deserialize>::deserialize(d).map(Self::Jar),
+            "Candle" => {
+                <ProductCandle as serde::Deserialize>::deserialize(d).map(Self::Candle)
             }
-            "Book" => <ProductBook as serde::Deserialize>::deserialize(d).map(Self::Book),
             _ => Err(serde::de::Error::custom("unknown discriminator")),
         }
     }
@@ -209,13 +209,13 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ProductVariants {
         v: ::honig::__private::Content<'de>,
     ) -> Result<Self, serde_json::Error> {
         let which = match v.tag("kind").as_deref() {
-            Some("Gadget") => 0,
-            Some("Book") => 1,
+            Some("Jar") => 0,
+            Some("Candle") => 1,
             _ => 2,
         };
         match which {
-            0 => v.decode_into(Self::Gadget),
-            1 => v.decode_into(Self::Book),
+            0 => v.decode_into(Self::Jar),
+            1 => v.decode_into(Self::Candle),
             _ => Err(serde::de::Error::custom("matches no variant")),
         }
     }
@@ -233,43 +233,43 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Gadget => super::Gadget;
+        Jar => super::Jar;
         required {}
         optional {
-            purrs(purrs): bool = "purrs" => some, None,
+            raw(raw): bool = "raw" => some, None,
         }
         fixed {
-            kind: types::GadgetKind {},
+            kind: types::JarKind {},
         }
     }
     ::honig::typestate_builder! {
-        Book => super::Book;
+        Candle => super::Candle;
         required {}
         optional {
-            barks(barks): bool = "barks" => some, None,
+            scented(scented): bool = "scented" => some, None,
         }
         fixed {
-            kind: types::BookKind {},
+            kind: types::CandleKind {},
         }
     }
     ::honig::typestate_builder! {
-        ProductGadget => super::ProductGadget;
+        ProductJar => super::ProductJar;
         required {}
         optional {
-            purrs(purrs): bool = "purrs" => some, None,
+            raw(raw): bool = "raw" => some, None,
         }
         fixed {
-            kind: types::ProductGadgetKind {},
+            kind: types::ProductJarKind {},
         }
     }
     ::honig::typestate_builder! {
-        ProductBook => super::ProductBook;
+        ProductCandle => super::ProductCandle;
         required {}
         optional {
-            barks(barks): bool = "barks" => some, None,
+            scented(scented): bool = "scented" => some, None,
         }
         fixed {
-            kind: types::ProductBookKind {},
+            kind: types::ProductCandleKind {},
         }
     }
     ::honig::typestate_builder! {

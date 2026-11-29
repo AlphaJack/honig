@@ -115,7 +115,7 @@ Some properties travel in one direction only:
 | Keyword | Meaning | In this product |
 |---|---|---|
 | `readOnly` | The server sets it. A client must not send it. | `id` |
-| `writeOnly` | A client sends it. The server never returns it. | `cost`, the price that the shop paid |
+| `writeOnly` | A client sends it. The server never returns it. | `cost`, the price that the shop paid the beekeeper |
 
 ```yaml
 Product:
@@ -160,10 +160,10 @@ A type that contains such a type splits too. `Order` with a `Product` inside bec
 
 `api::Nullable<T>` has three variants: `Absent`, `Null` and `Value(T)`. You need all three in a `PATCH` body, where `Absent` means "leave it alone" and `Null` means "clear it".
 
-The `downloads` of a digital product in the tutorial catalog is optional and nullable:
+The `seats` of a course in the tutorial catalog is optional and nullable. A course can state its free seats, state that it has no limit or state nothing:
 
 ```yaml
-downloads:
+seats:
   type:
     - integer
     - "null"

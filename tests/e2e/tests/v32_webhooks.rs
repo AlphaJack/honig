@@ -44,9 +44,9 @@ fn sender(receiver: &Arc<Receiver>, name: &'static str) -> WebhookClient<impl ap
 fn a_webhook_reaches_its_receiver_and_its_answer_comes_back() {
     let receiver = Arc::new(Receiver::default());
     let client = sender(&receiver, "newProduct");
-    let lamp = types::Product { id: 1, name: "Lamp".to_owned() };
+    let honey = types::Product { id: 1, name: "Honey".to_owned() };
     let got = honig::block_on(
-        client.new_product("https://hooks.example/products", ops::new_product::Params::new(lamp.clone())),
+        client.new_product("https://hooks.example/products", ops::new_product::Params::new(honey.clone())),
     );
     assert_eq!(got.ok(), Some(ops::new_product::Response::Ok));
     let stop = types::Product { id: 2, name: "stop".to_owned() };
@@ -54,7 +54,7 @@ fn a_webhook_reaches_its_receiver_and_its_answer_comes_back() {
         client.new_product("https://hooks.example/products", ops::new_product::Params::new(stop.clone())),
     );
     assert_eq!(got.ok(), Some(ops::new_product::Response::Gone), "410 is a declared answer, not an error");
-    assert_eq!(*receiver.products.lock().unwrap(), [lamp, stop]);
+    assert_eq!(*receiver.products.lock().unwrap(), [honey, stop]);
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn a_webhook_server_reads_every_request_as_its_own_webhook() {
     let client = sender(&receiver, "onEvent");
     let got = honig::block_on(client.new_product(
         "https://hooks.example/products",
-        ops::new_product::Params::new(types::Product { id: 1, name: "Lamp".to_owned() }),
+        ops::new_product::Params::new(types::Product { id: 1, name: "Honey".to_owned() }),
     ));
     assert_matches!(got, Err(api::ClientError::UnexpectedStatus { status: StatusCode::BAD_REQUEST, .. }), "{got:?}");
     assert!(receiver.products.lock().unwrap().is_empty() && receiver.events.lock().unwrap().is_empty());

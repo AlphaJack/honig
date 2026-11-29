@@ -286,11 +286,11 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
         params: ops::new_product_post::Params,
         ctx: &WebhookContext<'_, ops::new_product_post::Security<Self>>,
     ) -> impl Future<Output = ops::new_product_post::Result> + Send;
-    fn create_product_on_adopt_post(
+    fn create_product_on_sold_post(
         &self,
-        params: ops::create_product_on_adopt_post::Params,
-        ctx: &WebhookContext<'_, ops::create_product_on_adopt_post::Security<Self>>,
-    ) -> impl Future<Output = ops::create_product_on_adopt_post::Result> + Send;
+        params: ops::create_product_on_sold_post::Params,
+        ctx: &WebhookContext<'_, ops::create_product_on_sold_post::Security<Self>>,
+    ) -> impl Future<Output = ops::create_product_on_sold_post::Result> + Send;
     fn create_product_shared_post(
         &self,
         params: ops::create_product_shared_post::Params,
@@ -312,14 +312,14 @@ pub fn webhook<A: Webhooks>(
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WebhookOperation {
     NewProductPost,
-    CreateProductOnAdoptPost,
+    CreateProductOnSoldPost,
     CreateProductSharedPost,
 }
 impl ::honig::Operation for WebhookOperation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
             Self::NewProductPost => &NEW_PRODUCT_POST_OP,
-            Self::CreateProductOnAdoptPost => &CREATE_PRODUCT_ON_ADOPT_POST_OP,
+            Self::CreateProductOnSoldPost => &CREATE_PRODUCT_ON_SOLD_POST_OP,
             Self::CreateProductSharedPost => &CREATE_PRODUCT_SHARED_POST_OP,
         }
     }
@@ -387,9 +387,9 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
                     ::honig::__private::Spans::default(),
                 ))
             }
-            ("onAdopt", "POST") => {
+            ("onSold", "POST") => {
                 Ok((
-                    WebhookOperation::CreateProductOnAdoptPost,
+                    WebhookOperation::CreateProductOnSoldPost,
                     ::honig::__private::Spans::default(),
                 ))
             }
@@ -492,8 +492,8 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
             };
             match (self.name, routed.request.method().as_str()) {
                 ("newProduct", "POST") => new_product_post(api, routed, call).await,
-                ("onAdopt", "POST") => {
-                    create_product_on_adopt_post(api, routed, call).await
+                ("onSold", "POST") => {
+                    create_product_on_sold_post(api, routed, call).await
                 }
                 ("shared", "POST") => create_product_shared_post(api, routed, call).await,
                 _ => ::honig::__private::new_response(404),
@@ -503,7 +503,7 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
 }
 static WEBHOOK_METHODS: &[(&str, &str)] = &[
     ("newProduct", "POST"),
-    ("onAdopt", "POST"),
+    ("onSold", "POST"),
     ("shared", "POST"),
 ];
 static METHODS: &[&[(&str, Operation)]] = &[
@@ -2033,17 +2033,17 @@ fn new_product_post_encode(resp: &ops::new_product_post::Response) -> ::honig::R
     let ops::new_product_post::Response::Ok = resp;
     ::honig::__private::new_response(200)
 }
-static CREATE_PRODUCT_ON_ADOPT_POST_OP: ::honig::__private::Op = ::honig::__private::Op {
+static CREATE_PRODUCT_ON_SOLD_POST_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
-        "create_product_on_adopt_post",
+        "create_product_on_sold_post",
         "POST",
-        "onAdopt",
-        "POST onAdopt",
+        "onSold",
+        "POST onSold",
         error_schema,
     )
 };
-async fn create_product_on_adopt_post<A: Webhooks>(
+async fn create_product_on_sold_post<A: Webhooks>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -2056,9 +2056,9 @@ async fn create_product_on_adopt_post<A: Webhooks>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_product_on_adopt_post_params,
-        call: |a, p, c| Box::pin(a.create_product_on_adopt_post(p, c)),
-        encode: |r, _| Ok(create_product_on_adopt_post_encode(&r)),
+        decode: create_product_on_sold_post_params,
+        call: |a, p, c| Box::pin(a.create_product_on_sold_post(p, c)),
+        encode: |r, _| Ok(create_product_on_sold_post_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -2066,21 +2066,21 @@ async fn create_product_on_adopt_post<A: Webhooks>(
                 .map(|passed: Option<::honig::Passed<_>>| {
                     let Some(passed) = passed else {
                         return Some(
-                            ops::create_product_on_adopt_post::Security::Anonymous,
+                            ops::create_product_on_sold_post::Security::Anonymous,
                         )
                     };
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
                         1usize => {
                             Some(
-                                ops::create_product_on_adopt_post::Security::Bearer(
+                                ops::create_product_on_sold_post::Security::Bearer(
                                     values.next()?.bearer()?,
                                 ),
                             )
                         }
                         2usize => {
                             Some(
-                                ops::create_product_on_adopt_post::Security::OauthAndApiKey(
+                                ops::create_product_on_sold_post::Security::OauthAndApiKey(
                                     values.next()?.oauth()?,
                                     values.next()?.api_key()?,
                                 ),
@@ -2093,15 +2093,15 @@ async fn create_product_on_adopt_post<A: Webhooks>(
         )
         .await
 }
-fn create_product_on_adopt_post_params(
+fn create_product_on_sold_post_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_product_on_adopt_post::Params, ::honig::Reason> {
+) -> Result<ops::create_product_on_sold_post::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["application/json"],
     )?;
-    Ok(ops::create_product_on_adopt_post::Params {
+    Ok(ops::create_product_on_sold_post::Params {
         body: if body.is_empty()
             && ::honig::Message::header(req, "content-type").is_none()
         {
@@ -2111,10 +2111,10 @@ fn create_product_on_adopt_post_params(
         },
     })
 }
-fn create_product_on_adopt_post_encode(
-    resp: &ops::create_product_on_adopt_post::Response,
+fn create_product_on_sold_post_encode(
+    resp: &ops::create_product_on_sold_post::Response,
 ) -> ::honig::Response {
-    let ops::create_product_on_adopt_post::Response::Ok = resp;
+    let ops::create_product_on_sold_post::Response::Ok = resp;
     ::honig::__private::new_response(200)
 }
 static CREATE_PRODUCT_SHARED_POST_OP: ::honig::__private::Op = ::honig::__private::Op {

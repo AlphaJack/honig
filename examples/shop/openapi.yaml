@@ -239,16 +239,16 @@ components:
   schemas:
     Product:
       oneOf:
-        - $ref: '#/components/schemas/Physical'
-        - $ref: '#/components/schemas/Digital'
+        - $ref: '#/components/schemas/Jar'
+        - $ref: '#/components/schemas/Course'
       discriminator:
         propertyName: kind
         mapping:
-          physical: '#/components/schemas/Physical'
-          digital: '#/components/schemas/Digital'
+          jar: '#/components/schemas/Jar'
+          course: '#/components/schemas/Course'
     # Each branch fixes its tag, so a value matches exactly one: `oneOf` is satisfied whatever the discriminator says.
-    # ANCHOR: physical
-    Physical:
+    # ANCHOR: jar
+    Jar:
       type: object
       required:
         - id
@@ -261,17 +261,18 @@ components:
           readOnly: true
           description: Given by the catalog
         kind:
-          const: physical
+          const: jar
         name:
           type: string
-        fragile:
+        raw:
           type: boolean
+          description: Not heated and not filtered
         sku:
           type: string
           pattern: '^[A-Z]{3}-[0-9]{4}$'
           description: Stock keeping unit
-    # ANCHOR_END: physical
-    Digital:
+    # ANCHOR_END: jar
+    Course:
       type: object
       required:
         - id
@@ -284,14 +285,15 @@ components:
           readOnly: true
           description: Given by the catalog
         kind:
-          const: digital
+          const: course
         name:
           type: string
-        downloads:
+        seats:
           type:
             - integer
             - "null"
           format: int32
+          description: The seats that are left. `null` means no limit
     # ANCHOR: product-event
     ProductEvent:
       type: object

@@ -6,13 +6,13 @@ use e2e::v32_catalog::api::{self, types};
 #[test]
 fn a_struct_starts_from_its_required_properties() -> Result<(), e2e::v32_catalog::api::BuildError> {
     // ANCHOR: new
-    let lamp = types::PhysicalRequest {
-        sku: Some("LMP-0042".try_into()?),
-        fragile: Some(true),
-        ..types::PhysicalRequest::new("Desk lamp".to_owned())
+    let honey = types::JarRequest {
+        sku: Some("ACA-0042".try_into()?),
+        raw: Some(true),
+        ..types::JarRequest::new("Acacia honey".to_owned())
     };
     // ANCHOR_END: new
-    assert_eq!(lamp, types::PhysicalRequest::builder().name("Desk lamp").sku("LMP-0042").fragile(true).build()?);
+    assert_eq!(honey, types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?);
     Ok(())
 }
 
@@ -20,49 +20,47 @@ fn a_struct_starts_from_its_required_properties() -> Result<(), e2e::v32_catalog
 #[test]
 fn a_union_wraps_the_struct_of_its_branch() -> Result<(), e2e::v32_catalog::api::BuildError> {
     // ANCHOR: union
-    let lamp = types::PhysicalRequest::builder().name("Desk lamp").sku("LMP-0042").build()?;
-    let product = types::ProductRequest::Physical(lamp);
+    let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").build()?;
+    let product = types::ProductRequest::Jar(honey);
     let name = match &product {
-        types::ProductRequest::Physical(physical) => &physical.name,
-        types::ProductRequest::Digital(digital) => &digital.name,
+        types::ProductRequest::Jar(jar) => &jar.name,
+        types::ProductRequest::Course(course) => &course.name,
     };
     // ANCHOR_END: union
-    assert_eq!(name, "Desk lamp");
+    assert_eq!(name, "Acacia honey");
     Ok(())
 }
 
 /// A struct literal and a decoded text make the same value as the builder.
 #[test]
 fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std::error::Error>> {
-    let built = types::PhysicalRequest::builder().name("Desk lamp").sku("LMP-0042").fragile(true).build()?;
+    let built = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
     // ANCHOR: literal
-    let lamp = types::PhysicalRequest {
-        kind: types::PhysicalKind,
-        name: "Desk lamp".to_owned(),
-        fragile: Some(true),
-        sku: Some("LMP-0042".try_into()?),
+    let honey = types::JarRequest {
+        kind: types::JarKind,
+        name: "Acacia honey".to_owned(),
+        raw: Some(true),
+        sku: Some("ACA-0042".try_into()?),
     };
     // ANCHOR_END: literal
-    assert_eq!(lamp, built);
+    assert_eq!(honey, built);
     // ANCHOR: decode
-    let text = r#"{"kind": "physical", "name": "Desk lamp", "fragile": true, "sku": "LMP-0042"}"#;
-    let lamp: types::PhysicalRequest = serde_json::from_str(text)?;
+    let text = r#"{"kind": "jar", "name": "Acacia honey", "raw": true, "sku": "ACA-0042"}"#;
+    let honey: types::JarRequest = serde_json::from_str(text)?;
     // ANCHOR_END: decode
-    assert_eq!(lamp, built);
-    let off_pattern = r#"{"kind": "physical", "name": "Desk lamp", "sku": "lamp"}"#;
-    assert!(serde_json::from_str::<types::PhysicalRequest>(off_pattern).is_err());
+    assert_eq!(honey, built);
+    let off_pattern = r#"{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}"#;
+    assert!(serde_json::from_str::<types::JarRequest>(off_pattern).is_err());
     Ok(())
 }
 
 #[test]
 fn try_into_builds_a_checked_field() -> Result<(), e2e::v32_catalog::api::BuildError> {
     // ANCHOR: try-into
-    let lamp = types::PhysicalRequest {
-        sku: Some("LMP-0042".try_into()?),
-        ..types::PhysicalRequest::new("Desk lamp".to_owned())
-    };
+    let honey =
+        types::JarRequest { sku: Some("ACA-0042".try_into()?), ..types::JarRequest::new("Acacia honey".to_owned()) };
     // ANCHOR_END: try-into
-    assert_eq!(lamp.sku.as_deref(), Some("LMP-0042"));
+    assert_eq!(honey.sku.as_deref(), Some("ACA-0042"));
     Ok(())
 }
 
@@ -70,21 +68,21 @@ fn try_into_builds_a_checked_field() -> Result<(), e2e::v32_catalog::api::BuildE
 /// `Box<dyn Error>`.
 #[test]
 fn every_way_to_build_a_value_fails_with_build_error() {
-    fn lamp(sku: &str) -> Result<types::PhysicalRequest, e2e::v32_catalog::api::BuildError> {
-        let sku: types::PhysicalSku = sku.parse()?;
-        let checked: types::PhysicalSku = sku.as_str().try_into()?;
-        types::PhysicalRequest::builder().name("Desk lamp").sku(checked).build()
+    fn honey(sku: &str) -> Result<types::JarRequest, e2e::v32_catalog::api::BuildError> {
+        let sku: types::JarSku = sku.parse()?;
+        let checked: types::JarSku = sku.as_str().try_into()?;
+        types::JarRequest::builder().name("Acacia honey").sku(checked).build()
     }
-    assert!(lamp("LMP-0042").is_ok());
-    let e = lamp("lamp").expect_err("not the pattern");
+    assert!(honey("ACA-0042").is_ok());
+    let e = honey("acacia").expect_err("not the pattern");
     assert!(e.to_string().contains("does not match"), "{e}");
 }
 
 #[test]
 fn a_pattern_string_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error>> {
     // ANCHOR: pattern
-    let sku = types::PhysicalSku::try_from("LMP-0042")?; // checks `^[A-Z]{3}-[0-9]{4}$`
-    assert!(types::PhysicalSku::try_from("lamp").is_err());
+    let sku = types::JarSku::try_from("ACA-0042")?; // checks `^[A-Z]{3}-[0-9]{4}$`
+    assert!(types::JarSku::try_from("acacia").is_err());
     println!("{}", sku.as_str());
     // ANCHOR_END: pattern
     Ok(())
@@ -107,19 +105,19 @@ fn an_email_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error
 #[test]
 fn a_builder_needs_one_question_mark() -> Result<(), Box<dyn std::error::Error>> {
     // ANCHOR: builder
-    let lamp = types::PhysicalRequest::builder().name("Desk lamp").sku("LMP-0042").fragile(true).build()?;
+    let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
     // ANCHOR_END: builder
-    assert_eq!(lamp.sku.as_ref().map(types::PhysicalSku::as_str), Some("LMP-0042"));
+    assert_eq!(honey.sku.as_ref().map(types::JarSku::as_str), Some("ACA-0042"));
     let err =
-        types::PhysicalRequest::builder().name("Desk lamp").sku("lamp").build().expect_err("a SKU off its pattern");
+        types::JarRequest::builder().name("Acacia honey").sku("acacia").build().expect_err("a SKU off its pattern");
     assert_eq!(err.to_string(), "/sku: does not match `^[A-Z]{3}-[0-9]{4}$`");
     Ok(())
 }
 
 // ANCHOR: nullable
-/// What a digital product says about its downloads. The property is optional and nullable, so it has three states.
-fn downloads(product: &types::Digital) -> String {
-    match product.downloads {
+/// What a course says about its seats. The property is optional and nullable, so it has three states.
+fn seats(product: &types::Course) -> String {
+    match product.seats {
         api::Nullable::Absent => "not stated".to_owned(),
         api::Nullable::Null => "no limit".to_owned(),
         api::Nullable::Value(left) => format!("{left} left"),
@@ -129,10 +127,10 @@ fn downloads(product: &types::Digital) -> String {
 
 #[test]
 fn an_optional_nullable_property_has_three_states() {
-    let decoded = |json: &str| downloads(&serde_json::from_str(json).unwrap());
-    assert_eq!(decoded(r#"{"id": 1, "kind": "digital", "name": "E-book"}"#), "not stated");
-    assert_eq!(decoded(r#"{"id": 1, "kind": "digital", "name": "E-book", "downloads": null}"#), "no limit");
-    assert_eq!(decoded(r#"{"id": 1, "kind": "digital", "name": "E-book", "downloads": 3}"#), "3 left");
+    let decoded = |json: &str| seats(&serde_json::from_str(json).unwrap());
+    assert_eq!(decoded(r#"{"id": 1, "kind": "course", "name": "Beekeeping course"}"#), "not stated");
+    assert_eq!(decoded(r#"{"id": 1, "kind": "course", "name": "Beekeeping course", "seats": null}"#), "no limit");
+    assert_eq!(decoded(r#"{"id": 1, "kind": "course", "name": "Beekeeping course", "seats": 3}"#), "3 left");
 }
 
 #[test]
@@ -149,15 +147,15 @@ fn an_enum_has_one_variant_per_listed_value() -> Result<(), api::BuildError> {
 #[test]
 fn a_checked_value_behaves_as_its_value() -> Result<(), api::BuildError> {
     // ANCHOR: checked-use
-    let sku = types::PhysicalSku::try_from("LMP-0042")?;
-    assert_eq!(sku, "LMP-0042"); // compares with a `&str`
-    assert!(sku.starts_with("LMP")); // derefs to `str`
+    let sku = types::JarSku::try_from("ACA-0042")?;
+    assert_eq!(sku, "ACA-0042"); // compares with a `&str`
+    assert!(sku.starts_with("ACA")); // derefs to `str`
     let text: String = sku.into_inner();
 
     let limit = types::ListProductsLimit::try_from(20)?;
     assert!(limit < 50); // compares with its number
     let number: i32 = limit.get();
     // ANCHOR_END: checked-use
-    assert_eq!((text.as_str(), number), ("LMP-0042", 20));
+    assert_eq!((text.as_str(), number), ("ACA-0042", 20));
     Ok(())
 }

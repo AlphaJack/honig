@@ -1,0 +1,66 @@
+openapi: 3.2.0
+info: {title: XML, version: "1"}
+paths:
+  /shipments:
+    post:
+      operationId: createShipment
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema: {$ref: '#/components/schemas/Shipment'}
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/xml:
+              schema: {$ref: '#/components/schemas/Shipment'}
+            application/json:
+              schema: {$ref: '#/components/schemas/Shipment'}
+components:
+  schemas:
+    Shipment:
+      type: object
+      xml: {name: shipment, namespace: 'https://example.com/shipments', prefix: sh}
+      required: [id, recipient, parcels]
+      properties:
+        id: {type: integer, xml: {attribute: true}}
+        service: {type: string, xml: {nodeType: attribute}}
+        recipient: {type: string}
+        company: {type: [string, 'null']}
+        parcels:
+          type: array
+          xml: {wrapped: true}
+          items: {$ref: '#/components/schemas/Parcel'}
+        labels:
+          type: array
+          items: {type: string, xml: {name: label}}
+        fee: {$ref: '#/components/schemas/Fee'}
+        next: {$ref: '#/components/schemas/Shipment'}
+        note: {$ref: '#/components/schemas/Note'}
+        customs: {$ref: '#/components/schemas/Customs', xml: {nodeType: none}}
+    Parcel:
+      type: object
+      xml: {name: parcel}
+      required: [name]
+      properties:
+        name: {type: string}
+        grams: {type: integer}
+    Fee:
+      type: object
+      required: [amount]
+      properties:
+        currency: {type: string, xml: {attribute: true}}
+        amount: {type: string, xml: {nodeType: text}}
+    Note:
+      type: object
+      required: [text]
+      properties:
+        format: {type: string, xml: {attribute: true}}
+        text: {type: string, xml: {nodeType: cdata}}
+    Customs:
+      type: object
+      required: [tariff]
+      properties:
+        tariff: {type: string}
+        pieces: {type: integer}

@@ -6,44 +6,44 @@ use e2e::v32_xml::api::{self, operations as ops, types};
 
 #[test]
 fn cdata_and_inline_nodes_on_the_wire() {
-    let book = types::Book {
+    let shipment = types::Shipment {
         id: 1,
-        lang: None,
-        title: "Dune".to_owned(),
-        subtitle: api::Nullable::Absent,
-        authors: vec![],
-        tags: None,
-        price: None,
-        sequel: None,
-        blurb: Some(types::Blurb { format: None, text: "<b>sand</b> ]]> worms".to_owned() }),
-        meta: Some(types::Meta { isbn: "978".to_owned(), pages: Some(412) }),
+        service: None,
+        recipient: "Ann".to_owned(),
+        company: api::Nullable::Absent,
+        parcels: vec![],
+        labels: None,
+        fee: None,
+        next: None,
+        note: Some(types::Note { format: None, text: "<b>keep</b> ]]> upright".to_owned() }),
+        customs: Some(types::Customs { tariff: "0409".to_owned(), pieces: Some(12) }),
     };
-    let wire = String::from_utf8(honig::__private::xml_encode(&book).expect("encodes")).expect("utf-8");
-    assert!(wire.contains("<blurb><![CDATA[<b>sand</b> ]]]]><![CDATA[> worms]]></blurb>"), "{wire}");
-    assert!(wire.contains("<isbn>978</isbn><pages>412</pages>") && !wire.contains("<meta"), "inline: {wire}");
-    let back: types::Book = honig::__private::xml_decode(Some(200), wire.as_bytes()).expect("decodes");
-    assert_eq!(back.blurb, book.blurb);
-    assert_eq!(back.meta, book.meta);
+    let wire = String::from_utf8(honig::__private::xml_encode(&shipment).expect("encodes")).expect("utf-8");
+    assert!(wire.contains("<note><![CDATA[<b>keep</b> ]]]]><![CDATA[> upright]]></note>"), "{wire}");
+    assert!(wire.contains("<tariff>0409</tariff><pieces>12</pieces>") && !wire.contains("<customs"), "inline: {wire}");
+    let back: types::Shipment = honig::__private::xml_decode(Some(200), wire.as_bytes()).expect("decodes");
+    assert_eq!(back.note, shipment.note);
+    assert_eq!(back.customs, shipment.customs);
 }
 
-/// Stores nothing: answers `add_book` with the book it got. The server writes it in the media type `Accept` chose.
-struct Books;
+/// Stores nothing: answers `create_shipment` with the shipment it got. The server writes it in the media type `Accept` chose.
+struct Shipments;
 
-impl api::Api for Books {
-    async fn add_book(
+impl api::Api for Shipments {
+    async fn create_shipment(
         &self,
-        p: ops::add_book::Params,
+        p: ops::create_shipment::Params,
         _: &api::Context<'_>,
-    ) -> Result<ops::add_book::Response, api::ApiError> {
-        Ok(ops::add_book::Response::Created(p.body))
+    ) -> Result<ops::create_shipment::Response, api::ApiError> {
+        Ok(ops::create_shipment::Response::Created(p.body))
     }
 }
 
-fn book() -> types::Book {
-    serde_json::from_value(serde_json::json!({"id": 1, "title": "Dune", "authors": []})).expect("a book")
+fn shipment() -> types::Shipment {
+    serde_json::from_value(serde_json::json!({"id": 1, "recipient": "Ann", "parcels": []})).expect("a shipment")
 }
 
-/// The request that the generated client sends for `add_book` with `accept` in place of its own `Accept`.
+/// The request that the generated client sends for `create_shipment` with `accept` in place of its own `Accept`.
 fn request(accept: &str) -> api::Request {
     let sent = std::sync::Arc::new(std::sync::Mutex::new(None));
     let keep = std::sync::Arc::clone(&sent);
@@ -51,7 +51,7 @@ fn request(accept: &str) -> api::Request {
         *keep.lock().unwrap() = Some(req);
         std::future::ready(honig::__private::new_response(500))
     }));
-    let _ = honig::block_on(client.add_book(ops::add_book::Params::new(book())));
+    let _ = honig::block_on(client.create_shipment(ops::create_shipment::Params::new(shipment())));
     let mut req = sent.lock().unwrap().take().expect("sent");
     req.headers_mut().remove("accept");
     req.headers_mut().append("accept", honig::http::HeaderValue::try_from(accept.to_owned()).unwrap());
@@ -59,11 +59,11 @@ fn request(accept: &str) -> api::Request {
 }
 
 fn served(accept: &str) -> api::Response {
-    let service = api::Server::new(Books).into_service();
+    let service = api::Server::new(Shipments).into_service();
     honig::block_on(service.handle(request(accept)))
 }
 
-/// One `Book` in either media type. The server writes the one that `Accept` prefers. 406 when it accepts neither.
+/// One `Shipment` in either media type. The server writes the one that `Accept` prefers. 406 when it accepts neither.
 #[test]
 fn the_server_writes_the_media_type_accept_prefers() {
     assert_eq!(
@@ -89,18 +89,18 @@ fn the_server_writes_the_media_type_accept_prefers() {
     assert_eq!(served("text/html").status().as_u16(), 406);
 }
 
-/// Keeps the media type the server handed `add_book` in `params.media`.
+/// Keeps the media type the server handed `create_shipment` in `params.media`.
 #[derive(Default)]
-struct MediaSeen(std::sync::Mutex<Option<ops::add_book::Media>>);
+struct MediaSeen(std::sync::Mutex<Option<ops::create_shipment::Media>>);
 
 impl api::Api for MediaSeen {
-    async fn add_book(
+    async fn create_shipment(
         &self,
-        p: ops::add_book::Params,
+        p: ops::create_shipment::Params,
         _: &api::Context<'_>,
-    ) -> Result<ops::add_book::Response, api::ApiError> {
+    ) -> Result<ops::create_shipment::Response, api::ApiError> {
         *self.0.lock().unwrap() = Some(p.media);
-        Ok(ops::add_book::Response::Created(p.body))
+        Ok(ops::create_shipment::Response::Created(p.body))
     }
 }
 
@@ -108,7 +108,7 @@ impl api::Api for MediaSeen {
 #[test]
 fn the_handler_sees_the_media_type_accept_chose() {
     for (accept, want) in
-        [("application/xml", ops::add_book::Media::Xml), ("application/json", ops::add_book::Media::Json)]
+        [("application/xml", ops::create_shipment::Media::Xml), ("application/json", ops::create_shipment::Media::Json)]
     {
         let seen = std::sync::Arc::new(MediaSeen::default());
         let service = api::Server::new(std::sync::Arc::clone(&seen)).into_service();
@@ -117,14 +117,14 @@ fn the_handler_sees_the_media_type_accept_chose() {
     }
 }
 
-/// The client prefers a media type, accepts the other and decodes the same `Book` from either.
+/// The client prefers a media type, accepts the other and decodes the same `Shipment` from either.
 #[test]
 fn the_client_reads_one_type_from_either_media_type() {
     for (media, accept) in [
-        (ops::add_book::Media::Xml, "application/xml, application/json;q=0.9"),
-        (ops::add_book::Media::Json, "application/json, application/xml;q=0.9"),
+        (ops::create_shipment::Media::Xml, "application/xml, application/json;q=0.9"),
+        (ops::create_shipment::Media::Json, "application/json, application/xml;q=0.9"),
     ] {
-        let service = api::Server::new(Books).into_service();
+        let service = api::Server::new(Shipments).into_service();
         let client = api::Client::new(support::loopback(move |req: api::Request| {
             assert_eq!(
                 req.headers().get("accept").and_then(|v| v.to_str().ok()),
@@ -133,8 +133,8 @@ fn the_client_reads_one_type_from_either_media_type() {
             );
             service.handle(req)
         }));
-        let params = ops::add_book::Params { media, ..ops::add_book::Params::new(book()) };
-        let created = honig::block_on(client.add_book(params)).unwrap();
-        assert_eq!(created, ops::add_book::Response::Created(book()), "{media:?}");
+        let params = ops::create_shipment::Params { media, ..ops::create_shipment::Params::new(shipment()) };
+        let created = honig::block_on(client.create_shipment(params)).unwrap();
+        assert_eq!(created, ops::create_shipment::Response::Created(shipment()), "{media:?}");
     }
 }

@@ -1042,7 +1042,7 @@ mod tests {
     /// or raw text.
     #[test]
     fn kept_counts_the_members_that_a_branch_keeps() {
-        let text = r#"{"name": "Desk lamp", "price": 900}"#;
+        let text = r#"{"name": "Acacia honey", "price": 900}"#;
         let buffered: Content<'_> = serde_json::from_str(text).unwrap();
         let raw = Content::exact(&mut serde_json::Deserializer::from_str(text)).unwrap();
         for v in [&buffered, &raw] {
@@ -1110,7 +1110,7 @@ mod tests {
     impl<'de> TaggedUnion<'de> for Read {
         const TAG: &'static str = "kind";
         fn knows(tag: &str) -> bool {
-            tag == "cat"
+            tag == "wax"
         }
         fn from_tag<D: Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
             IgnoredAny::deserialize(d)?;
@@ -1125,8 +1125,8 @@ mod tests {
     #[test]
     fn only_a_leading_tag_streams() {
         let read = |text: &str| tagged::<_, Read>(&mut serde_json::Deserializer::from_str(text)).unwrap();
-        assert_eq!(read(r#"{"kind": "cat", "a": 1}"#), Read::Streamed("cat".into()));
-        let other = r#"{"name": "book", "kind": "gadget"}"#;
+        assert_eq!(read(r#"{"kind": "wax", "a": 1}"#), Read::Streamed("wax".into()));
+        let other = r#"{"name": "candle", "kind": "jar"}"#;
         assert_eq!(read(other), Read::Buffered(serde_json::from_str(other).unwrap()));
     }
 }

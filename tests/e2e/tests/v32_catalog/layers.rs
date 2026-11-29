@@ -131,7 +131,7 @@ async fn only_the_operation_that_the_guard_names_is_limited() {
     let post = axum::http::Request::post("/v1/products")
         .header("X-API-Key", "secret")
         .header("Content-Type", "application/json")
-        .body(axum::body::Body::from(r#"{"kind":"digital","name":"Manual"}"#))
+        .body(axum::body::Body::from(r#"{"kind":"course","name":"Queen rearing"}"#))
         .unwrap();
     assert_eq!(router.oneshot(post).await.unwrap().status(), 429, "a write");
 }
@@ -196,10 +196,11 @@ fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
         }))
         .with_api_key("secret")
     };
-    let created = honig::block_on(client(|n| n.to_string()).create_product(create_product::Params::new(super::lamp())));
+    let created =
+        honig::block_on(client(|n| n.to_string()).create_product(create_product::Params::new(super::honey())));
     assert!(matches!(created, Ok(create_product::Response::Created(_))), "{created:?}");
     let refused =
-        honig::block_on(client(|_| "0".to_owned()).create_product(create_product::Params::new(super::lamp())));
+        honig::block_on(client(|_| "0".to_owned()).create_product(create_product::Params::new(super::honey())));
     assert!(
         matches!(
             refused,

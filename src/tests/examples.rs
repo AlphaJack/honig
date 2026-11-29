@@ -46,12 +46,12 @@ fn body_examples(test: &str, examples: &Value, files: &[(&str, &Value)]) -> (Vec
 
 #[test]
 fn external_value_is_read_relative_to_the_description() {
-    let lamp = json!({"name": "Lamp"});
+    let honey = json!({"name": "Honey"});
     let (ex, diags) =
-        body_examples("ex-external", &json!({"lamp": {"externalValue": "lamp.json"}}), &[("lamp.json", &lamp)]);
+        body_examples("ex-external", &json!({"honey": {"externalValue": "honey.json"}}), &[("honey.json", &honey)]);
     assert_eq!(ex.len(), 1, "{diags:#?}");
-    assert!(ex[0].0.ends_with("/examples/lamp/externalValue"), "{ex:?}");
-    assert_eq!(ex[0].1, lamp);
+    assert!(ex[0].0.ends_with("/examples/honey/externalValue"), "{ex:?}");
+    assert_eq!(ex[0].1, honey);
 }
 
 #[test]

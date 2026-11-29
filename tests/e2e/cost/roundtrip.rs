@@ -26,9 +26,9 @@ pub enum Seen {
     Counted(i64, i64),
     Bytes(Vec<u8>),
     Names(Vec<String>),
-    Tiles(Vec<(String, i64)>),
-    /// The id, title and authors of a book.
-    Book(i64, String, Vec<(String, Option<i64>)>),
+    Hives(Vec<(String, i64)>),
+    /// The id, recipient and parcels of a shipment.
+    Shipment(i64, String, Vec<(String, Option<i64>)>),
 }
 
 /// One kind of roundtrip and its budgets against its baseline, set as `cost::Path` sets them.
@@ -71,7 +71,7 @@ pub struct Head {
     val: val::api::Client<Over>,
     put_file: up::api::operations::put_file::Params,
     upload_scan: mp::api::operations::upload_scan::Params,
-    add_book: xml::api::operations::add_book::Params,
+    create_shipment: xml::api::operations::create_shipment::Params,
     add_customer: val::api::operations::add_customer::Params,
     replace_manifest: dl::api::operations::replace_manifest::Params,
 }
@@ -81,7 +81,7 @@ pub struct Base {
     router: Router,
     upload: Bytes,
     scan: Vec<u8>,
-    book: cost::Book,
+    shipment: cost::Shipment,
     member: Member,
     manifest: Vec<String>,
 }
@@ -100,13 +100,13 @@ struct Counted {
 }
 
 #[derive(serde::Deserialize)]
-struct Tile {
-    tile: String,
-    rows: i64,
+struct Hive {
+    hive: String,
+    jars: i64,
 }
 
-fn authors(size: usize) -> impl Iterator<Item = (String, i64)> {
-    (0..(size / cost::AUTHOR).max(1)).map(|i| (format!("Author {i}"), 1900 + i64::try_from(i % 100).unwrap_or(0)))
+fn parcels(size: usize) -> impl Iterator<Item = (String, i64)> {
+    (0..(size / cost::PARCEL).max(1)).map(|i| (format!("Parcel {i}"), 1900 + i64::try_from(i % 100).unwrap_or(0)))
 }
 
 /// Both clients with [`cost::SIZE`] set to `size`.
@@ -114,10 +114,10 @@ pub fn at(size: usize) -> (Head, Base) {
     let (generated, baseline) = cost::at(size);
     let over = |prefix: &str| honig::TowerTransport::new(generated.clone(), prefix).expect("a base URL");
     let raw = cost::upload_body(size);
-    let book = xml::api::types::Book::new(
+    let shipment = xml::api::types::Shipment::new(
         1,
-        "Dune".to_owned(),
-        authors(size).map(|(name, born)| xml::api::types::Author { name, born: Some(born) }).collect(),
+        "Anne".to_owned(),
+        parcels(size).map(|(name, grams)| xml::api::types::Parcel { name, grams: Some(grams) }).collect(),
     );
     let customer = val::api::types::Customer {
         name: "Alice".try_into().expect("a valid name"),
@@ -144,9 +144,9 @@ pub fn at(size: usize) -> (Head, Base) {
             label: None,
             scan: raw.clone().into(),
         }),
-        add_book: xml::api::operations::add_book::Params {
-            body: book,
-            media: xml::api::operations::add_book::Media::Xml,
+        create_shipment: xml::api::operations::create_shipment::Params {
+            body: shipment,
+            media: xml::api::operations::create_shipment::Media::Xml,
         },
         replace_manifest: dl::api::operations::replace_manifest::Params::new("x".to_owned(), cost::manifest()),
         add_customer: val::api::operations::add_customer::Params::new(
@@ -157,12 +157,12 @@ pub fn at(size: usize) -> (Head, Base) {
         router: baseline,
         upload: raw.clone(),
         scan: raw.to_vec(),
-        book: cost::Book {
-            namespace: "https://example.com/books".to_owned(),
+        shipment: cost::Shipment {
+            namespace: "https://example.com/shipments".to_owned(),
             id: 1,
-            title: "Dune".to_owned(),
-            authors: cost::Authors {
-                author: authors(size).map(|(name, born)| cost::Author { name, born: Some(born) }).collect(),
+            recipient: "Anne".to_owned(),
+            parcels: cost::Parcels {
+                parcel: parcels(size).map(|(name, grams)| cost::Parcel { name, grams: Some(grams) }).collect(),
             },
         },
         member: Member { name: "Alice".to_owned(), age: 30, tier: "gold" },
@@ -171,8 +171,8 @@ pub fn at(size: usize) -> (Head, Base) {
     (head, base)
 }
 
-fn book(id: i64, title: String, authors: impl Iterator<Item = (String, Option<i64>)>) -> Seen {
-    Seen::Book(id, title, authors.collect())
+fn shipment(id: i64, recipient: String, parcels: impl Iterator<Item = (String, Option<i64>)>) -> Seen {
+    Seen::Shipment(id, recipient, parcels.collect())
 }
 
 /// One roundtrip of the generated client.
@@ -207,17 +207,17 @@ pub async fn head(c: &Head, trip: &str) -> Result<Seen, String> {
                 return Err("precondition failed".to_owned());
             }
         },
-        "sse" => match c.sse.tile_stream(sse::api::operations::tile_stream::Params {}).await.map_err(failed)? {
-            honig::Streamed::Ok(items) => Seen::Tiles(streamed_tiles(items).await?),
+        "sse" => match c.sse.hive_stream(sse::api::operations::hive_stream::Params {}).await.map_err(failed)? {
+            honig::Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
             honig::Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
-        "jsonl" => match c.sse.tile_lines(sse::api::operations::tile_lines::Params {}).await.map_err(failed)? {
-            honig::Streamed::Ok(items) => Seen::Tiles(streamed_tiles(items).await?),
+        "jsonl" => match c.sse.hive_lines(sse::api::operations::hive_lines::Params {}).await.map_err(failed)? {
+            honig::Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
             honig::Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
-        "xml" => match c.xml.add_book(&c.add_book).await.map_err(failed)? {
-            xml::api::operations::add_book::Response::Created(b) => {
-                book(b.id, b.title, b.authors.into_iter().map(|a| (a.name, a.born)))
+        "xml" => match c.xml.create_shipment(&c.create_shipment).await.map_err(failed)? {
+            xml::api::operations::create_shipment::Response::Created(b) => {
+                shipment(b.id, b.recipient, b.parcels.into_iter().map(|a| (a.name, a.grams)))
             }
         },
         "form" => match c.val.add_customer(&c.add_customer).await.map_err(failed)? {
@@ -252,19 +252,19 @@ fn json<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, String> {
     serde_json::from_slice(body).map_err(|e| e.to_string())
 }
 
-/// Each tile of `items` as it arrives: its name and its rows.
-async fn streamed_tiles(items: honig::ItemStream<sse::api::types::TileEvent>) -> Result<Vec<(String, i64)>, String> {
+/// Each hive of `items` as it arrives: its name and its jars.
+async fn streamed_hives(items: honig::ItemStream<sse::api::types::HiveEvent>) -> Result<Vec<(String, i64)>, String> {
     use futures_util::TryStreamExt as _;
-    items.no_reconnect().map_ok(|t| (t.tile, t.rows)).try_collect().await.map_err(|e| e.to_string())
+    items.no_reconnect().map_ok(|t| (t.hive, t.jars)).try_collect().await.map_err(|e| e.to_string())
 }
 
-fn tiles<'a>(records: impl Iterator<Item = &'a [u8]>) -> Result<Seen, String> {
-    let mut tiles = vec![];
+fn hives<'a>(records: impl Iterator<Item = &'a [u8]>) -> Result<Seen, String> {
+    let mut hives = vec![];
     for record in records {
-        let t: Tile = serde_json::from_slice(record).map_err(|e| e.to_string())?;
-        tiles.push((t.tile, t.rows));
+        let t: Hive = serde_json::from_slice(record).map_err(|e| e.to_string())?;
+        hives.push((t.hive, t.jars));
     }
-    Ok(Seen::Tiles(tiles))
+    Ok(Seen::Hives(hives))
 }
 
 /// One roundtrip of the hand-rolled client: serde and `http` requests, as a client written without a generator.
@@ -288,20 +288,20 @@ pub async fn base(c: &Base, trip: &str) -> Result<Seen, String> {
             Seen::Done
         }
         "sse" => {
-            let body = call(r, get("/sse/tiles/stream", "text/event-stream"), 200).await?;
-            tiles(body.split(|&b| b == b'\n').filter_map(|line| line.strip_prefix(b"data: ")))?
+            let body = call(r, get("/sse/hives/stream", "text/event-stream"), 200).await?;
+            hives(body.split(|&b| b == b'\n').filter_map(|line| line.strip_prefix(b"data: ")))?
         }
         "jsonl" => {
-            let body = call(r, get("/sse/tiles/lines", "application/jsonl"), 200).await?;
-            tiles(body.split(|&b| b == b'\n').filter(|line| !line.is_empty()))?
+            let body = call(r, get("/sse/hives/lines", "application/jsonl"), 200).await?;
+            hives(body.split(|&b| b == b'\n').filter(|line| !line.is_empty()))?
         }
         "xml" => {
-            let xml = quick_xml::se::to_string(&c.book).map_err(|e| e.to_string())?;
+            let xml = quick_xml::se::to_string(&c.shipment).map_err(|e| e.to_string())?;
             let sent = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>{xml}");
-            let body = call(r, post("POST", "/xml/books", "application/xml", sent), 201).await?;
+            let body = call(r, post("POST", "/xml/shipments", "application/xml", sent), 201).await?;
             let text = std::str::from_utf8(&body).map_err(|e| e.to_string())?;
-            let b: cost::Book = quick_xml::de::from_str(text).map_err(|e| e.to_string())?;
-            book(b.id, b.title, b.authors.author.into_iter().map(|a| (a.name, a.born)))
+            let b: cost::Shipment = quick_xml::de::from_str(text).map_err(|e| e.to_string())?;
+            shipment(b.id, b.recipient, b.parcels.parcel.into_iter().map(|a| (a.name, a.grams)))
         }
         "form" => {
             let form = serde_urlencoded::to_string(&c.member).map_err(|e| e.to_string())?;

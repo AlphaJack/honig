@@ -277,8 +277,8 @@ mod tests {
 
     #[test]
     fn an_extra_entry_named_like_a_field_is_dropped() {
-        let extra = BTreeMap::from([("name".to_owned(), "lamp".into()), ("sku".to_owned(), "LMP-1".into())]);
-        let product = Product { name: "Desk lamp".to_owned(), extra };
-        assert_eq!(serde_json::to_string(&product).unwrap(), r#"{"name":"Desk lamp","sku":"LMP-1"}"#);
+        let extra = BTreeMap::from([("name".to_owned(), "honey".into()), ("sku".to_owned(), "ACA-1".into())]);
+        let product = Product { name: "Acacia honey".to_owned(), extra };
+        assert_eq!(serde_json::to_string(&product).unwrap(), r#"{"name":"Acacia honey","sku":"ACA-1"}"#);
     }
 }

@@ -84,7 +84,7 @@ A few things to know:
 
 ## Generate several APIs in one crate
 
-Your crate serves its own API and calls two others? Add one table per module:
+Your crate serves its own API and calls the API of a provider? Add one table per module:
 
 ```toml
 [package.metadata.honig.api]
@@ -105,7 +105,7 @@ Then declare each module with `mod api;` and `mod billing;`. `cargo honig init b
 
 `cargo honig generate` writes every module. `cargo honig generate billing` writes one. `validate` accepts a module name in the same way.
 
-Want to see it for real? The `examples/shop` crate of the [tutorial](tutorial-server.md) has a second module, `supplier`. It's a client for a book supplier.
+Want to see it for real? The `examples/shop` crate of the [tutorial](tutorial-server.md) has a second module, `shipping`. It's a client for the shipping provider of the shop.
 
 ## Use a workspace
 

@@ -11,92 +11,92 @@ fn pieces(pieces: Vec<&'static [u8]>) -> honig::ByteStream {
     honig::ByteStream::chunks(futures_util::stream::iter(pieces), None)
 }
 
-fn tile(tile: &str, rows: i64) -> types::TileEvent {
-    types::TileEvent { tile: tile.to_owned(), rows }
+fn hive(hive: &str, jars: i64) -> types::HiveEvent {
+    types::HiveEvent { hive: hive.to_owned(), jars }
 }
 
 #[test]
 fn a_non_array_schema_types_each_item() {
-    // Compiles only when the bodies are `Items<TileEvent>` and not `Items<Value>`.
-    let _ = ops::tile_stream::Response::Ok(api::Items::List(vec![tile("a", 1)]));
-    let _ = ops::tile_lines::Response::Ok(api::Items::List(vec![tile("a", 1)]));
+    // Compiles only when the bodies are `Items<HiveEvent>` and not `Items<Value>`.
+    let _ = ops::hive_stream::Response::Ok(api::Items::List(vec![hive("a", 1)]));
+    let _ = ops::hive_lines::Response::Ok(api::Items::List(vec![hive("a", 1)]));
 }
 
 #[test]
 fn heartbeats_are_skipped_while_streaming() {
     let chunks: Vec<&'static [u8]> = vec![
         b":heartbeat\n\n",
-        b"data: {\"tile\":\"a\",\"rows\":1}\n\n: keep-alive\n",
+        b"data: {\"hive\":\"a\",\"jars\":1}\n\n: keep-alive\n",
         b"\n",
-        b"data: {\"tile\":\"b\",\"rows\":2}\n\n:heartbeat\n\n",
+        b"data: {\"hive\":\"b\",\"jars\":2}\n\n:heartbeat\n\n",
     ];
-    let mut stream = api::ItemStream::<types::TileEvent>::new(Some(200), pieces(chunks), api::Framing::Sse);
+    let mut stream = api::ItemStream::<types::HiveEvent>::new(Some(200), pieces(chunks), api::Framing::Sse);
     let mut got = vec![];
     while let Some(item) = honig::block_on(stream.next()) {
         got.push(item.expect("every block left is an event"));
     }
-    assert_eq!(got, vec![tile("a", 1), tile("b", 2)]);
+    assert_eq!(got, vec![hive("a", 1), hive("b", 2)]);
 }
 
 #[test]
 fn heartbeats_are_skipped_in_a_buffered_body() {
-    let body = b":heartbeat\n\ndata: {\"tile\":\"a\",\"rows\":1}\n\n:heartbeat\n\n";
-    let got: Vec<types::TileEvent> = honig::__private::sse_decode(Some(200), body).expect("decodes");
-    assert_eq!(got, vec![tile("a", 1)]);
+    let body = b":heartbeat\n\ndata: {\"hive\":\"a\",\"jars\":1}\n\n:heartbeat\n\n";
+    let got: Vec<types::HiveEvent> = honig::__private::sse_decode(Some(200), body).expect("decodes");
+    assert_eq!(got, vec![hive("a", 1)]);
 }
 
-/// Answers the tile operations; the others are not reached.
-struct Tiles;
+/// Answers the hive operations; the others are not reached.
+struct Hives;
 
-impl api::Api for Tiles {
-    async fn tile_stream(
+impl api::Api for Hives {
+    async fn hive_stream(
         &self,
-        _: ops::tile_stream::Params,
+        _: ops::hive_stream::Params,
         _: &api::Context<'_>,
-    ) -> Result<ops::tile_stream::Response, api::ApiError> {
+    ) -> Result<ops::hive_stream::Response, api::ApiError> {
         Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
-    async fn tile_lines(
+    async fn hive_lines(
         &self,
-        _: ops::tile_lines::Params,
+        _: ops::hive_lines::Params,
         _: &api::Context<'_>,
-    ) -> Result<ops::tile_lines::Response, api::ApiError> {
+    ) -> Result<ops::hive_lines::Response, api::ApiError> {
         Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
-    async fn tile_updates(
+    async fn hive_updates(
         &self,
-        _: ops::tile_updates::Params,
+        _: ops::hive_updates::Params,
         _: &api::Context<'_>,
-    ) -> Result<ops::tile_updates::Response, api::ApiError> {
+    ) -> Result<ops::hive_updates::Response, api::ApiError> {
         Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
-    async fn chat_stream(
+    async fn support_stream(
         &self,
-        _: ops::chat_stream::Params,
+        _: ops::support_stream::Params,
         _: &api::Context<'_>,
-    ) -> Result<ops::chat_stream::Response, api::ApiError> {
+    ) -> Result<ops::support_stream::Response, api::ApiError> {
         Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
     // ANCHOR: receive-items
-    /// Reads the tiles of a JSON Lines body one at a time. An item that does not parse, or one past a limit of the
-    /// sequence, is an `Err`, and `?` refuses the request.
-    async fn tile_batch(&self, mut params: ops::tile_batch::Params, _: &api::Context<'_>) -> ops::tile_batch::Result {
+    /// Decodes the hive readings of a JSON Lines body one at a time. An item that does not parse, or one past a limit
+    /// of the sequence, is an `Err`, and `?` refuses the request.
+    async fn hive_batch(&self, mut params: ops::hive_batch::Params, _: &api::Context<'_>) -> ops::hive_batch::Result {
         use futures_util::StreamExt as _;
-        let mut rows = 0;
-        while let Some(tile) = params.body.next().await {
-            rows += tile?.rows;
+        let mut jars = 0;
+        while let Some(hive) = params.body.next().await {
+            jars += hive?.jars;
         }
-        tracing::debug!(rows, "tiles received");
-        Ok(ops::tile_batch::Response::NoContent)
+        tracing::debug!(jars, "hives received");
+        Ok(ops::hive_batch::Response::NoContent)
     }
     // ANCHOR_END: receive-items
-    async fn tile_top(
+    async fn hive_top(
         &self,
-        _: ops::tile_top::Params,
+        _: ops::hive_top::Params,
         _: &api::Context<'_>,
-    ) -> Result<ops::tile_top::Response, api::ApiError> {
-        // Three tiles where the description allows two: the server sends what its code produces.
-        Ok(ops::tile_top::Response::Ok(api::Items::List(vec![tile("a", 1), tile("b", 2), tile("c", 3)])))
+    ) -> Result<ops::hive_top::Response, api::ApiError> {
+        // Three hives where the description allows two: the server sends what its code produces.
+        Ok(ops::hive_top::Response::Ok(api::Items::List(vec![hive("a", 1), hive("b", 2), hive("c", 3)])))
     }
 }
 
@@ -104,21 +104,21 @@ impl api::Api for Tiles {
 /// them, and a client decoding a response as it arrives gets an `Err` at the item past `maxItems`.
 #[test]
 fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
-    let client = api::Client::new(api::Server::new(Tiles).into_service());
-    let batch = |tiles: Vec<types::TileEvent>| {
-        honig::block_on(client.tile_batch(ops::tile_batch::Params { body: api::Items::List(tiles) }))
+    let client = api::Client::new(api::Server::new(Hives).into_service());
+    let batch = |hives: Vec<types::HiveEvent>| {
+        honig::block_on(client.hive_batch(ops::hive_batch::Params { body: api::Items::List(hives) }))
     };
-    assert!(matches!(batch(vec![tile("a", 1), tile("b", 2)]), Ok(ops::tile_batch::Response::NoContent)));
-    for (tiles, why) in [
-        (vec![tile("a", 1)], "at least 2 items required"),
-        (vec![tile("a", 1), tile("b", 2), tile("c", 3), tile("d", 4)], "at most 3 items allowed"),
-        (vec![tile("a", 1), tile("a", 1)], "items must be unique"),
+    assert!(matches!(batch(vec![hive("a", 1), hive("b", 2)]), Ok(ops::hive_batch::Response::NoContent)));
+    for (hives, why) in [
+        (vec![hive("a", 1)], "at least 2 items required"),
+        (vec![hive("a", 1), hive("b", 2), hive("c", 3), hive("d", 4)], "at most 3 items allowed"),
+        (vec![hive("a", 1), hive("a", 1)], "items must be unique"),
     ] {
-        let refused = batch(tiles).expect_err(why).to_string();
+        let refused = batch(hives).expect_err(why).to_string();
         assert!(refused.contains("400") && refused.contains(why), "{refused}");
     }
     let read = honig::block_on(async {
-        let Ok(api::Streamed::Ok(mut items)) = client.tile_top(ops::tile_top::Params {}).await else {
+        let Ok(api::Streamed::Ok(mut items)) = client.hive_top(ops::hive_top::Params {}).await else {
             panic!("the stream")
         };
         let mut read = vec![];
@@ -128,6 +128,6 @@ fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
         read
     });
     assert_eq!(read.len(), 3, "{read:?}");
-    assert_eq!(read[1], Ok(tile("b", 2)));
+    assert_eq!(read[1], Ok(hive("b", 2)));
     assert!(read[2].as_ref().is_err_and(|e| e.contains("at most 2 items allowed")), "{read:?}");
 }
