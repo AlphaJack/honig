@@ -32,9 +32,13 @@ pub(crate) fn encode_fallible(op: &Operation) -> bool {
     op.responses.iter().any(|r| !r.headers.is_empty() || r.contents.iter().any(fallible_encode))
 }
 
-/// Does the encoder receive the media type `Accept` chose? When a response carries one type in several media types.
+/// Does the encoder receive the media type `Accept` chose? When a response carries one type in several media types,
+/// and `Accept` can choose another than its first: one that the success offers too.
 pub(crate) fn encodes_by_media(space: &Space<'_>, op: &Operation) -> bool {
-    op.responses.iter().any(|r| collapses(space, r))
+    let produces = produces(op);
+    op.responses
+        .iter()
+        .any(|r| collapses(space, r) && r.contents.iter().skip(1).any(|c| produces.iter().any(|(m, _)| *m == c.media)))
 }
 
 /// Encodes the implementation's response.
@@ -122,15 +126,20 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
     encode_fn(&fn_name, op_mod, &groups, fallible, carries, encodes_by_media(space, op))
 }
 
-/// Returns one value in the media type `Accept` chose: its index in the operation's `produces`.
+/// Returns one value in the media type `Accept` chose: its index in the operation's `produces`. A media type that the
+/// success does not offer cannot be chosen: the first one of `contents` stands in for it.
 fn in_chosen_media(contents: &[Content], e: &TokenStream, produces: &[(&str, &Name)], borrowed: bool) -> TokenStream {
-    let arms = contents.iter().skip(1).map(|c| {
-        let i = num(produces.iter().position(|(m, _)| *m == c.media).unwrap_or(0));
-        let stmts = encode_body(&quote!(r), e, c, false, borrowed);
-        quote!(#i => { #stmts })
-    });
+    let arms: Vec<TokenStream> = contents
+        .iter()
+        .skip(1)
+        .filter_map(|c| {
+            let i = num(produces.iter().position(|(m, _)| *m == c.media)?);
+            let stmts = encode_body(&quote!(r), e, c, false, borrowed);
+            Some(quote!(#i => { #stmts }))
+        })
+        .collect();
     let first = encode_body(&quote!(r), e, &contents[0], false, borrowed);
-    quote!(match media { #(#arms)* _ => { #first } })
+    if arms.is_empty() { first } else { quote!(match media { #(#arms)* _ => { #first } }) }
 }
 
 /// Returns the encoder over `groups` (key, patterns, arm). It is a `Result` when encoding can fail. It is a borrowed

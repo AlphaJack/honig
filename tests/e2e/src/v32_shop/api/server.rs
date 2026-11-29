@@ -1130,19 +1130,19 @@ fn create_product_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
-                match body {
-                    ops::create_product::BadRequestBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::create_product::BadRequestBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -1150,19 +1150,19 @@ fn create_product_encode(
             }
             ops::create_product::Response::Forbidden(body) => {
                 let mut r = ::honig::__private::new_response(403);
-                match body {
-                    ops::create_product::ForbiddenBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::create_product::ForbiddenBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -1242,22 +1242,11 @@ fn query_products_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
-                match body {
-                    ops::query_products::BadRequestBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::query_products::BadRequestBody::Xml(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
-                        );
-                    }
-                }
+                ::honig::Message::set_body(
+                    &mut r,
+                    "application/json",
+                    ::honig::__private::json_encode(&body)?,
+                );
                 r
             }
         },
@@ -1445,19 +1434,19 @@ fn get_product_encode(
             }
             ops::get_product::Response::NotFound(body) => {
                 let mut r = ::honig::__private::new_response(404);
-                match body {
-                    ops::get_product::NotFoundBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::get_product::NotFoundBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -1651,19 +1640,19 @@ fn update_product_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
-                match body {
-                    ops::update_product::BadRequestBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::update_product::BadRequestBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -1671,19 +1660,19 @@ fn update_product_encode(
             }
             ops::update_product::Response::Forbidden(body) => {
                 let mut r = ::honig::__private::new_response(403);
-                match body {
-                    ops::update_product::ForbiddenBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::update_product::ForbiddenBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -1691,19 +1680,19 @@ fn update_product_encode(
             }
             ops::update_product::Response::NotFound(body) => {
                 let mut r = ::honig::__private::new_response(404);
-                match body {
-                    ops::update_product::NotFoundBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::update_product::NotFoundBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -1838,22 +1827,11 @@ fn delete_product_encode(
             }
             ops::delete_product::Response::NotFound(body) => {
                 let mut r = ::honig::__private::new_response(404);
-                match body {
-                    ops::delete_product::NotFoundBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::delete_product::NotFoundBody::Xml(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
-                        );
-                    }
-                }
+                ::honig::Message::set_body(
+                    &mut r,
+                    "application/json",
+                    ::honig::__private::json_encode(&body)?,
+                );
                 r
             }
         },
@@ -2000,22 +1978,11 @@ fn copy_product_encode(
             }
             ops::copy_product::Response::NotFound(body) => {
                 let mut r = ::honig::__private::new_response(404);
-                match body {
-                    ops::copy_product::NotFoundBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::copy_product::NotFoundBody::Xml(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
-                        );
-                    }
-                }
+                ::honig::Message::set_body(
+                    &mut r,
+                    "application/json",
+                    ::honig::__private::json_encode(&body)?,
+                );
                 r
             }
         },
@@ -2049,7 +2016,7 @@ async fn upload_image<A: Api>(
         api,
         decode: upload_image_params,
         call: |a, p, s, c| Box::pin(a.upload_image(p, s, c)),
-        encode: |r, _| upload_image_encode(r),
+        encode: upload_image_encode,
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -2155,6 +2122,7 @@ fn upload_image_params(
 }
 fn upload_image_encode(
     resp: ops::upload_image::Response,
+    media: usize,
 ) -> Result<::honig::Response, ::honig::ClientError> {
     Ok(
         match resp {
@@ -2172,19 +2140,19 @@ fn upload_image_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
                 }
-                match body {
-                    ops::upload_image::OkBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::upload_image::OkBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -2198,19 +2166,19 @@ fn upload_image_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
-                match body {
-                    ops::upload_image::BadRequestBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::upload_image::BadRequestBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -2218,19 +2186,19 @@ fn upload_image_encode(
             }
             ops::upload_image::Response::Forbidden(body) => {
                 let mut r = ::honig::__private::new_response(403);
-                match body {
-                    ops::upload_image::ForbiddenBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::upload_image::ForbiddenBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -2238,19 +2206,19 @@ fn upload_image_encode(
             }
             ops::upload_image::Response::NotFound(body) => {
                 let mut r = ::honig::__private::new_response(404);
-                match body {
-                    ops::upload_image::NotFoundBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::upload_image::NotFoundBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -2492,42 +2460,20 @@ fn upload_photos_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
-                match body {
-                    ops::upload_photos::BadRequestBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::upload_photos::BadRequestBody::Xml(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
-                        );
-                    }
-                }
+                ::honig::Message::set_body(
+                    &mut r,
+                    "application/json",
+                    ::honig::__private::json_encode(&body)?,
+                );
                 r
             }
             ops::upload_photos::Response::NotFound(body) => {
                 let mut r = ::honig::__private::new_response(404);
-                match body {
-                    ops::upload_photos::NotFoundBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::upload_photos::NotFoundBody::Xml(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
-                        );
-                    }
-                }
+                ::honig::Message::set_body(
+                    &mut r,
+                    "application/json",
+                    ::honig::__private::json_encode(&body)?,
+                );
                 r
             }
         },
@@ -2779,19 +2725,19 @@ fn create_user_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
-                match body {
-                    ops::create_user::BadRequestBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::create_user::BadRequestBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -2799,19 +2745,19 @@ fn create_user_encode(
             }
             ops::create_user::Response::Unauthorized(body) => {
                 let mut r = ::honig::__private::new_response(401);
-                match body {
-                    ops::create_user::UnauthorizedBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::create_user::UnauthorizedBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -2819,19 +2765,19 @@ fn create_user_encode(
             }
             ops::create_user::Response::Forbidden(body) => {
                 let mut r = ::honig::__private::new_response(403);
-                match body {
-                    ops::create_user::ForbiddenBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::create_user::ForbiddenBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -2839,19 +2785,19 @@ fn create_user_encode(
             }
             ops::create_user::Response::Conflict(body) => {
                 let mut r = ::honig::__private::new_response(409);
-                match body {
-                    ops::create_user::ConflictBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::create_user::ConflictBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -2859,19 +2805,19 @@ fn create_user_encode(
             }
             ops::create_user::Response::UnprocessableEntity(body) => {
                 let mut r = ::honig::__private::new_response(422);
-                match body {
-                    ops::create_user::UnprocessableEntityBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::create_user::UnprocessableEntityBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -3014,19 +2960,19 @@ fn get_token_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
-                match body {
-                    ops::get_token::BadRequestBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::get_token::BadRequestBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -3034,19 +2980,19 @@ fn get_token_encode(
             }
             ops::get_token::Response::Unauthorized(body) => {
                 let mut r = ::honig::__private::new_response(401);
-                match body {
-                    ops::get_token::UnauthorizedBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::get_token::UnauthorizedBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -3054,19 +3000,19 @@ fn get_token_encode(
             }
             ops::get_token::Response::Forbidden(body) => {
                 let mut r = ::honig::__private::new_response(403);
-                match body {
-                    ops::get_token::ForbiddenBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::get_token::ForbiddenBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -3111,19 +3057,19 @@ fn get_token_encode(
                 )? {
                     ::honig::Message::set_header(&mut r, "Retry-After", h)?;
                 }
-                match body {
-                    ops::get_token::TooManyRequestsBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::get_token::TooManyRequestsBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -3275,19 +3221,19 @@ fn get_me_encode(
             }
             ops::get_me::Response::Unauthorized(body) => {
                 let mut r = ::honig::__private::new_response(401);
-                match body {
-                    ops::get_me::UnauthorizedBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::get_me::UnauthorizedBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }
@@ -3295,19 +3241,19 @@ fn get_me_encode(
             }
             ops::get_me::Response::Forbidden(body) => {
                 let mut r = ::honig::__private::new_response(403);
-                match body {
-                    ops::get_me::ForbiddenBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::get_me::ForbiddenBody::Xml(b) => {
+                match media {
+                    1 => {
                         ::honig::Message::set_body(
                             &mut r,
                             "application/xml",
-                            ::honig::__private::xml_encode(&b)?,
+                            ::honig::__private::xml_encode(&body)?,
+                        );
+                    }
+                    _ => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(&body)?,
                         );
                     }
                 }

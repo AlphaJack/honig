@@ -624,17 +624,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::create_product::Response::BadRequest {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::create_product::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::create_product::BadRequestBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::create_product::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -673,20 +667,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::create_product::Response::Forbidden(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::create_product::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::create_product::ForbiddenBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::create_product::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -766,17 +754,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::query_products::Response::BadRequest {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::query_products::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::query_products::BadRequestBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::query_products::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -1105,20 +1087,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::get_product::Response::NotFound(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::get_product::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::get_product::NotFoundBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::get_product::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -1230,17 +1206,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::update_product::Response::BadRequest {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::update_product::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::update_product::BadRequestBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::update_product::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -1279,20 +1249,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::update_product::Response::Forbidden(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::update_product::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::update_product::ForbiddenBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::update_product::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -1306,20 +1270,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::update_product::Response::NotFound(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::update_product::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::update_product::NotFoundBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::update_product::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -1377,20 +1335,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::delete_product::Response::NotFound(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::delete_product::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::delete_product::NotFoundBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::delete_product::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -1493,20 +1445,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::copy_product::Response::NotFound(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::copy_product::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::copy_product::NotFoundBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::copy_product::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -1573,17 +1519,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::upload_image::Response::Ok {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::upload_image::OkBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::upload_image::OkBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::upload_image::OkBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -1647,17 +1587,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::upload_image::Response::BadRequest {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::upload_image::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::upload_image::BadRequestBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::upload_image::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -1696,20 +1630,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::upload_image::Response::Forbidden(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::upload_image::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::upload_image::ForbiddenBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::upload_image::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -1723,20 +1651,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::upload_image::Response::NotFound(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::upload_image::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::upload_image::NotFoundBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::upload_image::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -1937,17 +1859,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::upload_photos::Response::BadRequest {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::upload_photos::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::upload_photos::BadRequestBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::upload_photos::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -1986,20 +1902,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::upload_photos::Response::NotFound(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::upload_photos::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::upload_photos::NotFoundBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::upload_photos::NotFoundBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -2205,17 +2115,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::create_user::Response::BadRequest {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::create_user::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::create_user::BadRequestBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::create_user::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -2254,20 +2158,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::create_user::Response::Unauthorized(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::create_user::UnauthorizedBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::create_user::UnauthorizedBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::create_user::UnauthorizedBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -2281,20 +2179,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::create_user::Response::Forbidden(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::create_user::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::create_user::ForbiddenBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::create_user::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -2308,20 +2200,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::create_user::Response::Conflict(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::create_user::ConflictBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::create_user::ConflictBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::create_user::ConflictBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -2335,20 +2221,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::create_user::Response::UnprocessableEntity(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::create_user::UnprocessableEntityBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::create_user::UnprocessableEntityBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::create_user::UnprocessableEntityBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -2532,17 +2412,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::get_token::Response::BadRequest {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::get_token::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::get_token::BadRequestBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::get_token::BadRequestBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -2581,20 +2455,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::get_token::Response::Unauthorized(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::get_token::UnauthorizedBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::get_token::UnauthorizedBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::get_token::UnauthorizedBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -2608,20 +2476,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::get_token::Response::Forbidden(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::get_token::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::get_token::ForbiddenBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::get_token::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -2634,17 +2496,11 @@ impl<T: ::honig::Transport> Client<T> {
                 )?;
                 Ok(ops::get_token::Response::TooManyRequests {
                     body: if ::honig::__private::media_matches(ct, "application/json") {
-                        ops::get_token::TooManyRequestsBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     } else if ::honig::__private::media_matches(ct, "application/xml") {
-                        ops::get_token::TooManyRequestsBody::Xml(
-                            ::honig::__private::xml_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::xml_decode(Some(status), &body)?
                     } else {
-                        ops::get_token::TooManyRequestsBody::Json(
-                            ::honig::__private::json_decode(Some(status), &body)?,
-                        )
+                        ::honig::__private::json_decode(Some(status), &body)?
                     },
                     x_request_id: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
@@ -2942,20 +2798,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::get_me::Response::Unauthorized(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::get_me::UnauthorizedBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::get_me::UnauthorizedBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::get_me::UnauthorizedBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
@@ -2969,20 +2819,14 @@ impl<T: ::honig::Transport> Client<T> {
                 Ok(
                     ops::get_me::Response::Forbidden(
                         if ::honig::__private::media_matches(ct, "application/json") {
-                            ops::get_me::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         } else if ::honig::__private::media_matches(
                             ct,
                             "application/xml",
                         ) {
-                            ops::get_me::ForbiddenBody::Xml(
-                                ::honig::__private::xml_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::xml_decode(Some(status), &body)?
                         } else {
-                            ops::get_me::ForbiddenBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
+                            ::honig::__private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
