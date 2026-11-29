@@ -115,7 +115,7 @@ pub mod get_manifest {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The files the export contains.
-        Ok { body: Vec<String>, e_tag: Option<String>, last_modified: Option<String> },
+        Ok { body: Vec<String>, etag: Option<String>, last_modified: Option<String> },
         /// No such export.
         NotFound,
     }
@@ -131,17 +131,17 @@ pub mod get_manifest {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: Vec<String>,
-        pub e_tag: Option<String>,
+        pub etag: Option<String>,
         pub last_modified: Option<String>,
     }
     impl Response {
         /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
-                Self::Ok { body, e_tag, last_modified } => {
+                Self::Ok { body, etag, last_modified } => {
                     Ok(Success {
                         body,
-                        e_tag,
+                        etag,
                         last_modified,
                     })
                 }

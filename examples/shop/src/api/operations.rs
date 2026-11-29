@@ -564,7 +564,7 @@ pub mod get_product_photo {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The photo of the product, in whatever image format it was uploaded
-        Ok { body: ::honig::Blob, e_tag: Option<String> },
+        Ok { body: ::honig::Blob, etag: Option<String> },
         /// No photo
         NotFound,
     }
@@ -579,21 +579,21 @@ pub mod get_product_photo {
     impl Response {
         /// Returns `Ok` from each of its values.
         #[must_use]
-        pub const fn ok(body: ::honig::Blob, e_tag: Option<String>) -> Self {
-            Self::Ok { body, e_tag }
+        pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
+            Self::Ok { body, etag }
         }
     }
     /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
-        pub e_tag: Option<String>,
+        pub etag: Option<String>,
     }
     impl Response {
         /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
-                Self::Ok { body, e_tag } => Ok(Success { body, e_tag }),
+                Self::Ok { body, etag } => Ok(Success { body, etag }),
                 other @ Self::NotFound => Err(Box::new(other)),
             }
         }

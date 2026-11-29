@@ -12,8 +12,8 @@ pub trait Api: Send + Sync + Sized + 'static {
     type ApiKeyQuery: Clone + Send + Sync + 'static;
     /// What `verify_` finds for a credential of `apiKeyCookie`.
     type ApiKeyCookie: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `oauth2`.
-    type Oauth2: Clone + Send + Sync + 'static;
+    /// What `verify_` finds for a credential of `OAuth2`.
+    type OAuth2: Clone + Send + Sync + 'static;
     /// What `verify_` finds for a credential of `openIdConnect`.
     type OpenIdConnect: Clone + Send + Sync + 'static;
     /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`) in the error body of the description. No standard defines its fields, so this maps them: `rejection.json(&body)` sends `body` with the status of the reason as `application/json`, and `rejection.message()` is the detail. `rejection.problem()` goes out as `application/problem+json` instead.
@@ -56,14 +56,14 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<Self::ApiKeyCookie>, ::honig::ApiError>,
     > + Send;
-    /// Checks a credential of `oauth2`: who sent the request, or `None` when it is not valid (401).
+    /// Checks a credential of `OAuth2`: who sent the request, or `None` when it is not valid (401).
     fn verify_oauth2(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<
         Output = Result<
-            Option<::honig::Granted<Self::Oauth2, Oauth2Scope>>,
+            Option<::honig::Granted<Self::OAuth2, OAuth2Scope>>,
             ::honig::ApiError,
         >,
     > + Send;
@@ -229,7 +229,7 @@ pub enum Credential<'a> {
     /// API key browser cookie
     ApiKeyCookie(&'a str),
     /// OAuth 2.0 authentication
-    Oauth2(&'a str),
+    OAuth2(&'a str),
     /// `OpenID` Connect Authentication
     OpenIdConnect(&'a str),
 }
@@ -252,7 +252,7 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
             "apiKeyHeader" => Some(Credential::ApiKeyHeader(value.as_str())),
             "apiKeyQuery" => Some(Credential::ApiKeyQuery(value.as_str())),
             "apiKeyCookie" => Some(Credential::ApiKeyCookie(value.as_str())),
-            "oauth2" => Some(Credential::Oauth2(value.as_str())),
+            "OAuth2" => Some(Credential::OAuth2(value.as_str())),
             "openIdConnect" => Some(Credential::OpenIdConnect(value.as_str())),
             _ => None,
         })
@@ -266,7 +266,7 @@ pub enum SchemeValue<A: Api> {
     ApiKeyHeader(A::ApiKeyHeader),
     ApiKeyQuery(A::ApiKeyQuery),
     ApiKeyCookie(A::ApiKeyCookie),
-    Oauth2(A::Oauth2),
+    OAuth2(A::OAuth2),
     OpenIdConnect(A::OpenIdConnect),
 }
 impl<A: Api> Clone for SchemeValue<A> {
@@ -277,7 +277,7 @@ impl<A: Api> Clone for SchemeValue<A> {
             Self::ApiKeyHeader(v) => Self::ApiKeyHeader(v.clone()),
             Self::ApiKeyQuery(v) => Self::ApiKeyQuery(v.clone()),
             Self::ApiKeyCookie(v) => Self::ApiKeyCookie(v.clone()),
-            Self::Oauth2(v) => Self::Oauth2(v.clone()),
+            Self::OAuth2(v) => Self::OAuth2(v.clone()),
             Self::OpenIdConnect(v) => Self::OpenIdConnect(v.clone()),
         }
     }
@@ -291,7 +291,7 @@ impl<A: Api> SchemeValue<A> {
             | Self::ApiKeyHeader(_)
             | Self::ApiKeyQuery(_)
             | Self::ApiKeyCookie(_)
-            | Self::Oauth2(_)
+            | Self::OAuth2(_)
             | Self::OpenIdConnect(_) => None,
         }
     }
@@ -303,7 +303,7 @@ impl<A: Api> SchemeValue<A> {
             | Self::ApiKeyHeader(_)
             | Self::ApiKeyQuery(_)
             | Self::ApiKeyCookie(_)
-            | Self::Oauth2(_)
+            | Self::OAuth2(_)
             | Self::OpenIdConnect(_) => None,
         }
     }
@@ -315,7 +315,7 @@ impl<A: Api> SchemeValue<A> {
             | Self::BasicAuth(_)
             | Self::ApiKeyQuery(_)
             | Self::ApiKeyCookie(_)
-            | Self::Oauth2(_)
+            | Self::OAuth2(_)
             | Self::OpenIdConnect(_) => None,
         }
     }
@@ -327,7 +327,7 @@ impl<A: Api> SchemeValue<A> {
             | Self::BasicAuth(_)
             | Self::ApiKeyHeader(_)
             | Self::ApiKeyCookie(_)
-            | Self::Oauth2(_)
+            | Self::OAuth2(_)
             | Self::OpenIdConnect(_) => None,
         }
     }
@@ -339,14 +339,14 @@ impl<A: Api> SchemeValue<A> {
             | Self::BasicAuth(_)
             | Self::ApiKeyHeader(_)
             | Self::ApiKeyQuery(_)
-            | Self::Oauth2(_)
+            | Self::OAuth2(_)
             | Self::OpenIdConnect(_) => None,
         }
     }
     #[must_use]
-    pub fn oauth2(self) -> Option<A::Oauth2> {
+    pub fn oauth2(self) -> Option<A::OAuth2> {
         match self {
-            Self::Oauth2(v) => Some(v),
+            Self::OAuth2(v) => Some(v),
             Self::BearerAuth(_)
             | Self::BasicAuth(_)
             | Self::ApiKeyHeader(_)
@@ -364,11 +364,11 @@ impl<A: Api> SchemeValue<A> {
             | Self::ApiKeyHeader(_)
             | Self::ApiKeyQuery(_)
             | Self::ApiKeyCookie(_)
-            | Self::Oauth2(_) => None,
+            | Self::OAuth2(_) => None,
         }
     }
 }
-pub use super::operations::Oauth2Scope;
+pub use super::operations::OAuth2Scope;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
@@ -721,17 +721,17 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             )),
                     )
                 }
-                "oauth2" => {
+                "OAuth2" => {
                     Ok(
                         api
                             .verify_oauth2(credential, request)
                             .await?
                             .map(|g| ::honig::Verified {
-                                value: SchemeValue::Oauth2(g.value),
+                                value: SchemeValue::OAuth2(g.value),
                                 scopes: g
                                     .scopes
                                     .into_iter()
-                                    .map(Oauth2Scope::as_str)
+                                    .map(OAuth2Scope::as_str)
                                     .collect(),
                             }),
                     )
@@ -1007,7 +1007,7 @@ async fn create_product<A: Api>(
                         }
                         6usize => {
                             Some(
-                                ops::create_product::Security::Oauth2(
+                                ops::create_product::Security::OAuth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
@@ -1364,7 +1364,7 @@ fn get_product_encode(
             ops::get_product::Response::Ok {
                 body,
                 x_request_id,
-                e_tag,
+                etag,
                 last_modified,
                 x_cache_control,
             } => {
@@ -1376,7 +1376,7 @@ fn get_product_encode(
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
                 if let Some(h) = ::honig::__private::encode_header(
-                    &e_tag,
+                    &etag,
                     ::honig::__private::Enc::SIMPLE,
                 )? {
                     ::honig::Message::set_header(&mut r, "ETag", h)?;
@@ -1512,7 +1512,7 @@ async fn update_product<A: Api>(
                         }
                         6usize => {
                             Some(
-                                ops::update_product::Security::Oauth2(
+                                ops::update_product::Security::OAuth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
@@ -1756,7 +1756,7 @@ async fn delete_product<A: Api>(
                         }
                         6usize => {
                             Some(
-                                ops::delete_product::Security::Oauth2(
+                                ops::delete_product::Security::OAuth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
@@ -1897,7 +1897,7 @@ async fn copy_product<A: Api>(
                         }
                         6usize => {
                             Some(
-                                ops::copy_product::Security::Oauth2(
+                                ops::copy_product::Security::OAuth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
@@ -2055,7 +2055,7 @@ async fn upload_image<A: Api>(
                         }
                         6usize => {
                             Some(
-                                ops::upload_image::Security::Oauth2(
+                                ops::upload_image::Security::OAuth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
@@ -2370,7 +2370,7 @@ async fn upload_photos<A: Api>(
                         }
                         6usize => {
                             Some(
-                                ops::upload_photos::Security::Oauth2(
+                                ops::upload_photos::Security::OAuth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
@@ -2559,7 +2559,7 @@ async fn create_item<A: Api>(
                         }
                         6usize => {
                             Some(
-                                ops::create_item::Security::Oauth2(values.next()?.oauth2()?),
+                                ops::create_item::Security::OAuth2(values.next()?.oauth2()?),
                             )
                         }
                         7usize => {
@@ -3107,7 +3107,7 @@ async fn get_me<A: Api>(
                             )
                         }
                         1usize => {
-                            Some(ops::get_me::Security::Oauth2(values.next()?.oauth2()?))
+                            Some(ops::get_me::Security::OAuth2(values.next()?.oauth2()?))
                         }
                         2usize => {
                             Some(
@@ -3162,7 +3162,7 @@ fn get_me_encode(
             ops::get_me::Response::Ok {
                 body,
                 x_request_id,
-                e_tag,
+                etag,
                 last_modified,
                 x_cache_control,
             } => {
@@ -3174,7 +3174,7 @@ fn get_me_encode(
                     ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
                 }
                 if let Some(h) = ::honig::__private::encode_header(
-                    &e_tag,
+                    &etag,
                     ::honig::__private::Enc::SIMPLE,
                 )? {
                     ::honig::Message::set_header(&mut r, "ETag", h)?;

@@ -139,7 +139,7 @@ impl dl::api::Api for Exports {
         _: dl::api::operations::get_manifest::Params,
         _: &dl::api::Context<'_>,
     ) -> Result<dl::api::operations::get_manifest::Response, dl::api::ApiError> {
-        Ok(dl::api::operations::get_manifest::Response::Ok { body: manifest(), e_tag: None, last_modified: None })
+        Ok(dl::api::operations::get_manifest::Response::Ok { body: manifest(), etag: None, last_modified: None })
     }
     async fn replace_manifest(
         &self,

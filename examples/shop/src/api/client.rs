@@ -431,7 +431,7 @@ impl<T: ::honig::Transport> Client<T> {
                 ::honig::__private::check_media_of(&head, &body, &["image/*"])?;
                 Ok(ops::get_product_photo::Response::Ok {
                     body: ::honig::Blob::arrived(body.clone(), stream).received_as(ct),
-                    e_tag: ::honig::__private::from_param(
+                    etag: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
                                     ::honig::__private::joined_header(&head.headers, "ETag")
                                         .as_deref(),
@@ -508,7 +508,7 @@ impl<T: ::honig::Transport> Client<T> {
                 ::honig::__private::check_media_of(&head, &body, &["image/*"])?;
                 Ok(ops::get_product_photo::Response::Ok {
                     body: ::honig::Blob::arrived(body.clone(), stream).received_as(ct),
-                    e_tag: ::honig::__private::from_param(
+                    etag: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
                                     ::honig::__private::joined_header(&head.headers, "ETag")
                                         .as_deref(),

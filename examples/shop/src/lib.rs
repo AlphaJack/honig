@@ -206,7 +206,7 @@ impl api::Api for Catalog {
         let Some(photo) = photos.get(&params.product_id) else {
             return Ok(ops::get_product_photo::Response::NotFound);
         };
-        Ok(ops::get_product_photo::Response::Ok { body: photo.blob.clone(), e_tag: Some(photo.etag()) })
+        Ok(ops::get_product_photo::Response::Ok { body: photo.blob.clone(), etag: Some(photo.etag()) })
     }
     // ANCHOR_END: download
 

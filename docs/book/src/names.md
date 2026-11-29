@@ -2,6 +2,10 @@
 
 How Honig derives each Rust name from your description. `api` is the generated module, `ops` its `operations` and `types` its `types`.
 
+## Words
+
+A name splits into words at each character that is not a letter or a digit, and before each capital: `orderId` is `order_id`. One capital at the start before a capitalized word belongs to that word. In snake case `ETag` is `etag`, `OAuth2` is `oauth2` and `IPv4` is `ipv4`. A type name keeps both capitals: `ETag`, `OAuth2Scope`.
+
 ## Operations
 
 | In the description | Rust name | Example |
@@ -12,7 +16,7 @@ How Honig derives each Rust name from your description. `api` is the generated m
 | A response status | A variant: the reason phrase of the status | `404` is `NotFound`, `410` is `Gone` |
 | A `default` response | The variant `Default` with a `status` of the type `DefaultStatus` | `Response::Default { status, body }` |
 | A `2XX` range | The variant `Successful` with a `status` of the type `SuccessfulStatus` | `Response::Successful { status }` |
-| A response header | A field of the variant, in snake case | `X-Next` is `x_next`, `ETag` is `e_tag` |
+| A response header | A field of the variant, in snake case | `X-Next` is `x_next`, `ETag` is `etag` |
 | Several media types of one response | `Media` and a body enum named after the variant | `Media::Csv`, `OkBody::Csv` |
 | A binary response, or one that is a sequence or a whole body | A second method with `_stream` | `get_product_photo_stream` |
 | A `links` entry | A struct in `links` of the module | `ops::get_product::links::DeleteProduct` |

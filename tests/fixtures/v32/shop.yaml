@@ -76,7 +76,7 @@ security:
   - apiKeyHeader: []
     apiKeyQuery: []
   - apiKeyCookie: []
-  - oauth2: []
+  - OAuth2: []
   - openIdConnect: []
 tags:
   - name: Authentication
@@ -729,7 +729,7 @@ paths:
       operationId: getMe
       security:
         - basicAuth: []
-        - oauth2:
+        - OAuth2:
             - read:account
         - bearerAuth: []
         - apiKeyHeader: []
@@ -808,7 +808,7 @@ components:
       in: cookie
       name: api_key
       description: API key browser cookie
-    oauth2:
+    OAuth2:
       type: oauth2
       description: OAuth 2.0 authentication
       oauth2MetadataUrl: https://shop.example.com/.well-known/oauth-authorization-server

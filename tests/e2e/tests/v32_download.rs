@@ -80,7 +80,7 @@ impl api::Api for Server {
         std::future::ready(match found {
             Some(Ok((version, files))) => Ok(ops::get_manifest::Response::Ok {
                 body: files,
-                e_tag: Some(format!("\"v{version}\"")),
+                etag: Some(format!("\"v{version}\"")),
                 last_modified: Some(LAST_MODIFIED.to_owned()),
             }),
             Some(Err(_)) => Err(api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned")),

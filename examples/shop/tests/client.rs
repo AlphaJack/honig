@@ -89,8 +89,8 @@ async fn a_photo_comes_back_as_it_went_up() {
     let stored = client.put_product_photo(ops::put_product_photo::Params::new(0, png())).await.unwrap();
     assert!(matches!(stored, ops::put_product_photo::Response::NoContent));
     let got = client.get_product_photo(ops::get_product_photo::Params::new(0)).await.unwrap();
-    let ops::get_product_photo::Response::Ok { body, e_tag } = got else { panic!("no photo") };
-    assert_eq!((body.media(), e_tag.as_deref()), (Some("image/png"), Some("\"v1\"")));
+    let ops::get_product_photo::Response::Ok { body, etag } = got else { panic!("no photo") };
+    assert_eq!((body.media(), etag.as_deref()), (Some("image/png"), Some("\"v1\"")));
     assert_eq!(body.collect().await.unwrap(), [0x89, b'P', b'N', b'G']);
     let stale = ops::put_product_photo::Params {
         if_match: Some("\"v0\"".to_owned()),

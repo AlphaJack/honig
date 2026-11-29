@@ -169,13 +169,13 @@ fn into_result_names_each_value() {
     let same = ops("tuple-same", json!({"type": "string"}));
     assert!(!same.contains("pub type Success"), "{same}");
     assert!(
-        same.contains("pub struct Success {\n        pub e_tag: Option<String>,\n        pub rev: Option<String>,"),
+        same.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<String>,"),
         "{same}"
     );
     assert!(same.contains("pub fn into_result(self) -> Result<Success, Box<Self>>"), "{same}");
     let different = ops("tuple-different", json!({"type": "integer"}));
     assert!(
-        different.contains("pub struct Success {\n        pub e_tag: Option<String>,\n        pub rev: Option<i64>,"),
+        different.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<i64>,"),
         "{different}"
     );
 }
