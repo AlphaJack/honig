@@ -3151,3 +3151,17 @@ fn a_long_string_enum_prints_one_value_per_line() {
         "{code}"
     );
 }
+
+/// A length of `0` or more is every length: `from_static` compares no `u64` with `>= 0`, which warns in the crate of the
+/// user.
+#[test]
+fn a_zero_minimum_length_is_no_test() {
+    let types = |schema: serde_json::Value| {
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Note": schema}}));
+        common::file(&common::generate("zero-length", &doc, &crate::emit::Options::default()), "types.rs").to_owned()
+    };
+    let bounded = types(json!({"type": "string", "minLength": 0, "maxLength": 140}));
+    assert!(bounded.contains("n <= 140") && !bounded.contains("n >= 0"), "{bounded}");
+    let any = types(json!({"type": "string", "minLength": 0}));
+    assert!(!any.contains("n >= 0") && !any.contains("char_count"), "{any}");
+}
