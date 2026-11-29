@@ -231,8 +231,12 @@ pub enum OrderStatus {
     Delivered,
 }
 ::honig::str_enum_impls!(
-    OrderStatus { Delivered => "delivered", Packed => "packed", Paid => "paid", Shipped
-    => "shipped" }
+    OrderStatus {
+        Delivered => "delivered",
+        Packed => "packed",
+        Paid => "paid",
+        Shipped => "shipped",
+    }
 );
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]

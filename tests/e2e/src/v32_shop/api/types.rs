@@ -896,8 +896,13 @@ pub enum ProductType {
     Subscription,
 }
 ::honig::str_enum_impls!(
-    ProductType { Accessory => "accessory", Course => "course", Honey => "honey",
-    Subscription => "subscription", Tasting => "tasting" }
+    ProductType {
+        Accessory => "accessory",
+        Course => "course",
+        Honey => "honey",
+        Subscription => "subscription",
+        Tasting => "tasting",
+    }
 );
 /// A score from 0 to 1 indicating how customers rate it
 #[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
@@ -1174,8 +1179,13 @@ pub enum ProductQueryTypeItem {
     Subscription,
 }
 ::honig::str_enum_impls!(
-    ProductQueryTypeItem { Accessory => "accessory", Course => "course", Honey =>
-    "honey", Subscription => "subscription", Tasting => "tasting" }
+    ProductQueryTypeItem {
+        Accessory => "accessory",
+        Course => "course",
+        Honey => "honey",
+        Subscription => "subscription",
+        Tasting => "tasting",
+    }
 );
 /// Only return products at or above this rating
 pub type ProductQueryMinRating = ProductRating;
@@ -1188,8 +1198,12 @@ pub enum ProductQuerySort {
     Rating2,
 }
 ::honig::str_enum_impls!(
-    ProductQuerySort { Name2 => "-name", Rating2 => "-rating", Name => "name", Rating =>
-    "rating" }
+    ProductQuerySort {
+        Name2 => "-name",
+        Rating2 => "-rating",
+        Name => "name",
+        Rating => "rating",
+    }
 );
 /// The kind of change that occurred
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -1200,8 +1214,12 @@ pub enum ProductEventEvent {
     Discontinued,
 }
 ::honig::str_enum_impls!(
-    ProductEventEvent { Created => "created", Deleted => "deleted", Discontinued =>
-    "discontinued", Updated => "updated" }
+    ProductEventEvent {
+        Created => "created",
+        Deleted => "deleted",
+        Discontinued => "discontinued",
+        Updated => "updated",
+    }
 );
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]

@@ -3125,3 +3125,16 @@ fn a_response_type_moves_out_of_its_request_type() {
     let code = types(json!({"id": id, "rank": id, "name": {"type": "string"}}), &["id", "rank"]);
     assert!(!code.contains("from_request"), "two arguments of one type: {code}");
 }
+
+/// A long string enum prints its values one per line, as an `enum` reads: `prettyplease` would wrap them as text.
+#[test]
+fn a_long_string_enum_prints_one_value_per_line() {
+    let kinds = json!({"type": "string", "enum": ["accessory", "course", "honey", "subscription", "tasting"]});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"ProductType": kinds}}));
+    let code =
+        common::file(&common::generate("enum-lines", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
+    assert!(
+        code.contains("    ProductType {\n        Accessory => \"accessory\",\n        Course => \"course\",\n"),
+        "{code}"
+    );
+}
