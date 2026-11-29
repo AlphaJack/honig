@@ -688,7 +688,8 @@ fn a_default_that_cannot_be_checked_is_a_warning() {
     let holder = json!({"type": "object", "properties": {
         "options": {"type": "object", "properties": {"on": {"type": "string", "format": "date"}}, "default": {"on": "2026-01-01"}},
         "frame": {"type": "object", "properties": {"color": {"type": "string"}}, "default": {"color": "white"}},
-        "limit": {"type": "integer", "default": 10}}});
+        "limit": {"type": "integer", "default": 10},
+        "bias": {"type": ["object", "null"], "additionalProperties": {"type": "integer"}, "default": null}}});
     let path = common::write("dropped-default", &doc(&json!({}), &json!({"schemas": {"Holder": holder}})), &[]);
     let made = crate::generate::generate(&path, &Options::default()).expect("generates");
     let warned: Vec<&str> = made.diagnostics.iter().map(|d| d.message.as_str()).collect();
@@ -696,6 +697,10 @@ fn a_default_that_cannot_be_checked_is_a_warning() {
     assert!(at("/components/schemas/Holder/properties/options/default"), "{warned:?}");
     assert!(!at("/components/schemas/Holder/properties/frame/default"), "{warned:?}");
     assert!(!at("/components/schemas/Holder/properties/limit/default"), "{warned:?}");
+    assert!(!at("/components/schemas/Holder/properties/bias/default"), "a `null` default changes nothing: {warned:?}");
+    let options = "the `default` of `options` is not applied: Honig cannot check that it decodes as the type of the \
+                   field. A missing value stays missing";
+    assert!(warned.contains(&options), "{warned:?}");
 }
 
 /// A keyword that no check runs is a warning, not silence: an upload is bytes. A `text/plain` body takes the type of its

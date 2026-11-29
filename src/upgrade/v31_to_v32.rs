@@ -189,7 +189,11 @@ fn repair(s: &mut Obj, ptr: &str, diags: &mut Diagnostics) {
         Some(t) => !known(t),
         None => false,
     };
-    if bad {
+    let null = |t: &Value| t.is_null();
+    if s.get("type").is_some_and(|t| null(t) || t.as_array().is_some_and(|ts| ts.iter().any(null))) {
+        let fix = "write the string `\"null\"`, or remove `type` to allow any value";
+        diags.error(join(ptr, "type"), format!("`type` has the JSON value `null`: {fix}"));
+    } else if bad {
         diags.error(join(ptr, "type"), format!("unknown type {}: use one of {}", s["type"], KNOWN_TYPES.join(", ")));
     }
     // Draft-04 positional `items: [A, B]` to `prefixItems`.
@@ -366,6 +370,17 @@ mod tests {
         let warned: Vec<&str> = d.iter().map(|x| x.pointer.as_str()).collect();
         assert_eq!(warned, ["/components/schemas/Page/properties/iterator/nullable"]);
         assert_eq!(doc["components"]["schemas"]["Page"]["properties"]["iterator"]["type"], "string");
+    }
+
+    /// `type: null` is the JSON value, not the type name: the message says so instead of listing `null` as a choice.
+    #[test]
+    fn a_type_of_the_json_value_null_says_to_write_the_string() {
+        let (_, d) = up(json!({"openapi": "3.1.0", "components": {"schemas": {"S": {"type": null}}}}));
+        let messages: Vec<&str> = d.iter().map(|x| x.message.as_str()).collect();
+        assert_eq!(
+            messages,
+            ["`type` has the JSON value `null`: write the string `\"null\"`, or remove `type` to allow any value"]
+        );
     }
 
     /// A `type` list repairs as a single `type` does: `file` becomes a binary string, an unknown name is an error, and a

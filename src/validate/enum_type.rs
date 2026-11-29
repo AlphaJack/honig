@@ -46,10 +46,12 @@ fn rule(s: &Obj, ptr: &str, out: &mut Vec<(String, String)>) {
     for (key, value) in listed.chain(single) {
         if !one_of(value) {
             let at = crate::json::join(ptr, key);
-            out.push((
-                at,
-                format!("`{}` is not of type `{}`: quote it or fix the type", shown(value), types.join("` or `")),
-            ));
+            let allowed =
+                if let [one] = types.as_slice() { (*one).to_owned() } else { format!("[{}]", types.join(", ")) };
+            // An unquoted YAML number or boolean where the type is a string: the quotes are the fix.
+            let unquoted = (value.is_number() || value.is_boolean()) && types.contains(&"string");
+            let fix = if unquoted { "quote it" } else { "change the value or the type" };
+            out.push((at, format!("`{key}` is `{}`, which `type: {allowed}` does not allow: {fix}", shown(value))));
         }
     }
 }
@@ -86,6 +88,23 @@ mod tests {
         found(&json!({"openapi": "3.2.0", "components": {"schemas": {"S": schema}}})).len()
     }
 
+    /// The message names the keyword and the type, and says "quote it" only where quotes are the fix.
+    #[test]
+    fn a_value_outside_the_type_names_its_keyword_and_the_fix() {
+        let messages = |schema: Value| -> Vec<String> {
+            let doc = json!({"openapi": "3.2.0", "components": {"schemas": {"S": schema}}});
+            found(&doc).into_iter().map(|(_, m)| m).collect()
+        };
+        assert_eq!(
+            messages(json!({"type": ["integer", "null"], "default": "gg"})),
+            ["`default` is `\"gg\"`, which `type: [integer, null]` does not allow: change the value or the type"]
+        );
+        assert_eq!(
+            messages(json!({"type": "string", "enum": [7]})),
+            ["`enum` is `7`, which `type: string` does not allow: quote it"]
+        );
+    }
+
     #[test]
     fn a_value_outside_the_type_is_reported_once() {
         assert_eq!(count(&json!({"type": "string", "enum": [7, 1.1, "ok"]})), 2);
@@ -101,7 +120,7 @@ mod tests {
         let found = found(
             &json!({"openapi": "3.2.0", "components": {"schemas": {"S": {"type": "string", "enum": [7.0, 1.5]}}}}),
         );
-        let shown: Vec<&str> = found.iter().map(|(_, m)| m.split('`').nth(1).unwrap_or_default()).collect();
+        let shown: Vec<&str> = found.iter().map(|(_, m)| m.split('`').nth(3).unwrap_or_default()).collect();
         assert_eq!(shown, ["7", "1.5"]);
     }
 }
