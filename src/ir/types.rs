@@ -284,9 +284,8 @@ pub(crate) struct Constraints {
     /// The branches of a `oneOf` that a value must match exactly one of: a discriminator picks one branch, and two
     /// share a type.
     pub one_of: Vec<Branch>,
-    /// The branches of an `anyOf` that its union type cannot judge alone, each an index into
-    /// [`TypeSpace::subschemas`]: a value must decode as one of them at least.
-    pub any_of: Vec<usize>,
+    /// The branches of an `anyOf` that its union type cannot judge alone: a value must match one of them at least.
+    pub any_of: Vec<Branch>,
     /// `patternProperties` that generated code checks: each pattern with its schema, an index into
     /// [`TypeSpace::subschemas`]. A value of a name that the pattern matches decodes as the type of the schema.
     pub pattern_properties: Vec<(String, usize)>,
@@ -928,8 +927,8 @@ impl Constraints {
         }
         out.extend(self.contains.map(|(i, ..)| i));
         out.extend(self.json_contains.map(|(i, ..)| i));
-        out.extend(self.one_of.iter().filter_map(|b| if let Branch::Schema(i) = b { Some(*i) } else { None }));
-        out.extend(&self.any_of);
+        let schema = |b: &Branch| if let Branch::Schema(i) = b { Some(*i) } else { None };
+        out.extend(self.one_of.iter().chain(&self.any_of).filter_map(schema));
         out.extend(self.pattern_properties.iter().map(|(_, i)| *i));
         out.extend(self.closed_to.as_ref().and_then(|(_, i)| *i));
         if let Some((items, rest)) = &self.tuple {

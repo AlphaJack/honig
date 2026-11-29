@@ -1248,17 +1248,19 @@ fn names_schema_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path:
 /// Returns the counts of the branches of a union that its type cannot judge alone, on `json`: exactly one of `oneOf`,
 /// one at least of `anyOf`.
 fn branch_count_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &TokenStream) -> TokenStream {
+    // Whether `json` matches one branch.
+    let hit = |b: &Branch| match b {
+        Branch::Schema(n) => {
+            let t = ty(*n);
+            quote!(json.matches::<#t>())
+        }
+        Branch::Required(names) => {
+            let has = names.iter().map(|n| quote!(json.contains_key(#n)));
+            quote!((json.as_object().is_none() || #(#has)&&*))
+        }
+    };
     let one_of = (!c.one_of.is_empty()).then(|| {
-        let branches = c.one_of.iter().map(|b| match b {
-            Branch::Schema(n) => {
-                let t = ty(*n);
-                quote!(json.matches::<#t>())
-            }
-            Branch::Required(names) => {
-                let has = names.iter().map(|n| quote!(json.contains_key(#n)));
-                quote!((json.as_object().is_none() || #(#has)&&*))
-            }
-        });
+        let branches = c.one_of.iter().map(hit);
         quote! {
             let hits = [#(#branches),*]
                 .into_iter()
@@ -1272,18 +1274,18 @@ fn branch_count_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path:
     // One branch: the value fails it. Several: it decodes as none.
     let any_of = match c.any_of.as_slice() {
         [] => None,
-        [n] => {
-            let t = ty(*n);
+        [b] => {
+            let h = hit(b);
             Some(quote! {
-                if !json.matches::<#t>() {
+                if !#h {
                     ::honig::__private::violation(out, #path, "matches none of `anyOf`");
                 }
             })
         }
         branches => {
-            let branches = branches.iter().map(|&n| ty(n));
+            let branches = branches.iter().map(hit);
             Some(quote! {
-                if !(#(json.matches::<#branches>())||*) {
+                if !(#(#branches)||*) {
                     ::honig::__private::violation(out, #path, "matches none of `anyOf`");
                 }
             })

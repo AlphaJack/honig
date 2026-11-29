@@ -129,6 +129,19 @@ fn a_format_str_is_reached_through_the_root() {
     assert!(root.contains("UuidStr"), "{root}");
 }
 
+/// An `anyOf` branch that only lists `required` checks the names of the value, as a `oneOf` one does: no type of its
+/// own decodes the value for it.
+#[test]
+fn a_required_only_any_of_branch_checks_its_names() {
+    let pages = json!({"type": "object", "properties": {"source": {"type": "string"}, "build_type": {"type": "string"}},
+        "anyOf": [{"required": ["build_type"]}, {"required": ["source"]}]});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Pages": pages}}));
+    let types =
+        common::file(&common::generate("any-of-keys", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
+    assert!(types.contains(r#"json.contains_key("source")"#), "{types}");
+    assert!(!types.contains("NotChecked"), "{types}");
+}
+
 /// A `oneOf` branch that only lists `required` is counted by its names: no type of its own decodes the value.
 #[test]
 fn a_required_only_branch_is_counted_by_its_names() {
