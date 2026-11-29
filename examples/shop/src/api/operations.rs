@@ -691,23 +691,22 @@ pub mod create_product_product_created_post {
     pub const PATH: &str = "";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub body: Option<types::ProductRequest>,
+        pub body: types::ProductRequest,
     }
     impl Params {
         #[must_use]
-        pub const fn new() -> Self {
-            Self { body: None }
+        pub const fn new(body: types::ProductRequest) -> Self {
+            Self { body }
         }
     }
-    ::honig::default_from_new!(Params);
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
             Params => super::Params;
-            required {}
-            optional {
-                body(body): types::ProductRequest = "body" => some, None,
+            required {
+                body: R0: types::ProductRequest = "body",
             }
+            optional {}
             fixed {}
         }
     }
