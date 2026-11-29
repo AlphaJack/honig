@@ -1,8 +1,6 @@
 # Layers
 
-Timeouts, rate limits, CORS, compression: cross-cutting behaviour belongs in a layer, not in every handler. Honig speaks tower, so the layers that you know work as they are.
-
-The only new idea is where a layer goes. There are two places, and picking the right one is most of the work.
+Honig uses tower layers as they are. The one new idea is where a layer goes: inside the server or outside it.
 
 ## Choose where a layer goes
 
@@ -35,7 +33,7 @@ A layer inside the server answers in the error schema of your description. Timeo
 
 ## Limit the request rate
 
-OpenAPI can't express a rate limit, so this one is yours to add. A `FilterLayer` of tower is a good fit. The layer runs before the body is consumed, and the extensions of the request contain the operation and the sender. An `ApiError` that the layer returns goes out in the error schema:
+OpenAPI can't express a rate limit. Add one with a `FilterLayer` of tower. It runs before the body is consumed, and an `ApiError` that it returns goes out in the error schema:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:rate-limit}}
@@ -45,19 +43,17 @@ The counter keeps this example short. A real limiter counts per sender and per t
 
 ## Treat operations differently
 
-Should writes be limited and queries not? Inside the server a layer knows which operation it's serving. `req.extensions().get::<api::Operation>()` returns the generated `api::Operation` enum, with one variant per operation:
+Inside the server a layer knows its operation: `req.extensions().get::<api::Operation>()` returns the generated `api::Operation` enum, with one variant per operation:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:per-operation}}
 ```
 
-The `match` lists every operation on purpose. When you add an operation to the description, this code stops compiling until you decide its limit.
-
-The same enum appears in three other places: `Rejection::operation` in `error_response`, `Context::operation` in a handler and the `operation` field of the wide event.
+The `match` lists every operation, so a new operation stops this code compiling until you decide its limit.
 
 ## Write a layer for any API
 
-Are you writing a layer for several Honig servers, such as a metrics layer for your whole company? Then it can't mention the `api::Operation` of one API. Make it generic over the `honig::Operation` trait, which every generated enum implements. `name()` gives a label such as `get_product`, and `route()` gives the path template.
+A layer for several Honig servers can't mention the `api::Operation` of one API. Make it generic over the `honig::Operation` trait, which every generated enum implements. `name()` gives a label such as `get_product`, and `route()` gives the path template.
 
 The service of such a layer accepts `honig::Request`, the type that the generated module re-exports as `api::Request`. Here `MapRequestLayer` of tower is the layer:
 
@@ -67,7 +63,7 @@ The service of such a layer accepts `honig::Request`, the type that the generate
 
 ## Add layers outside the server
 
-tower-http layers such as CORS go outside the server. One thing to watch: a layer outside that answers by itself writes its own body. Give it `errors()`, and it answers in the error schema of your description instead:
+tower-http layers such as CORS go outside the server. A layer outside that answers by itself writes its own body. With `errors()` it answers in the error schema of your description:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:outside}}

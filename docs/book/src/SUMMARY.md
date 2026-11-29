@@ -11,11 +11,10 @@
 
 # Guides
 
-- [Descriptions and modules](project.md)
 - [Types](types.md)
   - [Checked types](types-checked.md)
   - [String formats](types-formats.md)
-  - [Unions and conditions](types-unions.md)
+  - [Unions](types-unions.md)
   - [Your own types](types-custom.md)
 - [Client](client.md)
   - [Streams](client-streams.md)
@@ -42,6 +41,7 @@
 - [Order a middleware stack](recipe-stack.md)
 - [Serve a WebSocket](recipe-websocket.md)
 - [Send and receive a callback](recipe-callbacks.md)
+- [Run the client in the browser](recipe-browser.md)
 - [Keep your own types apart](recipe-domain.md)
 - [Charge exact amounts](recipe-decimal.md)
 - [Add a health route and stop gracefully](recipe-operate.md)
@@ -50,9 +50,13 @@
 # Reference
 
 - [Command line](cli.md)
+- [Descriptions and modules](project.md)
 - [Settings](settings.md)
 - [Cargo features](features.md)
+- [Schema to type](schema-types.md)
+- [Schema rules](schema-rules.md)
 - [Format types](formats.md)
+- [Request handling](request-handling.md)
 - [Server options](server-options.md)
 - [Generated module](generated-module.md)
 - [OpenAPI upgrades](upgrading.md)

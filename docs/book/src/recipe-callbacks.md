@@ -18,9 +18,23 @@ The catalog declares the callback `productCreated` on `createProduct`:
 {{#include ../../../examples/shop/openapi.yaml:callback}}
 ```
 
+## Find the URL
+
+The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when a client adds a product. `product_created_url` returns that URL:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:callback}}
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:callback}}
+```
+
+`api::Exchange` contains what an expression can refer to beyond the parameters: the URL, the method and the response. This expression needs none of them, so the default is enough. [Send and receive a callback](recipe-callbacks.md) shows the whole round trip.
+
 ## Send it
 
-`WebhookClient` has one method per callback and per webhook. The method is named after the operation, the callback and the HTTP method: `create_product_product_created_post`. Its first argument is the URL. [Find the URL of a callback](client.md#find-the-url-of-a-callback) computes it from the first request.
+`WebhookClient` has one method per callback and per webhook. The method is named after the operation, the callback and the HTTP method: `create_product_product_created_post`. Its first argument is the URL. [Find the URL](#find-the-url) computes it from the first request.
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:send}}

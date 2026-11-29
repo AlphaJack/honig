@@ -1,0 +1,16 @@
+# Run the client in the browser
+
+The same client runs in the browser. It compiles for `wasm32-unknown-unknown` and sends through `fetch`:
+
+1. Add `gloo-net` for wasm32 only, and turn on the `gloo-net` feature of `honig`:
+
+   ```sh
+   cargo add gloo-net -F http --target 'cfg(target_arch = "wasm32")'
+   cargo add honig -F gloo-net
+   ```
+
+2. Set `server = false` in the module table.
+3. Build the client on `honig::browser::GlooTransport::new("/api")?`.
+4. For a session cookie, set the scheme to `honig::CookieJar`. A browser refuses a `Cookie` header that code sets. For another origin also call `.prepare(|r| r.credentials(web_sys::RequestCredentials::Include))` on the transport.
+
+One catch: futures on wasm32 are not `Send`. If you write a transport service of your own, put `+ honig::MaybeSend` and not `+ Send` on its futures. It then compiles for both targets.

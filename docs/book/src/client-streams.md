@@ -1,6 +1,6 @@
 # Streams
 
-Some responses never fit in memory. Some never end. For both, the client hands you the items one at a time, as they arrive.
+For a response that doesn't fit in memory or never ends, the client yields the items one at a time.
 
 ## Decode items as they arrive
 
@@ -10,7 +10,7 @@ When the response of an operation is a sequence, its method returns a `Stream`. 
 - JSON text sequences
 - server-sent events
 
-The stream yields each item as it arrives. You consume it with `futures_util::StreamExt::next`.
+Consume the stream with `futures_util::StreamExt::next`.
 
 The catalog sends each change as a server-sent event:
 
@@ -22,11 +22,11 @@ The catalog sends each change as a server-sent event:
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:stream}}
 ```
 
-Some operations offer the same response as a sequence or as one whole body, such as JSON Lines or a JSON array. You get two methods and choose per call: `<op>` waits for the whole body and decodes it, and `<op>_stream` yields each item as it arrives.
+Some operations offer the same response as a sequence or as one whole body, such as JSON Lines or a JSON array. They have two methods: `<op>` waits for the whole body and decodes it, and `<op>_stream` yields each item as it arrives.
 
 ## Errors inside a stream
 
-An item that doesn't decode is an `Err`. The stream goes on, so the items after it can still arrive.
+An item that doesn't decode is an `Err`. The items after it still arrive.
 
 The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive:
 
@@ -65,14 +65,10 @@ A streamed upload can't be sent twice, so [a retry](client-retries.md) doesn't r
 
 ## Reconnect a stream of events
 
-Connections drop. A stream of server-sent events picks up where it left off, and you don't write any of that. This function follows the feed of the catalog and gives up after five failed reconnections in a row:
+A stream of server-sent events reconnects by itself and resumes after the last event. This function follows the feed of the catalog and gives up after five failed reconnections in a row:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:reconnect}}
 ```
 
-### How a stream reconnects
-
-The stream behaves as the `EventSource` of a browser does. `ItemStream` is its type.
-
-{{#include generated/reconnect.md:5:}}
+[Request handling](request-handling.md#how-a-stream-of-events-reconnects) describes when the stream waits, retries and ends.

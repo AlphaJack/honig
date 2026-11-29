@@ -1,6 +1,6 @@
 # Files and streams
 
-Photos, exports, live feeds: not every body is a small JSON object. Honig has two types for the big ones. Binary bodies use `api::Blob`. Sequences of items use `api::Items<T>`. Both can stream, so a large body never has to fit in memory.
+Binary bodies use `api::Blob`. Sequences of items use `api::Items<T>`. Both can stream, so a large body never has to fit in memory.
 
 ## Send a binary response
 
@@ -23,13 +23,11 @@ The catalog serves the photo of a product in the format of its upload:
 {{#include ../../../examples/shop/src/lib.rs:download}}
 ```
 
-Notice `image/*` in the description. A media range has no single type to send, so the blob says which type it is: set it with `Blob::with_media`. The response goes out with that type when it fits the range and with `application/octet-stream` otherwise. A client gets the type back with `Blob::media`.
+`image/*` is a media range with no single type to send, so the blob states its type: set it with `Blob::with_media`. The response goes out with that type when it fits the range and with `application/octet-stream` otherwise. A client gets the type back with `Blob::media`.
 
 ## Receive an upload
 
-A binary request body reaches your handler as it arrives. A `Blob` is a `Stream` of its chunks, so the server never buffers a whole upload. A handler that writes a file writes each chunk as it comes.
-
-Our handler wants the photo in memory, so it calls `buffered`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`:
+A binary request body reaches your handler as a `Stream` of its chunks, so the server never buffers a whole upload. This handler wants the photo in memory, so it calls `buffered`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`:
 
 ```yaml
 {{#include ../../../examples/shop/openapi.yaml:photo-put}}
@@ -39,7 +37,7 @@ Our handler wants the photo in memory, so it calls `buffered`. A chunk past `max
 {{#include ../../../examples/shop/src/lib.rs:upload}}
 ```
 
-The handler also calls `ctx.preconditions`, so a client can't overwrite a photo that changed since it last looked. [Conditional requests](server.md#conditional-requests) explains that call.
+[Conditional requests](server.md#conditional-requests) explains the call to `ctx.preconditions`.
 
 ## Receive a form with a file
 
@@ -88,8 +86,6 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 | Items as they are produced | `Items::stream` with any `Stream` of items |
 | Server-sent events with their fields | `Items::events` |
 
-[A live feed](#a-live-feed) below returns `Items::stream` from a channel.
-
 ## Receive a sequence of items
 
 A sequential request body is a `Stream` of its items. The server parses each item into its type as it arrives. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#errors-inside-a-stream).
@@ -102,9 +98,7 @@ The catalog has no such body, so this example is another API. It accepts the rea
 
 ## Send server-sent events
 
-Server-sent events are items with a few extra fields. The records of `Items::events` contain the `id` and the event type of each event. They can also contain a `retry` and comments.
-
-The `id` is what makes reconnecting work: a client that reconnects sends the last `id` back as `Last-Event-ID`, and you resume after it:
+The records of `Items::events` contain the `id` and the event type of each event, and optionally a `retry` and comments. A client that reconnects sends the last `id` back as `Last-Event-ID`, and you resume after it:
 
 ```yaml
 {{#include ../../../examples/shop/openapi.yaml:stream}}
@@ -118,7 +112,7 @@ Answer `204` to a client that must stop reconnecting.
 
 ### A live feed
 
-A running server sends each change when it happens. Here's a pattern that works well: keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that change the catalog send to it. The handler of the feed subscribes and returns the stream as `Items::stream`:
+To send each change when it happens, keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that change the catalog send to it. The handler of the feed subscribes and returns the stream as `Items::stream`:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:live-feed}}
@@ -126,6 +120,4 @@ A running server sends each change when it happens. Here's a pattern that works 
 
 ## Range requests
 
-A download that resumes and a video player that seeks both ask for a part of a file. You don't have to handle that.
-
-{{#include generated/ranges.md}}
+The server answers `Range` requests on a binary `GET` by itself. See [Request handling](request-handling.md#range-requests).
