@@ -44,12 +44,36 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     } else {
         quote!(;)
     };
-    let context = ident(if is_path(op) { "Context" } else { "WebhookContext" });
+    let context = context_type(op);
     quote! {
         #doc
         fn #name(&self, params: #params_ty, ctx: &#context<'_, #security>)
             -> impl Future<Output = #response_ty> + Send #body
     }
+}
+
+/// Returns the method of `op` as your `impl` of the server trait writes it: `async`, with a `todo!()` body. `module`
+/// is the name that your code refers to the generated module by.
+pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
+    let (name, m) = (snake_ident(&op.name), op_path(op));
+    let (module, context) = (ident(module), context_type(op));
+    // An operation without security: its context type has the default `()`.
+    let security = (!op.security.is_empty()).then(|| quote!(, #m::Security<Self>));
+    quote! {
+        async fn #name(&self, params: #m::Params, ctx: &#module::#context<'_ #security>) -> #m::Result {
+            todo!()
+        }
+    }
+}
+
+/// Returns the context type of `op`: `Context` for a path operation, `WebhookContext` for a webhook or callback.
+fn context_type(op: &Operation) -> proc_macro2::Ident {
+    ident(if is_path(op) { "Context" } else { "WebhookContext" })
+}
+
+/// Returns the server trait of `op`: `Api` for a path operation, `Webhooks` for a webhook or callback.
+pub(crate) fn server_trait(op: &Operation) -> &'static str {
+    if is_path(op) { "Api" } else { "Webhooks" }
 }
 
 /// Returns the generated enum of `op`: `Operation` for a path operation, `WebhookOperation` for a webhook or
