@@ -243,14 +243,16 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
 fn library_names(trees: &[(&str, TokenStream)], root: &TokenStream) -> Vec<proc_macro2::Ident> {
     use proc_macro2::TokenTree;
     use std::collections::BTreeSet;
-    /// Adds to `used` each name after `honig ::` and to `own` every identifier of `ts`.
-    fn walk(ts: TokenStream, used: &mut BTreeSet<String>, own: &mut BTreeSet<String>) {
+    /// Adds to `used` each name after `honig ::`. Adds every identifier of `ts` to `own` when there is one.
+    fn walk(ts: TokenStream, used: &mut BTreeSet<String>, mut own: Option<&mut BTreeSet<String>>) {
         let tokens: Vec<TokenTree> = ts.into_iter().collect();
         for (i, t) in tokens.iter().enumerate() {
             match t {
-                TokenTree::Group(g) => walk(g.stream(), used, own),
+                TokenTree::Group(g) => walk(g.stream(), used, own.as_deref_mut()),
                 TokenTree::Ident(id) => {
-                    own.insert(id.to_string());
+                    if let Some(own) = own.as_deref_mut() {
+                        own.insert(id.to_string());
+                    }
                 }
                 TokenTree::Punct(_) | TokenTree::Literal(_) => {}
             }
@@ -267,9 +269,9 @@ fn library_names(trees: &[(&str, TokenStream)], root: &TokenStream) -> Vec<proc_
     }
     let (mut used, mut declared) = (BTreeSet::new(), BTreeSet::new());
     for (_, tokens) in trees {
-        walk(tokens.clone(), &mut used, &mut BTreeSet::new());
+        walk(tokens.clone(), &mut used, None);
     }
-    walk(root.clone(), &mut BTreeSet::new(), &mut declared);
+    walk(root.clone(), &mut BTreeSet::new(), Some(&mut declared));
     used.difference(&declared).map(|n| syntax::ident(n)).collect()
 }
 
