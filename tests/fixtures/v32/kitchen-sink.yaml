@@ -206,23 +206,88 @@ components:
       type: object
       required: [id, name, kind]
       properties:
-        id: {type: integer, format: int64, readOnly: true, minimum: 0, exclusiveMaximum: 9007199254740991}
-        name: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z ]+$', examples: [Lamp]}
-        kind: {type: string, enum: [book, gadget]}
-        nickname: {type: [string, 'null'], default: null}
-        secret: {type: string, writeOnly: true, deprecated: true}
-        tags: {type: array, items: {type: string}, uniqueItems: true, minItems: 0, maxItems: 10, contains: {const: vip}, minContains: 0, maxContains: 1}
-        point: {type: array, prefixItems: [{type: number}, {type: number}], unevaluatedItems: false}
-        attrs: {type: object, patternProperties: {'^x_': {type: string}}, propertyNames: {pattern: '^[a-z_]+$'}, minProperties: 0, maxProperties: 20, unevaluatedProperties: false}
-        weight: {type: number, multipleOf: 0.01, exclusiveMinimum: 0}
-        owner: {$ref: 'https://example.com/apis/kitchen-sink.yaml#/components/schemas/Owner', description: Overrides description}
-      dependentRequired: {nickname: [name]}
-      dependentSchemas: {secret: {required: [id]}}
-      discriminator: {propertyName: kind, mapping: {book: '#/components/schemas/Book', gadget: '#/components/schemas/Gadget'}, defaultMapping: '#/components/schemas/Product'}
-      xml: {name: product, namespace: https://example.com/ns, prefix: p, nodeType: element}
-      externalDocs: {url: https://example.com/product}
-      example: {id: 1, name: Lamp, kind: gadget}
-      x-rust-type: {crate: products, version: '1', path: products::Product}
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          minimum: 0
+          exclusiveMaximum: 9007199254740991
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Za-z ]+$'
+          examples: [Lamp]
+        kind:
+          type: string
+          enum: [book, gadget]
+        nickname:
+          type: [string, 'null']
+          default: null
+        secret:
+          type: string
+          writeOnly: true
+          deprecated: true
+        tags:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+          minItems: 0
+          maxItems: 10
+          contains:
+            const: vip
+          minContains: 0
+          maxContains: 1
+        point:
+          type: array
+          prefixItems:
+            - type: number
+            - type: number
+          unevaluatedItems: false
+        attrs:
+          type: object
+          patternProperties:
+            '^x_':
+              type: string
+          propertyNames:
+            pattern: '^[a-z_]+$'
+          minProperties: 0
+          maxProperties: 20
+          unevaluatedProperties: false
+        weight:
+          type: number
+          multipleOf: 0.01
+          exclusiveMinimum: 0
+        owner:
+          $ref: 'https://example.com/apis/kitchen-sink.yaml#/components/schemas/Owner'
+          description: Overrides description
+      dependentRequired:
+        nickname: [name]
+      dependentSchemas:
+        secret:
+          required: [id]
+      discriminator:
+        propertyName: kind
+        mapping:
+          book: '#/components/schemas/Book'
+          gadget: '#/components/schemas/Gadget'
+        defaultMapping: '#/components/schemas/Product'
+      xml:
+        name: product
+        namespace: https://example.com/ns
+        prefix: p
+        nodeType: element
+      externalDocs:
+        url: https://example.com/product
+      example:
+        id: 1
+        name: Lamp
+        kind: gadget
+      x-rust-type:
+        crate: products
+        version: '1'
+        path: products::Product
     # ANCHOR_END: product
     Book:
       allOf: [{$ref: '#/components/schemas/Product'}, {type: object, properties: {hardcover: {type: boolean}}}]
