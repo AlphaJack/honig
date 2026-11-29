@@ -27,17 +27,18 @@ impl<T> Client<T> {
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("bearer".to_owned(), value.into());
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("api_key".to_owned(), value.into());
+        self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_basic_auth(mut self, user: &str, password: &str) -> Self {
-        self.credentials.insert("basic-auth".to_owned(), format!("{user}:{password}"));
+        self.credentials
+            .insert("basic-auth".to_owned(), Some(format!("{user}:{password}")));
         self
     }
 }

@@ -73,29 +73,29 @@ impl<T> Client<T> {
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("bearer".to_owned(), value.into());
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
     pub fn with_basic(mut self, user: &str, password: &str) -> Self {
-        self.credentials.insert("basic".to_owned(), format!("{user}:{password}"));
+        self.credentials.insert("basic".to_owned(), Some(format!("{user}:{password}")));
         self
     }
     #[must_use]
     pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKey".to_owned(), value.into());
+        self.credentials.insert("apiKey".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_oidc(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("oidc".to_owned(), value.into());
+        self.credentials.insert("oidc".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
     pub fn with_oauth(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("oauth".to_owned(), value.into());
+        self.credentials.insert("oauth".to_owned(), Some(value.into()));
         self
     }
 }
@@ -115,7 +115,7 @@ impl<T: ::honig::Transport> Client<T> {
                 scopes.iter().copied().map(ops::OauthScope::as_str),
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), token.access_token);
+        self.credentials.insert("oauth".to_owned(), Some(token.access_token));
         Ok(self)
     }
     #[deprecated = "the security scheme is deprecated"]
@@ -146,7 +146,8 @@ impl<T: ::honig::Transport> Client<T> {
             )
             .await?;
         if let ::honig::DevicePoll::Ready(token) = &poll {
-            self.credentials.insert("oauth".to_owned(), token.access_token.clone());
+            self.credentials
+                .insert("oauth".to_owned(), Some(token.access_token.clone()));
         }
         Ok(poll)
     }
@@ -178,7 +179,7 @@ impl<T: ::honig::Transport> Client<T> {
                 scopes.iter().copied().map(ops::OauthScope::as_str),
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), token.access_token.clone());
+        self.credentials.insert("oauth".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     #[deprecated = "the security scheme is deprecated"]
@@ -200,7 +201,7 @@ impl<T: ::honig::Transport> Client<T> {
                 pkce,
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), token.access_token.clone());
+        self.credentials.insert("oauth".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     #[deprecated = "the security scheme is deprecated"]
@@ -218,7 +219,7 @@ impl<T: ::honig::Transport> Client<T> {
                 client_secret,
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), token.access_token.clone());
+        self.credentials.insert("oauth".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     #[deprecated = "the security scheme is deprecated"]
@@ -1360,29 +1361,29 @@ impl<T> WebhookClient<T> {
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("bearer".to_owned(), value.into());
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
     pub fn with_basic(mut self, user: &str, password: &str) -> Self {
-        self.credentials.insert("basic".to_owned(), format!("{user}:{password}"));
+        self.credentials.insert("basic".to_owned(), Some(format!("{user}:{password}")));
         self
     }
     #[must_use]
     pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKey".to_owned(), value.into());
+        self.credentials.insert("apiKey".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_oidc(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("oidc".to_owned(), value.into());
+        self.credentials.insert("oidc".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
     pub fn with_oauth(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("oauth".to_owned(), value.into());
+        self.credentials.insert("oauth".to_owned(), Some(value.into()));
         self
     }
 }

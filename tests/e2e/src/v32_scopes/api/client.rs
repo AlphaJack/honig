@@ -24,7 +24,7 @@ impl<T> Client<T> {
     /// A personal access token of a shop owner.
     #[must_use]
     pub fn with_pat(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("pat".to_owned(), value.into());
+        self.credentials.insert("pat".to_owned(), Some(value.into()));
         self
     }
 }
