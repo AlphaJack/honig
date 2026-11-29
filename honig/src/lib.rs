@@ -196,7 +196,7 @@ pub mod __private {
 #[cfg(feature = "reqwest")]
 pub use client::adapters::reqwest::{Execute, ReqwestTransport};
 #[cfg(feature = "reqwest-middleware")]
-pub use client::adapters::reqwest_middleware::ReqwestMiddlewareTransport;
+pub use client::adapters::reqwest_middleware::{IdempotentOnly, ReqwestMiddlewareTransport};
 #[cfg(feature = "client")]
 pub use client::adapters::tower::TowerTransport;
 #[cfg(feature = "ureq")]
