@@ -29,12 +29,19 @@ pub enum Role {
 // ANCHOR_END: role
 
 // ANCHOR: catalog
-/// The catalog in memory. The ID of a product is its index. A deleted product leaves its place empty.
+/// The catalog in memory.
 #[derive(Default)]
 pub struct Catalog {
     api_key: Option<String>,
-    products: Mutex<Vec<Option<types::Product>>>,
+    products: Mutex<Products>,
     photos: Mutex<BTreeMap<i64, Photo>>,
+}
+
+/// The products by ID. IDs count up from 0 and are never reused.
+#[derive(Default)]
+struct Products {
+    next_id: i64,
+    by_id: BTreeMap<i64, types::Product>,
 }
 // ANCHOR_END: catalog
 
@@ -66,17 +73,16 @@ impl Catalog {
 
     /// How many products the catalog has.
     pub fn count(&self) -> Result<usize, api::ApiError> {
-        Ok(self.products()?.iter().flatten().count())
+        Ok(self.products()?.by_id.len())
     }
 
-    fn products(&self) -> Result<MutexGuard<'_, Vec<Option<types::Product>>>, api::ApiError> {
+    fn products(&self) -> Result<MutexGuard<'_, Products>, api::ApiError> {
         lock(&self.products)
     }
 
     /// The product with this ID. `None` when it was deleted or never added.
     fn product(&self, id: i64) -> Result<Option<types::Product>, api::ApiError> {
-        let products = self.products()?;
-        Ok(usize::try_from(id).ok().and_then(|i| products.get(i)?.clone()))
+        Ok(self.products()?.by_id.get(&id).cloned())
     }
 }
 
@@ -111,7 +117,7 @@ impl api::Api for Catalog {
         _: &api::Context<'_>,
     ) -> ops::list_products::Result {
         let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
-        let body = self.products()?.iter().flatten().take(limit).cloned().collect();
+        let body = self.products()?.by_id.values().take(limit).cloned().collect();
         Ok(ops::list_products::Response::Ok { body, x_next: None })
     }
 
@@ -128,7 +134,8 @@ impl api::Api for Catalog {
             return Ok(ops::create_product::Response::Forbidden(error));
         }
         let mut products = self.products()?;
-        let id = i64::try_from(products.len()).unwrap_or(i64::MAX);
+        let id = products.next_id;
+        products.next_id += 1;
         let product = match params.body {
             types::ProductRequest::Jar(jar) => {
                 types::Product::Jar(types::Jar { id, kind: jar.kind, name: jar.name, raw: jar.raw, sku: jar.sku })
@@ -137,7 +144,7 @@ impl api::Api for Catalog {
                 types::Product::Course(types::Course { id, kind: course.kind, name: course.name, seats: course.seats })
             }
         };
-        products.push(Some(product.clone()));
+        products.by_id.insert(id, product.clone());
         Ok(ops::create_product::Response::Created(product))
     }
     // ANCHOR_END: create-product
@@ -162,9 +169,7 @@ impl api::Api for Catalog {
         _: ops::delete_product::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::delete_product::Result {
-        let mut products = self.products()?;
-        let gone = usize::try_from(params.product_id).ok().and_then(|i| products.get_mut(i)?.take());
-        Ok(match gone {
+        Ok(match self.products()?.by_id.remove(&params.product_id) {
             Some(_) => ops::delete_product::Response::NoContent,
             None => ops::delete_product::Response::NotFound(types::Error::new("no such product".to_owned())),
         })
@@ -178,7 +183,7 @@ impl api::Api for Catalog {
         _: ops::export_products::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::export_products::Result {
-        let products: Vec<types::Product> = self.products()?.iter().flatten().cloned().collect();
+        let products: Vec<types::Product> = self.products()?.by_id.values().cloned().collect();
         let body = match params.media {
             ops::export_products::Media::Json => ops::export_products::OkBody::Json(products),
             ops::export_products::Media::Csv => {

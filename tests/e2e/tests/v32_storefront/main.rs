@@ -21,7 +21,14 @@ struct Storefront {
     accounts: Mutex<Vec<StoredAccount>>,
     sessions: Mutex<BTreeMap<[u8; 32], Shopper>>,
     tokens: BTreeMap<[u8; 32], Token>,
-    orders: Mutex<Vec<types::Order>>,
+    orders: Mutex<Orders>,
+}
+
+/// The orders by ID. IDs count up from 0 and are never reused.
+#[derive(Default)]
+struct Orders {
+    next_id: i64,
+    by_id: BTreeMap<i64, types::Order>,
 }
 
 fn digest(credential: &str) -> [u8; 32] {
@@ -117,7 +124,7 @@ impl Storefront {
             accounts: Mutex::new(vec![]),
             sessions: Mutex::new(BTreeMap::from([session("s-ann", "honey"), session("s-other", "wax")])),
             tokens: tokens.into_iter().map(|(text, token)| (digest(text), token)).collect(),
-            orders: Mutex::new(vec![]),
+            orders: Mutex::default(),
         }
     }
 }
@@ -240,9 +247,10 @@ impl api::Api for Storefront {
         let jars: i32 = params.body.items.as_ref().iter().map(|item| item.quantity.get()).sum();
         let total = total(&params.body)?;
         let mut orders = lock(&self.orders)?;
-        let id = i64::try_from(orders.len()).unwrap_or(i64::MAX);
+        let id = orders.next_id;
         let order = types::Order::builder().id(id).status(types::OrderStatus::Paid).jars(jars).total(total).build()?;
-        orders.push(order.clone());
+        orders.next_id += 1;
+        orders.by_id.insert(id, order.clone());
         Ok(ops::checkout::Response::Created(order))
     }
     // ANCHOR_END: checkout
@@ -253,7 +261,7 @@ impl api::Api for Storefront {
         _: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_orders::Result {
-        Ok(ops::list_orders::Response::Ok(lock(&self.orders)?.clone()))
+        Ok(ops::list_orders::Response::Ok(lock(&self.orders)?.by_id.values().cloned().collect()))
     }
 
     async fn cancel_order(
@@ -262,7 +270,7 @@ impl api::Api for Storefront {
         _: ops::cancel_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::cancel_order::Result {
-        lock(&self.orders)?.retain(|order| order.id != params.order_id);
+        lock(&self.orders)?.by_id.remove(&params.order_id);
         Ok(ops::cancel_order::Response::NoContent)
     }
 
@@ -332,6 +340,18 @@ fn checkout_needs_the_app_and_the_session_of_one_account() {
     assert_eq!(send("POST", "/checkout", app_only, Some(CART)).status(), 401, "both credentials are required");
     let other_account = Creds { app: Some("k-web"), session: Some("s-other"), ..Creds::default() };
     assert_eq!(send("POST", "/checkout", other_account, Some(CART)).status(), 401, "two accounts");
+}
+
+#[test]
+fn a_cancelled_order_keeps_its_id() {
+    let service = api::Server::new(Storefront::new()).into_service();
+    let both = Creds { app: Some("k-web"), session: Some("s-ann"), ..Creds::default() };
+    let checkout =
+        || json(&honig::block_on(service.handle(request("POST", "/checkout", both, Some(CART)))))["id"].clone();
+    assert_eq!((checkout(), checkout()), (0.into(), 1.into()));
+    let write = Creds { token: Some("write"), ..Creds::default() };
+    assert_eq!(honig::block_on(service.handle(request("DELETE", "/orders/0", write, None))).status(), 204);
+    assert_eq!(checkout(), 2, "the ID of a cancelled order is not given again");
 }
 
 #[test]
