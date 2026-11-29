@@ -62,9 +62,8 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
     let getters: Vec<_> = fields
         .into_iter()
         .map(|(f, t)| {
-            let (name, doc) = (snake_ident(&f.name), format!("Returns `{}`, which every branch has.", f.wire));
+            let name = snake_ident(&f.name);
             quote! {
-                #[doc = #doc]
                 #[must_use]
                 pub const fn #name(&self) -> &#t {
                     match self {

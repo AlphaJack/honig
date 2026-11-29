@@ -128,7 +128,6 @@ pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> 
     let debug = debug_without_credentials("WebhookClient");
     (!hooks.is_empty()).then(|| {
         quote! {
-            /// Sends the webhooks of the API and the callbacks (`callbacks`) of its operations.
             #[derive(Clone)]
             pub struct WebhookClient<T> {
                 pub transport: T,

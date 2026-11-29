@@ -8,7 +8,6 @@ pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
 pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
     &[(::honig::__private::Scheme::Bearer("pat"), &["orders:write"])],
 ];
-/// A scope or role of `pat`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PatScope {
     OrdersRead,
@@ -48,20 +47,16 @@ pub mod list_orders {
         /// Listed.
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `Pat`, with what each `verify_` method found.
         Pat(A::Pat),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -89,20 +84,16 @@ pub mod create_order {
         /// Created.
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `Pat`, with what each `verify_` method found.
         Pat(A::Pat),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -130,11 +121,9 @@ pub mod open {
         /// Open.
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),

@@ -53,7 +53,6 @@ impl ::honig::__private::XmlShape for Credentials {
     }
 }
 impl Credentials {
-    /// Returns the `Credentials` of `request`, with the properties that only a response has.
     #[must_use]
     pub fn from_request(request: CredentialsRequest) -> Self {
         Self { email: request.email }
@@ -2354,7 +2353,6 @@ impl From<Variant> for ItemVariants {
     }
 }
 impl ItemVariants {
-    ///Returns `name`, which every branch has.
     #[must_use]
     pub const fn name(&self) -> &String {
         match self {
@@ -2418,7 +2416,6 @@ impl From<VariantRequest> for ItemRequestVariants {
     }
 }
 impl ItemRequestVariants {
-    ///Returns `name`, which every branch has.
     #[must_use]
     pub const fn name(&self) -> &String {
         match self {
@@ -2460,8 +2457,6 @@ impl TryFrom<Vec<serde_json::Value>> for PaginatedResourceData {
     }
 }
 ::honig::checked_impls!(PaginatedResourceData, Vec < serde_json::Value >);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

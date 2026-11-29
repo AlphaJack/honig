@@ -17,18 +17,15 @@ pub mod get_mode {
         /// The mode
         Ok(types::GetModeOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::GetModeOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::GetModeOk, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -77,10 +74,9 @@ pub mod create_customer {
         /// Refused.
         ClientError { status: ClientErrorStatus, body: types::Problem },
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
-        #[doc = "The statuses of `ClientError`."] ClientErrorStatus {
+        ClientErrorStatus {
             BadRequest = 400,
             Unauthorized = 401,
             PaymentRequired = 402,
@@ -119,12 +115,10 @@ pub mod create_customer {
         }
     );
     impl Response {
-        /// Returns `Created` from each of its values.
         #[must_use]
         pub fn created(body: types::Customer) -> Self {
             Self::Created(Box::new(body))
         }
-        /// Returns `ClientError` from each of its values.
         #[must_use]
         pub const fn client_error(
             status: ClientErrorStatus,
@@ -134,7 +128,6 @@ pub mod create_customer {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Box<types::Customer>, Box<Self>> {
             match self {
                 Self::Created(body) => Ok(body),
@@ -175,7 +168,6 @@ pub mod create_shipment {
         /// Refused.
         BadRequest(types::Refusal),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -184,14 +176,12 @@ pub mod create_shipment {
         }
     );
     impl Response {
-        /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(body: types::Refusal) -> Self {
             Self::BadRequest(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::Created => Ok(()),
@@ -230,18 +220,15 @@ pub mod login {
         /// Created.
         Created(types::Login),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
     impl Response {
-        /// Returns `Created` from each of its values.
         #[must_use]
         pub const fn created(body: types::Login) -> Self {
             Self::Created(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::Login, Box<Self>> {
             match self {
                 Self::Created(body) => Ok(body),
@@ -283,11 +270,9 @@ pub mod add_customer {
         /// Created.
         Created,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::Created => Ok(()),
@@ -330,11 +315,9 @@ pub mod add_closed {
         /// Created.
         Created,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::Created => Ok(()),
@@ -377,11 +360,9 @@ pub mod add_badge {
         /// Created.
         Created,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::Created => Ok(()),

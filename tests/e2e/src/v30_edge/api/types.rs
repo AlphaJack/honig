@@ -227,8 +227,6 @@ impl TryFrom<String> for CustomerName {
     }
 }
 impl CustomerName {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -261,8 +259,6 @@ impl TryFrom<String> for CardLast4 {
     }
 }
 impl CardLast4 {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -404,8 +400,6 @@ impl TryFrom<i32> for ListOrdersLimit {
     }
 }
 impl ListOrdersLimit {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i32) -> Option<Self> {
         if value >= 1 && value <= 100 { Some(Self(value)) } else { None }
@@ -594,8 +588,6 @@ pub struct OrderRequestCustomer(pub(super) OrderCustomer);
 ::honig::checked_deserialize!(OrderRequestCustomer, OrderCustomer, once);
 ::honig::checked_twin!(OrderRequestCustomer, OrderCustomerChecked, OrderCustomer, json);
 ::honig::checked_impls!(OrderRequestCustomer, OrderCustomer);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

@@ -2,11 +2,8 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    /// What `verify_` finds for a credential of `apiKey`.
     type ApiKey: Clone + Send + Sync + 'static;
-    /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`) in the error body of the description. No standard defines its fields, so this maps them: `rejection.json(&body)` sends `body` with the status of the reason as `application/json`, and `rejection.message()` is the detail. `rejection.problem()` goes out as `application/problem+json` instead.
     fn error_response(rejection: Rejection) -> ::honig::Response;
-    /// Checks a credential of `apiKey`: who sent the request, or `None` when it is not valid (401).
     fn verify_api_key(
         &self,
         credential: &str,
@@ -109,8 +106,6 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-/// What the `verify_` method of a scheme found. The server carries it to the operation's `Security`. A layer
-/// finds the alternative that passed as `::honig::Passed` of it in the request's extensions.
 pub enum SchemeValue<A: Api> {
     ApiKey(A::ApiKey),
 }
@@ -136,13 +131,9 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
-/// Answers the webhooks of the API and the callbacks (`callbacks`) of its operations: the requests that it sends.
 pub trait Webhooks: Send + Sync + Sized + 'static {
-    /// What `verify_` finds for a credential of `apiKey`.
     type ApiKey: Clone + Send + Sync + 'static;
-    /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`) in the error body of the description. No standard defines its fields, so this maps them: `rejection.json(&body)` sends `body` with the status of the reason as `application/json`, and `rejection.message()` is the detail. `rejection.problem()` goes out as `application/problem+json` instead.
     fn error_response(rejection: WebhookRejection) -> ::honig::Response;
-    /// Checks a credential of `apiKey`: who sent the request, or `None` when it is not valid (401).
     fn verify_api_key(
         &self,
         credential: &str,
@@ -160,17 +151,14 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
         ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::create_product_product_created::Result> + Send;
 }
-/// The webhooks of the API and the callbacks of its operations: [`webhook`] serves one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Webhook {
-    /// The callback `productCreated` of `create_product`.
     CreateProductProductCreated,
 }
 pub struct WebhookRoutes<A> {
     api: std::sync::Arc<A>,
     webhook: Webhook,
 }
-/// Returns the server of `webhook`, answered by `api`.
 #[must_use]
 pub fn webhook<A: Webhooks>(
     api: std::sync::Arc<A>,
@@ -191,8 +179,6 @@ impl ::honig::Operation for WebhookOperation {
 }
 pub type WebhookContext<'a> = ::honig::Context<'a, WebhookOperation>;
 pub type WebhookRejection = ::honig::Rejection<WebhookOperation>;
-/// What the `verify_` method of a scheme found. The server carries it to the operation's `Security`. A layer
-/// finds the alternative that passed as `::honig::Passed` of it in the request's extensions.
 pub enum WebhookSchemeValue<A: Webhooks> {
     ApiKey(A::ApiKey),
 }
@@ -351,8 +337,6 @@ static PATHS: &[&str] = &[
     "/v1/products/{s1}/photo",
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
-/// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
-/// then `into_router` or `into_service`.
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {

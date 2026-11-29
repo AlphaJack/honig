@@ -597,7 +597,6 @@ impl<T: ::honig::Transport> Client<T> {
         }
     }
 }
-/// Sends the webhooks of the API and the callbacks (`callbacks`) of its operations.
 #[derive(Clone)]
 pub struct WebhookClient<T> {
     pub transport: T,

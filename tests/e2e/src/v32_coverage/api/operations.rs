@@ -15,10 +15,9 @@ pub mod ping {
     pub enum Response {
         Default { status: DefaultStatus },
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
-        #[doc = "The statuses of `Default`."] DefaultStatus {
+        DefaultStatus {
             Ok = 200,
             Created = 201,
             Accepted = 202,
@@ -85,7 +84,6 @@ pub mod ping {
         }
     );
     impl Response {
-        /// Returns `Default` from each of its values.
         #[must_use]
         pub const fn default(status: DefaultStatus) -> Self {
             Self::Default { status }
@@ -112,7 +110,6 @@ pub mod archive {
         /// Already archived.
         Conflict(types::ArchiveConflict),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -121,14 +118,12 @@ pub mod archive {
         }
     );
     impl Response {
-        /// Returns `Conflict` from each of its values.
         #[must_use]
         pub const fn conflict(body: types::ArchiveConflict) -> Self {
             Self::Conflict(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
@@ -157,7 +152,6 @@ pub mod unarchive {
         /// Not archived.
         Conflict(types::UnarchiveConflict),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -166,14 +160,12 @@ pub mod unarchive {
         }
     );
     impl Response {
-        /// Returns `Conflict` from each of its values.
         #[must_use]
         pub const fn conflict(body: types::UnarchiveConflict) -> Self {
             Self::Conflict(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
@@ -221,13 +213,11 @@ pub mod add_note {
             x_tags: Option<types::AddNoteCreatedXTags>,
         },
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response { Self::Created { .. } => "status 201 (Created)", }
     );
     impl Response {
-        /// Returns `Created` from each of its values.
         #[must_use]
         pub const fn created(
             body: types::Note,
@@ -245,7 +235,6 @@ pub mod add_note {
             }
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: types::Note,
@@ -253,7 +242,6 @@ pub mod add_note {
         pub x_tags: Option<types::AddNoteCreatedXTags>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Created { body, x_count, x_tags } => {
@@ -300,18 +288,15 @@ pub mod find_box {
         /// The box.
         Ok(types::Box2),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::Box2) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::Box2, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),

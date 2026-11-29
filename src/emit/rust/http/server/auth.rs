@@ -45,10 +45,6 @@ pub(crate) fn verify_methods(api: &Api, ops: &[&Operation], allow_unimplemented:
                 (quote!(credential: &str,), quote!(credential))
             }
         };
-        let doc = lit(&format!(
-            " Checks a credential of `{}`: who sent the request, or `None` when it is not valid (401).",
-            scheme.name
-        ));
         let body = if allow_unimplemented {
             quote!({
                 let _ = (#unused, request);
@@ -58,7 +54,6 @@ pub(crate) fn verify_methods(api: &Api, ops: &[&Operation], allow_unimplemented:
             quote!(;)
         };
         quote! {
-            #[doc = #doc]
             fn #name(&self, #arg request: &::honig::Request)
                 -> impl Future<Output = Result<Option<#found>, ::honig::ApiError>> + Send #body
         }
@@ -75,10 +70,9 @@ pub(crate) fn value_type(api: &Api, ops: &[&Operation], values: &str) -> TokenSt
 
 /// Returns one associated type per scheme that `ops` use: what its `verify_` method finds.
 pub(crate) fn scheme_types(api: &Api, ops: &[&Operation]) -> TokenStream {
-    let types = used_schemes(api, ops).into_iter().map(|(scheme, variant)| {
-        let (name, doc) =
-            (ident(&variant), lit(&format!(" What `verify_` finds for a credential of `{}`.", scheme.name)));
-        quote!(#[doc = #doc] type #name: Clone + Send + Sync + 'static;)
+    let types = used_schemes(api, ops).into_iter().map(|(_, variant)| {
+        let name = ident(&variant);
+        quote!(type #name: Clone + Send + Sync + 'static;)
     });
     quote!(#(#types)*)
 }
@@ -106,8 +100,6 @@ pub(crate) fn scheme_value_enum(api: &Api, ops: &[&Operation], name: &str, tr: &
         }
     });
     Some(quote! {
-        /// What the `verify_` method of a scheme found. The server carries it to the operation's `Security`. A layer
-        /// finds the alternative that passed as `::honig::Passed` of it in the request's extensions.
         pub enum #name<A: #tr> {
             #(#variants(A::#variants),)*
         }
@@ -163,22 +155,16 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
             let v = ident(&variant);
             if schemes.is_empty() {
                 clones.push(quote!(Self::#v => Self::#v,));
-                return Some(quote!(/// No credentials: the `security` of the operation allows an anonymous request.
-                #v,));
+                return Some(quote!(#v,));
             }
             let values: Vec<_> = (0..schemes.len()).map(|i| quote::format_ident!("v{i}")).collect();
             clones.push(quote!(Self::#v(#(#values),*) => Self::#v(#(#values.clone()),*),));
             let fields = schemes.iter().map(|s| ident(s));
-            let doc = lit(&format!(
-                " The alternative of `{}`, with what each `verify_` method found.",
-                schemes.join("` and `")
-            ));
-            Some(quote!(#[doc = #doc] #v(#(A::#fields),*),))
+            Some(quote!(#v(#(A::#fields),*),))
         })
         .collect();
     // A derive would demand `A: Clone`, the whole `Api`: each value is `Clone` already.
     Some(quote! {
-        /// Who sent the request: the alternative of the operation's `security` that the request passed.
         pub enum Security<A: super::super::server::#tr> {
             #(#variants)*
         }

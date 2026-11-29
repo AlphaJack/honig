@@ -25,7 +25,6 @@ pub mod get_export {
         /// No such export.
         NotFound,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -34,14 +33,12 @@ pub mod get_export {
         }
     );
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: ::honig::Blob) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -74,18 +71,15 @@ pub mod get_thumbnail {
         /// A preview in whatever image format the export has.
         Ok(::honig::Blob),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: ::honig::Blob) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -119,7 +113,6 @@ pub mod get_manifest {
         /// No such export.
         NotFound,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -127,7 +120,6 @@ pub mod get_manifest {
             Self::NotFound => "status 404 (NotFound)",
         }
     );
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: Vec<String>,
@@ -135,7 +127,6 @@ pub mod get_manifest {
         pub last_modified: Option<String>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, etag, last_modified } => {
@@ -185,7 +176,6 @@ pub mod replace_manifest {
         /// The manifest changed since the client read it.
         PreconditionFailed,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -194,7 +184,6 @@ pub mod replace_manifest {
         }
     );
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),

@@ -38,10 +38,6 @@ pub(super) fn str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[En
     });
 }
 
-/// The doc of the variant that a lenient client decodes an unlisted value into.
-pub(super) const OTHER_DOC: &str =
-    " A value that the description does not list: the server added it. It is sent back as it came.";
-
 /// Emits the string enum of a lenient client's response: a value that it does not list is `Other`, so a value that
 /// the server added decodes instead of failing the response. Its request copy is closed.
 pub(super) fn open_str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[EnumValue]) {
@@ -58,7 +54,6 @@ pub(super) fn open_str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values:
         #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
         pub enum #n {
             #(#variants)*
-            #[doc = #OTHER_DOC]
             Other(String),
         }
         impl #n {
@@ -253,12 +248,10 @@ fn remembered(n: &proc_macro2::Ident, u: &Union, buffer: &TokenStream, de: &Toke
     };
     quote! {
         impl #n {
-            /// Decodes `v`. `won`: the branch that a decision made before chose, the only one tried.
             fn decide<E: serde::de::Error>(v: #value, won: Option<usize>) -> Result<Self, E> {
                 #de
             }
 
-            /// Returns the index of the branch of `self`.
             const fn branch(&self) -> usize {
                 match self {
                     #(#arms)*

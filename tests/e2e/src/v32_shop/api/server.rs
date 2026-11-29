@@ -2,23 +2,14 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    /// What `verify_` finds for a credential of `bearerAuth`.
     type BearerAuth: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `basicAuth`.
     type BasicAuth: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `apiKeyHeader`.
     type ApiKeyHeader: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `apiKeyQuery`.
     type ApiKeyQuery: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `apiKeyCookie`.
     type ApiKeyCookie: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `OAuth2`.
     type OAuth2: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `openIdConnect`.
     type OpenIdConnect: Clone + Send + Sync + 'static;
-    /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`) in the error body of the description. No standard defines its fields, so this maps them: `rejection.json(&body)` sends `body` with the status of the reason as `application/json`, and `rejection.message()` is the detail. `rejection.problem()` goes out as `application/problem+json` instead.
     fn error_response(rejection: Rejection) -> ::honig::Response;
-    /// Checks a credential of `bearerAuth`: who sent the request, or `None` when it is not valid (401).
     fn verify_bearer_auth(
         &self,
         credential: &str,
@@ -26,13 +17,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<Self::BearerAuth>, ::honig::ApiError>,
     > + Send;
-    /// Checks a credential of `basicAuth`: who sent the request, or `None` when it is not valid (401).
     fn verify_basic_auth(
         &self,
         login: ::honig::Basic<'_>,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::BasicAuth>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `apiKeyHeader`: who sent the request, or `None` when it is not valid (401).
     fn verify_api_key_header(
         &self,
         credential: &str,
@@ -40,7 +29,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<Self::ApiKeyHeader>, ::honig::ApiError>,
     > + Send;
-    /// Checks a credential of `apiKeyQuery`: who sent the request, or `None` when it is not valid (401).
     fn verify_api_key_query(
         &self,
         credential: &str,
@@ -48,7 +36,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<Self::ApiKeyQuery>, ::honig::ApiError>,
     > + Send;
-    /// Checks a credential of `apiKeyCookie`: who sent the request, or `None` when it is not valid (401).
     fn verify_api_key_cookie(
         &self,
         credential: &str,
@@ -56,7 +43,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<Self::ApiKeyCookie>, ::honig::ApiError>,
     > + Send;
-    /// Checks a credential of `OAuth2`: who sent the request, or `None` when it is not valid (401).
     fn verify_oauth2(
         &self,
         credential: &str,
@@ -67,7 +53,6 @@ pub trait Api: Send + Sync + Sized + 'static {
             ::honig::ApiError,
         >,
     > + Send;
-    /// Checks a credential of `openIdConnect`: who sent the request, or `None` when it is not valid (401).
     fn verify_open_id_connect(
         &self,
         credential: &str,
@@ -258,8 +243,6 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-/// What the `verify_` method of a scheme found. The server carries it to the operation's `Security`. A layer
-/// finds the alternative that passed as `::honig::Passed` of it in the request's extensions.
 pub enum SchemeValue<A: Api> {
     BearerAuth(A::BearerAuth),
     BasicAuth(A::BasicAuth),
@@ -375,9 +358,7 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
-/// Answers the webhooks of the API and the callbacks (`callbacks`) of its operations: the requests that it sends.
 pub trait Webhooks: Send + Sync + Sized + 'static {
-    /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`) in the error body of the description. No standard defines its fields, so this maps them: `rejection.json(&body)` sends `body` with the status of the reason as `application/json`, and `rejection.message()` is the detail. `rejection.problem()` goes out as `application/problem+json` instead.
     fn error_response(rejection: WebhookRejection) -> ::honig::Response;
     fn new_product(
         &self,
@@ -402,23 +383,17 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
         ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::create_product_product_discontinued::Result> + Send;
 }
-/// The webhooks of the API and the callbacks of its operations: [`webhook`] serves one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Webhook {
-    /// The webhook `newProduct`.
     NewProduct,
-    /// The callback `productCreated` of `create_product`.
     CreateProductProductCreated,
-    /// The callback `productCreationFailed` of `create_product`.
     CreateProductProductCreationFailed,
-    /// The callback `productDiscontinued` of `create_product`.
     CreateProductProductDiscontinued,
 }
 pub struct WebhookRoutes<A> {
     api: std::sync::Arc<A>,
     webhook: Webhook,
 }
-/// Returns the server of `webhook`, answered by `api`.
 #[must_use]
 pub fn webhook<A: Webhooks>(
     api: std::sync::Arc<A>,
@@ -625,8 +600,6 @@ static PATHS: &[&str] = &[
     "/user/signup",
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
-/// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
-/// then `into_router` or `into_service`.
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {

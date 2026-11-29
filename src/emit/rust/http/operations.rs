@@ -672,7 +672,6 @@ pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: boo
         let docs = op.servers.iter().map(|s| doc_opt(s.doc.as_deref()));
         let urls = op.servers.iter().map(server_url);
         quote! {
-            /// The server that a call goes to, by its name in the description.
             #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             pub enum Server { #(#docs #names,)* }
             impl Server {
@@ -782,20 +781,16 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
         }
     });
     items.push(quote! {
-        /// What the handler of this operation returns: its `Response`, or an error that the server answers.
         pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     });
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
-        let (name, doc) = (
-            crate::emit::rust::http::shared::status_enum(r),
-            lit(&format!("The statuses of `{}`.", pascal(&r.variant))),
-        );
+        let name = crate::emit::rust::http::shared::status_enum(r);
         let variants = crate::emit::rust::http::shared::variant_codes(op, r).into_iter().map(|c| {
             let v = format_ident!("{}", pascal(&Name::new(honig::__private::reason(c).unwrap_or_default())));
             let c = proc_macro2::Literal::u16_unsuffixed(c);
             quote!(#v = #c)
         });
-        items.push(quote!(::honig::status_enum!(#[doc = #doc] #name { #(#variants),* });));
+        items.push(quote!(::honig::status_enum!(#name { #(#variants),* });));
     }
     items.push(response_error(op));
     items.extend(constructors(space, op, bx));
@@ -852,9 +847,7 @@ fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenS
                 || quote!(#![allow(deprecated, reason = "a deprecated header is still a field of the response")]),
             );
             let constness = (!bx.resp[i]).then(|| quote!(const));
-            let doc = lit(&format!(" Returns `{}` from each of its values.", pascal(&r.variant)));
             quote! {
-                #[doc = #doc]
                 #[must_use]
                 pub #constness fn #name(#(#args),*) -> Self {
                     #many
@@ -914,7 +907,6 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
         let patterns = either(&failures.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
         quote!(other @ #patterns => Err(Box::new(other)),)
     });
-    let doc = " Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.";
     let (success, arm, item) = match successes[..] {
         [] => return None,
         [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[index]),
@@ -926,7 +918,7 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
     Some(quote! {
         #item
         impl Response {
-            #[doc = #doc]
+
             pub fn into_result(self) -> Result<#success, Box<Self>> {
                 match self { #arm #failed }
             }
@@ -963,7 +955,6 @@ fn one_success(space: &Space<'_>, resp: &Resp, boxed_body: bool) -> (TokenStream
             let tys: Vec<&Ty> = resp.contents.iter().map(|c| &c.ty).chain(resp.headers.iter().map(|h| &h.ty)).collect();
             let eq = eq_derive(space, &tys);
             let item = quote! {
-                /// The body and headers of the success by name: what `Response::into_result` gives.
                 #[derive(Debug, Clone, PartialEq, #eq)]
                 pub struct Success { #(pub #names: #types),* }
             };
