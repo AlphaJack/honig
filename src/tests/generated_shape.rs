@@ -117,18 +117,16 @@ fn a_handler_returns_its_operations_result() {
     assert!(server.contains("Output = ops::a::Result>"), "{server}");
 }
 
-/// Honig's checked text of a format sits beside the types that hold it: `types::UuidStr`. A schema of that name
-/// keeps it.
+/// Honig's checked text of a format has one path in the module: `api::UuidStr`, never `types::UuidStr`.
 #[test]
-fn format_strs_sit_beside_the_types() {
-    let types = |schemas: serde_json::Value| {
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
-        common::file(&common::generate("format-strs", &doc, &crate::emit::Options::default()), "types.rs").to_owned()
-    };
+fn a_format_str_is_reached_through_the_root() {
     let id = json!({"type": "object", "properties": {"id": {"type": "string", "format": "uuid"}}});
-    assert!(types(json!({"Item": id})).contains("pub use ::honig::UuidStr;"));
-    let own = types(json!({"Item": id, "UuidStr": {"type": "integer"}}));
-    assert!(!own.contains("pub use ::honig::UuidStr"), "{own}");
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Item": id}}));
+    let files = common::generate("format-strs", &doc, &crate::emit::Options::default());
+    let types = common::file(&files, "types.rs");
+    assert!(!types.contains("pub use ::honig::"), "{types}");
+    let root = common::file(&files, "mod.rs");
+    assert!(root.contains("UuidStr"), "{root}");
 }
 
 /// A `oneOf` branch that only lists `required` is counted by its names: no type of its own decodes the value.

@@ -98,20 +98,7 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
     // A library exports the constructors. A binary may build a type only by decoding it.
     let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary may build none of the types by hand")]));
     let builders = builders_mod(&builders, builders_name_types);
-    let strs = format_strs(space, &items);
-    quote! { #header #strs #(#items)* #builders }
-}
-
-/// Returns `pub use` of Honig's checked text types that `items` hold, so that they sit beside the types of the
-/// description. A type of the description with the same name keeps it.
-fn format_strs(space: &Space<'_>, items: &[TokenStream]) -> Option<TokenStream> {
-    let text: String = items.iter().map(ToString::to_string).collect();
-    let taken = space.types.name_keys();
-    let names: Vec<_> = (super::syntax::FORMAT_STRS.iter())
-        .filter(|n| text.contains(&format!(":: honig :: {n} ")) && !taken.contains(**n))
-        .map(|n| ident(n))
-        .collect();
-    (!names.is_empty()).then(|| quote!(pub use ::honig::{#(#names),*};))
+    quote! { #header #(#items)* #builders }
 }
 
 /// Inlines types declared as an alias of an identical earlier one (one inline schema per operation): index to the
