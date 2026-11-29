@@ -278,7 +278,7 @@ impl Visit for Found<'_> {
             self.out.push((
                 join(ptr, "oneOf"),
                 format!(
-                    "{a} and {b} differ only by `{prop}`, which is not fixed, so a value matches both and `oneOf` refuses it: pin `{prop}` with `const` in each branch"
+                    "{a} and {b} differ only by `{prop}`, which is not fixed, so `oneOf` refuses a value that fits both: pin `{prop}` with `const` in each branch"
                 ),
             ));
         } else if !loose.is_empty() {
