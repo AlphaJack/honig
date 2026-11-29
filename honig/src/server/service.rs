@@ -424,13 +424,20 @@ where
         let (shared, stack) = (Arc::clone(&self.shared), self.stack.clone());
         Box::pin(async move {
             let (head, body) = req.into_parts();
+            // Over HTTP/1 a body past the limit is read on for a while, so the client reads the 413 and not a broken
+            // pipe.
+            let http1 = head.version < http::Version::HTTP_2;
             // A request without a body (a `GET`) gets no slot for one.
             let body = if http_body::Body::is_end_stream(&body) {
                 Body::default()
             } else {
-                Body::stream(unread(body, &head.headers, shared.config.max_body_bytes))
+                Body::stream(unread(body, &head.headers, shared.config.max_body_bytes, http1))
             };
-            Ok(respond(shared, stack, head, body).await)
+            let mut resp = respond(shared, stack, head, body).await;
+            if http1 && resp.status() == http::StatusCode::PAYLOAD_TOO_LARGE {
+                resp.headers_mut().insert(http::header::CONNECTION, http::HeaderValue::from_static("close"));
+            }
+            Ok(resp)
         })
     }
 }

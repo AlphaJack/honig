@@ -10,6 +10,52 @@ pub(crate) fn content_length(headers: &http::HeaderMap) -> Option<usize> {
     headers.get(http::header::CONTENT_LENGTH)?.to_str().ok()?.parse().ok()
 }
 
+/// How long a body past the limit is read on and dropped before the server refuses it.
+const DRAIN_TIME: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// How much of a body past the limit is read on and dropped, in limits.
+const DRAIN_LIMITS: usize = 4;
+
+/// What is read of a body after it went past the limit, before the refusal (RFC 9112 section 9.6). Over HTTP/1.1 a
+/// server that stops reading closes the connection, and a client that still sends gets a broken pipe instead of the
+/// answer. Bounded by bytes and by [`DRAIN_TIME`]: a refused body is never received whole.
+struct Drain {
+    left: usize,
+    deadline: Option<crate::transport::Pending<'static, ()>>,
+}
+
+impl Drain {
+    const fn new(bytes: usize) -> Self {
+        Self { left: bytes, deadline: None }
+    }
+
+    /// Reads and drops frames of `body` until the body ends or the bytes or the time of the drain run out.
+    fn poll<B: http_body::Body<Data = bytes::Bytes> + Unpin>(
+        &mut self,
+        body: &mut B,
+        cx: &mut Context<'_>,
+    ) -> Poll<()> {
+        if self.left == 0 {
+            return Poll::Ready(());
+        }
+        let deadline = self.deadline.get_or_insert_with(|| Box::pin(crate::transport::sleep(DRAIN_TIME)));
+        if deadline.as_mut().poll(cx).is_ready() {
+            return Poll::Ready(());
+        }
+        loop {
+            match ready!(Pin::new(&mut *body).poll_frame(cx)) {
+                None | Some(Err(_)) => return Poll::Ready(()),
+                Some(Ok(frame)) => {
+                    self.left = self.left.saturating_sub(frame.data_ref().map_or(0, bytes::Bytes::len));
+                    if self.left == 0 {
+                        return Poll::Ready(());
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// A request body that the adapter has not consumed. For an operation that decodes it the server buffers it whole into
 /// a buffer sized from `Content-Length`. Otherwise a handler consumes it piece by piece. Either way it stops past
 /// `limit`.
@@ -18,15 +64,18 @@ pub(crate) struct Unread<B> {
     hint: Option<usize>,
     limit: usize,
     seen: usize,
+    drain: Drain,
 }
 
-/// Returns `body` left unread for [`Body::stream`](crate::Body::stream).
-pub(crate) fn unread<B>(body: B, headers: &http::HeaderMap, limit: usize) -> crate::ByteStream
+/// Returns `body` left unread for [`Body::stream`](crate::Body::stream). Over HTTP/1 (`http1`) a body past `limit` is
+/// read on and dropped for a while before the refusal. HTTP/2 refuses the stream and keeps the connection.
+pub(crate) fn unread<B>(body: B, headers: &http::HeaderMap, limit: usize, http1: bool) -> crate::ByteStream
 where
     B: http_body::Body<Data = bytes::Bytes> + Send + Unpin + 'static,
     B::Error: std::fmt::Display,
 {
-    crate::ByteStream::new(Unread { body, hint: content_length(headers), limit, seen: 0 })
+    let drain = Drain::new(if http1 { limit.saturating_mul(DRAIN_LIMITS) } else { 0 });
+    crate::ByteStream::new(Unread { body, hint: content_length(headers), limit, seen: 0, drain })
 }
 
 impl<B> BodySource for Unread<B>
@@ -36,6 +85,10 @@ where
 {
     fn poll_piece(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<bytes::Bytes, ClientError>>> {
         let this = self.get_mut();
+        if this.seen > this.limit {
+            ready!(this.drain.poll(&mut this.body, cx));
+            return Poll::Ready(Some(Err(ClientError::TooLarge(this.limit))));
+        }
         loop {
             let Some(frame) = ready!(Pin::new(&mut this.body).poll_frame(cx)) else { return Poll::Ready(None) };
             let data = match frame {
@@ -47,6 +100,7 @@ where
             };
             this.seen += data.len();
             if this.seen > this.limit {
+                ready!(this.drain.poll(&mut this.body, cx));
                 return Poll::Ready(Some(Err(ClientError::TooLarge(this.limit))));
             }
             return Poll::Ready(Some(Ok(data)));
@@ -54,8 +108,8 @@ where
     }
 
     fn read_all(self: Pin<Box<Self>>, limit: usize) -> ReadAll {
-        let Self { body, hint, limit: own, .. } = *Pin::into_inner(self);
-        Box::pin(read_body(body, hint, limit.min(own)))
+        let Self { body, hint, limit: own, drain, .. } = *Pin::into_inner(self);
+        Box::pin(read_body(body, hint, limit.min(own), drain))
     }
 }
 
@@ -63,7 +117,12 @@ where
 /// known from `Content-Length` (`hint`) or from the body, each frame is appended to a buffer of that size and then
 /// dropped, so the body is in memory once. Otherwise the frames are kept and joined at the end into a buffer of their
 /// total, and never grown frame by frame. Buffering stops past `limit`.
-async fn read_body<B>(mut body: B, hint: Option<usize>, limit: usize) -> Result<bytes::Bytes, BodyError>
+async fn read_body<B>(
+    mut body: B,
+    hint: Option<usize>,
+    limit: usize,
+    mut drain: Drain,
+) -> Result<bytes::Bytes, BodyError>
 where
     B: http_body::Body<Data = bytes::Bytes> + Unpin,
     B::Error: std::fmt::Display,
@@ -75,7 +134,7 @@ where
         let Ok(data) = frame.into_data() else { continue };
         read += data.len();
         if read > limit {
-            return Err(BodyError::TooLarge);
+            break;
         }
         match (&mut joined, known) {
             (Some(out), _) => out.extend_from_slice(&data),
@@ -89,6 +148,10 @@ where
             }
             (None, _) => frames.push(data),
         }
+    }
+    if read > limit {
+        std::future::poll_fn(|cx| drain.poll(&mut body, cx)).await;
+        return Err(BodyError::TooLarge);
     }
     Ok(match (joined, frames.len()) {
         (Some(out), _) => out.into(),
@@ -111,10 +174,14 @@ mod tests {
     #[test]
     fn a_body_of_one_frame_is_not_copied() {
         let frame = bytes::Bytes::from(vec![7; 1 << 10]);
-        let read = crate::block_on(read_body(crate::Body::new(frame.clone()), Some(frame.len()), 1 << 20))
-            .ok()
-            .unwrap_or_default();
+        let read =
+            crate::block_on(read_body(crate::Body::new(frame.clone()), Some(frame.len()), 1 << 20, Drain::new(0)))
+                .ok()
+                .unwrap_or_default();
         assert_eq!(read.as_ptr(), frame.as_ptr());
-        assert!(matches!(crate::block_on(read_body(crate::Body::new(frame), None, 10)), Err(BodyError::TooLarge)));
+        assert!(matches!(
+            crate::block_on(read_body(crate::Body::new(frame), None, 10, Drain::new(0))),
+            Err(BodyError::TooLarge)
+        ));
     }
 }
