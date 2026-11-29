@@ -161,3 +161,10 @@ fn add_refuses_an_argument_of_the_other_kind() {
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("--sku and --fragile describe a physical product"), "{err}");
 }
+
+/// The `productCreated` callback always carries the product that was created.
+#[test]
+fn the_created_callback_carries_the_product() {
+    let guide = types::ProductRequest::Digital(types::DigitalRequest::new("Repair guide".to_owned()));
+    assert_eq!(ops::create_product_product_created_post::Params::new(guide.clone()).body, guide);
+}

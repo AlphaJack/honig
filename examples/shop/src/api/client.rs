@@ -671,13 +671,11 @@ impl<T: ::honig::Transport> WebhookClient<T> {
         let path = url.to_owned();
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        if let Some(body) = &p.body {
-            ::honig::Message::set_body(
-                &mut req,
-                "application/json",
-                ::honig::__private::json_encode(body)?,
-            );
-        }
+        ::honig::Message::set_body(
+            &mut req,
+            "application/json",
+            ::honig::__private::json_encode(&p.body)?,
+        );
         ::honig::__private::apply_auth(
             &mut req,
             &self.credentials,
