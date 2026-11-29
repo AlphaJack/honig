@@ -1,5 +1,5 @@
-//! The text of a string format that the crate has no library type for. Only text of that format is one: `try_from`,
-//! `parse` and decoding check it. `as_str` returns it.
+//! The text of a string format that the crate has no library type for. Only text of that format becomes one:
+//! `try_from`, `parse` and decoding refuse any other. `as_str` returns it.
 
 use std::borrow::Borrow;
 use std::cmp::Ordering;
@@ -177,13 +177,13 @@ pub type IriReferenceStr = Formatted<format::IriReference>;
 pub type Ipv4CidrStr = Formatted<format::Ipv4Cidr>;
 /// `format: ipv6-cidr` as its text.
 pub type Ipv6CidrStr = Formatted<format::Ipv6Cidr>;
-/// `format: email`. Checking it needs the `idn` feature.
+/// `format: email`. Parsing it needs the `idn` feature.
 pub type EmailStr = Formatted<format::Email>;
-/// `format: idn-email`. Checking it needs the `idn` feature.
+/// `format: idn-email`. Parsing it needs the `idn` feature.
 pub type IdnEmailStr = Formatted<format::IdnEmail>;
-/// `format: hostname`. Checking it needs the `idn` feature.
+/// `format: hostname`. Parsing it needs the `idn` feature.
 pub type HostnameStr = Formatted<format::Hostname>;
-/// `format: idn-hostname`. Checking it needs the `idn` feature.
+/// `format: idn-hostname`. Parsing it needs the `idn` feature.
 pub type IdnHostnameStr = Formatted<format::IdnHostname>;
 /// `{type: string, format: decimal}`: every digit, past what a decimal type supports.
 pub type DecimalStr = Formatted<format::Decimal>;
@@ -198,7 +198,7 @@ pub type DurationStr = Formatted<format::Duration>;
 pub type JsonPointerStr = Formatted<format::JsonPointer>;
 /// `format: relative-json-pointer`.
 pub type RelativeJsonPointerStr = Formatted<format::RelativeJsonPointer>;
-/// `format: regex`. Checking it needs the `regress` feature.
+/// `format: regex`. Parsing it needs the `regress` feature.
 pub type RegexStr = Formatted<format::Regex>;
 /// `format: uri-template`.
 pub type UriTemplateStr = Formatted<format::UriTemplate>;

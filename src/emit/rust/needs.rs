@@ -65,7 +65,7 @@ fn codecs(api: &Api, server: bool) -> Vec<&'static str> {
 }
 
 /// Returns `honig` features of the string formats that a description uses. `idn` is for the types of mail addresses
-/// and host names. `regress` checks `regex` without its library type.
+/// and host names. `regress` parses `regex` without its library type.
 fn format_checks(api: &Api, libs: &FormatLibs) -> Vec<&'static str> {
     let mut used = BTreeSet::new();
     for ty in every_ty(api) {
@@ -79,7 +79,7 @@ fn format_checks(api: &Api, libs: &FormatLibs) -> Vec<&'static str> {
     let needed = [
         // The types of mail addresses and host names are Honig's own.
         (IDN, mail.iter().any(|f| used.contains(f))),
-        // The libraries that would type these formats check them.
+        // The libraries that would type these formats parse them.
         (REGRESS, checked(&[Format::Regex])),
     ];
     needed.into_iter().filter_map(|(feature, on)| on.then_some(feature)).collect()

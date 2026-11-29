@@ -193,7 +193,7 @@ fn text_ty(f: Format) -> TokenStream {
     quote!(::honig::#name)
 }
 
-/// Returns a format that the target crate has no library for. It is a `::honig::Formatted` text, which checks it.
+/// Returns a format that the target crate has no library for. It is a `::honig::Formatted` text, which parses it.
 pub(crate) fn untyped(libs: &FormatLibs, f: Format) -> bool {
     library_ty(libs, f).is_none()
 }
@@ -263,7 +263,7 @@ fn validated_format(libs: &FormatLibs, f: Format) -> Option<Ident> {
 }
 
 /// Returns how `t` stores the text of its checked formats: a `::honig::__private::formats::Holds` that decodes it with each text
-/// checked before its library parses it. `None` when `t` contains none. Aliases are followed. A named type checks its
+/// checked before its library parses it. `None` when `t` contains none. Aliases are followed. A named type carries its
 /// own.
 pub(crate) fn holds(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
     let c = quote!(::honig::__private::formats);

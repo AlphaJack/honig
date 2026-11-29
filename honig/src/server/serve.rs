@@ -163,7 +163,7 @@ pub type StepFuture<'r> = std::pin::Pin<Box<dyn Future<Output = Result<Response,
 
 /// The steps that differ per operation besides its [`Op`].
 ///
-/// They decode the parameters, check them, run your handler and write its response.
+/// They parse the parameters, run your handler and write its response.
 /// [`Steps`] implements it for each operation. Behind a trait object [`serve`] is compiled once for your server and
 /// not once per operation.
 pub trait OpSteps<C, Id>: Sync {

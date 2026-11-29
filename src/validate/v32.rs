@@ -1,4 +1,4 @@
-//! The 3.2 rules beyond what parsing enforces. They run on the typed model that every 3.x document is upgraded to.
+//! The 3.2 rules beyond what parsing covers. They run on the typed model that every 3.x document is upgraded to.
 //!
 //! Driven by the official OAI test suite (`tests/fixtures/oai-v32/fail`).
 //! Every rule records a diagnostic and continues.
@@ -19,7 +19,7 @@ use crate::spec::{
     SecurityScheme, SecuritySchemeType, Server, from_value_as,
 };
 
-/// Checks the rules parsing cannot enforce in a document written as `version` and upgraded to 3.2, and records every
+/// Checks the rules parsing cannot cover in a document written as `version` and upgraded to 3.2, and records every
 /// violation. The `openapi` field of an older document is checked by [`super::newer_fields`] on the original instead.
 pub(crate) fn validate_as(doc: &OpenApi, resolved: &Doc, version: Version, diags: &mut Diagnostics) {
     let mut v = V { diags, resolved, op_ids: BTreeMap::new(), links: vec![], version };

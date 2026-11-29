@@ -490,7 +490,7 @@ fn a_length_on_base64_bytes_is_checked() {
     assert!(types.contains("::honig::__private::check_len("), "{types}");
 }
 
-/// A valid schema whose keywords no generated check enforces still generates: a warning names what goes unchecked. A
+/// A valid schema whose keywords no generated check covers still generates: a warning names what goes unchecked. A
 /// keyword of another kind than the `type` passes every value and needs no check at all.
 #[test]
 fn a_schema_that_no_check_enforces_is_a_warning() {

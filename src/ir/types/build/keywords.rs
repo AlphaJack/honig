@@ -23,7 +23,7 @@ pub(super) const MAX_TYPE_DEPTH: usize = 48;
 /// The most `prefixItems` a tuple accepts: std implements the traits up to 12.
 pub(super) const MAX_TUPLE: usize = 12;
 
-/// Keywords that a typed check enforces only in some shapes: in any other, generation stops and says so.
+/// Keywords that a typed check covers only in some shapes: in any other, generation stops and says so.
 pub(crate) const UNTYPED_KEYWORDS: [&str; 14] = [
     "contains",
     "minContains",
@@ -220,7 +220,7 @@ pub(super) fn checked_items(s: &Value) -> bool {
     s.get("prefixItems").is_some() || s.get("items") == Some(&Value::Bool(false)) || typeless_items
 }
 
-/// Returns why no generated check enforces `s`: its keywords that no type enforces, and the shapes that none does.
+/// Returns why no generated check covers `s`: its keywords that no type carries, and the shapes that none does.
 /// Empty when every keyword is typed. `shapes` says whether a `$dynamicRef` varies and whether keywords beside an
 /// implied shape are of no one kind ([`mixed`]).
 pub(super) fn untyped(
@@ -481,7 +481,7 @@ pub(super) fn values_union(o: &serde_json::Map<String, Value>) -> Option<serde_j
 
 /// Does `o` list values that no Rust type represents: an `enum` that is empty or of `null` alone, one of other than
 /// strings or integers, or a `const` of other than a string? A constant is a unit type that decodes its one value, and a
-/// union of them a list of values ([`values_union`]), so each enforces its keyword.
+/// union of them a list of values ([`values_union`]), so each carries its keyword.
 pub(super) fn untyped_values(o: &serde_json::Map<String, Value>) -> bool {
     let untyped = |v: &Value| !v.is_string() && !v.is_null();
     typed_const(o).is_none()
@@ -567,7 +567,7 @@ pub(super) const ASSERTIONS: [&str; 20] = [
 pub(super) fn typeless_assertions(s: &Value) -> bool {
     // `false` refuses every value: [`Constraints::never`].
     let Value::Object(o) = s else { return false };
-    // The union of an implied shape enforces its own keywords (an `Array` or `Object` variant and `Other`), and checks
+    // The union of an implied shape carries its own keywords (an `Array` or `Object` variant and `Other`), and checks
     // those of one kind beside them by kind.
     let shape = inferred_kind(o).is_some();
     let held = |k: &str| {
@@ -613,8 +613,8 @@ pub(super) fn kind_scoped(s: &Value) -> bool {
 }
 
 /// Keywords beside an implied shape apply to the `Other` variant too (`{enum: [...], properties: ...}`). Those of one
-/// kind are checked on the value of the union by its kind (`implied_checks`); any other is not enforced. A `$ref` with
-/// keywords beside it is the `allOf` of the two, which the merged type and its members enforce.
+/// kind are checked on the value of the union by its kind (`implied_checks`); any other is not checked. A `$ref` with
+/// keywords beside it is the `allOf` of the two, which the merged type and its members carry.
 pub(super) fn mixed(s: &Value) -> bool {
     s.as_object().is_some_and(|o| {
         inferred_kind(o).is_some()
@@ -642,7 +642,7 @@ pub(super) fn asserts_nothing(s: &Value) -> bool {
     }
 }
 
-/// Puts the keywords of a schema without `type` that a typed value's type would enforce into `c`: `required` for an
+/// Puts the keywords of a schema without `type` that a typed value's type would carry into `c`: `required` for an
 /// object and `format` for a string, each checked by its kind.
 pub(super) fn scoped_keywords(s: &Value, c: &mut Constraints) {
     c.required = required_names(s).map(str::to_owned).collect();

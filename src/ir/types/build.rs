@@ -69,7 +69,7 @@ pub(crate) struct Builder<'a> {
     /// ([`crate::ir::types::Field::null_as_absent`]).
     pub from_v20: bool,
     /// The `$ref` targets whose keywords are being collected: one met again is a cycle, whose keywords its own type
-    /// enforces.
+    /// carries.
     reading: RefCell<Vec<String>>,
     /// The schemas that typed checks decode the value as (`not`, `dependentSchemas`), by index, with the pointer of
     /// each when it has one. `finish` builds a type for each.
@@ -78,7 +78,7 @@ pub(crate) struct Builder<'a> {
     subschema_index: RefCell<BTreeMap<(Option<String>, String), usize>>,
     /// The JSON kind of each type once it is final ([`Kinds`]).
     kinds: RefCell<Vec<Option<JsonKind>>>,
-    /// Schemas that no generated check enforces, by pointer, with what makes them so. `finish` reports each as an
+    /// Schemas that no generated check covers, by pointer, with what makes them so. `finish` reports each as an
     /// error.
     unchecked: RefCell<BTreeMap<String, String>>,
     /// Schemas nested too deep to type where they are ([`MAX_TYPE_DEPTH`]): each a reserved type, filled from no
@@ -476,7 +476,7 @@ impl<'a> Builder<'a> {
         (prefix, rest)
     }
 
-    /// Queues `not`, and `if` with its `then` and `else` unless a tagged union enforces them, as subschemas of `c`.
+    /// Queues `not`, and `if` with its `then` and `else` unless a tagged union carries them, as subschemas of `c`.
     fn queue_not_and_if(&self, s: &Value, at: Option<&str>, typed_conditional: bool, c: &mut Constraints) {
         if let Some(not) = s.get("not") {
             c.not.push(self.queue_subschema(not, at.map(|p| join(p, "not"))));
@@ -503,7 +503,7 @@ impl<'a> Builder<'a> {
     }
 
     fn constraints_at(&self, s: &Value, depth: usize, at: Option<&str>) -> Constraints {
-        // Keywords further down belong to the named types on the way, which enforce them. Only a schema checked whole
+        // Keywords further down belong to the named types on the way, which carry them. Only a schema checked whole
         // loses what it cuts (`inline_scoped`).
         if depth > MAX_SCHEMA_DEPTH {
             return Constraints::default();
@@ -524,7 +524,7 @@ impl<'a> Builder<'a> {
         // A struct that stores its patterns decodes each name as them.
         let held_patterns = struct_patterns(s).is_some();
         let patterns = (!pattern_map && !held_patterns).then(|| typed_patterns(s)).flatten();
-        // `if`/`then` on one property's constants becomes a tagged union (`conditional_union`): its variants enforce
+        // `if`/`then` on one property's constants becomes a tagged union (`conditional_union`): its variants carry
         // the conditions. Only conditions that it cannot type stay a run-time check.
         let typed_conditional = typed_conditional(s);
         let conditional_key = |k: &str| {
@@ -581,7 +581,7 @@ impl<'a> Builder<'a> {
                 c.dependent_schemas.push((name.clone(), self.queue_subschema(sub, at)));
             }
         } else {
-            // No generated check enforces them: a warning names the keywords that it does not check.
+            // No generated check covers them: a warning names the keywords that it does not check.
             self.unchecked.borrow_mut().entry(at.unwrap_or_default().to_owned()).or_insert_with(|| untyped.join(", "));
         }
         for m in s.get("allOf").and_then(Value::as_array).into_iter().flatten().filter(|m| !conditional_member(m)) {
@@ -596,7 +596,7 @@ impl<'a> Builder<'a> {
     fn merge_reached(&self, s: &Value, depth: usize, c: &mut Constraints) {
         // One hop: a target that has keywords beside its own `$ref` (3.1) keeps them. Following the whole chain
         // would skip them.
-        // A target that is being collected already is a cycle: its type enforces its keywords where it recurs.
+        // A target that is being collected already is a cycle: its type carries its keywords where it recurs.
         if let Some(p) = s.get("$ref").and_then(Value::as_str).and_then(|r| self.doc.local_pointer(r))
             && let Some(target) = pointer(&self.doc.root, &p)
             && !self.reading.borrow().contains(&p)
@@ -625,7 +625,7 @@ impl<'a> Builder<'a> {
     /// Returns an `allOf` that one merged type cannot represent. The members merge into one struct (or the type they
     /// share) with one value per keyword. So two members that set the same keyword (two `maximum`s, two
     /// `additionalProperties`), or whose `type`s share none, would lose one of them: the whole schema is then checked
-    /// at run time. A property that two members declare is the `allOf` of its schemas, which its field enforces.
+    /// at run time. A property that two members declare is the `allOf` of its schemas, which its field carries.
     /// `required` adds up, one shared `type` is kept and each member's untyped keywords are checked with it. So the
     /// usual `allOf: [$ref: Base, {type: object, properties: ...}]` and an `allOf` of `if`/`then` pairs stay typed.
     fn lossy_all_of(&self, s: &Value) -> bool {
@@ -659,7 +659,7 @@ impl<'a> Builder<'a> {
             let Some(mo) = m.as_object() else { continue };
             for k in mo.keys() {
                 // A member's untyped keywords (`if`, `not`) are checked whole with that member already. A property
-                // that two members declare merges into the `allOf` of its schemas: its field enforces both.
+                // that two members declare merges into the `allOf` of its schemas: its field carries both.
                 let lossless = matches!(k.as_str(), "type" | "required" | "allOf" | "$ref" | "properties")
                     || UNTYPED_KEYWORDS.contains(&k.as_str())
                     || ANNOTATIONS.contains(&k.as_str())
@@ -1261,8 +1261,8 @@ mod tests {
         d.iter().filter_map(|x| x.message.strip_prefix("generated code does not check this schema: ")).collect()
     }
 
-    /// A keyword that a type or a generated check enforces is checked; beside it, one that none enforces is still
-    /// reported. The same keyword where nothing enforces it is reported too.
+    /// A keyword that a type or a generated check covers is checked; beside it, one that none covers is still
+    /// reported. The same keyword where nothing covers it is reported too.
     #[test]
     fn a_held_keyword_hides_no_other() {
         let held = [

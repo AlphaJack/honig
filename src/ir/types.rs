@@ -191,7 +191,7 @@ pub(crate) struct TypeDef {
     /// A schema of `components/schemas`: one the description declares. An identical one keeps its own type.
     pub component: bool,
     /// The keywords of the schema itself, as a value of the type meets them: with `$ref`s and `allOf` members
-    /// followed. Keywords that no type enforces (`if`, `not`, `oneOf`'s one match) make it a checked type.
+    /// followed. Keywords that no type carries (`if`, `not`, `oneOf`'s one match) make it a checked type.
     pub own: Constraints,
     /// A response type of a lenient client (`client = { allow_unknown_values = true }`): an enum accepts a value that it does not
     /// list as `Other`, a closed struct accepts a property that it does not declare, and a tagged union accepts a tag
@@ -243,20 +243,20 @@ pub(crate) struct Constraints {
     pub decimal128: bool,
     /// Constraints of an array's items.
     pub items: Option<Box<Self>>,
-    /// `propertyNames` that a map or a struct enforces: the string checks (`pattern`, `minLength`, `maxLength`) of each
+    /// `propertyNames` that a map or a struct carries: the string checks (`pattern`, `minLength`, `maxLength`) of each
     /// name that the object has.
     pub property_names: Option<Box<Self>>,
-    /// `dependentRequired` that the struct enforces: each property, by its name on the wire, with the properties that
+    /// `dependentRequired` that the struct carries: each property, by its name on the wire, with the properties that
     /// must be present when it is. Every name is a field whose absence shows: required, or optional without a default.
     pub dependent_required: Vec<(String, Vec<String>)>,
-    /// `required` of a value without `type`: the names that it must have when it is an object. A struct enforces its
+    /// `required` of a value without `type`: the names that it must have when it is an object. A struct carries its
     /// own.
     pub required: Vec<String>,
-    /// `format` of a value without `type`: what it must be when it is a string. A typed string enforces its own.
+    /// `format` of a value without `type`: what it must be when it is a string. A typed string carries its own.
     pub format: Option<String>,
     /// `not` schemas that the value must fail to decode as: each an index into [`TypeSpace::subschemas`].
     pub not: Vec<usize>,
-    /// `dependentSchemas` that the struct enforces: when a property is present, the value decodes as the type of its
+    /// `dependentSchemas` that the struct carries: when a property is present, the value decodes as the type of its
     /// schema, an index into [`TypeSpace::subschemas`]. Each name is a field whose absence shows.
     pub dependent_schemas: Vec<(String, usize)>,
     /// `enum` whose values no Rust type represents: the value equals one of them, as JSON Schema compares values.
@@ -423,7 +423,7 @@ pub(crate) enum Kind {
     /// struct. So no other value can be built.
     Const(Value),
     /// A string, integer or number with validation keywords of its own (`pattern`, `maxLength`, `minimum`, ...). It is
-    /// a newtype that only `TryFrom` (and decoding) build. They check the keywords.
+    /// a newtype that only `TryFrom` (and decoding) build. They parse the value against the keywords.
     Checked(Box<Checked>),
     /// Placeholder while a component is being converted.
     Pending,
@@ -460,11 +460,11 @@ pub(crate) struct Struct {
     /// `additionalProperties: false`: decoding rejects undeclared properties. Beside [`Self::patterns`], those that no
     /// pattern matches.
     pub closed: bool,
-    /// `patternProperties` that the struct enforces: each pattern with the type of its schema and the keywords that the
-    /// type does not enforce, as a field has them. An undeclared name goes to the map of the first pattern that matches
+    /// `patternProperties` that the struct carries: each pattern with the type of its schema and the keywords that the
+    /// type does not carry, as a field has them. An undeclared name goes to the map of the first pattern that matches
     /// it, and decodes as every pattern that does.
     pub patterns: Vec<(String, Ty, Constraints)>,
-    /// Beside [`Self::patterns`]: the keywords of `additionalProperties` that its type does not enforce.
+    /// Beside [`Self::patterns`]: the keywords of `additionalProperties` that its type does not carry.
     pub additional_constraints: Box<Constraints>,
 }
 
@@ -541,7 +541,7 @@ pub(crate) struct Variant {
     /// Discriminator values selecting this variant (Tagged mode).
     pub tags: Vec<String>,
     /// The validation keywords of an inline branch of a type without a name of its own (`{type: integer,
-    /// maximum: 10}`). A named type checks its own.
+    /// maximum: 10}`). A named type carries its own.
     pub constraints: Constraints,
 }
 
