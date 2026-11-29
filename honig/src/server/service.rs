@@ -107,26 +107,21 @@ impl Secured for Request {
     }
 }
 
-/// What the server found out about a request before your layers, in its extensions.
+/// What the server found out about a request before your layers, in its extensions: the credentials that
+/// [`Secured`] gives, the body limit of [`read_body`] and where the path variables are. A layer identifies the
+/// operation by the generated `Operation` enum, also a layer for any API through the [`Operation`](crate::Operation)
+/// trait. A name as text would invite a `match` that is not exhaustive:
 ///
-/// A layer for any API identifies the operation here, as axum's `MatchedPath`. A layer for one API uses the generated
-/// `Operation` instead. The credentials come through [`Secured`].
+/// ```compile_fail
+/// let name = honig::MatchedOperation::name;
+/// ```
 #[derive(Debug, Clone)]
-pub struct MatchedOperation {
-    name: &'static str,
+pub(crate) struct MatchedOperation {
     satisfied: SatisfiedSecurity,
     body_limit: usize,
     /// The target that was routed and where its path variables are: the operation reads them as routed.
     uri: http::Uri,
     spans: Spans,
-}
-
-impl MatchedOperation {
-    /// Returns the operation as generated code spells it (`get_order`).
-    #[must_use]
-    pub const fn name(&self) -> &'static str {
-        self.name
-    }
 }
 
 /// Returns the body of a request in a layer, buffered whole on the first call.
@@ -489,7 +484,7 @@ where
     }
     extensions.insert(operation);
     extensions.insert(event.clone());
-    extensions.insert(MatchedOperation { name: op.name, satisfied, body_limit: config.max_body_bytes, uri, spans });
+    extensions.insert(MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans });
     let through = async {
         std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(Into::into)?;
         stack.call(req).await.map_err(Into::into)

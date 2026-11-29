@@ -28,7 +28,7 @@ OpenAPI cannot express a rate limit. Enforce one with tower's `AsyncFilterLayer`
 
 ## A layer for any API
 
-A plain tower `Layer` fits any honig server. Its service accepts `honig::Request` and identifies the operation by the `MatchedOperation` in the extensions:
+A plain tower `Layer` fits any honig server. Its service accepts `honig::Request`. It is generic over the `honig::Operation` trait that every generated enum implements, and finds the operation in the extensions:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:any-api}}
