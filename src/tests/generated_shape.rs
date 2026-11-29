@@ -301,7 +301,7 @@ fn params_always_have_new_and_default_only_without_arguments() {
 }
 
 /// A string with a `pattern` is always a checked newtype. The description uses `pattern`. So generated code needs the
-/// `regress` feature of honig.
+/// `regress` feature of `honig`.
 #[test]
 fn pattern_strings_are_always_checked_newtypes() {
     let doc = common::spec(

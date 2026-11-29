@@ -30,7 +30,7 @@ You never edit the module. You write the handlers and the calls. Honig does the 
 
 ## The compiler has your back
 
-Here's the part that makes Honig click. Change the description, generate again, and your crate stops compiling until your code follows:
+Here's what the compiler reports after you change the description and generate again:
 
 | You change the description | The compiler tells you |
 |---|---|
@@ -39,7 +39,7 @@ Here's the part that makes Honig click. Change the description, generate again, 
 | A new required property | The code that builds the type lacks an argument. |
 | A new security scheme | Your `Api` lacks a `verify_` method. |
 
-So the description and your code can't drift apart. [Change the API](tutorial-change.md) lets you see two of these errors yourself.
+[Change the API](tutorial-change.md) lets you see two of these errors yourself.
 
 ## Where to start
 

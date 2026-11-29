@@ -16,7 +16,11 @@ async fn serve_with_hyper(listener: tokio::net::TcpListener) -> std::io::Result<
         let (stream, _) = listener.accept().await?;
         let service = hyper_util::service::TowerToHyperService::new(service.clone());
         let io = hyper_util::rt::TokioIo::new(stream);
-        tokio::spawn(hyper::server::conn::http1::Builder::new().serve_connection(io, service));
+        tokio::spawn(async move {
+            if let Err(error) = hyper::server::conn::http1::Builder::new().serve_connection(io, service).await {
+                tracing::warn!(%error, "connection failed");
+            }
+        });
     }
 }
 // ANCHOR_END: hyper
@@ -60,13 +64,9 @@ fn retrying(base_url: &str) -> Result<api::Client<honig::ReqwestMiddlewareTransp
 async fn the_client_retries_until_the_server_answers() {
     let failures = Arc::new(std::sync::atomic::AtomicU32::new(1));
     let router = api::Server::new(Catalog::default())
-        .operation_layer(tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
+        .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
             let fail = failures.fetch_sub(1, std::sync::atomic::Ordering::Relaxed) > 0;
-            std::future::ready(if fail {
-                Err(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "starting up"))
-            } else {
-                Ok(req)
-            })
+            if fail { Err(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "starting up")) } else { Ok(req) }
         }))
         .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -81,12 +81,9 @@ async fn the_client_sends_a_failed_post_once() {
     let calls = Arc::new(std::sync::atomic::AtomicU32::new(0));
     let seen = Arc::clone(&calls);
     let router = api::Server::new(Catalog::default())
-        .operation_layer(tower::filter::AsyncFilterLayer::new(move |_: api::Request| {
+        .operation_layer(tower::filter::FilterLayer::new(move |_: api::Request| {
             seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            std::future::ready(Err::<api::Request, _>(api::ApiError::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "starting up",
-            )))
+            Err::<api::Request, _>(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "starting up"))
         }))
         .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

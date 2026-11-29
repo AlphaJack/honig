@@ -126,10 +126,9 @@ async fn log(resp: axum::response::Response) -> axum::response::Response {
 
 // ANCHOR: client
 type Client = api::Client<honig::ReqwestTransport>;
-type Failure = Box<dyn std::error::Error + Send + Sync>;
 
 /// Connects to the catalog at `addr` with the API key `key`.
-fn connect(addr: &str, key: &str) -> Result<Client, Failure> {
+fn connect(addr: &str, key: &str) -> Result<Client, api::ClientError> {
     let transport = honig::ReqwestTransport::new(format!("http://{addr}/v1"))?;
     Ok(api::Client::new(transport).with_api_key(key))
 }
@@ -154,6 +153,9 @@ async fn add(client: &Client, product: types::ProductRequest) -> Result<types::P
 }
 
 // ANCHOR: get
+/// Any error of a command: a failed call, or a response that is not the success.
+type Failure = Box<dyn std::error::Error + Send + Sync>;
+
 /// Returns the product with this ID.
 async fn get(client: &Client, id: i64) -> Result<types::Product, Failure> {
     match client.get_product(ops::get_product::Params::new(id)).await? {

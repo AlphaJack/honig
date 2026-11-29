@@ -15,7 +15,7 @@ A client needs two things: a way to send requests and a credential.
 - The transport sends the requests. This one needs the `reqwest` feature of `honig`. [Adapters](adapters.md) lists the others.
 - The URL ends in `/v1`, the path of the `servers` URL in the description.
 - `with_api_key` sets the credential. The method exists because the description declares the scheme `apiKey`.
-- `Client` and `Failure` are two aliases of the example. They only shorten the signatures.
+- `Client` is an alias of the example. It only shortens the signatures.
 
 ## Call an operation
 
@@ -23,7 +23,7 @@ A client needs two things: a way to send requests and a credential.
 {{#include ../../../examples/shop/src/main.rs:get}}
 ```
 
-`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. The compiler makes sure you handle both. The `add` command calls `create_product` in the same way.
+`Failure` is the error of every command: a call that fails, or a response that is not the product. `Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. The compiler makes sure you handle both. The `add` command calls `create_product` in the same way.
 
 One thing trips people up at first: `Ok` appears with two meanings. A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 

@@ -306,7 +306,7 @@ pub(crate) fn challenge(resp: &mut Response, security: &[&[Requirement]]) {
     }
 }
 
-/// One operation for the tests of honig.
+/// One operation for the tests of Honig.
 #[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TestOp;

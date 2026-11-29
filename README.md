@@ -29,7 +29,7 @@ cargo binstall cargo-honig
 ```
 <!-- ANCHOR_END: install -->
 
-## Getting started
+## Add Honig to your crate
 
 <!-- ANCHOR: getting-started -->
 1. Tell Honig where your description is. `init` adds a small table to your `Cargo.toml`:
