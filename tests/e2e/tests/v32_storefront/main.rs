@@ -1,36 +1,38 @@
-//! The storefront of the honey shop: what a visitor and a shopper do. The book quotes these snippets where the catalog
-//! of the tutorial has no such thing: two credentials at once, scopes, an anonymous alternative, a cookie session,
-//! the default problem body and a checked constant.
+//! The storefront of the honey shop, with the snippets that the book quotes from it.
 
+use argon2::Argon2;
+use argon2::password_hash::{PasswordHasher as _, PasswordVerifier as _, phc::PasswordHash};
+use base64::Engine as _;
 use honig::http::{HeaderValue, StatusCode};
+use rust_decimal::Decimal;
 use sha2::Digest as _;
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use e2e::v32_storefront::api::{self, operations as ops, server::AccountScope, types};
 
+mod oauth;
+
 // ANCHOR: accounts
-/// The storefront of the shop. It stores no credential: each one is found by its SHA-256.
+/// Each credential is stored as its SHA-256.
 struct Storefront {
-    /// The account that each app key belongs to.
     apps: BTreeMap<[u8; 32], String>,
-    /// The shopper of each session.
-    sessions: BTreeMap<[u8; 32], Shopper>,
-    /// The owner of each token and what the token may do.
+    /// The ID of an account is its index.
+    accounts: Mutex<Vec<StoredAccount>>,
+    sessions: Mutex<BTreeMap<[u8; 32], Shopper>>,
     tokens: BTreeMap<[u8; 32], Token>,
     orders: Mutex<Vec<types::Order>>,
 }
 
-/// The SHA-256 of a credential. A lookup by it tells nothing about a stored credential through its duration.
 fn digest(credential: &str) -> [u8; 32] {
     sha2::Sha256::digest(credential).into()
 }
 
-/// A shopper who signed in.
 #[derive(Clone)]
 struct Shopper {
     /// The account of the app that the shopper signed in to.
     account: String,
+    session: [u8; 32],
 }
 
 struct Token {
@@ -39,8 +41,67 @@ struct Token {
 }
 // ANCHOR_END: accounts
 
+// ANCHOR: stored-account
+struct StoredAccount {
+    email: honig::EmailStr,
+    password_hash: String,
+}
+// ANCHOR_END: stored-account
+
+fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, api::ApiError> {
+    mutex.lock().map_err(|_| internal("a lock is poisoned"))
+}
+
+/// The client gets a fixed message. The cause goes to the log.
+fn internal(cause: impl std::fmt::Display) -> api::ApiError {
+    tracing::error!(%cause, "the storefront failed");
+    api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the storefront is unavailable")
+}
+
+// ANCHOR: session-token
+fn session_token() -> Result<String, api::ApiError> {
+    let mut bytes = [0_u8; 32];
+    getrandom::fill(&mut bytes).map_err(internal)?;
+    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
+}
+
+fn session_cookie(token: &str, max_age: u32) -> String {
+    format!("session={token}; Max-Age={max_age}; Path=/; HttpOnly; Secure; SameSite=Lax")
+}
+// ANCHOR_END: session-token
+
+// ANCHOR: prices
+/// The price of one jar in euros.
+fn price(sku: &str) -> Option<Decimal> {
+    match sku.split('-').next()? {
+        "ACA" => Some(Decimal::new(890, 2)),
+        "CHE" => Some(Decimal::new(750, 2)),
+        _ => None,
+    }
+}
+
+fn total(cart: &types::Cart) -> Result<honig::DecimalStr, api::ApiError> {
+    let mut total = Decimal::ZERO;
+    for item in cart.items.iter() {
+        let price = price(&item.sku)
+            .ok_or_else(|| api::ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar"))?;
+        total += price * Decimal::from(item.quantity.get());
+    }
+    Ok(honig::DecimalStr::try_from(total.to_string())?)
+}
+// ANCHOR_END: prices
+
+// ANCHOR: deal-price
+/// What one jar costs with the deal, rounded to the cent.
+fn deal_price(deal: &types::Deal) -> Result<Decimal, rust_decimal::Error> {
+    let price: Decimal = deal.price.as_str().parse()?;
+    let factor = Decimal::from(100 - deal.percent_off.get()) / Decimal::ONE_HUNDRED;
+    Ok((price * factor).round_dp(2))
+}
+// ANCHOR_END: deal-price
+
 impl Storefront {
-    /// The web shop of the account `honey`, a shopper who signed in to it, one who signed in elsewhere, and one token per set of permissions.
+    /// One app, a session of its account, a session of another account, and one token per set of permissions.
     fn new() -> Self {
         let token = |scopes: &[AccountScope]| Token { owner: "ann".to_owned(), scopes: scopes.to_vec() };
         let tokens = [
@@ -48,17 +109,16 @@ impl Storefront {
             ("write", token(&[AccountScope::OrdersWrite])),
             ("none", token(&[])),
         ];
-        let shopper = |account: &str| Shopper { account: account.to_owned() };
+        let session = |token: &str, account: &str| {
+            (digest(token), Shopper { account: account.to_owned(), session: digest(token) })
+        };
         Self {
             apps: BTreeMap::from([(digest("k-web"), "honey".to_owned())]),
-            sessions: BTreeMap::from([(digest("s-ann"), shopper("honey")), (digest("s-other"), shopper("wax"))]),
+            accounts: Mutex::new(vec![]),
+            sessions: Mutex::new(BTreeMap::from([session("s-ann", "honey"), session("s-other", "wax")])),
             tokens: tokens.into_iter().map(|(text, token)| (digest(text), token)).collect(),
             orders: Mutex::new(vec![]),
         }
-    }
-
-    fn orders(&self) -> Result<std::sync::MutexGuard<'_, Vec<types::Order>>, api::ApiError> {
-        self.orders.lock().map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "orders lock poisoned"))
     }
 }
 
@@ -71,12 +131,13 @@ impl api::Api for Storefront {
         Ok(self.apps.get(&digest(key)).cloned())
     }
 
+    // ANCHOR: verify-session
     async fn verify_session(&self, cookie: &str, _: &api::Request) -> Result<Option<Shopper>, api::ApiError> {
-        Ok(self.sessions.get(&digest(cookie)).cloned())
+        Ok(lock(&self.sessions)?.get(&digest(cookie)).cloned())
     }
+    // ANCHOR_END: verify-session
 
     // ANCHOR: scopes
-    /// The owner of the token and the permissions that it grants. `None` for a token that the shop does not know.
     async fn verify_account(
         &self,
         token: &str,
@@ -87,8 +148,66 @@ impl api::Api for Storefront {
     }
     // ANCHOR_END: scopes
 
+    // ANCHOR: sign-up
+    async fn create_account(
+        &self,
+        params: ops::create_account::Params,
+        _: &api::Context<'_>,
+    ) -> ops::create_account::Result {
+        let types::AccountRequest { email, password } = params.body;
+        if lock(&self.accounts)?.iter().any(|account| account.email == email) {
+            return Ok(ops::create_account::Response::Conflict);
+        }
+        let hashing = tokio::task::spawn_blocking(move || {
+            Argon2::default().hash_password(password.as_bytes()).map(|hash| hash.to_string())
+        });
+        let password_hash = hashing.await.map_err(internal)?.map_err(internal)?;
+        let mut accounts = lock(&self.accounts)?;
+        let id = i64::try_from(accounts.len()).unwrap_or(i64::MAX);
+        accounts.push(StoredAccount { email: email.clone(), password_hash });
+        Ok(ops::create_account::Response::Created(types::Account { id, email }))
+    }
+    // ANCHOR_END: sign-up
+
+    // ANCHOR: sign-in
+    async fn sign_in(
+        &self,
+        params: ops::sign_in::Params,
+        ctx: &api::Context<'_, ops::sign_in::Security<Self>>,
+    ) -> ops::sign_in::Result {
+        let ops::sign_in::Security::App(app) = &ctx.security;
+        let types::Credentials { email, password } = params.body;
+        let stored = lock(&self.accounts)?.iter().find(|a| a.email == email).map(|a| a.password_hash.clone());
+        let Some(stored) = stored else {
+            return Ok(ops::sign_in::Response::Unauthorized);
+        };
+        let verifying = tokio::task::spawn_blocking(move || {
+            let hash = PasswordHash::new(&stored)?;
+            Argon2::default().verify_password(password.as_bytes(), &hash)
+        });
+        if verifying.await.map_err(internal)?.is_err() {
+            return Ok(ops::sign_in::Response::Unauthorized);
+        }
+        let token = session_token()?;
+        let shopper = Shopper { account: app.clone(), session: digest(&token) };
+        lock(&self.sessions)?.insert(shopper.session, shopper);
+        Ok(ops::sign_in::Response::NoContent { set_cookie: session_cookie(&token, 86_400) })
+    }
+    // ANCHOR_END: sign-in
+
+    // ANCHOR: sign-out
+    async fn sign_out(
+        &self,
+        _: ops::sign_out::Params,
+        ctx: &api::Context<'_, ops::sign_out::Security<Self>>,
+    ) -> ops::sign_out::Result {
+        let ops::sign_out::Security::Session(shopper) = &ctx.security;
+        lock(&self.sessions)?.remove(&shopper.session);
+        Ok(ops::sign_out::Response::NoContent { set_cookie: session_cookie("", 0) })
+    }
+    // ANCHOR_END: sign-out
+
     // ANCHOR: deals
-    /// The deals of today. A shopper who signed in gets a better one.
     async fn list_deals(
         &self,
         _: ops::list_deals::Params,
@@ -98,7 +217,7 @@ impl api::Api for Storefront {
             ops::list_deals::Security::Anonymous => 10,
             ops::list_deals::Security::Account(_) => 15,
         };
-        let deal = types::Deal::builder().name("Chestnut honey").percent_off(percent_off).build()?;
+        let deal = types::Deal::builder().name("Chestnut honey").price("7.50").percent_off(percent_off).build()?;
         Ok(ops::list_deals::Response::Ok(vec![deal]))
     }
     // ANCHOR_END: deals
@@ -114,10 +233,11 @@ impl api::Api for Storefront {
         if *app != shopper.account {
             return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
         }
-        let jars = params.body.items.iter().map(|item| item.quantity.get()).sum();
-        let mut orders = self.orders()?;
+        let jars: i32 = params.body.items.iter().map(|item| item.quantity.get()).sum();
+        let total = total(&params.body)?;
+        let mut orders = lock(&self.orders)?;
         let id = i64::try_from(orders.len()).unwrap_or(i64::MAX);
-        let order = types::Order::new(id, types::OrderStatus::Paid, jars);
+        let order = types::Order::builder().id(id).status(types::OrderStatus::Paid).jars(jars).total(total).build()?;
         orders.push(order.clone());
         Ok(ops::checkout::Response::Created(order))
     }
@@ -128,7 +248,7 @@ impl api::Api for Storefront {
         _: ops::list_orders::Params,
         _: &api::Context<'_, ops::list_orders::Security<Self>>,
     ) -> ops::list_orders::Result {
-        Ok(ops::list_orders::Response::Ok(self.orders()?.clone()))
+        Ok(ops::list_orders::Response::Ok(lock(&self.orders)?.clone()))
     }
 
     async fn cancel_order(
@@ -136,7 +256,7 @@ impl api::Api for Storefront {
         params: ops::cancel_order::Params,
         _: &api::Context<'_, ops::cancel_order::Security<Self>>,
     ) -> ops::cancel_order::Result {
-        self.orders()?.retain(|order| order.id != params.order_id);
+        lock(&self.orders)?.retain(|order| order.id != params.order_id);
         Ok(ops::cancel_order::Response::NoContent)
     }
 
@@ -149,7 +269,6 @@ impl api::Api for Storefront {
     }
 }
 
-/// The headers of a request: each credential that it presents.
 #[derive(Default, Clone, Copy)]
 struct Creds {
     token: Option<&'static str>,
@@ -189,7 +308,7 @@ const CART: &str = r#"{"items": [{"sku": "ACA-0500", "quantity": 2}, {"sku": "CH
 #[test]
 fn a_visitor_browses_the_deals_and_an_account_gets_a_better_one() {
     let anonymous = send("GET", "/deals", Creds::default(), None);
-    assert_eq!(json(&anonymous), serde_json::json!([{"name": "Chestnut honey", "percentOff": 10}]));
+    assert_eq!(json(&anonymous), serde_json::json!([{"name": "Chestnut honey", "price": "7.50", "percentOff": 10}]));
     let signed_in = send("GET", "/deals", Creds { token: Some("none"), ..Creds::default() }, None);
     assert_eq!(json(&signed_in)[0]["percentOff"], 15);
     let forged = send("GET", "/deals", Creds { token: Some("forged"), ..Creds::default() }, None);
@@ -201,7 +320,7 @@ fn checkout_needs_the_app_and_the_session_of_one_account() {
     let both = Creds { app: Some("k-web"), session: Some("s-ann"), ..Creds::default() };
     let order = send("POST", "/checkout", both, Some(CART));
     assert_eq!(order.status(), 201);
-    assert_eq!(json(&order), serde_json::json!({"id": 0, "status": "paid", "jars": 3}));
+    assert_eq!(json(&order), serde_json::json!({"id": 0, "status": "paid", "jars": 3, "total": "25.30"}));
     let app_only = Creds { app: Some("k-web"), ..Creds::default() };
     assert_eq!(send("POST", "/checkout", app_only, Some(CART)).status(), 401, "both credentials are required");
     let other_account = Creds { app: Some("k-web"), session: Some("s-other"), ..Creds::default() };
@@ -214,6 +333,18 @@ fn a_cart_with_an_invalid_sku_never_reaches_the_handler() {
     let refused = send("POST", "/checkout", both, Some(r#"{"items": [{"sku": "acacia", "quantity": 1}]}"#));
     assert_eq!(refused.status(), 400);
     assert_eq!(json(&refused)["errors"][0]["pointer"], "#/items/0/sku");
+    let unknown = send("POST", "/checkout", both, Some(r#"{"items": [{"sku": "LIN-0500", "quantity": 1}]}"#));
+    assert_eq!(unknown.status(), 422, "a valid SKU of a honey that the shop does not sell");
+}
+
+#[test]
+fn a_total_and_a_deal_lose_no_cent() {
+    let cart: types::Cart = serde_json::from_str(CART).unwrap();
+    assert_eq!(total(&cart).unwrap().as_str(), "25.30");
+    let deal = types::Deal::builder().name("Chestnut honey").price("7.50").percent_off(15).build().unwrap();
+    assert_eq!(deal_price(&deal).unwrap().to_string(), "6.38");
+    let refused = serde_json::from_str::<types::Deal>(r#"{"name": "x", "price": "7,50", "percentOff": 10}"#);
+    assert!(refused.is_err(), "a price that is no decimal does not decode");
 }
 
 #[test]
@@ -231,9 +362,46 @@ fn either_permission_lists_the_orders_and_only_one_cancels() {
     );
 }
 
+#[tokio::test]
+async fn an_account_signs_up_signs_in_buys_and_signs_out() {
+    let service = api::Server::new(Storefront::new()).into_service();
+    let app = Creds { app: Some("k-web"), ..Creds::default() };
+    let ann = r#"{"email": "ann@example.com", "password": "a long passphrase"}"#;
+
+    let created = service.handle(request("POST", "/accounts", Creds::default(), Some(ann))).await;
+    assert_eq!(created.status(), 201);
+    assert_eq!(json(&created), serde_json::json!({"id": 0, "email": "ann@example.com"}), "no password comes back");
+    let again = service.handle(request("POST", "/accounts", Creds::default(), Some(ann))).await;
+    assert_eq!(again.status(), 409);
+    let short = r#"{"email": "bob@example.com", "password": "short"}"#;
+    assert_eq!(service.handle(request("POST", "/accounts", Creds::default(), Some(short))).await.status(), 400);
+
+    let wrong = r#"{"email": "ann@example.com", "password": "another passphrase"}"#;
+    assert_eq!(service.handle(request("POST", "/session", app, Some(wrong))).await.status(), 401);
+    let nobody = r#"{"email": "bob@example.com", "password": "a long passphrase"}"#;
+    assert_eq!(service.handle(request("POST", "/session", app, Some(nobody))).await.status(), 401);
+    assert_eq!(service.handle(request("POST", "/session", Creds::default(), Some(ann))).await.status(), 401, "no app");
+
+    let signed_in = service.handle(request("POST", "/session", app, Some(ann))).await;
+    assert_eq!(signed_in.status(), 204);
+    let cookie = signed_in.headers().get("set-cookie").and_then(|v| v.to_str().ok()).unwrap().to_owned();
+    assert!(cookie.ends_with("; Max-Age=86400; Path=/; HttpOnly; Secure; SameSite=Lax"), "{cookie}");
+    let session = cookie.split(';').next().unwrap().to_owned();
+
+    let with_session = |method: &'static str, path: &str, body: Option<&'static str>| {
+        let mut req = request(method, path, app, body);
+        req.headers_mut().append("cookie", HeaderValue::try_from(session.clone()).unwrap());
+        service.handle(req)
+    };
+    assert_eq!(with_session("POST", "/checkout", Some(CART)).await.status(), 201);
+    let signed_out = with_session("DELETE", "/session", None).await;
+    assert_eq!(signed_out.status(), 204);
+    assert!(signed_out.headers().get("set-cookie").is_some_and(|v| v.as_bytes().starts_with(b"session=; Max-Age=0")));
+    assert_eq!(with_session("POST", "/checkout", Some(CART)).await.status(), 401, "the session has ended");
+}
+
 // ANCHOR: optional-rate-limit
-/// Anonymous visitors of `/deals` get at most `limit` requests. A sender whose token passed is never limited: the
-/// layer runs after the server checked the credentials, so the alternative that passed is in the extensions.
+/// Anonymous visitors of `/deals` get at most `limit` requests. A sender whose token passed is never limited.
 fn limit_anonymous(
     limit: u32,
 ) -> tower::filter::FilterLayer<impl Fn(api::Request) -> Result<api::Request, api::ApiError> + Clone> {
@@ -259,8 +427,6 @@ fn anonymous_visitors_are_limited_and_signed_in_ones_are_not() {
     assert_eq!([get(Some("read")), get(Some("read"))], [200, 200], "a signed-in sender is not counted");
 }
 
-/// A session cookie that a browser or a cookie store manages: the client sends its key and no cookie of its own, the
-/// jar adds the cookie on the way, and `checkout`, which needs both, answers `201`.
 #[test]
 fn a_cookie_of_the_jar_meets_the_session_requirement() {
     let service = api::Server::new(Storefront::new()).into_service();
@@ -282,7 +448,6 @@ fn a_cookie_of_the_jar_meets_the_session_requirement() {
 }
 
 // ANCHOR: problem-instance
-/// The default RFC 9457 body, with the request ID of the client as `instance`.
 fn with_request_id(rejection: api::Rejection) -> api::Response {
     let mut problem = rejection.problem();
     problem.instance =

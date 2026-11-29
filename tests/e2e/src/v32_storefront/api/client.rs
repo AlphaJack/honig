@@ -20,6 +20,23 @@ impl<T: std::fmt::Debug> std::fmt::Debug for Client<T> {
     }
 }
 impl<T> Client<T> {
+    #[must_use]
+    pub fn authorization_url_account(
+        client_id: &str,
+        redirect_uri: &str,
+        scopes: &[ops::AccountScope],
+        state: &str,
+        pkce: &::honig::Pkce,
+    ) -> String {
+        ::honig::__private::authorization_url(
+            "https://shop.example.com/oauth/authorize",
+            client_id,
+            redirect_uri,
+            scopes.iter().copied().map(ops::AccountScope::as_str),
+            state,
+            pkce,
+        )
+    }
     pub const fn new(transport: T) -> Self {
         Self {
             transport,
@@ -55,6 +72,175 @@ impl<T> Client<T> {
     }
 }
 impl<T: ::honig::Transport> Client<T> {
+    pub async fn exchange_code_account(
+        &mut self,
+        client_id: &str,
+        client_secret: Option<&str>,
+        code: &str,
+        redirect_uri: &str,
+        pkce: &::honig::Pkce,
+    ) -> Result<::honig::Token, ::honig::ClientError> {
+        let token = ::honig::__private::exchange_code(
+                &self.transport,
+                "https://shop.example.com/oauth/token",
+                code,
+                redirect_uri,
+                client_id,
+                client_secret,
+                pkce,
+            )
+            .await?;
+        self.credentials.insert("account".to_owned(), Some(token.access_token.clone()));
+        Ok(token)
+    }
+    pub async fn refresh_account(
+        &mut self,
+        client_id: &str,
+        client_secret: Option<&str>,
+        refresh_token: &str,
+    ) -> Result<::honig::Token, ::honig::ClientError> {
+        let token = ::honig::__private::refresh_token(
+                &self.transport,
+                "https://shop.example.com/oauth/token",
+                refresh_token,
+                client_id,
+                client_secret,
+            )
+            .await?;
+        self.credentials.insert("account".to_owned(), Some(token.access_token.clone()));
+        Ok(token)
+    }
+    pub async fn create_account(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::create_account::Params>,
+    ) -> Result<ops::create_account::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/accounts");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::Message::set_body(
+            &mut req,
+            "application/json",
+            ::honig::__private::json_encode(&p.body)?,
+        );
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        match status {
+            201 => {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                ::honig::__private::json_decode(Some(status), &body)
+                    .map(ops::create_account::Response::Created)
+            }
+            409 => Ok(ops::create_account::Response::Conflict),
+            _ => {
+                Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                })
+            }
+        }
+    }
+    pub async fn sign_in(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::sign_in::Params>,
+    ) -> Result<ops::sign_in::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/session");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::Message::set_body(
+            &mut req,
+            "application/json",
+            ::honig::__private::json_encode(&p.body)?,
+        );
+        ::honig::__private::apply_auth(
+            &mut req,
+            &self.credentials,
+            ops::SECURITY_0,
+            Self::WITH,
+        )?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        match status {
+            204 => {
+                Ok(ops::sign_in::Response::NoContent {
+                    set_cookie: ::honig::__private::from_param(
+                            ::honig::__private::header_lines(
+                                &head.headers,
+                                "Set-Cookie",
+                                false,
+                            ),
+                            "/header/Set-Cookie",
+                        )
+                        .map_err(|e| ::honig::ClientError::Decode {
+                            status: Some(status),
+                            message: e.to_string(),
+                            body: body.clone(),
+                            pointer: String::new(),
+                        })?,
+                })
+            }
+            401 => Ok(ops::sign_in::Response::Unauthorized),
+            _ => {
+                Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                })
+            }
+        }
+    }
+    pub async fn sign_out(
+        &self,
+        _p: impl ::honig::__private::IntoArg<'_, ops::sign_out::Params>,
+    ) -> Result<ops::sign_out::Response, ::honig::ClientError> {
+        let path = String::from("/session");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("DELETE", path, query)?;
+        ::honig::__private::apply_auth(
+            &mut req,
+            &self.credentials,
+            ops::SECURITY_1,
+            Self::WITH,
+        )?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            {
+                Ok(ops::sign_out::Response::NoContent {
+                    set_cookie: ::honig::__private::from_param(
+                            ::honig::__private::header_lines(
+                                &head.headers,
+                                "Set-Cookie",
+                                false,
+                            ),
+                            "/header/Set-Cookie",
+                        )
+                        .map_err(|e| ::honig::ClientError::Decode {
+                            status: Some(status),
+                            message: e.to_string(),
+                            body: body.clone(),
+                            pointer: String::new(),
+                        })?,
+                })
+            }
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
     pub async fn list_deals(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::list_deals::Params>,
@@ -66,7 +252,7 @@ impl<T: ::honig::Transport> Client<T> {
         ::honig::__private::apply_auth(
             &mut req,
             &self.credentials,
-            ops::SECURITY_0,
+            ops::SECURITY_2,
             Self::WITH,
         )?;
         ::honig::__private::propagate_trace(&mut req);
@@ -104,7 +290,7 @@ impl<T: ::honig::Transport> Client<T> {
         ::honig::__private::apply_auth(
             &mut req,
             &self.credentials,
-            ops::SECURITY_1,
+            ops::SECURITY_3,
             Self::WITH,
         )?;
         ::honig::__private::propagate_trace(&mut req);
@@ -136,7 +322,7 @@ impl<T: ::honig::Transport> Client<T> {
         ::honig::__private::apply_auth(
             &mut req,
             &self.credentials,
-            ops::SECURITY_2,
+            ops::SECURITY_4,
             Self::WITH,
         )?;
         ::honig::__private::propagate_trace(&mut req);
@@ -175,7 +361,7 @@ impl<T: ::honig::Transport> Client<T> {
         ::honig::__private::apply_auth(
             &mut req,
             &self.credentials,
-            ops::SECURITY_3,
+            ops::SECURITY_5,
             Self::WITH,
         )?;
         ::honig::__private::propagate_trace(&mut req);
@@ -216,7 +402,7 @@ impl<T: ::honig::Transport> Client<T> {
         ::honig::__private::apply_auth(
             &mut req,
             &self.credentials,
-            ops::SECURITY_3,
+            ops::SECURITY_5,
             Self::WITH,
         )?;
         ::honig::__private::propagate_trace(&mut req);

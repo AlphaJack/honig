@@ -85,7 +85,7 @@ Money and floats don't mix. Declare an exact number as a decimal and it keeps ev
 | `{type: number, format: decimal128}` | `api::Decimal128` | Keeps every digit. Accepts only what IEEE 754 decimal128 represents. |
 | `{type: string, format: decimal128}` | `api::Decimal128Str` | Keeps every digit. Accepts only what IEEE 754 decimal128 represents. |
 
-These types carry the digits. They don't calculate. For arithmetic, parse the digits into a decimal type of a library with `d.as_str().parse::<rust_decimal::Decimal>()`.
+[Charge exact amounts](recipe-decimal.md) shows a whole example. These types carry the digits. They don't calculate. For arithmetic, parse the digits into a decimal type of a library with `d.as_str().parse::<rust_decimal::Decimal>()`.
 
 One exception: the `Other` variant of an open union stores a `serde_json::Value`, and that value rounds.
 
