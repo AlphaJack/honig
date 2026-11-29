@@ -162,13 +162,14 @@ fn a_security_that_is_not_a_list_fails_generation() {
     }
 }
 
-/// Two webhooks or callbacks with one name and method are routed to the first: a public one in front of a secured one
-/// would answer for both.
+/// Two URLs of one callback with one method are routed to the first: a public one in front of a secured one would
+/// answer for both. Callbacks of two operations are two servers, each with its own security.
 #[test]
-fn two_callbacks_of_one_name_and_method_fail_generation() {
-    let callback = |security: Value| json!({"done": {"{$request.body#/url}": {"post": {"security": security, "responses": {"204": {"description": "ok"}}}}}});
-    let op = |id: &str, security: Value| json!({"operationId": id, "callbacks": callback(security), "responses": {"204": {"description": "ok"}}});
-    let paths = json!({"/a": {"get": op("a", json!([]))}, "/b": {"get": op("b", json!([{"local": []}]))}});
+fn two_urls_of_one_callback_and_method_fail_generation() {
+    let post = |security: Value| json!({"post": {"security": security, "responses": {"204": {"description": "ok"}}}});
+    let callback = json!({"done": {"{$request.body#/url}": post(json!([])), "{$request.body#/other}": post(json!([{"local": []}]))}});
+    let op = json!({"operationId": "a", "callbacks": callback, "responses": {"204": {"description": "ok"}}});
+    let paths = json!({"/a": {"get": op}});
     let path = common::write("sec-callbacks", &doc(&paths, &bearer()), &[]);
     let err = crate::generate::generate(&path, &Options::default()).expect_err("must refuse");
     assert!(err.iter().any(|d| d.message.contains("also described by")), "{:#?}", err.0);
@@ -1322,10 +1323,7 @@ fn an_unfillable_error_body_requires_error_response() {
     let generated = crate::generate::generate(&spec, &Options::default()).expect("generates");
     assert!(generated.diagnostics.is_empty(), "{:?}", generated.diagnostics);
     let server = squash(common::file(&generated.files, "server.rs"));
-    assert!(
-        server.contains("fnerror_response(rejection:::honig::Rejection<Operation>)->::honig::Response;"),
-        "{server}"
-    );
+    assert!(server.contains("fnerror_response(rejection:Rejection)->::honig::Response;"), "{server}");
 }
 
 /// `allOf: [$ref: Base, {type: object, properties: ...}]` merges into one struct that contains every member: its fields
@@ -1371,9 +1369,7 @@ fn a_problem_json_error_body_needs_no_error_response() {
     );
     let server = squash(&server_of("error-problem", &d));
     assert!(
-        server.contains(
-            "fnerror_response(rejection:::honig::Rejection<Operation>)->::honig::Response{rejection.response()}"
-        ),
+        server.contains("fnerror_response(rejection:Rejection)->::honig::Response{rejection.response()}"),
         "{server}"
     );
 }

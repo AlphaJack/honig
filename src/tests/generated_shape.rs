@@ -77,6 +77,31 @@ fn only_operations_with_their_own_servers_get_servers() {
     assert!(!op_module(&ops, "b").contains("SERVERS"), "{ops}");
 }
 
+/// Two operations may declare a callback of the same name: `Webhook` has a variant for the callback of each, named
+/// after the operation and the callback, and so are their methods. A webhook is named after itself.
+#[test]
+fn callbacks_of_two_operations_share_a_name() {
+    let callback = json!({"productCreated": {"{$request.body#/url}": {"post": {
+        "requestBody": {"content": {"application/json": {"schema": {"type": "object"}}}},
+        "responses": {"204": {"description": "received"}}}}}});
+    let op = |id: &str| {
+        json!({"post": {"operationId": id, "callbacks": callback,
+        "requestBody": {"content": {"application/json": {"schema": {"type": "object"}}}},
+        "responses": {"201": {"description": "created"}}}})
+    };
+    let mut doc =
+        common::spec("3.2.0", &json!({"/products": op("createProduct"), "/imports": op("importProducts")}), &json!({}));
+    doc["webhooks"] = json!({"newProduct": {"post": {"responses": {"200": {"description": "received"}}}}});
+    let files = common::generate("same-callback", &doc, &crate::emit::Options::default());
+    let server = common::file(&files, "server.rs");
+    for variant in ["NewProduct,", "CreateProductProductCreated,", "ImportProductsProductCreated,"] {
+        assert!(server.contains(variant), "{variant} in {server}");
+    }
+    for method in ["fn new_product(", "fn create_product_product_created(", "fn import_products_product_created("] {
+        assert!(server.contains(method), "{method} in {server}");
+    }
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {

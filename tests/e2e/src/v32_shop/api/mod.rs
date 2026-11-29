@@ -80,7 +80,9 @@ pub use server::Api;
 #[rustfmt::skip]
 pub use server::{Operation, Context, Rejection, RequestEvent, Server};
 #[rustfmt::skip]
-pub use server::{webhook, Webhooks, WebhookOperation, WebhookContext};
+pub use server::{
+    webhook, Webhook, Webhooks, WebhookOperation, WebhookContext, WebhookRejection,
+};
 #[cfg(test)]
 #[rustfmt::skip]
 mod documented_examples;

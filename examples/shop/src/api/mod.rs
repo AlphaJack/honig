@@ -34,7 +34,9 @@ pub use server::Api;
 #[rustfmt::skip]
 pub use server::{Operation, Context, Rejection, RequestEvent, Server};
 #[rustfmt::skip]
-pub use server::{webhook, Webhooks, WebhookOperation, WebhookContext};
+pub use server::{
+    webhook, Webhook, Webhooks, WebhookOperation, WebhookContext, WebhookRejection,
+};
 pub use ::honig::{
     ApiError, Blob, Body, BuildError, ClientError, Exchange, Framing, InstanceLocation,
     ItemStream, Items, Message, Nullable, Passed, ProblemSchema, Reason, Request,
