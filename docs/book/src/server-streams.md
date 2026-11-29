@@ -41,34 +41,20 @@ A binary request body reaches your handler as a `Stream` of its chunks, so the s
 
 ## Receive a form with a file
 
-A `multipart/form-data` body is a struct with one field per part. The server decodes every part before your handler runs. A file part is an `api::Binary`: its bytes in memory. The catalog has no form, so this example is another API. It stores an icon with a name, such as the logo on a label:
+A `multipart/form-data` body is a struct with one field per part. The server decodes every part before your handler runs. A file part is an `api::Binary`: its bytes in memory. The back office of the honey shop stores the label of a jar: an image with a title.
 
 ```yaml
-requestBody:
-  required: true
-  content:
-    multipart/form-data:
-      schema:
-        type: object
-        required:
-          - icon
-        properties:
-          name:
-            type: string
-          icon: {}
-      encoding:
-        icon:
-          contentType: image/png, image/jpeg
+{{#include ../../../tests/fixtures/v32/backoffice.yaml:label}}
 ```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_multipart.rs:receive-form}}
+{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:receive-form}}
 ```
 
 A client builds the same struct:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_multipart.rs:send-form}}
+{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:send-form}}
 ```
 
 Multipart bodies need the `multipart` feature of Honig.
@@ -90,10 +76,20 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 
 A sequential request body is a `Stream` of its items. The server parses each item into its type as it arrives. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#errors-inside-a-stream).
 
-The catalog has no such body, so this example is another API. It accepts the readings of beehives as JSON Lines:
+The back office of the honey shop imports its stock as JSON Lines:
+
+```yaml
+{{#include ../../../tests/fixtures/v32/backoffice.yaml:import}}
+```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_sse_items.rs:receive-items}}
+{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:receive-items}}
+```
+
+A client sends the lines as `api::Items`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:send-items}}
 ```
 
 ## Send server-sent events

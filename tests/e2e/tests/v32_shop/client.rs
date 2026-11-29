@@ -69,7 +69,6 @@ async fn a_304_says_the_held_copy_is_current() {
 }
 
 impl<T: api::Transport> Shop<T> {
-    // ANCHOR: device-flow
     /// Signs in on another device. The user opens a page and types the code. Meanwhile this polls until they did.
     async fn sign_in(&mut self) -> Result<(), api::ClientError> {
         let code = self.client.device_start_oauth2("shop-cli", &[ops::OAuth2Scope::ReadProducts]).await?;
@@ -85,7 +84,6 @@ impl<T: api::Transport> Shop<T> {
             }
         }
     }
-    // ANCHOR_END: device-flow
 }
 
 #[tokio::test]

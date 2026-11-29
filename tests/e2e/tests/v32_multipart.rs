@@ -41,16 +41,12 @@ impl api::Api for Store {
         *self.scan.lock().unwrap() = Some(p);
         std::future::ready(Ok(ops::upload_scan::Response::NoContent))
     }
-    // ANCHOR: receive-form
     /// Every part is decoded before the handler runs: `params.body.name` is the text and `params.body.icon` the bytes.
     async fn put_icon(&self, params: ops::put_icon::Params, _: &api::Context<'_>) -> ops::put_icon::Result {
         *self.icon.lock().unwrap() = Some(params);
         Ok(ops::put_icon::Response::NoContent)
     }
-    // ANCHOR_END: receive-form
 }
-
-// ANCHOR: send-form
 /// Sends a name and an icon as one `multipart/form-data` body. Each property of the schema is one part.
 async fn send_icon(
     client: &Client<impl api::Transport>,
@@ -59,7 +55,6 @@ async fn send_icon(
     let body = types::PutIconBody { name: Some("logo".to_owned()), icon: api::Binary::from(png) };
     client.put_icon(ops::put_icon::Params::new(body)).await
 }
-// ANCHOR_END: send-form
 
 #[test]
 fn a_form_with_a_file_reaches_the_handler_as_a_struct() {

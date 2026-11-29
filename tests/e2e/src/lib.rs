@@ -22,6 +22,9 @@ pub mod v30_edge {
 pub mod v31_upgrade {
     pub mod api;
 }
+pub mod v32_backoffice {
+    pub mod api;
+}
 pub mod v32_conditional {
     pub mod api;
 }
