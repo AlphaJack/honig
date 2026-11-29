@@ -167,26 +167,20 @@ impl api::Api for Catalog {
     }
 
     // ANCHOR: export
-    /// The catalog in the media type that the client prefers: JSON, or CSV with the kind and the name of each product.
+    /// The catalog in the media type that the client prefers: JSON, or CSV.
     async fn export_products(
         &self,
         params: ops::export_products::Params,
         _: ops::export_products::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::export_products::Result {
+        use ops::export_products::{Media, OkBody, Response};
         let products: Vec<types::Product> = self.products()?.by_id.values().cloned().collect();
         let body = match params.media {
-            ops::export_products::Media::Json => ops::export_products::OkBody::Json(products),
-            ops::export_products::Media::Csv => {
-                let row = |kind: &str, name: &str| format!("{kind},\"{}\"\n", name.replace('"', "\"\""));
-                let rows = products.iter().map(|product| match product {
-                    types::Product::Jar(jar) => row("jar", &jar.name),
-                    types::Product::Course(course) => row("course", &course.name),
-                });
-                ops::export_products::OkBody::Csv(std::iter::once("kind,name\n".to_owned()).chain(rows).collect())
-            }
+            Media::Json => OkBody::Json(products),
+            Media::Csv => OkBody::Csv(csv(&products)),
         };
-        Ok(ops::export_products::Response::Ok(body))
+        Ok(Response::Ok(body))
     }
     // ANCHOR_END: export
 
@@ -240,3 +234,19 @@ impl api::Api for Catalog {
         Ok(ops::stream_product_events::Response::NoContent)
     }
 }
+
+// ANCHOR: csv
+// Only the ID, the kind and the name, to keep the example short.
+/// The products as CSV: a header, then one row per product. A name is quoted, with its quotes doubled.
+fn csv(products: &[types::Product]) -> String {
+    let mut text = "id,kind,name\n".to_owned();
+    for product in products {
+        let (id, kind, name) = match product {
+            types::Product::Jar(jar) => (jar.id, "jar", &jar.name),
+            types::Product::Course(course) => (course.id, "course", &course.name),
+        };
+        text.push_str(&format!("{id},{kind},\"{}\"\n", name.replace('"', "\"\"")));
+    }
+    text
+}
+// ANCHOR_END: csv
