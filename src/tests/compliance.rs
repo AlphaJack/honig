@@ -317,7 +317,8 @@ fn an_anyof_whose_objects_cannot_be_told_apart_is_a_warning() {
 }
 
 /// Discriminated branches that only an unpinned tag tells apart both match `{kind: "candle"}`, which `oneOf` then
-/// refuses: a warning says so. A required property of one keeps them apart, and the unpinned tag is still a warning.
+/// refuses: a warning says so. It does not say that every value is refused: `{kind: "jar", glass: 5}` fits only
+/// `Candle`. A required property of one keeps them apart, and the unpinned tag is still a warning.
 #[test]
 fn discriminated_branches_that_only_an_unpinned_tag_separates_are_a_warning() {
     let candle = json!({"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string"}}});
@@ -331,7 +332,9 @@ fn discriminated_branches_that_only_an_unpinned_tag_separates_are_a_warning() {
         let d = doc(&json!({}), &json!({"schemas": {"Item": items, "Candle": candle, "Jar": jar}}));
         let path = common::write("unpinned-tag", &d, &[]);
         let made = crate::generate::generate(&path, &Options::default()).expect("a valid description generates");
-        let only_tag = made.diagnostics.iter().any(|d| d.message.contains("differ only by `kind`"));
+        let only_tag = made.diagnostics.iter().any(|d| {
+            d.message.contains("differ only by `kind`") && d.message.contains("refuses a value that fits both")
+        });
         assert_eq!(only_tag, !fine, "a required `glass` tells them apart: {:#?}", made.diagnostics);
         assert!(made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/Item/oneOf"), "a warning either way");
     }
