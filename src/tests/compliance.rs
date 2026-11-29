@@ -759,6 +759,15 @@ fn a_2xx_response_is_a_success() {
     }
 }
 
+/// A requirement on a scheme that the description never declares is one error, not two.
+#[test]
+fn an_undefined_scheme_is_reported_once() {
+    let path = common::write("sec-undefined", &doc(&secured_op(&json!([{"signedRequest": []}])), &json!({})), &[]);
+    let refused = crate::generate::generate(&path, &Options::default()).expect_err("an undefined scheme");
+    let about: Vec<String> = refused.iter().map(ToString::to_string).filter(|m| m.contains("signedRequest")).collect();
+    assert_eq!(about.len(), 1, "{about:#?}");
+}
+
 /// A scheme that refers to a schema, to itself or to nothing defines no check: a server would skip it.
 #[test]
 fn a_scheme_reference_to_no_scheme_fails_generation() {

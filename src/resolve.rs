@@ -205,7 +205,11 @@ pub(crate) fn unresolved_security(root: &Value) -> Vec<(String, String)> {
     let mut keys = vec![];
     security_keys(root, &mut keys);
     let schemes = root.pointer("/components/securitySchemes").and_then(Value::as_object);
-    keys.retain(|(_, k)| !schemes.and_then(|m| m.get(k)).is_some_and(|s| is_scheme(root, s)));
+    // A plain name that no entry has is an error of validation already.
+    keys.retain(|(_, k)| match schemes.and_then(|m| m.get(k)) {
+        Some(s) => !is_scheme(root, s),
+        None => k.contains('#'),
+    });
     keys
 }
 
@@ -989,6 +993,11 @@ mod tests {
         std::fs::remove_dir_all(dir).ok();
     }
 
+    /// Entries of `names` that are no Security Scheme: each requirement on one is unresolved.
+    fn broken(names: &[&str]) -> Value {
+        names.iter().map(|n| ((*n).to_owned(), json!({"type": "unknown"}))).collect::<Map<_, _>>().into()
+    }
+
     #[test]
     fn a_name_that_is_a_keyword_still_holds_requirements() {
         let op = |key: &str| json!({"get": {"security": [{key: []}], "responses": {}}});
@@ -996,7 +1005,8 @@ mod tests {
             "openapi": "3.2.0",
             "webhooks": {"default": op("hook")},
             "paths": {"/a": {"get": {"responses": {}, "callbacks": {"example": {"{$url}": op("callback")}}}}},
-            "components": {"pathItems": {"schema": op("item")}, "callbacks": {"enum": {"{$url}": op("shared")}}}
+            "components": {"pathItems": {"schema": op("item")}, "callbacks": {"enum": {"{$url}": op("shared")}},
+                "securitySchemes": broken(&["callback", "hook", "item", "shared"])}
         });
         let mut keys: Vec<String> = unresolved_security(&root).into_iter().map(|(_, k)| k).collect();
         keys.sort();
@@ -1013,7 +1023,8 @@ mod tests {
                 "get": {"security": [{"get": []}], "responses": {}},
                 "additionalOperations": {"COPY": {"security": [{"copy": []}], "responses": {}}}
             }},
-            "components": {"schemas": {"S": {"properties": {"security": {"example": {"security": [{"data": []}]}}}}}}
+            "components": {"schemas": {"S": {"properties": {"security": {"example": {"security": [{"data": []}]}}}}},
+                "securitySchemes": broken(&["root", "pathItem", "get", "copy", "data"])}
         });
         let keys: Vec<String> = unresolved_security(&root).into_iter().map(|(_, k)| k).collect();
         assert_eq!(keys, ["root", "get", "copy"]);
