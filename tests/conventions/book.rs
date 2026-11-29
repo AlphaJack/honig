@@ -113,6 +113,28 @@ fn only_includes_pass() {
     assert_eq!(hand_written("p.md", page), ["p.md:5"]);
 }
 
+/// The `file:line` of each include in `text` that an earlier line of `text` already includes.
+fn repeated(file: &str, text: &str) -> Vec<String> {
+    let mut seen = std::collections::BTreeSet::new();
+    text.lines()
+        .enumerate()
+        .filter_map(|(i, line)| included(line.trim_start()).filter(|target| !seen.insert(*target)).map(|_| i))
+        .map(|i| format!("{file}:{}", i + 1))
+        .collect()
+}
+
+#[test]
+fn a_page_includes_an_anchor_once() {
+    let found: Vec<String> = written_pages().iter().flat_map(|(file, text)| repeated(file, text)).collect();
+    assert!(found.is_empty(), "an anchor included again on its page:\n{}", found.join("\n"));
+}
+
+#[test]
+fn a_second_include_of_an_anchor_is_found() {
+    let page = "{{#include a.yaml:x}}\n\n{{#include a.rs:x}}\n{{#include a.yaml:x}}\n";
+    assert_eq!(repeated("p.md", page), ["p.md:4"]);
+}
+
 /// The text of every page of the book and of the two READMEs that a person writes, by its path from the root.
 fn written_pages() -> Vec<(String, String)> {
     let book = root().join("docs").join("book").join("src");
