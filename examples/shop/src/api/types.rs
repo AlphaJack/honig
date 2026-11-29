@@ -61,6 +61,18 @@ impl Product {
         }
     }
 }
+impl Product {
+    /// Returns the `Product` of `request`, with the properties that only a response has.
+    #[must_use]
+    pub fn from_request(request: ProductRequest, id: i64) -> Self {
+        match request {
+            ProductRequest::Jar(branch) => Self::Jar(Jar::from_request(branch, id)),
+            ProductRequest::Course(branch) => {
+                Self::Course(Course::from_request(branch, id))
+            }
+        }
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Jar {
@@ -88,6 +100,19 @@ impl Jar {
         }
     }
 }
+impl Jar {
+    /// Returns the `Jar` of `request`, with the properties that only a response has.
+    #[must_use]
+    pub fn from_request(request: JarRequest, id: i64) -> Self {
+        Self {
+            id,
+            kind: request.kind,
+            name: request.name,
+            raw: request.raw,
+            sku: request.sku,
+        }
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Course {
@@ -108,6 +133,18 @@ impl Course {
             kind: CourseKind {},
             name,
             seats: ::honig::Nullable::Absent,
+        }
+    }
+}
+impl Course {
+    /// Returns the `Course` of `request`, with the properties that only a response has.
+    #[must_use]
+    pub fn from_request(request: CourseRequest, id: i64) -> Self {
+        Self {
+            id,
+            kind: request.kind,
+            name: request.name,
+            seats: request.seats,
         }
     }
 }

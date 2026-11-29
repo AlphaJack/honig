@@ -3104,3 +3104,24 @@ fn a_union_reads_only_what_every_branch_has() {
     let code = types(json!({"Sku": {"type": "string"}, "Title": {"type": "string"}, "Code": same}));
     assert!(!code.contains("impl From<"), "two branches of one type: {code}");
 }
+
+/// A response type moves out of its request type when every shared field has one type, each property that only the
+/// response has is required, and no two of them have one Rust type.
+#[test]
+fn a_response_type_moves_out_of_its_request_type() {
+    let types = |properties: serde_json::Value, required: &[&str]| {
+        let item = json!({"type": "object", "required": required, "properties": properties});
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Item": item}}));
+        common::file(&common::generate("from-request", &doc, &crate::emit::Options::default()), "types.rs").to_owned()
+    };
+    let id = json!({"type": "integer", "readOnly": true});
+    let code = types(
+        json!({"id": id, "name": {"type": "string"}, "cost": {"type": "integer", "writeOnly": true}}),
+        &["id", "name"],
+    );
+    assert!(code.contains("pub fn from_request(request: ItemRequest, id: i64) -> Self"), "{code}");
+    let code = types(json!({"id": id, "name": {"type": "string"}}), &["name"]);
+    assert!(!code.contains("from_request"), "an optional argument: {code}");
+    let code = types(json!({"id": id, "rank": id, "name": {"type": "string"}}), &["id", "rank"]);
+    assert!(!code.contains("from_request"), "two arguments of one type: {code}");
+}

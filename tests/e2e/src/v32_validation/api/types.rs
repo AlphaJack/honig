@@ -1329,6 +1329,13 @@ impl ::honig::__private::XmlShape for Login {
         &NODE
     }
 }
+impl Login {
+    /// Returns the `Login` of `request`, with the properties that only a response has.
+    #[must_use]
+    pub fn from_request(request: LoginRequest, token: String) -> Self {
+        Self { token, user: request.user }
+    }
+}
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Shipment(pub(super) ShipmentVariants);

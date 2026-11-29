@@ -127,14 +127,7 @@ impl api::Api for Catalog {
         let mut products = self.products()?;
         let id = products.next_id;
         products.next_id += 1;
-        let product = match params.body {
-            types::ProductRequest::Jar(jar) => {
-                types::Product::Jar(types::Jar { id, kind: jar.kind, name: jar.name, raw: jar.raw, sku: jar.sku })
-            }
-            types::ProductRequest::Course(course) => {
-                types::Product::Course(types::Course { id, kind: course.kind, name: course.name, seats: course.seats })
-            }
-        };
+        let product = types::Product::from_request(params.body, id);
         products.by_id.insert(id, product.clone());
         Ok(ops::create_product::Response::Created(product))
     }
