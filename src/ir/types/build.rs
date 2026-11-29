@@ -707,18 +707,13 @@ impl<'a> Builder<'a> {
         let loose = self.loose_union(s);
         let one_of = self.counted_one_of(s).or_else(|| s.get("oneOf").and_then(Value::as_array).filter(|_| loose));
         let any_of = s.get("anyOf").and_then(Value::as_array).filter(|_| loose);
-        for (i, branch) in indexed(one_of.map(Vec::as_slice)) {
-            let branch = match required_only(branch) {
-                Some(names) => Branch::Required(names),
-                None => {
-                    Branch::Schema(self.queue_subschema(branch, at.map(|p| join(&join(p, "oneOf"), &i.to_string()))))
-                }
-            };
-            c.one_of.push(branch);
-        }
-        for (i, branch) in indexed(any_of.map(Vec::as_slice)) {
-            c.any_of.push(self.queue_subschema(branch, at.map(|p| join(&join(p, "anyOf"), &i.to_string()))));
-        }
+        // A branch that only lists `required` checks the names of the value: no type of its own decodes it.
+        let branch = |key: &str, i: usize, branch: &Value| match required_only(branch) {
+            Some(names) => Branch::Required(names),
+            None => Branch::Schema(self.queue_subschema(branch, at.map(|p| join(&join(p, key), &i.to_string())))),
+        };
+        c.one_of.extend(indexed(one_of.map(Vec::as_slice)).map(|(i, b)| branch("oneOf", i, b)));
+        c.any_of.extend(indexed(any_of.map(Vec::as_slice)).map(|(i, b)| branch("anyOf", i, b)));
     }
 
     /// Returns the branches of a `oneOf` whose discriminator picks one branch by its tag, while two branches share a
