@@ -51,11 +51,7 @@ A `multipart/form-data` body is a struct with one field per part. The server dec
 {{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:receive-form}}
 ```
 
-A client builds the same struct:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:send-form}}
-```
+[Send a form with a file](client-streams.md#send-a-form-with-a-file) shows the client side.
 
 Multipart bodies need the `multipart` feature of Honig.
 
@@ -86,11 +82,7 @@ The back office of the honey shop imports its stock as JSON Lines:
 {{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:receive-items}}
 ```
 
-A client sends the lines as `api::Items`:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:send-items}}
-```
+[Send a sequence of items](client-streams.md#send-a-sequence-of-items) shows the client side.
 
 ## Send server-sent events
 
