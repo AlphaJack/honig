@@ -119,6 +119,17 @@ A server usually answers with what the client sent, plus what the server chose. 
 
 `api::Nullable<T>` has three variants: `Absent`, `Null` and `Value(T)`. You need all three in a `PATCH` body, where `Absent` means "leave it alone" and `Null` means "clear it".
 
+What each shape decodes, for a property of type `T`:
+
+| The property is | Missing | `null` | A value |
+|---|---|---|---|
+| Required and not nullable | Error | Error | `v` |
+| Optional | `None` | Error | `Some(v)` |
+| Required and nullable | Error | `None` | `Some(v)` |
+| Optional and nullable | `Nullable::Absent` | `Nullable::Null` | `Nullable::Value(v)` |
+
+An array follows the same rows. A missing optional array is `None`, not an empty `Vec`, so "not sent" and "sent empty" stay apart.
+
 The `seats` of a course in the tutorial catalog is optional and nullable. A course can state its free seats, state that it has no limit or state nothing:
 
 ```yaml
