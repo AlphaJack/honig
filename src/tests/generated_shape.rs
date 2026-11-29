@@ -404,8 +404,29 @@ fn one_deprecated_item_allows_deprecated() {
     }
 }
 
-/// An operation that sends `If-None-Match` and declares `304`, or the `3XX` range, decodes it as declared: the client
-/// adds no `NotModified` of its own.
+/// An operation with an `If-None-Match` parameter and no `304` gets `NotModified` with the validators of its success.
+/// The client refuses a `304` to a request that sent no condition.
+#[test]
+fn an_undeclared_not_modified_is_a_response() {
+    let doc = common::spec(
+        "3.2.0",
+        &json!({"/a": {"get": {"operationId": "a",
+            "parameters": [{"name": "If-None-Match", "in": "header", "schema": {"type": "string"}}],
+            "responses": {"200": {"description": "ok", "headers": {
+                "ETag": {"required": true, "schema": {"type": "string"}},
+                "X-Rev": {"schema": {"type": "string"}}}}}}}}),
+        &json!({}),
+    );
+    let files = common::generate("shape-304-undeclared", &doc, &crate::emit::Options::default());
+    let ops = common::file(&files, "operations.rs").split_whitespace().collect::<String>();
+    assert!(ops.contains("NotModified{etag:Option<String>}"), "the validators of the success, optional: {ops}");
+    let client = common::file(&files, "client.rs").split_whitespace().collect::<String>();
+    assert!(client.contains("ifhead.status==304&&p.if_none_match.is_none()"), "{client}");
+    assert!(!client.contains("ClientError::NotModified"), "{client}");
+}
+
+/// An operation that sends `If-None-Match` and declares `304`, or the `3XX` range, decodes it as declared: no
+/// `NotModified` of its own.
 #[test]
 fn a_declared_not_modified_is_decoded_as_declared() {
     for status in ["304", "3XX"] {
@@ -417,8 +438,8 @@ fn a_declared_not_modified_is_decoded_as_declared() {
             &json!({}),
         );
         let files = common::generate(&format!("shape-304-{status}"), &doc, &crate::emit::Options::default());
-        let client = common::file(&files, "client.rs");
-        assert!(!client.contains("ClientError::NotModified"), "{status}: {client}");
+        let ops = common::file(&files, "operations.rs");
+        assert!(!ops.contains("the copy that the request names is current"), "{status}: {ops}");
     }
 }
 

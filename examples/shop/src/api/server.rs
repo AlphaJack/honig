@@ -886,6 +886,9 @@ fn get_product_encode(
                     ::honig::__private::json_encode(body)?,
                 )
             }
+            ops::get_product::Response::NotModified => {
+                ::honig::__private::new_response(304)
+            }
             ops::get_product::Response::NotFound(body) => {
                 ::honig::__private::body_response(
                     404,
