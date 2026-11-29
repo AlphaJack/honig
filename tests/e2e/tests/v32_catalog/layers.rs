@@ -211,7 +211,9 @@ fn count_by_operation<O: honig::Operation>(
 ) -> tower::util::MapRequestLayer<impl Fn(honig::Request) -> honig::Request + Clone> {
     tower::util::MapRequestLayer::new(move |req: honig::Request| {
         if let Some(operation) = req.extensions().get::<O>() {
-            *counts.lock().unwrap().entry(operation.name()).or_default() += 1;
+            // A count that a panic interrupted is still a count.
+            let mut counts = counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            *counts.entry(operation.name()).or_default() += 1;
         }
         req
     })
@@ -256,6 +258,24 @@ impl e2e::v32_scopes::api::Api for Orders {
     ) -> Result<e2e::v32_scopes::api::operations::open::Response, api::ApiError> {
         Ok(e2e::v32_scopes::api::operations::open::Response::NoContent)
     }
+}
+
+/// A panic while the counts were locked stops no later request from being counted.
+#[tokio::test]
+async fn a_count_goes_on_after_a_panic() {
+    let counts = Counts::default();
+    let held = Arc::clone(&counts);
+    std::thread::spawn(move || {
+        let _counts = held.lock();
+        panic!("a request panicked while it held the counts");
+    })
+    .join()
+    .unwrap_err();
+    let catalog = api::Server::new(Catalog::default())
+        .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
+        .into_router();
+    assert_eq!(get(catalog, "/v1/products").await.status(), 200);
+    assert_eq!(counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner)["list_products"], 1);
 }
 
 /// One tower layer on two APIs: each request is counted under its own API's operation.
