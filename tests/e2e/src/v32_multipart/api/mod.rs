@@ -33,6 +33,6 @@ pub use server::Api;
 pub use server::{Operation, Context, Rejection, RequestEvent, Server};
 pub use ::honig::{
     ApiError, Binary, BuildError, ClientError, InstanceLocation, Message, PartTypes,
-    Passed, ProblemSchema, Reason, Request, Response, ServerUrl, StatusCode, Transport,
-    Verified, Violation, send,
+    Passed, ProblemSchema, Reason, Request, Response, ServerUrl, Transport, Verified,
+    Violation, send,
 };

@@ -7,6 +7,7 @@ use std::future::Future;
 use std::sync::Mutex;
 
 use e2e::v30_edge::api::{self, operations as ops, types};
+use honig::http::StatusCode;
 use serde_json::json;
 
 #[test]
@@ -80,28 +81,28 @@ impl api::Api for Seen {
         if let Ok(mut s) = self.0.lock() {
             *s = Some(p.limit.get());
         }
-        std::future::ready(Err(api::ApiError::new(honig::http::StatusCode::IM_A_TEAPOT, "seen")))
+        std::future::ready(Err(api::ApiError::new(StatusCode::IM_A_TEAPOT, "seen")))
     }
     fn create_order(
         &self,
         _: ops::create_order::Params,
         _: &api::Context<'_, ops::create_order::Security<Self>>,
     ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(honig::http::StatusCode::IM_A_TEAPOT, "seen")))
+        std::future::ready(Err(api::ApiError::new(StatusCode::IM_A_TEAPOT, "seen")))
     }
     fn get_order(
         &self,
         _: ops::get_order::Params,
         _: &api::Context<'_, ops::get_order::Security<Self>>,
     ) -> impl Future<Output = Result<ops::get_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not used by this test")))
+        std::future::ready(Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not used by this test")))
     }
     fn upload_document(
         &self,
         _: ops::upload_document::Params,
         _: &api::Context<'_, ops::upload_document::Security<Self>>,
     ) -> impl Future<Output = Result<ops::upload_document::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not used by this test")))
+        std::future::ready(Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not used by this test")))
     }
     fn cookie_form_fa(
         &self,
@@ -242,11 +243,4 @@ fn rejections_use_the_described_error_schema() {
     assert_eq!((p.status, p.title.as_str()), (400, "Bad Request"));
     let v: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
     assert_eq!(v["errors"][0]["pointer"], "#/status", "{v}");
-}
-
-/// `api::StatusCode` builds an error without the path of the `http` crate: the same status and body.
-#[test]
-fn an_error_takes_the_status_of_the_api_module() {
-    let short = api::ApiError::new(api::StatusCode::CONFLICT, "out of stock");
-    assert_eq!(short, api::ApiError::new(honig::http::StatusCode::CONFLICT, "out of stock"));
 }

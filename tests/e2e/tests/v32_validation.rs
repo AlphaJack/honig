@@ -4,6 +4,7 @@ use assert_matches::assert_matches;
 use std::future::Future;
 
 use e2e::v32_validation::api::{self, operations as ops, types};
+use honig::http::StatusCode;
 use serde_json::json;
 
 /// A field that the handler adds to the wide event.
@@ -121,8 +122,7 @@ impl api::Api for Customers {
         std::future::ready(if p.body.name.as_str() == "Taken" {
             let detail = "the name is taken".to_owned();
             let body = types::Problem { code: types::ProblemCode::Taken, status: 409, detail: detail.clone() };
-            Err(api::ApiError::new(honig::http::StatusCode::CONFLICT, detail)
-                .with_body("application/problem+json", &body))
+            Err(api::ApiError::new(StatusCode::CONFLICT, detail).with_body("application/problem+json", &body))
         } else {
             Ok(ops::create_customer::Response::Created(Box::new(p.body)))
         })

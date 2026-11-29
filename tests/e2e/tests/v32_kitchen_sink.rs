@@ -5,6 +5,7 @@ mod support;
 use std::sync::Mutex;
 
 use e2e::v32_kitchen_sink::api::{self, Client, operations as ops, types};
+use honig::http::StatusCode;
 
 #[test]
 #[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
@@ -291,8 +292,8 @@ impl api::Api for Products {
         _: &api::Context<'_, ops::get_product::Security<Self>>,
     ) -> Answer<ops::get_product::Response> {
         self.keep(&p);
-        let product = lamp_numbered(p.product_id)
-            .map_err(|e| api::ApiError::new(honig::http::StatusCode::BAD_REQUEST, e.to_string()))?;
+        let product =
+            lamp_numbered(p.product_id).map_err(|e| api::ApiError::new(StatusCode::BAD_REQUEST, e.to_string()))?;
         Ok(ops::get_product::Response::Ok(product))
     }
 
