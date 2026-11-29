@@ -342,7 +342,7 @@ mod tests {
         for (k, v) in conditions {
             request.set_header(k, *v).unwrap();
         }
-        let event = RequestEvent::new(Some(crate::server::serve::TestOp), method);
+        let event = RequestEvent::new(Some(crate::server::serve::TestOp), request.method().clone());
         let ctx = Context::new(&request, crate::server::serve::TestOp, SatisfiedSecurity::default(), &event);
         ctx.preconditions(current).err().map(|e| format!("{} {}", e.status.as_u16(), e.message))
     }

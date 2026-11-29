@@ -451,13 +451,13 @@ where
             Err(rejection) => return config.unrouted(shared.ops.errors(), &head, rejection),
         };
         let op = crate::Operation::op(operation);
-        let method = crate::server::serve::routed_method(head.method.as_str(), op);
+        let method = head.method.clone();
         let raw_query = head.uri.query().unwrap_or_default();
         let satisfied =
             crate::server::auth::check_auth(&head.headers, &crate::params::parse_query(raw_query), op.security);
         match satisfied {
             Some(satisfied) => (operation, spans, op, satisfied, method),
-            None => return refused(config, operation, method, Reason::Unauthorized, head.headers.clone(), started),
+            None => return refused(config, operation, &method, Reason::Unauthorized, head.headers.clone(), started),
         }
     };
     // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
@@ -469,11 +469,11 @@ where
     let mut req = Request::from_parts(head, body);
     let (passed, alternative) = match authorize(&shared.ops, &req, op.security, &satisfied.auth).await {
         Ok(passed) => passed,
-        Err(reason) => return refused(config, operation, method, reason, req.headers().clone(), started),
+        Err(reason) => return refused(config, operation, &method, reason, req.headers().clone(), started),
     };
     let mut satisfied = satisfied;
     satisfied.keep(alternative);
-    let event = RequestEvent::new(Some(operation), method);
+    let event = RequestEvent::new(Some(operation), method.clone());
     event.security(&satisfied);
     let extensions = req.extensions_mut();
     extensions.remove::<Passed<O::Value>>();
@@ -501,20 +501,20 @@ where
     };
     // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
     challenge(&mut resp, op.security);
-    event.finish(for_method(method, resp), started)
+    event.finish(for_method(&method, resp), started)
 }
 
 /// Returns the answer to a request that its credentials did not let through, with its event in the extensions.
 fn refused<Id: crate::Operation>(
     config: &Config<Id>,
     operation: Id,
-    method: &str,
+    method: &http::Method,
     reason: Reason,
     headers: http::HeaderMap,
     started: std::time::Instant,
 ) -> Response {
     let op = operation.op();
-    let event = RequestEvent::new(Some(operation), op.method);
+    let event = RequestEvent::new(Some(operation), method.clone());
     event.fail(&reason);
     let mut resp = config.reject(op.errors, Some(operation), reason, headers);
     challenge(&mut resp, op.security);

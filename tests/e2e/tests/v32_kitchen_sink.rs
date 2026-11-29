@@ -5,7 +5,7 @@ mod support;
 use std::sync::Mutex;
 
 use e2e::v32_kitchen_sink::api::{self, Client, operations as ops, types};
-use honig::http::StatusCode;
+use honig::http::{Method, StatusCode};
 
 #[test]
 #[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
@@ -162,7 +162,7 @@ fn each_scheme_hands_the_operation_its_typed_credential() {
         let requirements: &[&[honig::__private::Requirement]] = &[&[(scheme, &[])]];
         let satisfied = honig::__private::check_auth(req.headers(), &[], requirements)
             .unwrap_or_else(|| panic!("{scheme:?} satisfied"));
-        let event = api::RequestEvent::new(Some(api::Operation::ListProducts), "GET");
+        let event = api::RequestEvent::new(Some(api::Operation::ListProducts), Method::GET);
         let ctx = api::Context::new(&req, api::Operation::ListProducts, satisfied, &event);
         assert_eq!(credentials(&ctx), [want], "{scheme:?}");
     }
