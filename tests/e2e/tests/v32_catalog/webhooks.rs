@@ -1,5 +1,6 @@
 //! The callback of the catalog: the shop sends `productCreated` and the server of a partner receives it.
 
+use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 use subtle::ConstantTimeEq as _;
 
@@ -48,7 +49,12 @@ impl api::Webhooks for Inbox {
         _: ops::create_product_product_created::Security<Self>,
         _: &api::WebhookContext<'_>,
     ) -> ops::create_product_product_created::Result {
-        self.products.lock().unwrap().push(params.body);
+        // A handler that panicked while it held the lock left the inbox half written: `500`, not a panic.
+        let mut products = self
+            .products
+            .lock()
+            .map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the inbox lock is poisoned"))?;
+        products.push(params.body);
         Ok(ops::create_product_product_created::Response::NoContent)
     }
 }
@@ -73,4 +79,27 @@ async fn the_callback_reaches_the_inbox_of_the_partner() {
     let stranger = api::WebhookClient::new(honig::ReqwestTransport::new("http://unused.invalid").unwrap());
     let refused = notify(&stranger.with_api_key("guess"), &url, honey()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
+}
+
+/// A panic while the inbox was locked turns the next callback into the `500` of the handler, not a second panic.
+#[tokio::test]
+async fn a_poisoned_inbox_answers_500() {
+    let received = Arc::new(Inbox::default());
+    let held = Arc::clone(&received);
+    std::thread::spawn(move || {
+        let _products = held.products.lock();
+        panic!("a handler panicked while it held the lock");
+    })
+    .join()
+    .unwrap_err();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/hooks/products", listener.local_addr().unwrap());
+    let app = inbox(received);
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
+    let sender = api::WebhookClient::new(transport).with_api_key("from-the-shop");
+    let answer = notify(&sender, &url, honey()).await;
+    let Err(api::ClientError::UnexpectedStatus { status, body }) = answer else { panic!("{answer:?}") };
+    assert_eq!(status, 500);
+    assert!(String::from_utf8_lossy(&body).contains("the inbox lock is poisoned"), "the handler answered, not a panic");
 }
