@@ -1567,8 +1567,8 @@ fn schemas_that_apply_each_other_keep_both_meanings() {
     let path = common::write("apply-each-other", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
     let made = crate::generate::generate(&path, &Options::default()).unwrap_or_else(|d| panic!("{:?}", d.0));
     let types = common::file(&made.files, "types.rs").to_owned();
-    assert!(types.contains("TVariants { Integer => Integer, String => Variant1 };"), "{types}");
-    assert!(types.contains("UVariants { Integer => Variant1, String => String };"), "{types}");
+    assert!(types.contains("TVariants {\n        Integer => Integer,\n        String => Variant1,\n    };"), "{types}");
+    assert!(types.contains("UVariants {\n        Integer => Variant1,\n        String => String,\n    };"), "{types}");
 }
 
 /// A ring of 30 schemas that apply each other generates. A dozen that each apply all others would take the factorial

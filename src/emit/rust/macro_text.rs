@@ -5,7 +5,16 @@
 use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 
 /// The Honig macros whose body is a list: each entry goes on a line of its own.
-const LISTS: [&str; 3] = ["typestate_builder", "response_error", "union_serialize"];
+const LISTS: [&str; 8] = [
+    "by_kind_deserialize",
+    "checked_deserialize",
+    "checked_impls",
+    "response_error",
+    "status_enum",
+    "str_enum_impls",
+    "typestate_builder",
+    "union_serialize",
+];
 
 /// The longest body that stays on the line of its call, as `prettyplease` prints it.
 const INLINE: usize = 80;
@@ -102,9 +111,13 @@ fn list_macro_text(m: &syn::ItemMacro) -> Option<String> {
 /// Returns the lines of a list macro's body: a header up to `;` on its own line, and each braced list as a block of one
 /// entry per line. `pairs`: the list after `optional` has two pieces per entry.
 fn lines(tokens: &TokenStream, pairs: bool) -> Vec<String> {
-    let (mut out, mut words) = (vec![], Vec::<TokenTree>::new());
+    let (mut out, mut words) = (Vec::<String>::new(), Vec::<TokenTree>::new());
     for tt in tokens.clone() {
         match &tt {
+            // A `;` right after a block closes the block's line.
+            TokenTree::Punct(p) if p.as_char() == ';' && words.is_empty() && out.last().is_some_and(|l| l == "}") => {
+                out.last_mut().into_iter().for_each(|l| l.push(';'));
+            }
             TokenTree::Punct(p) if p.as_char() == ';' => {
                 words.push(tt);
                 out.push(inline(std::mem::take(&mut words).into_iter().collect()));
@@ -221,8 +234,8 @@ fn inline(tokens: TokenStream) -> String {
                         out.push_str("::");
                         before = Before::Tight;
                     }
-                    ('=', _, _) => {
-                        out.push_str(" = ");
+                    ('=' | '|', _, _) => {
+                        out.push_str(if p.as_char() == '=' { " = " } else { " | " });
                         before = Before::Spaced;
                     }
                     (',' | ';' | ':', _, _) => {

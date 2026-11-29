@@ -700,7 +700,10 @@ pub enum Not2 {
 }
 ::honig::union_serialize!(Not2 { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not2 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
+    Not2 {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not2Object> for Not2 {
     fn from(branch: Not2Object) -> Self {

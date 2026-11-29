@@ -2590,8 +2590,10 @@ pub enum ShipmentInternationalMeta {
 }
 ::honig::union_serialize!(ShipmentInternationalMeta { Object, Other });
 ::honig::by_kind_deserialize!(
-    ShipmentInternationalMeta { Object => Object }; Null | Bool | Integer | Number |
-    String | Array => Other
+    ShipmentInternationalMeta {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<MetaObject> for ShipmentInternationalMeta {
     fn from(branch: MetaObject) -> Self {
@@ -3137,8 +3139,11 @@ pub enum CustomerLoyalty {
 }
 ::honig::union_serialize!(CustomerLoyalty { Variant1, Variant2 });
 ::honig::by_kind_deserialize!(
-    CustomerLoyalty { Integer => Variant1, String => Variant2 }; Null | Bool | Number |
-    Array | Object => none
+    CustomerLoyalty {
+        Integer => Variant1,
+        String => Variant2,
+    };
+    Null | Bool | Number | Array | Object => none
 );
 impl From<CustomerLoyaltyVariant1> for CustomerLoyalty {
     fn from(branch: CustomerLoyaltyVariant1) -> Self {
@@ -3464,7 +3469,10 @@ pub enum Not5 {
 }
 ::honig::union_serialize!(Not5 { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not5 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
+    Not5 {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not5Object> for Not5 {
     fn from(branch: Not5Object) -> Self {
@@ -3509,7 +3517,10 @@ pub enum Not6 {
 }
 ::honig::union_serialize!(Not6 { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not6 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
+    Not6 {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not6Object> for Not6 {
     fn from(branch: Not6Object) -> Self {
@@ -3525,7 +3536,10 @@ pub enum Not7 {
 }
 ::honig::union_serialize!(Not7 { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not7 { Object => Object }; Null | Bool | Integer | Number | String | Array => Other
+    Not7 {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not7Object> for Not7 {
     fn from(branch: Not7Object) -> Self {
@@ -3976,8 +3990,10 @@ pub enum ImpliedVariants {
 }
 ::honig::union_serialize!(ImpliedVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    ImpliedVariants { Object => Object }; Null | Bool | Integer | Number | String | Array
-    => Other
+    ImpliedVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<ImpliedObject> for ImpliedVariants {
     fn from(branch: ImpliedObject) -> Self {
@@ -4558,8 +4574,10 @@ pub enum Not2Variants {
 }
 ::honig::union_serialize!(Not2Variants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not2Variants { Object => Object }; Null | Bool | Integer | Number | String | Array =>
-    Other
+    Not2Variants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not2Object> for Not2Variants {
     fn from(branch: Not2Object) -> Self {
@@ -4573,8 +4591,10 @@ pub enum Not3Variants {
 }
 ::honig::union_serialize!(Not3Variants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not3Variants { Object => Object }; Null | Bool | Integer | Number | String | Array =>
-    Other
+    Not3Variants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not3Object> for Not3Variants {
     fn from(branch: Not3Object) -> Self {
@@ -4588,8 +4608,10 @@ pub enum Not9Variants {
 }
 ::honig::union_serialize!(Not9Variants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not9Variants { Object => Object }; Null | Bool | Integer | Number | String | Array =>
-    Other
+    Not9Variants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not9Object> for Not9Variants {
     fn from(branch: Not9Object) -> Self {
@@ -4603,8 +4625,10 @@ pub enum Not10Variants {
 }
 ::honig::union_serialize!(Not10Variants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not10Variants { Object => Object }; Null | Bool | Integer | Number | String | Array
-    => Other
+    Not10Variants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not10Object> for Not10Variants {
     fn from(branch: Not10Object) -> Self {
@@ -4620,8 +4644,10 @@ pub enum Not13Variants {
 }
 ::honig::union_serialize!(Not13Variants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not13Variants { Object => Object }; Null | Bool | Integer | Number | String | Array
-    => Other
+    Not13Variants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
 );
 impl From<Not13Object> for Not13Variants {
     fn from(branch: Not13Object) -> Self {
@@ -4896,8 +4922,7 @@ pub struct ShipmentInternationalScores(
     pub(super) std::collections::BTreeMap<String, ShipmentInternationalScoresValue>,
 );
 ::honig::checked_deserialize!(
-    ShipmentInternationalScores, std::collections::BTreeMap < String,
-    ShipmentInternationalScoresValue >
+    ShipmentInternationalScores, std::collections::BTreeMap<String, ShipmentInternationalScoresValue>
 );
 impl TryFrom<std::collections::BTreeMap<String, ShipmentInternationalScoresValue>>
 for ShipmentInternationalScores {
@@ -4931,8 +4956,7 @@ for ShipmentInternationalScores {
     }
 }
 ::honig::checked_impls!(
-    ShipmentInternationalScores, std::collections::BTreeMap < String,
-    ShipmentInternationalScoresValue >
+    ShipmentInternationalScores, std::collections::BTreeMap<String, ShipmentInternationalScoresValue>
 );
 pub type ShipmentElseRating = ShipmentInternationalRating;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
