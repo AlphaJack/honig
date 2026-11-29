@@ -270,7 +270,19 @@ fn onto_operations(item: &mut Map<String, Value>, key: &str, value: &Value) {
     }
 }
 
-/// Adds the components of `from` to `into`. The same name for two different values is an error.
+/// Returns `v` without its own `summary` and `description`: text for people, which two files of one product word
+/// differently.
+fn without_text(v: &Value) -> Value {
+    let mut v = v.clone();
+    if let Value::Object(m) = &mut v {
+        m.remove("summary");
+        m.remove("description");
+    }
+    v
+}
+
+/// Adds the components of `from` to `into`. The same name for two different values is an error, unless they differ
+/// only in their `summary` or `description`: the first file's text stays, with a warning.
 fn components(into: &mut Map<String, Value>, from: Value, file: &str, diags: &mut Diagnostics) {
     let Value::Object(from) = from else { return };
     for (kind, group) in from {
@@ -283,6 +295,12 @@ fn components(into: &mut Map<String, Value>, from: Value, file: &str, diags: &mu
                     have.insert(name, v);
                 }
                 Some(old) if *old == v => {}
+                Some(old) if without_text(old) == without_text(&v) => diags.warning(
+                    format!("{file}#/components/{kind}/{}", crate::json::escape_token(&name)),
+                    format!(
+                        "`{name}` differs from the {kind} entry of an earlier file only in its text: that text stays"
+                    ),
+                ),
                 Some(_) => diags.error(
                     format!("{file}#/components/{kind}/{}", crate::json::escape_token(&name)),
                     format!("`{name}` is a different {kind} entry in an earlier file"),
@@ -334,6 +352,30 @@ mod tests {
         assert!(v["paths"]["/api/client/v3/login"]["get"].is_object(), "{:#}", v["paths"]);
         assert!(v["paths"]["/api/media/v1/media"]["get"].is_object());
         assert_eq!(v["components"]["schemas"]["Id"]["pattern"], "^@");
+    }
+
+    /// Two files of one product may word a shared component differently: it merges with the first file's text and a
+    /// warning. Any other difference stays an error.
+    #[test]
+    fn a_component_that_differs_only_in_its_text_merges() {
+        let dir = scratch("text");
+        let merged = |second: Value| {
+            let first = json!({"type": "http", "scheme": "bearer", "description": "The token of an account"});
+            let mut login = file("/login", "/v3", &json!({"type": "string"}));
+            let mut media = file("/media", "/v3", &json!({"type": "string"}));
+            login["components"]["securitySchemes"] = json!({"bearer": first});
+            media["components"]["securitySchemes"] = json!({"bearer": second});
+            let files = [write(&dir, "login.json", &login), write(&dir, "media.json", &media)];
+            let mut diags = Diagnostics::default();
+            let v = merge(&files, &mut diags).unwrap();
+            (v, diags)
+        };
+        let (v, mut worded) = merged(json!({"type": "http", "scheme": "bearer", "description": "Your access token"}));
+        assert!(!worded.refused(), "{worded:?}");
+        assert_eq!(worded.iter().count(), 1, "{worded:?}");
+        assert_eq!(v["components"]["securitySchemes"]["bearer"]["description"], "The token of an account");
+        let (_, mut other) = merged(json!({"type": "http", "scheme": "basic"}));
+        assert!(other.refused(), "{other:?}");
     }
 
     /// Files that differ in `jsonSchemaDialect` or `$self` stop generation: the second's schemas would be read in the
