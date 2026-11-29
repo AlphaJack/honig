@@ -9,12 +9,12 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_item(
         &self,
         params: ops::get_item::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_item::Result> + Send;
     fn put_blob(
         &self,
         params: ops::put_blob::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::put_blob::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -30,7 +30,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -172,7 +172,7 @@ async fn get_item<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| get_item_params(&i),
-        call: |a, p, c| Box::pin(a.get_item(p, c)),
+        call: |a, p, (), c| Box::pin(a.get_item(p, c)),
         encode: |r, _| get_item_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -250,7 +250,7 @@ async fn put_blob<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: put_blob_params,
-        call: |a, p, c| Box::pin(a.put_blob(p, c)),
+        call: |a, p, (), c| Box::pin(a.put_blob(p, c)),
         encode: |r, _| Ok(put_blob_encode(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

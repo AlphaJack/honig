@@ -38,14 +38,16 @@ impl api::Api for Server {
     fn list_orders(
         &self,
         _: ops::list_orders::Params,
-        _: &api::Context<'_, ops::list_orders::Security<Self>>,
+        _: ops::list_orders::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
         ok(ops::list_orders::Response::NoContent)
     }
     fn create_order(
         &self,
         _: ops::create_order::Params,
-        _: &api::Context<'_, ops::create_order::Security<Self>>,
+        _: ops::create_order::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
     }
@@ -133,17 +135,19 @@ impl api::Api for Named {
     fn list_orders(
         &self,
         _: ops::list_orders::Params,
-        ctx: &api::Context<'_, ops::list_orders::Security<Self>>,
+        security: ops::list_orders::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
         // A secured operation sees who sent the request and not an `Option`.
-        let ops::list_orders::Security::Pat(who) = &ctx.security;
+        let ops::list_orders::Security::Pat(who) = &security;
         assert!(!who.is_empty());
         ok(ops::list_orders::Response::NoContent)
     }
     fn create_order(
         &self,
         _: ops::create_order::Params,
-        _: &api::Context<'_, ops::create_order::Security<Self>>,
+        _: ops::create_order::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
     }
@@ -172,14 +176,16 @@ impl api::Api for Revoked {
     fn list_orders(
         &self,
         _: ops::list_orders::Params,
-        _: &api::Context<'_, ops::list_orders::Security<Self>>,
+        _: ops::list_orders::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
         std::future::ready(Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the token was revoked")))
     }
     fn create_order(
         &self,
         _: ops::create_order::Params,
-        _: &api::Context<'_, ops::create_order::Security<Self>>,
+        _: ops::create_order::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
     }

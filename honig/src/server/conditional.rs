@@ -38,7 +38,7 @@ impl<'a> CacheValidators<'a> {
     }
 }
 
-impl<C, Id> Context<'_, C, Id> {
+impl<Id> Context<'_, Id> {
     /// Checks the request's preconditions against the resource's current validators before changing it: `None` when
     /// the resource does not exist.
     ///

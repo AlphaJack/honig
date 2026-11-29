@@ -110,7 +110,7 @@ impl up::api::Api for Files {
     async fn put_file(
         &self,
         p: up::api::operations::put_file::Params,
-        _: &up::api::Context<'_, ()>,
+        _: &up::api::Context<'_>,
     ) -> Result<up::api::operations::put_file::Response, up::api::ApiError> {
         let mut body = p.body;
         let (mut bytes, mut chunks) = (0, 0);
@@ -233,49 +233,49 @@ impl val::api::Api for Members {
     fn create_customer(
         &self,
         _: val::api::operations::create_customer::Params,
-        _: &val::api::Context<'_, ()>,
+        _: &val::api::Context<'_>,
     ) -> impl Future<Output = Result<val::api::operations::create_customer::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn get_mode(
         &self,
         _: val::api::operations::get_mode::Params,
-        _: &val::api::Context<'_, ()>,
+        _: &val::api::Context<'_>,
     ) -> impl Future<Output = Result<val::api::operations::get_mode::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn create_shipment(
         &self,
         _: val::api::operations::create_shipment::Params,
-        _: &val::api::Context<'_, ()>,
+        _: &val::api::Context<'_>,
     ) -> impl Future<Output = Result<val::api::operations::create_shipment::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn login(
         &self,
         _: val::api::operations::login::Params,
-        _: &val::api::Context<'_, ()>,
+        _: &val::api::Context<'_>,
     ) -> impl Future<Output = Result<val::api::operations::login::Response, val::api::ApiError>> + Send {
         not_here()
     }
     async fn add_customer(
         &self,
         _: val::api::operations::add_customer::Params,
-        _: &val::api::Context<'_, ()>,
+        _: &val::api::Context<'_>,
     ) -> Result<val::api::operations::add_customer::Response, val::api::ApiError> {
         Ok(val::api::operations::add_customer::Response::Created)
     }
     fn add_badge(
         &self,
         _: val::api::operations::add_badge::Params,
-        _: &val::api::Context<'_, ()>,
+        _: &val::api::Context<'_>,
     ) -> impl Future<Output = Result<val::api::operations::add_badge::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn add_closed(
         &self,
         _: val::api::operations::add_closed::Params,
-        _: &val::api::Context<'_, ()>,
+        _: &val::api::Context<'_>,
     ) -> impl Future<Output = Result<val::api::operations::add_closed::Response, val::api::ApiError>> + Send {
         not_here()
     }

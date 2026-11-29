@@ -173,9 +173,10 @@ impl api::Api for Storefront {
     async fn sign_in(
         &self,
         params: ops::sign_in::Params,
-        ctx: &api::Context<'_, ops::sign_in::Security<Self>>,
+        security: ops::sign_in::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::sign_in::Result {
-        let ops::sign_in::Security::App(app) = &ctx.security;
+        let ops::sign_in::Security::App(app) = &security;
         let types::Credentials { email, password } = params.body;
         let stored = lock(&self.accounts)?.iter().find(|a| a.email == email).map(|a| a.password_hash.clone());
         let Some(stored) = stored else {
@@ -199,9 +200,10 @@ impl api::Api for Storefront {
     async fn sign_out(
         &self,
         _: ops::sign_out::Params,
-        ctx: &api::Context<'_, ops::sign_out::Security<Self>>,
+        security: ops::sign_out::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::sign_out::Result {
-        let ops::sign_out::Security::Session(shopper) = &ctx.security;
+        let ops::sign_out::Security::Session(shopper) = &security;
         lock(&self.sessions)?.remove(&shopper.session);
         Ok(ops::sign_out::Response::NoContent { set_cookie: session_cookie("", 0) })
     }
@@ -211,9 +213,10 @@ impl api::Api for Storefront {
     async fn list_deals(
         &self,
         _: ops::list_deals::Params,
-        ctx: &api::Context<'_, ops::list_deals::Security<Self>>,
+        security: ops::list_deals::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::list_deals::Result {
-        let percent_off = match &ctx.security {
+        let percent_off = match &security {
             ops::list_deals::Security::Anonymous => 10,
             ops::list_deals::Security::Account(_) => 15,
         };
@@ -226,10 +229,11 @@ impl api::Api for Storefront {
     async fn checkout(
         &self,
         params: ops::checkout::Params,
-        ctx: &api::Context<'_, ops::checkout::Security<Self>>,
+        security: ops::checkout::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::checkout::Result {
         // The key of the app and the session of the shopper must belong to one account.
-        let ops::checkout::Security::AppAndSession(app, shopper) = &ctx.security;
+        let ops::checkout::Security::AppAndSession(app, shopper) = &security;
         if *app != shopper.account {
             return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
         }
@@ -246,7 +250,8 @@ impl api::Api for Storefront {
     async fn list_orders(
         &self,
         _: ops::list_orders::Params,
-        _: &api::Context<'_, ops::list_orders::Security<Self>>,
+        _: ops::list_orders::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::list_orders::Result {
         Ok(ops::list_orders::Response::Ok(lock(&self.orders)?.clone()))
     }
@@ -254,7 +259,8 @@ impl api::Api for Storefront {
     async fn cancel_order(
         &self,
         params: ops::cancel_order::Params,
-        _: &api::Context<'_, ops::cancel_order::Security<Self>>,
+        _: ops::cancel_order::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::cancel_order::Result {
         lock(&self.orders)?.retain(|order| order.id != params.order_id);
         Ok(ops::cancel_order::Response::NoContent)
@@ -263,7 +269,8 @@ impl api::Api for Storefront {
     async fn set_gift_note(
         &self,
         _: ops::set_gift_note::Params,
-        _: &api::Context<'_, ops::set_gift_note::Security<Self>>,
+        _: ops::set_gift_note::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::set_gift_note::Result {
         Ok(ops::set_gift_note::Response::NoContent)
     }

@@ -243,19 +243,21 @@ impl api::Api for Server {
     async fn me(
         &self,
         _: ops::me::Params,
-        ctx: &api::Context<'_, ops::me::Security<Self>>,
+        security: ops::me::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::me::Response> {
-        let ops::me::Security::Bearer(who) = &ctx.security;
+        let ops::me::Security::Bearer(who) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::me::Response::NoContent)
     }
     async fn list_deals(
         &self,
         _: ops::list_deals::Params,
-        ctx: &api::Context<'_, ops::list_deals::Security<Self>>,
+        security: ops::list_deals::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::list_deals::Response> {
         // The sender is owned, as a handler moves it into a task that outlives the request.
-        let sender: ops::list_deals::Security<Self> = ctx.security.clone();
+        let sender: ops::list_deals::Security<Self> = security.clone();
         self.record(match sender {
             ops::list_deals::Security::Anonymous => Seen::Anonymous,
             ops::list_deals::Security::Bearer(who) => Seen::Sender(who),
@@ -265,9 +267,10 @@ impl api::Api for Server {
     async fn read(
         &self,
         _: ops::read::Params,
-        ctx: &api::Context<'_, ops::read::Security<Self>>,
+        security: ops::read::Security<Self>,
+        ctx: &api::Context<'_>,
     ) -> Answer<ops::read::Response> {
-        let who = match &ctx.security {
+        let who = match &security {
             ops::read::Security::Oauth(who) => who.clone(),
             ops::read::Security::Key(holder) => holder.text(),
         };
@@ -278,19 +281,21 @@ impl api::Api for Server {
     async fn write(
         &self,
         _: ops::write::Params,
-        ctx: &api::Context<'_, ops::write::Security<Self>>,
+        security: ops::write::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::write::Response> {
-        let ops::write::Security::Oauth(who) = &ctx.security;
+        let ops::write::Security::Oauth(who) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::write::Response::NoContent)
     }
     async fn checkout(
         &self,
         _: ops::checkout::Params,
-        ctx: &api::Context<'_, ops::checkout::Security<Self>>,
+        security: ops::checkout::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::checkout::Result {
         // The key of the app and the session of the shopper must belong to one account.
-        let ops::checkout::Security::KeyAndSession(app, shopper) = &ctx.security;
+        let ops::checkout::Security::KeyAndSession(app, shopper) = &security;
         if app.account != shopper.account {
             return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
         }
@@ -300,27 +305,30 @@ impl api::Api for Server {
     async fn login(
         &self,
         _: ops::login::Params,
-        ctx: &api::Context<'_, ops::login::Security<Self>>,
+        security: ops::login::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::login::Response> {
-        let (ops::login::Security::Login(who) | ops::login::Security::QueryKey(who)) = &ctx.security;
+        let (ops::login::Security::Login(who) | ops::login::Security::QueryKey(who)) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::login::Response::NoContent)
     }
     async fn cert(
         &self,
         _: ops::cert::Params,
-        ctx: &api::Context<'_, ops::cert::Security<Self>>,
+        security: ops::cert::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::cert::Response> {
-        let ops::cert::Security::Cert(who) = &ctx.security;
+        let ops::cert::Security::Cert(who) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::cert::Response::NoContent)
     }
     async fn oidc(
         &self,
         _: ops::oidc::Params,
-        ctx: &api::Context<'_, ops::oidc::Security<Self>>,
+        security: ops::oidc::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::oidc::Response> {
-        let ops::oidc::Security::Oidc(who) = &ctx.security;
+        let ops::oidc::Security::Oidc(who) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::oidc::Response::NoContent)
     }

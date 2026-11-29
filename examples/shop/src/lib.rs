@@ -107,7 +107,8 @@ impl api::Api for Catalog {
     async fn list_products(
         &self,
         params: ops::list_products::Params,
-        _: &api::Context<'_, ops::list_products::Security<Self>>,
+        _: ops::list_products::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::list_products::Result {
         let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
         let body = self.products()?.iter().flatten().take(limit).cloned().collect();
@@ -118,9 +119,10 @@ impl api::Api for Catalog {
     async fn create_product(
         &self,
         params: ops::create_product::Params,
-        ctx: &api::Context<'_, ops::create_product::Security<Self>>,
+        security: ops::create_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::create_product::Result {
-        let ops::create_product::Security::ApiKey(role) = ctx.security;
+        let ops::create_product::Security::ApiKey(role) = security;
         if role != Role::Staff {
             let error = types::Error::new("only staff members can add products".to_owned());
             return Ok(ops::create_product::Response::Forbidden(error));
@@ -144,7 +146,8 @@ impl api::Api for Catalog {
     async fn get_product(
         &self,
         params: ops::get_product::Params,
-        _: &api::Context<'_, ops::get_product::Security<Self>>,
+        _: ops::get_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::get_product::Result {
         Ok(match self.product(params.product_id)? {
             Some(product) => ops::get_product::Response::Ok(product),
@@ -156,7 +159,8 @@ impl api::Api for Catalog {
     async fn delete_product(
         &self,
         params: ops::delete_product::Params,
-        _: &api::Context<'_, ops::delete_product::Security<Self>>,
+        _: ops::delete_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::delete_product::Result {
         let mut products = self.products()?;
         let gone = usize::try_from(params.product_id).ok().and_then(|i| products.get_mut(i)?.take());
@@ -171,7 +175,8 @@ impl api::Api for Catalog {
     async fn export_products(
         &self,
         params: ops::export_products::Params,
-        _: &api::Context<'_, ops::export_products::Security<Self>>,
+        _: ops::export_products::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::export_products::Result {
         let products: Vec<types::Product> = self.products()?.iter().flatten().cloned().collect();
         let body = match params.media {
@@ -194,7 +199,8 @@ impl api::Api for Catalog {
     async fn get_product_photo(
         &self,
         params: ops::get_product_photo::Params,
-        _: &api::Context<'_, ops::get_product_photo::Security<Self>>,
+        _: ops::get_product_photo::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::get_product_photo::Result {
         let photos = lock(&self.photos)?;
         let Some(photo) = photos.get(&params.product_id) else {
@@ -209,7 +215,8 @@ impl api::Api for Catalog {
     async fn put_product_photo(
         &self,
         params: ops::put_product_photo::Params,
-        ctx: &api::Context<'_, ops::put_product_photo::Security<Self>>,
+        _: ops::put_product_photo::Security<Self>,
+        ctx: &api::Context<'_>,
     ) -> ops::put_product_photo::Result {
         if self.product(params.product_id)?.is_none() {
             return Ok(ops::put_product_photo::Response::NotFound);
@@ -231,7 +238,8 @@ impl api::Api for Catalog {
     async fn stream_product_events(
         &self,
         _: ops::stream_product_events::Params,
-        _: &api::Context<'_, ops::stream_product_events::Security<Self>>,
+        _: ops::stream_product_events::Security<Self>,
+        _: &api::Context<'_>,
     ) -> ops::stream_product_events::Result {
         Ok(ops::stream_product_events::Response::NoContent)
     }

@@ -231,7 +231,7 @@ impl<Id: Operation> RequestEvent<Id> {
 
 /// What a server implementation sees about the request.
 #[derive(Debug, Clone)]
-pub struct Context<'a, C = (), Id = ()> {
+pub struct Context<'a, Id = ()> {
     /// The request as received.
     pub request: &'a Request,
     /// Credentials of the satisfied security requirements with their scheme: get them with the generated
@@ -241,27 +241,15 @@ pub struct Context<'a, C = (), Id = ()> {
     pub operation: Id,
     /// The request's wide event: add fields with [`RequestEvent::set`].
     pub event: &'a RequestEvent<Id>,
-    /// Who sent the request: the generated `Security` of the operation, with what the `verify_` method of each scheme
-    /// of the alternative that passed found.
-    pub security: C,
 }
 
-impl<'a, Id> Context<'a, (), Id> {
+impl<'a, Id> Context<'a, Id> {
     /// Creates context of a request for `operation` with the credentials that satisfied
     /// its security requirement. It records into `event`.
     pub fn new(req: &'a Request, operation: Id, satisfied: SatisfiedSecurity, event: &'a RequestEvent<Id>) -> Self {
-        Self { request: req, auth: satisfied.auth, operation, event, security: () }
+        Self { request: req, auth: satisfied.auth, operation, event }
     }
 
-    /// Returns the context with who sent the request.
-    #[must_use]
-    pub fn with_security<C>(self, security: C) -> Context<'a, C, Id> {
-        let Self { request, auth, operation, event, security: () } = self;
-        Context { request, auth, operation, event, security }
-    }
-}
-
-impl<'a, C, Id> Context<'a, C, Id> {
     /// Returns the value of type `T` that the server framework or a tower layer attached to the request. Examples are a
     /// `tower_sessions::Session` and a verified user.
     #[must_use]

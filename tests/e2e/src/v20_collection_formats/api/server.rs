@@ -9,27 +9,27 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn list_items(
         &self,
         params: ops::list_items::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_items::Result> + Send;
     fn upload(
         &self,
         params: ops::upload::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::upload::Result> + Send;
     fn tag(
         &self,
         params: ops::tag::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::tag::Result> + Send;
     fn rows(
         &self,
         params: ops::rows::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::rows::Result> + Send;
     fn list_keys(
         &self,
         params: ops::list_keys::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_keys::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -51,7 +51,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -211,7 +211,7 @@ async fn list_items<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| list_items_params(&i),
-        call: |a, p, c| Box::pin(a.list_items(p, c)),
+        call: |a, p, (), c| Box::pin(a.list_items(p, c)),
         encode: |r, _| list_items_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -362,7 +362,7 @@ async fn upload<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: upload_params,
-        call: |a, p, c| Box::pin(a.upload(p, c)),
+        call: |a, p, (), c| Box::pin(a.upload(p, c)),
         encode: |r, _| Ok(upload_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -406,7 +406,7 @@ async fn tag<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: tag_params,
-        call: |a, p, c| Box::pin(a.tag(p, c)),
+        call: |a, p, (), c| Box::pin(a.tag(p, c)),
         encode: |r, _| Ok(tag_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -471,7 +471,7 @@ async fn rows<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| rows_params(&i),
-        call: |a, p, c| Box::pin(a.rows(p, c)),
+        call: |a, p, (), c| Box::pin(a.rows(p, c)),
         encode: |r, _| Ok(rows_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -572,7 +572,7 @@ async fn list_keys<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_keys::Params {}),
-        call: |a, p, c| Box::pin(a.list_keys(p, c)),
+        call: |a, p, (), c| Box::pin(a.list_keys(p, c)),
         encode: |r, _| list_keys_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

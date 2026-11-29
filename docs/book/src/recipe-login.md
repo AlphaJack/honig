@@ -49,7 +49,7 @@ Honig finds the cookie in each request and asks you who it belongs to:
 {{#include ../../../tests/e2e/tests/v32_storefront/main.rs:verify-session}}
 ```
 
-An operation with `session` in its `security` gets the shopper in `ctx.security`, as the [checkout](authentication.md#two-credentials-at-once) does.
+An operation with `session` in its `security` gets the shopper in its `security` argument, as the [checkout](authentication.md#two-credentials-at-once) does.
 
 ## Sign out
 

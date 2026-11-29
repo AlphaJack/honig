@@ -191,12 +191,6 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
     })
 }
 
-/// Returns the type of the `Security` of `op` as a method of its trait refers to it: `()` for an operation without
-/// `security`.
-pub(crate) fn security_type(op: &Operation, m: &TokenStream) -> TokenStream {
-    if op.security.is_empty() { quote!(()) } else { quote!(#m::Security<Self>) }
-}
-
 /// Returns the conversion of what the server verified for `op` to its `Security`: a closure from
 /// `Option<::honig::Passed<value>>` to `Option<Security>` that `::honig::__private::Call::map` applies. `None` is 401.
 pub(crate) fn security_of(api: &Api, op: &Operation, m: &TokenStream) -> TokenStream {

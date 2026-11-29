@@ -9,22 +9,22 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn upload(
         &self,
         params: ops::upload::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::upload::Result> + Send;
     fn put_icon(
         &self,
         params: ops::put_icon::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::put_icon::Result> + Send;
     fn upload_scan(
         &self,
         params: ops::upload_scan::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::upload_scan::Result> + Send;
     fn deploy(
         &self,
         params: ops::deploy::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::deploy::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -44,7 +44,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -188,7 +188,7 @@ async fn upload<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: upload_params,
-        call: |a, p, c| Box::pin(a.upload(p, c)),
+        call: |a, p, (), c| Box::pin(a.upload(p, c)),
         encode: |r, _| Ok(upload_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -264,7 +264,7 @@ async fn put_icon<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: put_icon_params,
-        call: |a, p, c| Box::pin(a.put_icon(p, c)),
+        call: |a, p, (), c| Box::pin(a.put_icon(p, c)),
         encode: |r, _| Ok(put_icon_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -309,7 +309,7 @@ async fn upload_scan<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: upload_scan_params,
-        call: |a, p, c| Box::pin(a.upload_scan(p, c)),
+        call: |a, p, (), c| Box::pin(a.upload_scan(p, c)),
         encode: |r, _| Ok(upload_scan_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -353,7 +353,7 @@ async fn deploy<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: deploy_params,
-        call: |a, p, c| Box::pin(a.deploy(p, c)),
+        call: |a, p, (), c| Box::pin(a.deploy(p, c)),
         encode: |r, _| Ok(deploy_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

@@ -167,8 +167,8 @@ pub type StepFuture<'r> = std::pin::Pin<Box<dyn Future<Output = Result<Response,
 /// [`Steps`] implements it for each operation. Behind a trait object [`serve`] is compiled once for your server and
 /// not once per operation.
 pub trait OpSteps<C, Id>: Sync {
-    /// Returns the steps for one request from what it carries and its context.
-    fn run<'r>(&'r self, incoming: Incoming<'r>, ctx: &'r Context<'r, C, Id>) -> StepFuture<'r>;
+    /// Returns the steps for one request from what it carries, who sent it and its context.
+    fn run<'r>(&'r self, incoming: Incoming<'r>, security: C, ctx: &'r Context<'r, Id>) -> StepFuture<'r>;
 }
 
 /// What the future of a handler resolves to in a box. [`Steps::call`] returns it.
@@ -180,8 +180,9 @@ pub struct Steps<'a, A, C, P, R, Id> {
     pub api: &'a A,
     /// Reads the parameters.
     pub decode: for<'r> fn(Incoming<'r>) -> Result<P, Reason>,
-    /// Runs your handler.
-    pub call: for<'r> fn(&'r A, P, &'r Context<'r, C, Id>) -> HandlerFuture<'r, R>,
+    /// Runs your handler with who sent the request: the generated `Security` of the operation, or `()` for an
+    /// operation without `security`.
+    pub call: for<'r> fn(&'r A, P, C, &'r Context<'r, Id>) -> HandlerFuture<'r, R>,
     /// Writes its response in the media type that `Accept` chose (an index in [`Op::produces`]).
     pub encode: fn(R, usize) -> Result<Response, crate::ClientError>,
 }
@@ -192,13 +193,13 @@ impl<A, C, P, R, Id> std::fmt::Debug for Steps<'_, A, C, P, R, Id> {
     }
 }
 
-impl<A: Sync, C: Sync, P: Send, R, Id: Send + Sync> OpSteps<C, Id> for Steps<'_, A, C, P, R, Id> {
-    fn run<'r>(&'r self, incoming: Incoming<'r>, ctx: &'r Context<'r, C, Id>) -> StepFuture<'r> {
+impl<A: Sync, C: Send + 'static, P: Send, R, Id: Send + Sync> OpSteps<C, Id> for Steps<'_, A, C, P, R, Id> {
+    fn run<'r>(&'r self, incoming: Incoming<'r>, security: C, ctx: &'r Context<'r, Id>) -> StepFuture<'r> {
         Box::pin(async move {
             let media = incoming.media;
             // Decoding checks every keyword of the description: the handler gets only valid parameters.
             let params = (self.decode)(incoming)?;
-            let response = (self.call)(self.api, params, ctx).await.map_err(Reason::Handler)?;
+            let response = (self.call)(self.api, params, security, ctx).await.map_err(Reason::Handler)?;
             (self.encode)(response, media).map_err(|e| Reason::Encode(e.to_string()))
         })
     }
@@ -248,7 +249,7 @@ pub async fn serve<C, Id: Operation>(
     event.received(request.body().len());
     let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
     let request: &Request = request;
-    let ctx = Context::new(request, operation, satisfied, event).with_security(security);
+    let ctx = Context::new(request, operation, satisfied, event);
     let (body, stream) = match taken {
         Some(taken) => {
             let (bytes, stream) = taken.into_parts();
@@ -257,7 +258,7 @@ pub async fn serve<C, Id: Operation>(
         None => (Cow::Borrowed(request.body().bytes()), crate::ByteStream::default()),
     };
     let incoming = Incoming { request, caps, raw_query, query, body, stream, media };
-    match steps.run(incoming, &ctx).await {
+    match steps.run(incoming, security, &ctx).await {
         Ok(resp) => resp,
         Err(reason) => fail(request.headers().clone(), reason),
     }

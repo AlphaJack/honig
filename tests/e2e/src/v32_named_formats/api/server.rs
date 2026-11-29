@@ -9,7 +9,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn put_stamp(
         &self,
         params: ops::put_stamp::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::put_stamp::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -23,7 +23,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -156,7 +156,7 @@ async fn put_stamp<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: put_stamp_params,
-        call: |a, p, c| Box::pin(a.put_stamp(p, c)),
+        call: |a, p, (), c| Box::pin(a.put_stamp(p, c)),
         encode: |r, _| Ok(put_stamp_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

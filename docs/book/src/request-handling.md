@@ -8,7 +8,7 @@ What the server and the client do by themselves, step by step and case by case.
 
 [Credentials in a layer](authentication.md#credentials-in-a-layer) explains `Passed` and `Secured`.
 
-## What a handler gets in `ctx.security`
+## What a handler gets in its `security` argument
 
 {{#include generated/verified.md:5:}}
 

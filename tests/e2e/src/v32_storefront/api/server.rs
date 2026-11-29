@@ -38,42 +38,49 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn create_account(
         &self,
         params: ops::create_account::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_account::Result> + Send;
     fn sign_in(
         &self,
         params: ops::sign_in::Params,
-        ctx: &Context<'_, ops::sign_in::Security<Self>>,
+        security: ops::sign_in::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::sign_in::Result> + Send;
     fn sign_out(
         &self,
         params: ops::sign_out::Params,
-        ctx: &Context<'_, ops::sign_out::Security<Self>>,
+        security: ops::sign_out::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::sign_out::Result> + Send;
     fn list_deals(
         &self,
         params: ops::list_deals::Params,
-        ctx: &Context<'_, ops::list_deals::Security<Self>>,
+        security: ops::list_deals::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_deals::Result> + Send;
     fn checkout(
         &self,
         params: ops::checkout::Params,
-        ctx: &Context<'_, ops::checkout::Security<Self>>,
+        security: ops::checkout::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::checkout::Result> + Send;
     fn list_orders(
         &self,
         params: ops::list_orders::Params,
-        ctx: &Context<'_, ops::list_orders::Security<Self>>,
+        security: ops::list_orders::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send;
     fn cancel_order(
         &self,
         params: ops::cancel_order::Params,
-        ctx: &Context<'_, ops::cancel_order::Security<Self>>,
+        security: ops::cancel_order::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::cancel_order::Result> + Send;
     fn set_gift_note(
         &self,
         params: ops::set_gift_note::Params,
-        ctx: &Context<'_, ops::set_gift_note::Security<Self>>,
+        security: ops::set_gift_note::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::set_gift_note::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -101,7 +108,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -390,7 +397,7 @@ async fn create_account<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_account_params,
-        call: |a, p, c| Box::pin(a.create_account(p, c)),
+        call: |a, p, (), c| Box::pin(a.create_account(p, c)),
         encode: |r, _| create_account_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -447,7 +454,7 @@ async fn sign_in<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: sign_in_params,
-        call: |a, p, c| Box::pin(a.sign_in(p, c)),
+        call: |a, p, s, c| Box::pin(a.sign_in(p, s, c)),
         encode: |r, _| sign_in_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -517,7 +524,7 @@ async fn sign_out<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::sign_out::Params {}),
-        call: |a, p, c| Box::pin(a.sign_out(p, c)),
+        call: |a, p, s, c| Box::pin(a.sign_out(p, s, c)),
         encode: |r, _| sign_out_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -574,7 +581,7 @@ async fn list_deals<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_deals::Params {}),
-        call: |a, p, c| Box::pin(a.list_deals(p, c)),
+        call: |a, p, s, c| Box::pin(a.list_deals(p, s, c)),
         encode: |r, _| list_deals_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -635,7 +642,7 @@ async fn checkout<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: checkout_params,
-        call: |a, p, c| Box::pin(a.checkout(p, c)),
+        call: |a, p, s, c| Box::pin(a.checkout(p, s, c)),
         encode: |r, _| checkout_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -707,7 +714,7 @@ async fn list_orders<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_orders::Params {}),
-        call: |a, p, c| Box::pin(a.list_orders(p, c)),
+        call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
         encode: |r, _| list_orders_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -765,7 +772,7 @@ async fn cancel_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| cancel_order_params(&i),
-        call: |a, p, c| Box::pin(a.cancel_order(p, c)),
+        call: |a, p, s, c| Box::pin(a.cancel_order(p, s, c)),
         encode: |r, _| Ok(cancel_order_encode(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -828,7 +835,7 @@ async fn set_gift_note<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: set_gift_note_params,
-        call: |a, p, c| Box::pin(a.set_gift_note(p, c)),
+        call: |a, p, s, c| Box::pin(a.set_gift_note(p, s, c)),
         encode: |r, _| Ok(set_gift_note_encode(&r)),
     };
     ::honig::__private::serve_signed_in(

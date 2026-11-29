@@ -45,21 +45,24 @@ impl api::Api for Server {
     fn keyed(
         &self,
         _: ops::keyed::Params,
-        _: &api::Context<'_, ops::keyed::Security<Self>>,
+        _: ops::keyed::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::keyed::Response, api::ApiError>> + Send {
         ok(ops::keyed::Response::NoContent)
     }
     fn private(
         &self,
         _: ops::private::Params,
-        _: &api::Context<'_, ops::private::Security<Self>>,
+        _: ops::private::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::private::Response, api::ApiError>> + Send {
         ok(ops::private::Response::NoContent)
     }
     fn token(
         &self,
         _: ops::token::Params,
-        _: &api::Context<'_, ops::token::Security<Self>>,
+        _: ops::token::Security<Self>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::token::Response, api::ApiError>> + Send {
         ok(ops::token::Response::NoContent)
     }
@@ -121,23 +124,26 @@ impl api::Api for Strict {
     async fn keyed(
         &self,
         _: ops::keyed::Params,
-        ctx: &api::Context<'_, ops::keyed::Security<Self>>,
+        security: ops::keyed::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Result<ops::keyed::Response, api::ApiError> {
-        let ops::keyed::Security::ApiKeyAndBasicAuth(key, login) = &ctx.security;
+        let ops::keyed::Security::ApiKeyAndBasicAuth(key, login) = &security;
         assert_eq!((*key, *login), ("key holder", "ann"), "the value of each scheme of the alternative");
         Ok(ops::keyed::Response::NoContent)
     }
     async fn private(
         &self,
         _: ops::private::Params,
-        _: &api::Context<'_, ops::private::Security<Self>>,
+        _: ops::private::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Result<ops::private::Response, api::ApiError> {
         Ok(ops::private::Response::NoContent)
     }
     async fn token(
         &self,
         _: ops::token::Params,
-        _: &api::Context<'_, ops::token::Security<Self>>,
+        _: ops::token::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Result<ops::token::Response, api::ApiError> {
         Ok(ops::token::Response::NoContent)
     }

@@ -7,27 +7,27 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn ping(
         &self,
         params: ops::ping::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::ping::Result> + Send;
     fn archive(
         &self,
         params: ops::archive::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::archive::Result> + Send;
     fn unarchive(
         &self,
         params: ops::unarchive::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::unarchive::Result> + Send;
     fn add_note(
         &self,
         params: ops::add_note::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::add_note::Result> + Send;
     fn find_box(
         &self,
         params: ops::find_box::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::find_box::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -49,7 +49,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
@@ -194,7 +194,7 @@ async fn ping<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::ping::Params {}),
-        call: |a, p, c| Box::pin(a.ping(p, c)),
+        call: |a, p, (), c| Box::pin(a.ping(p, c)),
         encode: |r, _| Ok(ping_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -222,7 +222,7 @@ async fn archive<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::archive::Params {}),
-        call: |a, p, c| Box::pin(a.archive(p, c)),
+        call: |a, p, (), c| Box::pin(a.archive(p, c)),
         encode: |r, _| archive_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -262,7 +262,7 @@ async fn unarchive<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::unarchive::Params {}),
-        call: |a, p, c| Box::pin(a.unarchive(p, c)),
+        call: |a, p, (), c| Box::pin(a.unarchive(p, c)),
         encode: |r, _| unarchive_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -305,7 +305,7 @@ async fn add_note<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: add_note_params,
-        call: |a, p, c| Box::pin(a.add_note(p, c)),
+        call: |a, p, (), c| Box::pin(a.add_note(p, c)),
         encode: |r, _| add_note_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -374,7 +374,7 @@ async fn find_box<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| find_box_params(&i),
-        call: |a, p, c| Box::pin(a.find_box(p, c)),
+        call: |a, p, (), c| Box::pin(a.find_box(p, c)),
         encode: |r, _| find_box_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

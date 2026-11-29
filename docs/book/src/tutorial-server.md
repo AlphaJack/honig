@@ -96,7 +96,7 @@ Return `Some(role)` and the request goes through. Return `None` and the server a
 
 Three things happen here:
 
-- `ctx.security` contains what your `verify_api_key` returned. `Security` is an enum with one variant per alternative that the operation accepts. This operation accepts only the API key, so a plain `let` is enough.
+- `security` contains what your `verify_api_key` returned. `Security` is an enum with one variant per alternative that the operation accepts. This operation accepts only the API key, so a plain `let` is enough.
 - A partner gets the `403` that the description declares, as the variant `Forbidden`.
 - `params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. [Types](types.md#request-and-response-types) explains the two types.
 

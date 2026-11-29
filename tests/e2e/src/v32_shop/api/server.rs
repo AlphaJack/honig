@@ -79,91 +79,99 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_all_data(
         &self,
         params: ops::get_all_data::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_all_data::Result> + Send;
     /// Add a product to the catalog.
     fn create_product(
         &self,
         params: ops::create_product::Params,
-        ctx: &Context<'_, ops::create_product::Security<Self>>,
+        security: ops::create_product::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_product::Result> + Send;
     /// Search the product catalog by sending a query payload with the HTTP QUERY method (new in `OpenAPI` 3.2). QUERY is safe and idempotent like GET, but accepts a request body so you can express richer filters than a URL query string allows.
     fn query_products(
         &self,
         params: ops::query_products::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::query_products::Result> + Send;
     /// Filter products using a single, structured query string. The `filter` parameter sets `in` to `querystring` (new in `OpenAPI` 3.2), which describes the entire query string as one value via a media type instead of listing each query parameter individually.
     fn search_products(
         &self,
         params: ops::search_products::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::search_products::Result> + Send;
     /// One product, by its ID.
     fn get_product(
         &self,
         params: ops::get_product::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_product::Result> + Send;
     /// Change the details of a product.
     fn update_product(
         &self,
         params: ops::update_product::Params,
-        ctx: &Context<'_, ops::update_product::Security<Self>>,
+        security: ops::update_product::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::update_product::Result> + Send;
     /// Deprecated, since deleting a product breaks its open orders.
     fn delete_product(
         &self,
         params: ops::delete_product::Params,
-        ctx: &Context<'_, ops::delete_product::Security<Self>>,
+        security: ops::delete_product::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::delete_product::Result> + Send;
     /// Duplicate an existing product using the `WebDAV-style` COPY method. This demonstrates how `OpenAPI` 3.2 describes custom HTTP methods.
     fn copy_product(
         &self,
         params: ops::copy_product::Params,
-        ctx: &Context<'_, ops::copy_product::Security<Self>>,
+        security: ops::copy_product::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::copy_product::Result> + Send;
     /// Upload a photo of a product.
     fn upload_image(
         &self,
         params: ops::upload_image::Params,
-        ctx: &Context<'_, ops::upload_image::Security<Self>>,
+        security: ops::upload_image::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::upload_image::Result> + Send;
     /// Subscribe to a live feed of product changes. The response is an open stream rather than a single document, so each media type uses `itemSchema` (new in `OpenAPI` 3.2) to describe one event at a time. Server-Sent Events (`text/event-stream`), JSON Lines (`application/jsonl`) and JSON Text Sequences (`application/json-seq`) are all offered.
     fn stream_product_events(
         &self,
         params: ops::stream_product_events::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::stream_product_events::Result> + Send;
     /// Send a mixed multipart stream of one metadata part, then any number of image parts. `prefixEncoding` describes the leading, fixed parts and `itemEncoding` applies to every repeated item that follows.
     fn upload_photos(
         &self,
         params: ops::upload_photos::Params,
-        ctx: &Context<'_, ops::upload_photos::Security<Self>>,
+        security: ops::upload_photos::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::upload_photos::Result> + Send;
     /// Add a product or a variant, anything the shop sells.
     fn create_item(
         &self,
         params: ops::create_item::Params,
-        ctx: &Context<'_, ops::create_item::Security<Self>>,
+        security: ops::create_item::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_item::Result> + Send;
     /// Create a user account.
     fn create_user(
         &self,
         params: ops::create_user::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_user::Result> + Send;
     /// Trade credentials for a token.
     fn get_token(
         &self,
         params: ops::get_token::Params,
-        ctx: &Context<'_, ()>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_token::Result> + Send;
     /// Find yourself they say. That's what you can do here.
     fn get_me(
         &self,
         params: ops::get_me::Params,
-        ctx: &Context<'_, ops::get_me::Security<Self>>,
+        security: ops::get_me::Security<Self>,
+        ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_me::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -205,7 +213,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a, C = ()> = ::honig::Context<'a, C, Operation>;
+pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -376,24 +384,24 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
     fn new_product_post(
         &self,
         params: ops::new_product_post::Params,
-        ctx: &WebhookContext<'_, ()>,
+        ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::new_product_post::Result> + Send;
     fn create_product_product_created_post(
         &self,
         params: ops::create_product_product_created_post::Params,
-        ctx: &WebhookContext<'_, ()>,
+        ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::create_product_product_created_post::Result> + Send;
     fn create_product_product_creation_failed_post(
         &self,
         params: ops::create_product_product_creation_failed_post::Params,
-        ctx: &WebhookContext<'_, ()>,
+        ctx: &WebhookContext<'_>,
     ) -> impl Future<
         Output = ops::create_product_product_creation_failed_post::Result,
     > + Send;
     fn create_product_product_discontinued_post(
         &self,
         params: ops::create_product_product_discontinued_post::Params,
-        ctx: &WebhookContext<'_, ()>,
+        ctx: &WebhookContext<'_>,
     ) -> impl Future<
         Output = ops::create_product_product_discontinued_post::Result,
     > + Send;
@@ -433,7 +441,7 @@ impl ::honig::Operation for WebhookOperation {
         }
     }
 }
-pub type WebhookContext<'a, C = ()> = ::honig::Context<'a, C, WebhookOperation>;
+pub type WebhookContext<'a> = ::honig::Context<'a, WebhookOperation>;
 impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
     type Value = ();
     type Operation = WebhookOperation;
@@ -822,7 +830,7 @@ async fn get_all_data<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| get_all_data_params(&i),
-        call: |a, p, c| Box::pin(a.get_all_data(p, c)),
+        call: |a, p, (), c| Box::pin(a.get_all_data(p, c)),
         encode: |r, _| get_all_data_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -944,7 +952,7 @@ async fn create_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_product_params,
-        call: |a, p, c| Box::pin(a.create_product(p, c)),
+        call: |a, p, s, c| Box::pin(a.create_product(p, s, c)),
         encode: create_product_encode,
     };
     ::honig::__private::serve_signed_in(
@@ -1177,7 +1185,7 @@ async fn query_products<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: query_products_params,
-        call: |a, p, c| Box::pin(a.query_products(p, c)),
+        call: |a, p, (), c| Box::pin(a.query_products(p, c)),
         encode: |r, _| query_products_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1265,7 +1273,7 @@ async fn search_products<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| search_products_params(&i),
-        call: |a, p, c| Box::pin(a.search_products(p, c)),
+        call: |a, p, (), c| Box::pin(a.search_products(p, c)),
         encode: |r, _| search_products_encode(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1323,7 +1331,7 @@ async fn get_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| get_product_params(&i),
-        call: |a, p, c| Box::pin(a.get_product(p, c)),
+        call: |a, p, (), c| Box::pin(a.get_product(p, c)),
         encode: get_product_encode,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1449,7 +1457,7 @@ async fn update_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: update_product_params,
-        call: |a, p, c| Box::pin(a.update_product(p, c)),
+        call: |a, p, s, c| Box::pin(a.update_product(p, s, c)),
         encode: update_product_encode,
     };
     ::honig::__private::serve_signed_in(
@@ -1693,7 +1701,7 @@ async fn delete_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| delete_product_params(&i),
-        call: |a, p, c| Box::pin(a.delete_product(p, c)),
+        call: |a, p, s, c| Box::pin(a.delete_product(p, s, c)),
         encode: |r, _| delete_product_encode(r),
     };
     ::honig::__private::serve_signed_in(
@@ -1834,7 +1842,7 @@ async fn copy_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| copy_product_params(&i),
-        call: |a, p, c| Box::pin(a.copy_product(p, c)),
+        call: |a, p, s, c| Box::pin(a.copy_product(p, s, c)),
         encode: |r, _| copy_product_encode(r),
     };
     ::honig::__private::serve_signed_in(
@@ -1992,7 +2000,7 @@ async fn upload_image<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: upload_image_params,
-        call: |a, p, c| Box::pin(a.upload_image(p, c)),
+        call: |a, p, s, c| Box::pin(a.upload_image(p, s, c)),
         encode: |r, _| upload_image_encode(r),
     };
     ::honig::__private::serve_signed_in(
@@ -2225,7 +2233,7 @@ async fn stream_product_events<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| stream_product_events_params(&i),
-        call: |a, p, c| Box::pin(a.stream_product_events(p, c)),
+        call: |a, p, (), c| Box::pin(a.stream_product_events(p, c)),
         encode: |r, _| stream_product_events_encode(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -2307,7 +2315,7 @@ async fn upload_photos<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: upload_photos_params,
-        call: |a, p, c| Box::pin(a.upload_photos(p, c)),
+        call: |a, p, s, c| Box::pin(a.upload_photos(p, s, c)),
         encode: |r, _| upload_photos_encode(r),
     };
     ::honig::__private::serve_signed_in(
@@ -2496,7 +2504,7 @@ async fn create_item<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_item_params,
-        call: |a, p, c| Box::pin(a.create_item(p, c)),
+        call: |a, p, s, c| Box::pin(a.create_item(p, s, c)),
         encode: |r, _| create_item_encode(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -2614,7 +2622,7 @@ async fn create_user<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_user_params,
-        call: |a, p, c| Box::pin(a.create_user(p, c)),
+        call: |a, p, (), c| Box::pin(a.create_user(p, c)),
         encode: create_user_encode,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -2838,7 +2846,7 @@ async fn get_token<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: get_token_params,
-        call: |a, p, c| Box::pin(a.get_token(p, c)),
+        call: |a, p, (), c| Box::pin(a.get_token(p, c)),
         encode: get_token_encode,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -3081,7 +3089,7 @@ async fn get_me<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| Ok(get_me_params(&i)),
-        call: |a, p, c| Box::pin(a.get_me(p, c)),
+        call: |a, p, s, c| Box::pin(a.get_me(p, s, c)),
         encode: get_me_encode,
     };
     ::honig::__private::serve_signed_in(
@@ -3265,7 +3273,7 @@ async fn new_product_post<A: Webhooks>(
     let steps = ::honig::__private::Steps {
         api,
         decode: new_product_post_params,
-        call: |a, p, c| Box::pin(a.new_product_post(p, c)),
+        call: |a, p, (), c| Box::pin(a.new_product_post(p, c)),
         encode: |r, _| Ok(new_product_post_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -3313,7 +3321,7 @@ async fn create_product_product_created_post<A: Webhooks>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_product_product_created_post_params,
-        call: |a, p, c| Box::pin(a.create_product_product_created_post(p, c)),
+        call: |a, p, (), c| Box::pin(a.create_product_product_created_post(p, c)),
         encode: |r, _| Ok(create_product_product_created_post_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -3369,7 +3377,9 @@ async fn create_product_product_creation_failed_post<A: Webhooks>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_product_product_creation_failed_post_params,
-        call: |a, p, c| Box::pin(a.create_product_product_creation_failed_post(p, c)),
+        call: |a, p, (), c| Box::pin(
+            a.create_product_product_creation_failed_post(p, c),
+        ),
         encode: |r, _| Ok(create_product_product_creation_failed_post_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -3419,7 +3429,7 @@ async fn create_product_product_discontinued_post<A: Webhooks>(
     let steps = ::honig::__private::Steps {
         api,
         decode: create_product_product_discontinued_post_params,
-        call: |a, p, c| Box::pin(a.create_product_product_discontinued_post(p, c)),
+        call: |a, p, (), c| Box::pin(a.create_product_product_discontinued_post(p, c)),
         encode: |r, _| Ok(create_product_product_discontinued_post_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

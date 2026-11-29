@@ -14,7 +14,7 @@ In your [`verify_` method](authentication.md), return those claims as the value 
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:claims-verify}}
 ```
 
-Your handlers then get the claims in `ctx.security`, like any other verified sender.
+Your handlers then get the claims in their `security` argument, like any other verified sender.
 
 The request still needs the credential that the description declares. Without it the server answers `401` before the method runs.
 

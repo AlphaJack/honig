@@ -228,7 +228,8 @@ impl api::Api for Products {
     async fn submit_form(
         &self,
         p: ops::submit_form::Params,
-        _: &api::Context<'_, ops::submit_form::Security<Self>>,
+        _: ops::submit_form::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::submit_form::Response> {
         self.keep(&p);
         Ok(ops::submit_form::Response::NoContent)
@@ -237,7 +238,8 @@ impl api::Api for Products {
     async fn put_blob(
         &self,
         p: ops::put_blob::Params,
-        _: &api::Context<'_, ops::put_blob::Security<Self>>,
+        _: ops::put_blob::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::put_blob::Response> {
         let bytes = p.body.collect().await?;
         let size = i64::try_from(bytes.len()).ok();
@@ -247,7 +249,8 @@ impl api::Api for Products {
     async fn list_products(
         &self,
         p: ops::list_products::Params,
-        _: &api::Context<'_, ops::list_products::Security<Self>>,
+        _: ops::list_products::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::list_products::Response> {
         self.keep(&p);
         let body = match p.media {
@@ -260,7 +263,8 @@ impl api::Api for Products {
     async fn create_product(
         &self,
         p: ops::create_product::Params,
-        _: &api::Context<'_, ops::create_product::Security<Self>>,
+        _: ops::create_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::create_product::Response> {
         self.keep(&p);
         Ok(ops::create_product::Response::Created)
@@ -269,7 +273,8 @@ impl api::Api for Products {
     async fn search_products(
         &self,
         p: ops::search_products::Params,
-        _: &api::Context<'_, ops::search_products::Security<Self>>,
+        _: ops::search_products::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::search_products::Response> {
         self.keep(&p);
         Ok(ops::search_products::Response::Ok(vec![honey()]))
@@ -278,7 +283,8 @@ impl api::Api for Products {
     async fn copy_products(
         &self,
         p: ops::copy_products::Params,
-        _: &api::Context<'_, ops::copy_products::Security<Self>>,
+        _: ops::copy_products::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::copy_products::Response> {
         self.keep(&p);
         Ok(ops::copy_products::Response::NoContent)
@@ -287,7 +293,8 @@ impl api::Api for Products {
     async fn get_product(
         &self,
         p: ops::get_product::Params,
-        _: &api::Context<'_, ops::get_product::Security<Self>>,
+        _: ops::get_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::get_product::Response> {
         self.keep(&p);
         let product =
@@ -298,7 +305,8 @@ impl api::Api for Products {
     async fn put_product(
         &self,
         p: ops::put_product::Params,
-        _: &api::Context<'_, ops::put_product::Security<Self>>,
+        _: ops::put_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::put_product::Response> {
         self.keep(&p);
         Ok(ops::put_product::Response::Ok)
@@ -307,7 +315,8 @@ impl api::Api for Products {
     async fn delete_product(
         &self,
         p: ops::delete_product::Params,
-        _: &api::Context<'_, ops::delete_product::Security<Self>>,
+        _: ops::delete_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::delete_product::Response> {
         self.keep(&p);
         Ok(ops::delete_product::Response::NoContent)
@@ -316,7 +325,8 @@ impl api::Api for Products {
     async fn options_product(
         &self,
         p: ops::options_product::Params,
-        _: &api::Context<'_, ops::options_product::Security<Self>>,
+        _: ops::options_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::options_product::Response> {
         self.keep(&p);
         Ok(ops::options_product::Response::Ok)
@@ -325,7 +335,8 @@ impl api::Api for Products {
     async fn head_product(
         &self,
         p: ops::head_product::Params,
-        _: &api::Context<'_, ops::head_product::Security<Self>>,
+        _: ops::head_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::head_product::Response> {
         self.keep(&p);
         Ok(ops::head_product::Response::Ok)
@@ -334,7 +345,8 @@ impl api::Api for Products {
     async fn patch_product(
         &self,
         p: ops::patch_product::Params,
-        _: &api::Context<'_, ops::patch_product::Security<Self>>,
+        _: ops::patch_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::patch_product::Response> {
         self.keep(&p);
         Ok(ops::patch_product::Response::Ok)
@@ -343,7 +355,8 @@ impl api::Api for Products {
     async fn trace_product(
         &self,
         p: ops::trace_product::Params,
-        _: &api::Context<'_, ops::trace_product::Security<Self>>,
+        _: ops::trace_product::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::trace_product::Response> {
         self.keep(&p);
         Ok(ops::trace_product::Response::Ok)
@@ -352,7 +365,8 @@ impl api::Api for Products {
     async fn search(
         &self,
         p: ops::search::Params,
-        _: &api::Context<'_, ops::search::Security<Self>>,
+        _: ops::search::Security<Self>,
+        _: &api::Context<'_>,
     ) -> Answer<ops::search::Response> {
         self.keep(&p);
         Ok(ops::search::Response::Ok(vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))].into()))
