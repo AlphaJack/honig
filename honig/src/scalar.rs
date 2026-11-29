@@ -195,7 +195,7 @@ mod tests {
     struct Id(i32);
     #[derive(Serialize)]
     enum Kind {
-        Cat,
+        Wax,
     }
 
     #[test]
@@ -203,7 +203,7 @@ mod tests {
         assert_eq!(scalar_text(&1.5_f32).as_deref(), Some("1.5"));
         assert_eq!(scalar_text(&2.5_f64).as_deref(), Some("2.5"));
         assert_eq!(scalar_text(&Id(5)).as_deref(), Some("5"));
-        assert_eq!(scalar_text(&Kind::Cat).as_deref(), Some("Cat"));
+        assert_eq!(scalar_text(&Kind::Wax).as_deref(), Some("Wax"));
         assert_eq!((scalar_text(&()), scalar_text(&Unit), scalar_text(&Bytes)), (None, None, None));
     }
 }

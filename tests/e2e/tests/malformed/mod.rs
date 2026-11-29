@@ -54,7 +54,7 @@ const EDGES: &[&str] = &[
     "a b",
     "[]",
     "{}",
-    r#"{"term":"lamp","page":2}"#,
+    r#"{"term":"honey","page":2}"#,
     "00000000-0000-0000-0000-000000000000",
     "not-a-uuid",
 ];
@@ -124,12 +124,12 @@ const BODIES: &[&str] = &[
     "[]",
     "null",
     r#"["a.txt","b.txt"]"#,
-    r#"{"name":"Lamp","kind":"gadget"}"#,
-    r#"{"name":"Lamp","kind":"gadget","callbackUrl":"not a url"}"#,
+    r#"{"name":"Honey","kind":"jar"}"#,
+    r#"{"name":"Honey","kind":"jar","callbackUrl":"not a url"}"#,
     r#"{"name":"","kind":"x"}"#,
     r#"{"name":1e400,"kind":[]}"#,
-    r#"{"name":"\ud800","kind":"book"}"#,
-    r#"{"kind":"book","kind":"book"}"#,
+    r#"{"name":"\ud800","kind":"candle"}"#,
+    r#"{"kind":"candle","kind":"candle"}"#,
     "{\"a\":1}\n{\"b\":\n",
     "tags=a|b&priority=9&filter[a]=x&blob=!!",
     "tags=&priority=&filter[a]",
@@ -139,7 +139,7 @@ const BODIES: &[&str] = &[
     "--X\r\nContent-Disposition: form-data; name=\"tags\"\r\n\r\na",
     "--X\r\n\r\n--X--",
     "--Y\r\n\r\nx\r\n--Y--\r\n",
-    "<product><name>Lamp</name>",
+    "<product><name>Honey</name>",
 ];
 
 /// The largest byte position in a generated `Range`. Small, so that a range lands inside a short body.

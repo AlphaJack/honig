@@ -19,7 +19,7 @@ servers:
       region: {default: eu, enum: [eu, us], description: Region}
 tags:
   - {name: products, summary: Products, description: Product ops, kind: nav, externalDocs: {url: https://example.com/products}}
-  - {name: gadgets, parent: products, kind: nav}
+  - {name: jars, parent: products, kind: nav}
   - {name: beta, kind: badge}
 externalDocs: {description: Docs, url: https://example.com/docs}
 security:
@@ -112,7 +112,7 @@ paths:
             application/json:
               schema: {type: array, items: {$ref: '#/components/schemas/Product'}}
               examples:
-                one: {summary: One product, dataValue: [{id: 1, name: Lamp, kind: gadget}], serializedValue: '[{"id":1,"name":"Lamp","kind":"gadget"}]'}
+                one: {summary: One product, dataValue: [{id: 1, name: Honey, kind: jar}], serializedValue: '[{"id":1,"name":"Honey","kind":"jar"}]'}
             application/jsonl:
               itemSchema: {$ref: '#/components/schemas/Product'}
           links:
@@ -122,7 +122,7 @@ paths:
         x-responses-extension: 1
     post:
       operationId: createProduct
-      tags: [gadgets, beta]
+      tags: [jars, beta]
       requestBody:
         description: New product
         required: true
@@ -149,7 +149,7 @@ paths:
       responses:
         '201': {description: Created}
       callbacks:
-        onAdopt:
+        onSold:
           '{$request.body#/callbackUrl}':
             post:
               requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Product'}}}}
@@ -217,10 +217,10 @@ components:
           minLength: 1
           maxLength: 64
           pattern: '^[A-Za-z ]+$'
-          examples: [Lamp]
+          examples: [Honey]
         kind:
           type: string
-          enum: [book, gadget]
+          enum: [candle, jar]
         nickname:
           type: [string, 'null']
           default: null
@@ -270,8 +270,8 @@ components:
       discriminator:
         propertyName: kind
         mapping:
-          book: '#/components/schemas/Book'
-          gadget: '#/components/schemas/Gadget'
+          candle: '#/components/schemas/Candle'
+          jar: '#/components/schemas/Jar'
         defaultMapping: '#/components/schemas/Product'
       xml:
         name: product
@@ -282,18 +282,18 @@ components:
         url: https://example.com/product
       example:
         id: 1
-        name: Lamp
-        kind: gadget
+        name: Honey
+        kind: jar
       x-rust-type:
         crate: products
         version: '1'
         path: products::Product
     # ANCHOR_END: product
-    Book:
-      allOf: [{$ref: '#/components/schemas/Product'}, {type: object, properties: {hardcover: {type: boolean}}}]
-    Gadget:
+    Candle:
+      allOf: [{$ref: '#/components/schemas/Product'}, {type: object, properties: {scented: {type: boolean}}}]
+    Jar:
       allOf: [{$ref: '#/components/schemas/Product'}]
-      if: {properties: {kind: {const: gadget}}}
+      if: {properties: {kind: {const: jar}}}
       then: {required: [name]}
       else: false
     Owner:
@@ -307,7 +307,7 @@ components:
       $defs: {Inner: {type: string}}
       $vocabulary: {https://json-schema.org/draft/2020-12/vocab/core: true}
     Shape:
-      oneOf: [{$ref: '#/components/schemas/Book'}, {$ref: '#/components/schemas/Gadget'}]
+      oneOf: [{$ref: '#/components/schemas/Candle'}, {$ref: '#/components/schemas/Jar'}]
       anyOf: [true]
     Error:
       type: object
@@ -325,8 +325,8 @@ components:
   parameters:
     Trace: {name: X-Trace, in: header, schema: {type: string, format: uuid}}
   examples:
-    Lamp: {summary: Lamp, value: {id: 1}}
-    RexFile: {summary: Lamp as a file, externalValue: https://example.com/lamp.json}
+    Honey: {summary: Honey, value: {id: 1}}
+    HoneyFile: {summary: Honey as a file, externalValue: https://example.com/honey.json}
   requestBodies:
     ProductBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Product'}}}}
   headers:

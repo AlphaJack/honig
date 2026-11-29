@@ -54,8 +54,8 @@ fn chunks() -> impl Iterator<Item = Vec<u8>> + Send {
     (0..n.div_ceil(FRAME)).map(move |i| vec![7; FRAME.min(n - i * FRAME)])
 }
 
-fn tile(i: usize) -> sse::api::types::TileEvent {
-    sse::api::types::TileEvent { tile: format!("t{i}"), rows: i64::try_from(i).unwrap_or_default() }
+fn hive(i: usize) -> sse::api::types::HiveEvent {
+    sse::api::types::HiveEvent { hive: format!("t{i}"), jars: i64::try_from(i).unwrap_or_default() }
 }
 
 fn items() -> usize {
@@ -158,64 +158,64 @@ impl dl::api::Api for Exports {
     }
 }
 
-struct Tiles;
+struct Hives;
 
-impl sse::api::Api for Tiles {
-    async fn tile_stream(
+impl sse::api::Api for Hives {
+    async fn hive_stream(
         &self,
-        _: sse::api::operations::tile_stream::Params,
+        _: sse::api::operations::hive_stream::Params,
         _: &sse::api::Context<'_>,
-    ) -> Result<sse::api::operations::tile_stream::Response, sse::api::ApiError> {
-        let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(tile)));
-        Ok(sse::api::operations::tile_stream::Response::Ok(items))
+    ) -> Result<sse::api::operations::hive_stream::Response, sse::api::ApiError> {
+        let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
+        Ok(sse::api::operations::hive_stream::Response::Ok(items))
     }
-    async fn tile_lines(
+    async fn hive_lines(
         &self,
-        _: sse::api::operations::tile_lines::Params,
+        _: sse::api::operations::hive_lines::Params,
         _: &sse::api::Context<'_>,
-    ) -> Result<sse::api::operations::tile_lines::Response, sse::api::ApiError> {
-        let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(tile)));
-        Ok(sse::api::operations::tile_lines::Response::Ok(items))
+    ) -> Result<sse::api::operations::hive_lines::Response, sse::api::ApiError> {
+        let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
+        Ok(sse::api::operations::hive_lines::Response::Ok(items))
     }
-    fn tile_updates(
+    fn hive_updates(
         &self,
-        _: sse::api::operations::tile_updates::Params,
+        _: sse::api::operations::hive_updates::Params,
         _: &sse::api::Context<'_>,
-    ) -> impl Future<Output = Result<sse::api::operations::tile_updates::Response, sse::api::ApiError>> + Send {
+    ) -> impl Future<Output = Result<sse::api::operations::hive_updates::Response, sse::api::ApiError>> + Send {
         unused()
     }
-    fn chat_stream(
+    fn support_stream(
         &self,
-        _: sse::api::operations::chat_stream::Params,
+        _: sse::api::operations::support_stream::Params,
         _: &sse::api::Context<'_>,
-    ) -> impl Future<Output = Result<sse::api::operations::chat_stream::Response, sse::api::ApiError>> + Send {
+    ) -> impl Future<Output = Result<sse::api::operations::support_stream::Response, sse::api::ApiError>> + Send {
         unused()
     }
-    fn tile_batch(
+    fn hive_batch(
         &self,
-        _: sse::api::operations::tile_batch::Params,
+        _: sse::api::operations::hive_batch::Params,
         _: &sse::api::Context<'_>,
-    ) -> impl Future<Output = Result<sse::api::operations::tile_batch::Response, sse::api::ApiError>> + Send {
+    ) -> impl Future<Output = Result<sse::api::operations::hive_batch::Response, sse::api::ApiError>> + Send {
         unused()
     }
-    fn tile_top(
+    fn hive_top(
         &self,
-        _: sse::api::operations::tile_top::Params,
+        _: sse::api::operations::hive_top::Params,
         _: &sse::api::Context<'_>,
-    ) -> impl Future<Output = Result<sse::api::operations::tile_top::Response, sse::api::ApiError>> + Send {
+    ) -> impl Future<Output = Result<sse::api::operations::hive_top::Response, sse::api::ApiError>> + Send {
         unused()
     }
 }
 
-struct Books;
+struct Shipments;
 
-impl xml::api::Api for Books {
-    async fn add_book(
+impl xml::api::Api for Shipments {
+    async fn create_shipment(
         &self,
-        p: xml::api::operations::add_book::Params,
+        p: xml::api::operations::create_shipment::Params,
         _: &xml::api::Context<'_>,
-    ) -> Result<xml::api::operations::add_book::Response, xml::api::ApiError> {
-        Ok(xml::api::operations::add_book::Response::Created(p.body))
+    ) -> Result<xml::api::operations::create_shipment::Response, xml::api::ApiError> {
+        Ok(xml::api::operations::create_shipment::Response::Created(p.body))
     }
 }
 
@@ -287,8 +287,8 @@ pub fn generated() -> Router {
         .nest("/mp", mp::api::Server::new(Scans).max_body_bytes(LIMIT).into_router())
         .nest("/up", up::api::Server::new(Files).max_body_bytes(LIMIT).into_router())
         .nest("/dl", dl::api::Server::new(Exports).max_body_bytes(LIMIT).into_router())
-        .nest("/sse", sse::api::Server::new(Tiles).max_body_bytes(LIMIT).into_router())
-        .nest("/xml", xml::api::Server::new(Books).max_body_bytes(LIMIT).into_router())
+        .nest("/sse", sse::api::Server::new(Hives).max_body_bytes(LIMIT).into_router())
+        .nest("/xml", xml::api::Server::new(Shipments).max_body_bytes(LIMIT).into_router())
         .nest("/val", val::api::Server::new(Members).max_body_bytes(LIMIT).into_router())
 }
 
@@ -339,47 +339,48 @@ async fn baseline_replace(axum::Json(names): axum::Json<Vec<String>>) -> StatusC
 }
 
 async fn baseline_events() -> impl IntoResponse {
-    Sse::new(futures_util::stream::iter((0..items()).map(|i| Event::default().json_data(tile(i)))))
+    Sse::new(futures_util::stream::iter((0..items()).map(|i| Event::default().json_data(hive(i)))))
 }
 
 async fn baseline_lines() -> Response {
     let lines = futures_util::stream::iter((0..items()).map(|i| {
-        let mut line = serde_json::to_vec(&tile(i)).unwrap_or_default();
+        let mut line = serde_json::to_vec(&hive(i)).unwrap_or_default();
         line.push(b'\n');
         Ok::<_, std::io::Error>(line)
     }));
     ([(header::CONTENT_TYPE, "application/jsonl")], Body::from_stream(lines)).into_response()
 }
 
-/// The `bk:book` root, its namespace declared on it, as the generated side writes it.
+/// The `sh:shipment` root, its namespace declared on it, as the generated side writes it.
 #[derive(serde::Deserialize, serde::Serialize)]
-#[serde(rename = "bk:book")]
-pub struct Book {
-    #[serde(rename = "@xmlns:bk")]
+#[serde(rename = "sh:shipment")]
+pub struct Shipment {
+    #[serde(rename = "@xmlns:sh")]
     pub namespace: String,
     #[serde(rename = "@id")]
     pub id: i64,
-    pub title: String,
-    pub authors: Authors,
+    pub recipient: String,
+    pub parcels: Parcels,
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
-pub struct Authors {
+pub struct Parcels {
     #[serde(default)]
-    pub author: Vec<Author>,
+    pub parcel: Vec<Parcel>,
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
-pub struct Author {
+pub struct Parcel {
     pub name: String,
-    pub born: Option<i64>,
+    pub grams: Option<i64>,
 }
 
 async fn baseline_book(body: Bytes) -> Response {
-    let Some(book) = std::str::from_utf8(&body).ok().and_then(|s| quick_xml::de::from_str::<Book>(s).ok()) else {
+    let Some(shipment) = std::str::from_utf8(&body).ok().and_then(|s| quick_xml::de::from_str::<Shipment>(s).ok())
+    else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let Ok(xml) = quick_xml::se::to_string(&book) else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    let Ok(xml) = quick_xml::se::to_string(&shipment) else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
     let out = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>{xml}");
     (StatusCode::CREATED, [(header::CONTENT_TYPE, "application/xml")], out).into_response()
 }
@@ -424,9 +425,9 @@ pub fn baseline() -> Router {
         )
         .nest(
             "/sse",
-            Router::new().route("/tiles/stream", get(baseline_events)).route("/tiles/lines", get(baseline_lines)),
+            Router::new().route("/hives/stream", get(baseline_events)).route("/hives/lines", get(baseline_lines)),
         )
-        .nest("/xml", Router::new().route("/books", post(baseline_book)))
+        .nest("/xml", Router::new().route("/shipments", post(baseline_book)))
         .nest("/val", Router::new().route("/customers/import", post(baseline_member)))
         .layer(axum::extract::DefaultBodyLimit::max(LIMIT))
 }
@@ -455,17 +456,17 @@ pub fn scan_form(raw: &[u8]) -> Bytes {
 /// The content type of [`scan_body`].
 pub const SCAN_TYPE: &str = "multipart/form-data; boundary=XyZ";
 
-/// About the bytes of one author in the XML of a book.
-pub const AUTHOR: usize = 64;
+/// About the bytes of one parcel in the XML of a shipment.
+pub const PARCEL: usize = 64;
 
-/// A book in XML of about `n` bytes: its authors grow with it.
-pub fn book_body(n: usize) -> Bytes {
-    let authors: String = (0..(n / AUTHOR).max(1))
-        .map(|i| format!("<author><name>Author {i}</name><born>{}</born></author>", 1900 + i % 100))
+/// A shipment in XML of about `n` bytes: its parcels grow with it.
+pub fn shipment_body(n: usize) -> Bytes {
+    let parcels: String = (0..(n / PARCEL).max(1))
+        .map(|i| format!("<parcel><name>Parcel {i}</name><grams>{}</grams></parcel>", 1900 + i % 100))
         .collect();
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><bk:book xmlns:bk=\"https://example.com/books\" id=\"1\">\
-         <title>Dune</title><authors>{authors}</authors></bk:book>"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><sh:shipment xmlns:sh=\"https://example.com/shipments\" id=\"1\">\
+         <recipient>Anne</recipient><parcels>{parcels}</parcels></sh:shipment>"
     )
     .into()
 }
@@ -612,12 +613,12 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: manifest_body(),
             ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", (1.25, 1.55))
         },
-        path("sse", "GET", "/sse/tiles/stream", "text/event-stream", (0.8, 0.95)),
-        path("jsonl", "GET", "/sse/tiles/lines", "application/jsonl", (1.0, 1.75)),
+        path("sse", "GET", "/sse/hives/stream", "text/event-stream", (0.8, 0.95)),
+        path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (1.0, 1.75)),
         Path {
             content_type: "application/xml",
-            body: book_body(size),
-            ..path("xml", "POST", "/xml/books", "application/xml", (0.75, 1.15))
+            body: shipment_body(size),
+            ..path("xml", "POST", "/xml/shipments", "application/xml", (0.76, 1.15))
         },
         Path {
             content_type: "application/x-www-form-urlencoded",

@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 use subtle::ConstantTimeEq as _;
 
-use super::{api, lamp, ops, types};
+use super::{api, honey, ops, types};
 
 // ANCHOR: send
 /// Tells `url` about a new product. `url` is the `notify` parameter of the `createProduct` request.
@@ -62,9 +62,9 @@ async fn the_callback_reaches_the_inbox_of_the_partner() {
     tokio::spawn(async move { axum::serve(listener, app).await });
     let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
     let sender = api::WebhookClient::new(transport).with_api_key("from-the-shop");
-    notify(&sender, &url, lamp()).await.unwrap();
-    assert_eq!(*received.products.lock().unwrap(), [lamp()]);
+    notify(&sender, &url, honey()).await.unwrap();
+    assert_eq!(*received.products.lock().unwrap(), [honey()]);
     let stranger = api::WebhookClient::new(honig::ReqwestTransport::new("http://unused.invalid").unwrap());
-    let refused = notify(&stranger.with_api_key("guess"), &url, lamp()).await;
+    let refused = notify(&stranger.with_api_key("guess"), &url, honey()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
 }

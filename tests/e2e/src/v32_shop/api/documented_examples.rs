@@ -46,43 +46,39 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/components/schemas/Product/properties/name/examples/0",
-        "\"Desk lamp\"",
+        "\"Acacia honey\"",
     );
     value::<
         String,
     >(
         &mut bad,
         "/components/schemas/Product/properties/name/examples/1",
-        "\"Office chair\"",
+        "\"Chestnut honey\"",
     );
     value::<
         String,
     >(
         &mut bad,
         "/components/schemas/Product/properties/name/examples/2",
-        "\"HD 40307g\"",
+        "\"Linden honey\"",
     );
     value::<
         Option<String>,
     >(
         &mut bad,
         "/components/schemas/Product/properties/description/examples/0",
-        "\"The red product\"",
+        "\"A light honey with a mild taste\"",
     );
     value::<
         Option<String>,
     >(
         &mut bad,
         "/components/schemas/Product/properties/description/examples/1",
-        "\"A chair with lumbar support\"",
+        "\"A dark honey with a strong taste\"",
     );
     value::<
         types::ProductType,
-    >(
-        &mut bad,
-        "/components/schemas/Product/properties/type/examples/0",
-        "\"hardware\"",
-    );
+    >(&mut bad, "/components/schemas/Product/properties/type/examples/0", "\"honey\"");
     value::<
         types::ProductRating,
     >(&mut bad, "/components/schemas/Product/properties/rating/examples/0", "0.68");
@@ -98,14 +94,14 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/components/schemas/Product/properties/image/examples/0",
-        "\"https://cdn.example.com/photos/lamp.jpg\"",
+        "\"https://cdn.example.com/photos/honey.jpg\"",
     );
     value::<
         Vec<String>,
     >(
         &mut bad,
         "/components/schemas/Product/properties/tags/examples/0",
-        "[\"office\",\"lighting\",\"in-stock\"]",
+        "[\"raw\",\"organic\",\"in-stock\"]",
     );
     value::<
         ::honig::DateTimeStr,
@@ -137,7 +133,7 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/components/schemas/Variant/properties/description/examples/0",
-        "\"The large size, for desks wider than 120 cm.\"",
+        "\"The large jar, for 1 kg of honey.\"",
     );
     value::<
         f32,
@@ -150,14 +146,14 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/components/schemas/ProductQuery/properties/name/examples/0",
-        "\"Desk lamp\"",
+        "\"Acacia honey\"",
     );
     value::<
         Vec<types::ProductQueryTypeItem>,
     >(
         &mut bad,
         "/components/schemas/ProductQuery/properties/type/examples/0",
-        "[\"hardware\",\"subscription\"]",
+        "[\"honey\",\"subscription\"]",
     );
     value::<
         types::ProductQueryMinRating,
@@ -498,14 +494,14 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/components/schemas/Product/properties/materials/items/properties/material/examples/0",
-        "\"steel\"",
+        "\"glass\"",
     );
     value::<
         String,
     >(
         &mut bad,
         "/components/schemas/Product/properties/materials/items/properties/material/examples/1",
-        "\"oak\"",
+        "\"beeswax\"",
     );
     value::<
         types::ProductMaterialsItemPercentage,
@@ -773,43 +769,39 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/components/schemas/Product/properties/name/examples/0",
-        "\"Desk lamp\"",
+        "\"Acacia honey\"",
     );
     value::<
         String,
     >(
         &mut bad,
         "/components/schemas/Product/properties/name/examples/1",
-        "\"Office chair\"",
+        "\"Chestnut honey\"",
     );
     value::<
         String,
     >(
         &mut bad,
         "/components/schemas/Product/properties/name/examples/2",
-        "\"HD 40307g\"",
+        "\"Linden honey\"",
     );
     value::<
         Option<String>,
     >(
         &mut bad,
         "/components/schemas/Product/properties/description/examples/0",
-        "\"The red product\"",
+        "\"A light honey with a mild taste\"",
     );
     value::<
         Option<String>,
     >(
         &mut bad,
         "/components/schemas/Product/properties/description/examples/1",
-        "\"A chair with lumbar support\"",
+        "\"A dark honey with a strong taste\"",
     );
     value::<
         types::ProductType,
-    >(
-        &mut bad,
-        "/components/schemas/Product/properties/type/examples/0",
-        "\"hardware\"",
-    );
+    >(&mut bad, "/components/schemas/Product/properties/type/examples/0", "\"honey\"");
     value::<
         types::ProductRating,
     >(&mut bad, "/components/schemas/Product/properties/rating/examples/0", "0.68");
@@ -825,14 +817,14 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/components/schemas/Product/properties/image/examples/0",
-        "\"https://cdn.example.com/photos/lamp.jpg\"",
+        "\"https://cdn.example.com/photos/honey.jpg\"",
     );
     value::<
         Vec<String>,
     >(
         &mut bad,
         "/components/schemas/Product/properties/tags/examples/0",
-        "[\"office\",\"lighting\",\"in-stock\"]",
+        "[\"raw\",\"organic\",\"in-stock\"]",
     );
     value::<
         ::honig::url::Url,
@@ -856,7 +848,7 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/components/schemas/Variant/properties/description/examples/0",
-        "\"The large size, for desks wider than 120 cm.\"",
+        "\"The large jar, for 1 kg of honey.\"",
     );
     value::<
         f32,

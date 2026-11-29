@@ -6,20 +6,20 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: ::honig::Rejection<Operation>) -> ::honig::Response {
         rejection.response()
     }
-    fn add_book(
+    fn create_shipment(
         &self,
-        params: ops::add_book::Params,
+        params: ops::create_shipment::Params,
         ctx: &Context<'_, ()>,
-    ) -> impl Future<Output = ops::add_book::Result> + Send;
+    ) -> impl Future<Output = ops::create_shipment::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
-    AddBook,
+    CreateShipment,
 }
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
-            Self::AddBook => &ADD_BOOK_OP,
+            Self::CreateShipment => &CREATE_SHIPMENT_OP,
         }
     }
 }
@@ -32,17 +32,17 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
-static METHODS: &[&[(&str, Operation)]] = &[&[("POST", Operation::AddBook)]];
+static METHODS: &[&[(&str, Operation)]] = &[&[("POST", Operation::CreateShipment)]];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("books", 1)],
+        &[("shipments", 1)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
     ),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
 ];
-static PATHS: &[&str] = &["/books"];
+static PATHS: &[&str] = &["/shipments"];
 pub struct Routes<A>(std::sync::Arc<A>);
 /// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
 /// then `into_router` or `into_service`.
@@ -134,20 +134,20 @@ async fn dispatch<A: Api>(
     >,
 ) -> ::honig::Response {
     match op {
-        Operation::AddBook => Box::pin(add_book(api, routed, call)).await,
+        Operation::CreateShipment => Box::pin(create_shipment(api, routed, call)).await,
     }
 }
-static ADD_BOOK_OP: ::honig::__private::Op = ::honig::__private::Op {
+static CREATE_SHIPMENT_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/xml", "application/json"],
     ..::honig::__private::Op::new(
-        "add_book",
+        "create_shipment",
         "POST",
-        "/books",
-        "POST /books",
+        "/shipments",
+        "POST /shipments",
         error_schema,
     )
 };
-async fn add_book<A: Api>(
+async fn create_shipment<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -158,30 +158,30 @@ async fn add_book<A: Api>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: add_book_params,
-        call: |a, p, c| Box::pin(a.add_book(p, c)),
-        encode: add_book_encode,
+        decode: create_shipment_params,
+        call: |a, p, c| Box::pin(a.create_shipment(p, c)),
+        encode: create_shipment_encode,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn add_book_params(
+fn create_shipment_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::add_book::Params, ::honig::Reason> {
+) -> Result<ops::create_shipment::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["application/xml"],
     )?;
-    Ok(ops::add_book::Params {
+    Ok(ops::create_shipment::Params {
         body: ::honig::__private::xml_decode(None, &body)?,
-        media: ops::add_book::Media::from_index(media),
+        media: ops::create_shipment::Media::from_index(media),
     })
 }
-fn add_book_encode(
-    resp: ops::add_book::Response,
+fn create_shipment_encode(
+    resp: ops::create_shipment::Response,
     media: usize,
 ) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::add_book::Response::Created(body) = resp;
+    let ops::create_shipment::Response::Created(body) = resp;
     Ok({
         let mut r = ::honig::__private::new_response(201);
         match media {

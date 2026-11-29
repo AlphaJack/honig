@@ -40,16 +40,16 @@ fn documented_examples_decode() {
     let mut bad = vec![];
     value::<
         types::ProductName,
-    >(&mut bad, "/components/schemas/Product/properties/name/examples/0", "\"Lamp\"");
+    >(&mut bad, "/components/schemas/Product/properties/name/examples/0", "\"Honey\"");
     value::<
-        types::BookName,
-    >(&mut bad, "/components/schemas/Book/properties/name/examples/0", "\"Lamp\"");
+        types::CandleName,
+    >(&mut bad, "/components/schemas/Candle/properties/name/examples/0", "\"Honey\"");
     value::<
         types::ProductName,
-    >(&mut bad, "/components/schemas/Product/properties/name/examples/0", "\"Lamp\"");
+    >(&mut bad, "/components/schemas/Product/properties/name/examples/0", "\"Honey\"");
     value::<
-        types::BookName,
-    >(&mut bad, "/components/schemas/Book/properties/name/examples/0", "\"Lamp\"");
+        types::CandleName,
+    >(&mut bad, "/components/schemas/Candle/properties/name/examples/0", "\"Honey\"");
     param::<
         types::ListProductsLimit,
     >(&mut bad, "/paths/~1products/get/parameters/0/example", "10");
@@ -70,7 +70,7 @@ fn documented_examples_decode() {
     >(
         &mut bad,
         "/paths/~1products/get/responses/200/content/application~1json/examples/one",
-        "[{\"id\":1,\"name\":\"Lamp\",\"kind\":\"gadget\"}]",
+        "[{\"id\":1,\"name\":\"Honey\",\"kind\":\"jar\"}]",
     );
     let got = serde_json::from_str::<Vec<String>>("[\"a\",\"b\"]")
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))

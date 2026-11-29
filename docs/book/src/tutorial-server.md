@@ -1,6 +1,6 @@
 # Write the server
 
-In this tutorial we walk through the catalog of a small shop. First the server, then the client. By the end you'll know the whole Honig workflow.
+In this tutorial we walk through the catalog of a small honey shop. First the server, then the client. By the end you'll know the whole Honig workflow.
 
 The finished crate is [`examples/shop`](https://github.com/AlphaJack/honig/tree/main/examples/shop). Every snippet on these pages comes from it. Clone the repository so you can run the commands as we go:
 
@@ -14,7 +14,7 @@ cd honig
 Everything starts in `openapi.yaml`. Ours says three things:
 
 - The catalog has products.
-- A product is physical or digital.
+- A product is a jar of honey or a beekeeping course.
 - Every request needs an API key.
 
 <details>
@@ -136,7 +136,7 @@ Now send a product with that key. We break the rules on purpose: this SKU doesn'
 ```console
 $ curl -X POST http://127.0.0.1:3000/v1/products \
     -H 'X-API-Key: secret' -H 'Content-Type: application/json' \
-    -d '{"kind": "physical", "name": "Desk lamp", "sku": "lamp"}' \
+    -d '{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}' \
     -w '\n%{http_code}\n'
 {"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
 400

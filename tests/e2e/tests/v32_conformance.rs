@@ -152,8 +152,8 @@ fn a_required_body_is_required_and_an_optional_one_is_not() {
 /// unknown one without `defaultMapping` matches nothing.
 #[test]
 fn a_discriminator_value_selects_a_schema_by_name() {
-    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Gadget","purrs":true}"#)).status().as_u16(), 204);
-    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Fish"}"#)).status().as_u16(), 400);
+    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Jar","raw":true}"#)).status().as_u16(), 204);
+    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Soap"}"#)).status().as_u16(), 400);
 }
 
 /// 3.2 Responses Object: `2XX` covers any 2xx status.

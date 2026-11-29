@@ -170,7 +170,7 @@ enum Before {
     Spaced,
 }
 
-/// Returns `tokens` on one line with the spacing of Rust source: `Vec<types::Planet>`, `name(name): String`, `a => b`.
+/// Returns `tokens` on one line with the spacing of Rust source: `Vec<types::Product>`, `name(name): String`, `a => b`.
 fn inline(tokens: TokenStream) -> String {
     let (mut out, mut before) = (String::new(), Before::Tight);
     let mut tokens = tokens.into_iter().peekable();
@@ -264,8 +264,8 @@ mod tests {
             r#"Self::Created { .. } => "status 201""#
         );
         assert_eq!(
-            line(quote::quote!(Planet => super::Planet, try_from super::P;)),
-            "Planet => super::Planet, try_from super::P;"
+            line(quote::quote!(Product => super::Product, try_from super::P;)),
+            "Product => super::Product, try_from super::P;"
         );
     }
 }

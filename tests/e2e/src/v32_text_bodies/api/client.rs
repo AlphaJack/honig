@@ -69,12 +69,12 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn set_mood(
+    pub async fn set_grade(
         &self,
-        p: impl ::honig::__private::IntoArg<'_, ops::set_mood::Params>,
-    ) -> Result<ops::set_mood::Response, ::honig::ClientError> {
+        p: impl ::honig::__private::IntoArg<'_, ops::set_grade::Params>,
+    ) -> Result<ops::set_grade::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
-        let path = String::from("/moods");
+        let path = String::from("/grades");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
         ::honig::Message::set_body(
@@ -89,7 +89,7 @@ impl<T: ::honig::Transport> Client<T> {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(ops::set_mood::Response::NoContent)
+            Ok(ops::set_grade::Response::NoContent)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

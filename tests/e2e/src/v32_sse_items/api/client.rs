@@ -24,20 +24,20 @@ impl<T> Client<T> {
     const WITH: &[(&str, &str)] = &[];
 }
 impl<T: ::honig::Transport> Client<T> {
-    pub async fn tile_stream(
+    pub async fn hive_stream(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tile_stream::Params>,
+        _p: impl ::honig::__private::IntoArg<'_, ops::hive_stream::Params>,
     ) -> Result<
         ::honig::Streamed<
-            ::honig::ItemStream<types::TileEvent>,
-            ops::tile_stream::Response,
+            ::honig::ItemStream<types::HiveEvent>,
+            ops::hive_stream::Response,
         >,
         ::honig::ClientError,
     >
     where
         T: Clone + 'static,
     {
-        let path = String::from("/tiles/stream");
+        let path = String::from("/hives/stream");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
@@ -66,7 +66,7 @@ impl<T: ::honig::Transport> Client<T> {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::tile_stream::Response, ::honig::ClientError> = async move {
+        let other: Result<ops::hive_stream::Response, ::honig::ClientError> = async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
             Err(::honig::ClientError::UnexpectedStatus {
@@ -77,17 +77,17 @@ impl<T: ::honig::Transport> Client<T> {
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
-    pub async fn tile_lines(
+    pub async fn hive_lines(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tile_lines::Params>,
+        _p: impl ::honig::__private::IntoArg<'_, ops::hive_lines::Params>,
     ) -> Result<
         ::honig::Streamed<
-            ::honig::ItemStream<types::TileEvent>,
-            ops::tile_lines::Response,
+            ::honig::ItemStream<types::HiveEvent>,
+            ops::hive_lines::Response,
         >,
         ::honig::ClientError,
     > {
-        let path = String::from("/tiles/lines");
+        let path = String::from("/hives/lines");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/jsonl")?;
@@ -118,7 +118,7 @@ impl<T: ::honig::Transport> Client<T> {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::tile_lines::Response, ::honig::ClientError> = async move {
+        let other: Result<ops::hive_lines::Response, ::honig::ClientError> = async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
             Err(::honig::ClientError::UnexpectedStatus {
@@ -129,20 +129,20 @@ impl<T: ::honig::Transport> Client<T> {
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
-    pub async fn tile_updates(
+    pub async fn hive_updates(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tile_updates::Params>,
+        _p: impl ::honig::__private::IntoArg<'_, ops::hive_updates::Params>,
     ) -> Result<
         ::honig::Streamed<
-            ::honig::ItemStream<types::TileUpdatesOkItem>,
-            ops::tile_updates::Response,
+            ::honig::ItemStream<types::HiveUpdatesOkItem>,
+            ops::hive_updates::Response,
         >,
         ::honig::ClientError,
     >
     where
         T: Clone + 'static,
     {
-        let path = String::from("/tiles/updates");
+        let path = String::from("/hives/updates");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
@@ -171,7 +171,7 @@ impl<T: ::honig::Transport> Client<T> {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::tile_updates::Response, ::honig::ClientError> = async move {
+        let other: Result<ops::hive_updates::Response, ::honig::ClientError> = async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
             Err(::honig::ClientError::UnexpectedStatus {
@@ -182,20 +182,20 @@ impl<T: ::honig::Transport> Client<T> {
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
-    pub async fn chat_stream(
+    pub async fn support_stream(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::chat_stream::Params>,
+        _p: impl ::honig::__private::IntoArg<'_, ops::support_stream::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<std::collections::BTreeMap<String, serde_json::Value>>,
-            ops::chat_stream::Response,
+            ops::support_stream::Response,
         >,
         ::honig::ClientError,
     >
     where
         T: Clone + 'static,
     {
-        let path = String::from("/chat/stream");
+        let path = String::from("/support/stream");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
@@ -224,7 +224,7 @@ impl<T: ::honig::Transport> Client<T> {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::chat_stream::Response, ::honig::ClientError> = async move {
+        let other: Result<ops::support_stream::Response, ::honig::ClientError> = async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
             Err(::honig::ClientError::UnexpectedStatus {
@@ -235,12 +235,12 @@ impl<T: ::honig::Transport> Client<T> {
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
-    pub async fn tile_batch(
+    pub async fn hive_batch(
         &self,
-        p: impl ::honig::__private::IntoArg<'_, ops::tile_batch::Params>,
-    ) -> Result<ops::tile_batch::Response, ::honig::ClientError> {
+        p: impl ::honig::__private::IntoArg<'_, ops::hive_batch::Params>,
+    ) -> Result<ops::hive_batch::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
-        let path = String::from("/tiles/batch");
+        let path = String::from("/hives/batch");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::set_items(
@@ -256,7 +256,7 @@ impl<T: ::honig::Transport> Client<T> {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(ops::tile_batch::Response::NoContent)
+            Ok(ops::hive_batch::Response::NoContent)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -264,17 +264,17 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn tile_top(
+    pub async fn hive_top(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tile_top::Params>,
+        _p: impl ::honig::__private::IntoArg<'_, ops::hive_top::Params>,
     ) -> Result<
         ::honig::Streamed<
-            ::honig::ItemStream<types::TileEvent>,
-            ops::tile_top::Response,
+            ::honig::ItemStream<types::HiveEvent>,
+            ops::hive_top::Response,
         >,
         ::honig::ClientError,
     > {
-        let path = String::from("/tiles/top");
+        let path = String::from("/hives/top");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/jsonl")?;
@@ -310,7 +310,7 @@ impl<T: ::honig::Transport> Client<T> {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::tile_top::Response, ::honig::ClientError> = async move {
+        let other: Result<ops::hive_top::Response, ::honig::ClientError> = async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
             Err(::honig::ClientError::UnexpectedStatus {

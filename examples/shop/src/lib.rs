@@ -3,7 +3,7 @@
 
 pub mod api;
 /// A client for the book supplier: a second module from `supplier.yaml`.
-pub mod supplier;
+pub mod shipping;
 
 use honig::http::StatusCode;
 use std::collections::BTreeMap;
@@ -123,15 +123,11 @@ impl api::Api for Catalog {
         let mut products = self.products()?;
         let id = i64::try_from(products.len()).unwrap_or(i64::MAX);
         let product = match params.body {
-            types::ProductRequest::Physical(p) => types::Product::Physical(types::Physical {
-                id,
-                kind: p.kind,
-                name: p.name,
-                fragile: p.fragile,
-                sku: p.sku,
-            }),
-            types::ProductRequest::Digital(d) => {
-                types::Product::Digital(types::Digital { id, kind: d.kind, name: d.name, downloads: d.downloads })
+            types::ProductRequest::Jar(jar) => {
+                types::Product::Jar(types::Jar { id, kind: jar.kind, name: jar.name, raw: jar.raw, sku: jar.sku })
+            }
+            types::ProductRequest::Course(course) => {
+                types::Product::Course(types::Course { id, kind: course.kind, name: course.name, seats: course.seats })
             }
         };
         products.push(Some(product.clone()));
@@ -178,8 +174,8 @@ impl api::Api for Catalog {
             ops::export_products::Media::Csv => {
                 let row = |kind: &str, name: &str| format!("{kind},\"{}\"\n", name.replace('"', "\"\""));
                 let rows = products.iter().map(|product| match product {
-                    types::Product::Physical(p) => row("physical", &p.name),
-                    types::Product::Digital(d) => row("digital", &d.name),
+                    types::Product::Jar(jar) => row("jar", &jar.name),
+                    types::Product::Course(course) => row("course", &course.name),
                 });
                 ops::export_products::OkBody::Csv(std::iter::once("kind,name\n".to_owned()).chain(rows).collect())
             }

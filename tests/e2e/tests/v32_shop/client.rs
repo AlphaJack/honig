@@ -132,7 +132,7 @@ impl<T: api::Transport> Shop<T> {
 #[tokio::test]
 async fn the_feed_is_read_until_done() {
     let shop = shop(|_| {
-        let event = serde_json::json!({"event": "created", "product": {"id": 1, "name": "Desk lamp"}});
+        let event = serde_json::json!({"event": "created", "product": {"id": 1, "name": "Acacia honey"}});
         let body = format!("data: {event}\n\ndata: [DONE]\n\n");
         std::future::ready(honig::__private::body_response(200, "text/event-stream", body.into_bytes()))
     });
@@ -153,7 +153,7 @@ fn the_callback_goes_where_the_request_says() {
         .headers_mut()
         .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
     *request.body_mut() =
-        honig::Body::from(br#"{"name": "Desk lamp", "successCallbackUrl": "https://hooks.example.com/a"}"#.to_vec());
+        honig::Body::from(br#"{"name": "Acacia honey", "successCallbackUrl": "https://hooks.example.com/a"}"#.to_vec());
     assert_eq!(created_callback(&request).as_deref(), Some("https://hooks.example.com/a"));
 }
 

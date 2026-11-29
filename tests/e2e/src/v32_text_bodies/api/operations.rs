@@ -58,17 +58,17 @@ pub mod add_note {
         }
     }
 }
-pub mod set_mood {
+pub mod set_grade {
     use super::super::types;
     pub const METHOD: &str = "PUT";
-    pub const PATH: &str = "/moods";
+    pub const PATH: &str = "/grades";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub body: types::SetMoodBody,
+        pub body: types::SetGradeBody,
     }
     impl Params {
         #[must_use]
-        pub const fn new(body: types::SetMoodBody) -> Self {
+        pub const fn new(body: types::SetGradeBody) -> Self {
             Self { body }
         }
     }
@@ -77,7 +77,7 @@ pub mod set_mood {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::SetMoodBody = "body",
+                body: R0: types::SetGradeBody = "body",
             }
             optional {}
             fixed {}

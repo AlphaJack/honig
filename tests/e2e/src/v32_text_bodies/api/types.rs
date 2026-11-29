@@ -64,8 +64,8 @@ impl TryFrom<String> for AddNoteOk {
 }
 ::honig::checked_str_impls!(AddNoteOk);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum SetMoodBody {
-    Calm,
-    Loud,
+pub enum SetGradeBody {
+    Light,
+    Dark,
 }
-::honig::str_enum_impls!(SetMoodBody { Calm => "calm", Loud => "loud" });
+::honig::str_enum_impls!(SetGradeBody { Dark => "dark", Light => "light" });

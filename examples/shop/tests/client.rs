@@ -33,8 +33,8 @@ impl<T: api::Transport> Shop<T> {
         let created = self.client.create_product(ops::create_product::Params::new(product)).await?;
         let ops::create_product::Response::Created(created) = created else { return Ok(None) };
         let id = match created {
-            types::Product::Physical(p) => p.id,
-            types::Product::Digital(d) => d.id,
+            types::Product::Jar(jar) => jar.id,
+            types::Product::Course(course) => course.id,
         };
         Ok(match self.client.get_product(ops::get_product::Params::new(id)).await? {
             ops::get_product::Response::Ok(product) => Some(product),
@@ -52,11 +52,11 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let shop = Shop::connect(&base_url).unwrap();
-    let guide = types::ProductRequest::Digital(types::DigitalRequest::new("Repair guide".to_owned()));
-    assert!(shop.create_and_read(guide).await.unwrap().is_some());
-    let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
-    let stored = types::Product::Physical(types::Physical::new(1, "Desk lamp".to_owned()));
-    assert_eq!(shop.create_and_read(lamp).await.unwrap(), Some(stored), "the second product has the ID 1");
+    let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course".to_owned()));
+    assert!(shop.create_and_read(course).await.unwrap().is_some());
+    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
+    let stored = types::Product::Jar(types::Jar::new(1, "Acacia honey".to_owned()));
+    assert_eq!(shop.create_and_read(honey).await.unwrap(), Some(stored), "the second product has the ID 1");
 }
 
 /// The server accepts only the shop's key: a request with another one is refused.
@@ -83,8 +83,8 @@ async fn a_photo_comes_back_as_it_went_up() {
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = Shop::connect(&base_url).unwrap().client;
-    let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
-    client.create_product(ops::create_product::Params::new(lamp)).await.unwrap();
+    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
+    client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
     let png = || api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
     let stored = client.put_product_photo(ops::put_product_photo::Params::new(0, png())).await.unwrap();
     assert!(matches!(stored, ops::put_product_photo::Response::NoContent));
@@ -108,8 +108,8 @@ async fn a_partner_reads_and_cannot_add() {
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = api::Client::new(honig::ReqwestTransport::new(base_url).unwrap()).with_api_key(shop::PARTNER_KEY);
-    let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
-    let refused = client.create_product(ops::create_product::Params::new(lamp)).await.unwrap();
+    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
+    let refused = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
     let ops::create_product::Response::Forbidden(error) = refused else { panic!("a partner added a product") };
     assert_eq!(error, types::Error::new("only staff members can add products".to_owned()));
     let missing = client.get_product(ops::get_product::Params::new(0)).await.unwrap();
@@ -165,17 +165,17 @@ fn serve_prints_the_key_only_when_none_is_set() {
 #[test]
 fn add_refuses_an_argument_of_the_other_kind() {
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_shop"))
-        .args(["add", "E-book", "--kind", "digital", "--sku", "LMP-0001"])
+        .args(["add", "Beekeeping course", "--kind", "course", "--sku", "ACA-0001"])
         .output()
         .unwrap();
     assert!(!out.status.success());
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("--sku and --fragile describe a physical product"), "{err}");
+    assert!(err.contains("--sku and --raw describe a jar"), "{err}");
 }
 
 /// The `productCreated` callback always carries the product that was created.
 #[test]
 fn the_created_callback_carries_the_product() {
-    let guide = types::ProductRequest::Digital(types::DigitalRequest::new("Repair guide".to_owned()));
-    assert_eq!(ops::create_product_product_created_post::Params::new(guide.clone()).body, guide);
+    let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course".to_owned()));
+    assert_eq!(ops::create_product_product_created_post::Params::new(course.clone()).body, course);
 }

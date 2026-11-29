@@ -3,8 +3,8 @@
 //! warning says so. A `oneOf` without a discriminator refuses such a value: a warning says so too.
 //!
 //! A discriminated `oneOf` whose branches can all match one value. 3.2 says a discriminator "MUST NOT change the
-//! validation outcome": `oneOf` still means exactly one. Branches `Book` and `Gadget` that share every property both
-//! match `{"kind": "book", "name": "Dune"}`, and the value is invalid. A branch that sets the discriminating property
+//! validation outcome": `oneOf` still means exactly one. Branches `Candle` and `Jar` that share every property both
+//! match `{"kind": "candle", "name": "Linden"}`, and the value is invalid. A branch that sets the discriminating property
 //! with `const` (or a one-value `enum`) cannot match another branch's tag. A warning lists the branches that do not.
 //!
 //! Two branches of a `oneOf` that are the same schema, but for annotations, refuse every value of that schema: each such
@@ -334,19 +334,19 @@ mod tests {
     fn branches_that_do_not_pin_the_tag_are_named() {
         let item = |tag: Value| json!({"type": "object", "properties": {"kind": tag, "name": {"type": "string"}}});
         let loose = json!({"openapi": "3.2.0", "components": {"schemas": {
-            "Item": {"oneOf": [{"$ref": "#/components/schemas/Book"}, {"$ref": "#/components/schemas/Gadget"}],
+            "Item": {"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
                     "discriminator": {"propertyName": "kind"}},
-            "Book": item(json!({"type": "string"})),
-            "Gadget": {"allOf": [item(json!({"const": "gadget"})),
-                {"required": ["batteries"], "properties": {"batteries": {"type": "boolean"}}}]}
+            "Candle": item(json!({"type": "string"})),
+            "Jar": {"allOf": [item(json!({"const": "jar"})),
+                {"required": ["glass"], "properties": {"glass": {"type": "boolean"}}}]}
         }}});
         let w = warnings(loose);
         assert_eq!(w.len(), 1, "{w:?}");
-        assert!(w[0].contains("#/components/schemas/Book") && !w[0].contains("Gadget"), "{w:?}");
+        assert!(w[0].contains("#/components/schemas/Candle") && !w[0].contains("Jar"), "{w:?}");
         let pinned = json!({"openapi": "3.2.0", "components": {"schemas": {
-            "Item": {"oneOf": [{"$ref": "#/components/schemas/Book"}, {"$ref": "#/components/schemas/Gadget"}],
+            "Item": {"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
                     "discriminator": {"propertyName": "kind"}},
-            "Book": item(json!({"enum": ["book"]})), "Gadget": item(json!({"const": "gadget"}))
+            "Candle": item(json!({"enum": ["candle"]})), "Jar": item(json!({"const": "jar"}))
         }}});
         assert_eq!(warnings(pinned), Vec::<String>::new());
     }
@@ -358,14 +358,14 @@ mod tests {
         let mut schemas = serde_json::Map::new();
         schemas.insert(
             "Item".into(),
-            json!({"oneOf": [{"$ref": "#/components/schemas/D0"}, {"$ref": "#/components/schemas/Book"}],
+            json!({"oneOf": [{"$ref": "#/components/schemas/D0"}, {"$ref": "#/components/schemas/Candle"}],
                 "discriminator": {"propertyName": "kind"}}),
         );
-        schemas.insert("Book".into(), json!({"type": "object", "properties": {"kind": {"const": "book"}}}));
+        schemas.insert("Candle".into(), json!({"type": "object", "properties": {"kind": {"const": "candle"}}}));
         for i in 0..20 {
             schemas.insert(format!("D{i}"), json!({"allOf": [{"$ref": format!("#/components/schemas/D{}", i + 1)}]}));
         }
-        schemas.insert("D20".into(), json!({"type": "object", "properties": {"kind": {"const": "gadget"}}}));
+        schemas.insert("D20".into(), json!({"type": "object", "properties": {"kind": {"const": "jar"}}}));
         let doc = json!({"openapi": "3.2.0", "components": {"schemas": schemas.clone()}});
         assert_eq!(warnings(doc), Vec::<String>::new());
         schemas.insert("D20".into(), json!({"$ref": "#/components/schemas/D0"}));

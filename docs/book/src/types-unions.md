@@ -1,12 +1,12 @@
 # Unions and conditions
 
-"A product is physical or digital." In OpenAPI that's a `oneOf`. In Rust it's an enum, and that's exactly what Honig gives you: one variant per branch.
+"A product is a jar of honey or a beekeeping course." In OpenAPI that's a `oneOf`. In Rust it's an enum, and that's exactly what Honig gives you: one variant per branch.
 
 This page shows how to use such an enum, how a value selects its branch and what Honig warns you about.
 
 ## Use a union in Rust
 
-The product of the tutorial catalog is a `oneOf` of a physical and a digital product. Build the struct of one branch and wrap it in its variant. Get it back out with a `match`:
+The product of the tutorial catalog is a `oneOf` of a jar and a course. Build the struct of one branch and wrap it in its variant. Get it back out with a `match`:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:union}}
@@ -45,11 +45,11 @@ The branches of the shop's `Product` each pin `kind` with a `const`. So exactly 
 ```yaml
 Product:
   oneOf:
-    - $ref: '#/components/schemas/Physical'
-    - $ref: '#/components/schemas/Digital'
+    - $ref: '#/components/schemas/Jar'
+    - $ref: '#/components/schemas/Course'
 ```
 
-A value with `"kind": "digital"` is `Product::Digital`. A value with another `kind` fails decoding.
+A value with `"kind": "course"` is `Product::Course`. A value with another `kind` fails decoding.
 
 ### A union is closed
 

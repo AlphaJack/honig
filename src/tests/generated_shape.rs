@@ -1047,8 +1047,8 @@ fn an_xml_field_names_only_what_differs() {
     let doc = common::spec(
         "3.1.0",
         &json!({"/b": {"get": {"operationId": "b", "responses": {"200": {"description": "ok",
-            "content": {"application/xml": {"schema": {"$ref": "#/components/schemas/Book"}}}}}}}}),
-        &json!({"schemas": {"Book": {"type": "object", "required": ["id"], "properties": {
+            "content": {"application/xml": {"schema": {"$ref": "#/components/schemas/Candle"}}}}}}}}),
+        &json!({"schemas": {"Candle": {"type": "object", "required": ["id"], "properties": {
             "id": {"type": "string", "xml": {"attribute": true}}, "title": {"type": "string"},
         }}}}),
     );
@@ -2786,12 +2786,12 @@ fn a_tag_pinned_deep_in_all_of_is_seen_up_to_the_depth_limit() {
             let own = json!({"type": "object", "required": ["kind"], "properties": {"kind": {"const": tag}}});
             (0..depth).fold(own, |x, _| json!({"allOf": [x]}))
         };
-        let union = json!({"oneOf": [{"$ref": "#/components/schemas/Book"}, {"$ref": "#/components/schemas/Gadget"}],
+        let union = json!({"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
             "discriminator": {"propertyName": "kind"}});
         let doc = common::spec(
             "3.2.0",
             &json!({}),
-            &json!({"schemas": {"Book": pin("Book"), "Gadget": pin("Gadget"),
+            &json!({"schemas": {"Candle": pin("Candle"), "Jar": pin("Jar"),
             "Item": union}}),
         );
         common::file(&common::generate("deep-pin", &doc, &crate::emit::Options::default()), "types.rs").to_owned()
@@ -2813,17 +2813,17 @@ fn union_variants_take_the_names_of_their_branches() {
         &json!({}),
         &json!({"schemas": {
             "Product": {"$dynamicAnchor": "product", "type": "object", "properties": {"sku": {"type": "string"}}},
-            "ProductBook": product("isbn"),
-            "ProductGadget": product("serial"),
+            "ProductCandle": product("batch"),
+            "ProductJar": product("serial"),
             "Line": {"oneOf": [{"$dynamicRef": "#/components/schemas/Product"}, {"type": "integer"}]},
             "Skus": {"oneOf": [{"type": "array", "items": {"type": "string"}}, {"type": "integer"}]},
             "Shelf": {"oneOf": [{"type": "array", "items": {"type": "string"}, "minItems": 1},
-                {"type": "array", "items": {"$ref": "#/components/schemas/ProductBook"}, "minItems": 1}]},
+                {"type": "array", "items": {"$ref": "#/components/schemas/ProductCandle"}, "minItems": 1}]},
             "Size": {"oneOf": [{"type": "string", "enum": ["s", "m", "l"]}, {"type": "integer"}]},
             "Grade": {"oneOf": [{"type": "string", "enum": ["a", "b", "c", "d"]}, {"type": "integer"}]},
-            "Item": {"oneOf": [{"$ref": "#/components/schemas/ProductBook"}, {"$ref": "#/components/schemas/ProductGadget"}]},
-            "Pair": {"oneOf": [{"$ref": "#/components/schemas/ProductBook"},
-                {"type": "object", "required": ["product_book"], "properties": {"product_book": {"type": "integer"}}}]},
+            "Item": {"oneOf": [{"$ref": "#/components/schemas/ProductCandle"}, {"$ref": "#/components/schemas/ProductJar"}]},
+            "Pair": {"oneOf": [{"$ref": "#/components/schemas/ProductCandle"},
+                {"type": "object", "required": ["product_candle"], "properties": {"product_candle": {"type": "integer"}}}]},
             "Note": {"oneOf": [{"type": "string"}, {"$comment": "any value"}]},
         }}),
     );
@@ -2832,13 +2832,16 @@ fn union_variants_take_the_names_of_their_branches() {
     assert!(types.contains("pub enum LineVariants {\n    Product(Product),"), "{types}");
     assert!(types.contains("pub enum Skus {\n    Array(Vec<String>),"), "{types}");
     assert!(
-        types.contains("    StringArray(ShelfStringArray),\n    ProductBookArray(ShelfProductBookArray),"),
+        types.contains("    StringArray(ShelfStringArray),\n    ProductCandleArray(ShelfProductCandleArray),"),
         "{types}"
     );
     assert!(types.contains("pub enum Size {\n    SOrMOrL(SizeSOrMOrL),"), "{types}");
     assert!(types.contains("pub enum Grade {\n    Variant2(GradeVariant2),"), "more than three values: {types}");
-    assert!(types.contains("pub enum Item {\n    Book(ProductBook),\n    Gadget(ProductGadget),"), "{types}");
-    assert!(types.contains("pub enum Pair {\n    ProductBook(ProductBook),\n    Variant2(PairVariant2),"), "{types}");
+    assert!(types.contains("pub enum Item {\n    Candle(ProductCandle),\n    Jar(ProductJar),"), "{types}");
+    assert!(
+        types.contains("pub enum Pair {\n    ProductCandle(ProductCandle),\n    Variant2(PairVariant2),"),
+        "{types}"
+    );
     assert!(
         types.contains("pub enum NoteVariants {\n    String(String),\n    Other(serde_json::Value),\n}"),
         "{types}"
@@ -2853,7 +2856,7 @@ fn a_tag_that_two_branches_share_tells_nothing_apart() {
     let doc = common::spec(
         "3.2.0",
         &json!({}),
-        &json!({"schemas": {"Item": {"oneOf": [pinned("book", "isbn"), pinned("book", "serial")]}}}),
+        &json!({"schemas": {"Item": {"oneOf": [pinned("candle", "batch"), pinned("candle", "serial")]}}}),
     );
     let types =
         common::file(&common::generate("shared-tag", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
@@ -2863,15 +2866,16 @@ fn a_tag_that_two_branches_share_tells_nothing_apart() {
 /// `required` beside a union applies to each branch: a property that a branch declares is required there.
 #[test]
 fn a_requirement_beside_a_union_reaches_each_branch() {
-    let branch = |p: &str| json!({"type": "object", "properties": {"isbn": {"type": "string"}, p: {"type": "string"}}});
+    let branch =
+        |p: &str| json!({"type": "object", "properties": {"batch": {"type": "string"}, p: {"type": "string"}}});
     let doc = common::spec(
         "3.2.0",
         &json!({}),
-        &json!({"schemas": {"Item": {"type": "object", "required": ["isbn"], "oneOf": [branch("title"), branch("serial")]}}}),
+        &json!({"schemas": {"Item": {"type": "object", "required": ["batch"], "oneOf": [branch("title"), branch("serial")]}}}),
     );
     let types = common::file(&common::generate("required-beside", &doc, &crate::emit::Options::default()), "types.rs")
         .to_owned();
-    assert!(types.contains("pub const fn new(isbn: String) -> Self {"), "{types}");
+    assert!(types.contains("pub const fn new(batch: String) -> Self {"), "{types}");
 }
 
 /// A read-only property is absent from requests, so its `default` is not filled in: the field stays optional.

@@ -1,27 +1,27 @@
 openapi: 3.2.0
 info: {title: SSE items, version: "1"}
 paths:
-  /tiles/stream:
+  /hives/stream:
     get:
-      operationId: tileStream
+      operationId: hiveStream
       responses:
         "200":
-          description: One event per tile update (no itemSchema).
+          description: One event per hive update (no itemSchema).
           content:
             text/event-stream:
-              schema: {$ref: "#/components/schemas/TileEvent"}
-  /tiles/lines:
+              schema: {$ref: "#/components/schemas/HiveEvent"}
+  /hives/lines:
     get:
-      operationId: tileLines
+      operationId: hiveLines
       responses:
         "200":
-          description: One line per tile update.
+          description: One line per hive update.
           content:
             application/jsonl:
-              schema: {$ref: "#/components/schemas/TileEvent"}
-  /tiles/updates:
+              schema: {$ref: "#/components/schemas/HiveEvent"}
+  /hives/updates:
     get:
-      operationId: tileUpdates
+      operationId: hiveUpdates
       responses:
         "200":
           description: >-
@@ -34,9 +34,9 @@ paths:
                 properties:
                   id: {type: string}
                   data: {type: object}
-  /chat/stream:
+  /support/stream:
     post:
-      operationId: chatStream
+      operationId: supportStream
       responses:
         "200":
           description: "Untyped events (`schema: {}`)."
@@ -44,39 +44,39 @@ paths:
             text/event-stream:
               schema: {}
   # A sequence as a whole: `minItems`, `maxItems` and `uniqueItems` apply to its items as they arrive.
-  /tiles/batch:
+  /hives/batch:
     post:
-      operationId: tileBatch
+      operationId: hiveBatch
       requestBody:
         required: true
         content:
           application/jsonl:
             schema:
               type: array
-              items: {$ref: "#/components/schemas/TileEvent"}
+              items: {$ref: "#/components/schemas/HiveEvent"}
               minItems: 2
               maxItems: 3
               uniqueItems: true
       responses:
         "204":
           description: Taken.
-  /tiles/top:
+  /hives/top:
     get:
-      operationId: tileTop
+      operationId: hiveTop
       responses:
         "200":
-          description: At most two tiles.
+          description: At most two hives.
           content:
             application/jsonl:
               schema:
                 type: array
-                items: {$ref: "#/components/schemas/TileEvent"}
+                items: {$ref: "#/components/schemas/HiveEvent"}
                 maxItems: 2
 components:
   schemas:
-    TileEvent:
+    HiveEvent:
       type: object
-      required: [tile, rows]
+      required: [hive, jars]
       properties:
-        tile: {type: string}
-        rows: {type: integer}
+        hive: {type: string}
+        jars: {type: integer}

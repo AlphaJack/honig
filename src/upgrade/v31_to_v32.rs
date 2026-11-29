@@ -473,16 +473,16 @@ mod tests {
     fn tag_groups_become_parents() {
         let (doc, _) = up(json!({
             "openapi": "3.1.0",
-            "tags": [{"name": "gadgets", "description": "Gadgets"}, {"name": "misc"}],
-            "x-tagGroups": [{"name": "Catalog", "tags": ["gadgets", "books"]}],
-            "paths": {"/c": {"get": {"tags": ["gadgets"]}}}
+            "tags": [{"name": "jars", "description": "Jars"}, {"name": "misc"}],
+            "x-tagGroups": [{"name": "Catalog", "tags": ["jars", "candles"]}],
+            "paths": {"/c": {"get": {"tags": ["jars"]}}}
         }));
         assert_eq!(
             doc["tags"],
             json!([
                 {"name": "Catalog"},
-                {"name": "gadgets", "description": "Gadgets", "parent": "Catalog"},
-                {"name": "books", "parent": "Catalog"},
+                {"name": "jars", "description": "Jars", "parent": "Catalog"},
+                {"name": "candles", "parent": "Catalog"},
                 {"name": "misc"}
             ])
         );
@@ -494,12 +494,9 @@ mod tests {
     #[test]
     fn unsafe_tag_groups_change_nothing() {
         let cases = [
-            (json!([{"name": "gadgets"}]), json!([{"name": "A", "tags": ["gadgets"], "x-icon": "a"}])),
-            (json!([{"name": "gadgets"}]), json!([{"name": "used", "tags": ["gadgets"]}])),
-            (
-                json!([{"name": "gadgets", "parent": "misc"}, {"name": "misc"}]),
-                json!([{"name": "A", "tags": ["gadgets"]}]),
-            ),
+            (json!([{"name": "jars"}]), json!([{"name": "A", "tags": ["jars"], "x-icon": "a"}])),
+            (json!([{"name": "jars"}]), json!([{"name": "used", "tags": ["jars"]}])),
+            (json!([{"name": "jars", "parent": "misc"}, {"name": "misc"}]), json!([{"name": "A", "tags": ["jars"]}])),
             (
                 json!([{"name": "a"}, {"name": "b"}]),
                 json!([{"name": "A", "tags": ["a"]}, {"name": "A", "tags": ["b"]}]),
@@ -528,8 +525,8 @@ mod tests {
     fn ambiguous_tag_groups_change_nothing() {
         let input = json!({
             "openapi": "3.1.0",
-            "tags": [{"name": "gadgets"}],
-            "x-tagGroups": [{"name": "A", "tags": ["gadgets"]}, {"name": "B", "tags": ["gadgets"]}]
+            "tags": [{"name": "jars"}],
+            "x-tagGroups": [{"name": "A", "tags": ["jars"]}, {"name": "B", "tags": ["jars"]}]
         });
         let (doc, _) = up(input.clone());
         assert_eq!(doc["tags"], input["tags"]);

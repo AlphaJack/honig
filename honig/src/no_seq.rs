@@ -145,10 +145,10 @@ mod tests {
 
     #[test]
     fn an_object_decodes_and_an_array_does_not() {
-        assert_eq!(decode(r#"{"name":"lamp"}"#).unwrap(), Product { name: Some("lamp".to_owned()) });
-        // Derived serde alone decodes `["lamp"]` as `name: "lamp"`.
-        assert!(serde_json::from_str::<Product>(r#"["lamp"]"#).is_ok());
-        let err = decode(r#"["lamp"]"#).unwrap_err().to_string();
+        assert_eq!(decode(r#"{"name":"honey"}"#).unwrap(), Product { name: Some("honey".to_owned()) });
+        // Derived serde alone decodes `["honey"]` as `name: "honey"`.
+        assert!(serde_json::from_str::<Product>(r#"["honey"]"#).is_ok());
+        let err = decode(r#"["honey"]"#).unwrap_err().to_string();
         assert!(err.contains("invalid type: sequence"), "{err}");
     }
 }

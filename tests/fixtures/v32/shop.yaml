@@ -473,8 +473,8 @@ paths:
                   format: binary
                   description: The image file to upload
                   examples:
-                    - '@front.jpg'
-                    - '@back.png'
+                    - '@jar-front.jpg'
+                    - '@jar-back.png'
       responses:
         '200':
           $ref: '#/components/responses/ImageUploaded'
@@ -1106,9 +1106,9 @@ components:
       discriminator:
         propertyName: type
         mapping:
-          hardware: '#/components/schemas/Product'
-          software: '#/components/schemas/Product'
-          service: '#/components/schemas/Product'
+          honey: '#/components/schemas/Product'
+          course: '#/components/schemas/Product'
+          tasting: '#/components/schemas/Product'
           accessory: '#/components/schemas/Product'
           subscription: '#/components/schemas/Product'
           size: '#/components/schemas/Variant'
@@ -1136,9 +1136,9 @@ components:
         name:
           type: string
           examples:
-            - Desk lamp
-            - Office chair
-            - HD 40307g
+            - Acacia honey
+            - Chestnut honey
+            - Linden honey
         description:
           type:
             - string
@@ -1146,24 +1146,24 @@ components:
           xml:
             nodeType: cdata
           examples:
-            - The red product
-            - A chair with lumbar support
+            - A light honey with a mild taste
+            - A dark honey with a strong taste
         type:
           type: string
           enum:
-            - hardware
-            - software
-            - service
+            - honey
+            - course
+            - tasting
             - accessory
             - subscription
           x-enum-varnames:
-            - Hardware
-            - Software
-            - Service
+            - Honey
+            - Course
+            - Tasting
             - Accessory
             - Subscription
           examples:
-            - hardware
+            - honey
         rating:
           type: number
           format: float
@@ -1236,8 +1236,8 @@ components:
               material:
                 type: string
                 examples:
-                  - steel
-                  - oak
+                  - glass
+                  - beeswax
               percentage:
                 type: number
                 format: float
@@ -1254,7 +1254,7 @@ components:
             - string
             - 'null'
           examples:
-            - https://cdn.example.com/photos/lamp.jpg
+            - https://cdn.example.com/photos/honey.jpg
         variants:
           type: array
           xml:
@@ -1273,8 +1273,8 @@ components:
             xml:
               name: tag
           examples:
-            - - office
-              - lighting
+            - - raw
+              - organic
               - in-stock
         lastUpdated:
           type: string
@@ -1315,7 +1315,7 @@ components:
             - string
             - 'null'
           examples:
-            - The large size, for desks wider than 120 cm.
+            - The large jar, for 1 kg of honey.
         length:
           type: number
           format: float
@@ -1361,20 +1361,20 @@ components:
           type: string
           description: Match products whose name contains this text
           examples:
-            - Desk lamp
+            - Acacia honey
         type:
           type: array
           description: Restrict results to these product types
           items:
             type: string
             enum:
-              - hardware
-              - software
-              - service
+              - honey
+              - course
+              - tasting
               - accessory
               - subscription
           examples:
-            - - hardware
+            - - honey
               - subscription
         minRating:
           type: number

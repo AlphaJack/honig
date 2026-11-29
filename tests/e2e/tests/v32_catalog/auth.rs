@@ -192,13 +192,13 @@ impl api::Api for Sellers {
 
 /// A product with this ID and name.
 fn product(id: i64, name: &str) -> types::Product {
-    types::Product::Physical(types::Physical::new(id, name.to_owned()))
+    types::Product::Jar(types::Jar::new(id, name.to_owned()))
 }
 
-/// Ann sells a desk lamp and Bob an office chair.
+/// Ann sells acacia honey and Bob chestnut honey.
 fn sellers() -> axum::Router {
     let products =
-        [("ann".to_owned(), vec![product(0, "Desk lamp")]), ("bob".to_owned(), vec![product(1, "Office chair")])];
+        [("ann".to_owned(), vec![product(0, "Acacia honey")]), ("bob".to_owned(), vec![product(1, "Chestnut honey")])];
     let keys = [(digest("key-of-ann"), "ann".to_owned()), (digest("key-of-bob"), "bob".to_owned())];
     let shop = Sellers { keys: keys.into(), products: products.into() };
     api::Server::new(shop).into_router()
@@ -216,8 +216,8 @@ fn list_with_key(key: &str) -> (u16, Vec<types::Product>) {
 
 #[test]
 fn a_seller_lists_only_its_own_products() {
-    assert_eq!(list_with_key("key-of-ann"), (200, vec![product(0, "Desk lamp")]));
-    assert_eq!(list_with_key("key-of-bob"), (200, vec![product(1, "Office chair")]));
+    assert_eq!(list_with_key("key-of-ann"), (200, vec![product(0, "Acacia honey")]));
+    assert_eq!(list_with_key("key-of-bob"), (200, vec![product(1, "Chestnut honey")]));
 }
 
 #[test]

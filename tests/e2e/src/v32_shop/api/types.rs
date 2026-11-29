@@ -883,15 +883,15 @@ impl ::honig::__private::XmlShape for TooManyRequestsError {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ProductType {
-    Hardware,
-    Software,
-    Service,
+    Honey,
+    Course,
+    Tasting,
     Accessory,
     Subscription,
 }
 ::honig::str_enum_impls!(
-    ProductType { Accessory => "accessory", Hardware => "hardware", Service => "service",
-    Software => "software", Subscription => "subscription" }
+    ProductType { Accessory => "accessory", Course => "course", Honey => "honey",
+    Subscription => "subscription", Tasting => "tasting" }
 );
 /// A score from 0 to 1 indicating how customers rate it
 #[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
@@ -1161,15 +1161,15 @@ impl ::honig::__private::XmlShape for VariantShipping {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ProductQueryTypeItem {
-    Hardware,
-    Software,
-    Service,
+    Honey,
+    Course,
+    Tasting,
     Accessory,
     Subscription,
 }
 ::honig::str_enum_impls!(
-    ProductQueryTypeItem { Accessory => "accessory", Hardware => "hardware", Service =>
-    "service", Software => "software", Subscription => "subscription" }
+    ProductQueryTypeItem { Accessory => "accessory", Course => "course", Honey =>
+    "honey", Subscription => "subscription", Tasting => "tasting" }
 );
 /// Only return products at or above this rating
 pub type ProductQueryMinRating = ProductRating;
@@ -2282,20 +2282,20 @@ pub enum ItemVariants {
     Variant(Variant),
 }
 ::honig::union_serialize!(
-    ItemVariants {} "type" { Product => "hardware", Variant => "size" }
+    ItemVariants {} "type" { Product => "honey", Variant => "size" }
 );
 ::honig::tagged_deserialize!(ItemVariants);
 impl<'de> ::honig::__private::TaggedUnion<'de> for ItemVariants {
     const TAG: &'static str = "type";
     fn knows(tag: &str) -> bool {
         matches!(
-            tag, "hardware" | "software" | "service" | "accessory" | "subscription" |
-            "size" | "color" | "edition"
+            tag, "honey" | "course" | "tasting" | "accessory" | "subscription" | "size" |
+            "color" | "edition"
         )
     }
     fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
         match tag {
-            "hardware" | "software" | "service" | "accessory" | "subscription" => {
+            "honey" | "course" | "tasting" | "accessory" | "subscription" => {
                 <Product as serde::Deserialize>::deserialize(d).map(Self::Product)
             }
             "size" | "color" | "edition" => {
@@ -2308,7 +2308,7 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ItemVariants {
         v: ::honig::__private::Content<'de>,
     ) -> Result<Self, serde_json::Error> {
         let which = match v.tag("type").as_deref() {
-            Some("hardware" | "software" | "service" | "accessory" | "subscription") => 0,
+            Some("honey" | "course" | "tasting" | "accessory" | "subscription") => 0,
             Some("size" | "color" | "edition") => 1,
             _ => 2,
         };
@@ -2326,20 +2326,20 @@ pub enum ItemRequestVariants {
     Variant(VariantRequest),
 }
 ::honig::union_serialize!(
-    ItemRequestVariants {} "type" { Product => "hardware", Variant => "size" }
+    ItemRequestVariants {} "type" { Product => "honey", Variant => "size" }
 );
 ::honig::tagged_deserialize!(ItemRequestVariants);
 impl<'de> ::honig::__private::TaggedUnion<'de> for ItemRequestVariants {
     const TAG: &'static str = "type";
     fn knows(tag: &str) -> bool {
         matches!(
-            tag, "hardware" | "software" | "service" | "accessory" | "subscription" |
-            "size" | "color" | "edition"
+            tag, "honey" | "course" | "tasting" | "accessory" | "subscription" | "size" |
+            "color" | "edition"
         )
     }
     fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
         match tag {
-            "hardware" | "software" | "service" | "accessory" | "subscription" => {
+            "honey" | "course" | "tasting" | "accessory" | "subscription" => {
                 <ProductRequest as serde::Deserialize>::deserialize(d).map(Self::Product)
             }
             "size" | "color" | "edition" => {
@@ -2352,7 +2352,7 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ItemRequestVariants {
         v: ::honig::__private::Content<'de>,
     ) -> Result<Self, serde_json::Error> {
         let which = match v.tag("type").as_deref() {
-            Some("hardware" | "software" | "service" | "accessory" | "subscription") => 0,
+            Some("honey" | "course" | "tasting" | "accessory" | "subscription") => 0,
             Some("size" | "color" | "edition") => 1,
             _ => 2,
         };

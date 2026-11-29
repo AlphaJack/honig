@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use e2e::v32_catalog::api::{self, operations as ops, types};
 
-use super::{Catalog, lamp};
+use super::{Catalog, honey};
 
 // ANCHOR: hyper
 async fn serve_with_hyper(listener: tokio::net::TcpListener) -> std::io::Result<()> {
@@ -92,7 +92,7 @@ async fn the_client_sends_a_failed_post_once() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
-    let created = retrying(&base_url).unwrap().create_product(ops::create_product::Params::new(lamp())).await.unwrap();
+    let created = retrying(&base_url).unwrap().create_product(ops::create_product::Params::new(honey())).await.unwrap();
     assert_matches!(
         created,
         ops::create_product::Response::Default { status: ops::create_product::DefaultStatus::ServiceUnavailable, .. }
@@ -110,11 +110,11 @@ fn in_memory_client() -> api::Client<impl api::Transport> {
 #[tokio::test]
 async fn a_created_product_is_read_back() {
     let client = in_memory_client();
-    let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
-    let created = client.create_product(ops::create_product::Params::new(lamp)).await.unwrap();
+    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
+    let created = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
     assert!(matches!(created, ops::create_product::Response::Created(_)));
     let found = client.get_product(ops::get_product::Params::new(0)).await.unwrap();
-    assert!(matches!(found, ops::get_product::Response::Ok(types::Product::Physical(p)) if p.name == "Desk lamp"));
+    assert!(matches!(found, ops::get_product::Response::Ok(types::Product::Jar(jar)) if jar.name == "Acacia honey"));
 }
 // ANCHOR_END: loopback
 

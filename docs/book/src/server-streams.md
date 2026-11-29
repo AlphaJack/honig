@@ -43,7 +43,7 @@ The handler also calls `ctx.preconditions`, so a client can't overwrite a photo 
 
 ## Receive a form with a file
 
-A `multipart/form-data` body is a struct with one field per part. The server decodes every part before your handler runs. A file part is an `api::Binary`: its bytes in memory. The catalog has no form, so this example is another API. It stores an icon with a name:
+A `multipart/form-data` body is a struct with one field per part. The server decodes every part before your handler runs. A file part is an `api::Binary`: its bytes in memory. The catalog has no form, so this example is another API. It stores an icon with a name, such as the logo on a label:
 
 ```yaml
 requestBody:
@@ -94,7 +94,7 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 
 A sequential request body is a `Stream` of its items. The server parses each item into its type as it arrives. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#errors-inside-a-stream).
 
-The catalog has no such body, so this example is another API. It accepts tiles as JSON Lines:
+The catalog has no such body, so this example is another API. It accepts the readings of beehives as JSON Lines:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_sse_items.rs:receive-items}}

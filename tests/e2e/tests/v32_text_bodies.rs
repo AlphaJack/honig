@@ -19,12 +19,12 @@ impl api::Api for Notes {
         let loud = types::AddNoteOk::try_from(p.body.to_uppercase().as_str()).map_err(api::ApiError::from);
         std::future::ready(loud.map(|body| ops::add_note::Response::ok(body, Some(1))))
     }
-    fn set_mood(
+    fn set_grade(
         &self,
-        _: ops::set_mood::Params,
+        _: ops::set_grade::Params,
         _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::set_mood::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::set_mood::Response::NoContent))
+    ) -> impl Future<Output = Result<ops::set_grade::Response, api::ApiError>> + Send {
+        std::future::ready(Ok(ops::set_grade::Response::NoContent))
     }
 }
 
@@ -56,8 +56,8 @@ fn a_handler_that_panics_answers_500() {
 fn a_text_body_outside_its_schema_is_refused() {
     assert_eq!(send("POST", "/notes", "hello"), 200);
     assert_eq!(send("POST", "/notes", "hello!"), 400, "6 characters, maxLength 5");
-    assert_eq!(send("PUT", "/moods", "calm"), 204);
-    assert_eq!(send("PUT", "/moods", "sad"), 400, "not one of the enum");
+    assert_eq!(send("PUT", "/grades", "light"), 204);
+    assert_eq!(send("PUT", "/grades", "amber"), 400, "not one of the enum");
 }
 
 #[test]
@@ -67,8 +67,8 @@ fn the_client_builds_and_decodes_text_bodies_of_their_types() {
     let body = types::AddNoteBody::try_from("hi!").expect("3 characters");
     let note = honig::block_on(client.add_note(ops::add_note::Params::new(body))).expect("sent").into_result();
     assert_eq!(note.expect("200").body.as_ref(), "HI!");
-    let mood = ops::set_mood::Params::new(types::SetMoodBody::Loud);
-    honig::block_on(client.set_mood(mood)).expect("sent").into_result().expect("204");
+    let grade = ops::set_grade::Params::new(types::SetGradeBody::Dark);
+    honig::block_on(client.set_grade(grade)).expect("sent").into_result().expect("204");
 }
 
 /// A body checked by its length alone builds in a constant: `from_static` counts the characters at compile time, and a

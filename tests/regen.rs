@@ -93,14 +93,14 @@ fn snapshot(dir: &Path) -> Vec<(PathBuf, String)> {
 }
 
 /// `examples/shop` contains what `cargo honig generate` writes for the two module tables of its `Cargo.toml`. Its
-/// `openapi.yaml` is the `catalog` fixture and its `supplier.yaml` the `xml` fixture. Then `check` of every module and
+/// `openapi.yaml` is the `catalog` fixture and its `shipping.yaml` the `xml` fixture. Then `check` of every module and
 /// of one module finds nothing stale, and generating one module keeps `honig` features the other needs.
 #[test]
 fn example_is_fresh() {
     let dir = root().join("examples").join("shop");
     let before = snapshot(&dir);
     let _restore = check_only().then(|| Restore { dir: dir.clone(), before: before.clone() });
-    for (fixture, spec) in [("catalog", "openapi"), ("xml", "supplier")] {
+    for (fixture, spec) in [("catalog", "openapi"), ("xml", "shipping")] {
         let text = std::fs::read_to_string(fixtures_dir().join("v32").join(format!("{fixture}.yaml")));
         std::fs::write(dir.join(format!("{spec}.yaml")), text.unwrap()).unwrap();
     }
@@ -119,7 +119,7 @@ fn example_is_fresh() {
         .collect();
     assert!(stale.is_empty(), "stale files in examples/shop: {stale:?}");
     assert_eq!(run(&["generate", "--check"]), ExitCode::SUCCESS);
-    assert_eq!(run(&["generate", "supplier", "--check"]), ExitCode::SUCCESS);
+    assert_eq!(run(&["generate", "shipping", "--check"]), ExitCode::SUCCESS);
     assert_eq!(run(&["generate", "api"]), ExitCode::SUCCESS);
     assert_eq!(snapshot(&dir), after, "generating one module keeps the features the other needs");
 }

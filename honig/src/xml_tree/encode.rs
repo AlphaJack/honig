@@ -904,19 +904,19 @@ mod tests {
     }
 
     #[derive(Serialize)]
-    struct Book {
+    struct Candle {
         year: Option<i64>,
         title: String,
     }
 
     static BOOK: XmlNode = XmlNode {
-        name: "book",
+        name: "candle",
         namespace: "",
         prefix: "",
         fields: &[XmlField { attribute: true, ..field("year") }, field("title")],
     };
 
-    fn book() -> &'static XmlNode {
+    fn candle() -> &'static XmlNode {
         &BOOK
     }
 
@@ -945,7 +945,7 @@ mod tests {
             XmlField { attribute: true, ..field("id") },
             XmlField { attribute: true, prefix: "lib", name: "c", ..field("code") },
             XmlField { text: true, ..field("caption") },
-            XmlField { list: true, wrapped: true, item: "book", child: Some(book), ..field("books") },
+            XmlField { list: true, wrapped: true, item: "candle", child: Some(candle), ..field("candles") },
             XmlField { list: true, prefix: "lib", item: "tag", ..field("tags") },
             XmlField { nullable: true, ..field("owner") },
             XmlField { inline: true, child: Some(note), ..field("held") },
@@ -960,7 +960,7 @@ mod tests {
         id: i64,
         code: String,
         caption: Option<String>,
-        books: Vec<Book>,
+        candles: Vec<Candle>,
         tags: Vec<String>,
         owner: Option<String>,
         score: f64,
@@ -977,7 +977,7 @@ mod tests {
     struct Mixed {
         score: f64,
         extra: (i64, bool),
-        books: Vec<Book>,
+        candles: Vec<Candle>,
         held: Note,
         id: i64,
         ratio: f32,
@@ -1019,14 +1019,16 @@ mod tests {
 
     #[test]
     fn a_shaped_body_writes_attributes_then_text_then_elements() {
-        let books =
-            vec![Book { year: Some(1965), title: "Dune & <co>".into() }, Book { year: None, title: "\"q\"".into() }];
+        let candles = vec![
+            Candle { year: Some(1965), title: "Linden & <co>".into() },
+            Candle { year: None, title: "\"q\"".into() },
+        ];
         let shelf = Shelf {
             id: 7,
             code: "a\"b'c".into(),
             caption: Some("x < y".into()),
-            books,
-            tags: vec!["sf".into(), "classic".into()],
+            candles,
+            tags: vec!["raw".into(), "organic".into()],
             owner: None,
             score: 0.1,
         };
@@ -1034,8 +1036,8 @@ mod tests {
             text(xml_encode(&shelf).unwrap()),
             concat!(
                 r#"<?xml version="1.0" encoding="UTF-8"?><lib:shelf xmlns:lib="urn:lib" id="7" lib:c="a&quot;b&apos;c">"#,
-                r#"x &lt; y<books><book year="1965"><title>Dune &amp; &lt;co&gt;</title></book><book>"#,
-                r#"<title>&quot;q&quot;</title></book></books><lib:tag>sf</lib:tag><lib:tag>classic</lib:tag>"#,
+                r#"x &lt; y<candles><candle year="1965"><title>Linden &amp; &lt;co&gt;</title></candle><candle>"#,
+                r#"<title>&quot;q&quot;</title></candle></candles><lib:tag>raw</lib:tag><lib:tag>organic</lib:tag>"#,
                 r#"<owner xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/><score>0.1</score>"#,
                 "</lib:shelf>"
             )
@@ -1047,7 +1049,7 @@ mod tests {
         let mixed = Mixed {
             score: 1e300,
             extra: (3, true),
-            books: vec![Book { year: Some(2001), title: "A".into() }],
+            candles: vec![Candle { year: Some(2001), title: "A".into() }],
             held: Note { id: 9, body: "a ]]> b".into() },
             id: -1,
             ratio: 0.5,
@@ -1056,8 +1058,8 @@ mod tests {
         assert_eq!(
             text(xml_encode(&mixed).unwrap()),
             concat!(
-                r#"<?xml version="1.0" encoding="UTF-8"?><lib:shelf xmlns:lib="urn:lib" id="-1"><books>"#,
-                r#"<book year="2001"><title>A</title></book></books><![CDATA[a ]]]]><![CDATA[> b]]>"#,
+                r#"<?xml version="1.0" encoding="UTF-8"?><lib:shelf xmlns:lib="urn:lib" id="-1"><candles>"#,
+                r#"<candle year="2001"><title>A</title></candle></candles><![CDATA[a ]]]]><![CDATA[> b]]>"#,
                 "<score>1e+300</score><ratio>0.5</ratio><extra>3</extra><extra>true</extra></lib:shelf>"
             )
         );

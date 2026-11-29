@@ -141,7 +141,7 @@ impl api::Api for Catalog {
     }
 }
 
-/// A desk lamp: the product every recipe creates.
-fn lamp() -> types::ProductRequest {
-    types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()))
+/// Acacia honey: the product every recipe creates.
+fn honey() -> types::ProductRequest {
+    types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()))
 }
