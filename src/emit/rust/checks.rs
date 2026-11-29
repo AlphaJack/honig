@@ -53,6 +53,13 @@ fn deref(value: &TokenStream) -> TokenStream {
     }
 }
 
+/// Returns the value that the checked `value` wraps, by `AsRef`: a checked string refers to its text as `str`, every
+/// other checked type to its base type.
+fn base_of(space: &Space<'_>, own: &crate::ir::types::Checked, value: &TokenStream) -> TokenStream {
+    let base = if matches!(own.base, Ty::String) { quote!(str) } else { super::syntax::ty(space, &own.base, false) };
+    quote!(::core::convert::AsRef::<#base>::as_ref(#value))
+}
+
 /// Returns `value` as a method receiver. Methods auto-borrow. So a leading `&` goes
 /// (clippy `needless_borrow`). Other expressions get parentheses.
 fn receiver(value: &TokenStream) -> TokenStream {
@@ -555,7 +562,7 @@ pub(super) fn checks(
             Kind::Union(u) if u.rest || c.property_names.is_some() => implied_checks(c, value, path),
             // A checked type enforces its own keywords: other ones beside them are checked on its base.
             Kind::Checked(own) if own.constraints != *c => {
-                checks(space, &own.base, c, &quote!(std::ops::Deref::deref(#value)), path)
+                checks(space, &own.base, c, &base_of(space, own, value), path)
             }
             // Any other named type enforces its own keywords: only a valid value decodes or is built.
             Kind::Struct(_)

@@ -39,7 +39,7 @@ fn a_response_reads_an_added_member_of_a_tagged_union() {
     let ops::get_order::Response::Ok(order) = response;
     let delivery = order.delivery.expect("it has a delivery");
     let added = serde_json::json!({"kind": "drone", "pad": "roof"});
-    assert_eq!(*delivery, types::DeliveryVariants::Other(added.clone()));
+    assert_eq!(delivery.as_ref(), &types::DeliveryVariants::Other(added.clone()));
     assert_eq!(serde_json::to_value(&delivery).unwrap(), added, "it goes back as it came");
 }
 

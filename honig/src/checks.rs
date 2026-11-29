@@ -266,10 +266,15 @@ impl<T> Bounds<T> {
     pub const NONE: Self = Self { min: None, max: None, exclusive_min: None, exclusive_max: None };
 }
 
-/// Checks that `s` matches `re`, with the pattern in the message.
+/// Checks that `s` matches `re`, with the pattern in the message. `s` is a text or a format type.
 #[cfg(feature = "regress")]
-pub fn check_pattern(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, re: &crate::pattern::Pattern, s: &str) {
-    if !crate::pattern::pattern_matches(re, s) {
+pub fn check_pattern(
+    out: &mut Vec<Violation>,
+    location: &InstanceLocation<'_>,
+    re: &crate::pattern::Pattern,
+    s: &(impl AsRef<str> + ?Sized),
+) {
+    if !crate::pattern::pattern_matches(re, s.as_ref()) {
         violation(out, location, format!("does not match `{}`", crate::pattern::pattern_text(re)));
     }
 }

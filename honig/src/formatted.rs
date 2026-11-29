@@ -1,12 +1,11 @@
 //! The text of a string format that the crate has no library type for. Only text of that format is one: `try_from`,
-//! `parse` and decoding check it. It derefs to `str`.
+//! `parse` and decoding check it. `as_str` returns it.
 
 use std::borrow::Borrow;
 use std::cmp::Ordering;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
-use std::ops::Deref;
 use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -16,6 +15,13 @@ use crate::formats::Format;
 use crate::formats::format;
 
 /// The text of the format `F`. Only valid text is one.
+///
+/// It does not dereference to `str`: [`as_str`](Self::as_str) returns the text.
+///
+/// ```compile_fail
+/// let id = honig::UuidStr::try_from("01234567-89ab-4def-8123-456789abcdef").unwrap();
+/// let _: &str = &*id;
+/// ```
 pub struct Formatted<F>(String, PhantomData<F>);
 
 impl<F> Formatted<F> {
@@ -59,14 +65,6 @@ impl<F: Format> FromStr for Formatted<F> {
 
     fn from_str(s: &str) -> Result<Self, BuildError> {
         Self::try_from(s)
-    }
-}
-
-impl<F> Deref for Formatted<F> {
-    type Target = str;
-
-    fn deref(&self) -> &str {
-        &self.0
     }
 }
 
@@ -213,7 +211,7 @@ mod tests {
     fn only_text_of_the_format_is_one() {
         let id = UuidStr::try_from("01234567-89ab-4def-8123-456789abcdef").expect("hyphenated");
         assert_eq!(id, "01234567-89ab-4def-8123-456789abcdef");
-        assert_eq!(id.len(), 36, "derefs to `str`");
+        assert_eq!(id.as_str().len(), 36);
         assert_eq!(
             UuidStr::try_from("{01234567-89ab-4def-8123-456789abcdef}"),
             Err(BuildError::value("is not a valid uuid".to_owned()))

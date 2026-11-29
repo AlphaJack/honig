@@ -59,8 +59,8 @@ fn a_string_decimal_keeps_its_digits() {
     let wide =
         json!({"id": ID, "at": AT, "price": "12345678901234567.89", "total": "1.000000000000000000000000000000001"});
     let e: types::Event = serde_json::from_value(wide).expect("decodes");
-    assert_eq!(e.price.as_deref(), Some("12345678901234567.89"));
-    assert_eq!(e.total.as_deref(), Some("1.000000000000000000000000000000001"));
+    assert_eq!(e.price.as_ref().map(api::DecimalStr::as_str), Some("12345678901234567.89"));
+    assert_eq!(e.total.as_ref().map(api::Decimal128Str::as_str), Some("1.000000000000000000000000000000001"));
 }
 
 /// Without the uuid and date libraries `id` and `at` are checked text: only text of their format decodes, as the
@@ -95,7 +95,7 @@ fn a_format_without_its_library_is_checked_as_text() {
 fn a_decimal_number_keeps_every_digit() {
     let wide = r#"{"id":"01234567-89ab-4def-8123-456789abcdef","at":"2024-01-31T13:45:30Z","amount":12345678901234567.89,"sum":0.1000000000000000055511151231257827}"#;
     let e: types::Event = serde_json::from_str(wide).expect("decodes");
-    assert_eq!(e.amount.as_ref().expect("present").as_str(), "12345678901234567.89");
+    assert_eq!(e.amount.as_ref().expect("present").as_ref().as_str(), "12345678901234567.89");
     let text = serde_json::to_string(&e).expect("encodes");
     assert!(text.contains(r#""amount":12345678901234567.89"#), "{text}");
     assert!(text.contains(r#""sum":0.1000000000000000055511151231257827"#), "{text}");
@@ -148,7 +148,7 @@ fn a_decimal_in_a_tagged_branch_keeps_its_digits_wherever_the_tag_sits() {
         let body = format!(r#"{{"id": "{ID}", "at": "{AT}", "payment": {payment}}}"#);
         let e: types::Event = serde_json::from_str(&body).expect("decodes");
         let Some(types::EventPayment::Card(card)) = e.payment else { panic!("the card branch: {:?}", e.payment) };
-        assert_eq!(card.amount.as_str(), "12345678901234567.89", "{payment}");
+        assert_eq!(card.amount.as_ref().as_str(), "12345678901234567.89", "{payment}");
     }
 }
 
@@ -263,8 +263,8 @@ fn decimal128_holds_what_ieee_decimal128_holds() {
     };
     let digits34 = "1234567890123456789012345678901234";
     let e = event(&format!(r#""sum": {digits34}e-10, "total": "{digits34}e-10""#)).expect("34 digits fit");
-    assert_eq!(e.sum.as_deref().map(api::Decimal::as_str), Some(format!("{digits34}e-10").as_str()));
-    assert_eq!(e.total.as_deref(), Some(format!("{digits34}e-10").as_str()));
+    assert_eq!(e.sum.as_ref().map(api::Decimal128::as_str), Some(format!("{digits34}e-10").as_str()));
+    assert_eq!(e.total.as_ref().map(api::Decimal128Str::as_str), Some(format!("{digits34}e-10").as_str()));
     let digits35 = format!("{digits34}5");
     let sum = event(&format!(r#""sum": {digits35}"#)).expect_err("35 digits");
     assert!(sum.contains("has 35 significant digits, more than the 34 of decimal128"), "{sum}");
