@@ -223,7 +223,7 @@ mod tests {
         let mut req = request(&[("X-Key", "k1")]);
         crate::Message::set_header(&mut req, "Authorization", basic).unwrap();
         let g = check_auth(req.headers(), &[], alts).expect("both present");
-        let event = RequestEvent::new(Some(crate::server::serve::TestOp), "GET");
+        let event = RequestEvent::new(Some(crate::server::serve::TestOp), http::Method::GET);
         let ctx = Context::new(&req, crate::server::serve::TestOp, g, &event);
         assert_eq!(
             ctx.presented(),
@@ -240,7 +240,7 @@ mod tests {
     #[test]
     fn a_context_gives_the_headers_of_its_request() {
         let req = request(&[("X-Trace", "abc")]);
-        let event = RequestEvent::new(Some(crate::server::serve::TestOp), "GET");
+        let event = RequestEvent::new(Some(crate::server::serve::TestOp), http::Method::GET);
         let ctx = Context::new(&req, crate::server::serve::TestOp, SatisfiedSecurity::default(), &event);
         assert_eq!(ctx.headers().get("X-Trace").map(http::HeaderValue::as_bytes), Some(&b"abc"[..]));
     }
