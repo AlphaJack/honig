@@ -1,4 +1,4 @@
-//! Requests and responses: the types of the `http` crate with a [`Body`] of honig.
+//! Requests and responses: the types of the `http` crate with a [`Body`] of Honig.
 
 use std::borrow::Cow;
 

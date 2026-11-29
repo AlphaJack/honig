@@ -94,11 +94,11 @@ fn a_request_continues_the_callers_trace() {
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
     let service = api::Server::new(Catalog::default())
-        .operation_layer(tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
+        .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
             if let Ok(mut seen) = record.lock() {
                 *seen = Some(trace_id(&tracing::Span::current()));
             }
-            std::future::ready(Ok::<_, api::ApiError>(req))
+            Ok::<_, api::ApiError>(req)
         }))
         .into_service();
     let client = api::Client::new(crate::support::loopback(move |req: api::Request| {
@@ -140,8 +140,8 @@ async fn the_event_holds_the_reason_of_a_refusal() {
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
     let server = api::Server::new(Catalog::default())
-        .operation_layer(tower::filter::AsyncFilterLayer::new(|_: api::Request| {
-            std::future::ready(Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, "expired session")))
+        .operation_layer(tower::filter::FilterLayer::new(|_: api::Request| {
+            Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, "expired session"))
         }))
         .into_service();
     let service = tower::ServiceBuilder::new()

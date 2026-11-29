@@ -1,4 +1,4 @@
-//! Header values to and from text. Nothing here depends on the rest of honig.
+//! Header values to and from text. Nothing here depends on the rest of Honig.
 
 use std::borrow::Cow;
 

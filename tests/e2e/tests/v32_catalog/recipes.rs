@@ -163,9 +163,7 @@ fn out_of_stock() -> api::ApiError {
 
 #[tokio::test]
 async fn an_error_goes_out_with_its_own_body() {
-    let refuse = tower::filter::AsyncFilterLayer::new(|_: api::Request| {
-        std::future::ready(Err::<api::Request, _>(out_of_stock()))
-    });
+    let refuse = tower::filter::FilterLayer::new(|_: api::Request| Err::<api::Request, _>(out_of_stock()));
     let resp =
         get(api::Server::new(Catalog::default()).operation_layer(refuse).into_router(), "/v1/products", None).await;
     assert_eq!(resp.status(), 409);

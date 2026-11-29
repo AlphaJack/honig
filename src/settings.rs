@@ -21,22 +21,26 @@ pub(crate) const SETTINGS: [(&str, Option<&str>, &str); 11] = [
     (
         "descriptions",
         None,
-        "a list of descriptions relative to Cargo.toml, like [\"openapi.yaml\"] or [\"openapi/*.yaml\"]",
+        "lists the descriptions relative to Cargo.toml, like [\"openapi.yaml\"] or [\"openapi/*.yaml\"]",
     ),
-    ("output", Some("\"src/<module>\""), "the module directory"),
-    ("mod_rs", Some("true"), "true writes the root of the module as `<output>/mod.rs`, false as `<output>.rs`"),
-    ("client", Some("true"), "generate the client; a table sets allow_unknown_values = true"),
-    ("server", Some("true"), "generate the server; a table sets allow_unimplemented = true"),
-    ("operations", Some("all operations"), "operationIds to generate"),
-    ("tests", Some("false"), "generate a test that the description's examples decode"),
+    ("output", Some("\"src/<module>\""), "sets the module directory"),
+    (
+        "mod_rs",
+        Some("true"),
+        "writes the root of the module as `<output>/mod.rs` when true and as `<output>.rs` when false",
+    ),
+    ("client", Some("true"), "generates the client; a table sets allow_unknown_values = true"),
+    ("server", Some("true"), "generates the server; a table sets allow_unimplemented = true"),
+    ("operations", Some("all operations"), "lists the operationIds to generate"),
+    ("tests", Some("false"), "generates a test that the description's examples decode"),
     (
         "keep_unknown_properties",
         Some("false"),
-        "objects without additionalProperties keep undeclared properties in a map",
+        "keeps the undeclared properties of an object without additionalProperties in a map",
     ),
-    ("overlays", Some("[]"), "Overlays (1.0 to 1.2) applied in order to the description"),
-    ("formats", Some("{}"), "your own types for string formats, like { uuid = \"crate::Id\" }"),
-    ("derives", Some("{}"), "extra derives on every type or on one type by Rust name, like { \"*\" = [\"Hash\"] }"),
+    ("overlays", Some("[]"), "applies Overlays (1.0 to 1.2) in order to the description"),
+    ("formats", Some("{}"), "maps string formats to your own types, like { uuid = \"crate::Id\" }"),
+    ("derives", Some("{}"), "adds derives to every type or to one type by Rust name, like { \"*\" = [\"Hash\"] }"),
 ];
 
 /// Returns what `init` writes for the description `spec`: the module `module` with the settings that most crates
@@ -160,7 +164,7 @@ pub(crate) struct Dependency {
     pub features: Vec<String>,
     /// Its version requirement, such as `=0.0.3`. `*` without one.
     pub req: String,
-    /// The version of the package at its `path`, for a path dependency on honig.
+    /// The version of the package at its `path`, for a path dependency on `honig`.
     pub local: Option<String>,
 }
 
@@ -309,7 +313,7 @@ fn matches_star(path: &Path, prefix: &str, suffix: &str) -> bool {
     })
 }
 
-/// The package of honig.
+/// The package `honig`.
 pub(crate) const RUNTIME: &str = "honig";
 
 /// The table that contains one table per module.
@@ -628,9 +632,9 @@ pub(crate) const FEATURES: [(&str, Trigger); 22] = [
     ("simd", Trigger::Chosen),
 ];
 
-/// The generated client's half of honig.
+/// The generated client's half of `honig`.
 pub(crate) const CLIENT: &str = "client";
-/// The generated server's half of honig.
+/// The generated server's half of `honig`.
 pub(crate) const SERVER: &str = "server";
 /// `Cookie` parameters and API keys.
 pub(crate) const COOKIE: &str = "cookie";
@@ -740,6 +744,15 @@ fn named_types(module: Module<'_>) -> Result<BTreeMap<Format, NamedType>, Error>
 #[expect(clippy::disallowed_methods, reason = "tests set up files of their own")]
 mod tests {
     use super::*;
+
+    /// Each setting says what it does in one form: `generates the client`, not `the client` beside `generate it`.
+    #[test]
+    fn every_setting_starts_with_what_it_does() {
+        for (key, _, what) in SETTINGS {
+            let verb = what.split(' ').next().unwrap_or_default();
+            assert!(verb.ends_with('s') && verb.starts_with(char::is_lowercase), "{key}: {what}");
+        }
+    }
 
     fn parse(text: &str) -> Manifest {
         Manifest::parse(text).unwrap()
