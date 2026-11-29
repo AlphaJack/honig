@@ -178,6 +178,49 @@ fn both_rules_hold() {
     assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
 }
 
+/// A `oneOf` decodes a JSON value as it decodes its text. Two branches that only an unpinned discriminator tells apart
+/// both match `{"kind": "Jar", "glass": true}`, and only `Candle` matches `{"kind": "Jar", "glass": 5}`: `glass` is
+/// undeclared there and a boolean in `Jar`.
+#[test]
+#[ignore = "compiles generated crates"]
+fn a_one_of_decodes_a_value_as_its_text() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let out = root.join("target").join("gen-tests").join("one-of-value");
+    std::fs::remove_dir_all(&out).ok();
+    let kind = serde_json::json!({"type": "string"});
+    let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
+        "components": {"schemas": {
+            "Item": {"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
+                "discriminator": {"propertyName": "kind"}},
+            "Candle": {"type": "object", "required": ["kind"], "properties": {"kind": kind}},
+            "Jar": {"type": "object", "required": ["kind"], "properties": {"kind": kind, "glass": {"type": "boolean"}}}}}});
+    std::fs::create_dir_all(out.join("tests")).unwrap();
+    let spec = out.join("openapi.json");
+    std::fs::write(&spec, serde_json::to_vec(&doc).unwrap()).unwrap();
+    let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
+    super::common::new_crate(&spec, &out, "one-of-value", &opts);
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    let test = r##"#[test]
+fn text_and_value_agree() {
+    use one_of_value::api::types::Item;
+    for text in [r#"{"kind":"Jar","glass":5}"#, r#"{"kind":"Candle","glass":5}"#, r#"{"kind":"Jar","glass":true}"#] {
+        let by_text = serde_json::from_str::<Item>(text).map_err(|e| e.to_string());
+        let value: serde_json::Value = serde_json::from_str(text).unwrap();
+        let by_value = serde_json::from_value::<Item>(value).map_err(|e| e.to_string());
+        assert_eq!(by_text, by_value, "{text}");
+    }
+}
+"##;
+    std::fs::write(out.join("tests").join("agree.rs"), test).unwrap();
+    let ran = Command::new(env!("CARGO"))
+        .args(["test", "--quiet"])
+        .current_dir(&out)
+        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
+        .output()
+        .expect("cargo runs");
+    assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
+}
+
 /// The date and time formats with `jiff`: a `time` keeps its offset and its leap second in `::honig::FullTime`.
 #[test]
 #[ignore = "compiles generated crates"]

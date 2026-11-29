@@ -145,6 +145,23 @@ impl<'de> Content<'de> {
         }
     }
 
+    /// Returns `v` as a value that owns its strings.
+    #[must_use]
+    pub fn owned(v: Value) -> Content<'static> {
+        match v {
+            Value::Null => Content::Null,
+            Value::Bool(b) => Content::Bool(b),
+            Value::Number(n) => match (n.as_u64(), n.as_i64()) {
+                (Some(u), _) => Content::U64(u),
+                (None, Some(i)) => Content::I64(i),
+                (None, None) => Content::F64(n.as_f64().unwrap_or_default()),
+            },
+            Value::String(s) => Content::Str(Cow::Owned(s)),
+            Value::Array(a) => Content::Seq(a.into_iter().map(Content::owned).collect()),
+            Value::Object(o) => Content::Map(o.into_iter().map(|(k, v)| (Cow::Owned(k), Content::owned(v))).collect()),
+        }
+    }
+
     /// Converts the value into a `serde_json::Value` (for `Other` variants).
     #[must_use]
     pub fn into_value(self) -> Value {
@@ -356,15 +373,18 @@ impl<'de> Visitor<'de> for TagSeed<'_> {
     }
 }
 
-/// Decodes `T` from `d`, with the JSON text that it was written as when `d` is `serde_json` parsing a slice or a
-/// string.
+/// Decodes `T` from `d`, with the JSON value as `d` gave it.
 ///
-/// A checked type runs its checks on that text, without writing the value out for them. Any other deserializer (a
-/// form field, a multipart part, a `serde_json::Value`) decodes `T` with its hints, and gives no text.
+/// The value is parsed from its text when `d` is `serde_json` parsing a slice or a string. It is buffered when `d` gives
+/// an object or an array otherwise (a `serde_json::Value`, a reader).
+///
+/// A checked type runs its checks on that value, members that `T` does not declare included, without writing `T` out
+/// for them. A deserializer that gives a scalar or coerces text (a form field, a multipart part) decodes `T` with its
+/// hints, and gives no value.
 ///
 /// # Errors
 /// The value does not decode as `T`.
-pub fn read_once<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<(T, Option<&'de str>), D::Error> {
+pub fn read_once<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<(T, Option<Content<'de>>), D::Error> {
     d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, ReadOnce(PhantomData))
 }
 
@@ -372,14 +392,19 @@ pub fn read_once<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result
 struct ReadOnce<T>(PhantomData<T>);
 
 impl<'de, T: Deserialize<'de>> ReadOnce<T> {
-    /// Returns `T` decoded from `d` with no text.
-    fn plain<D: Deserializer<'de>, E: de::Error>(d: D) -> Result<(T, Option<&'de str>), E> {
+    /// Returns `T` decoded from `d` with no value.
+    fn plain<D: Deserializer<'de>, E: de::Error>(d: D) -> Result<(T, Option<Content<'de>>), E> {
         T::deserialize(d).map(|t| (t, None)).map_err(E::custom)
+    }
+
+    /// Returns `T` decoded from the buffered `content`, with `content`.
+    fn buffered<E: de::Error>(content: Content<'de>) -> Result<(T, Option<Content<'de>>), E> {
+        content.decode_ref::<T>().map(|t| (t, Some(content))).map_err(E::custom)
     }
 }
 
 impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
-    type Value = (T, Option<&'de str>);
+    type Value = (T, Option<Content<'de>>);
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("a JSON value")
@@ -387,13 +412,13 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
         let Some(Key(first)) = map.next_key()? else {
-            return Self::plain(Content::Map(vec![]));
+            return Self::buffered(Content::Map(vec![]));
         };
         if first == crate::raw_value::RAW_VALUE {
             let Key(text) = map.next_value()?;
             return match text {
                 Cow::Borrowed(text) => match Content::Raw(text).decode_ref::<T>() {
-                    Ok(value) => Ok((value, Some(text))),
+                    Ok(value) => Ok((value, Some(Content::parse(text).map_err(de::Error::custom)?))),
                     // Read again to say where inside the value it failed. The tracker of the whole body adds that.
                     Err(e) => {
                         let mut d = serde_json::Deserializer::from_str(text);
@@ -409,7 +434,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
                 // Text that `serde_json` had to copy (a reader) does not live long enough to run the checks on.
                 Cow::Owned(text) => {
                     let value: Value = serde_json::from_str(&text).map_err(de::Error::custom)?;
-                    Self::plain(value)
+                    Self::buffered(Content::owned(value))
                 }
             };
         }
@@ -417,7 +442,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
         while let Some(Key(k)) = map.next_key()? {
             out.push((k, map.next_value()?));
         }
-        Self::plain(Content::Map(out))
+        Self::buffered(Content::Map(out))
     }
 
     fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
@@ -455,7 +480,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
-        T::deserialize(de::value::SeqAccessDeserializer::new(seq)).map(|t| (t, None))
+        Self::buffered(Content::deserialize(de::value::SeqAccessDeserializer::new(seq))?)
     }
 }
 
