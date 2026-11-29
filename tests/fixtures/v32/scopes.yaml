@@ -16,13 +16,15 @@ paths:
         - pat: ["orders:read"]
         - pat: ["orders:write"]
       responses:
-        "204": {description: Listed.}
+        "204":
+          description: Listed.
     post:
       operationId: createOrder
       security:
         - pat: ["orders:write"]
       responses:
-        "204": {description: Created.}
+        "204":
+          description: Created.
   # ANCHOR_END: scopes
   /public:
     get:
