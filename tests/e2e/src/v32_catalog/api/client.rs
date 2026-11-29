@@ -30,7 +30,7 @@ impl<T> Client<T> {
     const WITH: &[(&str, &str)] = &[("apiKey", "Client::with_api_key")];
     #[must_use]
     pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKey".to_owned(), value.into());
+        self.credentials.insert("apiKey".to_owned(), Some(value.into()));
         self
     }
 }
@@ -612,7 +612,7 @@ impl<T> WebhookClient<T> {
     const WITH: &[(&str, &str)] = &[("apiKey", "WebhookClient::with_api_key")];
     #[must_use]
     pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKey".to_owned(), value.into());
+        self.credentials.insert("apiKey".to_owned(), Some(value.into()));
         self
     }
 }

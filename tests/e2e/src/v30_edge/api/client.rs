@@ -33,17 +33,17 @@ impl<T> Client<T> {
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("bearer".to_owned(), value.into());
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKey".to_owned(), value.into());
+        self.credentials.insert("apiKey".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_tenant(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("tenant".to_owned(), value.into());
+        self.credentials.insert("tenant".to_owned(), Some(value.into()));
         self
     }
 }

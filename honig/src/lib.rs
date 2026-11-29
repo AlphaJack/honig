@@ -76,6 +76,8 @@ pub use builder::BuildError;
 pub use builder_typestate::{Set, Unset, put};
 pub use bytes::Bytes;
 pub use checks::{InstanceLocation, Violation};
+#[cfg(all(feature = "client", feature = "cookie"))]
+pub use client::auth::{CookieCredential, CookieJar};
 #[cfg(feature = "oauth")]
 pub use client::oauth::{AuthMetadata, DeviceCode, DevicePoll, Token};
 #[cfg(feature = "pkce")]
