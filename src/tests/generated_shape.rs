@@ -3011,3 +3011,23 @@ fn a_2xx_range_is_successful() {
     let ops = common::file(&files, "operations.rs");
     assert!(ops.contains("Successful { status: SuccessfulStatus }"), "{ops}");
 }
+
+/// An `allOf` member with `patternProperties` beside its `additionalProperties` schema: the merged struct keeps no
+/// patterns, so its map of other names stores any value, and the member's check judges each name. A map of the
+/// `additionalProperties` type refused `{"ab": 1}`, which the pattern `^[a-z]+$` takes as an integer.
+#[test]
+fn a_merged_struct_stores_the_names_that_a_member_pattern_judges() {
+    let scores = json!({"allOf": [
+        {"properties": {"sku": {"type": "string"}}},
+        {"patternProperties": {"^[a-z]+$": {"type": "integer"}}, "additionalProperties": {"type": "string"}},
+    ]});
+    let files = common::generate(
+        "all-of-patterns",
+        &common::spec("3.2.0", &json!({}), &json!({"schemas": {"Scores": scores}})),
+        &crate::emit::Options::default(),
+    );
+    let types: String = common::file(&files, "types.rs").split_whitespace().collect();
+    let fields = types.split_once("pubstructScoresFields{").map(|(_, rest)| rest).unwrap_or_default();
+    let fields = fields.split_once('}').map(|(f, _)| f).unwrap_or_default();
+    assert!(fields.contains("additional_properties:std::collections::BTreeMap<String,serde_json::Value>"), "{fields}");
+}
