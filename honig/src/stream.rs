@@ -39,8 +39,8 @@ pub enum Streamed<S, R> {
 /// time.
 ///
 /// Clients receive `List` from a method that decodes the whole body. A method that streams yields items as they arrive. Server handlers receive a sequential request
-/// body as `Stream`: an upload of events is never buffered whole. `Items` is a `Stream` of its items. Consume them with
-/// `futures_util::StreamExt::next`.
+/// body as `Stream`: an upload of events is never buffered whole. `Items` is a `Stream` of its items. Read them one at a time with
+/// [`Items::recv`].
 #[derive(Debug, Clone)]
 pub enum Items<T> {
     /// Every item in memory.
@@ -115,6 +115,14 @@ impl<T: DeserializeOwned + Send + 'static> Stream for Items<T> {
                 }
             },
         }
+    }
+}
+
+impl<T: DeserializeOwned + Send + 'static> Items<T> {
+    /// Waits for the next item: `None` once the body has ended. It is the `next` of the `Stream`, with no trait to
+    /// import.
+    pub async fn recv(&mut self) -> Option<Result<T, ClientError>> {
+        futures_util::StreamExt::next(self).await
     }
 }
 
@@ -468,7 +476,7 @@ pub fn resendable(req: &Request) -> Option<Request> {
 /// Items of a sequential body that arrive or leave one at a time.
 ///
 /// They are a request body that the server has not consumed, a response body that a client consumes as it arrives, or
-/// items that your code produces. It is a `Stream` of items. Read them with `futures_util::StreamExt::next`. Clones
+/// items that your code produces. It is a `Stream` of items. Read them one at a time with [`ItemStream::recv`]. Clones
 /// share it: what one consumes the others do not.
 ///
 /// An arriving item is decoded where it lies as bytes arrive. A `text/event-stream` keeps the last event ID and
@@ -666,6 +674,14 @@ impl<T: DeserializeOwned> Stream for ItemStream<T> {
 
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         self.get_mut().poll_with(cx, Decoder::poll_limited)
+    }
+}
+
+impl<T: DeserializeOwned> ItemStream<T> {
+    /// Waits for the next item: `None` once the stream has ended. It is the `next` of the `Stream`, with no trait to
+    /// import.
+    pub async fn recv(&mut self) -> Option<Result<T, ClientError>> {
+        std::future::poll_fn(|cx| self.poll_with(cx, Decoder::poll_limited)).await
     }
 }
 

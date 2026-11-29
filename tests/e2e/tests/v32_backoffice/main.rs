@@ -62,9 +62,8 @@ impl api::Api for BackOffice {
         _: ops::import_products::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::import_products::Result {
-        use futures_util::StreamExt as _;
         let mut lines = 0;
-        while let Some(line) = params.body.next().await {
+        while let Some(line) = params.body.recv().await {
             let line = line?;
             lock(&self.stock)?.insert(line.sku.into_inner(), line.jars.get());
             lines += 1;

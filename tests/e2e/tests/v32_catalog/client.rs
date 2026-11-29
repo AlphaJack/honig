@@ -220,14 +220,13 @@ impl<T: api::Transport> Shop<T> {
     // ANCHOR: stream
     /// The product events of one connection, decoded as they arrive.
     async fn product_events(&self) -> Result<Vec<types::ProductEvent>, api::ClientError> {
-        use futures_util::StreamExt as _;
         let params = ops::stream_product_events::Params::new();
         let api::Streamed::Ok(stream) = self.client.stream_product_events(params).await? else {
             return Ok(vec![]); // the declared `204`: the feed has ended
         };
         let mut stream = stream.no_reconnect();
         let mut events = vec![];
-        while let Some(event) = stream.next().await {
+        while let Some(event) = stream.recv().await {
             events.push(event?);
         }
         Ok(events)
@@ -247,13 +246,12 @@ impl<T: api::Transport> Shop<T> {
     /// asks again with `Last-Event-ID`. So no event is lost or received twice. It ends when the server answers `204` or
     /// after five failed reconnections in a row.
     async fn follow(&self, mut on_event: impl FnMut(types::ProductEvent)) -> Result<(), api::ClientError> {
-        use futures_util::StreamExt as _;
         let params = ops::stream_product_events::Params::new();
         let api::Streamed::Ok(stream) = self.client.stream_product_events(params).await? else {
             return Ok(()); // the declared `204`: the feed has ended
         };
         let mut stream = stream.max_retries(5);
-        while let Some(event) = stream.next().await {
+        while let Some(event) = stream.recv().await {
             on_event(event?);
         }
         Ok(())
