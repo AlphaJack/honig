@@ -8,6 +8,7 @@ pub mod supplier;
 use honig::http::StatusCode;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
+use subtle::ConstantTimeEq as _;
 
 use api::{operations as ops, types};
 
@@ -78,10 +79,12 @@ impl api::Api for Catalog {
 
     /// Checks the `X-API-Key` of a request: who the key belongs to, or nobody (401).
     async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<Role>, api::ApiError> {
-        Ok(if key == self.api_key.as_deref().unwrap_or(API_KEY) {
+        // In constant time: the duration of the comparison says nothing about the key.
+        let is = |expected: &str| bool::from(key.as_bytes().ct_eq(expected.as_bytes()));
+        Ok(if is(self.api_key.as_deref().unwrap_or(API_KEY)) {
             Some(Role::Staff)
         } else {
-            (key == PARTNER_KEY).then_some(Role::Partner)
+            is(PARTNER_KEY).then_some(Role::Partner)
         })
     }
     // ANCHOR_END: verify

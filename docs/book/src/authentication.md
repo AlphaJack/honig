@@ -6,13 +6,13 @@ Write one `verify_` method per security scheme that the operations use. The serv
 
 A scheme `apiKey` gives your `Api` the method `verify_api_key` and the associated type `ApiKey`. The method returns an `ApiKey` for a valid credential and `None` for an invalid credential.
 
-This shop has several sellers. It stores the seller of each API key:
+This shop has several sellers. It stores the seller of each API key by the SHA-256 of the key, so it stores no key and the duration of a lookup tells nothing about one:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:sellers}}
 ```
 
-`ApiKey` is the seller, a `String`. `verify_api_key` looks the key up:
+`ApiKey` is the seller, a `String`. `verify_api_key` looks the digest of the key up:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:credentials}}
@@ -78,13 +78,13 @@ The catalog has no scopes. This example is another API, for orders. Its operatio
 {{#include ../../../tests/fixtures/v32/scopes.yaml:scopes}}
 ```
 
-Its server stores the owner and the scopes of each token:
+Its server stores the owner and the scopes of each token, by the SHA-256 of the token:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_scopes.rs:tokens}}
 ```
 
-`verify_pat` looks the token up and returns both:
+`verify_pat` looks the digest of the token up and returns both:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_scopes.rs:scopes}}

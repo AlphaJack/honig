@@ -1,6 +1,7 @@
 //! Who sent the request. `verify_api_key` finds them from the key or from what outer layers attached.
 
 use honig::http::StatusCode;
+use sha2::Digest as _;
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 
@@ -139,10 +140,15 @@ fn without_the_layer_authentication_refuses() {
 // ANCHOR: sellers
 /// A shop of several sellers. Each seller has an API key and products of its own.
 struct Sellers {
-    /// The seller that each API key belongs to.
-    keys: BTreeMap<String, String>,
+    /// The seller that each API key belongs to, by the SHA-256 of the key. The shop stores no key.
+    keys: BTreeMap<[u8; 32], String>,
     /// The products of each seller.
     products: BTreeMap<String, Vec<types::Product>>,
+}
+
+/// The SHA-256 of an API key. A lookup by it tells nothing about a stored key through its duration.
+fn digest(key: &str) -> [u8; 32] {
+    sha2::Sha256::digest(key).into()
 }
 // ANCHOR_END: sellers
 
@@ -156,7 +162,7 @@ impl api::Api for Sellers {
 
     /// The seller that the key belongs to. `None` for a key that nobody has: the server answers 401.
     async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<String>, api::ApiError> {
-        Ok(self.keys.get(key).cloned())
+        Ok(self.keys.get(&digest(key)).cloned())
     }
     // ANCHOR_END: credentials
 
@@ -191,10 +197,10 @@ fn product(id: i64, name: &str) -> types::Product {
 
 /// Ann sells a desk lamp and Bob an office chair.
 fn sellers() -> axum::Router {
-    let owned = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
     let products =
         [("ann".to_owned(), vec![product(0, "Desk lamp")]), ("bob".to_owned(), vec![product(1, "Office chair")])];
-    let shop = Sellers { keys: owned(&[("key-of-ann", "ann"), ("key-of-bob", "bob")]), products: products.into() };
+    let keys = [(digest("key-of-ann"), "ann".to_owned()), (digest("key-of-bob"), "bob".to_owned())];
+    let shop = Sellers { keys: keys.into(), products: products.into() };
     api::Server::new(shop).into_router()
 }
 

@@ -5,6 +5,7 @@ use honig::http::{HeaderValue, StatusCode, header};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
+use subtle::ConstantTimeEq as _;
 
 use axum::response::IntoResponse;
 use e2e::v32_catalog::api;
@@ -237,7 +238,7 @@ impl e2e::v32_scopes::api::Api for Orders {
         _: &e2e::v32_scopes::api::Request,
     ) -> Result<Option<honig::Granted<(), e2e::v32_scopes::api::server::PatScope>>, api::ApiError> {
         let scopes = vec![e2e::v32_scopes::api::server::PatScope::OrdersRead];
-        Ok((token == "read").then_some(honig::Granted { value: (), scopes }))
+        Ok(bool::from(token.as_bytes().ct_eq(b"read")).then_some(honig::Granted { value: (), scopes }))
     }
 
     async fn list_orders(

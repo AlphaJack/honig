@@ -67,7 +67,7 @@ The trait asks for two more items because the description declares the security 
 
 `Some(role)` lets the request through. `None` answers `401`. [Authentication](authentication.md) explains the other schemes.
 
-The example compares the key with `==`. A real server looks up a hash of the key or compares in constant time, because the time of `==` tells an attacker how many leading bytes are right.
+`ct_eq` of the `subtle` crate compares in constant time. With `==` the duration of the comparison tells an attacker how many leading bytes of a key are right.
 
 ### Use the sender in a handler
 

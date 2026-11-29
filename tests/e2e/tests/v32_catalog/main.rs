@@ -18,6 +18,7 @@ mod websocket;
 
 use honig::http::StatusCode;
 use std::sync::{Mutex, MutexGuard};
+use subtle::ConstantTimeEq as _;
 
 use e2e::v32_catalog::api::{self, operations as ops, types};
 
@@ -48,7 +49,7 @@ impl api::Api for Catalog {
 
     /// The catalog's one key is `secret`. Any other key is nobody.
     async fn verify_api_key(&self, credential: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok((credential == "secret").then_some(()))
+        Ok(bool::from(credential.as_bytes().ct_eq(b"secret")).then_some(()))
     }
 
     async fn list_products(

@@ -1,6 +1,7 @@
 //! The callback of the catalog: the shop sends `productCreated` and the server of a partner receives it.
 
 use std::sync::{Arc, Mutex};
+use subtle::ConstantTimeEq as _;
 
 use super::{api, lamp, ops, types};
 
@@ -33,7 +34,7 @@ impl api::Webhooks for Inbox {
 
     /// The shop signs in with the key that the partner gave it.
     async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok((key == "from-the-shop").then_some(()))
+        Ok(bool::from(key.as_bytes().ct_eq(b"from-the-shop")).then_some(()))
     }
 
     async fn create_product_product_created_post(

@@ -4,6 +4,7 @@
 //! permissions of a token as the typed `PatScope`, and the server checks them.
 
 use honig::http::StatusCode;
+use sha2::Digest as _;
 use std::future::Future;
 
 use std::collections::BTreeMap;
@@ -15,9 +16,14 @@ fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
 }
 
 // ANCHOR: tokens
-/// The orders of a shop. It stores the owner of each token and what the token may do.
+/// The orders of a shop. It stores the owner of each token and what the token may do, by the SHA-256 of the token.
 struct Server {
-    tokens: BTreeMap<String, Token>,
+    tokens: BTreeMap<[u8; 32], Token>,
+}
+
+/// The SHA-256 of a token. The shop stores no token.
+fn digest(token: &str) -> [u8; 32] {
+    sha2::Sha256::digest(token).into()
 }
 
 struct Token {
@@ -36,7 +42,7 @@ impl Server {
             ("read+write", token(&[PatScope::OrdersRead, PatScope::OrdersWrite])),
             ("admin", token(&[])),
         ];
-        Self { tokens: tokens.into_iter().map(|(text, token)| (text.to_owned(), token)).collect() }
+        Self { tokens: tokens.into_iter().map(|(text, token)| (digest(text), token)).collect() }
     }
 }
 
@@ -49,7 +55,7 @@ impl api::Api for Server {
         token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, PatScope>>, api::ApiError> {
-        let found = self.tokens.get(token);
+        let found = self.tokens.get(&digest(token));
         Ok(found.map(|token| api::Granted { value: token.owner.clone(), scopes: token.scopes.clone() }))
     }
     // ANCHOR_END: scopes
