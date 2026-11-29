@@ -25,6 +25,8 @@ A `2XX` range or a `default` response contains a `status` field. The type of the
 
 {{#include generated/server-steps.md}}
 
+[Credentials in a layer](authentication.md#credentials-in-a-layer) explains `Passed` and `Secured`.
+
 ## Invalid requests
 
 The server parses each value of a request into its type while it decodes. Each type is a [checked type](types-checked.md) or a type that accepts only what its keywords allow. So your handler receives only valid parameters.

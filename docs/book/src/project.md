@@ -84,7 +84,7 @@ actions:
 
 ## Generate several APIs in one crate
 
-A crate can serve its own API and calls other APIs. Add one table per module:
+A crate can serve its own API and call other APIs. Add one table per module:
 
 ```toml
 [package.metadata.honig.api]
@@ -120,4 +120,4 @@ Each member of a workspace keeps its own `[package.metadata.honig.<module>]` tab
 | `cargo honig generate -p shop` | Runs for the member `shop` only. |
 | `cargo honig generate billing` | Runs for each member with the module `billing`. |
 
-A member with `honig = { workspace = true }` still manage its own Honig features. The `[workspace.dependencies]` table of the root pins the version.
+A member with `honig = { workspace = true }` still manages its own Honig features. The `[workspace.dependencies]` table of the root pins the version.

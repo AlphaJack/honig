@@ -4,7 +4,7 @@
 use assert_matches::assert_matches;
 use std::sync::Arc;
 
-use e2e::v32_catalog::api::{self, operations as ops};
+use e2e::v32_catalog::api::{self, operations as ops, types};
 
 use super::{Catalog, lamp};
 
@@ -122,19 +122,39 @@ async fn the_client_sends_a_failed_post_once() {
 }
 
 // ANCHOR: loopback
-/// A client wired straight to the server with no socket. A test of your server needs this.
+/// A client wired straight to the server with no socket.
 fn in_memory_client() -> api::Client<impl api::Transport> {
     let service = api::Server::new(Catalog::default()).into_service();
     api::Client::new(service).with_api_key("secret")
 }
-// ANCHOR_END: loopback
 
 #[tokio::test]
-async fn the_in_memory_client_reaches_the_server() {
+async fn a_created_product_is_read_back() {
     let client = in_memory_client();
-    client.create_product(ops::create_product::Params::new(lamp())).await.unwrap();
+    let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
+    let created = client.create_product(ops::create_product::Params::new(lamp)).await.unwrap();
+    assert!(matches!(created, ops::create_product::Response::Created(_)));
     let found = client.get_product(ops::get_product::Params::new(0)).await.unwrap();
-    assert_eq!(found, ops::get_product::Response::Ok(super::stored_lamp()));
+    assert!(matches!(found, ops::get_product::Response::Ok(types::Product::Physical(p)) if p.name == "Desk lamp"));
+}
+// ANCHOR_END: loopback
+
+// ANCHOR: timeout
+/// A client whose requests give up after ten seconds and say which program sends them.
+fn with_timeout(base_url: &str) -> Result<api::Client<honig::ReqwestTransport>, Box<dyn std::error::Error>> {
+    let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent("shop-cli").build()?;
+    Ok(api::Client::new(honig::ReqwestTransport::with_client(http, base_url)?).with_api_key("secret"))
+}
+// ANCHOR_END: timeout
+
+#[tokio::test]
+async fn a_client_of_your_own_settings_calls_the_server() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let router = api::Server::new(Catalog::default()).into_router();
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    let found = with_timeout(&base_url).unwrap().get_product(ops::get_product::Params::new(0)).await.unwrap();
+    assert_matches!(found, ops::get_product::Response::NotFound(_));
 }
 
 // ANCHOR: transport

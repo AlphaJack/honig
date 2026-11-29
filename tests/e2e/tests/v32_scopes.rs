@@ -57,21 +57,17 @@ impl api::Api for Server {
         &self,
         _: ops::list_orders::Params,
         _: &api::Context<'_, ops::list_orders::Security<Self>>,
-    ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
+    ) -> impl Future<Output = ops::list_orders::Result> + Send {
         ok(ops::list_orders::Response::NoContent)
     }
     fn create_order(
         &self,
         _: ops::create_order::Params,
         _: &api::Context<'_, ops::create_order::Security<Self>>,
-    ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
+    ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
     }
-    fn open(
-        &self,
-        _: ops::open::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
+    fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         ok(ops::open::Response::NoContent)
     }
 }
@@ -156,7 +152,7 @@ impl api::Api for Named {
         &self,
         _: ops::list_orders::Params,
         ctx: &api::Context<'_, ops::list_orders::Security<Self>>,
-    ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
+    ) -> impl Future<Output = ops::list_orders::Result> + Send {
         // A secured operation sees who sent the request and not an `Option`.
         let ops::list_orders::Security::Pat(who) = &ctx.security;
         assert!(!who.is_empty());
@@ -166,14 +162,10 @@ impl api::Api for Named {
         &self,
         _: ops::create_order::Params,
         _: &api::Context<'_, ops::create_order::Security<Self>>,
-    ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
+    ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
     }
-    fn open(
-        &self,
-        _: ops::open::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
+    fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         // An operation without `security` sees no sender.
         ok(ops::open::Response::NoContent)
     }
@@ -199,21 +191,17 @@ impl api::Api for Revoked {
         &self,
         _: ops::list_orders::Params,
         _: &api::Context<'_, ops::list_orders::Security<Self>>,
-    ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
+    ) -> impl Future<Output = ops::list_orders::Result> + Send {
         std::future::ready(Err(api::ApiError::new(honig::http::StatusCode::UNAUTHORIZED, "the token was revoked")))
     }
     fn create_order(
         &self,
         _: ops::create_order::Params,
         _: &api::Context<'_, ops::create_order::Security<Self>>,
-    ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
+    ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
     }
-    fn open(
-        &self,
-        _: ops::open::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
+    fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         ok(ops::open::Response::NoContent)
     }
 }

@@ -4,9 +4,9 @@ A tower layer wraps the whole server or each operation. This page shows where ea
 
 ## Choose where a layer goes
 
-### `Server::operation_layer`
+`Server::operation_layer` adds a tower layer inside the server, between routing and the operations. `Router::layer` of axum adds one outside.
 
-{{#include generated/operation-layer.md}}
+{{#include generated/operation-layer.md:5:}}
 
 ## Add a timeout or a limit
 
@@ -38,7 +38,7 @@ The same enum appears in three other places: `Rejection::operation` in `error_re
 
 A plain tower `Layer` fits every Honig server. Its service accepts `honig::Request`, the type that the generated module re-exports as `api::Request`. Such a layer does not behave differently per operation. It labels its counts, logs and traces with the operation.
 
-It cannot mention your `api::Operation`, so it is generic over the `honig::Operation` trait that every generated enum implements. `name()` gives the label, such as `get_product`, and `route()` the path template:
+It cannot mention your `api::Operation`, so it is generic over the `honig::Operation` trait that every generated enum implements. `name()` gives the label, such as `get_product`, and `route()` the path template. Here `MapRequestLayer` of tower is the layer:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:any-api}}

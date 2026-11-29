@@ -56,10 +56,14 @@ async fn the_client_asks_for_the_media_type_it_picks() {
 
 impl<T: api::Transport> Shop<T> {
     // ANCHOR: not-modified
-    /// The product or `None` when the copy tagged `etag` is still current.
-    async fn product_if_changed(&self, etag: &str) -> Result<Option<ops::get_product::Response>, api::ClientError> {
+    /// The product `id` or `None` when the copy tagged `etag` is still current.
+    async fn product_if_changed(
+        &self,
+        id: i64,
+        etag: &str,
+    ) -> Result<Option<ops::get_product::Response>, api::ClientError> {
         let params =
-            ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(7) };
+            ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(id) };
         match self.client.get_product(params).await {
             Err(api::ClientError::NotModified { .. }) => Ok(None),
             other => other.map(Some),
@@ -76,7 +80,7 @@ async fn a_304_says_the_held_copy_is_current() {
         not_modified.headers_mut().append("etag", honig::http::HeaderValue::from_static(r#""v1""#));
         std::future::ready(not_modified)
     });
-    assert_eq!(shop.product_if_changed(r#""v1""#).await.unwrap(), None);
+    assert_eq!(shop.product_if_changed(7, r#""v1""#).await.unwrap(), None);
 }
 
 // ANCHOR: links
@@ -128,6 +132,52 @@ fn feed(
 }
 // ANCHOR_END: feed
 
+// ANCHOR: live-feed
+/// The feed of a running shop. `changes` is the channel that the shop sends each change to. Every request subscribes
+/// and gets the changes from then on. The stream ends when the shop drops the sender.
+fn live_feed(changes: &tokio::sync::broadcast::Sender<types::ProductEvent>) -> api::Items<types::ProductEvent> {
+    use tokio::sync::broadcast::error::RecvError;
+    let events = futures_util::stream::unfold(changes.subscribe(), |mut changes| async move {
+        loop {
+            match changes.recv().await {
+                Ok(event) => return Some((event, changes)),
+                // This subscriber was too slow and missed events. It goes on with the next one.
+                Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => return None,
+            }
+        }
+    });
+    api::Items::stream(events)
+}
+// ANCHOR_END: live-feed
+
+#[tokio::test]
+async fn the_live_feed_sends_each_change_as_it_happens() {
+    let (changes, _) = tokio::sync::broadcast::channel(8);
+    let items = live_feed(&changes);
+    changes.send(created(0, "Desk lamp")).unwrap();
+    drop(changes);
+    let mut resp = honig::__private::new_response(200);
+    honig::__private::set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
+    let resp = std::sync::Mutex::new(Some(resp));
+    let shop = catalog(move |_| {
+        std::future::ready(resp.lock().unwrap().take().unwrap_or_else(|| honig::__private::new_response(204)))
+    });
+    assert_eq!(shop.product_events().await.unwrap(), [created(0, "Desk lamp")]);
+}
+
+// ANCHOR: server-url
+/// The URL of the first server in the description, with each variable at its default.
+fn described_url() -> Option<String> {
+    api::client::SERVERS.first()?.resolve(&[]).ok()
+}
+// ANCHOR_END: server-url
+
+#[test]
+fn the_description_gives_the_url_of_its_server() {
+    assert_eq!(described_url().as_deref(), Some("https://shop.example.com/v1"));
+}
+
 /// A `200` with the feed of `events` after `last_event_id`, which asks to reconnect at once.
 fn events_response(events: &[(String, types::ProductEvent)], last_event_id: Option<&str>) -> api::Response {
     let mut resp = honig::__private::new_response(200);
@@ -146,7 +196,7 @@ impl<T: api::Transport> Shop<T> {
     // ANCHOR: stream
     /// The product events of one connection, decoded as they arrive.
     async fn product_events(&self) -> Result<Vec<types::ProductEvent>, api::ClientError> {
-        let params = ops::stream_product_events::Params::default();
+        let params = ops::stream_product_events::Params::new();
         let api::Streamed::Ok(stream) = self.client.stream_product_events_stream(params).await? else {
             return Ok(vec![]); // another declared status, decoded whole
         };
@@ -172,7 +222,7 @@ impl<T: api::Transport> Shop<T> {
     /// asks again with `Last-Event-ID`. So no event is lost or received twice. It ends when the server answers `204` or
     /// after five failed reconnections in a row.
     async fn follow(&self, mut on_event: impl FnMut(types::ProductEvent)) -> Result<(), api::ClientError> {
-        let params = ops::stream_product_events::Params::default();
+        let params = ops::stream_product_events::Params::new();
         let api::Streamed::Ok(stream) = self.client.stream_product_events_stream(params).await? else {
             return Ok(()); // another declared status: the feed is gone
         };
@@ -206,13 +256,20 @@ async fn the_feed_resumes_after_the_last_event_read() {
     assert_eq!(*asked.lock().unwrap(), [None, Some("e1".to_owned()), Some("e2".to_owned())]);
 }
 
+impl<T: api::Transport> Shop<T> {
+    // ANCHOR: into-ok
+    /// Deletes the product `id`. Any answer but the `204` is an `Err`.
+    async fn delete(&self, id: i64) -> Result<(), Box<dyn std::error::Error>> {
+        self.client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()?;
+        Ok(())
+    }
+    // ANCHOR_END: into-ok
+}
+
 /// `into_result` gives the success and any other response as an `Err` that `?` turns into any error type.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error>> {
-    let client = catalog(|_| std::future::ready(honig::__private::new_response(204))).client;
-    // ANCHOR: into-ok
-    client.delete_product(ops::delete_product::Params::new(7)).await?.into_result()?;
-    // ANCHOR_END: into-ok
+    catalog(|_| std::future::ready(honig::__private::new_response(204))).delete(7).await?;
     let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"})))).client;
     let err = missing.delete_product(ops::delete_product::Params::new(7)).await?.into_result().unwrap_err();
     assert_matches!(*err, ops::delete_product::Response::NotFound(_));

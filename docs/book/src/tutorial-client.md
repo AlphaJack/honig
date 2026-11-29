@@ -1,18 +1,17 @@
 # Use the client
 
-The generated `Client` has one method per operation. The `shop` binary of the example wraps it in a struct of its own, with one method per command. This page shows that struct and its `get` method.
+The generated `Client` has one method per operation. The `shop` binary of the example calls it from its commands. This page shows how the binary creates the client and how its `get` command calls `getProduct`.
 
 ## Create a client
-
-```rust
-{{#include ../../../examples/shop/src/main.rs:shop}}
-```
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:client}}
 ```
 
-The transport sends the requests. [Adapters](adapters.md) lists the other transports. `with_api_key` sets the credential, and `key` is the value of `SHOP_API_KEY`.
+- The transport sends the requests. It needs the `reqwest` feature of `honig`. [Adapters](adapters.md) lists the other transports.
+- The URL ends in `/v1`, the path of the `servers` URL in the description.
+- `with_api_key` sets the credential. `key` is the value of `SHOP_API_KEY`.
+- `Client` and `Failure` are two aliases of the example. They only shorten the signatures.
 
 ## Call an operation
 
@@ -20,7 +19,7 @@ The transport sends the requests. [Adapters](adapters.md) lists the other transp
 {{#include ../../../examples/shop/src/main.rs:get}}
 ```
 
-`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. The `add` method calls `create_product` in the same way.
+`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. The `add` command calls `create_product` in the same way.
 
 A call returns a Rust `Result` around the `Response`. So `Ok` appears with two meanings:
 

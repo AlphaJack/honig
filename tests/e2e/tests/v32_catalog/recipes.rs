@@ -168,6 +168,50 @@ async fn an_error_goes_out_with_its_own_body() {
     assert_eq!(text(resp).await, r#"{"message":"the product is out of stock"}"#);
 }
 
+// ANCHOR: operate
+/// The API with a health route that the description does not declare. When `stop` resolves the server accepts no new
+/// connection and lets the open requests finish.
+async fn serve(
+    listener: tokio::net::TcpListener,
+    stop: impl Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
+    let app =
+        api::Server::new(Catalog::default()).into_router().route("/healthz", axum::routing::get(|| async { "ok" }));
+    axum::serve(listener, app).with_graceful_shutdown(stop).await
+}
+// ANCHOR_END: operate
+
+#[tokio::test]
+async fn the_server_answers_its_health_route_and_stops_when_told() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/healthz", listener.local_addr().unwrap());
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let server = tokio::spawn(serve(listener, async {
+        stopped.await.ok();
+    }));
+    assert_eq!(reqwest::get(url).await.unwrap().text().await.unwrap(), "ok", "no API key: the route is not of the API");
+    stop.send(()).unwrap();
+    server.await.unwrap().unwrap();
+}
+
+// ANCHOR: own-error
+/// The stock of a product from the report of the warehouse. A report that is no number is a `500`. The client gets a
+/// fixed message, because the message of an `ApiError` goes out in the error body. The cause goes to the log.
+fn stock(report: &str) -> Result<u32, api::ApiError> {
+    report.trim().parse().map_err(|cause: std::num::ParseIntError| {
+        tracing::error!(%cause, "the report of the warehouse is no number");
+        api::ApiError::new(honig::http::StatusCode::INTERNAL_SERVER_ERROR, "the stock is unavailable")
+    })
+}
+// ANCHOR_END: own-error
+
+#[test]
+fn a_failure_of_the_server_keeps_its_cause_from_the_client() {
+    assert_eq!(stock(" 12\n"), Ok(12));
+    let refused = stock("twelve").unwrap_err();
+    assert_eq!((refused.status.as_u16(), refused.message.as_str()), (500, "the stock is unavailable"));
+}
+
 // ANCHOR: storage
 /// A product as the database stores it: plain columns that know nothing of the API.
 pub struct ProductRow {

@@ -288,7 +288,7 @@ impl api::Api for Server {
         &self,
         _: ops::checkout::Params,
         ctx: &api::Context<'_, ops::checkout::Security<Self>>,
-    ) -> Result<ops::checkout::Response, api::ApiError> {
+    ) -> ops::checkout::Result {
         // The key of the app and the session of the shopper must belong to one account.
         let ops::checkout::Security::KeyAndSession(app, shopper) = &ctx.security;
         if app.account != shopper.account {

@@ -41,14 +41,32 @@ impl api::Api for Store {
         *self.scan.lock().unwrap() = Some(p);
         std::future::ready(Ok(ops::upload_scan::Response::NoContent))
     }
-    fn put_icon(
-        &self,
-        p: ops::put_icon::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::put_icon::Response, api::ApiError>> + Send {
-        *self.icon.lock().unwrap() = Some(p);
-        std::future::ready(Ok(ops::put_icon::Response::NoContent))
+    // ANCHOR: receive-form
+    /// Every part is decoded before the handler runs: `params.body.name` is the text and `params.body.icon` the bytes.
+    async fn put_icon(&self, params: ops::put_icon::Params, _: &api::Context<'_>) -> ops::put_icon::Result {
+        *self.icon.lock().unwrap() = Some(params);
+        Ok(ops::put_icon::Response::NoContent)
     }
+    // ANCHOR_END: receive-form
+}
+
+// ANCHOR: send-form
+/// Sends a name and an icon as one `multipart/form-data` body. Each property of the schema is one part.
+async fn send_icon(
+    client: &Client<impl api::Transport>,
+    png: Vec<u8>,
+) -> Result<ops::put_icon::Response, api::ClientError> {
+    let body = types::PutIconBody { name: Some("logo".to_owned()), icon: api::Binary::from(png) };
+    client.put_icon(ops::put_icon::Params::new(body)).await
+}
+// ANCHOR_END: send-form
+
+#[test]
+fn a_form_with_a_file_reaches_the_handler_as_a_struct() {
+    let store = Arc::new(Store::default());
+    honig::block_on(send_icon(&served(&store), vec![0x89, b'P', b'N', b'G'])).unwrap();
+    let got = store.icon.lock().unwrap().take().expect("handler ran").body;
+    assert_eq!((got.name.as_deref(), got.icon), (Some("logo"), api::Binary::from(vec![0x89, b'P', b'N', b'G'])));
 }
 
 /// A client whose requests reach `store` through the server.

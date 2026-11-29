@@ -1,0 +1,69 @@
+//! The callback of the catalog: the shop sends `productCreated` and the server of a partner receives it.
+
+use std::sync::{Arc, Mutex};
+
+use super::{api, lamp, ops, types};
+
+// ANCHOR: send
+/// Tells `url` about a new product. `url` is the `notify` parameter of the `createProduct` request.
+async fn notify(
+    sender: &api::WebhookClient<impl api::Transport>,
+    url: &str,
+    product: types::ProductRequest,
+) -> Result<(), api::ClientError> {
+    let params = ops::create_product_product_created_post::Params { body: Some(product) };
+    sender.create_product_product_created_post(url, params).await?;
+    Ok(())
+}
+// ANCHOR_END: send
+
+// ANCHOR: receive
+/// The server of a partner. It keeps each product that the shop announces.
+#[derive(Default)]
+struct Inbox {
+    products: Mutex<Vec<types::ProductRequest>>,
+}
+
+impl api::Webhooks for Inbox {
+    type ApiKey = ();
+
+    fn error_response(rejection: honig::Rejection<api::WebhookOperation>) -> api::Response {
+        rejection.json(&types::Error::new(rejection.message()))
+    }
+
+    /// The shop signs in with the key that the partner gave it.
+    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
+        Ok((key == "from-the-shop").then_some(()))
+    }
+
+    async fn create_product_product_created_post(
+        &self,
+        params: ops::create_product_product_created_post::Params,
+        _: &api::WebhookContext<'_, ops::create_product_product_created_post::Security<Self>>,
+    ) -> ops::create_product_product_created_post::Result {
+        self.products.lock().unwrap().extend(params.body);
+        Ok(ops::create_product_product_created_post::Response::NoContent)
+    }
+}
+
+/// Serves the callback at whatever URL the router is mounted on.
+fn inbox(inbox: Arc<Inbox>) -> axum::Router {
+    axum::Router::new().fallback_service(api::webhook(inbox, "productCreated").into_service())
+}
+// ANCHOR_END: receive
+
+#[tokio::test]
+async fn the_callback_reaches_the_inbox_of_the_partner() {
+    let received = Arc::new(Inbox::default());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/hooks/products", listener.local_addr().unwrap());
+    let app = inbox(Arc::clone(&received));
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
+    let sender = api::WebhookClient::new(transport).with_api_key("from-the-shop");
+    notify(&sender, &url, lamp()).await.unwrap();
+    assert_eq!(*received.products.lock().unwrap(), [lamp()]);
+    let stranger = api::WebhookClient::new(honig::ReqwestTransport::new("http://unused.invalid").unwrap());
+    let refused = notify(&stranger.with_api_key("guess"), &url, lamp()).await;
+    assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
+}

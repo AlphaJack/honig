@@ -39,6 +39,16 @@ Return `Err(api::ApiError)` from a handler to refuse a request. `with_body` sets
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:with-body}}
 ```
 
+## Return an error of your own code
+
+A handler returns `api::ApiError` as its error. `?` converts only two errors into it by itself: the `api::BuildError` of a value that your handler built, and the error of a chunk or an item of a streamed body. Map every other error yourself, such as one of a database or of another service:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:own-error}}
+```
+
+The message of an `ApiError` goes out in the error body. So write a message for the client and send the cause to your log.
+
 ## Change the default problem body
 
 `rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Set a member and send it with `into_response()`. The catalog declares an error body of its own, so this example is another API whose description declares none. Its server sets `instance` to the request ID of the client:
@@ -67,15 +77,3 @@ An error of a layer reaches `error_response` only when the layer is inside the s
 | A generic tower layer as an `operation_layer`, such as `Timeout`, `LoadShed` or `ConcurrencyLimit` | Its own error | `503`, through `error_response`. |
 | A layer outside the server that answers by itself | A response that the layer writes | That response as it is. Pass it through `errors()` to answer in the error schema. See [Layers](layers.md#add-layers-outside-the-server). |
 | A layer outside the server that fails and writes no response | An error | Nothing until you map it. See [Map the errors of outer layers](recipe-outer-errors.md). |
-
-## Reference
-
-### `Rejection::response`
-
-{{#include generated/error-rendering.md}}
-
-### `ProblemMember`
-
-The members of an error body that the server fills:
-
-{{#include generated/error-fields.md}}

@@ -50,11 +50,9 @@ fn out_dir() -> PathBuf {
 /// - `features.md`: the cargo features of Honig from the `##` comments of its `Cargo.toml`
 /// - `server-steps.md`, `ranges.md`: the module docs of the server and of its range requests
 /// - `reconnect.md`: the rustdoc of `ItemStream::reconnecting`
-/// - `errors.md`, `error-fields.md`: the variants of `ClientError` and of `ProblemMember` with their rustdoc
-/// - `error-rendering.md`: the rustdoc of `Rejection::response`
+/// - `errors.md`: the variants of `ClientError` with their rustdoc
 /// - `settings.md`: every setting of a module from `SETTINGS`
-/// - `formats.md`: the Rust type of each string format as the generator picks it
-/// - `checked-text.md`: Honig's text types that only a valid value of their format can be
+/// - `formats.md`: the Rust type of each string format as the generator picks it, and what that type accepts
 /// - `module-files.md`: the files of a generated module from `emit::rust::FILES`
 /// - `verified.md`, `operation-layer.md`: the rustdoc of `Verified` and of `Server::operation_layer`
 /// - `upgrade-v20.md`, `upgrade-v30.md`, `upgrade-v31.md`, `upgrade-any.md`: the module docs of the upgrade passes
@@ -66,7 +64,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         src.join("server").join("range.rs"),
         src.join("client").join("reconnect.rs"),
     );
-    let (error_rs, reject_rs) = (src.join("error.rs"), src.join("reject.rs"));
+    let error_rs = src.join("error.rs");
     let auth_rs = src.join("server").join("auth.rs");
     let formats_rs = src.join("formats.rs");
     let runtime_toml = root.join("honig").join("Cargo.toml");
@@ -79,7 +77,6 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
     );
     let kitchen_sink = root.join("tests").join("e2e").join("src").join("v32_kitchen_sink").join("api");
     let service = read(&service_rs)?;
-    let reject = read(&reject_rs)?;
     // Layers and Adapters show the methods that have a page of their own.
     let server = methods_page(
         &service,
@@ -99,11 +96,8 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
             plain_links(&item_docs(&read(&reconnect_rs)?, "    pub fn reconnecting")?),
         ),
         ("errors.md", error_rs.clone(), plain_links(&variants_page(&read(&error_rs)?, "pub enum ClientError")?)),
-        ("error-fields.md", reject_rs.clone(), plain_links(&variants_page(&reject, "pub enum ProblemMember")?)),
-        ("error-rendering.md", reject_rs, plain_links(&item_docs(&reject, "    pub fn response")?)),
-        ("formats.md", root.join("src").join("emit").join("rust").join("syntax.rs"), formats_page()),
+        ("formats.md", formats_rs.clone(), plain_links(&formats_page(&read(&formats_rs)?))),
         ("settings.md", root.join("src").join("settings.rs"), settings_page()),
-        ("checked-text.md", formats_rs.clone(), plain_links(&checked_text_page(&read(&formats_rs)?))),
         ("verified.md", auth_rs.clone(), plain_links(&item_docs(&read(&auth_rs)?, "pub struct Verified")?)),
         ("operation-layer.md", service_rs, plain_links(&item_docs(&service, "    pub fn operation_layer")?)),
         ("upgrade-v20.md", v20.clone(), module_docs(&read(&v20)?)),
@@ -182,22 +176,6 @@ fn formats_by_name() -> Vec<crate::ir::types::Format> {
     all
 }
 
-/// The Rust type of each string format: without the type features of Honig and with all of them. The generator's
-/// own choice makes each cell. A format that no feature changes has an empty last cell.
-fn formats_page() -> String {
-    use crate::settings::FormatLibs;
-    let none = FormatLibs::default();
-    let all = FormatLibs { uuid: true, url: true, ipnet: true, jiff: true, ..Default::default() };
-    let mut page =
-        "| Format | Without its feature | With `uuid`, `url`, `ipnet` and `jiff` |\n|---|---|---|\n".to_owned();
-    for f in formats_by_name() {
-        let (plain, featured) = (format_cell(&none, f), format_cell(&all, f));
-        let featured = if featured == plain { String::new() } else { featured };
-        page.push_str(&format!("| `{}` | {plain} | {featured} |\n", f.name()));
-    }
-    page
-}
-
 /// What the formats accept whose type is not a text type of Honig.
 const OTHER_TYPES: [(&str, &str); 5] = [
     ("base64url", "Bytes in the URL-safe alphabet of RFC 4648 section 5. Padding is optional."),
@@ -207,9 +185,9 @@ const OTHER_TYPES: [(&str, &str); 5] = [
     ("time", "RFC 3339 `full-time` with an offset."),
 ];
 
-/// One row per format: its type without a type feature and what that type accepts. For a checked text type of
-/// Honig that is the rustdoc of its marker in `formats`, without the format that the rustdoc starts with.
-fn checked_text_page(formats: &str) -> String {
+/// What the type of each format accepts without a type feature, by the name of the format. For a checked text type
+/// of Honig that is the rustdoc of its marker in `formats`, without the format that the rustdoc starts with.
+fn accepted(formats: &str) -> Vec<(String, String)> {
     let mut accepts: Vec<(String, String)> =
         OTHER_TYPES.iter().map(|(format, what)| ((*format).to_owned(), (*what).to_owned())).collect();
     let mut lines = formats.lines();
@@ -223,26 +201,39 @@ fn checked_text_page(formats: &str) -> String {
         let first = letters.next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
         accepts.push((format.to_owned(), format!("{first}{}", letters.as_str())));
     }
-    let mut page = "| Format | Type | Accepts |\n|---|---|---|\n".to_owned();
+    accepts
+}
+
+/// One row per string format: its Rust type without the type features of Honig, its type with all of them and what
+/// the first type accepts. The generator's own choice makes each type. A format that no feature changes has an empty
+/// third cell.
+fn formats_page(formats: &str) -> String {
+    use crate::settings::FormatLibs;
+    let none = FormatLibs::default();
+    let all = FormatLibs { uuid: true, url: true, ipnet: true, jiff: true, ..Default::default() };
+    let accepts = accepted(formats);
+    let mut page = "| Format | Without its feature | With `uuid`, `url`, `ipnet` and `jiff` | Accepts |\n\
+                    |---|---|---|---|\n"
+        .to_owned();
     for f in formats_by_name() {
+        let (plain, featured) = (format_cell(&none, f), format_cell(&all, f));
+        let featured = if featured == plain { String::new() } else { featured };
         let what = accepts.iter().find(|(format, _)| format == f.name()).map(|(_, what)| what.as_str());
-        let ty = format_cell(&crate::settings::FormatLibs::default(), f);
-        page.push_str(&format!("| `{}` | {ty} | {} |\n", f.name(), what.unwrap_or_default()));
+        page.push_str(&format!("| `{}` | {plain} | {featured} | {} |\n", f.name(), what.unwrap_or_default()));
     }
     page
 }
 
-/// Both format tables have one row per format in the order of its name, and each row says what its type accepts.
+/// The format table has one row per format in the order of its name, and each row says what its type accepts.
 #[test]
-fn the_format_tables_list_every_format_by_name() {
+fn the_format_table_lists_every_format_by_name() {
     let formats = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("honig").join("src").join("formats.rs")).unwrap();
-    for page in [formats_page(), checked_text_page(&formats)] {
-        let rows: Vec<Vec<&str>> = page.lines().skip(2).map(|l| l.split(" | ").collect()).collect();
-        let listed: Vec<&str> = rows.iter().map(|r| r[0].trim_start_matches("| ").trim_matches('`')).collect();
-        let by_name: Vec<&str> = formats_by_name().iter().map(|f| f.name()).collect();
-        assert_eq!(listed, by_name);
-    }
-    for row in checked_text_page(&formats).lines().skip(2) {
+    let page = formats_page(&formats);
+    let rows: Vec<Vec<&str>> = page.lines().skip(2).map(|l| l.split(" | ").collect()).collect();
+    let listed: Vec<&str> = rows.iter().map(|r| r[0].trim_start_matches("| ").trim_matches('`')).collect();
+    let by_name: Vec<&str> = formats_by_name().iter().map(|f| f.name()).collect();
+    assert_eq!(listed, by_name);
+    for row in page.lines().skip(2) {
         let what = row.rsplit(" | ").next().unwrap().trim_end_matches(" |");
         assert!(what.starts_with(char::is_uppercase), "{row}");
     }

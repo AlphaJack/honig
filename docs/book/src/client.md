@@ -4,15 +4,21 @@ The generated `Client` has one method per operation of the description. The exam
 
 ## Create a client
 
-A client needs a transport and the credentials of the API. Application code keeps the client in a struct of its own:
+A client needs a transport and the credentials of the API. The examples of this page keep the client in a struct, as an application does that adds methods of its own:
 
 ```rust
 {{#include ../../../examples/shop/tests/client.rs:new-client}}
 ```
 
-The examples of this page are methods of such a `Shop`. Each calls the generated client as `self.client`.
+Each example is a method of this `Shop` and calls the generated client as `self.client`.
 
 The transport sends the requests. [Adapters](adapters.md) lists the transports.
+
+The base URL is yours to set: a test server, a staging host or the server of the description. `api::client::SERVERS` lists the `servers` of the description. `resolve` fills the variables of a server URL:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:server-url}}
+```
 
 Each security scheme of the description has a setter with its name, such as `with_api_key` or `with_bearer_auth`. A misspelt scheme is a compile error.
 
@@ -28,7 +34,7 @@ Each method accepts the `Params` struct of its operation. `Params` has one field
 
 `Params::new` exists only when no two of these values have the same Rust type. An alias counts as the type behind it. So a reordered description cannot swap two arguments silently. A swap is a type error. Where `new` does not exist, the builder of `Params` sets each value by its name.
 
-An operation without required values has `Params::default()`.
+An operation without required values has `Params::new()` without arguments.
 
 A method accepts `Params` by value or by reference. Pass `&params` to keep the value for a retry. JSON, XML, form and multipart bodies are encoded from the reference without a copy.
 
@@ -108,6 +114,8 @@ A `links` entry of a response becomes a typed struct. The struct fills the param
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:links}}
 ```
 
+`new` accepts the request and the JSON body of the response, because the expression of a link can refer to either. This link refers only to the path of the request.
+
 ## Find the URL of a callback
 
 The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when a client adds a product. `product_created_url` returns that URL:
@@ -119,6 +127,8 @@ The URL of a callback comes from the request that declares it. The catalog notif
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:callback}}
 ```
+
+`api::Exchange` contains what an expression can refer to beyond the parameters: the URL, the method and the response. This expression needs none of them, so the default is enough.
 
 ## Run in the browser
 

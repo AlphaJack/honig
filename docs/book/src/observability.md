@@ -24,7 +24,7 @@ Under `into_router` a path that the description does not declare produces an eve
 The server puts the event in the extensions of the response. A layer outside the server gets it from there and sends it anywhere. The server of the tutorial prints one JSON line per request. `TraceLayer::on_response` of tower-http works in the same way:
 
 ```rust
-{{#include ../../../examples/shop/src/main.rs:server}}
+{{#include ../../../examples/shop/src/main.rs:log}}
 ```
 
 ## Add your own fields
@@ -53,4 +53,4 @@ Spans join a trace only after a `tracing-opentelemetry` layer exports them:
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:trace-context}}
 ```
 
-Honig is built against `opentelemetry` 0.33 and `tracing-opentelemetry` 0.34. Depend on the same versions. A span from another version has no context that Honig can use.
+Depend on the same versions of `opentelemetry` and `tracing-opentelemetry` as Honig does. A span from another version has no context that Honig can use. `cargo tree -d` lists a library that is built in two versions.

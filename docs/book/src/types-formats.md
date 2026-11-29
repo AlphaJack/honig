@@ -1,6 +1,6 @@
 # String formats
 
-A string with a `format` becomes a type that only string of that format can have. Choose between the string types of Honig and the types of a library. [Format types](formats.md) lists the type of every format.
+A string with a `format` becomes a type that only a string of that format can have. Choose between the string types of Honig and the types of a library. [Format types](formats.md) lists the type of every format.
 
 ## 3rd-party library types
 

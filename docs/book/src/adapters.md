@@ -47,10 +47,18 @@ axum refuses to merge two routers that both have a fallback. Set the fallback on
 
 ## Test without a socket
 
-The `into_service()` of a server is also a transport. The client then sends each request to the server in memory:
+The `into_service()` of a server is also a transport. The client then sends each request to the server in memory. A test of your handlers calls them through the client and needs no port:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:loopback}}
+```
+
+## Set timeouts and headers
+
+`ReqwestTransport::new` uses a default `reqwest::Client`. Build your own client for a timeout, a proxy or a header on every request, and pass it to `with_client`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:timeout}}
 ```
 
 ## Write your own transport

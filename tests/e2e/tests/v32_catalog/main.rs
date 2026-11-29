@@ -13,6 +13,7 @@ mod layers;
 mod observability;
 mod recipes;
 mod schemas;
+mod webhooks;
 mod websocket;
 
 use std::sync::{Mutex, MutexGuard};
@@ -55,7 +56,7 @@ impl api::Api for Catalog {
         &self,
         _: ops::list_products::Params,
         _: &api::Context<'_, ops::list_products::Security<Self>>,
-    ) -> Result<ops::list_products::Response, api::ApiError> {
+    ) -> ops::list_products::Result {
         Ok(ops::list_products::Response::Ok { body: self.products()?.clone(), x_next: None })
     }
 
@@ -63,7 +64,7 @@ impl api::Api for Catalog {
         &self,
         params: ops::create_product::Params,
         _: &api::Context<'_, ops::create_product::Security<Self>>,
-    ) -> Result<ops::create_product::Response, api::ApiError> {
+    ) -> ops::create_product::Result {
         let mut products = self.products()?;
         // The ID is the index: the request has none, the product that the catalog stores has it.
         let mut product = serde_json::to_value(&params.body).unwrap_or_default();
@@ -78,7 +79,7 @@ impl api::Api for Catalog {
         &self,
         params: ops::get_product::Params,
         _: &api::Context<'_, ops::get_product::Security<Self>>,
-    ) -> Result<ops::get_product::Response, api::ApiError> {
+    ) -> ops::get_product::Result {
         let found = usize::try_from(params.product_id).ok().and_then(|i| self.products().ok()?.get(i).cloned());
         Ok(match found {
             Some(product) => ops::get_product::Response::Ok(product),
@@ -91,7 +92,7 @@ impl api::Api for Catalog {
         &self,
         params: ops::export_products::Params,
         _: &api::Context<'_, ops::export_products::Security<Self>>,
-    ) -> Result<ops::export_products::Response, api::ApiError> {
+    ) -> ops::export_products::Result {
         match params.media {
             ops::export_products::Media::Json => {
                 Ok(ops::export_products::Response::Ok(ops::export_products::OkBody::Json(self.products()?.clone())))
@@ -107,7 +108,7 @@ impl api::Api for Catalog {
         &self,
         _: ops::delete_product::Params,
         _: &api::Context<'_, ops::delete_product::Security<Self>>,
-    ) -> Result<ops::delete_product::Response, api::ApiError> {
+    ) -> ops::delete_product::Result {
         Ok(ops::delete_product::Response::NotFound(types::Error::new("no such product".to_owned())))
     }
 
@@ -116,7 +117,7 @@ impl api::Api for Catalog {
         &self,
         _: ops::get_product_photo::Params,
         _: &api::Context<'_, ops::get_product_photo::Security<Self>>,
-    ) -> Result<ops::get_product_photo::Response, api::ApiError> {
+    ) -> ops::get_product_photo::Result {
         Ok(ops::get_product_photo::Response::NotFound)
     }
 
@@ -125,7 +126,7 @@ impl api::Api for Catalog {
         &self,
         _: ops::put_product_photo::Params,
         _: &api::Context<'_, ops::put_product_photo::Security<Self>>,
-    ) -> Result<ops::put_product_photo::Response, api::ApiError> {
+    ) -> ops::put_product_photo::Result {
         Ok(ops::put_product_photo::Response::NotFound)
     }
 
@@ -134,7 +135,7 @@ impl api::Api for Catalog {
         &self,
         _: ops::stream_product_events::Params,
         _: &api::Context<'_, ops::stream_product_events::Security<Self>>,
-    ) -> Result<ops::stream_product_events::Response, api::ApiError> {
+    ) -> ops::stream_product_events::Result {
         Ok(ops::stream_product_events::Response::NoContent)
     }
 }
@@ -142,9 +143,4 @@ impl api::Api for Catalog {
 /// A desk lamp: the product every recipe creates.
 fn lamp() -> types::ProductRequest {
     types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()))
-}
-
-/// The desk lamp as the catalog stores it: its first product, with the ID 0.
-fn stored_lamp() -> types::Product {
-    types::Product::Physical(types::Physical::new(0, "Desk lamp".to_owned()))
 }

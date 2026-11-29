@@ -1,6 +1,11 @@
 # Write the server
 
-This tutorial builds the catalog of a small shop. The code is the crate [`examples/shop`](https://github.com/AlphaJack/honig/tree/main/examples/shop) of the repository.
+This tutorial reads through a finished crate: the catalog of a small shop. The crate is [`examples/shop`](https://github.com/AlphaJack/honig/tree/main/examples/shop) of the repository. Clone the repository to run the commands of this tutorial:
+
+```sh
+git clone https://github.com/AlphaJack/honig
+cd honig
+```
 
 ## The description
 
@@ -19,11 +24,7 @@ The catalog has products. A product is physical or digital. Each request needs a
 
 ## Implement the `Api` trait
 
-The generated `api::Api` trait has one method per operation. Your type implements it. Here `Catalog` stores the products in memory. The excerpt shows the first three operations:
-
-```rust
-{{#include ../../../examples/shop/src/lib.rs:catalog}}
-```
+The generated `api::Api` trait has one method per operation. Your type implements it. In the shop that type is `Catalog`. It stores the products in memory, in a `Vec` behind a `Mutex`.
 
 The code of this book shortens the paths of the generated module with one `use` line:
 
@@ -31,15 +32,60 @@ The code of this book shortens the paths of the generated module with one `use` 
 {{#include ../../../examples/shop/tests/client.rs:use}}
 ```
 
-Each handler has the same shape:
+`api` is the generated module. It re-exports the items of the `honig` crate that its signatures use, such as `api::ApiError`. Every other item of the library has a `honig::` path, such as `honig::ReqwestTransport` and `honig::http::StatusCode`.
 
-- `params` contains the parameters and the body. They are already decoded into their types. The body of `create_product` is a `ProductRequest`, a product without its `id`. The server chooses the `id`.
-- `ctx` contains the request context, such as who sent the request. `create_product` uses it to refuse a partner.
-- The return value is a variant of the `Response` enum of the operation. The enum has one variant per response that the description declares.
+### A handler
 
-`verify_api_key` maps the API key to a `Role`: the staff or a partner. The trait has it because the description declares the `apiKey` scheme. [Authentication](authentication.md) explains it.
+The method of `getProduct` returns one product:
 
-`error_response` writes the error body for a request that the server refuses. The trait asks for it because the catalog declares its own `Error` schema. [Errors](server-errors.md) explains it.
+```rust
+{{#include ../../../examples/shop/src/lib.rs:get-product}}
+```
+
+Every handler has this shape:
+
+- `params` contains the parameters and the body. They are already decoded into their types. `params.product_id` is the `productId` of the path as an `i64`.
+- The second argument is the request context, such as who sent the request. This handler ignores it.
+- `ops::get_product::Result` is a `Result` with the `Response` enum of the operation or an `api::ApiError`.
+- `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so the variants are `Ok` and `NotFound`.
+
+`self.product` is a method of `Catalog` that looks the product up. Its `?` answers `500` when the lookup fails.
+
+### The API key
+
+The description declares the security scheme `apiKey`. So the trait asks for two more items: the type `ApiKey` and the method `verify_api_key`. The method says who a key belongs to. The type is whatever your code wants to know about that sender. The shop uses a `Role`:
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:role}}
+```
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:verify}}
+```
+
+`Some(role)` lets the request through. `None` answers `401`. [Authentication](authentication.md) explains the other schemes.
+
+### A handler that uses the sender
+
+`create_product` adds a product. Only the staff may do that:
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:create-product}}
+```
+
+- `ctx.security` contains what `verify_api_key` returned. `Security` is an enum with one variant per alternative that the operation accepts. This operation accepts only the API key, so the `let` needs no `match`.
+- A partner gets the `403` that the description declares, as the variant `Forbidden`.
+- `params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. [Types](types.md#request-and-response-types) explains the two types.
+
+### The error body
+
+The server refuses some requests before a handler runs, such as one with an invalid body. The catalog declares its own `Error` schema, so the trait asks for the function that fills it:
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:error_response}}
+```
+
+[Errors](server-errors.md) explains when the trait asks for it.
 
 ## Serve it
 
@@ -49,9 +95,13 @@ Each handler has the same shape:
 {{#include ../../../examples/shop/src/main.rs:server}}
 ```
 
+The routes start with `/v1`. That is the path of the `servers` URL in the description.
+
+`logged` is a function of the example. It adds a layer that prints one line per request. [Observability](observability.md#send-the-event-to-your-logs) shows it.
+
 ## Run it
 
-Start the server from a clone of the repository. `SHOP_API_KEY` sets the API key that the server accepts:
+Start the server. `SHOP_API_KEY` sets the API key that the server accepts:
 
 ```console
 $ SHOP_API_KEY=secret cargo run -p shop -- serve

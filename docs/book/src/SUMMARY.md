@@ -38,6 +38,9 @@
 - [Map the errors of outer layers](recipe-outer-errors.md)
 - [Order a middleware stack](recipe-stack.md)
 - [Serve a WebSocket](recipe-websocket.md)
+- [Send and receive a callback](recipe-callbacks.md)
+- [Keep your own types apart](recipe-domain.md)
+- [Add a health route and stop gracefully](recipe-operate.md)
 
 # Reference
 

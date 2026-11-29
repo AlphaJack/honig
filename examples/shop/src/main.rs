@@ -62,7 +62,7 @@ enum Kind {
 async fn main() -> Result<(), Failure> {
     let cli = Cli::parse();
     let key = cli.api_key;
-    let shop = Shop::connect(&cli.addr, key.as_deref().unwrap_or(shop::API_KEY))?;
+    let client = connect(&cli.addr, key.as_deref().unwrap_or(shop::API_KEY))?;
     match cli.command {
         Command::Serve => {
             let catalog = match key {
@@ -74,7 +74,7 @@ async fn main() -> Result<(), Failure> {
             };
             serve(&cli.addr, catalog).await?;
         }
-        Command::List { limit } => print(&shop.list(limit).await?)?,
+        Command::List { limit } => print(&list(&client, limit).await?)?,
         Command::Add { name, kind, sku, fragile, downloads } => {
             let product = match kind {
                 Kind::Physical if downloads.is_none() => {
@@ -91,9 +91,9 @@ async fn main() -> Result<(), Failure> {
                 }),
                 _ => return Err("--sku and --fragile describe a physical product, --downloads a digital one".into()),
             };
-            print(&shop.add(product).await?)?;
+            print(&add(&client, product).await?)?;
         }
-        Command::Get { id } => print(&shop.get(id).await?)?,
+        Command::Get { id } => print(&get(&client, id).await?)?,
     }
     Ok(())
 }
@@ -102,9 +102,16 @@ async fn main() -> Result<(), Failure> {
 async fn serve(addr: &str, catalog: Catalog) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     println!("serving the catalog on http://{addr}/v1");
-    // One JSON line per request: the operation, the status, the duration, the body sizes and more.
-    let app = api::Server::new(catalog).into_router().layer(axum::middleware::map_response(log));
-    axum::serve(listener, app).await
+    let app = api::Server::new(catalog).into_router();
+    axum::serve(listener, logged(app)).await
+}
+// ANCHOR_END: server
+
+// ANCHOR: log
+/// Adds a layer that prints one JSON line per request: the operation, the status, the duration, the body sizes and
+/// more.
+fn logged(app: axum::Router) -> axum::Router {
+    app.layer(axum::middleware::map_response(log))
 }
 
 /// Prints the wide event that the server put in the extensions of the response.
@@ -114,58 +121,46 @@ async fn log(resp: axum::response::Response) -> axum::response::Response {
     }
     resp
 }
-// ANCHOR_END: server
+// ANCHOR_END: log
 
-// ANCHOR: shop
-/// The catalog as the commands of this binary use it. It owns the generated client.
-struct Shop<T> {
-    client: api::Client<T>,
-}
-// ANCHOR_END: shop
-
+// ANCHOR: client
+type Client = api::Client<honig::ReqwestTransport>;
 type Failure = Box<dyn std::error::Error>;
 
-impl Shop<honig::ReqwestTransport> {
-    // ANCHOR: client
-    /// Connects to the catalog at `addr` with the API key `key`.
-    fn connect(addr: &str, key: &str) -> Result<Self, Failure> {
-        let transport = honig::ReqwestTransport::new(format!("http://{addr}/v1"))?;
-        Ok(Self { client: api::Client::new(transport).with_api_key(key) })
+/// Connects to the catalog at `addr` with the API key `key`.
+fn connect(addr: &str, key: &str) -> Result<Client, Failure> {
+    let transport = honig::ReqwestTransport::new(format!("http://{addr}/v1"))?;
+    Ok(api::Client::new(transport).with_api_key(key))
+}
+// ANCHOR_END: client
+
+/// Returns at most `limit` products.
+async fn list(client: &Client, limit: Option<types::ListProductsLimit>) -> Result<Vec<types::Product>, Failure> {
+    let params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
+    match client.list_products(params).await? {
+        ops::list_products::Response::Ok { body, .. } => Ok(body),
+        ops::list_products::Response::Default { status, body } => Err(answer(status.as_u16(), &body).into()),
     }
-    // ANCHOR_END: client
 }
 
-impl<T: api::Transport> Shop<T> {
-    /// Returns at most `limit` products.
-    async fn list(&self, limit: Option<types::ListProductsLimit>) -> Result<Vec<types::Product>, Failure> {
-        let params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
-        match self.client.list_products(params).await? {
-            ops::list_products::Response::Ok { body, .. } => Ok(body),
-            ops::list_products::Response::Default { status, body } => Err(answer(status.as_u16(), &body).into()),
-        }
+/// Adds `product` to the catalog and returns it as the server stored it, with its ID.
+async fn add(client: &Client, product: types::ProductRequest) -> Result<types::Product, Failure> {
+    match client.create_product(ops::create_product::Params::new(product)).await? {
+        ops::create_product::Response::Created(product) => Ok(product),
+        ops::create_product::Response::Forbidden(error) => Err(error.message.into()),
+        ops::create_product::Response::Default { status, body } => Err(answer(status.as_u16(), &body).into()),
     }
-
-    // ANCHOR: add
-    /// Adds `product` to the catalog and returns it as the server stored it, with its ID.
-    async fn add(&self, product: types::ProductRequest) -> Result<types::Product, Failure> {
-        match self.client.create_product(ops::create_product::Params::new(product)).await? {
-            ops::create_product::Response::Created(product) => Ok(product),
-            ops::create_product::Response::Forbidden(error) => Err(error.message.into()),
-            ops::create_product::Response::Default { status, body } => Err(answer(status.as_u16(), &body).into()),
-        }
-    }
-    // ANCHOR_END: add
-
-    // ANCHOR: get
-    /// Returns the product with this ID.
-    async fn get(&self, id: i64) -> Result<types::Product, Failure> {
-        match self.client.get_product(ops::get_product::Params::new(id)).await? {
-            ops::get_product::Response::Ok(product) => Ok(product),
-            ops::get_product::Response::NotFound(error) => Err(error.message.into()),
-        }
-    }
-    // ANCHOR_END: get
 }
+
+// ANCHOR: get
+/// Returns the product with this ID.
+async fn get(client: &Client, id: i64) -> Result<types::Product, Failure> {
+    match client.get_product(ops::get_product::Params::new(id)).await? {
+        ops::get_product::Response::Ok(product) => Ok(product),
+        ops::get_product::Response::NotFound(error) => Err(error.message.into()),
+    }
+}
+// ANCHOR_END: get
 
 /// Prints `value` as JSON.
 fn print(value: &impl serde::Serialize) -> Result<(), Failure> {

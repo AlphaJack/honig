@@ -7,7 +7,7 @@ A checked type is a type that only a valid value can have. Honig writes one for 
 | Schema | Keywords that make it a checked type |
 |---|---|
 | String | `pattern`, `minLength`, `maxLength` |
-| Nnumber | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
+| Number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
 
 The catalog of the [tutorial](tutorial-server.md) has a product with a SKU:
 
@@ -20,6 +20,8 @@ The catalog of the [tutorial](tutorial-server.md) has a product with a SKU:
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:pattern}}
 ```
+
+An inline schema gets its name from its place. `PhysicalSku` is the `sku` of `Physical`. `ListProductsLimit` is the `limit` parameter of `listProducts`.
 
 So a server answers `400` to a request with an invalid value. A client returns a decode error for a response with an invalid value.
 
@@ -42,8 +44,6 @@ A checked type behaves as its value:
 
 - Parsing: a setter of the builder accepts a number for a checked number and a `&str` for a checked string, and parses it. In a struct literal, `try_into` does the same.
 - The error: a failure points to the field with a JSON pointer, as a refused request does. An example is ``/sku: does not match `^[A-Z]{3}-[0-9]{4}$` ``.
-
-The builder of `PhysicalRequest` is the type `types::builders::PhysicalRequest`.
 
 ## Handle the error
 

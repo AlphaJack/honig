@@ -17,8 +17,23 @@ This page shows how to add Honig to your project. You need:
 
 [Command line](cli.md) describes each command.
 
-Next: [write the server](tutorial-server.md).
+## Add an HTTP library
+
+The generated code sends and serves through an adapter of your choice. `init` does not choose one. The tutorial serves with axum and sends with reqwest:
+
+```sh
+cargo add honig -F axum,reqwest
+cargo add axum
+cargo add tokio -F macros,rt-multi-thread
+cargo add reqwest
+```
+
+The `reqwest` line gives the client its TLS library, for `https` URLs. [Adapters](adapters.md) lists the other libraries.
+
+Next: [write the server](tutorial-server.md). The tutorial reads through a finished crate that was set up with these steps.
 
 ## Update Honig
 
 {{#include ../../../README.md:upgrade}}
+
+The pin is exact. So every update of Honig has these steps, also a patch release.

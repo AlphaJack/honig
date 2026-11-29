@@ -13,7 +13,7 @@ macro_rules! not_here {
             &self,
             _: ops::$operation::Params,
             _: &api::Context<'_, ops::$operation::Security<Self>>,
-        ) -> Result<ops::$operation::Response, api::ApiError> {
+        ) -> ops::$operation::Result {
             Err(api::ApiError::new(honig::http::StatusCode::NOT_IMPLEMENTED, "not here"))
         }
     )*};
@@ -48,7 +48,7 @@ impl api::Api for Server {
         &self,
         _: ops::list_products::Params,
         ctx: &api::Context<'_, ops::list_products::Security<Self>>,
-    ) -> Result<ops::list_products::Response, api::ApiError> {
+    ) -> ops::list_products::Result {
         let ops::list_products::Security::ApiKey(who) = &ctx.security;
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
     }
@@ -93,7 +93,7 @@ impl api::Api for Gated {
         &self,
         _: ops::list_products::Params,
         ctx: &api::Context<'_, ops::list_products::Security<Self>>,
-    ) -> Result<ops::list_products::Response, api::ApiError> {
+    ) -> ops::list_products::Result {
         let ops::list_products::Security::ApiKey(who) = &ctx.security;
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
     }
@@ -165,7 +165,7 @@ impl api::Api for Sellers {
         &self,
         _: ops::list_products::Params,
         ctx: &api::Context<'_, ops::list_products::Security<Self>>,
-    ) -> Result<ops::list_products::Response, api::ApiError> {
+    ) -> ops::list_products::Result {
         let ops::list_products::Security::ApiKey(seller) = &ctx.security;
         let body = self.products.get(seller).cloned().unwrap_or_default();
         Ok(ops::list_products::Response::Ok { body, x_next: None })

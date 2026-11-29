@@ -67,6 +67,8 @@ A stream of server-sent events reconnects when the connection ends. This functio
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:reconnect}}
 ```
 
-### `ItemStream::reconnecting`
+### How a stream reconnects
 
-{{#include generated/reconnect.md}}
+The stream behaves as the `EventSource` of a browser does. `ItemStream` is its type.
+
+{{#include generated/reconnect.md:5:}}

@@ -217,52 +217,15 @@ type Counts = Arc<std::sync::Mutex<std::collections::BTreeMap<&'static str, u32>
 
 /// A tower layer for any Honig server: it counts the requests of each operation. `O` is the generated `Operation`
 /// of the API that it serves. The layer gets it from the extensions and labels the count with its name.
-struct CountByOperationLayer<O> {
+fn count_by_operation<O: honig::Operation>(
     counts: Counts,
-    api: std::marker::PhantomData<O>,
-}
-
-impl<O> CountByOperationLayer<O> {
-    fn new(counts: Counts) -> Self {
-        Self { counts, api: std::marker::PhantomData }
-    }
-}
-
-impl<O> Clone for CountByOperationLayer<O> {
-    fn clone(&self) -> Self {
-        Self::new(Arc::clone(&self.counts))
-    }
-}
-
-impl<S, O> tower::Layer<S> for CountByOperationLayer<O> {
-    type Service = CountByOperation<S, O>;
-
-    fn layer(&self, inner: S) -> CountByOperation<S, O> {
-        CountByOperation { inner, layer: self.clone() }
-    }
-}
-
-#[derive(Clone)]
-struct CountByOperation<S, O> {
-    inner: S,
-    layer: CountByOperationLayer<O>,
-}
-
-impl<S: tower::Service<honig::Request>, O: honig::Operation> tower::Service<honig::Request> for CountByOperation<S, O> {
-    type Response = S::Response;
-    type Error = S::Error;
-    type Future = S::Future;
-
-    fn poll_ready(&mut self, cx: &mut std::task::Context<'_>) -> std::task::Poll<Result<(), S::Error>> {
-        self.inner.poll_ready(cx)
-    }
-
-    fn call(&mut self, req: honig::Request) -> S::Future {
+) -> tower::util::MapRequestLayer<impl Fn(honig::Request) -> honig::Request + Clone> {
+    tower::util::MapRequestLayer::new(move |req: honig::Request| {
         if let Some(operation) = req.extensions().get::<O>() {
-            *self.layer.counts.lock().unwrap().entry(operation.name()).or_default() += 1;
+            *counts.lock().unwrap().entry(operation.name()).or_default() += 1;
         }
-        self.inner.call(req)
-    }
+        req
+    })
 }
 // ANCHOR_END: any-api
 
@@ -309,10 +272,10 @@ impl e2e::v32_scopes::api::Api for Orders {
 async fn one_tower_layer_serves_any_api() {
     let counts = Counts::default();
     let catalog = api::Server::new(Catalog::default())
-        .operation_layer(CountByOperationLayer::<api::Operation>::new(Arc::clone(&counts)))
+        .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
         .into_router();
     let orders = e2e::v32_scopes::api::Server::new(Orders)
-        .operation_layer(CountByOperationLayer::<e2e::v32_scopes::api::Operation>::new(Arc::clone(&counts)))
+        .operation_layer(count_by_operation::<e2e::v32_scopes::api::Operation>(Arc::clone(&counts)))
         .into_service();
     assert_eq!(get(catalog, "/v1/products").await.status(), 200);
     let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();

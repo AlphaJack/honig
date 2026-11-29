@@ -39,6 +39,40 @@ This handler keeps the photo in memory, so it calls `collect`. A chunk past `max
 {{#include ../../../examples/shop/src/lib.rs:upload}}
 ```
 
+## Receive a form with a file
+
+A `multipart/form-data` body is a struct with one field per part. The server decodes every part before your handler runs. A file part is an `api::Binary`: its bytes in memory. The catalog has no form, so this example is another API. It stores an icon with a name:
+
+```yaml
+requestBody:
+  required: true
+  content:
+    multipart/form-data:
+      schema:
+        type: object
+        required:
+          - icon
+        properties:
+          name:
+            type: string
+          icon: {}
+      encoding:
+        icon:
+          contentType: image/png, image/jpeg
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_multipart.rs:receive-form}}
+```
+
+A client builds the same struct:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_multipart.rs:send-form}}
+```
+
+Multipart bodies need the `multipart` feature of Honig. The whole form counts against `max_body_bytes`. For a large file declare a binary body, as in [Receive an upload](#receive-an-upload). It reaches the handler as a stream.
+
 ## Send a sequence of items
 
 JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
@@ -68,6 +102,14 @@ The records of `Items::events` contain the `id` and the event type of each event
 ```
 
 Answer `204` to a client that must stop reconnecting.
+
+### A live feed
+
+A running server sends each change when it happens. Keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that change the catalog send to it. The handler of the feed subscribes and returns the stream as `Items::stream`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:live-feed}}
+```
 
 ## Range requests
 

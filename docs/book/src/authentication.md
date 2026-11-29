@@ -34,7 +34,7 @@ A handler gets the value of `verify_` in `ctx.security`. Here `list_products` re
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:per-user}}
 ```
 
-{{#include generated/verified.md}}
+{{#include generated/verified.md:5:}}
 
 The catalog of the tutorial has one scheme, an API key. The next example is another API, a checkout. It needs two credentials: the key of the app and the session of the shopper. The handler gets `Security::KeyAndSession(app, shopper)`, both values, and compares their accounts:
 
@@ -47,7 +47,16 @@ The catalog of the tutorial has one scheme, an API key. The next example is anot
 {{#include ../../../tests/e2e/tests/v32_security.rs:checkout-end}}
 ```
 
-`server::credentials(req)` returns one `Credential` variant per security scheme that the operation matched. A scheme added to the description is then a compile error until your code handles it.
+## Credentials in a layer
+
+An [operation layer](layers.md) runs after the server checked the credentials. It gets them through the request in two forms:
+
+| Call | Returns |
+|---|---|
+| `api::server::credentials(&req)` | What the request presented: one `Credential` variant per scheme, such as `Credential::ApiKey("secret")`. A `match` on it stops compiling when the description adds a scheme. |
+| `req.extensions().get::<api::Passed<api::server::SchemeValue<Catalog>>>()` | What your `verify_` methods returned for the alternative that passed. `SchemeValue` is the generated enum of those values, and `Catalog` is your type that implements `Api`. |
+
+[Limit anonymous requests](recipe-anonymous.md) uses the second form.
 
 ## The `WWW-Authenticate` header
 
@@ -83,17 +92,9 @@ Its server stores the owner and the scopes of each token:
 
 ## Use the request in `verify_`
 
-A `verify_` method also receives the request. It can use a value that a tower layer outside the server attached. Here an auth layer in front already checked the request and attached its claims:
+A `verify_` method also receives the request. It can use a value that a tower layer outside the server attached, such as the claims of an auth layer that you already run. [Reuse an auth layer](recipe-claims.md) shows it.
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:claims}}
-```
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:claims-verify}}
-```
-
-`honig::peer(req.extensions())` returns the address of the client in the same way. [Reuse an auth layer](recipe-claims.md) has the whole recipe.
+`honig::peer(req.extensions())` returns the address of the client in the same way.
 
 ## Verify a signature over the body
 

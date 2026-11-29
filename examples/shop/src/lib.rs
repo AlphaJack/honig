@@ -10,13 +10,12 @@ use std::sync::{Mutex, MutexGuard};
 
 use api::{operations as ops, types};
 
-// ANCHOR: server
-// ANCHOR: catalog
 /// The API key of the staff when the shop is given no other: see [`Catalog::with_api_key`].
 pub const API_KEY: &str = "secret";
 /// The API key of a partner.
 pub const PARTNER_KEY: &str = "partner";
 
+// ANCHOR: role
 /// Who a valid key belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
@@ -25,6 +24,7 @@ pub enum Role {
     /// Only looks at the catalog.
     Partner,
 }
+// ANCHOR_END: role
 
 /// The catalog in memory. The ID of a product is its index. A deleted product leaves its place empty.
 #[derive(Default)]
@@ -65,9 +65,16 @@ impl Catalog {
     fn products(&self) -> Result<MutexGuard<'_, Vec<Option<types::Product>>>, api::ApiError> {
         lock(&self.products)
     }
+
+    /// The product with this ID. `None` when it was deleted or never added.
+    fn product(&self, id: i64) -> Result<Option<types::Product>, api::ApiError> {
+        let products = self.products()?;
+        Ok(usize::try_from(id).ok().and_then(|i| products.get(i)?.clone()))
+    }
 }
 
 impl api::Api for Catalog {
+    // ANCHOR: verify
     type ApiKey = Role;
 
     /// Checks the `X-API-Key` of a request: who the key belongs to, or nobody (401).
@@ -78,6 +85,7 @@ impl api::Api for Catalog {
             (key == PARTNER_KEY).then_some(Role::Partner)
         })
     }
+    // ANCHOR_END: verify
 
     // ANCHOR: error_response
     /// A request that the server refuses itself (no route, bad input, a handler `Err`) in the shop's `Error`: the
@@ -91,17 +99,18 @@ impl api::Api for Catalog {
         &self,
         params: ops::list_products::Params,
         _: &api::Context<'_, ops::list_products::Security<Self>>,
-    ) -> Result<ops::list_products::Response, api::ApiError> {
+    ) -> ops::list_products::Result {
         let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
         let body = self.products()?.iter().flatten().take(limit).cloned().collect();
         Ok(ops::list_products::Response::Ok { body, x_next: None })
     }
 
+    // ANCHOR: create-product
     async fn create_product(
         &self,
         params: ops::create_product::Params,
         ctx: &api::Context<'_, ops::create_product::Security<Self>>,
-    ) -> Result<ops::create_product::Response, api::ApiError> {
+    ) -> ops::create_product::Result {
         let ops::create_product::Security::ApiKey(role) = ctx.security;
         if role != Role::Staff {
             let error = types::Error::new("only staff members can add products".to_owned());
@@ -124,25 +133,26 @@ impl api::Api for Catalog {
         products.push(Some(product.clone()));
         Ok(ops::create_product::Response::Created(product))
     }
+    // ANCHOR_END: create-product
 
+    // ANCHOR: get-product
     async fn get_product(
         &self,
         params: ops::get_product::Params,
         _: &api::Context<'_, ops::get_product::Security<Self>>,
-    ) -> Result<ops::get_product::Response, api::ApiError> {
-        let found = usize::try_from(params.product_id).ok().and_then(|i| self.products().ok()?.get(i).cloned());
-        Ok(match found.flatten() {
+    ) -> ops::get_product::Result {
+        Ok(match self.product(params.product_id)? {
             Some(product) => ops::get_product::Response::Ok(product),
             None => ops::get_product::Response::NotFound(types::Error::new("no such product".to_owned())),
         })
     }
-    // ANCHOR_END: catalog
+    // ANCHOR_END: get-product
 
     async fn delete_product(
         &self,
         params: ops::delete_product::Params,
         _: &api::Context<'_, ops::delete_product::Security<Self>>,
-    ) -> Result<ops::delete_product::Response, api::ApiError> {
+    ) -> ops::delete_product::Result {
         let mut products = self.products()?;
         let gone = usize::try_from(params.product_id).ok().and_then(|i| products.get_mut(i)?.take());
         Ok(match gone {
@@ -156,7 +166,7 @@ impl api::Api for Catalog {
         &self,
         params: ops::export_products::Params,
         _: &api::Context<'_, ops::export_products::Security<Self>>,
-    ) -> Result<ops::export_products::Response, api::ApiError> {
+    ) -> ops::export_products::Result {
         let products: Vec<types::Product> = self.products()?.iter().flatten().cloned().collect();
         let body = match params.media {
             ops::export_products::Media::Json => ops::export_products::OkBody::Json(products),
@@ -178,7 +188,7 @@ impl api::Api for Catalog {
         &self,
         params: ops::get_product_photo::Params,
         _: &api::Context<'_, ops::get_product_photo::Security<Self>>,
-    ) -> Result<ops::get_product_photo::Response, api::ApiError> {
+    ) -> ops::get_product_photo::Result {
         let photos = lock(&self.photos)?;
         let Some(photo) = photos.get(&params.product_id) else {
             return Ok(ops::get_product_photo::Response::NotFound);
@@ -193,13 +203,12 @@ impl api::Api for Catalog {
         &self,
         params: ops::put_product_photo::Params,
         ctx: &api::Context<'_, ops::put_product_photo::Security<Self>>,
-    ) -> Result<ops::put_product_photo::Response, api::ApiError> {
-        let index = usize::try_from(params.product_id).ok();
-        if !index.is_some_and(|i| self.products().is_ok_and(|p| p.get(i).is_some_and(Option::is_some))) {
+    ) -> ops::put_product_photo::Result {
+        if self.product(params.product_id)?.is_none() {
             return Ok(ops::put_product_photo::Response::NotFound);
         }
         let media = params.body.media().map(str::to_owned);
-        // The chunks as they arrive. One past `max_body_bytes` is an `Err`: `?` answers `413`.
+        // A chunk past `max_body_bytes` is an `Err`: `?` answers `413`.
         let blob = api::Blob::from(params.body.collect().await?);
         let blob = match media {
             Some(media) => blob.with_media(media),
@@ -222,10 +231,7 @@ impl api::Api for Catalog {
         &self,
         _: ops::stream_product_events::Params,
         _: &api::Context<'_, ops::stream_product_events::Security<Self>>,
-    ) -> Result<ops::stream_product_events::Response, api::ApiError> {
+    ) -> ops::stream_product_events::Result {
         Ok(ops::stream_product_events::Response::NoContent)
     }
-    // ANCHOR: catalog
 }
-// ANCHOR_END: catalog
-// ANCHOR_END: server
