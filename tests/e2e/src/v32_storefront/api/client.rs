@@ -172,17 +172,13 @@ impl<T: ::honig::Transport> Client<T> {
         match status {
             204 => {
                 Ok(ops::sign_in::Response::NoContent {
-                    set_cookie: ::honig::__private::from_param(
-                            ::honig::__private::header_lines(
-                                &head.headers,
-                                "Set-Cookie",
-                                false,
-                            ),
-                            "/header/Set-Cookie",
+                    set_cookie: ::honig::__private::set_cookie(
+                            &head.headers,
+                            &head.extensions,
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
+                        .ok_or_else(|| ::honig::ClientError::Decode {
                             status: Some(status),
-                            message: e.to_string(),
+                            message: "/header/Set-Cookie: is required".to_owned(),
                             body: body.clone(),
                             pointer: String::new(),
                         })?,
@@ -218,17 +214,13 @@ impl<T: ::honig::Transport> Client<T> {
         if status == 204 {
             {
                 Ok(ops::sign_out::Response::NoContent {
-                    set_cookie: ::honig::__private::from_param(
-                            ::honig::__private::header_lines(
-                                &head.headers,
-                                "Set-Cookie",
-                                false,
-                            ),
-                            "/header/Set-Cookie",
+                    set_cookie: ::honig::__private::set_cookie(
+                            &head.headers,
+                            &head.extensions,
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
+                        .ok_or_else(|| ::honig::ClientError::Decode {
                             status: Some(status),
-                            message: e.to_string(),
+                            message: "/header/Set-Cookie: is required".to_owned(),
                             body: body.clone(),
                             pointer: String::new(),
                         })?,

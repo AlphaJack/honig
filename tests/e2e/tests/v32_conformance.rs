@@ -105,7 +105,7 @@ impl api::Api for Server {
         _: ops::cookies::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::cookies::Response, api::ApiError>> + Send {
-        let cookies = vec!["a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT".to_owned(), "b=2".to_owned()];
+        let cookies = api::SetCookie::new("a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT").and("b=2");
         ok(ops::cookies::Response::NoContent { set_cookie: Some(cookies) })
     }
 }
@@ -191,7 +191,8 @@ fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
         Client::new(support::loopback(|req| api::Server::new(Server).into_service().handle(req))).with_cookie_key("s");
     let resp = honig::block_on(client.cookies(ops::cookies::Params::default())).expect("204");
     let ops::cookies::Response::NoContent { set_cookie } = resp;
-    assert_eq!(set_cookie.expect("cookies").len(), 2, "the comma inside `Expires` does not split a cookie");
+    let cookies = set_cookie.expect("cookies");
+    assert_eq!(cookies.cookies().map(<[String]>::len), Some(2), "the comma inside `Expires` does not split a cookie");
 }
 
 /// RFC 9110 section 5.3 (3.2 Header Object): `X: a` + `X: b` equals `X: a,b`.

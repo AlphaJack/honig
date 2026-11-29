@@ -466,7 +466,7 @@ pub mod cookies {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// ok
-        NoContent { set_cookie: Option<Vec<String>> },
+        NoContent { set_cookie: Option<::honig::SetCookie> },
     }
     /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
@@ -476,13 +476,13 @@ pub mod cookies {
     impl Response {
         /// Returns `NoContent` from each of its values.
         #[must_use]
-        pub const fn no_content(set_cookie: Option<Vec<String>>) -> Self {
+        pub const fn no_content(set_cookie: Option<::honig::SetCookie>) -> Self {
             Self::NoContent { set_cookie }
         }
     }
     impl Response {
         /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
-        pub fn into_result(self) -> Result<Option<Vec<String>>, Box<Self>> {
+        pub fn into_result(self) -> Result<Option<::honig::SetCookie>, Box<Self>> {
             match self {
                 Self::NoContent { set_cookie, .. } => Ok(set_cookie),
             }

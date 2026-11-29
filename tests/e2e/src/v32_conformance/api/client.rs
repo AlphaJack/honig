@@ -342,20 +342,10 @@ impl<T: ::honig::Transport> Client<T> {
         if status == 204 {
             {
                 Ok(ops::cookies::Response::NoContent {
-                    set_cookie: ::honig::__private::from_param(
-                            ::honig::__private::header_lines(
-                                &head.headers,
-                                "Set-Cookie",
-                                true,
-                            ),
-                            "/header/Set-Cookie",
-                        )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                    set_cookie: ::honig::__private::set_cookie(
+                        &head.headers,
+                        &head.extensions,
+                    ),
                 })
             }
         } else {

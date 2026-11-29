@@ -72,8 +72,8 @@ fn session_token() -> Result<String, api::ApiError> {
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
 }
 
-fn session_cookie(token: &str, max_age: u32) -> String {
-    format!("session={token}; Max-Age={max_age}; Path=/; HttpOnly; Secure; SameSite=Lax")
+fn session_cookie(token: &str, max_age: u32) -> api::SetCookie {
+    api::SetCookie::new(format!("session={token}; Max-Age={max_age}; Path=/; HttpOnly; Secure; SameSite=Lax"))
 }
 // ANCHOR_END: session-token
 
@@ -508,4 +508,39 @@ fn a_constant_is_checked_when_the_crate_builds() {
     req.headers_mut().append("content-type", HeaderValue::from_static("text/plain"));
     let stored = honig::block_on(api::Server::new(Storefront::new()).into_service().handle(req));
     assert_eq!(stored.status(), 204);
+}
+
+/// The answer to a sign-in that carries `lines` as `Set-Cookie`, as a browser reads it when `browser`.
+fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops::sign_in::Response, api::ClientError> {
+    let transport = tower::service_fn(move |_: api::Request| {
+        let mut resp = honig::__private::new_response(204);
+        for line in lines {
+            resp.headers_mut().append("set-cookie", HeaderValue::from_static(line));
+        }
+        if browser {
+            resp.extensions_mut().insert(honig::__private::HidesSetCookie);
+        }
+        std::future::ready(Ok::<_, std::convert::Infallible>(resp))
+    });
+    let credentials = types::Credentials {
+        email: "ann@example.com".try_into().unwrap(),
+        password: "a long passphrase".to_owned().try_into().unwrap(),
+    };
+    honig::block_on(api::Client::new(transport).with_app("k-web").sign_in(ops::sign_in::Params::new(credentials)))
+}
+
+/// A browser stores the session cookie and hides `Set-Cookie` from the page (the Fetch standard). So the client reads
+/// the header as hidden, not as missing. Elsewhere every line arrives, one cookie each, though the header is a string.
+#[test]
+fn a_cookie_that_a_browser_hides_is_hidden_and_every_other_arrives() {
+    let ops::sign_in::Response::NoContent { set_cookie } = signed_in(&[], true).unwrap() else { panic!("no 204") };
+    assert!(set_cookie.is_hidden());
+    let two = signed_in(&["session=s; HttpOnly", "seen=1; Expires=Wed, 21 Oct 2026 07:28:00 GMT"], false);
+    let Ok(ops::sign_in::Response::NoContent { set_cookie }) = two else { panic!("{two:?}") };
+    assert_eq!(set_cookie.cookies().map(<[String]>::len), Some(2));
+    let missing = signed_in(&[], false);
+    assert!(
+        matches!(&missing, Err(api::ClientError::Decode { message, .. }) if message.ends_with("is required")),
+        "{missing:?}"
+    );
 }

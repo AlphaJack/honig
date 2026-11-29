@@ -207,6 +207,20 @@ pub fn header_lines(headers: &http::HeaderMap, name: &str, array: bool) -> Optio
     }
 }
 
+/// Marks a response that a browser read: it hides `Set-Cookie` from the page (the Fetch standard).
+#[derive(Debug, Clone, Copy)]
+pub struct HidesSetCookie;
+
+/// Returns the `Set-Cookie` lines of a response, one cookie each. A response that a browser read has a hidden one
+/// when no line came through. `None`: the header is absent.
+pub fn set_cookie(headers: &http::HeaderMap, extensions: &http::Extensions) -> Option<crate::SetCookie> {
+    let cookies: Vec<String> = lines(headers, "set-cookie").map(Cow::into_owned).collect();
+    if cookies.is_empty() {
+        return extensions.get::<HidesSetCookie>().map(|_| crate::SetCookie::hidden());
+    }
+    Some(cookies.into_iter().collect())
+}
+
 /// Returns a `Set-Cookie` value as header lines: one per array item.
 /// Errors: the value does not encode.
 pub fn encode_header_lines<T: Serialize + ?Sized>(v: &T) -> Result<Vec<String>, ClientError> {
