@@ -64,10 +64,10 @@ impl<T: api::Transport> Shop<T> {
     ) -> Result<Option<ops::get_product::Response>, api::ClientError> {
         let params =
             ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(id) };
-        match self.client.get_product(params).await {
-            Err(api::ClientError::NotModified { .. }) => Ok(None),
-            other => other.map(Some),
-        }
+        Ok(match self.client.get_product(params).await? {
+            ops::get_product::Response::NotModified => None,
+            other => Some(other),
+        })
     }
     // ANCHOR_END: not-modified
 }

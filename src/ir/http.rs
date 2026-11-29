@@ -13,6 +13,8 @@ use crate::json;
 use crate::json::pointer;
 use crate::json::{escape_token, join};
 
+mod not_modified;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 /// Parameter location.
 pub(crate) enum Location {
@@ -221,6 +223,29 @@ pub(crate) struct Resp {
     pub links: Vec<Link>,
     /// The `components/responses` entry that it is by name. Every operation that uses it shares its body type.
     pub shared: Option<Name>,
+}
+
+/// The first status code that is a success.
+const SUCCESS_FROM: u16 = 200;
+/// The first status code past the successes.
+const SUCCESS_TO: u16 = 300;
+
+impl Resp {
+    /// Is it a success: a code from 200 to 299 or the `2XX` range? `default` is not: it stands for every status not
+    /// listed.
+    pub(crate) fn is_success(&self) -> bool {
+        matches!(self.status, Status::Code(c) if (SUCCESS_FROM..SUCCESS_TO).contains(&c))
+            || self.status == Status::Range(2)
+    }
+
+    /// Returns where the response sorts: explicit codes, then ranges and then `default`.
+    pub(crate) const fn order(&self) -> (u8, u16) {
+        match self.status {
+            Status::Code(c) => (0, c),
+            Status::Range(n) => (1, n),
+            Status::Default => (2, 0),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -635,9 +660,13 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
             op,
         ),
         deprecated: op.get("deprecated") == Some(&Value::Bool(true)),
-        params,
         body: body(b, site, &prefix),
-        responses: responses(b, site, &prefix),
+        responses: not_modified::with_not_modified(
+            &params,
+            responses(b, site, &prefix),
+            status_name(honig::http::StatusCode::NOT_MODIFIED.as_u16()),
+        ),
+        params,
         security: requirements(security, schemes),
         kind: OpKind::Path,
         operation_id: op.get("operationId").and_then(Value::as_str).map(String::from),
@@ -1059,11 +1088,7 @@ fn responses(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Resp> {
             shared: None,
         });
     }
-    out.sort_by_key(|r| match r.status {
-        Status::Code(c) => (0, c),
-        Status::Range(n) => (1, n),
-        Status::Default => (2, 0),
-    });
+    out.sort_by_key(Resp::order);
     out
 }
 

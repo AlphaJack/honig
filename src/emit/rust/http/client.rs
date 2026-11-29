@@ -755,22 +755,18 @@ fn response_arm(
     }
 }
 
-/// Returns a `304` to an operation that sends `If-None-Match` or `If-Modified-Since` but declares no `304`. The client
-/// already has the representation. No declared response describes it (RFC 9110 section 15.4.5).
+/// Returns the refusal of a `304` to a request that sent none of the conditions of `op`: only `If-None-Match` and
+/// `If-Modified-Since` ask for one (RFC 9110 section 15.4.5). `None` when `op` has none or always sends one.
 fn not_modified_guard(op: &Operation) -> Option<TokenStream> {
-    let conditional = op.params.iter().any(|p| {
-        matches!(p.location, Location::Header)
-            && (p.wire.eq_ignore_ascii_case("if-none-match") || p.wire.eq_ignore_ascii_case("if-modified-since"))
-    });
-    let not_modified = honig::http::StatusCode::NOT_MODIFIED.as_u16();
-    let declared = op.responses.iter().any(|r| {
-        r.status == Status::Code(not_modified) || r.status == Status::Range(not_modified / honig::__private::CLASS)
-    });
-    (conditional && !declared).then(|| {
-        quote!(if head.status == 304 {
-            return Err(::honig::ClientError::NotModified { headers: head.headers });
-        })
-    })
+    let conditions: Vec<&Param> = op.params.iter().filter(|p| p.is_condition()).collect();
+    if conditions.is_empty() || conditions.iter().any(|p| !matches!(p.ty, Ty::Option(_))) {
+        return None;
+    }
+    let fields = conditions.iter().map(|p| snake_ident(&p.name));
+    let not_modified = Literal::u16_unsuffixed(honig::http::StatusCode::NOT_MODIFIED.as_u16());
+    Some(quote!(if head.status == #not_modified #(&& p.#fields.is_none())* {
+        return Err(::honig::ClientError::UnexpectedStatus { status: head.status, body });
+    }))
 }
 
 /// Returns the status match: an `if` for one status and the rest unexpected (clippy `single_match_else`).

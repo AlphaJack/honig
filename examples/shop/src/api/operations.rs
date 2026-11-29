@@ -406,6 +406,8 @@ pub mod get_product {
     pub enum Response {
         /// A product
         Ok(types::Product),
+        /// Not Modified: the copy that the request names is current.
+        NotModified,
         /// Not found
         NotFound(types::Error),
     }
@@ -414,6 +416,7 @@ pub mod get_product {
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
+            Self::NotModified => "status 304 (NotModified)",
             Self::NotFound(..) => "status 404 (NotFound)",
         }
     );
@@ -434,7 +437,7 @@ pub mod get_product {
         pub fn into_result(self) -> Result<types::Product, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
-                other @ Self::NotFound(..) => Err(Box::new(other)),
+                other @ (Self::NotModified | Self::NotFound(..)) => Err(Box::new(other)),
             }
         }
     }

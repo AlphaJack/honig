@@ -432,21 +432,10 @@ pub(crate) fn listed(names: &[String], op: &Operation) -> bool {
     names.iter().any(|n| op.operation_id.as_deref() == Some(n.as_str()) || *n == name || snake(&Name::new(n)) == name)
 }
 
-/// The first status code that is a success.
-const SUCCESS_FROM: u16 = 200;
-/// The first status code past the successes.
-const SUCCESS_TO: u16 = 300;
 /// The class of the first error status: `4XX`.
 const ERROR_CLASS: u16 = 4;
 
 impl Resp {
-    /// Is it a success: a code from 200 to 299 or the `2XX` range? `default` is not: it stands for every status not
-    /// listed.
-    pub(crate) fn is_success(&self) -> bool {
-        matches!(self.status, Status::Code(c) if (SUCCESS_FROM..SUCCESS_TO).contains(&c))
-            || self.status == Status::Range(2)
-    }
-
     /// Is it an error: a code of 400 or more, the `4XX` or `5XX` range, or `default`? `1XX` and `3XX` are neither.
     pub(crate) fn is_error(&self) -> bool {
         matches!(self.status, Status::Code(c) if c >= honig::http::StatusCode::BAD_REQUEST.as_u16())

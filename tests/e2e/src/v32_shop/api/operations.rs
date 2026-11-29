@@ -761,6 +761,13 @@ pub mod get_product {
             /// Cache control directives
             x_cache_control: Option<String>,
         },
+        /// Not Modified: the copy that the request names is current.
+        NotModified {
+            /// Entity tag for caching
+            etag: Option<String>,
+            /// The last modification date of the resource
+            last_modified: Option<::honig::DateTimeStr>,
+        },
         /// Not Found
         NotFound(NotFoundBody),
     }
@@ -769,10 +776,22 @@ pub mod get_product {
     ::honig::response_error!(
         Response {
             Self::Ok { .. } => "status 200 (Ok)",
+            Self::NotModified { .. } => "status 304 (NotModified)",
             Self::NotFound(..) => "status 404 (NotFound)",
         }
     );
     impl Response {
+        /// Returns `NotModified` from each of its values.
+        #[must_use]
+        pub const fn not_modified(
+            etag: Option<String>,
+            last_modified: Option<::honig::DateTimeStr>,
+        ) -> Self {
+            Self::NotModified {
+                etag,
+                last_modified,
+            }
+        }
         /// Returns `NotFound` from each of its values.
         #[must_use]
         pub const fn not_found(body: NotFoundBody) -> Self {
@@ -801,7 +820,9 @@ pub mod get_product {
                         x_cache_control,
                     })
                 }
-                other @ Self::NotFound(..) => Err(Box::new(other)),
+                other @ (Self::NotModified { .. } | Self::NotFound(..)) => {
+                    Err(Box::new(other))
+                }
             }
         }
     }

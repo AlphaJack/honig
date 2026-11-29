@@ -32,12 +32,6 @@ pub enum ClientError {
         /// Raw response body. It is empty for a stream because that is left unread.
         body: bytes::Bytes,
     },
-    /// `304 Not Modified` to a request that sent `If-None-Match` or `If-Modified-Since`. The operation declares no
-    /// `304`. The representation that the client has is still current.
-    NotModified {
-        /// The headers of the response: its `ETag`, `Last-Modified` and caching directives.
-        headers: http::HeaderMap,
-    },
     /// A status that the operation declares neither as itself nor as a `default`.
     UnexpectedStatus {
         /// HTTP status code.
@@ -87,7 +81,6 @@ impl fmt::Display for ClientError {
                 let sent = if content_type.is_empty() { "no Content-Type" } else { content_type.as_str() };
                 write!(f, "unexpected media type in {status} response: {sent}, declared {declared}")
             }
-            Self::NotModified { .. } => f.write_str("not modified"),
             Self::UnexpectedStatus { status, body } => {
                 let text = String::from_utf8_lossy(body.get(..body.len().min(200)).unwrap_or_default());
                 write!(f, "unexpected status {}: {text}", status.as_u16())

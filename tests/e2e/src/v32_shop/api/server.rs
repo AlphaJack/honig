@@ -1427,6 +1427,22 @@ fn get_product_encode(
                 }
                 r
             }
+            ops::get_product::Response::NotModified { etag, last_modified } => {
+                let mut r = ::honig::__private::new_response(304);
+                if let Some(h) = ::honig::__private::encode_header(
+                    &etag,
+                    ::honig::__private::Enc::SIMPLE,
+                )? {
+                    ::honig::Message::set_header(&mut r, "ETag", h)?;
+                }
+                if let Some(h) = ::honig::__private::encode_header(
+                    &last_modified,
+                    ::honig::__private::Enc::SIMPLE,
+                )? {
+                    ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
+                }
+                r
+            }
             ops::get_product::Response::NotFound(body) => {
                 let mut r = ::honig::__private::new_response(404);
                 match body {

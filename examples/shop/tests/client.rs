@@ -38,7 +38,7 @@ impl<T: api::Transport> Shop<T> {
         };
         Ok(match self.client.get_product(ops::get_product::Params::new(id)).await? {
             ops::get_product::Response::Ok(product) => Some(product),
-            ops::get_product::Response::NotFound(_) => None,
+            ops::get_product::Response::NotFound(_) | ops::get_product::Response::NotModified => None,
         })
     }
     // ANCHOR_END: calls

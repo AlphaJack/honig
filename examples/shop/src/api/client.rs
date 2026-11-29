@@ -330,9 +330,10 @@ impl<T: ::honig::Transport> Client<T> {
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
         let (body, _) = body.into_parts();
-        if head.status == 304 {
-            return Err(::honig::ClientError::NotModified {
-                headers: head.headers,
+        if head.status == 304 && p.if_none_match.is_none() {
+            return Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
             });
         }
         let status = head.status.as_u16();
@@ -342,6 +343,7 @@ impl<T: ::honig::Transport> Client<T> {
                 ::honig::__private::json_decode(Some(status), &body)
                     .map(ops::get_product::Response::Ok)
             }
+            304 => Ok(ops::get_product::Response::NotModified),
             404 => {
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 ::honig::__private::json_decode(Some(status), &body)

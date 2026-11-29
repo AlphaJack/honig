@@ -112,7 +112,7 @@ To fetch a product only if it changed, the operation must declare an `If-None-Ma
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:not-modified}}
 ```
 
-This operation declares no `304` response, so a `304` arrives as `Err(api::ClientError::NotModified)`. The error contains the headers of the response.
+A `304` arrives as `Response::NotModified` with the validators of the response. An operation with an `If-None-Match` or `If-Modified-Since` parameter has that variant even when the description declares no `304`, because a server answers one to such a request on its own. A `304` to a request that sent no condition is `ClientError::UnexpectedStatus`.
 
 ## Follow a link
 

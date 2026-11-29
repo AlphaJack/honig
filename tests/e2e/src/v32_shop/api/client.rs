@@ -912,9 +912,10 @@ impl<T: ::honig::Transport> Client<T> {
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
         let (body, _) = body.into_parts();
-        if head.status == 304 {
-            return Err(::honig::ClientError::NotModified {
-                headers: head.headers,
+        if head.status == 304 && p.if_none_match.is_none() {
+            return Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
             });
         }
         let status = head.status.as_u16();
@@ -1033,6 +1034,59 @@ impl<T: ::honig::Transport> Client<T> {
                                     pointer: String::new(),
                                 })?,
                             "/header/X-Cache-Control",
+                        )
+                        .map_err(|e| ::honig::ClientError::Decode {
+                            status: Some(status),
+                            message: e.to_string(),
+                            body: body.clone(),
+                            pointer: String::new(),
+                        })?,
+                })
+            }
+            304 => {
+                Ok(ops::get_product::Response::NotModified {
+                    etag: ::honig::__private::from_param(
+                            ::honig::__private::decode_header(
+                                    ::honig::__private::joined_header(&head.headers, "ETag")
+                                        .as_deref(),
+                                    "/header/ETag",
+                                    ::honig::__private::Style::Simple,
+                                    ::honig::__private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| ::honig::ClientError::Decode {
+                                    status: Some(status),
+                                    message: e.to_string(),
+                                    body: body.clone(),
+                                    pointer: String::new(),
+                                })?,
+                            "/header/ETag",
+                        )
+                        .map_err(|e| ::honig::ClientError::Decode {
+                            status: Some(status),
+                            message: e.to_string(),
+                            body: body.clone(),
+                            pointer: String::new(),
+                        })?,
+                    last_modified: ::honig::__private::from_param(
+                            ::honig::__private::decode_header(
+                                    ::honig::__private::joined_header(
+                                            &head.headers,
+                                            "Last-Modified",
+                                        )
+                                        .as_deref(),
+                                    "/header/Last-Modified",
+                                    ::honig::__private::Style::Simple,
+                                    ::honig::__private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| ::honig::ClientError::Decode {
+                                    status: Some(status),
+                                    message: e.to_string(),
+                                    body: body.clone(),
+                                    pointer: String::new(),
+                                })?,
+                            "/header/Last-Modified",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
                             status: Some(status),
