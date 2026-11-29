@@ -11,7 +11,12 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::ApiKey>, ::honig::ApiError>> + Send;
+    ) -> impl Future<
+        Output = Result<
+            Option<::honig::Granted<Self::ApiKey, ApiKeyScope>>,
+            ::honig::ApiError,
+        >,
+    > + Send;
     fn list_products(
         &self,
         params: ops::list_products::Params,
@@ -124,6 +129,7 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
+pub use super::operations::ApiKeyScope;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
@@ -141,7 +147,12 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::ApiKey>, ::honig::ApiError>> + Send;
+    ) -> impl Future<
+        Output = Result<
+            Option<::honig::Granted<Self::ApiKey, ApiKeyScope>>,
+            ::honig::ApiError,
+        >,
+    > + Send;
     fn create_product_product_created(
         &self,
         params: ops::create_product_product_created::Params,
@@ -259,9 +270,14 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(
-                                WebhookSchemeValue::ApiKey(v),
-                            )),
+                            .map(|g| ::honig::Verified {
+                                value: WebhookSchemeValue::ApiKey(g.value),
+                                scopes: g
+                                    .scopes
+                                    .into_iter()
+                                    .map(ApiKeyScope::as_str)
+                                    .collect(),
+                            }),
                     )
                 }
                 _ => Ok(None),
@@ -405,7 +421,14 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|g| ::honig::Verified {
+                                value: SchemeValue::ApiKey(g.value),
+                                scopes: g
+                                    .scopes
+                                    .into_iter()
+                                    .map(ApiKeyScope::as_str)
+                                    .collect(),
+                            }),
                     )
                 }
                 _ => Ok(None),
@@ -568,7 +591,7 @@ fn list_products_encode(
     )
 }
 static CREATE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
-    security: ops::SECURITY_0,
+    security: ops::SECURITY_1,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(

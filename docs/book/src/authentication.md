@@ -12,7 +12,7 @@ This shop has several sellers. It stores the seller of each API key by the SHA-2
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:sellers}}
 ```
 
-Here `ApiKey` is the seller, a `String`. `verify_api_key` looks up the digest of the key:
+Here `ApiKey` is the seller, a `String`. The catalog declares the role `staff` on its scheme, so the method returns the seller in an `api::Granted` with the roles of the key ([Scopes and roles](#scopes-and-roles)). `verify_api_key` looks up the digest of the key. A seller has no role:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:credentials}}
@@ -78,7 +78,7 @@ A scheme with scopes or roles has an enum of its own, such as `ops::AccountScope
 
 The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`.
 
-The catalog has no scopes, but the storefront does. Its orders need a token of an account with `orders:read` or `orders:write`:
+The catalog requires the role `staff` to add a product, as [Write the server](tutorial-server.md#verify-the-api-key) shows. The storefront has scopes too. Its orders need a token of an account with `orders:read` or `orders:write`:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/storefront.yaml:orders}}

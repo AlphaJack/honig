@@ -42,9 +42,13 @@ impl api::Api for Server {
     }
     type ApiKey = String;
 
-    /// Who sent the request, as the function of the server finds it. 401 for nobody.
-    async fn verify_api_key(&self, key: &str, req: &api::Request) -> Result<Option<String>, api::ApiError> {
-        Ok((self.0)(key, req))
+    /// Who sent the request, as the function of the server finds it, with no role. 401 for nobody.
+    async fn verify_api_key(
+        &self,
+        key: &str,
+        req: &api::Request,
+    ) -> Result<Option<api::Granted<String, ops::ApiKeyScope>>, api::ApiError> {
+        Ok((self.0)(key, req).map(|value| api::Granted { value, scopes: vec![] }))
     }
 
     async fn list_products(
@@ -87,9 +91,13 @@ impl api::Api for Gated {
     type ApiKey = String;
 
     /// The layer in front already checked the request, so the key is not checked again. The subject of the claims is
-    /// who sent the request. A request without claims gets `401`.
-    async fn verify_api_key(&self, _: &str, req: &api::Request) -> Result<Option<String>, api::ApiError> {
-        Ok(req.extensions().get::<Claims>().map(|claims| claims.sub.clone()))
+    /// who sent the request, with no role. A request without claims gets `401`.
+    async fn verify_api_key(
+        &self,
+        _: &str,
+        req: &api::Request,
+    ) -> Result<Option<api::Granted<String, ops::ApiKeyScope>>, api::ApiError> {
+        Ok(req.extensions().get::<Claims>().map(|claims| api::Granted { value: claims.sub.clone(), scopes: vec![] }))
     }
     // ANCHOR_END: claims-verify
 
@@ -163,9 +171,13 @@ impl api::Api for Sellers {
     // ANCHOR: credentials
     type ApiKey = String;
 
-    /// The seller that the key belongs to. `None` for a key that nobody has: the server answers 401.
-    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<String>, api::ApiError> {
-        Ok(self.keys.get(&digest(key)).cloned())
+    /// The seller that the key belongs to, with no role. `None` for a key that nobody has: the server answers 401.
+    async fn verify_api_key(
+        &self,
+        key: &str,
+        _: &api::Request,
+    ) -> Result<Option<api::Granted<String, ops::ApiKeyScope>>, api::ApiError> {
+        Ok(self.keys.get(&digest(key)).map(|seller| api::Granted { value: seller.clone(), scopes: vec![] }))
     }
     // ANCHOR_END: credentials
 

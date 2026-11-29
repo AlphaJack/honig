@@ -12,6 +12,39 @@ pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
         ),
     ],
 ];
+#[doc(hidden)]
+pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
+    &[
+        (
+            ::honig::__private::Scheme::ApiKey(
+                "apiKey",
+                ::honig::__private::KeyIn::Header,
+                "X-API-Key",
+            ),
+            &["staff"],
+        ),
+    ],
+];
+/// A scope or role of `apiKey`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum ApiKeyScope {
+    Staff,
+}
+impl ApiKeyScope {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Staff => "staff",
+        }
+    }
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "staff" => Some(Self::Staff),
+            _ => None,
+        }
+    }
+}
 pub mod list_products {
     use super::super::types;
     pub const METHOD: &str = "GET";

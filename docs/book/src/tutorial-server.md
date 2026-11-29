@@ -69,26 +69,28 @@ Look at what you didn't write: no routing, no parsing of the path, no status cod
 
 The description declares a security scheme called `apiKey`. So the trait asks you for two more items: the method `verify_api_key` and the type `ApiKey`.
 
-The split of work is simple. Honig finds the key in the request. You say who it belongs to. The `ApiKey` type is whatever your code wants to know about that sender. Our shop uses a `Role`:
+The split of work is simple. Honig finds the key in the request. You say what it grants. Only the staff may add products, and `createProduct` says so with a role of the scheme:
 
-```rust
-{{#include ../../../examples/shop/src/lib.rs:role}}
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:staff}}
 ```
+
+So the method returns an `api::Granted` with the roles of the key, one `ops::ApiKeyScope` each:
 
 ```rust
 {{#include ../../../examples/shop/src/lib.rs:verify}}
 ```
 
-Return `Some(role)` and the request goes through. Return `None` and the server answers `401`. Your handlers never see an unauthenticated request.
+Return `Some` and the request goes through when the key grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. `ApiKey` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`.
 
 > [!TIP]
 > Compare secrets with `ct_eq` of the `subtle` crate, as we do here. It compares in constant time. With `==` the duration of the comparison tells an attacker how many leading bytes of a key are right.
 
 [Authentication](authentication.md) covers the other schemes.
 
-### Use the sender in a handler
+### Add a product
 
-`create_product` adds a product. Only the staff may do that, so this handler looks at who is asking:
+`create_product` adds a product. The server has already checked the role, so the handler only stores the product:
 
 ```rust
 {{#include ../../../examples/shop/src/lib.rs:create-product}}
@@ -96,8 +98,8 @@ Return `Some(role)` and the request goes through. Return `None` and the server a
 
 Three things happen here:
 
-- `security` contains what your `verify_api_key` returned. `Security` is an enum with one variant per alternative that the operation accepts. This operation accepts only the API key, so a plain `let` is enough.
-- A partner gets the `403` that the description declares, as the variant `Forbidden`.
+- The third argument contains what your `verify_api_key` returned. This handler doesn't need it. [Authentication](authentication.md#what-a-handler-receives) shows a handler that reads it.
+- A partner never reaches the handler. The server answers the `403` that the description declares, with the body that `error_response` below fills.
 - `params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. [Types](types.md#request-and-response-types) explains the two types.
 
 ### Fill the error body

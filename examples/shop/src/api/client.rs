@@ -140,7 +140,7 @@ impl<T: ::honig::Transport> Client<T> {
         ::honig::__private::apply_auth(
             &mut req,
             &self.credentials,
-            ops::SECURITY_0,
+            ops::SECURITY_1,
             Self::WITH,
         )?;
         ::honig::__private::propagate_trace(&mut req);
