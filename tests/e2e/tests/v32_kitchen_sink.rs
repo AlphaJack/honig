@@ -585,3 +585,25 @@ fn an_error_inside_a_checked_value_keeps_its_pointer() {
     assert_eq!(pointer(nested), "/owner/children/0/children");
     assert_eq!(pointer(br#"{"name": "Lamp", "kind": "gadget", "tags": "x"}"#), "/tags");
 }
+
+/// Over HTTP/1.1 a client that still sends a body past the limit reads the 413, not a broken pipe: the server reads on
+/// for a while before it answers and closes.
+#[tokio::test]
+async fn a_body_past_the_limit_gets_its_413_over_http1() {
+    let router = api::Server::new(Products::default()).max_body_bytes(1 << 20).into_router();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    let body = format!(r#"{{"name": "{}", "kind": "gadget"}}"#, "x".repeat(3_000_000));
+    let client = reqwest::Client::builder().http1_only().build().unwrap();
+    for _ in 0..20 {
+        let sent = client
+            .post(&url)
+            .bearer_auth("t")
+            .header("content-type", "application/json")
+            .body(body.clone())
+            .send()
+            .await;
+        assert_eq!(sent.map(|r| r.status().as_u16()).map_err(|e| format!("{e:?}")), Ok(413));
+    }
+}
