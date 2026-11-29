@@ -20,7 +20,7 @@ use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
-use crate::ir::http::{Location, Operation, Param, Resp, Status};
+use crate::ir::http::{Location, Operation, Param, Resp, ResponseHeader, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Ty};
 
@@ -727,31 +727,51 @@ fn response_arm(
                 let e = decoded();
                 quote!(body: #e,)
             });
-            let headers = r.headers.iter().map(|h| {
-                let (n, wire, s) = (snake_ident(&h.name), lit(&h.wire), shape(space, &h.ty));
-                let at = lit(&format!("/header/{}", h.wire.replace('~', "~0").replace('/', "~1")));
-                let failed = quote!(|e| ::honig::ClientError::Decode { status: Some(status), message: e.to_string(), body: body.clone(), pointer: String::new() });
-                let raw = if h.wire.eq_ignore_ascii_case("set-cookie") {
-                    let array = matches!(space.kind_of(h.ty.non_null()), JsonKind::Array);
-                    quote!(::honig::__private::header_lines(&head.headers, #wire, #array))
-                } else if h.json {
-                    quote!(::honig::__private::first_header(&head.headers, #wire).as_deref().map(::honig::__private::json_header))
-                } else if h.linkset {
-                    quote!(::honig::__private::linkset_header(::honig::__private::joined_header(&head.headers, #wire).as_deref()))
-                } else {
-                    let explode = h.explode;
-                    quote!(::honig::__private::decode_header(::honig::__private::joined_header(&head.headers, #wire).as_deref(), #at, ::honig::__private::Style::Simple, #s, #explode).map_err(#failed)?)
-                };
-                // A library type has the text of its format checked first, as in a request.
-                let checked = crate::emit::rust::http::codec::validated_map(space, &h.ty);
-                let from = if h.json { quote!(::honig::__private::from_json_param) } else { quote!(::honig::__private::from_param) };
-                quote! {
-                    #n: #from(#raw, #at) #checked
-                        .map_err(#failed)?,
-                }
-            });
+            let headers = r.headers.iter().map(|h| header_field(space, h));
             (pat, quote!({ #typed #check Ok(#op_mod::Response::#variant { #status #body #(#headers)* }) }))
         }
+    }
+}
+
+/// Returns the field of the response header `h` in the response that a client decodes, from `head` and `status`.
+fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
+    let (n, wire, s) = (snake_ident(&h.name), lit(&h.wire), shape(space, &h.ty));
+    let at = lit(&format!("/header/{}", h.wire.replace('~', "~0").replace('/', "~1")));
+    let failed = quote!(|e| ::honig::ClientError::Decode {
+        status: Some(status),
+        message: e.to_string(),
+        body: body.clone(),
+        pointer: String::new()
+    });
+    if super::operations::set_cookie(space, h) {
+        // A browser hides the header: then it is there, hidden, and only absent elsewhere.
+        let lines = quote!(::honig::__private::set_cookie(&head.headers, &head.extensions));
+        if matches!(h.ty, Ty::Option(_)) {
+            return quote!(#n: #lines,);
+        }
+        let missing = lit(&format!("/header/{}: is required", h.wire));
+        return quote! {
+            #n: #lines.ok_or_else(|| ::honig::ClientError::Decode { status: Some(status), message: #missing.to_owned(), body: body.clone(), pointer: String::new() })?,
+        };
+    }
+    let raw = if h.wire.eq_ignore_ascii_case("set-cookie") {
+        let array = matches!(space.kind_of(h.ty.non_null()), JsonKind::Array);
+        quote!(::honig::__private::header_lines(&head.headers, #wire, #array))
+    } else if h.json {
+        quote!(::honig::__private::first_header(&head.headers, #wire).as_deref().map(::honig::__private::json_header))
+    } else if h.linkset {
+        quote!(::honig::__private::linkset_header(::honig::__private::joined_header(&head.headers, #wire).as_deref()))
+    } else {
+        let explode = h.explode;
+        quote!(::honig::__private::decode_header(::honig::__private::joined_header(&head.headers, #wire).as_deref(), #at, ::honig::__private::Style::Simple, #s, #explode).map_err(#failed)?)
+    };
+    // A library type has the text of its format checked first, as in a request.
+    let checked = crate::emit::rust::http::codec::validated_map(space, &h.ty);
+    let from =
+        if h.json { quote!(::honig::__private::from_json_param) } else { quote!(::honig::__private::from_param) };
+    quote! {
+        #n: #from(#raw, #at) #checked
+            .map_err(#failed)?,
     }
 }
 

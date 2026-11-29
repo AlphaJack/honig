@@ -52,6 +52,7 @@ mod scalar;
 #[cfg(feature = "server")]
 mod server;
 mod servers;
+mod set_cookie;
 mod source;
 mod status;
 mod stream;
@@ -121,6 +122,7 @@ pub use server::operation::Operation;
 #[cfg(feature = "server")]
 pub use server::service::{ApiService, Endpoint, ErrorResponses, Secured, Server, read_body};
 pub use servers::ServerUrl;
+pub use set_cookie::SetCookie;
 pub use source::{Blob, Body, ByteStream, Sse};
 pub use stream::{Framing, ItemStream, Items, Streamed};
 #[cfg(any(feature = "client", feature = "server"))]

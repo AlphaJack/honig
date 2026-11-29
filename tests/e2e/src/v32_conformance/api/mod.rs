@@ -34,5 +34,5 @@ pub use server::{Operation, Context, Rejection, RequestEvent, Server};
 pub use ::honig::{
     ApiError, Binary, BuildError, ClientError, CookieCredential, InstanceLocation,
     Message, Passed, ProblemSchema, Reason, Request, Response, Secured, ServerUrl,
-    Transport, Verified, Violation, send,
+    SetCookie, Transport, Verified, Violation, send,
 };

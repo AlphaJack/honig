@@ -41,6 +41,8 @@ session:
 {{#include ../../../tests/e2e/tests/v32_storefront/main.rs:session-token}}
 ```
 
+The field is an `api::SetCookie`: each cookie goes out on a header line of its own, because an `Expires` date contains a comma. A browser stores the cookie and hides `Set-Cookie` from the page, so a client in a browser reads the header as hidden (`is_hidden()`), not as missing.
+
 ## Use the session
 
 Honig finds the cookie in each request and asks you who it belongs to:
