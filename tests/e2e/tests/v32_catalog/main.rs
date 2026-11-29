@@ -14,6 +14,7 @@ mod layers;
 mod observability;
 mod recipes;
 mod schemas;
+mod uploads;
 mod webhooks;
 mod websocket;
 
