@@ -138,7 +138,7 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
     /// produced. An arriving body is passed on as it arrives. That is the bytes not consumed yet and unchecked.
     ///
     /// # Errors
-    /// An item of a list does not serialize. Or `framing` is `Multipart`, which is only decoded.
+    /// An item of a list does not encode. Or `framing` is `Multipart`, which is only decoded.
     pub fn into_body(self, framing: Framing) -> Result<Body, ClientError> {
         let items = match self {
             Self::List(v) => {
@@ -370,7 +370,7 @@ impl<T: 'static> BodySource for Framed<T> {
 /// Puts sequential `items` into a request or a response. They are encoded at once or streamed as they are produced.
 ///
 /// # Errors
-/// An item of a `List` does not serialize.
+/// An item of a `List` does not encode.
 pub fn set_items<T: Serialize + DeserializeOwned + Send + 'static>(
     message: &mut impl Message,
     content_type: impl Into<Cow<'static, str>>,
@@ -617,7 +617,8 @@ impl<T: DeserializeOwned> ItemStream<T> {
         Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, framing))))
     }
 
-    /// Reads each item with the text of its library formats validated first, as `H` says (`__private::formats`).
+    /// Reads each item with the text of its library formats matched against the format first, as `H` says
+    /// (`__private::formats`).
     #[doc(hidden)]
     #[must_use]
     pub fn validated<H: for<'de> crate::formats::Holds<'de, T>>(self) -> Self {

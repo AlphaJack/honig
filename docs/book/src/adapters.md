@@ -1,56 +1,74 @@
 # Adapters
 
-The cargo features of the `honig` dependency are yours to list. Some are needed: the generated code calls them. `generate` and `check` stop and print the `cargo add honig -F ...` line when one is off. The others are optional: an adapter, the types of string formats or `simd`. The table says when the generated code needs each one.
+Honig doesn't bring its own HTTP stack. You probably have one already, and Honig plugs into it. An adapter connects the generated code to an HTTP library, and each adapter is a cargo feature of the `honig` dependency.
 
-{{#include generated/features.md}}
+Find your task and turn on the feature:
 
-An adapter is compiled whenever its feature is on. Depend on the major version of its library that the table lists. Otherwise cargo builds two copies whose types do not match.
+| Task | Adapter |
+|---|---|
+| Serve with axum | `axum` feature: `into_router()` |
+| Serve with hyper or another server | No feature: `into_service()` |
+| Send requests with `reqwest` | `reqwest` feature: `ReqwestTransport` |
+| Add retries and caching | `reqwest-middleware` feature: `ReqwestMiddlewareTransport`. See [Retries and caching](client-retries.md). |
+| Send blocking requests | `ureq` feature: `UreqTransport` |
+| Send requests from the browser | `gloo-net` feature: `GlooTransport`. See [Client](client.md#run-in-the-browser). |
 
-## axum
+[Cargo features](features.md) lists all of them.
 
-`into_router()` returns a `Router` with a route per path template. It merges next to your own routes or nests under a prefix:
+> [!WARNING]
+> Depend on the same major version of a library as Honig does. Otherwise cargo builds two copies of the library, and their types don't match. `cargo tree -d` lists the libraries that are built twice.
+
+## Serve with axum
+
+`into_router()` returns a `Router` with one route per path template. It's a normal axum router: merge it next to your own routes or nest it under a prefix.
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:server}}
 ```
 
-A path that the description does not declare falls through to the fallback of the router: a bare `404` with no body and no wide event. To answer it in the error schema with a wide event, give the router a fallback that is the server:
+What about a path that the description doesn't declare? It falls through to the fallback of the router. The default fallback answers a bare `404` with no body and no wide event. If you'd like such a path answered in your error schema and with a wide event, set the server itself as the fallback:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:axum-fallback}}
 ```
 
-axum refuses to merge two routers that both have a fallback. Set it once, on the router that you serve.
+axum refuses to merge two routers that both have a fallback. So set the fallback once, on the router that you serve.
 
-[Recipes](recipes.md) serves a web app next to the API and a WebSocket next to the generated routes.
+## Serve with hyper and other servers
 
-## hyper and other servers
-
-`into_service()` is a tower `Service` over `http` requests:
+`into_service()` returns a tower `Service` of `http` requests. Anything that serves a tower service can serve it:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:hyper}}
 ```
 
-## Blocking client
+## Send blocking requests
 
-`UreqTransport` sends with ureq. `block_on` runs the call with no async runtime:
+No async runtime in your program? `UreqTransport` sends with ureq, and `block_on` runs the call:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:ureq}}
 ```
 
-## Testing without a socket
+## Test without a socket
 
-A server's `into_service()` is a transport too. The client then sends each request straight to the server in memory:
+Here's a trick that makes handler tests pleasant. The `into_service()` of a server is also a transport. Give it to a client, and the client sends each request to the server in memory. Your test calls the handlers through the real client and needs no port:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:loopback}}
 ```
 
-## Your own transport
+## Set timeouts and headers
 
-A transport is any tower `Service` of `http` requests. Write one to send with any HTTP client. Wrap one with tower's layers:
+`ReqwestTransport::new` uses a default `reqwest::Client`. For a timeout, a proxy or a header on every request, build your own client and pass it to `with_client`:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:timeout}}
+```
+
+## Write your own transport
+
+A transport is any tower `Service` of `http` requests. That gives you two options. Write one to send with another HTTP client. Or wrap one with tower layers to change what it sends:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:transport}}
@@ -58,4 +76,6 @@ A transport is any tower `Service` of `http` requests. Write one to send with an
 
 ## TLS
 
-TLS comes from your own dependency. `honig` depends on `reqwest` and `ureq` without default features. Cargo adds the features that your crate turns on. The default is rustls. If your crate turns them off then add `rustls` or `native-tls`. Otherwise every `https` request fails.
+TLS comes from your own dependency. `honig` depends on `reqwest` and `ureq` without their default features. Cargo adds the features that your crate turns on, and their default is rustls.
+
+If your crate turns the default features off, add `rustls` or `native-tls` yourself. Without one of them every `https` request fails.

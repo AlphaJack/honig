@@ -352,7 +352,7 @@ impl<'de> Deserializer<'de> for FieldNames {
     }
 }
 
-/// Collects the keys a struct serializes or skips.
+/// Collects the keys a struct encodes or skips.
 struct FieldList(Shape);
 
 /// How many fields a struct declares and how many of them are event fields. Counted, not collected: a stream asks

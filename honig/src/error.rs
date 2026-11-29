@@ -9,7 +9,7 @@ use std::fmt;
 pub enum ClientError {
     /// The request could not be sent or the connection broke off (connection or TLS for example).
     Transport(String),
-    /// A parameter or the body could not be serialized.
+    /// A parameter or the body could not be encoded.
     Encode(String),
     /// A documented response does not fit its schema. `pointer` says where.
     Decode {
@@ -46,10 +46,11 @@ pub enum ClientError {
         /// Raw response body. Its `Debug` shows it as text.
         body: bytes::Bytes,
     },
-    /// A body still arriving went past a limit in bytes: the `max_body_bytes` of the server.
+    /// The body of a request went past the `max_body_bytes` of a server while it arrived. Only code on the server
+    /// side gets this error: a handler that streams the body, or a layer.
     TooLarge(usize),
     /// The client has no credentials for any alternative of the operation's `security`, so the request is not sent. The
-    /// text lists the alternatives: schemes joined with `+` when one needs several, alternatives joined with `or`.
+    /// text lists the alternatives: schemes joined with `+` when one needs several, or with `or` when one can choose which one to send.
     MissingCredentials(String),
 }
 
@@ -127,8 +128,8 @@ impl ApiError {
         Self { status, message: message.into(), headers: Box::default(), body: None }
     }
 
-    /// Sets the error's body to `body` serialized as JSON under `media` (`application/problem+json`). `body` is
-    /// your own error type whatever schema it follows. A body that does not serialize leaves the error without one.
+    /// Sets the error's body to `body` encoded as JSON under `media` (`application/problem+json`). `body` is
+    /// your own error type whatever schema it follows. A body that does not encode leaves the error without one.
     #[must_use]
     pub fn with_body<T: serde::Serialize + ?Sized>(mut self, media: impl Into<Cow<'static, str>>, body: &T) -> Self {
         self.body = serde_json::to_vec(&crate::finite::Finite(body)).ok().map(|bytes| (media.into(), bytes.into()));

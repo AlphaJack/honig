@@ -13,7 +13,7 @@ pub use pairs::*;
 pub use percent::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// Parameter serialization style (`style` in the description).
+/// Parameter encoding style (`style` in the description).
 pub enum Style {
     /// `simple`: comma separated.
     Simple,

@@ -55,13 +55,23 @@ fn rust_in_the_book_comes_from_tested_files() {
 const RUNNING_EXAMPLE: [&str; 2] = ["examples/shop/", "tests/e2e/tests/v32_catalog/"];
 
 /// The Rust includes that call another API, each with why.
-const OTHER_APIS: [(&str, &str); 6] = [
+const OTHER_APIS: [(&str, &str); 13] = [
+    ("tests/e2e/tests/v32_security.rs:cookie-jar", "the catalog has no API key in a cookie"),
+    ("tests/e2e/tests/v32_text_bodies.rs:constant", "the catalog has no string that only its length constrains"),
+    ("tests/e2e/tests/v32_sse_items.rs:receive-items", "the catalog has no sequence as a request body"),
+    ("tests/e2e/tests/v32_mtls.rs:verify-cert", "the catalog has no mutualTLS scheme"),
+    ("tests/e2e/tests/v32_multipart.rs:receive-form", "the catalog has no multipart form"),
+    ("tests/e2e/tests/v32_multipart.rs:send-form", "the client of the same form"),
     ("tests/e2e/tests/v32_shop/client.rs:device-flow", "the catalog accepts only an API key"),
     ("tests/e2e/tests/v32_scopes.rs:problem-instance", "the error body of the catalog is its own, not RFC 9457"),
     ("tests/e2e/tests/v32_scopes.rs:scopes", "the API key of the catalog grants no scopes"),
+    ("tests/e2e/tests/v32_scopes.rs:tokens", "the struct that the same example looks its tokens up in"),
     ("tests/e2e/tests/v32_security.rs:checkout", "the catalog has one API key, not two credentials at once"),
     ("tests/e2e/tests/v32_security.rs:optional-rate-limit", "every operation of the catalog needs its key"),
-    ("tests/e2e/tests/v32_kitchen_sink.rs:whole-schema", "the catalog has no keyword that a Rust type cannot say"),
+    (
+        "tests/e2e/tests/v32_security.rs:checkout-end",
+        "the end of the same handler, after a line that only the test needs",
+    ),
 ];
 
 /// The `file:line: target` of each Rust include in `text` that is neither from the running example nor listed in
@@ -194,43 +204,117 @@ fn a_version_follows_its_crate_name() {
     );
 }
 
-/// `256` as `256 B`, `16 << 20` as `16 MiB`.
-fn size(expr: &str) -> String {
-    let (n, shift) = expr.split_once(" << ").map_or((expr, 0), |(n, s)| (n, s.parse().unwrap()));
-    let unit = match shift {
-        0 => "B",
-        10 => "KiB",
-        20 => "MiB",
-        other => panic!("a shift of {other}"),
+/// The Rust version that "Getting started" asks for is the one of the workspace.
+#[test]
+fn the_rust_version_in_the_book_is_the_one_of_the_workspace() {
+    let manifest = source("Cargo.toml");
+    let version = manifest.lines().find_map(|l| l.strip_prefix("rust-version = ")).unwrap().trim_matches('"');
+    let needed = format!("Rust {version} or newer");
+    assert!(source("docs/book/src/getting-started.md").contains(&needed), "the page should say {needed}");
+}
+
+/// The anchor that mdBook gives a heading: lowercase, a space as `-`, and only letters, digits, `-` and `_` kept.
+fn anchor(heading: &str) -> String {
+    let kept = |c: char| match c {
+        ' ' => Some('-'),
+        c if c.is_alphanumeric() || c == '-' || c == '_' => Some(c),
+        _ => None,
     };
-    format!("{} {unit}", n.trim())
+    heading.trim().to_lowercase().chars().filter_map(kept).collect()
 }
 
-/// The sizes and the steepest growth that the performance page gives are the ones of the benches.
-#[test]
-fn the_bench_limits_on_the_performance_page_are_the_benches_ones() {
-    let page = source("docs/book/src/performance.md");
-    let simd = source("honig/benches/simd.rs");
-    let sizes = simd.lines().find_map(|l| l.strip_prefix("const SIZES: ")).unwrap();
-    let list = sizes.split_once("= [").unwrap().1.trim_end_matches("];");
-    let all: Vec<&str> = list.split(", ").collect();
-    let range = format!("from {} to {}", size(all[0]), size(all[all.len() - 1]));
-    assert!(page.contains(&range), "the page should say {range}");
-    let callgrind = source("tests/bench-support/src/callgrind.rs");
-    let exponent = callgrind.lines().find_map(|l| l.strip_prefix("const MAX_EXPONENT: f64 = ")).unwrap();
-    let steepest = format!("n^{}", exponent.trim_end_matches(';'));
-    assert!(page.contains(&steepest), "the page should say {steepest}");
+/// The anchors of the headings of the page at `path`, and of each page that it includes whole.
+fn anchors(path: &std::path::Path) -> Vec<String> {
+    let (mut found, mut fenced) = (vec![], false);
+    for line in fs::read_to_string(path).unwrap().lines() {
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        } else if fenced {
+        } else if let Some(page) =
+            included(line.trim()).filter(|t| std::path::Path::new(t).extension().is_some_and(|e| e == "md"))
+        {
+            let dir = path.parent().unwrap().to_path_buf();
+            found.extend(anchors(&page.split('/').fold(dir, |p, part| p.join(part))));
+        } else if line.starts_with('#') {
+            found.push(anchor(line.trim_start_matches('#')));
+        }
+    }
+    found
 }
 
-/// The Overlay versions that the settings page names are the ones that `overlay::apply` accepts.
+/// A link to a heading, `[Types](types.md#build-a-struct)` or `[below](#options)`, points at a heading that the page
+/// has. mdBook builds a link to a missing heading without a word.
 #[test]
-fn the_overlay_versions_on_the_settings_page_are_the_accepted_ones() {
+fn links_to_a_heading_find_it() {
+    let book = root().join("docs").join("book").join("src");
+    let mut broken = vec![];
+    for entry in fs::read_dir(&book).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "md") {
+            continue;
+        }
+        let mut fenced = false;
+        for (i, line) in fs::read_to_string(&path).unwrap().lines().enumerate() {
+            fenced ^= line.trim_start().starts_with("```");
+            let targets = line.split("](").skip(1).filter_map(|rest| rest.split_once(')')).map(|(target, _)| target);
+            for (target, (page, wanted)) in targets.filter_map(|t| Some((t, t.split_once('#')?))) {
+                let to = if page.is_empty() { path.clone() } else { book.join(page) };
+                let local = !page.contains(':') && to.extension().is_some_and(|e| e == "md");
+                if !fenced && local && !anchors(&to).iter().any(|a| a == wanted) {
+                    let file = path.strip_prefix(root()).unwrap().display();
+                    broken.push(format!("{file}:{}: {target}", i + 1));
+                }
+            }
+        }
+    }
+    assert!(broken.is_empty(), "links to a heading that the page does not have:\n{}", broken.join("\n"));
+}
+
+#[test]
+fn a_heading_becomes_its_anchor() {
+    assert_eq!(anchor(" Add Honig to your crate"), "add-honig-to-your-crate");
+    assert_eq!(anchor(" `generate --check`"), "generate---check");
+}
+
+/// The `file:line` of each table header in `text` below a module table, such as `[package.metadata.honig.api.derives]`.
+fn subtables(file: &str, text: &str) -> Vec<String> {
+    let header = |line: &str| {
+        let path = line.trim().strip_prefix("[package.metadata.honig.")?.strip_suffix(']')?;
+        path.contains('.').then_some(())
+    };
+    text.lines().enumerate().filter(|(_, l)| header(l).is_some()).map(|(i, _)| format!("{file}:{}", i + 1)).collect()
+}
+
+/// A setting with a table of its own is written on one line in the module table, as `client = { .. }` is. So every
+/// example has one shape: the header of the module and one line per setting.
+#[test]
+fn settings_examples_have_no_table_below_the_module() {
+    let book = root().join("docs").join("book").join("src");
+    let mut pages: Vec<_> = fs::read_dir(&book).unwrap().map(|e| e.unwrap().path()).collect();
+    pages.extend([root().join("README.md"), root().join("honig").join("README.md")]);
+    let mut found = vec![];
+    for path in pages.iter().filter(|p| p.extension().is_some_and(|e| e == "md")) {
+        let file = path.strip_prefix(root()).unwrap().display().to_string();
+        found.extend(subtables(&file, &fs::read_to_string(path).unwrap()));
+    }
+    assert!(found.is_empty(), "write the setting on one line in the module table:\n{}", found.join("\n"));
+}
+
+#[test]
+fn a_table_below_a_module_is_found() {
+    let page = "[package.metadata.honig.api]\nderives = { Order = [\"Hash\"] }\n[package.metadata.honig.api.derives]\n";
+    assert_eq!(subtables("page.md", page), ["page.md:3"]);
+}
+
+/// The Overlay versions that the page of the overlays gives are the ones that `overlay::apply` accepts.
+#[test]
+fn the_overlay_versions_in_the_book_are_the_accepted_ones() {
     let overlay = source("src/overlay.rs");
     let list = overlay.lines().find_map(|l| l.trim().strip_prefix("if ![")).unwrap();
     let all: Vec<&str> =
         list.split("].iter()").next().unwrap().split(", ").map(|v| v.trim_matches(['"', '.'])).collect();
     let range = format!("Overlay {} to {}", all[0], all[all.len() - 1]);
-    assert!(source("docs/book/src/settings.md").contains(&range), "the settings page should say {range}");
+    assert!(source("docs/book/src/project.md").contains(&range), "the page of the overlays should say {range}");
 }
 
 /// Each `api::` or `honig::` path in the docs, such as `api::Nullable::Absent`, without generics or arguments.
@@ -244,7 +328,7 @@ fn paths(text: &str) -> Vec<String> {
 }
 
 /// Each name in an `api::` or `honig::` path of the docs exists. A member such as `Absent` in `api::Nullable::Absent`
-/// is a word of the file that defines `Nullable`, and any other name a word of honig's source or of a generated
+/// is a word of the file that defines `Nullable`, and any other name a word of Honig's source or of a generated
 /// module. So a rename such as `Response::Success` to `Response::Successful` cannot leave the old name on a page.
 #[test]
 fn names_in_the_docs_exist() {

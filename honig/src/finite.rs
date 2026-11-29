@@ -9,7 +9,7 @@ use serde::ser::{
     SerializeTupleStruct, SerializeTupleVariant, Serializer,
 };
 
-/// `T` serialized with every `f32` and `f64` in it checked to be finite.
+/// `T` encoded with every `f32` and `f64` in it checked to be finite.
 pub(crate) struct Finite<'a, T: ?Sized>(pub &'a T);
 
 impl<T: Serialize + ?Sized> Serialize for Finite<'_, T> {

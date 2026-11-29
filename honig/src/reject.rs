@@ -421,9 +421,14 @@ pub struct Rejection<Id = ()> {
 }
 
 impl<Id> Rejection<Id> {
-    /// Returns the body that your handler or a layer set ([`ApiError::with_body`]). Otherwise the reason in the error
-    /// body of the description that the server fills by name ([`Rejection::schema`]). Otherwise RFC 9457
-    /// `problem+json`. It is the default `error_response` of an `Api` whose error bodies are all filled so.
+    /// Returns the response for a refused request. Its body is the first of these that applies:
+    ///
+    /// 1. The body that your handler or a layer set with [`ApiError::with_body`].
+    /// 2. The error body of the description, when the server can fill it by the names of its properties
+    ///    ([`Rejection::schema`]).
+    /// 3. RFC 9457 `problem+json`.
+    ///
+    /// It is the default `error_response` of an `Api` whose error bodies the server can all fill.
     pub fn response(&self) -> Response {
         self.reason.own().unwrap_or_else(|| {
             self.schema.map_or_else(|| self.reason.problem().into_response(), |s| self.reason.in_schema(s))
@@ -431,7 +436,7 @@ impl<Id> Rejection<Id> {
     }
 
     /// Returns `body` as the JSON error body of the reason, with its status and headers. A body that your handler or a
-    /// layer set ([`ApiError::with_body`]) goes out instead. A `body` that does not serialize gives
+    /// layer set ([`ApiError::with_body`]) goes out instead. A `body` that does not encode gives
     /// [`Rejection::response`].
     pub fn json<T: serde::Serialize + ?Sized>(&self, body: &T) -> Response {
         if let Some(own) = self.reason.own() {

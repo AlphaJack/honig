@@ -1,16 +1,17 @@
 //! Layers: the limits of tower inside the server, a rate limit as a filter, your own error bodies and tower-http
 //! outside.
 
+use honig::http::{HeaderValue, StatusCode, header};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
+use subtle::ConstantTimeEq as _;
 
 use axum::response::IntoResponse;
 use e2e::v32_catalog::api;
 use tower::ServiceExt;
 
 use super::Catalog;
-use honig::http::StatusCode;
 
 // ANCHOR: inside
 /// Limits that answer in the description's error schema: a `503` once a request lasts too long or too many run.
@@ -24,28 +25,29 @@ fn limited() -> axum::Router {
 // ANCHOR_END: inside
 
 // ANCHOR: rate-limit
-/// At most `limit` requests. A real limiter keys its count by caller and time window. It keeps it in the same way in
+/// At most `limit` requests. A real limiter keys its count by sender and time window. It keeps it in the same way in
 /// an `Arc` because the layer is cloned for every request.
 fn rate_limited(limit: u32) -> axum::Router {
     let used = Arc::new(AtomicU32::new(0));
     api::Server::new(Catalog::default())
-        .operation_layer(tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
-            let over = used.fetch_add(1, Ordering::Relaxed) >= limit;
-            let refusal = api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "rate limit exceeded")
-                .with_header(honig::http::header::RETRY_AFTER, honig::http::HeaderValue::from_static("60"));
-            std::future::ready(if over { Err(refusal) } else { Ok(req) })
+        .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
+            if used.fetch_add(1, Ordering::Relaxed) < limit {
+                return Ok(req);
+            }
+            Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "rate limit exceeded")
+                .with_header(header::RETRY_AFTER, HeaderValue::from_static("60")))
         }))
         .into_router()
 }
 // ANCHOR_END: rate-limit
 
 // ANCHOR: per-operation
-/// Writes cost more than queries: only `createProduct`, `deleteProduct` and `putProductPhoto` are limited. The match lists every operation, so one added to the
-/// description fails to compile here until you decide its limit.
+/// Writes cost more than queries: only `createProduct`, `deleteProduct` and `putProductPhoto` are limited. The match
+/// lists every operation, so one added to the description fails to compile here until you decide its limit.
 fn writes_limited(limit: u32) -> axum::Router {
     let used = Arc::new(AtomicU32::new(0));
     api::Server::new(Catalog::default())
-        .operation_layer(tower::filter::AsyncFilterLayer::new(move |req: api::Request| {
+        .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
             let limited = match req.extensions().get::<api::Operation>() {
                 Some(
                     api::Operation::CreateProduct | api::Operation::DeleteProduct | api::Operation::PutProductPhoto,
@@ -59,12 +61,10 @@ fn writes_limited(limit: u32) -> axum::Router {
                 )
                 | None => false,
             };
-            let over = limited && used.fetch_add(1, Ordering::Relaxed) >= limit;
-            std::future::ready(if over {
-                Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "too many writes"))
-            } else {
-                Ok(req)
-            })
+            if limited && used.fetch_add(1, Ordering::Relaxed) >= limit {
+                return Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "too many writes"));
+            }
+            Ok(req)
         }))
         .into_router()
 }
@@ -80,9 +80,7 @@ fn plain_text_errors() -> axum::Router {
                 return own;
             }
             let mut response = reason.head();
-            response
-                .headers_mut()
-                .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("text/plain"));
+            response.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain"));
             *response.body_mut() = honig::Body::from(reason.detail().unwrap_or_default());
             response
         })
@@ -176,7 +174,7 @@ async fn layers_outside_answer_in_the_error_schema() {
 /// nothing again.
 async fn verify(mut req: api::Request) -> Result<api::Request, api::ApiError> {
     let len = honig::read_body(&mut req).await?.len();
-    let ok = req.headers().get("x-signature").and_then(|v| v.to_str().ok()) == Some(len.to_string().as_str());
+    let ok = req.headers().get("x-signature").is_some_and(|v| v == len.to_string().as_str());
     if ok { Ok(req) } else { Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "bad signature")) }
 }
 // ANCHOR_END: signed-body
@@ -193,7 +191,7 @@ fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
         // The client signs in its transport: the request is final there, body included.
         api::Client::new(crate::support::loopback(move |mut req: api::Request| {
             let signature = sign(req.body().bytes().len());
-            req.headers_mut().append("x-signature", honig::http::HeaderValue::try_from(signature).unwrap());
+            req.headers_mut().append("x-signature", HeaderValue::try_from(signature).unwrap());
             service.handle(req)
         }))
         .with_api_key("secret")
@@ -240,7 +238,7 @@ impl e2e::v32_scopes::api::Api for Orders {
         _: &e2e::v32_scopes::api::Request,
     ) -> Result<Option<honig::Granted<(), e2e::v32_scopes::api::server::PatScope>>, api::ApiError> {
         let scopes = vec![e2e::v32_scopes::api::server::PatScope::OrdersRead];
-        Ok((token == "read").then_some(honig::Granted { value: (), scopes }))
+        Ok(bool::from(token.as_bytes().ct_eq(b"read")).then_some(honig::Granted { value: (), scopes }))
     }
 
     async fn list_orders(
@@ -278,7 +276,7 @@ async fn one_tower_layer_serves_any_api() {
         .into_service();
     assert_eq!(get(catalog, "/v1/products").await.status(), 200);
     let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();
-    req.headers_mut().append("authorization", honig::http::HeaderValue::from_static("Bearer read"));
+    req.headers_mut().append("authorization", HeaderValue::from_static("Bearer read"));
     assert_eq!(orders.handle(req).await.status().as_u16(), 204);
     let seen: Vec<(&str, u32)> = counts.lock().unwrap().iter().map(|(k, v)| (*k, *v)).collect();
     assert_eq!(seen, [("list_orders", 1), ("list_products", 1)]);

@@ -43,7 +43,7 @@ pub(crate) fn from_value_as<T: DeserializeOwned>(value: Value) -> Result<T, Diag
     })
 }
 
-/// Serializes a model value back to JSON. Model types only contain string-keyed maps. Those always serialize.
+/// Encodes a model value back to JSON. Model types only contain string-keyed maps. Those always encode.
 #[cfg(test)]
 pub(crate) fn to_value<T: Serialize>(model: &T) -> Value {
     serde_json::to_value(model).expect("model serialization is infallible")

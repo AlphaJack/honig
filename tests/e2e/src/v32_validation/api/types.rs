@@ -58,7 +58,7 @@ impl TryFrom<::honig::UuidStr> for LegacyId {
 }
 ::honig::checked_impls!(LegacyId, ::honig::UuidStr);
 pub type Cents = i64;
-///The limits of `Cents` in the description, checked before a value converts to it.
+///The limits of `Cents` in the description, checked before your type parses a value.
 #[derive(Debug, Clone, Copy)]
 pub struct CentsLimits;
 impl ::honig::__private::formats::Check for CentsLimits {
@@ -4944,8 +4944,8 @@ impl TryFrom<serde_json::Value> for NotChecked4 {
     }
 }
 ::honig::checked_impls!(NotChecked4, serde_json::Value);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that converts to the type
-/// of its field. `build` returns the first field that did not convert.
+/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
+/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

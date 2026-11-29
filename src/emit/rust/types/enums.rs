@@ -281,7 +281,7 @@ fn remembered(n: &proc_macro2::Ident, u: &Union, buffer: &TokenStream, de: &Toke
 }
 
 /// Does the variant type declare the discriminator itself: a required string property, or one whose `const` is `tag`?
-/// Then it serializes directly without a buffer.
+/// Then it encodes directly without a buffer.
 pub(super) fn declares_tag(space: &Space<'_>, t: &Ty, property: &str, tag: &str) -> bool {
     let t = if let Ty::Indirect(inner) = t { inner } else { t };
     let Ty::Named(id) = t else { return false };

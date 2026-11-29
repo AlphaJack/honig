@@ -358,7 +358,7 @@ fn anchors_belong_to_their_resource() {
     assert!(err.iter().any(|d| d.message.contains("`y`")), "{:#?}", err.0);
 }
 
-/// A limit beside `x-rust-type` runs on the JSON value before it converts to your type: a field of that type decodes
+/// A limit beside `x-rust-type` runs on the JSON value before your type parses it: a field of that type decodes
 /// through the generated check.
 #[test]
 fn a_limit_beside_a_type_of_yours_is_checked() {
@@ -677,7 +677,7 @@ fn a_link_parameter_that_the_target_lacks_fails_generation() {
     }
 }
 
-/// A field whose object `default` honig cannot check has none: that is a warning, not silence. An object that it checks
+/// A field whose object `default` Honig cannot check has none: that is a warning, not silence. An object that it checks
 /// and a literal stay quiet.
 #[test]
 fn a_default_that_cannot_be_checked_is_a_warning() {
@@ -808,7 +808,7 @@ fn most_specific_request_media_type_is_tried_first_in_any_order() {
     }
 }
 
-// `pattern` (JSON Schema 2020-12 section 6.3.3): checked by honig's `regress` feature; one it cannot compile
+// `pattern` (JSON Schema 2020-12 section 6.3.3): checked by Honig's `regress` feature; one it cannot compile
 // is an error, and generation refuses the document.
 
 #[test]

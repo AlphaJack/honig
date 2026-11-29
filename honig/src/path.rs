@@ -1,4 +1,4 @@
-//! Where a value failed to deserialize: the JSON pointer (`/attachments/0/url`) of the innermost value whose
+//! Where a value failed to decode: the JSON pointer (`/attachments/0/url`) of the innermost value whose
 //! decoding failed. A server answers which field is wrong; serde's own errors only say what.
 
 use std::cell::RefCell;
@@ -6,7 +6,7 @@ use std::fmt;
 
 use serde::de::{self, DeserializeSeed, Deserializer, Visitor};
 
-/// Deserializes `T` from `de`. On failure it also gives the pointer of the failing value (`""` for the root).
+/// Decodes `T` from `de`. On failure it also gives the pointer of the failing value (`""` for the root).
 pub(crate) fn deserialize<'de, D, T>(de: D) -> Result<T, (String, D::Error)>
 where
     D: Deserializer<'de>,
@@ -198,7 +198,7 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Wrap<'_, '_, V> {
     }
 }
 
-/// A seed that deserializes its value tracked at `at`.
+/// A seed that decodes its value tracked at `at`.
 struct Seed<'a, 'b, S> {
     inner: S,
     at: &'a Chain<'a>,

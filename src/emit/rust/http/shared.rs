@@ -72,7 +72,7 @@ pub(crate) fn style(p: &Param) -> TokenStream {
     style_variant(p.style)
 }
 
-/// Returns honig's `Style` variant for a parameter style.
+/// Returns Honig's `Style` variant for a parameter style.
 pub(crate) fn style_variant(style: Style) -> TokenStream {
     let name = match style {
         Style::Simple => "Simple",

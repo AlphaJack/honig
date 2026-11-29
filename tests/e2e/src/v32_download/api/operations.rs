@@ -41,7 +41,7 @@ pub mod get_export {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -85,7 +85,7 @@ pub mod get_thumbnail {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -135,7 +135,7 @@ pub mod get_manifest {
         pub last_modified: Option<String>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, e_tag, last_modified } => {
@@ -194,7 +194,7 @@ pub mod replace_manifest {
         }
     );
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` converts the `Err` into any error type.
+        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),

@@ -15,7 +15,7 @@ pub(crate) fn key_order<T: Serialize + ?Sized>(v: &T) -> Vec<String> {
 /// that is no object. One pass and no sorted map, as `serde_json` would make.
 ///
 /// # Errors
-/// A value that does not serialize as JSON, such as a `NaN`.
+/// A value that does not encode as JSON, such as a `NaN`.
 pub(crate) fn members<T: Serialize + ?Sized>(
     v: &T,
 ) -> Result<Option<Vec<(String, serde_json::Value)>>, crate::ClientError> {
@@ -26,7 +26,7 @@ pub(crate) fn members<T: Serialize + ?Sized>(
     }
 }
 
-/// Not an object: no names to give. Or a value that does not serialize, with why.
+/// Not an object: no names to give. Or a value that does not encode, with why.
 #[derive(Debug)]
 struct NoObject(Option<String>);
 
@@ -44,7 +44,7 @@ impl ser::Error for NoObject {
     }
 }
 
-/// Collects the members of the object it serializes, with their values when `values`.
+/// Collects the members of the object it encodes, with their values when `values`.
 struct Keys {
     values: bool,
 }

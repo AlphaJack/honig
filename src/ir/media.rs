@@ -1,4 +1,4 @@
-//! Media types: how a body or message payload is serialized, and what of its schema each one checks.
+//! Media types: how a body or message payload is encoded, and what of its schema each one checks.
 
 use serde_json::Value;
 
@@ -6,7 +6,7 @@ use super::types::{Builder, Ty};
 use crate::json::join;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// Serialization of a body.
+/// Encoding of a body.
 pub(crate) enum MediaKind {
     /// JSON and `+json` types.
     Json,

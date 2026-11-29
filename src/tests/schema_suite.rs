@@ -139,7 +139,7 @@ fn component(i: usize, case: &Case) -> Value {
 /// Puts each document that a case retrieves into the `$defs` of its schema, with the URI that it is retrieved at as its
 /// `$id`, as the suite's README suggests. A document with an `$id` of its own keeps it: the URI becomes a `$ref` to it.
 fn embed(schema: &mut serde_json::Map<String, Value>, external: &serde_json::Map<String, Value>) {
-    // A metaschema that `$schema` names picks vocabularies, which honig does not use: it is no schema of the value.
+    // A metaschema that `$schema` names picks vocabularies, which Honig does not use: it is no schema of the value.
     let meta = schema.get("$schema").and_then(Value::as_str).map(str::to_owned);
     for (n, (uri, document)) in
         external.iter().enumerate().filter(|(_, (uri, _))| meta.as_deref() != Some(uri.as_str()))

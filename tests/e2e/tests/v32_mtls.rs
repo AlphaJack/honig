@@ -19,14 +19,19 @@ where
 struct Server;
 
 impl api::Api for Server {
-    type Cert = ();
+    type Cert = String;
     type Bearer = ();
     type ApiKey = ();
     type BasicAuth = ();
-    async fn verify_cert(&self, request: &api::Request) -> Result<Option<()>, api::ApiError> {
-        let vouched = request.headers().get("x-client-verify").and_then(|v| v.to_str().ok()) == Some("SUCCESS");
-        Ok(vouched.then_some(()))
+    // ANCHOR: verify-cert
+    /// The TLS terminator in front verified the certificate. It says so in headers that it sets itself. The subject of
+    /// the certificate is who sent the request.
+    async fn verify_cert(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
+        let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok());
+        let verified = header("x-client-verify") == Some("SUCCESS");
+        Ok(header("x-client-subject").filter(|_| verified).map(str::to_owned))
     }
+    // ANCHOR_END: verify-cert
     async fn verify_bearer(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
         Ok(Some(()))
     }
@@ -84,7 +89,7 @@ fn other_schemes_need_no_certificate() {
 #[test]
 fn the_verify_method_of_the_scheme_decides() {
     assert_eq!(get("/private", &[("x-client-verify", "FAILED")]), 401);
-    assert_eq!(get("/private", &[("x-client-verify", "SUCCESS")]), 204);
+    assert_eq!(get("/private", &[("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=partner")]), 204);
 }
 
 /// Takes the key `k1` and the login `ann:pw`, and nothing else.

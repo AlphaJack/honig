@@ -1374,8 +1374,8 @@ pub struct NotChecked4(pub(super) serde_json::Value);
 ::honig::checked_deserialize!(NotChecked4, serde_json::Value);
 ::honig::checked_twin!(NotChecked4, Nothing, serde_json::Value);
 ::honig::checked_impls!(NotChecked4, serde_json::Value);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that converts to the type
-/// of its field. `build` returns the first field that did not convert.
+/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
+/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

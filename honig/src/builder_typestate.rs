@@ -1,5 +1,5 @@
 //! Builders that accept every value by name: one type parameter per required value, so `build` exists once each is set.
-//! Each setter accepts `impl TryInto` and keeps the first value that does not convert; `build` returns it, or the
+//! Each setter accepts `impl TryInto` and keeps the first value that does not parse; `build` returns it, or the
 //! value.
 
 use std::fmt;
@@ -10,11 +10,11 @@ use crate::BuildError;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Unset;
 
-/// A required value that a builder got. `None` when it did not convert: the builder stores the error.
+/// A required value that a builder got. `None` when it did not parse: the builder stores the error.
 #[derive(Debug, Clone)]
 pub struct Set<T>(pub Option<T>);
 
-/// Returns `value` converted to the type of `wire`, or the first error. After an error nothing converts.
+/// Returns `value` parsed into the type of `wire`, or the first error. After an error nothing is parsed.
 #[doc(hidden)]
 pub fn put<T, V>(wire: &'static str, value: V, error: Option<BuildError>) -> (Option<T>, Option<BuildError>)
 where
@@ -31,7 +31,7 @@ where
 }
 
 /// Writes a builder `$builder` of `$target`: one type parameter per required value, `Unset` until its setter runs.
-/// Each setter accepts `impl TryInto` and keeps the first value that does not convert; `build` exists once every
+/// Each setter accepts `impl TryInto` and keeps the first value that does not parse; `build` exists once every
 /// required value is set and returns that error, or the value (through `TryFrom` into `$outer` when given, for the
 /// rules across fields).
 ///
@@ -91,7 +91,7 @@ macro_rules! typestate_builder {
         }
 
         impl $builder<$($crate::Set<$ty>),*> {
-            /// Returns the value: the first one that did not convert, or a rule across fields that it breaks.
+            /// Returns the value: the first one that did not parse, or a rule across fields that it breaks.
             pub fn build(self) -> Result<$crate::typestate_builder!(@out [$($target)::+] $([$($outer)::+])?), $crate::BuildError> {
                 if let Some(e) = self.__error {
                     return Err(e);

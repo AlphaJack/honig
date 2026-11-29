@@ -77,15 +77,19 @@ impl api::Api for Tiles {
     ) -> Result<ops::chat_stream::Response, api::ApiError> {
         Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
     }
-    async fn tile_batch(
-        &self,
-        p: ops::tile_batch::Params,
-        _: &api::Context<'_>,
-    ) -> Result<ops::tile_batch::Response, api::ApiError> {
-        // Each item is checked as it is decoded: a body past its limits ends in an `Err`.
-        p.body.collect().await.map_err(|e| api::ApiError::new(StatusCode::BAD_REQUEST, e.to_string()))?;
+    // ANCHOR: receive-items
+    /// Reads the tiles of a JSON Lines body one at a time. An item that does not parse, or one past a limit of the
+    /// sequence, is an `Err`, and `?` refuses the request.
+    async fn tile_batch(&self, mut params: ops::tile_batch::Params, _: &api::Context<'_>) -> ops::tile_batch::Result {
+        use futures_util::StreamExt as _;
+        let mut rows = 0;
+        while let Some(tile) = params.body.next().await {
+            rows += tile?.rows;
+        }
+        tracing::debug!(rows, "tiles received");
         Ok(ops::tile_batch::Response::NoContent)
     }
+    // ANCHOR_END: receive-items
     async fn tile_top(
         &self,
         _: ops::tile_top::Params,

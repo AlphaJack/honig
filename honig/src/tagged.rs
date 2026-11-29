@@ -1,4 +1,4 @@
-//! Deserializing tagged unions from a buffered value.
+//! Decoding tagged unions from a buffered value.
 
 use std::borrow::Cow;
 use std::fmt;
@@ -167,7 +167,7 @@ impl<'de> Content<'de> {
         d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, ExactVisitor)
     }
 
-    /// Deserializes `T` from the buffered value.
+    /// Decodes `T` from the buffered value.
     /// Errors: the value does not fit `T`.
     pub fn decode<T: Deserialize<'de>>(self) -> Result<T, serde_json::Error> {
         // Raw text is parsed in place; a buffer hands its strings over.

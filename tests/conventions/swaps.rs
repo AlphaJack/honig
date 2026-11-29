@@ -71,7 +71,7 @@ impl<'ast> Visit<'ast> for Found {
     }
 
     fn visit_item_impl(&mut self, item: &'ast syn::ItemImpl) {
-        // A trait fixes the signatures of its impl: `route` of honig's `Operations`, the methods of a user's `Api`.
+        // A trait fixes the signatures of its impl: `route` of Honig's `Operations`, the methods of a user's `Api`.
         if item.trait_.is_none() {
             syn::visit::visit_item_impl(self, item);
         }

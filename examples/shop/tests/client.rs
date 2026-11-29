@@ -3,35 +3,46 @@
 #![expect(clippy::disallowed_methods, reason = "runs the server of the example")]
 
 use shop::Catalog;
+// ANCHOR: use
 use shop::api::{self, operations as ops, types};
+// ANCHOR_END: use
 
 // ANCHOR: client
 // ANCHOR: new-client
-/// A client of the catalog at `base_url` with the API key of the staff.
-fn staff_client(base_url: &str) -> api::Client<honig::ReqwestTransport> {
-    let transport = honig::ReqwestTransport::new(base_url).expect("a base URL");
-    api::Client::new(transport).with_api_key(shop::API_KEY)
+/// The catalog as the code of an application uses it. It owns the generated client.
+struct Shop<T> {
+    client: api::Client<T>,
+}
+
+impl Shop<honig::ReqwestTransport> {
+    /// Connects to the catalog at `base_url` with the API key of the staff.
+    fn connect(base_url: &str) -> Result<Self, api::ClientError> {
+        let transport = honig::ReqwestTransport::new(base_url)?;
+        Ok(Self { client: api::Client::new(transport).with_api_key(shop::API_KEY) })
+    }
 }
 // ANCHOR_END: new-client
 
-// ANCHOR: calls
-/// Adds `product` and reads it back by the ID that the server gave it. `None` when the server did not add it.
-async fn create_and_read(
-    client: &api::Client<impl api::Transport>,
-    product: types::ProductRequest,
-) -> Result<Option<types::Product>, api::ClientError> {
-    let created = client.create_product(ops::create_product::Params::new(product)).await?;
-    let ops::create_product::Response::Created(created) = created else { return Ok(None) };
-    let id = match created {
-        types::Product::Physical(p) => p.id,
-        types::Product::Digital(d) => d.id,
-    };
-    Ok(match client.get_product(ops::get_product::Params::new(id)).await? {
-        ops::get_product::Response::Ok(product) => Some(product),
-        ops::get_product::Response::NotFound(_) => None,
-    })
+impl<T: api::Transport> Shop<T> {
+    // ANCHOR: calls
+    /// Adds `product` and reads it back by the ID that the server gave it. `None` when the server did not add it.
+    async fn create_and_read(
+        &self,
+        product: types::ProductRequest,
+    ) -> Result<Option<types::Product>, api::ClientError> {
+        let created = self.client.create_product(ops::create_product::Params::new(product)).await?;
+        let ops::create_product::Response::Created(created) = created else { return Ok(None) };
+        let id = match created {
+            types::Product::Physical(p) => p.id,
+            types::Product::Digital(d) => d.id,
+        };
+        Ok(match self.client.get_product(ops::get_product::Params::new(id)).await? {
+            ops::get_product::Response::Ok(product) => Some(product),
+            ops::get_product::Response::NotFound(_) => None,
+        })
+    }
+    // ANCHOR_END: calls
 }
-// ANCHOR_END: calls
 // ANCHOR_END: client
 
 #[tokio::test]
@@ -40,12 +51,12 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let client = staff_client(&base_url);
+    let shop = Shop::connect(&base_url).unwrap();
     let guide = types::ProductRequest::Digital(types::DigitalRequest::new("Repair guide".to_owned()));
-    assert!(create_and_read(&client, guide).await.unwrap().is_some());
+    assert!(shop.create_and_read(guide).await.unwrap().is_some());
     let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
     let stored = types::Product::Physical(types::Physical::new(1, "Desk lamp".to_owned()));
-    assert_eq!(create_and_read(&client, lamp).await.unwrap(), Some(stored), "the second product has the ID 1");
+    assert_eq!(shop.create_and_read(lamp).await.unwrap(), Some(stored), "the second product has the ID 1");
 }
 
 /// The server accepts only the shop's key: a request with another one is refused.
@@ -71,7 +82,7 @@ async fn a_photo_comes_back_as_it_went_up() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let client = staff_client(&base_url);
+    let client = Shop::connect(&base_url).unwrap().client;
     let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
     client.create_product(ops::create_product::Params::new(lamp)).await.unwrap();
     let png = || api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");

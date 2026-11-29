@@ -2,12 +2,12 @@
 //! transport of your own.
 
 use assert_matches::assert_matches;
+use honig::http::{HeaderValue, StatusCode};
 use std::sync::Arc;
 
-use e2e::v32_catalog::api::{self, operations as ops};
+use e2e::v32_catalog::api::{self, operations as ops, types};
 
 use super::{Catalog, lamp};
-use honig::http::StatusCode;
 
 // ANCHOR: hyper
 async fn serve_with_hyper(listener: tokio::net::TcpListener) -> std::io::Result<()> {
@@ -24,7 +24,7 @@ async fn serve_with_hyper(listener: tokio::net::TcpListener) -> std::io::Result<
 // ANCHOR: ureq
 /// The blocking client. `block_on` returns once the response is received with no async runtime.
 fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::ClientError> {
-    let client = api::Client::new(honig::UreqTransport::new(base_url).expect("a base URL")).with_api_key("secret");
+    let client = api::Client::new(honig::UreqTransport::new(base_url)?).with_api_key("secret");
     honig::block_on(client.list_products(ops::list_products::Params::new()))
 }
 // ANCHOR_END: ureq
@@ -42,7 +42,7 @@ async fn hyper_serves_the_catalog_and_ureq_calls_it() {
 /// A client that keeps an in-memory HTTP cache and revalidates with `If-None-Match`. It retries transient failures
 /// (a lost connection, 5xx, 429) of idempotent requests with exponential backoff. It is a `reqwest-middleware` stack
 /// sent through `ReqwestMiddlewareTransport`.
-fn retrying(base_url: &str) -> api::Client<honig::ReqwestMiddlewareTransport> {
+fn retrying(base_url: &str) -> Result<api::Client<honig::ReqwestMiddlewareTransport>, api::ClientError> {
     use http_cache_reqwest::{Cache, CacheMode, HttpCache, HttpCacheOptions, MokaManager};
     let policy = reqwest_retry::policies::ExponentialBackoff::builder().build_with_max_retries(3);
     let cache =
@@ -51,8 +51,8 @@ fn retrying(base_url: &str) -> api::Client<honig::ReqwestMiddlewareTransport> {
         .with(Cache(cache))
         .with(honig::IdempotentOnly(reqwest_retry::RetryTransientMiddleware::new_with_policy(policy)))
         .build();
-    api::Client::new(honig::ReqwestMiddlewareTransport::with_client(stack, base_url).expect("a base URL"))
-        .with_api_key("secret")
+    let transport = honig::ReqwestMiddlewareTransport::with_client(stack, base_url)?;
+    Ok(api::Client::new(transport).with_api_key("secret"))
 }
 // ANCHOR_END: retry
 
@@ -72,7 +72,7 @@ async fn the_client_retries_until_the_server_answers() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
-    let listed = retrying(&base_url).list_products(ops::list_products::Params::new()).await.unwrap();
+    let listed = retrying(&base_url).unwrap().list_products(ops::list_products::Params::new()).await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
 }
 
@@ -92,7 +92,7 @@ async fn the_client_sends_a_failed_post_once() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
-    let created = retrying(&base_url).create_product(ops::create_product::Params::new(lamp())).await.unwrap();
+    let created = retrying(&base_url).unwrap().create_product(ops::create_product::Params::new(lamp())).await.unwrap();
     assert_matches!(
         created,
         ops::create_product::Response::Default { status: ops::create_product::DefaultStatus::ServiceUnavailable, .. }
@@ -101,19 +101,39 @@ async fn the_client_sends_a_failed_post_once() {
 }
 
 // ANCHOR: loopback
-/// A client wired straight to the server with no socket. A test of your server needs this.
+/// A client wired straight to the server with no socket.
 fn in_memory_client() -> api::Client<impl api::Transport> {
     let service = api::Server::new(Catalog::default()).into_service();
     api::Client::new(service).with_api_key("secret")
 }
-// ANCHOR_END: loopback
 
 #[tokio::test]
-async fn the_in_memory_client_reaches_the_server() {
+async fn a_created_product_is_read_back() {
     let client = in_memory_client();
-    client.create_product(ops::create_product::Params::new(lamp())).await.unwrap();
+    let lamp = types::ProductRequest::Physical(types::PhysicalRequest::new("Desk lamp".to_owned()));
+    let created = client.create_product(ops::create_product::Params::new(lamp)).await.unwrap();
+    assert!(matches!(created, ops::create_product::Response::Created(_)));
     let found = client.get_product(ops::get_product::Params::new(0)).await.unwrap();
-    assert_eq!(found, ops::get_product::Response::Ok(super::stored_lamp()));
+    assert!(matches!(found, ops::get_product::Response::Ok(types::Product::Physical(p)) if p.name == "Desk lamp"));
+}
+// ANCHOR_END: loopback
+
+// ANCHOR: timeout
+/// A client whose requests give up after ten seconds and say which program sends them.
+fn with_timeout(base_url: &str) -> Result<api::Client<honig::ReqwestTransport>, Box<dyn std::error::Error>> {
+    let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent("shop-cli").build()?;
+    Ok(api::Client::new(honig::ReqwestTransport::with_client(http, base_url)?).with_api_key("secret"))
+}
+// ANCHOR_END: timeout
+
+#[tokio::test]
+async fn a_client_of_your_own_settings_calls_the_server() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let router = api::Server::new(Catalog::default()).into_router();
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    let found = with_timeout(&base_url).unwrap().get_product(ops::get_product::Params::new(0)).await.unwrap();
+    assert_matches!(found, ops::get_product::Response::NotFound(_));
 }
 
 // ANCHOR: transport
@@ -121,7 +141,7 @@ async fn the_in_memory_client_reaches_the_server() {
 fn with_request_id(transport: impl api::Transport) -> impl api::Transport {
     tower::ServiceBuilder::new()
         .map_request(|mut req: api::Request| {
-            req.headers_mut().insert("x-request-id", honig::http::HeaderValue::from_static("req-1"));
+            req.headers_mut().insert("x-request-id", HeaderValue::from_static("req-1"));
             req
         })
         .service(transport)

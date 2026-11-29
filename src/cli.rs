@@ -27,7 +27,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Add a module to Cargo.toml and the `honig` dependency with your adapters
+    /// Add a module to Cargo.toml and print the `cargo add` lines that the crate needs
     Init {
         spec: String,
         /// The module to add
@@ -202,7 +202,7 @@ struct Module {
     generated: generate::Generated,
 }
 
-/// The modules generated in memory and honig features that all of them need.
+/// The modules generated in memory and `honig` features that all of them need.
 struct Plan {
     runtime: Vec<&'static str>,
     selected: Vec<Module>,
@@ -210,7 +210,7 @@ struct Plan {
 
 /// Generates or checks every module, or only the module `only`.
 ///
-/// the honig dependency serves every module. So it needs the features of every module, also when `only` writes one
+/// the `honig` dependency serves every module. So it needs the features of every module, also when `only` writes one
 /// module. Nothing is written when it lacks one. A crate without the dependency gets its modules and a hint.
 fn generate_or_check(check: bool, only: Option<&str>, args: &Args) -> Result<ExitCode, Failure> {
     let manifest = settings::Manifest::load(&args.manifest)?;
@@ -227,7 +227,7 @@ fn generate_or_check(check: bool, only: Option<&str>, args: &Args) -> Result<Exi
     write_modules(&selected, &runtime, args)
 }
 
-/// Returns every module generated in memory, and honig features that all of them need. Only the module `only` is
+/// Returns every module generated in memory, and `honig` features that all of them need. Only the module `only` is
 /// kept, when there is one. `None` when a module does not generate: its diagnostics are printed.
 fn generate_modules(manifest: &settings::Manifest, only: Option<&str>, args: &Args) -> Result<Option<Plan>, Failure> {
     let modules = settings::modules(manifest, &args.manifest)?;
@@ -278,7 +278,7 @@ fn generate_modules(manifest: &settings::Manifest, only: Option<&str>, args: &Ar
             print(&generated.diagnostics, false);
             return Ok(None);
         }
-        // honig features every module needs: the halves and the codecs of its description.
+        // `honig` features every module needs: the halves and the codecs of its description.
         for feature in &generated.runtime_features {
             if !runtime.contains(feature) {
                 runtime.push(feature);
@@ -320,7 +320,7 @@ fn check_modules(selected: &[Module], args: &Args) -> ExitCode {
 /// Runs `generate`: writes each module.
 fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<ExitCode, Failure> {
     // A file `src/<module>.rs` of yours next to the directory would make `mod <module>;` ambiguous. Nothing is written
-    // then. One that honig wrote is the root of the module, or a root that an earlier run wrote there.
+    // then. One that Honig wrote is the root of the module, or a root that an earlier run wrote there.
     let beside = |m: &&Module| m.cfg.output_path().with_extension("rs");
     if let Some(m) =
         selected.iter().find(|m| crate::disk::is_file(&beside(m)) && !crate::disk::is_generated(&beside(m)))
@@ -357,7 +357,7 @@ fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<E
     Ok(ExitCode::SUCCESS)
 }
 
-/// Tells the user what is still missing in their crate. `runtime` lists the honig features that the modules need.
+/// Tells the user what is still missing in their crate. `runtime` lists the `honig` features that the modules need.
 fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
     let deps = settings::Manifest::load(manifest).unwrap_or_default();
     if deps.runtime().is_none() {
@@ -419,17 +419,18 @@ fn init(spec: &str, module: &str, args: &Args) -> Result<ExitCode, Failure> {
     }
     let out = format!("{}\n\n{}", text.trim_end(), settings::init_table(&spec.replace('\\', "/"), module));
     crate::disk::write(&args.manifest, &out)?;
-    args.say(format_args!("added [{table}] to {}", args.manifest.display()));
+    // Each command is a line of its own, so the block pastes into a shell.
+    args.say(format_args!("added [{table}] to {}, run these commands next:\n", args.manifest.display()));
     if manifest.runtime().is_none() {
         // The features that `generate` will ask for. A description that does not generate yet needs the halves.
         let written = settings::Manifest::load(&args.manifest)?;
         let needed = generate_modules(&written, None, args)?.map_or_else(|| vec!["client", "server"], |p| p.runtime);
-        args.say(format_args!("next: {}", crate::manifest::add_line(&needed)));
+        args.say(format_args!("{}", crate::manifest::add_line(&needed)));
     }
     for line in serde_lines(&manifest) {
-        args.say(format_args!("next: {line}"));
+        args.say(format_args!("{line}"));
     }
-    args.say(format_args!("next: cargo honig generate"));
+    args.say(format_args!("cargo honig generate"));
     Ok(ExitCode::SUCCESS)
 }
 

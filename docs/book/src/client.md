@@ -1,140 +1,67 @@
 # Client
 
-Each operation of the description is a method of the generated `Client`. It accepts a `Params` with one field per parameter and returns one variant per documented response. The examples of this page call the catalog of the [shop](recipes.md#api-server-and-client): each section shows the part of its `openapi.yaml` that it relies on.
+Calling an API by hand means building URLs, encoding parameters and guessing what comes back. The generated `Client` does all of that for you. It has one method per operation, and each method tells you exactly which responses to expect.
+
+The examples of this page call the catalog of the [tutorial](tutorial-server.md). Each section shows the part of `openapi.yaml` that it uses.
+
+## Create a client
+
+A client needs a transport and the credentials of the API. Our examples keep the client in a struct, as you would in an application that adds methods of its own:
 
 ```rust
-{{#include ../../../examples/shop/tests/client.rs:client}}
+{{#include ../../../examples/shop/tests/client.rs:new-client}}
 ```
 
-`Params::new` accepts the path parameters in URL order. Then it accepts the other required parameters and then a required body. It exists only when no two of them have one type, an alias counting as the type that it names. So a reordered description cannot swap two arguments silently: a swap is a type error, or there is no `new` and the builder names each value. With no arguments `Params::default()` is the same value.
+Each example below is a method of this `Shop` and calls the generated client as `self.client`.
 
-A method accepts its `Params` or a reference to them. So `&params` keeps them for a retry. JSON, XML, form and multipart bodies are encoded from the reference with no copy.
+Three things to know:
 
-Each security scheme gets its own setter with its name, such as `with_api_key` or `with_bearer_auth`. A misspelt scheme is a compile error.
+- **The transport** sends the requests. [Adapters](adapters.md) lists your choices.
+- **The base URL** is yours to set: a test server, a staging host or the server of the description.
+- **The credentials** have one setter per security scheme of the description, such as `with_api_key` or `with_bearer_auth`. Misspell a scheme and it doesn't compile.
 
-## Response media type
-
-An operation whose success responses come in several media types has a `media` in its `Params`. The client prefers it in `Accept` and lists the others after it at `q=0.9`. A server whose answer depends on the resource then sends one the client decodes and not `406`. The catalog exports its products as JSON or CSV:
-
-```yaml
-{{#include ../../../examples/shop/openapi.yaml:media}}
-```
+Want the URL from the description? `api::client::SERVERS` lists its `servers`, and `resolve` fills the variables of a server URL:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:media}}
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:server-url}}
 ```
 
-## Links and callbacks
+### Cookie sessions
 
-Response `links` become typed structs that fill the parameters of the linked operation. A product links to its deletion:
-
-```yaml
-{{#include ../../../examples/shop/openapi.yaml:links}}
-```
+Is the API key of a scheme in a cookie, and does a browser or a cookie store already manage that cookie? Then pass `honig::CookieJar` in place of a value. The client sends no `Cookie` header of its own and leaves the cookie to them. The catalog has no such scheme, so this example is another API with the schemes `key` and `session`:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:links}}
+{{#include ../../../tests/e2e/tests/v32_security.rs:cookie-jar}}
 ```
 
-The URL of a callback comes from the request that declares it. Adding a product notifies the URL that the request names:
+## Pass parameters
 
-```yaml
-{{#include ../../../examples/shop/openapi.yaml:callback}}
-```
+Each method accepts the `Params` struct of its operation. `Params` has one field per parameter and one for the body.
+
+For the required values there's `Params::new`. It accepts them in this order:
+
+1. The path parameters, in the order of the URL.
+2. The other required parameters.
+3. The required body.
+
+An operation without required values has `Params::new()` without arguments.
+
+For the optional values use the builder. It sets each value by its name. `listProducts` has two optional parameters:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:callback}}
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:params}}
 ```
 
-## OAuth2
+Did you notice `&params`? A method accepts `Params` by value or by reference. Pass a reference when you want to keep the value, as this example does for its second attempt. JSON, XML, form and multipart bodies are encoded from the reference without a copy.
 
-A client credentials flow fetches its token with `authorize_<scheme>`. A device authorization flow (OpenAPI 3.2) shows a code to the user and then polls. The catalog accepts only an API key, so this example calls another shop, whose `oAuth2` scheme declares:
+> [!NOTE]
+> `Params::new` exists only when no two required values have the same Rust type. That way a reordered description can never swap two of your arguments silently. Where `new` doesn't exist, the builder sets each value by its name.
 
-```yaml
-{{#include ../../../tests/fixtures/v32/shop.yaml:device-flow}}
-```
+## Handle the response
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_shop/client.rs:device-flow}}
-```
+A method returns the `Response` enum of its operation, with one variant per response that the description declares. You saw the `match` in the [tutorial](tutorial-client.md#call-an-operation).
 
-Other flows get helpers by what the scheme declares:
-
-| Flow | Methods |
-|---|---|
-| Authorization code (PKCE) | `Client::authorization_url_<s>(client_id, ..., &pkce)` and then `exchange_code_<s>(client_id, secret, code, redirect_uri, &pkce)` |
-| Password | `authorize_password_<s>(client_id, secret, user, password, scopes)` |
-| Implicit | `Client::implicit_url_<s>(client_id, ...)` |
-| Refresh | `refresh_<s>(client_id, secret, refresh_token)` |
-| OpenID Connect and RFC 8414 | `discover_<s>()` returns the token, authorization and device endpoints |
-
-Every helper takes the client id first and its secret second, so the two stay at one place whatever the flow. A helper of a scheme with scopes takes them as its scope enum, such as `&[api::operations::PatScope::Read]`: a scope that the description does not list does not compile.
-
-## Streams
-
-A response declared as a sequence also gets `<op>_stream`. The sequence is JSON Lines or JSON text sequences or server-sent events. `<op>_stream` gives a `Stream` that yields each item as it arrives. Consume it with `futures_util::StreamExt::next`. A binary response gets the operation's own `Response`, as `<op>` returns it, with its `Blob` still to come: the `Blob` is a `Stream` of its chunks, and the status and the declared headers are decoded. An item that does not decode is an `Err`. The items after it can still arrive. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as it arrives: the item past `maxItems` and an item met before are an `Err`, and so is an end short of `minItems`:
-
-The catalog sends each change as a server-sent event:
-
-```yaml
-{{#include ../../../examples/shop/openapi.yaml:stream}}
-```
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:stream}}
-```
-
-The plain method receives the whole body before it decodes it. On a feed that never ends it waits for ever.
-
-### Reconnecting
-
-{{#include generated/reconnect.md}}
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:reconnect}}
-```
-
-## Conditional requests
-
-A client sends a conditional request when the operation declares an `If-None-Match` header parameter. It can then ask for a product only if its copy is stale. When the description declares no `304` for the operation a `304` is `Err(api::ClientError::NotModified)`. It has the headers of the response:
-
-```yaml
-{{#include ../../../examples/shop/openapi.yaml:not-modified}}
-```
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:not-modified}}
-```
-
-## Retries and caching
-
-Retries, timeouts and caching come from a `reqwest-middleware` stack. `ReqwestMiddlewareTransport` sends through it. This one caches with `http-cache-reqwest` and retries with `reqwest-retry`:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:retry}}
-```
-
-Each piece of that stack does one job and has limits:
-
-| Piece | What it does | Limits |
-|---|---|---|
-| `RetryTransientMiddleware` | It retries a lost connection, a 5xx, a 408 or a 429 with exponential backoff, as `reqwest-retry` 0.9 does. | It ignores `Retry-After`: the backoff alone sets the wait. It does not tell methods apart, so on its own it sends a failed `POST` again. |
-| `IdempotentOnly` | It lets only the methods that RFC 9110 calls idempotent through to the retry. | None. |
-| `Cache` | It keeps responses as RFC 9111 allows and revalidates a stale one with `If-None-Match` or `If-Modified-Since`. A `304` comes back as the cached `200`. | Only an alpha builds on `reqwest` 0.13: `http-cache-reqwest` =1.0.0-alpha.11. |
-
-A streamed upload cannot be sent twice. So retry middleware does not retry it.
-
-`ureq` and the `GlooTransport` of the browser have no middleware stack. They are tower services, so tower layers wrap them. See [your own transport](adapters.md#your-own-transport).
-
-## Errors
-
-A call returns `Err(api::ClientError)` when it gets no response the description declares:
-
-{{#include generated/errors.md}}
-
-Every other variant that received a response carries its raw body.
-
-A declared response that is not the success is still `Ok` from the call: the description declares it. `into_result` turns the response into the success and anything else into an `Err` that `?` converts into any error type. Deleting a product answers `204` or `404`:
+Often you only care about the success, though. `into_result` splits the response for you: the success becomes the `Ok` value, and every other response becomes an `Err` that `?` turns into any error type. Deleting a product answers `204` or `404`:
 
 ```yaml
 {{#include ../../../examples/shop/openapi.yaml:delete}}
@@ -144,14 +71,95 @@ A declared response that is not the success is still `Ok` from the call: the des
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:into-ok}}
 ```
 
-One success gives what it carries: nothing, its body, its one header, or a `Success` struct with a field for its body (`body`) and one per header (`e_tag`). A field keeps its name when the description adds or reorders headers. Several successes or a `2XX` range give the response itself. The `Err` is the whole response, boxed, so its body stays typed.
+What's in the `Ok` value? Just what the operation declares, and nothing to unwrap:
 
-## Browser (WebAssembly)
+| The operation declares | `Ok` value |
+|---|---|
+| One success with no body and no header | Nothing. |
+| One success with a body | The body. |
+| One success with one header | The header. |
+| One success with a body and headers | A `Success` struct with the field `body` and one field per header, such as `e_tag`. |
+| Several successes or a `2XX` range | The `Response` itself. |
 
-The client compiles for `wasm32-unknown-unknown` and sends through the browser's `fetch`:
+The `Err` value is the whole response in a `Box`. Its body stays typed, so you can still look inside.
 
-1. Depend on `gloo-net` with its `http` feature under `[target.'cfg(target_arch = "wasm32")'.dependencies]`. Native builds then skip it, as the adapter compiles on wasm32 only.
-2. Turn on the `gloo-net` feature of `honig` and set `server = false`.
+## Handle errors
+
+A call returns `Err(api::ClientError)` when no declared response arrived. The variant tells you what went wrong:
+
+{{#include generated/errors.md}}
+
+`Decode`, `UnexpectedMedia` and `UnexpectedStatus` contain the raw body of the response, which helps a lot when you debug.
+
+## Choose the response media type
+
+Some operations offer their success response in several media types. Their `Params` has a `media` field, and you pick. The catalog exports its products as JSON or CSV:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:media}}
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:media}}
+```
+
+The client sends your choice first in `Accept` and the other declared types after it at a lower priority. So a server that can't produce your choice can still answer with a type that the client decodes.
+
+## Send a conditional request
+
+Do you already have a copy of a product? Ask for it only if it changed. The operation must declare an `If-None-Match` header parameter:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:not-modified}}
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:not-modified}}
+```
+
+This operation declares no `304` response, so a `304` arrives as `Err(api::ClientError::NotModified)`. The error contains the headers of the response.
+
+## Follow a link
+
+A `links` entry of a response says "from here you can call that operation". Honig turns it into a typed struct that fills the parameters of the linked operation for you. A product links to its deletion:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:links}}
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:links}}
+```
+
+`new` accepts the request and the JSON body of the response, because the expression of a link can refer to either. This link refers only to the path of the request.
+
+## Find the URL of a callback
+
+The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when a client adds a product. `product_created_url` returns that URL:
+
+```yaml
+{{#include ../../../examples/shop/openapi.yaml:callback}}
+```
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:callback}}
+```
+
+`api::Exchange` contains what an expression can refer to beyond the parameters: the URL, the method and the response. This expression needs none of them, so the default is enough. [Send and receive a callback](recipe-callbacks.md) shows the whole round trip.
+
+## Run in the browser
+
+The same client runs in the browser. It compiles for `wasm32-unknown-unknown` and sends through `fetch`:
+
+1. Add `gloo-net` for wasm32 only, and turn on the `gloo-net` feature of `honig`:
+
+   ```sh
+   cargo add gloo-net -F http --target 'cfg(target_arch = "wasm32")'
+   cargo add honig -F gloo-net
+   ```
+
+2. Set `server = false` in the module table.
 3. Build the client on `honig::browser::GlooTransport::new("/api")?`.
+4. For a session cookie, set the scheme to `honig::CookieJar`. A browser refuses a `Cookie` header that code sets. For another origin also call `.prepare(|r| r.credentials(web_sys::RequestCredentials::Include))` on the transport.
 
-Futures on wasm32 are not `Send`. A transport service of your own writes `+ honig::MaybeSend` instead of `+ Send` on its futures, so it compiles for both targets.
+One catch: futures on wasm32 are not `Send`. If you write a transport service of your own, put `+ honig::MaybeSend` and not `+ Send` on its futures. It then compiles for both targets.

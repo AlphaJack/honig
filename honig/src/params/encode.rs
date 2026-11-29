@@ -9,7 +9,7 @@ use crate::scalar::{scalar, scalar_text};
 use crate::{ClientError, Request, json::to_value};
 
 /// Encodes a path parameter. Returns the percent-encoded segment text.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn encode_path<T: Serialize + ?Sized>(name: &str, v: &T, enc: Enc) -> Result<String, ClientError> {
     let Some(s) = scalar_text(v) else {
         let value = to_value(v)?;
@@ -32,7 +32,7 @@ pub fn encode_path<T: Serialize + ?Sized>(name: &str, v: &T, enc: Enc) -> Result
 /// Encodes a header value. `None` for null (absent).
 ///
 /// Its style is `simple`, or for an array the delimited style of a Swagger 2.0 `collectionFormat`.
-/// Errors: the value does not serialize, or an item contains the separator.
+/// Errors: the value does not encode, or an item contains the separator.
 pub fn encode_header<T: Serialize + ?Sized>(v: &T, enc: Enc) -> Result<Option<String>, ClientError> {
     match scalar_text(v) {
         Some(s) => Ok(Some(s)),
@@ -45,7 +45,7 @@ pub fn encode_header<T: Serialize + ?Sized>(v: &T, enc: Enc) -> Result<Option<St
 }
 
 /// Appends encoded `key=value` pairs for a query parameter. Nulls are skipped.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn encode_query<T: Serialize + ?Sized>(
     out: &mut Vec<String>,
     name: &str,
@@ -66,7 +66,7 @@ pub fn encode_query<T: Serialize + ?Sized>(
 }
 
 /// Appends a `name=value` cookie pair. `Style::Cookie` sends the value as is.
-/// Errors: the value does not serialize.
+/// Errors: the value does not encode.
 pub fn encode_cookie<T: Serialize + ?Sized>(
     out: &mut Vec<String>,
     name: &str,
@@ -353,7 +353,7 @@ mod tests {
         assert_eq!(super::key_order(&5), Vec::<String>::new());
     }
 
-    /// A value that JSON cannot write: refuses to serialize.
+    /// A value that JSON cannot write: refuses to encode.
     struct Unwritable;
 
     impl serde::Serialize for Unwritable {
@@ -369,7 +369,7 @@ mod tests {
         rest: std::collections::BTreeMap<String, u8>,
     }
 
-    /// The names come without writing the values: a value that does not serialize still gives its name, and a
+    /// The names come without writing the values: a value that does not encode still gives its name, and a
     /// flattened map gives its own after the fields.
     #[test]
     fn keys_come_without_their_values() {

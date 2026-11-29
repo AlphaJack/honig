@@ -43,11 +43,11 @@ pub fn first(violations: Vec<Violation>) -> Result<(), String> {
     }
 }
 
-/// Serializes the object `v` with the property `property` set to `tag`: a variant of a tagged union whose struct does
+/// Encodes the object `v` with the property `property` set to `tag`: a variant of a tagged union whose struct does
 /// not carry its tag.
 ///
 /// # Errors
-/// `v` does not serialize.
+/// `v` does not encode.
 pub fn serialize_tagged<T: Serialize + ?Sized, S: serde::Serializer>(
     v: &T,
     property: &str,
@@ -75,7 +75,7 @@ pub fn violation(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, mess
 
 /// Checks a string `format` the crate has no library type for: what parsing into that type would refuse.
 ///
-/// honig checks each format by its own grammar: `uuid`, the dates and times, `uri`, the CIDR blocks, `decimal`
+/// Honig checks each format by its own grammar: `uuid`, the dates and times, `uri`, the CIDR blocks, `decimal`
 /// and the rest. `regex` needs the feature `regress`, and mail addresses and host names the feature `idn`. A format
 /// that it does not know passes.
 #[cfg_attr(
@@ -406,7 +406,7 @@ fn repeats(mut keys: Vec<String>) -> bool {
 }
 
 /// Returns the canonical JSON of `x`: equal for items that `uniqueItems` treats as equal. `None` when it does not
-/// serialize.
+/// encode.
 pub(crate) fn unique_key<T: Serialize>(x: &T) -> Option<String> {
     let v = serde_json::to_value(x).ok()?;
     let mut key = String::new();

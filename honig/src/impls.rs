@@ -275,7 +275,7 @@ macro_rules! checked_decimal_impls {
     };
 }
 
-/// The impls that every constant shares: it serializes to its one value, `$n::value()` or `$n::VALUE`, and decodes
+/// The impls that every constant shares: it encodes to its one value, `$n::value()` or `$n::VALUE`, and decodes
 /// only it.
 #[doc(hidden)]
 #[macro_export]

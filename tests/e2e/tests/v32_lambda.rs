@@ -17,7 +17,7 @@ impl api::Api for Server {
         params: ops::get_item::Params,
         ctx: &api::Context<'_, ()>,
     ) -> Result<ops::get_item::Response, api::ApiError> {
-        // API Gateway knows the principal and not a socket. `lambda_http` puts its request context in the extensions.
+        // API Gateway knows who sent the request and not a socket. `lambda_http` puts its request context in the extensions.
         let source_ip = match ctx.extension::<RequestContext>() {
             Some(RequestContext::ApiGatewayV2(c)) => c.http.source_ip.clone(),
             Some(RequestContext::ApiGatewayV1(c)) => c.identity.source_ip.clone(),

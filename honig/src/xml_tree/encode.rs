@@ -1,6 +1,6 @@
 //! The XML encoder: a value written as the `xml` objects of its schemas shape it.
 //!
-//! Most bodies are written as they serialize: their fields come in the order of their shape. Any other body is written
+//! Most bodies are written as they encode: their fields come in the order of their shape. Any other body is written
 //! again with each field rendered alone and then put in order. That is the attributes, the text and the elements in the
 //! order of the shape, then the properties that the shape does not list in the order of a `serde_json::Map`. That
 //! covers a field out of order, an unlisted property, a map and a `nodeType: none` field. A leaf that is not text, a
@@ -18,13 +18,13 @@ use super::write::{self, Tag};
 use super::{XmlField, XmlNode};
 use crate::ClientError;
 
-/// The name under which `serde_json` serializes a raw value. Only its own serializer writes one as written.
+/// The name under which `serde_json` encodes a raw value. Only its own serializer writes one as written.
 const RAW_VALUE: &str = "$serde_json::private::RawValue";
 /// The most bytes of one `char` in UTF-8.
 const CHAR_BYTES: usize = 4;
 
 /// Why writing stopped. `None`: this way of writing cannot write the value, another way can. `Some`: the value does
-/// not serialize.
+/// not encode.
 #[derive(Debug)]
 pub(super) struct Stop(Option<ClientError>);
 
@@ -136,7 +136,7 @@ fn written(stop: Stop) -> ClientError {
     stop.0.unwrap_or_else(|| ClientError::Encode("a value XML cannot represent".to_owned()))
 }
 
-/// Returns the `Value` of `v` for a part that is not written as it serializes.
+/// Returns the `Value` of `v` for a part that is not written as it encodes.
 fn value_of<T: Serialize + ?Sized>(v: &T) -> Result<Value> {
     crate::json::to_value(v).map_err(|e| Stop(Some(e)))
 }
@@ -455,7 +455,7 @@ fn element_in<'o, 'n>(out: &'o mut String, tag: Tag<'n>, node: Option<&'static X
     Element { out, tag, node, extra: "", mode: Mode::Ordered }
 }
 
-/// Returns `write` of `v` into `out`. Where `v` is not written as it serializes, `write` of its `Value`.
+/// Returns `write` of `v` into `out`. Where `v` is not written as it encodes, `write` of its `Value`.
 fn or_value<T: Serialize + ?Sized>(
     out: &mut String,
     v: &T,

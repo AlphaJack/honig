@@ -1,7 +1,7 @@
 //! The checks of a checked type: the keywords of its schema that its base type does not enforce, run by its `try_from`.
 //!
 //! Numeric bounds are typed per value at generation time (integers get integer bounds). So generated code compares in
-//! the own type of the value and never casts. The `regress` feature of honig checks `pattern`. Generated code
+//! the own type of the value and never casts. The `regress` feature of Honig checks `pattern`. Generated code
 //! needs it when the description has one.
 
 use proc_macro2::{Literal, TokenStream};
@@ -999,8 +999,8 @@ pub(super) fn decimal_checks(c: &Constraints, value: &TokenStream, path: &TokenS
     quote!(#range #multiple #limits)
 }
 
-/// Checks of a `serde_json::Value`, or of a honig `Content` buffer with `content` (`value` is a `&` of one): each keyword
-/// on values of its kind only, as JSON Schema applies `minimum` to numbers and `minLength` to strings.
+/// Checks of a `serde_json::Value`, or of a Honig `Content` buffer with `content` (`value` is a `&` of one): each
+/// keyword on values of its kind only, as JSON Schema applies `minimum` to numbers and `minLength` to strings.
 fn any_checks(c: &Constraints, value: &TokenStream, path: &TokenStream, content: bool) -> TokenStream {
     let format = c.format.as_deref().map(|f| {
         let f = lit(f);

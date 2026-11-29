@@ -1,6 +1,6 @@
 //! Formats whose library type accepts more than the format allows. `jiff` accepts `2024-06-19 08:30Z` as a `date-time`.
 //! `uuid` accepts `{...}` and `url` accepts a space. Generated code decodes such a value through [`read`]. The text is
-//! validated as [`check_format`](crate::checks::check_format) validates a string, then the library parses it. A
+//! matched against its format as [`check_format`](crate::checks::check_format) does, then the library parses it. A
 //! server decoding a request and a client decoding a response decode alike.
 //!
 //! [`Holds`] says where the text sits in the type: the value itself ([`Text`]) or the items of a list, the values of a
@@ -107,12 +107,12 @@ pub mod format {
         "uri"
     );
     marker!(
-        /// `ipv4-cidr`: an IPv4 address block.
+        /// `ipv4-cidr`: an IPv4 address block in the notation of RFC 4632 section 3.1.
         Ipv4Cidr,
         "ipv4-cidr"
     );
     marker!(
-        /// `ipv6-cidr`: an IPv6 address block.
+        /// `ipv6-cidr`: an IPv6 address block in the notation of RFC 4291 section 2.3.
         Ipv6Cidr,
         "ipv6-cidr"
     );
@@ -230,7 +230,7 @@ impl<'de, T, H: Holds<'de, T>> Deserialize<'de> for Validated<T, H> {
 }
 
 /// The keywords of a schema that is a type of yours (`x-rust-type`), checked on its JSON value before the value
-/// converts to your type.
+/// becomes your type.
 pub trait Check {
     /// Checks `json`.
     ///

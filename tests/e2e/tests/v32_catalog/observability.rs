@@ -1,15 +1,13 @@
 //! Observability: one wide event per request with fields that your handlers and layers add.
 
+use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_catalog::api::{self, operations as ops};
 
 use super::Catalog;
-use honig::http::StatusCode;
 
-// ANCHOR: events
-/// The wide event of each request as one JSON line to wherever your logs go. A layer outside the server reads it from
-/// the extensions of the response. Here the lines go to a list that a test inspects.
+/// A client of a server whose wide events go to `lines` as JSON.
 fn logged(lines: Arc<Mutex<Vec<String>>>) -> api::Client<impl api::Transport> {
     let service = tower::ServiceBuilder::new()
         .map_response(move |resp: api::Response| {
@@ -21,7 +19,6 @@ fn logged(lines: Arc<Mutex<Vec<String>>>) -> api::Client<impl api::Transport> {
         .service(api::Server::new(Catalog::default()).into_service());
     api::Client::new(service).with_api_key("secret")
 }
-// ANCHOR_END: events
 
 #[tokio::test]
 async fn every_request_logs_one_event() {
@@ -33,6 +30,41 @@ async fn every_request_logs_one_event() {
     let event: serde_json::Value = serde_json::from_str(&lines[0]).unwrap();
     assert_eq!(event["operation"], "get_product");
     assert_eq!(event["status"], 404);
+}
+
+// ANCHOR: event-field
+/// The field `tenant` of the wide event. A key with the name of a built-in field does not compile.
+const TENANT: honig::EventKey = honig::EventKey::new("tenant");
+
+/// A layer that adds the tenant of each request to its wide event. A handler does the same with
+/// `ctx.event.set(TENANT, tenant)`.
+fn with_tenant(mut req: api::Request) -> api::Request {
+    let tenant = req.headers().get("x-tenant").and_then(|v| v.to_str().ok()).unwrap_or("none").to_owned();
+    if let Some(event) = req.extensions_mut().get_mut::<api::RequestEvent>() {
+        event.set(TENANT, tenant);
+    }
+    req
+}
+// ANCHOR_END: event-field
+
+#[tokio::test]
+async fn a_layer_adds_a_field_to_the_event() {
+    let lines = Arc::new(Mutex::new(vec![]));
+    let seen = Arc::clone(&lines);
+    let service = tower::ServiceBuilder::new()
+        .map_response(move |resp: api::Response| {
+            seen.lock().unwrap().extend(resp.extensions().get::<api::RequestEvent>().map(api::RequestEvent::to_json));
+            resp
+        })
+        .service(
+            api::Server::new(Catalog::default())
+                .operation_layer(tower::util::MapRequestLayer::new(with_tenant))
+                .into_service(),
+        );
+    let client = api::Client::new(service).with_api_key("secret");
+    client.get_product(ops::get_product::Params::new(7)).await.unwrap();
+    let event: serde_json::Value = serde_json::from_str(&lines.lock().unwrap()[0]).unwrap();
+    assert_eq!(event["tenant"], "none");
 }
 
 // ANCHOR: trace-context
@@ -76,40 +108,30 @@ fn a_request_continues_the_callers_trace() {
     }))
     .with_api_key("secret");
     let checkout = tracing::info_span!("checkout");
-    let caller = trace_id(&checkout);
+    let sender = trace_id(&checkout);
     honig::block_on(client.get_product(ops::get_product::Params::new(7)).instrument(checkout)).unwrap();
-    assert_eq!(*seen.lock().unwrap(), Some(caller));
+    assert_eq!(*seen.lock().unwrap(), Some(sender));
 }
 
 // ANCHOR: axum-fallback
 /// An axum router whose undeclared paths reach the server too. They then get its 404 in the error schema and a wide
 /// event. Leave the fallback out to give those paths to routes of your own.
-fn with_fallback(lines: Arc<Mutex<Vec<String>>>) -> axum::Router {
-    let server = || api::Server::new(Catalog::default());
-    server().into_router().fallback_service(server().into_service()).layer(tower::util::MapResponseLayer::new(
-        move |resp: axum::response::Response| {
-            if let (Some(event), Ok(mut lines)) = (resp.extensions().get::<api::RequestEvent>(), lines.lock()) {
-                lines.push(event.to_json());
-            }
-            resp
-        },
-    ))
+fn with_fallback() -> axum::Router {
+    let catalog = Arc::new(Catalog::default());
+    let server = || api::Server::new(Arc::clone(&catalog));
+    server().into_router().fallback_service(server().into_service())
 }
 // ANCHOR_END: axum-fallback
 
 #[test]
 fn an_undeclared_path_under_axum_logs_an_event_through_the_fallback() {
     use tower::ServiceExt as _;
-    let lines = Arc::new(Mutex::new(vec![]));
     let req = axum::http::Request::get("/nowhere").body(axum::body::Body::empty()).unwrap();
-    let resp = honig::block_on(with_fallback(Arc::clone(&lines)).oneshot(req)).unwrap();
+    let resp = honig::block_on(with_fallback().oneshot(req)).unwrap();
     assert_eq!(resp.status(), 404);
-    let lines = lines.lock().unwrap();
-    let event: serde_json::Value = serde_json::from_str(&lines[0]).unwrap();
-    assert_eq!(
-        (lines.len(), &event["error"], &event["status"]),
-        (1, &serde_json::json!("not_found"), &serde_json::json!(404))
-    );
+    let event = resp.extensions().get::<api::RequestEvent>().expect("a wide event").to_json();
+    let event: serde_json::Value = serde_json::from_str(&event).unwrap();
+    assert_eq!((&event["error"], &event["status"]), (&serde_json::json!("not_found"), &serde_json::json!(404)));
 }
 
 /// The event records why the request was refused. A layer's 401 is `unauthorized`.
