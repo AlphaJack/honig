@@ -100,7 +100,7 @@ Three things happen here:
 
 - The third argument contains what your `verify_api_key` returned. This handler doesn't need it. [Authentication](authentication.md#what-a-handler-receives) shows a handler that reads it.
 - A partner never reaches the handler. The server answers the `403` that the description declares, with the body that `error_response` below fills.
-- `params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. [Types](types.md#request-and-response-types) explains the two types.
+- `params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. `Product::from_request` moves the request into a product with that `id`. [Types](types.md#request-and-response-types) explains the two types.
 
 ### Fill the error body
 

@@ -6,6 +6,13 @@
         pub email: ::honig::EmailStr,
     }
 }
+impl Account {
+    /// Returns the `Account` of `request`, with the properties that only a response has.
+    #[must_use]
+    pub fn from_request(request: AccountRequest, id: i64) -> Self {
+        Self { id, email: request.email }
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Credentials {

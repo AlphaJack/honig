@@ -105,6 +105,10 @@ The compiler then stops three mistakes:
 
 A type that contains such a type splits too. `Order` with a `Product` inside becomes `Order` and `OrderRequest`.
 
+A server usually answers with what the client sent, plus what the server chose. `Product::from_request(request, id)` moves every field of the request into the response and drops `cost`. Its other arguments are the properties that only a response has, so a new property of both types needs no change to the handler. A union of such types has it too, when every branch takes the same arguments.
+
+`from_request` exists only when the fields of the two types match, each argument is required, and no two arguments have the same Rust type.
+
 ## Optional and nullable properties
 
 | The property is | Rust type |

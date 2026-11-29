@@ -14,6 +14,7 @@ use crate::ir::types::{Checked, Field, Format, Kind, Struct, Ty, TypeDef, TypeId
 mod access;
 mod defaults;
 mod enums;
+mod from_request;
 
 pub(super) use defaults::default_expr;
 use defaults::{const_default, decoded_default, field_default, is_arg, is_unit, struct_default};
@@ -95,6 +96,7 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
         {
             *item = quote!(#attrs #item);
         }
+        items.extend(from_request::from_request(space, id));
     }
     // A library exports the constructors. A binary may build a type only by decoding it.
     let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary may build none of the types by hand")]));

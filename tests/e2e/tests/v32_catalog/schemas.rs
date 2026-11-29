@@ -36,6 +36,14 @@ fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::BuildError>
     Ok(())
 }
 
+/// A product moves out of its request with the ID that the server chose, field by field as a handler would write it.
+#[test]
+fn a_product_is_built_from_its_request() {
+    let request = types::JarRequest { raw: Some(true), ..types::JarRequest::new("Acacia honey".to_owned()) };
+    let by_hand = types::Product::Jar(types::Jar { raw: Some(true), ..types::Jar::new(7, "Acacia honey".to_owned()) });
+    assert_eq!(types::Product::from_request(types::ProductRequest::Jar(request), 7), by_hand);
+}
+
 /// A struct literal and a decoded text make the same value as the builder.
 #[test]
 fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std::error::Error>> {

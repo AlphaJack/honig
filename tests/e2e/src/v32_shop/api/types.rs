@@ -52,6 +52,13 @@ impl ::honig::__private::XmlShape for Credentials {
         &NODE
     }
 }
+impl Credentials {
+    /// Returns the `Credentials` of `request`, with the properties that only a response has.
+    #[must_use]
+    pub fn from_request(request: CredentialsRequest) -> Self {
+        Self { email: request.email }
+    }
+}
 ::honig::object! {
     /// A token to authenticate a user
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
