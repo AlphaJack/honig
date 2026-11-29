@@ -103,6 +103,12 @@ The catalog exports its products as JSON or as CSV. The two bodies have differen
 {{#include ../../../examples/shop/src/lib.rs:export}}
 ```
 
+`csv` is a function of the shop that writes one row per product:
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:csv}}
+```
+
 ## Conditional requests
 
 The server answers `304 Not Modified` to a `GET` or `HEAD` by itself when both of these are true:

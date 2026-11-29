@@ -48,9 +48,9 @@ impl<T: api::Transport> Shop<T> {
 async fn the_client_asks_for_the_media_type_it_picks() {
     let shop = catalog(|req| {
         assert_eq!(header(&req, "Accept"), Some("text/csv, application/json;q=0.9"));
-        std::future::ready(honig::__private::body_response(200, "text/csv", b"kind,name\n".to_vec()))
+        std::future::ready(honig::__private::body_response(200, "text/csv", b"id,kind,name\n".to_vec()))
     });
-    let csv = ops::export_products::OkBody::Csv("kind,name\n".to_owned());
+    let csv = ops::export_products::OkBody::Csv("id,kind,name\n".to_owned());
     assert_eq!(shop.export_as_csv().await.unwrap(), ops::export_products::Response::Ok(csv));
 }
 

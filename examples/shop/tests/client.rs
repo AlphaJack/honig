@@ -59,6 +59,24 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
     assert_eq!(shop.create_and_read(honey).await.unwrap(), Some(stored), "the second product has the ID 1");
 }
 
+/// The CSV export has a row per product with its ID. A name is quoted, with its quotes doubled.
+#[tokio::test]
+async fn the_csv_export_has_the_id_of_each_product() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Catalog::default()).into_router();
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    let shop = Shop::connect(&base_url).unwrap();
+    let jar = types::ProductRequest::Jar(types::JarRequest::new("Acacia \"raw\" honey".to_owned()));
+    shop.create_and_read(jar).await.unwrap();
+    let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping, day 1".to_owned()));
+    shop.create_and_read(course).await.unwrap();
+    let params = ops::export_products::Params { media: ops::export_products::Media::Csv };
+    let csv = "id,kind,name\n0,jar,\"Acacia \"\"raw\"\" honey\"\n1,course,\"Beekeeping, day 1\"\n";
+    let expected = ops::export_products::Response::Ok(ops::export_products::OkBody::Csv(csv.to_owned()));
+    assert_eq!(shop.client.export_products(params).await.unwrap(), expected);
+}
+
 /// A deleted product leaves a gap: the next product gets a new ID.
 #[tokio::test]
 async fn a_deleted_id_is_not_given_again() {
