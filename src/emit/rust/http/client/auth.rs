@@ -53,7 +53,18 @@ pub(crate) fn credential_setters(api: &Api) -> Vec<TokenStream> {
                     #dep
                     #[must_use]
                     pub fn #f(mut self, user: &str, password: &str) -> Self {
-                        self.credentials.insert(#n.to_owned(), format!("{user}:{password}"));
+                        self.credentials.insert(#n.to_owned(), Some(format!("{user}:{password}")));
+                        self
+                    }
+                }
+            } else if matches!(&s.kind, SchemeKind::ApiKey { location, .. } if location == "cookie") {
+                // A browser or a cookie store can send the cookie itself: `honig::CookieJar`.
+                quote! {
+                    #doc
+                    #dep
+                    #[must_use]
+                    pub fn #f(mut self, value: impl Into<::honig::CookieCredential>) -> Self {
+                        self.credentials.insert(#n.to_owned(), ::honig::__private::cookie_value(value.into()));
                         self
                     }
                 }
@@ -63,7 +74,7 @@ pub(crate) fn credential_setters(api: &Api) -> Vec<TokenStream> {
                     #dep
                     #[must_use]
                     pub fn #f(mut self, value: impl Into<String>) -> Self {
-                        self.credentials.insert(#n.to_owned(), value.into());
+                        self.credentials.insert(#n.to_owned(), Some(value.into()));
                         self
                     }
                 }
@@ -100,7 +111,7 @@ pub(crate) fn device_methods(api: &Api) -> Vec<TokenStream> {
             pub async fn #poll(&mut self, client_id: &str, code: &::honig::DeviceCode) -> Result<::honig::DevicePoll, ::honig::ClientError> {
                 let poll = ::honig::__private::device_token(&self.transport, #turl, client_id, &code.device_code).await?;
                 if let ::honig::DevicePoll::Ready(token) = &poll {
-                    self.credentials.insert(#name.to_owned(), token.access_token.clone());
+                    self.credentials.insert(#name.to_owned(), Some(token.access_token.clone()));
                 }
                 Ok(poll)
             }
@@ -119,7 +130,7 @@ pub(crate) fn oauth_methods(api: &Api) -> (Vec<TokenStream>, Vec<TokenStream>) {
         let snake = snake(&Name::new(&s.name));
         let name = lit(&s.name);
         let dep = deprecated_scheme(s.deprecated);
-        let store = quote!(self.credentials.insert(#name.to_owned(), token.access_token.clone()););
+        let store = quote!(self.credentials.insert(#name.to_owned(), Some(token.access_token.clone())););
         let (sp, sa) = scopes(api, s);
         if let Some(url) = &s.password_url {
             let (f, url) = (format_ident!("authorize_password_{snake}"), lit(url));
@@ -202,7 +213,7 @@ pub(crate) fn token_methods(api: &Api) -> Vec<TokenStream> {
             #dep
             pub async fn #f(mut self, client_id: &str, client_secret: &str, #sp) -> Result<Self, ::honig::ClientError> {
                 let token = ::honig::__private::client_credentials(&self.transport, #url, client_id, client_secret, #sa).await?;
-                self.credentials.insert(#name.to_owned(), token.access_token);
+                self.credentials.insert(#name.to_owned(), Some(token.access_token));
                 Ok(self)
             }
         })

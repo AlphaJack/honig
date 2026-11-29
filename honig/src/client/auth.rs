@@ -7,6 +7,56 @@ use crate::auth::{Credentials, KeyIn, Requirement, Scheme};
 use crate::base64::base64;
 use crate::{ClientError, Message, Request, params::pct};
 
+/// A cookie that the browser or the cookie store of the HTTP client holds and sends itself.
+///
+/// `api::Client::new(transport).with_session(honig::CookieJar)`: the client then sends no `Cookie` of its own, which a
+/// browser refuses anyway, and the requirement counts as met.
+#[cfg(feature = "cookie")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CookieJar;
+
+/// The credential of an `apiKey` scheme in a cookie: its value, or [`CookieJar`] when the browser or a cookie store
+/// sends it.
+#[cfg(feature = "cookie")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CookieCredential {
+    /// The value that the client sends in its `Cookie` header.
+    Value(String),
+    /// The browser or the cookie store of the HTTP client sends the cookie.
+    Jar,
+}
+
+#[cfg(feature = "cookie")]
+impl From<String> for CookieCredential {
+    fn from(value: String) -> Self {
+        Self::Value(value)
+    }
+}
+
+#[cfg(feature = "cookie")]
+impl From<&str> for CookieCredential {
+    fn from(value: &str) -> Self {
+        Self::Value(value.to_owned())
+    }
+}
+
+#[cfg(feature = "cookie")]
+impl From<CookieJar> for CookieCredential {
+    fn from(_: CookieJar) -> Self {
+        Self::Jar
+    }
+}
+
+/// Returns what the client stores for a cookie credential: its value, or `None` when another part sends the cookie.
+#[cfg(feature = "cookie")]
+#[must_use]
+pub fn cookie_value(credential: CookieCredential) -> Option<String> {
+    match credential {
+        CookieCredential::Value(value) => Some(value),
+        CookieCredential::Jar => None,
+    }
+}
+
 /// Applies the first requirement whose schemes all have credentials. `with` pairs each scheme by name with the client
 /// method that sets its credential.
 ///
@@ -41,7 +91,8 @@ pub fn apply_auth(
         return Err(ClientError::MissingCredentials(format!("{names}: call {setters}")));
     };
     for (s, _) in *alt {
-        let Some(c) = creds.get(s.name()) else {
+        // No credential, or a cookie that the browser or a cookie store sends.
+        let Some(Some(c)) = creds.get(s.name()) else {
             continue;
         };
         match s {
@@ -79,7 +130,7 @@ mod tests {
         let key: &[Requirement] = &[(Scheme::ApiKey("key", KeyIn::Header, "X-Key"), &[])];
         let session: &[Requirement] = &[(Scheme::ApiKey("session", KeyIn::Query, "s"), &[])];
         let creds =
-            |names: &[&str]| -> Credentials { names.iter().map(|n| ((*n).to_owned(), "v".to_owned())).collect() };
+            |names: &[&str]| -> Credentials { names.iter().map(|n| ((*n).to_owned(), Some("v".to_owned()))).collect() };
         let with = &[("key", "Client::with_key"), ("session", "Client::with_session")];
         let err = apply_auth(&mut request(), &creds(&[]), &[key, session], with).unwrap_err();
         let wanted = "`key` or `session`: call `Client::with_key` or `Client::with_session`";

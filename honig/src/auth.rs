@@ -87,8 +87,9 @@ impl Scheme {
     }
 }
 
-/// Credentials by scheme name. Basic credentials are `user:password`.
-pub type Credentials = BTreeMap<String, String>;
+/// Credentials by scheme name. Basic credentials are `user:password`. `None`: a cookie that the browser or a cookie
+/// store sends itself.
+pub type Credentials = BTreeMap<String, Option<String>>;
 
 /// One scheme of a security requirement and the scopes that it must grant
 /// (`OAuth2` / `OpenID` scopes or roles for other schemes).
