@@ -106,6 +106,8 @@ impl api::Api for Catalog {
     }
     // ANCHOR_END: error_response
 
+    // ANCHOR: page
+    /// One page of the catalog: at most `limit` products from the cursor on, and the cursor of the next page.
     async fn list_products(
         &self,
         params: ops::list_products::Params,
@@ -113,9 +115,20 @@ impl api::Api for Catalog {
         _: &api::Context<'_>,
     ) -> ops::list_products::Result {
         let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
-        let body = self.products()?.by_id.values().take(limit).cloned().collect();
-        Ok(ops::list_products::Response::Ok { body, x_next: None })
+        // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
+        let start = match params.cursor {
+            Some(cursor) => {
+                cursor.parse().map_err(|_| api::ApiError::new(StatusCode::BAD_REQUEST, "unknown cursor"))?
+            }
+            None => 0,
+        };
+        let products = self.products()?;
+        let mut rest = products.by_id.range(start..);
+        let body = rest.by_ref().take(limit).map(|(_, product)| product.clone()).collect();
+        let x_next = rest.next().map(|(id, _)| id.to_string());
+        Ok(ops::list_products::Response::Ok { body, x_next })
     }
+    // ANCHOR_END: page
 
     // ANCHOR: create-product
     async fn create_product(

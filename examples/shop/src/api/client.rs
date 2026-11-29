@@ -44,6 +44,12 @@ impl<T: ::honig::Transport> Client<T> {
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
+            "cursor",
+            &p.cursor,
+            ::honig::__private::Enc::FORM,
+        )?;
+        ::honig::__private::encode_query(
+            &mut query,
             "limit",
             &p.limit,
             ::honig::__private::Enc::FORM,

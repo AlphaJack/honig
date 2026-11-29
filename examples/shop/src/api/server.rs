@@ -543,6 +543,10 @@ fn list_products_params(
 ) -> Result<ops::list_products::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { query, .. } = *incoming;
     Ok(ops::list_products::Params {
+        cursor: ::honig::__private::from_text(
+            ::honig::__private::query_text(query, "cursor", "/query/cursor")?,
+            "/query/cursor",
+        )?,
         limit: ::honig::__private::from_text(
             ::honig::__private::query_text(query, "limit", "/query/limit")?,
             "/query/limit",

@@ -51,13 +51,19 @@ pub mod list_products {
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
+        /// Where the page starts. Send the `X-Next` of the previous page
+        pub cursor: Option<String>,
         pub limit: Option<types::ListProductsLimit>,
         pub tags: Option<Vec<String>>,
     }
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self { limit: None, tags: None }
+            Self {
+                cursor: None,
+                limit: None,
+                tags: None,
+            }
         }
     }
     ::honig::default_from_new!(Params);
@@ -67,6 +73,7 @@ pub mod list_products {
             Params => super::Params;
             required {}
             optional {
+                cursor(cursor): String = "cursor" => some, None,
                 limit(limit): types::ListProductsLimit = "limit" => some, None,
                 tags(tags): Vec<String> = "tags" => some, None,
             }
@@ -76,7 +83,11 @@ pub mod list_products {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// A page of products
-        Ok { body: Vec<types::Product>, x_next: Option<String> },
+        Ok {
+            body: Vec<types::Product>,
+            /// The cursor of the next page. Absent on the last page
+            x_next: Option<String>,
+        },
         /// Error
         Default { status: DefaultStatus, body: types::Error },
     }
