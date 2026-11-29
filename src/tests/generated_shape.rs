@@ -1201,7 +1201,7 @@ fn dependent_required_checks_the_fields() {
 }
 
 /// `propertyNames` of `pattern`, `minLength` and `maxLength` is a check of each name. Any
-/// other schema of names is a type that each name decodes as. A map component enforces it where it is used, as
+/// other schema of names is a type that each name decodes as. A map component carries it where it is used, as
 /// `minProperties`.
 #[test]
 fn property_names_checks_each_name() {
@@ -1747,8 +1747,8 @@ fn keywords_of_one_kind_beside_an_implied_shape_are_checked() {
     }
 }
 
-/// A `$ref` with keywords beside it is the `allOf` of the two: the merged type enforces them, and a member that it
-/// cannot enforce is checked on its own.
+/// A `$ref` with keywords beside it is the `allOf` of the two: the merged type carries them, and a member that it
+/// cannot carry is checked on its own.
 #[test]
 fn keywords_beside_a_ref_are_checked() {
     let doc = common::spec(
@@ -1913,7 +1913,7 @@ fn typed_contains_reads_the_buffer() {
     assert!(types.contains("item.matches::<") && !types.contains("::honig::__private::to_value(item)"), "{types}");
 }
 
-/// A closed `prefixItems` tuple is a Rust tuple, which enforces its items by their types: a field of it, or of a list
+/// A closed `prefixItems` tuple is a Rust tuple, which carries the rules of its items in their types: a field of it, or of a list
 /// of it, needs no wrapper that checks the items again.
 #[test]
 fn a_rust_tuple_is_checked_once() {
@@ -2202,7 +2202,7 @@ fn a_struct_counts_its_properties() {
     assert!(flat.contains("usize::from(value.a.is_some())") && flat.contains("\"properties\""), "{types}");
 }
 
-/// A list component with keywords that `Vec` does not enforce is a checked type of it, and a field of it needs no
+/// A list component with keywords that `Vec` does not carry is a checked type of it, and a field of it needs no
 /// wrapper.
 #[test]
 fn a_list_component_with_keywords_is_a_checked_type() {

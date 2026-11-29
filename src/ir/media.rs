@@ -66,10 +66,10 @@ impl MediaKind {
     }
 }
 
-/// The keywords that the type of a schema checks on a string: a text body with one of them takes that type.
+/// The keywords that the type of a schema carries for a string: a text body with one of them takes that type.
 const TEXT_KEYWORDS: [&str; 5] = ["minLength", "maxLength", "pattern", "enum", "const"];
 
-/// Is any of [`TEXT_KEYWORDS`] in `schema`, or a string `format` that a type checks?
+/// Is any of [`TEXT_KEYWORDS`] in `schema`, or a string `format` that a type parses?
 pub(crate) fn limits_text(schema: Option<&Value>) -> bool {
     schema.is_some_and(|s| {
         TEXT_KEYWORDS.iter().any(|k| s.get(*k).is_some())

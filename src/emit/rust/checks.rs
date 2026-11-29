@@ -1,4 +1,4 @@
-//! The checks of a checked type: the keywords of its schema that its base type does not enforce, run by its `try_from`.
+//! The checks of a checked type: the keywords of its schema that its base type does not carry, run by its `try_from`.
 //!
 //! Numeric bounds are typed per value at generation time (integers get integer bounds). So generated code compares in
 //! the own type of the value and never casts. The `regress` feature of Honig checks `pattern`. Generated code
@@ -494,7 +494,7 @@ pub(super) fn checks(
     if let Some(settled) = settled_checks(space, t, c, path) {
         return settled;
     }
-    // A Rust tuple enforces its items by their types.
+    // A Rust tuple carries the rules of its items in their types.
     let c = &if crate::ir::checked::rust_tuple(space.types, t, 0) {
         Constraints { tuple: None, ..c.clone() }
     } else {
@@ -511,7 +511,7 @@ pub(super) fn checks(
         Ty::Option(x) => option_checks(space, x, c, value, path),
         Ty::Indirect(x) => checks(space, x, c, &quote!((#value).as_ref()), path),
         Ty::String => string_checks(c, value, path),
-        // A format without its library is a `::honig::Formatted` text: decoding checks the format, and its length and
+        // A format without its library is a `::honig::Formatted` text: decoding parses the format, and its length and
         // pattern are checked here.
         Ty::Format(f) if super::syntax::untyped(space.libs, *f) => string_checks(c, value, path),
         // A library type keeps no text: its length and pattern run on the text that it writes, its canonical spelling.
@@ -541,7 +541,7 @@ pub(super) fn checks(
             let contains = contains_checks(space, c, value, path);
             quote!(#items #contains)
         }
-        // A value of a named type in the map checks itself where it decodes.
+        // A value of a named type in the map parses into its type where it decodes.
         Ty::Map(_) => map_checks(c, value, path),
         Ty::Named(id) => match &space.types.get(*id).kind {
             Kind::Alias(x) => checks(space, x, c, value, path),
@@ -560,11 +560,11 @@ pub(super) fn checks(
             // The union of an implied shape (`Object` or `Array`, and `Other`): keywords of one kind beside the shape
             // and the names of an object, on the value by its kind.
             Kind::Union(u) if u.rest || c.property_names.is_some() => implied_checks(c, value, path),
-            // A checked type enforces its own keywords: other ones beside them are checked on its base.
+            // A checked type carries its own keywords: other ones beside them are checked on its base.
             Kind::Checked(own) if own.constraints != *c => {
                 checks(space, &own.base, c, &base_of(space, own, value), path)
             }
-            // Any other named type enforces its own keywords: only a valid value decodes or is built.
+            // Any other named type carries its own keywords: only a valid value decodes or is built.
             Kind::Struct(_)
             | Kind::StrEnum(_)
             | Kind::IntEnum(_)
@@ -1229,7 +1229,7 @@ fn condition_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &T
     quote!(#(#conditions)*)
 }
 
-/// Returns `propertyNames` of `c` when no text check enforces it: each name of the object in `json`, as a JSON string,
+/// Returns `propertyNames` of `c` when no text check covers it: each name of the object in `json`, as a JSON string,
 /// decodes as the type of the schema.
 fn names_schema_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &TokenStream) -> TokenStream {
     let Some(n) = c.names_schema else { return TokenStream::new() };

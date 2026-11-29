@@ -42,7 +42,7 @@ pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
     impl Visit for Repair<'_> {
         fn schema(&mut self, s: &mut Obj, ptr: &str) {
             repair(s, ptr, self.0);
-            // A MUST in 3.2. For upgraded documents it gets a warning and is not enforced.
+            // A MUST in 3.2. For upgraded documents it gets a warning and is not checked.
             if let Some(Value::Object(d)) = s.get("discriminator")
                 && !d.contains_key("defaultMapping")
                 && let Some(prop) = d.get("propertyName").and_then(Value::as_str)
