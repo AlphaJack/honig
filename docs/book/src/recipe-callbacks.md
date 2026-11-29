@@ -22,15 +22,11 @@ The catalog declares the callback `productCreated` on `createProduct`:
 
 The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when a client adds a product. `product_created_url` returns that URL:
 
-```yaml
-{{#include ../../../examples/shop/openapi.yaml:callback}}
-```
-
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:callback}}
 ```
 
-`api::Exchange` contains what an expression can refer to beyond the parameters: the URL, the method and the response. This expression needs none of them, so the default is enough. [Send and receive a callback](recipe-callbacks.md) shows the whole round trip.
+`api::Exchange` contains what an expression can refer to beyond the parameters: the URL, the method and the response. This expression needs none of them, so the default is enough.
 
 ## Send it
 
