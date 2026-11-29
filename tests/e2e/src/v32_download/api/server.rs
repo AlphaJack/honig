@@ -322,10 +322,10 @@ fn get_manifest_encode(
 ) -> Result<::honig::Response, ::honig::ClientError> {
     Ok(
         match resp {
-            ops::get_manifest::Response::Ok { body, e_tag, last_modified } => {
+            ops::get_manifest::Response::Ok { body, etag, last_modified } => {
                 let mut r = ::honig::__private::new_response(200);
                 if let Some(h) = ::honig::__private::encode_header(
-                    &e_tag,
+                    &etag,
                     ::honig::__private::Enc::SIMPLE,
                 )? {
                     ::honig::Message::set_header(&mut r, "ETag", h)?;

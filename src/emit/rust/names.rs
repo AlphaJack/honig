@@ -52,7 +52,7 @@ fn escape(s: String) -> String {
 
 /// Converts a name to keyword-safe `snake_case` for fields, parameters, functions and modules.
 pub(crate) fn snake(n: &Name) -> String {
-    escape(n.words().join("_"))
+    escape(n.snake())
 }
 
 /// Returns `PascalCase` and keyword-safe for types and variants.
@@ -87,5 +87,23 @@ mod tests {
         assert_eq!(p("2fa"), "N2fa");
         assert_eq!(p(""), "Empty");
         assert_eq!(off_prelude(&Name::new("string"), "Response"), "StringResponse");
+    }
+
+    /// One capital at the start before a capitalized word joins it in snake case. Pascal case keeps both capitals. A
+    /// separator, a lowercase start or a capital later in the name still splits.
+    #[test]
+    fn a_leading_capital_joins_the_next_word_in_snake_case() {
+        let (s, p) = (|x: &str| snake(&Name::new(x)), |x: &str| pascal(&Name::new(x)));
+        let names = [("ETag", "etag", "ETag"), ("OAuth2", "oauth2", "OAuth2"), ("IPv4", "ipv4", "IPv4")];
+        let split = [("oAuth2", "o_auth2", "OAuth2"), ("xPosition", "x_position", "XPosition")];
+        let more = [
+            ("getAToB", "get_a_to_b", "GetAToB"),
+            ("X-Next", "x_next", "XNext"),
+            ("ETagValue", "etag_value", "ETagValue"),
+        ];
+        for (name, snake_case, pascal_case) in names.into_iter().chain(split).chain(more) {
+            assert_eq!((s(name).as_str(), p(name).as_str()), (snake_case, pascal_case), "{name}");
+        }
+        assert_eq!(Name::new("ETag").key(), Name::new("etag").key(), "they collide in snake case");
     }
 }

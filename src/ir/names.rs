@@ -3,8 +3,10 @@
 
 use std::collections::BTreeSet;
 
-/// A name as lowercase ASCII words. It never starts with a digit and its words never start or end with `_`. So
-/// every target can spell it as an identifier.
+/// A name as ASCII words. It never starts with a digit and its words never start or end with `_`. So every target
+/// can spell it as an identifier. Each word is lowercase but the first one of a name that starts with one capital before
+/// a capitalized word (`ETag`, `OAuth2`, `IPv4`): that word is `eTag`, one word in snake case and two capitals in
+/// Pascal case.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Name(Vec<String>);
 
@@ -12,9 +14,19 @@ impl Name {
     /// Creates the words of `s` split at non-alphanumerics and camelCase boundaries.
     #[must_use]
     pub(crate) fn new(s: &str) -> Self {
-        let words: Vec<String> = special(s)
+        let mut words: Vec<String> = special(s)
             .map_or_else(|| words(s).iter().map(|w| ascii_only(&w.to_lowercase())).collect(), |w| vec![w.to_owned()]);
+        if leading_capital(s) && words.len() > 1 {
+            let second = words.remove(1);
+            words[0].push_str(&capitalize(&second));
+        }
         Self::of(words)
+    }
+
+    /// Returns the words in lowercase joined by `_`.
+    #[must_use]
+    pub(crate) fn snake(&self) -> String {
+        self.0.iter().map(|w| w.to_ascii_lowercase()).collect::<Vec<_>>().join("_")
     }
 
     /// Returns these words made fit for an identifier. `_` is trimmed off the ends. None gives `value`. A leading digit
@@ -36,7 +48,7 @@ impl Name {
         Self(words)
     }
 
-    /// Returns the words in lowercase.
+    /// Returns the words.
     #[must_use]
     pub(crate) fn words(&self) -> &[String] {
         &self.0
@@ -91,10 +103,11 @@ impl Name {
         (len > 0).then(|| names.iter().map(|n| Self(n.0[len..].to_vec())).collect())
     }
 
-    /// Returns what two names that collide in the spelling of some target share. That is the words capitalized and run
-    /// together, the spelling that keeps the least (`x_1` and `x1` are both `X1`).
+    /// Returns what two names that collide in the spelling of some target share. That is the words in lowercase,
+    /// capitalized and run together, the spelling that keeps the least (`x_1` and `x1` are both `X1`, `ETag` and
+    /// `etag` are both `Etag`).
     pub(crate) fn key(&self) -> String {
-        self.0.iter().map(|w| capitalize(w)).collect()
+        self.0.iter().map(|w| capitalize(&w.to_ascii_lowercase())).collect()
     }
 }
 
@@ -126,6 +139,16 @@ pub(crate) fn words(s: &str) -> Vec<String> {
         out.push(cur);
     }
     out
+}
+
+/// Does `s` start with one capital before a capitalized word, with no separator between them (`ETag`, not `X-Next`)?
+fn leading_capital(name: &str) -> bool {
+    let mut chars = name.chars();
+    matches!(
+        (chars.next(), chars.next(), chars.next()),
+        (Some(first), Some(second), Some(third))
+            if first.is_ascii_uppercase() && second.is_ascii_uppercase() && (third.is_ascii_lowercase() || third.is_ascii_digit())
+    )
 }
 
 fn ascii_only(s: &str) -> String {

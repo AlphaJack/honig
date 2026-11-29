@@ -1028,10 +1028,10 @@ fn get_product_photo_encode(
 ) -> Result<::honig::Response, ::honig::ClientError> {
     Ok(
         match resp {
-            ops::get_product_photo::Response::Ok { body, e_tag } => {
+            ops::get_product_photo::Response::Ok { body, etag } => {
                 let mut r = ::honig::__private::new_response(200);
                 if let Some(h) = ::honig::__private::encode_header(
-                    &e_tag,
+                    &etag,
                     ::honig::__private::Enc::SIMPLE,
                 )? {
                     ::honig::Message::set_header(&mut r, "ETag", h)?;

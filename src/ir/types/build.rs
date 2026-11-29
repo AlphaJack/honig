@@ -210,7 +210,7 @@ impl<'a> Builder<'a> {
                 ptr,
                 format!(
                     "this component and an earlier one map to the same item in Rust: rename one (`{}`)",
-                    name.words().join("_")
+                    name.snake()
                 ),
             );
         }

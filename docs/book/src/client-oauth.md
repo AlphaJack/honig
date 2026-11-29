@@ -8,7 +8,7 @@ On this page `<s>` stands for the name of the scheme. For a scheme called `oauth
 
 For a client credentials flow, `authorize_<s>` fetches the token.
 
-In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and the program polls until they did. The catalog of the tutorial has only an API key, so this example is another API whose `oauth2` scheme declares such a flow:
+In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and the program polls until they did. The catalog of the tutorial has only an API key, so this example is another API whose `OAuth2` scheme declares such a flow:
 
 ```yaml
 {{#include ../../../tests/fixtures/v32/shop.yaml:device-flow}}

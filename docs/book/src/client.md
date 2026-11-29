@@ -73,7 +73,7 @@ The `Ok` value is what the operation declares:
 | One success with no body and no header | Nothing. |
 | One success with a body | The body. |
 | One success with one header | The header. |
-| One success with a body and headers | A `Success` struct with the field `body` and one field per header, such as `e_tag`. |
+| One success with a body and headers | A `Success` struct with the field `body` and one field per header, such as `etag`. |
 | Several successes or a `2XX` range | The `Response` itself. |
 
 The `Err` value is the whole response in a `Box`, with its typed body.

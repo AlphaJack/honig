@@ -51,13 +51,13 @@ pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
             &[],
         ),
     ],
-    &[(::honig::__private::Scheme::Bearer("oauth2"), &[])],
+    &[(::honig::__private::Scheme::Bearer("OAuth2"), &[])],
     &[(::honig::__private::Scheme::Bearer("openIdConnect"), &[])],
 ];
 #[doc(hidden)]
 pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
     &[(::honig::__private::Scheme::Basic("basicAuth"), &[])],
-    &[(::honig::__private::Scheme::Bearer("oauth2"), &["read:account"])],
+    &[(::honig::__private::Scheme::Bearer("OAuth2"), &["read:account"])],
     &[(::honig::__private::Scheme::Bearer("bearerAuth"), &[])],
     &[
         (
@@ -98,9 +98,9 @@ pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
         ),
     ],
 ];
-/// A scope or role of `oauth2`.
+/// A scope or role of `OAuth2`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum Oauth2Scope {
+pub enum OAuth2Scope {
     /// read your account information
     ReadAccount,
     /// read your products
@@ -108,7 +108,7 @@ pub enum Oauth2Scope {
     /// modify products in your account
     WriteProducts,
 }
-impl Oauth2Scope {
+impl OAuth2Scope {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -448,8 +448,8 @@ pub mod create_product {
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
         /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `Oauth2`, with what each `verify_` method found.
-        Oauth2(A::Oauth2),
+        /// The alternative of `OAuth2`, with what each `verify_` method found.
+        OAuth2(A::OAuth2),
         /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
@@ -464,7 +464,7 @@ pub mod create_product {
                     Self::ApiKeyHeaderAndApiKeyQuery(v0.clone(), v1.clone())
                 }
                 Self::ApiKeyCookie(v0) => Self::ApiKeyCookie(v0.clone()),
-                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::OAuth2(v0) => Self::OAuth2(v0.clone()),
                 Self::OpenIdConnect(v0) => Self::OpenIdConnect(v0.clone()),
             }
         }
@@ -755,7 +755,7 @@ pub mod get_product {
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
             /// Entity tag for caching
-            e_tag: Option<String>,
+            etag: Option<String>,
             /// The last modification date of the resource
             last_modified: Option<::honig::DateTimeStr>,
             /// Cache control directives
@@ -784,7 +784,7 @@ pub mod get_product {
     pub struct Success {
         pub body: Box<types::Product>,
         pub x_request_id: Option<::honig::UuidStr>,
-        pub e_tag: Option<String>,
+        pub etag: Option<String>,
         pub last_modified: Option<::honig::DateTimeStr>,
         pub x_cache_control: Option<String>,
     }
@@ -792,17 +792,11 @@ pub mod get_product {
         /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
-                Self::Ok {
-                    body,
-                    x_request_id,
-                    e_tag,
-                    last_modified,
-                    x_cache_control,
-                } => {
+                Self::Ok { body, x_request_id, etag, last_modified, x_cache_control } => {
                     Ok(Success {
                         body,
                         x_request_id,
-                        e_tag,
+                        etag,
                         last_modified,
                         x_cache_control,
                     })
@@ -986,8 +980,8 @@ pub mod update_product {
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
         /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `Oauth2`, with what each `verify_` method found.
-        Oauth2(A::Oauth2),
+        /// The alternative of `OAuth2`, with what each `verify_` method found.
+        OAuth2(A::OAuth2),
         /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
@@ -1002,7 +996,7 @@ pub mod update_product {
                     Self::ApiKeyHeaderAndApiKeyQuery(v0.clone(), v1.clone())
                 }
                 Self::ApiKeyCookie(v0) => Self::ApiKeyCookie(v0.clone()),
-                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::OAuth2(v0) => Self::OAuth2(v0.clone()),
                 Self::OpenIdConnect(v0) => Self::OpenIdConnect(v0.clone()),
             }
         }
@@ -1095,8 +1089,8 @@ pub mod delete_product {
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
         /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `Oauth2`, with what each `verify_` method found.
-        Oauth2(A::Oauth2),
+        /// The alternative of `OAuth2`, with what each `verify_` method found.
+        OAuth2(A::OAuth2),
         /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
@@ -1111,7 +1105,7 @@ pub mod delete_product {
                     Self::ApiKeyHeaderAndApiKeyQuery(v0.clone(), v1.clone())
                 }
                 Self::ApiKeyCookie(v0) => Self::ApiKeyCookie(v0.clone()),
-                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::OAuth2(v0) => Self::OAuth2(v0.clone()),
                 Self::OpenIdConnect(v0) => Self::OpenIdConnect(v0.clone()),
             }
         }
@@ -1216,8 +1210,8 @@ pub mod copy_product {
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
         /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `Oauth2`, with what each `verify_` method found.
-        Oauth2(A::Oauth2),
+        /// The alternative of `OAuth2`, with what each `verify_` method found.
+        OAuth2(A::OAuth2),
         /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
@@ -1232,7 +1226,7 @@ pub mod copy_product {
                     Self::ApiKeyHeaderAndApiKeyQuery(v0.clone(), v1.clone())
                 }
                 Self::ApiKeyCookie(v0) => Self::ApiKeyCookie(v0.clone()),
-                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::OAuth2(v0) => Self::OAuth2(v0.clone()),
                 Self::OpenIdConnect(v0) => Self::OpenIdConnect(v0.clone()),
             }
         }
@@ -1423,8 +1417,8 @@ pub mod upload_image {
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
         /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `Oauth2`, with what each `verify_` method found.
-        Oauth2(A::Oauth2),
+        /// The alternative of `OAuth2`, with what each `verify_` method found.
+        OAuth2(A::OAuth2),
         /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
@@ -1439,7 +1433,7 @@ pub mod upload_image {
                     Self::ApiKeyHeaderAndApiKeyQuery(v0.clone(), v1.clone())
                 }
                 Self::ApiKeyCookie(v0) => Self::ApiKeyCookie(v0.clone()),
-                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::OAuth2(v0) => Self::OAuth2(v0.clone()),
                 Self::OpenIdConnect(v0) => Self::OpenIdConnect(v0.clone()),
             }
         }
@@ -1665,8 +1659,8 @@ pub mod upload_photos {
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
         /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `Oauth2`, with what each `verify_` method found.
-        Oauth2(A::Oauth2),
+        /// The alternative of `OAuth2`, with what each `verify_` method found.
+        OAuth2(A::OAuth2),
         /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
@@ -1681,7 +1675,7 @@ pub mod upload_photos {
                     Self::ApiKeyHeaderAndApiKeyQuery(v0.clone(), v1.clone())
                 }
                 Self::ApiKeyCookie(v0) => Self::ApiKeyCookie(v0.clone()),
-                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::OAuth2(v0) => Self::OAuth2(v0.clone()),
                 Self::OpenIdConnect(v0) => Self::OpenIdConnect(v0.clone()),
             }
         }
@@ -1751,8 +1745,8 @@ pub mod create_item {
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
         /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `Oauth2`, with what each `verify_` method found.
-        Oauth2(A::Oauth2),
+        /// The alternative of `OAuth2`, with what each `verify_` method found.
+        OAuth2(A::OAuth2),
         /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
@@ -1767,7 +1761,7 @@ pub mod create_item {
                     Self::ApiKeyHeaderAndApiKeyQuery(v0.clone(), v1.clone())
                 }
                 Self::ApiKeyCookie(v0) => Self::ApiKeyCookie(v0.clone()),
-                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::OAuth2(v0) => Self::OAuth2(v0.clone()),
                 Self::OpenIdConnect(v0) => Self::OpenIdConnect(v0.clone()),
             }
         }
@@ -2173,7 +2167,7 @@ pub mod get_me {
             /// Unique identifier for the request
             x_request_id: Option<::honig::UuidStr>,
             /// Entity tag for caching
-            e_tag: Option<String>,
+            etag: Option<String>,
             /// The last modification date of the resource
             last_modified: Option<::honig::DateTimeStr>,
             /// Cache control directives
@@ -2210,7 +2204,7 @@ pub mod get_me {
     pub struct Success {
         pub body: types::User,
         pub x_request_id: Option<::honig::UuidStr>,
-        pub e_tag: Option<String>,
+        pub etag: Option<String>,
         pub last_modified: Option<::honig::DateTimeStr>,
         pub x_cache_control: Option<String>,
     }
@@ -2218,17 +2212,11 @@ pub mod get_me {
         /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
-                Self::Ok {
-                    body,
-                    x_request_id,
-                    e_tag,
-                    last_modified,
-                    x_cache_control,
-                } => {
+                Self::Ok { body, x_request_id, etag, last_modified, x_cache_control } => {
                     Ok(Success {
                         body,
                         x_request_id,
-                        e_tag,
+                        etag,
                         last_modified,
                         x_cache_control,
                     })
@@ -2245,8 +2233,8 @@ pub mod get_me {
     pub enum Security<A: super::super::server::Api> {
         /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `Oauth2`, with what each `verify_` method found.
-        Oauth2(A::Oauth2),
+        /// The alternative of `OAuth2`, with what each `verify_` method found.
+        OAuth2(A::OAuth2),
         /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
         /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
@@ -2260,7 +2248,7 @@ pub mod get_me {
         fn clone(&self) -> Self {
             match self {
                 Self::BasicAuth(v0) => Self::BasicAuth(v0.clone()),
-                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::OAuth2(v0) => Self::OAuth2(v0.clone()),
                 Self::BearerAuth(v0) => Self::BearerAuth(v0.clone()),
                 Self::ApiKeyHeader(v0) => Self::ApiKeyHeader(v0.clone()),
                 Self::ApiKeyQuery(v0) => Self::ApiKeyQuery(v0.clone()),

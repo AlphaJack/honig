@@ -384,7 +384,7 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
                     &op_ptr,
                     format!(
                         "this operation and an earlier one map to the same item in Rust: rename one (`{}`)",
-                        base.words().join("_")
+                        base.snake()
                     ),
                 );
             }
