@@ -1,8 +1,6 @@
 # Adapters
 
-Honig doesn't bring its own HTTP stack. You probably have one already, and Honig plugs into it. An adapter connects the generated code to an HTTP library, and each adapter is a cargo feature of the `honig` dependency.
-
-Find your task and turn on the feature:
+An adapter connects the generated code to your HTTP library. Each adapter is a cargo feature of the `honig` dependency:
 
 | Task | Adapter |
 |---|---|
@@ -11,7 +9,7 @@ Find your task and turn on the feature:
 | Send requests with `reqwest` | `reqwest` feature: `ReqwestTransport` |
 | Add retries and caching | `reqwest-middleware` feature: `ReqwestMiddlewareTransport`. See [Retries and caching](client-retries.md). |
 | Send blocking requests | `ureq` feature: `UreqTransport` |
-| Send requests from the browser | `gloo-net` feature: `GlooTransport`. See [Client](client.md#run-in-the-browser). |
+| Send requests from the browser | `gloo-net` feature: `GlooTransport`. See [Client](recipe-browser.md). |
 
 [Cargo features](features.md) lists all of them.
 
@@ -20,13 +18,13 @@ Find your task and turn on the feature:
 
 ## Serve with axum
 
-`into_router()` returns a `Router` with one route per path template. It's a normal axum router: merge it next to your own routes or nest it under a prefix.
+`into_router()` returns an axum `Router` with one route per path template. Merge it next to your own routes or nest it under a prefix.
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:server}}
 ```
 
-What about a path that the description doesn't declare? It falls through to the fallback of the router. The default fallback answers a bare `404` with no body and no wide event. If you'd like such a path answered in your error schema and with a wide event, set the server itself as the fallback:
+A path that the description doesn't declare falls through to the fallback of the router, which answers a bare `404` with no wide event. To answer such a path in your error schema, set the server itself as the fallback:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:axum-fallback}}
@@ -36,7 +34,7 @@ axum refuses to merge two routers that both have a fallback. So set the fallback
 
 ## Serve with hyper and other servers
 
-`into_service()` returns a tower `Service` of `http` requests. Anything that serves a tower service can serve it:
+`into_service()` returns a tower `Service` of `http` requests:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:hyper}}
@@ -44,7 +42,7 @@ axum refuses to merge two routers that both have a fallback. So set the fallback
 
 ## Send blocking requests
 
-No async runtime in your program? `UreqTransport` sends with ureq, and `block_on` runs the call:
+`UreqTransport` sends with ureq, and `block_on` runs the call without an async runtime:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:ureq}}
@@ -52,7 +50,7 @@ No async runtime in your program? `UreqTransport` sends with ureq, and `block_on
 
 ## Test without a socket
 
-Here's a trick that makes handler tests pleasant. The `into_service()` of a server is also a transport. Give it to a client, and the client sends each request to the server in memory. Your test calls the handlers through the real client and needs no port:
+The `into_service()` of a server is also a transport. A client built on it sends each request to the server in memory, so a test needs no port:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:loopback}}
@@ -68,7 +66,7 @@ Here's a trick that makes handler tests pleasant. The `into_service()` of a serv
 
 ## Write your own transport
 
-A transport is any tower `Service` of `http` requests. That gives you two options. Write one to send with another HTTP client. Or wrap one with tower layers to change what it sends:
+A transport is any tower `Service` of `http` requests. Write one to send with another HTTP client, or wrap one with tower layers to change what it sends:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:transport}}

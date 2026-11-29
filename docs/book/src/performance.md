@@ -1,10 +1,10 @@
 # Performance
 
-You don't need to tune anything to get started. When speed starts to matter, four choices make a difference. Each one matters only in some situations, and this page tells you when.
+Four choices affect the speed of a Honig server or client.
 
 ## Use mimalloc
 
-Decoding a JSON body allocates every string and every `Vec` in it. With the system allocator, allocation is the largest cost after parsing. So a faster allocator is the cheapest win you can get.
+Decoding a JSON body allocates every string and every `Vec` in it. With the system allocator, allocation is the largest cost after parsing.
 
 Run `cargo add mimalloc`, then declare it in your `main.rs`:
 
@@ -12,11 +12,9 @@ Run `cargo add mimalloc`, then declare it in your `main.rs`:
 {{#include ../../../examples/shop/src/main.rs:allocator}}
 ```
 
-The shop of the tutorial does exactly this.
-
 ## Turn on `simd` for large bodies
 
-Do you move large bodies? The `simd` feature speeds them up. Small bodies see no difference, and without `simd` your build is lighter.
+The `simd` feature speeds up large bodies. Small bodies see no difference, and without it your build is lighter.
 
 With `simd`, a body that fails to decode is decoded again by `serde_json`. So an error still points to the invalid field.
 
@@ -34,12 +32,12 @@ A plain x86_64 build of `sonic-rs` uses SSE2, which every x86_64 CPU has. `RUSTF
 
 ## Know the cost of tracing
 
-The span and the log line of the `tracing` feature cost a fixed amount per request. You'll see that cost on small requests. On large requests it disappears in the noise.
+The span and the log line of the `tracing` feature cost a fixed amount per request. It shows on small requests only.
 
 ## Give each `pattern` a `maxLength`
 
-This one is about safety as much as speed. A `pattern` is matched by `regress`, a backtracking engine with no guarantee of linear time.
+A `pattern` is matched by `regress`, a backtracking engine with no guarantee of linear time.
 
 A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\s*$`, needs polynomial or exponential time on a long value that almost matches. Without a limit, a client can send a value as long as `max_body_bytes` and keep your server busy with one request.
 
-The fix is one line in your description: give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.
+Give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.

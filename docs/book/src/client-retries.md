@@ -1,6 +1,6 @@
 # Retries and caching
 
-Honig doesn't retry a request and has no cache. That's on purpose: good libraries for both exist already, and you can plug them in. A `reqwest-middleware` stack adds retries and caching, and `ReqwestMiddlewareTransport` sends through that stack.
+Honig doesn't retry a request and has no cache. A `reqwest-middleware` stack adds both, and `ReqwestMiddlewareTransport` sends through that stack.
 
 One case is built in: a stream of server-sent events reconnects by itself. See [Reconnect a stream of events](client-streams.md#reconnect-a-stream-of-events).
 
@@ -10,8 +10,6 @@ This stack caches with `http-cache-reqwest` and retries with `reqwest-retry`:
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:retry}}
 ```
 
-Each piece of the stack does one job:
-
 | Piece | Job | Watch out |
 |---|---|---|
 | `RetryTransientMiddleware` | It retries a lost connection, a `5xx`, a `408` or a `429` with exponential backoff. | It ignores `Retry-After`. It also doesn't distinguish methods, so alone it sends a failed `POST` again. |
@@ -20,8 +18,6 @@ Each piece of the stack does one job:
 
 > [!WARNING]
 > Always wrap the retry in `honig::IdempotentOnly`, as the example does. Without it a failed `POST` is sent again, and an order might be placed twice.
-
-A streamed upload can't be sent twice. Retry middleware doesn't retry it.
 
 ## Transports without a middleware stack
 
