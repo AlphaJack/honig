@@ -6,7 +6,9 @@ use std::borrow::Cow;
 use std::future::Future;
 use std::sync::Arc;
 
-use super::operation::{Op, Operation, ProblemSchemas};
+#[cfg(any(test, doc))]
+use super::operation::Op;
+use super::operation::{Operation, ProblemSchemas};
 use crate::{
     ApiError, Body, Context, Message, Reason, Rejection, Request, RequestEvent, Response, auth::Requirement,
     auth::Scheme, params::Query, reject::BODY_LIMIT, server::auth::SatisfiedSecurity,
@@ -57,8 +59,7 @@ impl<Id: Operation> Config<Id> {
     /// 9.3.7).
     pub(crate) fn unrouted(&self, errors: ProblemSchemas, head: &http::request::Parts, reason: Reason) -> Response {
         let started = std::time::Instant::now();
-        let method = known_method(head.method.as_str());
-        let event = RequestEvent::<Id>::new(None, method);
+        let event = RequestEvent::<Id>::new(None, head.method.clone());
         if let (true, Reason::MethodNotAllowed(allow)) = (head.method == http::Method::OPTIONS, &reason) {
             let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT.as_u16());
             if let Ok(value) = http::HeaderValue::from_str(&crate::reject::allow_header(allow)) {
@@ -67,7 +68,7 @@ impl<Id: Operation> Config<Id> {
             return event.finish(resp, started);
         }
         event.fail(&reason);
-        event.finish(for_method(method, self.reject(errors, None, reason, head.headers.clone())), started)
+        event.finish(for_method(&head.method, self.reject(errors, None, reason, head.headers.clone())), started)
     }
 }
 
@@ -146,8 +147,8 @@ impl<C, Id: Copy> Call<'_, C, Id> {
 
 /// Returns the response as `method` gets it. A `HEAD` gets the headers of the `GET` without its body (RFC 9110 section
 /// 9.3.2). A body in memory keeps its length as `Content-Length`. A streamed one is never consumed.
-pub(crate) fn for_method(method: &str, resp: Response) -> Response {
-    if method != "HEAD" {
+pub(crate) fn for_method(method: &http::Method, resp: Response) -> Response {
+    if method != http::Method::HEAD {
         return resp;
     }
     let (mut head, body) = resp.into_parts();
@@ -155,18 +156,6 @@ pub(crate) fn for_method(method: &str, resp: Response) -> Response {
         head.headers.insert(http::header::CONTENT_LENGTH, http::HeaderValue::from(body.len()));
     }
     Response::from_parts(head, Body::default())
-}
-
-/// Returns the name of the method for an event. An event stores `'static` text. So an unknown method is `OTHER`.
-pub(crate) fn known_method(method: &str) -> &'static str {
-    const KNOWN: [&str; 9] = ["GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH"];
-    KNOWN.into_iter().find(|m| m.eq_ignore_ascii_case(method)).unwrap_or("OTHER")
-}
-
-/// Returns the name of the method for the event of a request that reached `op`. A method of the description's own
-/// (`additionalOperations`, such as `PROPFIND`) is the operation's: the route matched it exactly.
-pub(crate) fn routed_method(method: &str, op: &Op) -> &'static str {
-    if op.method == method { op.method } else { known_method(method) }
 }
 
 /// The future of an operation's own steps.

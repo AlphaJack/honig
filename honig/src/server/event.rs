@@ -28,8 +28,8 @@ impl<Id> Clone for RequestEvent<Id> {
 pub struct RequestEventFields<Id = ()> {
     /// The operation. `None` for a request that no operation matches (404 or 405).
     pub operation: Option<Id>,
-    /// HTTP method in upper case.
-    pub method: &'static str,
+    /// The HTTP method of the request.
+    pub method: http::Method,
     /// Path template or the webhook name.
     pub route: &'static str,
     /// Response status.
@@ -97,9 +97,28 @@ impl EventKey {
     }
 }
 
+/// Returns the name of `method` in the JSON of an event: a method of RFC 9110 or `PATCH`, the operation's own
+/// (`additionalOperations`, such as `PROPFIND`), or `OTHER`. So a client cannot fill the logs with names of its own.
+fn method_name<Id: Operation>(method: &http::Method, operation: Option<Id>) -> &str {
+    use http::Method;
+    const KNOWN: [Method; 9] = [
+        Method::GET,
+        Method::HEAD,
+        Method::POST,
+        Method::PUT,
+        Method::DELETE,
+        Method::CONNECT,
+        Method::OPTIONS,
+        Method::TRACE,
+        Method::PATCH,
+    ];
+    let own = operation.is_some_and(|o| o.op().method == method.as_str());
+    if own || KNOWN.contains(method) { method.as_str() } else { "OTHER" }
+}
+
 impl<Id: Operation> RequestEvent<Id> {
     /// Creates a new event for `operation`, or for a request that no operation matches.
-    pub fn new(operation: Option<Id>, method: &'static str) -> Self {
+    pub fn new(operation: Option<Id>, method: http::Method) -> Self {
         Self(std::sync::Arc::new(std::sync::Mutex::new(RequestEventFields {
             operation,
             method,
@@ -180,7 +199,7 @@ impl<Id: Operation> RequestEvent<Id> {
         self.with(|f| {
             let mut o = Map::new();
             o.insert("operation".into(), f.operation.map_or("", Operation::name).into());
-            o.insert("method".into(), f.method.into());
+            o.insert("method".into(), method_name(&f.method, f.operation).into());
             o.insert("route".into(), f.route.into());
             o.insert("status".into(), f.status.into());
             o.insert("duration_us".into(), f.duration_us.into());
@@ -288,4 +307,24 @@ pub fn peer(extensions: &http::Extensions) -> Option<std::net::SocketAddr> {
         }
     }
     extensions.get().copied()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RequestEvent;
+    use crate::server::serve::TestOp;
+
+    /// The event keeps the method of the request. Its JSON names a method of the standard or of the operation, and
+    /// `OTHER` for any other.
+    #[test]
+    fn the_event_keeps_the_method_and_logs_only_known_names() {
+        let logged = |operation: Option<TestOp>, method: &str| {
+            let method = http::Method::from_bytes(method.as_bytes()).unwrap();
+            let event = RequestEvent::new(operation, method.clone());
+            assert_eq!(event.with(|f| f.method.clone()), method);
+            event.fields()["method"].clone()
+        };
+        assert_eq!(logged(Some(TestOp), "POST"), "POST");
+        assert_eq!(logged(None, "PROPFIND"), "OTHER");
+    }
 }

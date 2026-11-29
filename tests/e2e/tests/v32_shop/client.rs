@@ -142,7 +142,7 @@ async fn the_feed_is_read_until_done() {
 
 /// Where the `productCreated` callback goes: the URL the request's body names.
 fn created_callback(request: &api::Request) -> Option<String> {
-    let exchange = api::Exchange { request: Some(request), method: "POST", ..Default::default() };
+    let exchange = api::Exchange { request: Some(request), method: Some(request.method()), ..Default::default() };
     ops::create_product::callbacks::product_created_url(&ops::create_product::Params::default(), &exchange)
 }
 
