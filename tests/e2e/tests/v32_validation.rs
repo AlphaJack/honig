@@ -122,7 +122,7 @@ impl api::Api for Customers {
         std::future::ready(if p.body.name.as_str() == "Taken" {
             let detail = "the name is taken".to_owned();
             let body = types::Problem { code: types::ProblemCode::Taken, status: 409, detail: detail.clone() };
-            Err(api::ApiError::new(StatusCode::CONFLICT, detail).with_body("application/problem+json", &body))
+            Err(api::ApiError::new(StatusCode::CONFLICT, detail).with_body(&body))
         } else {
             Ok(ops::create_customer::Response::Created(Box::new(p.body)))
         })

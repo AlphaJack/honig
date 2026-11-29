@@ -74,16 +74,7 @@ fn writes_limited(limit: u32) -> axum::Router {
 /// Every error that the server raises itself as plain text. The own typed errors of a handler go out as they are.
 fn plain_text_errors() -> axum::Router {
     api::Server::new(Catalog::default())
-        .error_response(|rejection: api::Rejection| {
-            let reason = &rejection.reason;
-            if let Some(own) = reason.own() {
-                return own;
-            }
-            let mut response = reason.head();
-            response.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain"));
-            *response.body_mut() = honig::Body::from(reason.detail().unwrap_or_default());
-            response
-        })
+        .error_response(|rejection: api::Rejection| rejection.text(rejection.message()))
         .into_router()
 }
 // ANCHOR_END: error-response
@@ -158,7 +149,7 @@ async fn a_rejection_names_its_operation() {
 async fn errors_the_server_raises_go_out_as_text() {
     let resp = get(plain_text_errors(), "/v1/products/not-a-number").await;
     assert_eq!(resp.status(), 400);
-    assert_eq!(resp.headers()["content-type"], "text/plain");
+    assert_eq!(resp.headers()["content-type"], "text/plain; charset=utf-8");
 }
 
 #[tokio::test]

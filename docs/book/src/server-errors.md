@@ -46,7 +46,7 @@ The catalog declares its own `Error` with a `message`:
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request. `with_body` sets a body of your own error type, encoded as JSON under the media type that you pass:
+Return `Err(api::ApiError)` to refuse a request. `with_body` sets a body of your own error type, encoded as JSON. It goes out in the media type that the description declares for the operation and status, the one that `Accept` prefers of several, and `application/json` when it declares none:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:with-body}}
@@ -78,7 +78,7 @@ The catalog declares an error body of its own. The [storefront](authentication.m
 
 ## Replace `error_response` for one server
 
-The `error_response` option of a server replaces the function of the `Api` for that server alone. This server answers each refusal of its own as plain text. The typed errors of a handler go out unchanged:
+The `error_response` option of a server replaces the function of the `Api` for that server alone. This server answers each refusal of its own as plain text with `rejection.text`. A body that a handler set goes out unchanged:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:error-response}}

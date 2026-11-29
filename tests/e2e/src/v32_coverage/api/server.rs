@@ -203,13 +203,19 @@ fn ping_encode(resp: &ops::ping::Response) -> ::honig::Response {
     let ops::ping::Response::Default { status } = resp;
     ::honig::__private::new_response(status.as_u16())
 }
-static ARCHIVE_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "archive",
-    "POST",
-    "/archive",
-    "POST /archive",
-    error_schema,
-);
+static ARCHIVE_OP: ::honig::__private::Op = ::honig::__private::Op {
+    error_media: |status| match status {
+        409 => &["application/json"],
+        _ => &[],
+    },
+    ..::honig::__private::Op::new(
+        "archive",
+        "POST",
+        "/archive",
+        "POST /archive",
+        error_schema,
+    )
+};
 async fn archive<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
@@ -243,13 +249,19 @@ fn archive_encode(
         },
     )
 }
-static UNARCHIVE_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "unarchive",
-    "DELETE",
-    "/archive",
-    "DELETE /archive",
-    error_schema,
-);
+static UNARCHIVE_OP: ::honig::__private::Op = ::honig::__private::Op {
+    error_media: |status| match status {
+        409 => &["application/json"],
+        _ => &[],
+    },
+    ..::honig::__private::Op::new(
+        "unarchive",
+        "DELETE",
+        "/archive",
+        "DELETE /archive",
+        error_schema,
+    )
+};
 async fn unarchive<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,

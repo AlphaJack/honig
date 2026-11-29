@@ -157,7 +157,7 @@ async fn the_full_stack_runs_in_order() {
 /// A `409` with a body of the catalog's own error type. A handler returns it as `Err(out_of_stock())`.
 fn out_of_stock() -> api::ApiError {
     let body = types::Error::new("the product is out of stock".to_owned());
-    api::ApiError::new(StatusCode::CONFLICT, "out of stock").with_body("application/json", &body)
+    api::ApiError::new(StatusCode::CONFLICT, "out of stock").with_body(&body)
 }
 // ANCHOR_END: with-body
 

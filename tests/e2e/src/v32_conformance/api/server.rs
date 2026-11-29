@@ -453,6 +453,7 @@ fn ping_encode(resp: &ops::ping::Response) -> ::honig::Response {
 static GET_ITEM_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "get_item",
         "GET",

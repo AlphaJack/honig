@@ -929,6 +929,7 @@ fn put_blob_encode(
 static LIST_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/jsonl"],
+    error_media: |_| &["application/problem+json"],
     ..::honig::__private::Op::new(
         "list_products",
         "GET",

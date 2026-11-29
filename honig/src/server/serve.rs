@@ -50,8 +50,10 @@ impl<Id: Operation> Config<Id> {
         reason: Reason,
         headers: http::HeaderMap,
     ) -> Response {
-        let schema = errors(operation.map(Operation::name), reason.status().as_u16());
-        (self.errors)(Rejection { reason, operation, schema, headers })
+        let status = reason.status().as_u16();
+        let schema = errors(operation.map(Operation::name), status);
+        let media = operation.map_or(&[][..], |o| (o.op().error_media)(status));
+        (self.errors)(Rejection { reason, operation, schema, media, headers })
     }
 
     /// Returns the response to a request that no operation matches (404 or 405) with its own wide event. An `OPTIONS`
@@ -320,6 +322,7 @@ impl Operation for TestOp {
             security: &[],
             takes_body: false,
             errors: |_, _| None,
+            error_media: |_| &[],
             produces: &[],
             ranges: false,
         };

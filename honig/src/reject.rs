@@ -101,10 +101,10 @@ impl Reason {
         Self::Invalid(Violation { instance_location: location.into(), message: message.into() })
     }
 
-    /// Returns the response for an [`ApiError`] that carries its own body. It goes out as it is.
-    pub fn own(&self) -> Option<Response> {
+    /// Returns the response for an [`ApiError`] that carries its own body. It goes out as it is, in `media`.
+    pub fn own(&self, media: &'static str) -> Option<Response> {
         let (Self::Denied(e) | Self::Handler(e)) = self else { return None };
-        let (media, bytes) = e.body.clone()?;
+        let bytes = e.body.clone()?;
         let mut r = self.head();
         r.set_body(media, bytes);
         Some(r)
@@ -415,6 +415,9 @@ pub struct Rejection<Id = ()> {
     pub operation: Option<Id>,
     /// The error schema that the description declares for this operation and status when the generator can fill it.
     pub schema: Option<&'static ProblemSchema>,
+    /// The JSON media types that the description declares for the error body of this operation and status. A body
+    /// that your handler or a layer set goes out in one of them.
+    pub media: &'static [&'static str],
     /// The headers of the request. An error response may then follow its `Accept`. A request that one of your layers
     /// refused has moved on with its headers. Only its `Accept` is here.
     pub headers: http::HeaderMap,
@@ -430,7 +433,7 @@ impl<Id> Rejection<Id> {
     ///
     /// It is the default `error_response` of an `Api` whose error bodies the server can all fill.
     pub fn response(&self) -> Response {
-        self.reason.own().unwrap_or_else(|| {
+        self.own().unwrap_or_else(|| {
             self.schema.map_or_else(|| self.reason.problem().into_response(), |s| self.reason.in_schema(s))
         })
     }
@@ -439,7 +442,7 @@ impl<Id> Rejection<Id> {
     /// layer set ([`ApiError::with_body`]) goes out instead. A `body` that does not encode gives
     /// [`Rejection::response`].
     pub fn json<T: serde::Serialize + ?Sized>(&self, body: &T) -> Response {
-        if let Some(own) = self.reason.own() {
+        if let Some(own) = self.own() {
             return own;
         }
         match serde_json::to_vec(body) {
@@ -450,6 +453,26 @@ impl<Id> Rejection<Id> {
             }
             Err(_) => self.response(),
         }
+    }
+
+    /// Returns `text` as the `text/plain` error body of the reason, with its status and headers. A body that your
+    /// handler or a layer set ([`ApiError::with_body`]) goes out instead.
+    pub fn text(&self, text: impl Into<String>) -> Response {
+        if let Some(own) = self.own() {
+            return own;
+        }
+        let mut r = self.reason.head();
+        r.set_body("text/plain; charset=utf-8", text.into());
+        r
+    }
+
+    /// Returns the body that your handler or a layer set, in the JSON media type that the description declares for the
+    /// operation and status: the one that `Accept` prefers, else the first, else `application/json`.
+    fn own(&self) -> Option<Response> {
+        let accept = self.headers.get(http::header::ACCEPT).and_then(|v| v.to_str().ok());
+        let media =
+            crate::media::negotiate(accept, self.media).and_then(|i| self.media.get(i)).or_else(|| self.media.first());
+        self.reason.own(media.copied().unwrap_or("application/json"))
     }
 
     /// Returns what went wrong: the detail of the reason, or the reason phrase of its status.
@@ -544,6 +567,7 @@ mod tests {
             reason: Reason::MethodNotAllowed(vec!["GET"]),
             operation: None,
             schema: None,
+            media: &[],
             headers: http::HeaderMap::new(),
         };
         let mut problem = rejection.problem();
@@ -567,17 +591,58 @@ mod tests {
 
     #[test]
     fn a_json_error_body_takes_the_status_and_headers_of_the_reason() {
-        let rejection =
-            |reason| Rejection::<()> { reason, operation: None, schema: None, headers: http::HeaderMap::new() };
+        let rejection = |reason| Rejection::<()> {
+            reason,
+            operation: None,
+            schema: None,
+            media: &[],
+            headers: http::HeaderMap::new(),
+        };
         let r = rejection(Reason::MethodNotAllowed(vec!["GET"]));
         let resp = r.json(&serde_json::json!({"code": 405, "message": r.message()}));
         assert_eq!(resp.status(), 405);
         assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
         let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
         assert_eq!(body, serde_json::json!({"code": 405, "message": "Method Not Allowed"}));
-        let own = ApiError::new(http::StatusCode::CONFLICT, "taken").with_body("text/plain", "own");
+        let own = ApiError::new(http::StatusCode::CONFLICT, "taken").with_body("own");
         let resp = rejection(Reason::Handler(own)).json(&serde_json::json!({"code": 409}));
         assert_eq!(resp.body().bytes(), b"\"own\"", "the handler's own body goes out");
+    }
+
+    /// The handler's own body goes out in the JSON media type that the description declares for the status: the one
+    /// that `Accept` prefers, else the first, else `application/json`.
+    #[test]
+    fn an_own_body_takes_the_declared_media_type() {
+        let own = || Reason::Handler(ApiError::new(http::StatusCode::CONFLICT, "taken").with_body(&"out of stock"));
+        let answer = |media: &'static [&'static str], accept: Option<&'static str>| {
+            let mut headers = http::HeaderMap::new();
+            if let Some(a) = accept {
+                headers.insert(http::header::ACCEPT, http::HeaderValue::from_static(a));
+            }
+            let r = Rejection::<()> { reason: own(), operation: None, schema: None, media, headers }.response();
+            r.headers().get("content-type").map(|v| v.to_str().unwrap().to_owned())
+        };
+        let both: &[&str] = &["application/problem+json", "application/json"];
+        assert_eq!(answer(both, Some("application/json")).as_deref(), Some("application/json"));
+        assert_eq!(answer(both, None).as_deref(), Some("application/problem+json"));
+        assert_eq!(answer(&[], None).as_deref(), Some("application/json"));
+    }
+
+    /// `text` answers the detail as `text/plain`, with the status and headers of the reason.
+    #[test]
+    fn a_text_error_body_takes_the_status_and_headers_of_the_reason() {
+        let rejection = Rejection::<()> {
+            reason: Reason::MethodNotAllowed(vec!["GET"]),
+            operation: None,
+            schema: None,
+            media: &[],
+            headers: http::HeaderMap::new(),
+        };
+        let resp = rejection.text(rejection.message());
+        assert_eq!(resp.status(), 405);
+        assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
+        assert_eq!(resp.headers().get("content-type").map(|v| v.to_str().unwrap()), Some("text/plain; charset=utf-8"));
+        assert_eq!(resp.body().bytes(), b"Method Not Allowed");
     }
 
     /// A request is refused at its first violation: the reason carries that one, and the body lists it.
