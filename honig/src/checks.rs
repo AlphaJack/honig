@@ -61,11 +61,11 @@ pub fn serialize_tagged<T: Serialize + ?Sized, S: serde::Serializer>(
     Serialize::serialize(&j, s)
 }
 
-/// Returns the error of `value`, which is none of `allowed`.
+/// Returns the error of a text that is none of `allowed`.
 #[must_use]
-pub fn not_one_of(value: &str, allowed: &[&str]) -> crate::BuildError {
+pub fn not_one_of(allowed: &[&str]) -> crate::BuildError {
     let allowed: Vec<String> = allowed.iter().map(|a| format!("`{a}`")).collect();
-    crate::BuildError::value(format!("`{value}` is not one of {}", allowed.join(", ")))
+    crate::BuildError::value(format!("is not one of {}", allowed.join(", ")))
 }
 
 /// Records a violation.
@@ -164,7 +164,7 @@ fn decimal(s: &str) -> bool {
 /// Checks that the decimal number `text` is one that IEEE 754 decimal128 represents exactly (`format: decimal128`).
 pub fn check_decimal128(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, text: &str) {
     if let Err(why) = decimal128(text) {
-        violation(out, location, format!("`{text}` {why}"));
+        violation(out, location, why);
     }
 }
 
@@ -288,16 +288,16 @@ pub fn check_range<T: PartialOrd + fmt::Display + Copy + JsonNumber>(
         return;
     }
     if let Some(m) = min.filter(|m| v < *m) {
-        violation(out, location, format!("{v} is less than the minimum {m}"));
+        violation(out, location, format!("is less than the minimum {m}"));
     }
     if let Some(m) = max.filter(|m| v > *m) {
-        violation(out, location, format!("{v} is greater than the maximum {m}"));
+        violation(out, location, format!("is greater than the maximum {m}"));
     }
     if let Some(m) = xmin.filter(|m| v <= *m) {
-        violation(out, location, format!("{v} must be greater than {m}"));
+        violation(out, location, format!("must be greater than {m}"));
     }
     if let Some(m) = xmax.filter(|m| v >= *m) {
-        violation(out, location, format!("{v} must be less than {m}"));
+        violation(out, location, format!("must be less than {m}"));
     }
 }
 
@@ -371,16 +371,16 @@ pub fn check_decimal_range(
     let Bounds { min, max, exclusive_min: xmin, exclusive_max: xmax } = bounds;
     let cmp = |b: &str| crate::exact::compare(value, b);
     if let Some(m) = min.filter(|m| cmp(m) == Some(Less)) {
-        violation(out, location, format!("{value} is less than the minimum {m}"));
+        violation(out, location, format!("is less than the minimum {m}"));
     }
     if let Some(m) = max.filter(|m| cmp(m) == Some(Greater)) {
-        violation(out, location, format!("{value} is greater than the maximum {m}"));
+        violation(out, location, format!("is greater than the maximum {m}"));
     }
     if let Some(m) = xmin.filter(|m| cmp(m) != Some(Greater)) {
-        violation(out, location, format!("{value} must be greater than {m}"));
+        violation(out, location, format!("must be greater than {m}"));
     }
     if let Some(m) = xmax.filter(|m| cmp(m) != Some(Less)) {
-        violation(out, location, format!("{value} must be less than {m}"));
+        violation(out, location, format!("must be less than {m}"));
     }
 }
 
@@ -737,7 +737,7 @@ mod mail {
                 EmailStr::try_from("ann@example.com").map(EmailStr::into_inner),
                 Ok("ann@example.com".to_owned())
             );
-            assert_eq!(EmailStr::try_from("x"), Err(crate::BuildError::value("`x` is not a valid email".to_owned())));
+            assert_eq!(EmailStr::try_from("x"), Err(crate::BuildError::value("is not a valid email".to_owned())));
             let decoded: Result<EmailStr, _> = serde_json::from_str("\"x\"");
             assert!(decoded.unwrap_err().to_string().contains("is not a valid email"));
             let site: IdnHostnameStr = serde_json::from_str("\"bücher.example\"").unwrap();
@@ -974,7 +974,7 @@ mod tests {
         }
         let mut out = vec![];
         super::check_decimal128(&mut out, &super::InstanceLocation::Root, "1e6145");
-        assert_eq!(out[0].message, "`1e6145` is out of the range of decimal128");
+        assert_eq!(out[0].message, "is out of the range of decimal128");
     }
 
     #[test]

@@ -8,10 +8,25 @@ use crate::ClientError;
 pub(crate) fn decode_err(status: Option<u16>, body: &[u8], e: impl fmt::Display) -> ClientError {
     ClientError::Decode {
         status,
-        message: e.to_string(),
+        message: without_value(e),
         body: bytes::Bytes::copy_from_slice(body),
         pointer: String::new(),
     }
+}
+
+/// Returns the message of a decode error without the value that it quotes. serde writes `invalid type: string "x",
+/// expected i32`, which becomes `invalid type: expected i32`. So a value sent with the wrong type, such as a password,
+/// never lands in an error body or in a log.
+pub(crate) fn without_value(e: impl fmt::Display) -> String {
+    let message = e.to_string();
+    for kind in ["invalid type", "invalid value", "unknown variant"] {
+        let Some(start) = message.find(kind) else { continue };
+        let (before, rest) = message.split_at(start);
+        let Some(end) = [", expected", ", there are no"].iter().find_map(|t| rest.rfind(t)) else { continue };
+        let (_, rule) = rest.split_at(end + ", ".len());
+        return format!("{before}{kind}: {rule}");
+    }
+    message
 }
 
 /// Returns how many characters (Unicode scalar values) `s` has, as `chars().count()` does, in a constant too: the
@@ -83,5 +98,21 @@ mod tests {
         assert_eq!(text_encode("hé"), "hé".as_bytes());
         assert_eq!(text_encode(""), b"");
         assert!(text_decode(None, b"h\xFF").is_err(), "invalid UTF-8 is refused, not replaced");
+    }
+
+    /// A decode error keeps its rule and drops the value that it quotes.
+    #[test]
+    fn a_decode_error_drops_the_refused_value() {
+        #[derive(Debug, serde::Deserialize)]
+        enum Kind {
+            Physical,
+        }
+        let wrong = |e: serde_json::Error| super::without_value(e);
+        let typed = wrong(serde_json::from_str::<i32>(r#""many-SECRET""#).unwrap_err());
+        assert_eq!(typed, "invalid type: expected i32 at line 1 column 13");
+        let variant = wrong(serde_json::from_str::<Kind>(r#""SECRET""#).unwrap_err());
+        assert_eq!(variant, "unknown variant: expected `Physical` at line 1 column 8");
+        let value = wrong(serde_json::from_str::<u8>("-7").unwrap_err());
+        assert_eq!(value, "invalid value: expected u8 at line 1 column 2");
     }
 }

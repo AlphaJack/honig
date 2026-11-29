@@ -238,12 +238,8 @@ impl TryFrom<i64> for OrderPriorityRequest {
             1 => Ok(Self::N1),
             2 => Ok(Self::N2),
             3 => Ok(Self::N3),
-            other => {
-                Err(
-                    ::honig::BuildError::value(
-                        format!("`{other}` is not one of `1`, `2`, `3`"),
-                    ),
-                )
+            _ => {
+                Err(::honig::BuildError::value("is not one of `1`, `2`, `3`".to_owned()))
             }
         }
     }
