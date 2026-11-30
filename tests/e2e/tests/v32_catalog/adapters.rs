@@ -105,13 +105,18 @@ fn in_memory_client() -> api::Client<impl api::Transport> {
 }
 
 #[tokio::test]
-async fn a_created_product_is_read_back() {
+async fn a_product_is_created_read_back_and_deleted() {
     let client = in_memory_client();
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     let created = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
-    assert!(matches!(created, ops::create_product::Response::Created(_)));
-    let found = client.get_product(ops::get_product::Params::new(0)).await.unwrap();
-    assert!(matches!(found, ops::get_product::Response::Ok(types::Product::Jar(jar)) if jar.name == "Acacia honey"));
+    let ops::create_product::Response::Created(created) = created else { panic!("not created: {created:?}") };
+    let id = *created.id();
+    let found = client.get_product(ops::get_product::Params::new(id)).await.unwrap();
+    assert_eq!(found, ops::get_product::Response::Ok(created));
+    let deleted = client.delete_product(ops::delete_product::Params::new(id)).await.unwrap();
+    assert_eq!(deleted, ops::delete_product::Response::NoContent);
+    let gone = client.get_product(ops::get_product::Params::new(id)).await.unwrap();
+    assert!(matches!(gone, ops::get_product::Response::NotFound(_)), "still there: {gone:?}");
 }
 // ANCHOR_END: loopback
 
