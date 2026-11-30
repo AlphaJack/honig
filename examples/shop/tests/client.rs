@@ -9,61 +9,55 @@ use shop::api::{self, operations as ops, types};
 
 // ANCHOR: client
 // ANCHOR: new-client
-/// The catalog as the code of an application uses it. It owns the generated client.
-struct Shop<T> {
-    client: api::Client<T>,
-}
+/// The generated client over reqwest.
+type Client = api::Client<honig::ReqwestTransport>;
 
-impl Shop<honig::ReqwestTransport> {
-    /// Connects to the catalog at `base_url` with the API key of the staff.
-    fn connect(base_url: &str) -> Result<Self, api::ClientError> {
-        let transport = honig::ReqwestTransport::new(base_url)?;
-        Ok(Self { client: api::Client::new(transport).with_api_key(shop::API_KEY) })
-    }
+/// Connects to the catalog at `base_url` with the API key of the staff.
+fn connect(base_url: &str) -> Result<Client, api::ClientError> {
+    let transport = honig::ReqwestTransport::new(base_url)?;
+    Ok(api::Client::new(transport).with_api_key(shop::API_KEY))
 }
 // ANCHOR_END: new-client
 
-impl<T: api::Transport> Shop<T> {
-    // ANCHOR: calls
-    /// Adds `product` and reads it back by the ID that the server gave it. `None` when the server did not add it.
-    async fn create_and_read(
-        &self,
-        product: types::ProductRequest,
-    ) -> Result<Option<types::Product>, api::ClientError> {
-        let created = self.client.create_product(ops::create_product::Params::new(product)).await?;
-        let ops::create_product::Response::Created(created) = created else { return Ok(None) };
-        let id = match created {
-            types::Product::Jar(jar) => jar.id,
-            types::Product::Course(course) => course.id,
-        };
-        Ok(match self.client.get_product(ops::get_product::Params::new(id)).await? {
-            ops::get_product::Response::Ok(product) => Some(product),
-            ops::get_product::Response::NotFound(_) | ops::get_product::Response::NotModified => None,
-        })
-    }
-    // ANCHOR_END: calls
-
-    // ANCHOR: pages
-    /// Every product of the catalog, read `limit` at a time. `None` when the server refuses a page.
-    async fn every_product(
-        &self,
-        limit: types::ListProductsLimit,
-    ) -> Result<Option<Vec<types::Product>>, api::ClientError> {
-        let mut params = ops::list_products::Params { limit: Some(limit), ..ops::list_products::Params::new() };
-        let mut products = vec![];
-        loop {
-            let ops::list_products::Response::Ok { body, x_next } = self.client.list_products(&params).await? else {
-                return Ok(None);
-            };
-            products.extend(body);
-            if x_next.is_none() {
-                return Ok(Some(products));
-            }
-            params.cursor = x_next;
-        }
-    }
-    // ANCHOR_END: pages
+// ANCHOR: calls
+/// Adds `product` and reads it back by the ID that the server gave it. `None` when the server did not add it.
+async fn create_and_read(
+    client: &Client,
+    product: types::ProductRequest,
+) -> Result<Option<types::Product>, api::ClientError> {
+    let created = client.create_product(ops::create_product::Params::new(product)).await?;
+    let ops::create_product::Response::Created(created) = created else { return Ok(None) };
+    let id = match created {
+        types::Product::Jar(jar) => jar.id,
+        types::Product::Course(course) => course.id,
+    };
+    Ok(match client.get_product(ops::get_product::Params::new(id)).await? {
+        ops::get_product::Response::Ok(product) => Some(product),
+        ops::get_product::Response::NotFound(_) | ops::get_product::Response::NotModified => None,
+    })
 }
+// ANCHOR_END: calls
+
+// ANCHOR: pages
+/// Every product of the catalog, read `limit` at a time. `None` when the server refuses a page.
+async fn every_product(
+    client: &Client,
+    limit: types::ListProductsLimit,
+) -> Result<Option<Vec<types::Product>>, api::ClientError> {
+    let mut params = ops::list_products::Params { limit: Some(limit), ..ops::list_products::Params::new() };
+    let mut products = vec![];
+    loop {
+        let ops::list_products::Response::Ok { body, x_next } = client.list_products(&params).await? else {
+            return Ok(None);
+        };
+        products.extend(body);
+        if x_next.is_none() {
+            return Ok(Some(products));
+        }
+        params.cursor = x_next;
+    }
+}
+// ANCHOR_END: pages
 // ANCHOR_END: client
 
 #[tokio::test]
@@ -72,12 +66,12 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let shop = Shop::connect(&base_url).unwrap();
+    let client = connect(&base_url).unwrap();
     let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course".to_owned()));
-    assert!(shop.create_and_read(course).await.unwrap().is_some());
+    assert!(create_and_read(&client, course).await.unwrap().is_some());
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     let stored = types::Product::Jar(types::Jar::new(1, "Acacia honey".to_owned()));
-    assert_eq!(shop.create_and_read(honey).await.unwrap(), Some(stored), "the second product has the ID 1");
+    assert_eq!(create_and_read(&client, honey).await.unwrap(), Some(stored), "the second product has the ID 1");
 }
 
 /// The CSV export has a row per product with its ID. A name is quoted, with its quotes doubled.
@@ -87,15 +81,15 @@ async fn the_csv_export_has_the_id_of_each_product() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let shop = Shop::connect(&base_url).unwrap();
+    let client = connect(&base_url).unwrap();
     let jar = types::ProductRequest::Jar(types::JarRequest::new("Acacia \"raw\" honey".to_owned()));
-    shop.create_and_read(jar).await.unwrap();
+    create_and_read(&client, jar).await.unwrap();
     let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping, day 1".to_owned()));
-    shop.create_and_read(course).await.unwrap();
+    create_and_read(&client, course).await.unwrap();
     let params = ops::export_products::Params { media: ops::export_products::Media::Csv };
     let csv = "id,kind,name\n0,jar,\"Acacia \"\"raw\"\" honey\"\n1,course,\"Beekeeping, day 1\"\n";
     let expected = ops::export_products::Response::Ok(ops::export_products::OkBody::Csv(csv.to_owned()));
-    assert_eq!(shop.client.export_products(params).await.unwrap(), expected);
+    assert_eq!(client.export_products(params).await.unwrap(), expected);
 }
 
 /// The client reads every page until the server sends no cursor. A cursor that the server never sent is refused.
@@ -105,23 +99,23 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let shop = Shop::connect(&base_url).unwrap();
+    let client = connect(&base_url).unwrap();
     let names = ["Acacia honey", "Chestnut honey", "Linden honey"];
     for name in names {
-        shop.create_and_read(types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()))).await.unwrap();
+        create_and_read(&client, types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()))).await.unwrap();
     }
-    let first = shop.client.list_products(ops::list_products::Params {
+    let first = client.list_products(ops::list_products::Params {
         limit: Some(2.try_into().unwrap()),
         ..ops::list_products::Params::new()
     });
     let ops::list_products::Response::Ok { body, x_next } = first.await.unwrap() else { panic!("no page") };
     assert_eq!((body.len(), x_next.as_deref()), (2, Some("2")), "the first page and the ID it stops before");
-    let every = shop.every_product(2.try_into().unwrap()).await.unwrap().unwrap();
+    let every = every_product(&client, 2.try_into().unwrap()).await.unwrap().unwrap();
     let read: Vec<_> = every.iter().map(|product| product.name().as_str()).collect();
     assert_eq!(read, names);
     let unknown = ops::list_products::Params { cursor: Some("next".to_owned()), ..ops::list_products::Params::new() };
     assert!(
-        matches!(shop.client.list_products(unknown).await, Ok(ops::list_products::Response::Default { status, .. }) if status.as_u16() == 400)
+        matches!(client.list_products(unknown).await, Ok(ops::list_products::Response::Default { status, .. }) if status.as_u16() == 400)
     );
 }
 
@@ -132,15 +126,15 @@ async fn a_deleted_id_is_not_given_again() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let shop = Shop::connect(&base_url).unwrap();
+    let client = connect(&base_url).unwrap();
     let jar = |name: &str| types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()));
-    shop.create_and_read(jar("Acacia honey")).await.unwrap();
-    shop.create_and_read(jar("Chestnut honey")).await.unwrap();
-    let deleted = shop.client.delete_product(ops::delete_product::Params::new(1)).await.unwrap();
+    create_and_read(&client, jar("Acacia honey")).await.unwrap();
+    create_and_read(&client, jar("Chestnut honey")).await.unwrap();
+    let deleted = client.delete_product(ops::delete_product::Params::new(1)).await.unwrap();
     assert!(matches!(deleted, ops::delete_product::Response::NoContent));
     let stored = types::Product::Jar(types::Jar::new(2, "Linden honey".to_owned()));
-    assert_eq!(shop.create_and_read(jar("Linden honey")).await.unwrap(), Some(stored));
-    let gone = shop.client.get_product(ops::get_product::Params::new(1)).await.unwrap();
+    assert_eq!(create_and_read(&client, jar("Linden honey")).await.unwrap(), Some(stored));
+    let gone = client.get_product(ops::get_product::Params::new(1)).await.unwrap();
     assert!(matches!(gone, ops::get_product::Response::NotFound(_)));
 }
 
@@ -167,7 +161,7 @@ async fn a_photo_comes_back_as_it_went_up() {
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
     let app = api::Server::new(Catalog::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let client = Shop::connect(&base_url).unwrap().client;
+    let client = connect(&base_url).unwrap();
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
     let png = || api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");

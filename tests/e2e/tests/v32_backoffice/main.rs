@@ -98,56 +98,53 @@ impl api::Api for BackOffice {
     }
 }
 
-/// The CLI of the staff. It owns the generated client.
-struct Cli<T> {
-    client: api::Client<T>,
-}
-
-impl<T: api::Transport> Cli<T> {
-    // ANCHOR: device-flow
-    /// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile this polls until
-    /// they did.
-    async fn sign_in(&mut self) -> Result<(), api::ClientError> {
-        let code = self.client.device_start_staff("shop-cli", &[ops::StaffScope::CatalogWrite]).await?;
-        println!("Open {} and enter {}", code.verification_uri, code.user_code);
-        let mut wait = Duration::from_secs(code.interval);
-        loop {
-            tokio::time::sleep(wait).await;
-            match self.client.device_poll_staff("shop-cli", &code).await? {
-                api::DevicePoll::Ready(_) => return Ok(()), // the token is now the credential of the client
-                api::DevicePoll::Pending => {}
-                api::DevicePoll::SlowDown => wait += Duration::from_secs(5),
-            }
+// ANCHOR: device-flow
+/// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile this polls until
+/// they did.
+async fn sign_in(client: &mut api::Client<impl api::Transport>) -> Result<(), api::ClientError> {
+    let code = client.device_start_staff("shop-cli", &[ops::StaffScope::CatalogWrite]).await?;
+    println!("Open {} and enter {}", code.verification_uri, code.user_code);
+    let mut wait = Duration::from_secs(code.interval);
+    loop {
+        tokio::time::sleep(wait).await;
+        match client.device_poll_staff("shop-cli", &code).await? {
+            api::DevicePoll::Ready(_) => return Ok(()), // the token is now the credential of the client
+            api::DevicePoll::Pending => {}
+            api::DevicePoll::SlowDown => wait += Duration::from_secs(5),
         }
     }
-    // ANCHOR_END: device-flow
-
-    // ANCHOR: send-items
-    /// Imports the stock of two honeys as one JSON Lines body.
-    async fn import(&self) -> Result<i32, Box<dyn std::error::Error + Send + Sync>> {
-        let lines = vec![
-            types::StockLine::builder().sku("ACA-0500").jars(120).build()?,
-            types::StockLine::builder().sku("CHE-0250").jars(48).build()?,
-        ];
-        let params = ops::import_products::Params::new(api::Items::List(lines));
-        Ok(self.client.import_products(params).await?.into_result()?.lines)
-    }
-    // ANCHOR_END: send-items
-
-    // ANCHOR: send-form
-    /// Sends a title and a label image as one `multipart/form-data` body. Each property of the schema is one part.
-    /// The image goes out as `image/png`, the first type that the description lists for it.
-    async fn label(&self, sku: &str, png: Vec<u8>) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        let body = types::PutLabelBody { title: Some("Acacia honey".to_owned()), image: api::Binary::from(png) };
-        self.client.put_label(ops::put_label::Params::new(sku.try_into()?, body)).await?.into_result()?;
-        Ok(())
-    }
-    // ANCHOR_END: send-form
 }
+// ANCHOR_END: device-flow
+
+// ANCHOR: send-items
+/// Imports the stock of two honeys as one JSON Lines body.
+async fn import(client: &api::Client<impl api::Transport>) -> Result<i32, Box<dyn std::error::Error + Send + Sync>> {
+    let lines = vec![
+        types::StockLine::builder().sku("ACA-0500").jars(120).build()?,
+        types::StockLine::builder().sku("CHE-0250").jars(48).build()?,
+    ];
+    let params = ops::import_products::Params::new(api::Items::List(lines));
+    Ok(client.import_products(params).await?.into_result()?.lines)
+}
+// ANCHOR_END: send-items
+
+// ANCHOR: send-form
+/// Sends a title and a label image as one `multipart/form-data` body. Each property of the schema is one part.
+/// The image goes out as `image/png`, the first type that the description lists for it.
+async fn label(
+    client: &api::Client<impl api::Transport>,
+    sku: &str,
+    png: Vec<u8>,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let body = types::PutLabelBody { title: Some("Acacia honey".to_owned()), image: api::Binary::from(png) };
+    client.put_label(ops::put_label::Params::new(sku.try_into()?, body)).await?.into_result()?;
+    Ok(())
+}
+// ANCHOR_END: send-form
 
 /// A CLI whose requests reach `office` in memory. The token endpoints of the authorization server answer on the same
 /// transport: the first poll is pending, the second has the token `write`.
-fn cli(office: Arc<BackOffice>) -> Cli<impl api::Transport> {
+fn cli(office: Arc<BackOffice>) -> api::Client<impl api::Transport> {
     let service = api::Server::new(office).into_service();
     let polls = Arc::new(std::sync::atomic::AtomicU32::new(0));
     let json = |status, body: serde_json::Value| {
@@ -173,16 +170,16 @@ fn cli(office: Arc<BackOffice>) -> Cli<impl api::Transport> {
             })
         }
     });
-    Cli { client: api::Client::new(transport) }
+    api::Client::new(transport)
 }
 
 #[tokio::test]
 async fn the_staff_signs_in_on_another_device_and_imports_the_stock() {
     let office = Arc::new(BackOffice::default());
-    let mut cli = cli(Arc::clone(&office));
-    assert!(cli.import().await.is_err(), "no token yet");
-    cli.sign_in().await.unwrap();
-    assert_eq!(cli.import().await.unwrap(), 2);
+    let mut client = cli(Arc::clone(&office));
+    assert!(import(&client).await.is_err(), "no token yet");
+    sign_in(&mut client).await.unwrap();
+    assert_eq!(import(&client).await.unwrap(), 2);
     let stock = office.stock.lock().unwrap().clone();
     assert_eq!(stock, BTreeMap::from([("ACA-0500".to_owned(), 120), ("CHE-0250".to_owned(), 48)]));
 }
@@ -190,13 +187,13 @@ async fn the_staff_signs_in_on_another_device_and_imports_the_stock() {
 #[tokio::test]
 async fn a_label_arrives_with_its_title_and_its_media_type() {
     let office = Arc::new(BackOffice::default());
-    let mut cli = cli(Arc::clone(&office));
-    cli.sign_in().await.unwrap();
-    cli.label("ACA-0500", vec![0x89, b'P', b'N', b'G']).await.unwrap();
+    let mut client = cli(Arc::clone(&office));
+    sign_in(&mut client).await.unwrap();
+    label(&client, "ACA-0500", vec![0x89, b'P', b'N', b'G']).await.unwrap();
     let labels = office.labels.lock().unwrap().clone();
-    let label = Label { title: Some("Acacia honey".to_owned()), media: Some("image/png".to_owned()) };
-    assert_eq!(labels, BTreeMap::from([("ACA-0500".to_owned(), label)]));
-    assert!(cli.label("acacia", vec![]).await.is_err(), "the SKU is checked before anything is sent");
+    let expected = Label { title: Some("Acacia honey".to_owned()), media: Some("image/png".to_owned()) };
+    assert_eq!(labels, BTreeMap::from([("ACA-0500".to_owned(), expected)]));
+    assert!(label(&client, "acacia", vec![]).await.is_err(), "the SKU is checked before anything is sent");
 }
 
 fn report(headers: &[(&'static str, &'static str)], body: &'static str) -> u16 {

@@ -4,13 +4,13 @@ The generated `Client` has one method per operation. Each method returns exactly
 
 ## Create a client
 
-A client needs a transport and the credentials of the API. The examples keep the client in a struct:
+A client needs a transport and the credentials of the API:
 
 ```rust
 {{#include ../../../examples/shop/tests/client.rs:new-client}}
 ```
 
-Each example below is a method of this `Shop`.
+Each example below is a function that accepts the client, like the commands of the [tutorial](tutorial-client.md). The generated `Client` already has one method per operation, so it needs no struct of yours around it.
 
 - **The transport** sends the requests. [Adapters](adapters.md) lists your choices.
 - **The base URL** is yours to set: a test server, a staging host or the server of the description.
