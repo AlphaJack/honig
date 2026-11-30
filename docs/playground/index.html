@@ -664,9 +664,11 @@ function showStats(ms) {
   const lines = out.files.reduce((n, f) => n + f.code.split('\n').length, 0);
   const fmt = (n) => n.toLocaleString('en').replaceAll(',', '\u00a0');
   const count = (n, word) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
+  // Under a second in milliseconds, else in seconds: `306 ms`, `10.4 s`.
+  const took = ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
   $('stats').textContent = out.files.length
-    ? `${count(out.operations, 'operation')}, ${count(out.types, 'type')}, ${count(lines, 'line')}, ${count(warnings, 'warning')} in ${fmt(ms)} ms`
-    : `${count(errors, 'error')} in ${fmt(ms)} ms`;
+    ? `${count(out.operations, 'operation')}, ${count(out.types, 'type')}, ${count(lines, 'line')}, ${count(warnings, 'warning')} in ${took}`
+    : `${count(errors, 'error')} in ${took}`;
 }
 
 const text = async (src) => (await fetch(src)).text();
