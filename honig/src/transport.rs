@@ -16,6 +16,11 @@ pub use imp::*;
 ///
 /// The thread sleeps while the future waits and its waker wakes it. `UreqTransport` calls run this way. So do
 /// multipart parts already in memory.
+///
+/// # Panics
+///
+/// A future that needs an async runtime panics or never wakes. A call through `ReqwestTransport` is one. Use it with
+/// `UreqTransport` or a future that needs no reactor.
 pub fn block_on<F: Future>(fut: F) -> F::Output {
     struct Unpark(std::thread::Thread);
     impl std::task::Wake for Unpark {
