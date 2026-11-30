@@ -31,6 +31,23 @@ jobs:
           sed -i "s/x\.y\.z/$version/g" README.md docs/book/src/*.md
           mdbook-mermaid install docs/book
           MDBOOK_BOOK__TITLE="Honig $version" mdbook build docs/book
+      - name: Install wasm-bindgen
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          # The version of `wasm-bindgen` in `docs/playground/Cargo.toml`: the bindings must match the module.
+          tool: wasm-bindgen@0.2.130
+      # The playground beside the book, at `/playground/`: the generator as a wasm module, and the page that runs it.
+      - name: Build the playground
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "honig") | .version')
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --target wasm32-unknown-unknown --manifest-path docs/playground/Cargo.toml
+          out=target/book/playground
+          wasm-bindgen --target web --no-typescript --out-dir "$out/pkg" docs/playground/target/wasm32-unknown-unknown/release/honig_playground.wasm
+          mkdir -p "$out/examples"
+          sed "s/x\.y\.z/$version/g" docs/playground/index.html > "$out/index.html"
+          cp docs/playground/worker.js docs/book/src/assets/favicon.svg "$out/"
+          cp tests/fixtures/v32/shop.yaml "$out/examples/honey-shop.yaml"
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload Pages artifact

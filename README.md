@@ -1,5 +1,8 @@
 # Honig
 
+[![Playground](https://img.shields.io/badge/Playground-654ff0?style=for-the-badge&logo=webassembly&logoColor=white)](https://alphajack.github.io/honig/playground/)
+[![Book](https://img.shields.io/badge/Book-ffb000?style=for-the-badge&logo=mdbook&logoColor=black)](https://alphajack.github.io/honig/)
+
 <img src="https://raw.githubusercontent.com/AlphaJack/honig/main/docs/book/src/assets/favicon.svg" alt="a dripping honeycomb cell" width="64" height="64" align="right">
 
 <!-- ANCHOR: lead -->
@@ -17,6 +20,8 @@ You write the description and your business logic. Honig writes the API layer be
 When the description changes, the compiler points at every line of yours that has to follow.
 
 Is your description Swagger 2.0, OpenAPI 3.0 or OpenAPI 3.1? That works too. Honig upgrades it to 3.2 first.
+
+Try it without installing anything: the [playground](https://alphajack.github.io/honig/playground/) generates the module from your description in the browser.
 <!-- ANCHOR_END: lead -->
 
 ## Install

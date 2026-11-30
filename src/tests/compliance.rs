@@ -581,14 +581,18 @@ fn enum_names_of_another_length_fail_generation() {
     crate::generate::generate(&ok, &Options::default()).expect("one name for each value generates");
 }
 
-/// A name in `operations` that no operation has fails generation: it would give an empty module. The count is of the
-/// operations that stay.
+/// A name in `operations` that no operation has fails generation: it would give an empty module. The counts are of the
+/// operations that stay and the types that they reach.
 #[test]
 fn an_unknown_operation_id_fails_generation() {
     let ok = json!({"204": {"description": "ok"}});
+    let order = json!({"200": {"description": "ok", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Order"}}}}});
     let paths = json!({"/a": {"get": {"operationId": "getA", "responses": ok}},
-        "/b": {"get": {"operationId": "getB", "responses": ok}}});
-    let path = common::write("unknown-operation", &doc(&paths, &json!({})), &[]);
+        "/b": {"get": {"operationId": "getB", "responses": order}}});
+    let schemas = json!({"schemas": {
+        "Order": {"type": "object", "properties": {"lines": {"type": "array", "items": {"$ref": "#/components/schemas/Line"}}}},
+        "Line": {"type": "object", "properties": {"sku": {"type": "string"}}}}});
+    let path = common::write("unknown-operation", &doc(&paths, &schemas), &[]);
     let only = |names: &[&str]| Options {
         operations: Some(names.iter().map(|n| (*n).to_owned()).collect()),
         ..Options::default()
@@ -596,9 +600,9 @@ fn an_unknown_operation_id_fails_generation() {
     let err = crate::generate::generate(&path, &only(&["getA", "getZ"])).expect_err("must fail");
     assert!(err.iter().any(|d| d.message.contains("`getZ`")), "{:#?}", err.0);
     let listed = crate::generate::generate(&path, &only(&["getA"])).expect("generates");
-    assert_eq!(listed.operations, 1, "the count is after the filter");
+    assert_eq!((listed.operations, listed.types), (1, 0), "the counts are after the filter");
     let all = crate::generate::generate(&path, &Options::default()).expect("generates");
-    assert_eq!(all.operations, 2);
+    assert_eq!((all.operations, all.types), (2, 2));
 }
 
 /// A key of `derives` that names no generated type fails generation: after a rename of a schema the derive (a marker

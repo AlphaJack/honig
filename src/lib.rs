@@ -45,6 +45,7 @@ pub use cli::{run, usage};
 /// What the benches and `tests/regen.rs` call. Not part of the API: any release may change it.
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::cli::generate_files;
     pub use crate::emit::Options;
     pub use crate::error::Error;
     pub use crate::fixtures::{e2e_files, fixtures};

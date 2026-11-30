@@ -24,25 +24,47 @@ use crate::walk::{self, Obj, Visit};
 /// Is the generator built with the `remote-refs` feature (fetches `http(s)` refs)?
 pub(crate) const REMOTE_REFS: bool = cfg!(feature = "remote-refs");
 
-/// Where relative refs resolve and whether `http(s)` refs may be fetched.
-#[derive(Debug, Clone, Copy)]
+/// Returns the text of the file at a path: from disk, or from files that the caller keeps in memory.
+pub(crate) type Read<'a> = &'a dyn Fn(&Path) -> Result<String, Error>;
+
+/// Where relative refs resolve, how files are read and whether `http(s)` refs may be fetched.
+#[derive(Clone, Copy)]
 pub(crate) struct Base<'a> {
     /// Directory of the root file (`None` for documents loaded from a string).
     pub dir: Option<&'a Path>,
     /// Fetch `http(s)://` refs. [`Base::new`] sets it with `remote-refs`.
     pub remote: bool,
+    /// Reads the root file, its overlays and its external refs. [`Base::new`] reads from disk.
+    pub read: Read<'a>,
+}
+
+impl std::fmt::Debug for Base<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Base").field("dir", &self.dir).field("remote", &self.remote).finish_non_exhaustive()
+    }
 }
 
 impl<'a> Base<'a> {
     /// Refs relative to `dir`; remote refs fetched when the feature is built in.
     pub(crate) const fn new(dir: Option<&'a Path>) -> Self {
-        Self { dir, remote: REMOTE_REFS }
+        Self { dir, remote: REMOTE_REFS, read: &crate::disk::read }
+    }
+
+    /// Returns `self` reading files with `read`.
+    pub(crate) const fn reading(self, read: Read<'a>) -> Self {
+        Self { read, ..self }
+    }
+
+    /// Parses the YAML or JSON file at `path`, read with [`Base::read`].
+    pub(crate) fn load(self, path: &Path) -> Result<(Value, crate::parse::Format), crate::diag::Diagnostic> {
+        let text = (self.read)(path).map_err(|e| crate::diag::Diagnostic::error("", format!("cannot open {e}")))?;
+        crate::parse::parse_str(&text)
     }
 
     /// Refs relative to `dir`. `http(s)` refs are reported and never fetched whatever the build.
     #[cfg(test)]
     pub(crate) const fn offline(dir: Option<&'a Path>) -> Self {
-        Self { dir, remote: false }
+        Self { dir, remote: false, read: &crate::disk::read }
     }
 }
 
@@ -386,7 +408,13 @@ fn join_ref(file: &str, rel: &str) -> String {
     format!("{origin}/{}", segs.join("/"))
 }
 
-fn load(path: &Path, cache: &mut BTreeMap<PathBuf, Value>, diags: &mut Diagnostics, at: &str) -> Option<Value> {
+fn load(
+    path: &Path,
+    base: Base<'_>,
+    cache: &mut BTreeMap<PathBuf, Value>,
+    diags: &mut Diagnostics,
+    at: &str,
+) -> Option<Value> {
     if let Some(v) = cache.get(path) {
         return Some(v.clone());
     }
@@ -407,7 +435,7 @@ fn load(path: &Path, cache: &mut BTreeMap<PathBuf, Value>, diags: &mut Diagnosti
             }
         };
     }
-    match crate::parse::load_file(path) {
+    match base.load(path) {
         Ok((mut v, _)) => {
             crate::schema_ids::rebase_fetched(
                 &mut v,
@@ -462,7 +490,7 @@ fn fetch(
 ) -> Option<Value> {
     let (file, frag) = r.split_once('#').unwrap_or((r, ""));
     let path = base.path(file);
-    let doc = load(&path, cache, diags, at)?;
+    let doc = load(&path, base, cache, diags, at)?;
     // A fragment that is no pointer refers to an `$anchor` of the document.
     let anchored =
         (!frag.is_empty() && !frag.starts_with('/')).then(|| crate::schema_ids::anchor(&doc, frag)).flatten();

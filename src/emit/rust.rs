@@ -180,9 +180,13 @@ fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
     Some(api)
 }
 
-/// Returns how many operations the module has: those that `operations` lists, or every one.
-pub(crate) fn operation_count(api: &Api, opts: &super::Options) -> usize {
-    kept(api, opts).as_ref().unwrap_or(api).http.operations.len()
+/// Returns how many operations and named types the module has: those that `operations` lists and the types that they
+/// reach, or every one.
+pub(crate) fn counts(api: &Api, opts: &super::Options) -> (usize, usize) {
+    let kept = kept(api, opts);
+    let api = kept.as_ref().unwrap_or(api);
+    let types = api.types.defs.iter().filter(|d| !matches!(d.kind, crate::ir::types::Kind::Pending)).count();
+    (api.http.operations.len(), types)
 }
 
 /// Returns the names in `operations` that no operation of `api` has, by `operationId` or generated name.
