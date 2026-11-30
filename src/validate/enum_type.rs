@@ -11,7 +11,7 @@ pub(crate) fn found(root: &Value) -> Vec<(String, String)> {
 }
 
 /// Is `v` a value of JSON Schema type `t`?
-fn is(v: &Value, t: &str) -> bool {
+pub(super) fn is(v: &Value, t: &str) -> bool {
     match t {
         "string" => v.is_string(),
         "boolean" => v.is_boolean(),
