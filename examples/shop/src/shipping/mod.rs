@@ -17,12 +17,8 @@
     clippy::init_numbered_fields,
     reason = "a spec default builds its checked type as `Type { 0: value }`, which also works through the alias of a twin"
 )]
-#[rustfmt::skip]
 pub mod operations;
-#[rustfmt::skip]
 pub mod types;
-#[rustfmt::skip]
 pub mod client;
-#[rustfmt::skip]
 pub use client::Client;
 pub use ::honig::{ApiError, ClientError, Message, Nullable, ServerUrl, Transport, send};
