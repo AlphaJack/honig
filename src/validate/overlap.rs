@@ -148,6 +148,35 @@ impl Found<'_> {
         }
     }
 
+    /// Pushes a warning for each `oneOf` branch whose `const` or `enum` value another branch of only a `type` accepts
+    /// too: `oneOf` refuses that value, which matches both. `anyOf` is what accepts a known value or any other.
+    fn listed_and_open(&mut self, s: &Obj, ptr: &str) {
+        let Some(branches) = s.get("oneOf").and_then(Value::as_array) else { return };
+        let plain: Vec<Value> = branches.iter().map(|b| self.plain(b)).collect();
+        let listed = |b: &Value| -> Vec<Value> {
+            match (b.get("const"), b.get("enum")) {
+                (Some(c), _) => vec![c.clone()],
+                (None, Some(Value::Array(values))) => values.clone(),
+                (None, _) => vec![],
+            }
+        };
+        for (i, fixed) in plain.iter().enumerate() {
+            for value in listed(fixed) {
+                let open = plain
+                    .iter()
+                    .enumerate()
+                    .find(|(j, b)| *j != i && open_type(b).is_some_and(|t| super::enum_type::is(&value, t)));
+                if let Some((j, _)) = open {
+                    let (a, b) = (name(&branches[i], i), name(&branches[j], j));
+                    self.out.push((
+                        join(ptr, "oneOf"),
+                        format!("`{value}` matches both {a} and {b}, so `oneOf` refuses it: use `anyOf` to accept a listed value or any other"),
+                    ));
+                }
+            }
+        }
+    }
+
     /// Returns the branches of the `oneOf` of `s` that are the same schema as an earlier one once their `$ref`s are
     /// followed and their annotations dropped, each with that earlier one, and whether every branch has such a twin.
     fn twins(&self, s: &Obj) -> (Vec<(String, String)>, bool) {
@@ -225,6 +254,12 @@ impl Found<'_> {
     }
 }
 
+/// Returns the `type` of a branch that holds only a `type`: it accepts every value of that type.
+fn open_type(branch: &Value) -> Option<&str> {
+    let o = branch.as_object().filter(|o| o.len() == 1)?;
+    o.get("type")?.as_str()
+}
+
 /// Is `key` a keyword that never changes which values a schema accepts?
 fn annotation(key: &str) -> bool {
     ANNOTATIONS.contains(&key) || key.starts_with("x-")
@@ -272,6 +307,7 @@ impl Visit for Found<'_> {
             ));
         }
         self.alike(s, ptr);
+        self.listed_and_open(s, ptr);
         let Some(prop) = s.get("discriminator").and_then(|d| d.get("propertyName")).and_then(Value::as_str) else {
             return;
         };
@@ -386,6 +422,22 @@ mod tests {
             "Candle": item(json!({"enum": ["candle"]})), "Jar": item(json!({"const": "jar"}))
         }}});
         assert_eq!(warnings(pinned), Vec::<String>::new());
+    }
+
+    /// A listed value that a branch of only a `type` also accepts matches two branches: `oneOf` refuses it, so it warns.
+    /// `anyOf` accepts it, so it does not.
+    #[test]
+    fn a_listed_value_that_an_open_branch_accepts_is_a_warning() {
+        let model = |key: &str| {
+            json!({"openapi": "3.2.0", "components": {"schemas": {"Model": {key: [
+                {"type": "string"}, {"const": "model-a"}, {"enum": ["model-b", 7]}
+            ]}}}})
+        };
+        let w = warnings(model("oneOf"));
+        assert_eq!(w.len(), 2, "{w:?}");
+        assert!(w[0].starts_with("`\"model-a\"` matches both #1 and #0, so `oneOf` refuses it"), "{w:?}");
+        assert!(w[1].starts_with("`\"model-b\"` matches both"), "7 is no string: {w:?}");
+        assert_eq!(warnings(model("anyOf")), Vec::<String>::new());
     }
 
     /// Tag enums that no two branches share tell every value apart: no warning. A value in two of them still warns.
