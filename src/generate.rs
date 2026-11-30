@@ -43,6 +43,14 @@ pub fn generate_all(specs: &[std::path::PathBuf], opts: &Options) -> Result<Gene
     print(&loaded, built, trees, opts)
 }
 
+impl Generated {
+    /// Returns the method of each operation as your `impl` of its server trait writes it: (trait, method with a
+    /// `todo!()` body).
+    pub fn handlers(&self) -> impl Iterator<Item = (&'static str, &str)> {
+        self.handlers.iter().map(|h| (h.server_trait, h.code.as_str()))
+    }
+}
+
 /// A description loaded, bundled and checked: what [`ir()`] builds from.
 ///
 /// [`generate_all`] runs the phases in turn: [`load()`], [`ir()`], [`emit()`] and [`print()`]. The scaling bench
@@ -70,7 +78,26 @@ pub struct Trees(rust::Trees);
 /// # Errors
 /// As [`generate_all`].
 pub fn load(specs: &[std::path::PathBuf], opts: &Options) -> Result<Loaded, Diagnostics> {
-    let loaded = crate::load::load_paths_with(specs, &opts.overlays);
+    checked(&crate::load::load_paths_with(specs, &opts.overlays, &crate::disk::read))
+}
+
+/// Returns [`generate_all`] with every file, the descriptions, their overlays and external refs, read by `read`.
+///
+/// # Errors
+/// As [`generate_all`].
+pub(crate) fn generate_from(
+    specs: &[std::path::PathBuf],
+    opts: &Options,
+    read: crate::resolve::Read<'_>,
+) -> Result<Generated, Diagnostics> {
+    let loaded = checked(&crate::load::load_paths_with(specs, &opts.overlays, read))?;
+    let built = ir(&loaded, opts);
+    let trees = emit(&built, opts);
+    print(&loaded, built, trees, opts)
+}
+
+/// Returns `loaded` once it has a model and no error.
+fn checked(loaded: &crate::load::Loaded) -> Result<Loaded, Diagnostics> {
     let mut diagnostics = loaded.diagnostics.clone();
     if loaded.model.is_none() {
         return Err(diagnostics);
@@ -146,6 +173,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
         }
     };
     diagnostics.0.extend(rust::warnings(api, opts));
+    let (operations, types) = rust::counts(api, opts);
     Ok(Generated {
         handlers,
         runtime_features: needs::runtime_features(
@@ -164,8 +192,8 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
         ),
         files,
         diagnostics,
-        operations: rust::operation_count(api, opts),
-        types: api.types.defs.len(),
+        operations,
+        types,
     })
 }
 

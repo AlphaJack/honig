@@ -1,0 +1,604 @@
+//! The generator as one JavaScript function: the text of a description in, the items of its module out.
+
+use cargo_honig::__private::generate_files;
+use std::collections::BTreeSet;
+
+use proc_macro2::{TokenStream, TokenTree};
+use quote::ToTokens;
+use serde_json::{Value, json};
+use syn::{Fields, Item, Type};
+use wasm_bindgen::prelude::wasm_bindgen;
+
+/// Returns the module generated from `files`, a JSON object of file path to text, as `cargo honig generate` would from
+/// a crate with those files. `Cargo.toml` selects the descriptions, the overlays and the other settings:
+///
+/// ```json
+/// { "files": [{ "name", "code", "items": [{ "kind", "name", "line", "code" }] }], "output": "src/api",
+///   "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0 }
+/// ```
+///
+/// `files` is empty when a file or a setting has an error.
+#[wasm_bindgen]
+#[must_use]
+pub fn generate(files: &str) -> String {
+    let files: Vec<(String, String)> = match serde_json::from_str::<serde_json::Map<String, Value>>(files) {
+        Ok(map) => map.into_iter().map(|(k, v)| (k, v.as_str().unwrap_or_default().to_owned())).collect(),
+        Err(e) => return json!({ "files": [], "diagnostics": [{ "level": "error", "pointer": "", "message": e.to_string() }] }).to_string(),
+    };
+    let (files, diagnostics, operations, types, yours, output) = match generate_files(&files) {
+        Ok((g, output)) => {
+            let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
+            let yours = your_code(&g.files, &handlers);
+            (g.files, g.diagnostics, g.operations, g.types, yours, output.display().to_string())
+        }
+        Err(d) => (vec![], d, 0, 0, json!({}), String::new()),
+    };
+    let files: Vec<Value> =
+        files.into_iter().map(|(name, code)| json!({ "name": name, "items": items(&code), "code": code })).collect();
+    let diagnostics: Vec<Value> = diagnostics
+        .0
+        .iter()
+        .map(
+            |d| json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message }),
+        )
+        .collect();
+    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output })
+        .to_string()
+}
+
+/// Returns the files that a crate writes around the module, in the shape of the book's tutorial: `server.rs`
+/// implements `Api` and serves it, `client.rs` calls an operation once and `main.rs` runs one of them. `server.rs` and
+/// `client.rs` are empty when the module has no such half.
+fn your_code(files: &[(String, String)], handlers: &[(&str, String)]) -> Value {
+    #[expect(clippy::disallowed_methods, reason = "reads the generated files back to build the code around them")]
+    let file = |name: &str| files.iter().find(|(n, _)| n == name).and_then(|(_, c)| syn::parse_file(c).ok());
+    let (Some(root), Some(ops)) = (file("mod.rs"), file("operations.rs")) else { return json!({}) };
+    let server = file("server.rs");
+    let client = file("client.rs");
+    let base = client.as_ref().map_or_else(String::new, base_path);
+    let server = server.as_ref().map_or_else(String::new, |s| server_code(s, handlers, &root_names(&root), &base));
+    let client = client.as_ref().map_or_else(String::new, |c| client_code(c, &ops, &base));
+    json!({ "main.rs": main_code(!server.is_empty(), !client.is_empty()), "server.rs": server, "client.rs": client })
+}
+
+/// The identifiers of `tokens`, groups opened.
+fn idents(tokens: TokenStream) -> impl Iterator<Item = String> {
+    tokens.into_iter().flat_map(flatten).filter_map(|t| match t {
+        TokenTree::Ident(i) => Some(i.to_string()),
+        _ => None,
+    })
+}
+
+/// The names that `mod.rs` re-exports: what your code reaches as `api::Name`.
+fn root_names(root: &syn::File) -> BTreeSet<String> {
+    root.items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Use(u) => Some(idents(u.to_token_stream())),
+            _ => None,
+        })
+        .flatten()
+        .collect()
+}
+
+/// Turns the paths of `server.rs` into the paths of your crate, which imports `api::{self, operations as ops}`.
+struct Paths {
+    /// What `mod.rs` re-exports: `api::Name`.
+    roots: BTreeSet<String>,
+    /// The other items of `server.rs`: `api::server::Name`.
+    server: BTreeSet<String>,
+    /// What `server.rs` re-exports from `operations`: `ops::Name`.
+    ops: BTreeSet<String>,
+}
+
+impl Paths {
+    /// Returns the paths of the items of `server`, with the names that `root` re-exports.
+    fn of(server: &syn::File, roots: &BTreeSet<String>) -> Self {
+        let (mut own, mut ops) = (BTreeSet::new(), BTreeSet::new());
+        for item in &server.items {
+            let (name, set) = match item {
+                Item::Struct(s) => (Some(s.ident.to_string()), &mut own),
+                Item::Enum(e) => (Some(e.ident.to_string()), &mut own),
+                Item::Type(t) => (Some(t.ident.to_string()), &mut own),
+                // `pub use`, or `pub(crate) use` in the module of a crate without a library.
+                Item::Use(u) if !matches!(u.vis, syn::Visibility::Inherited) => {
+                    let from_ops = u.tree.to_token_stream().to_string().starts_with("super :: operations");
+                    (idents(u.to_token_stream()).last(), if from_ops { &mut ops } else { &mut own })
+                }
+                _ => (None, &mut own),
+            };
+            set.extend(name);
+        }
+        Self { roots: roots.clone(), server: own, ops }
+    }
+
+    /// The path that your crate writes in front of `path`, or `None` to keep it.
+    fn prefix(&self, path: &mut syn::Path) -> Option<syn::Path> {
+        let first = path.segments.first().map_or_else(String::new, |s| s.ident.to_string());
+        let single = path.segments.len() == 1;
+        if path.leading_colon.is_some() {
+            // `::honig::Request` is `api::Request` where the root re-exports it.
+            let second = path.segments.iter().nth(1).map_or_else(String::new, |s| s.ident.to_string());
+            if first != "honig" || path.segments.len() != 2 || !self.roots.contains(&second) {
+                return None;
+            }
+            path.leading_colon = None;
+            path.segments = path.segments.iter().skip(1).cloned().collect();
+            return Some(syn::parse_quote!(api));
+        }
+        if first == "types" || (single && self.roots.contains(&first) && self.server.contains(&first)) {
+            Some(syn::parse_quote!(api))
+        } else if single && self.ops.contains(&first) {
+            Some(syn::parse_quote!(ops))
+        } else if single && self.server.contains(&first) {
+            Some(syn::parse_quote!(api::server))
+        } else {
+            None
+        }
+    }
+}
+
+impl syn::visit_mut::VisitMut for Paths {
+    fn visit_path_mut(&mut self, path: &mut syn::Path) {
+        if let Some(mut prefix) = self.prefix(path) {
+            prefix.segments.extend(path.segments.iter().cloned());
+            *path = prefix;
+        }
+        syn::visit_mut::visit_path_mut(self, path);
+    }
+}
+
+/// The items of `impl api::Api` by group: one type per scheme, the checks, the other methods without a default and the
+/// handlers of the operations. Each stub ignores its arguments and is `async fn` where the trait returns a future.
+fn api_items(api: &syn::ItemTrait, handlers: &[(&str, String)]) -> [Vec<syn::ImplItem>; 4] {
+    let mut groups: [Vec<syn::ImplItem>; 4] = Default::default();
+    for item in &api.items {
+        match item {
+            syn::TraitItem::Type(t) => {
+                let name = &t.ident;
+                groups[0].push(syn::parse_quote!(type #name = ();));
+            }
+            syn::TraitItem::Fn(f) if f.default.is_none() => {
+                let name = f.sig.ident.to_string();
+                let handler = handlers.iter().find(|(t, c)| *t == "Api" && c.contains(&format!("fn {name}(")));
+                #[expect(clippy::disallowed_methods, reason = "the generator gives each handler as text")]
+                let stub = handler.and_then(|(_, code)| syn::parse_str::<syn::ImplItemFn>(code).ok());
+                let mut sig = stub.map_or_else(|| f.sig.clone(), |m| m.sig);
+                for input in &mut sig.inputs {
+                    if let syn::FnArg::Typed(t) = input {
+                        *t.pat = syn::parse_quote!(_);
+                    }
+                }
+                // `fn f() -> impl Future<Output = T> + Send` is written `async fn f() -> T` in an `impl`.
+                if let Some(output) = future_output(&sig.output) {
+                    sig.asyncness = Some(syn::token::Async::default());
+                    sig.output = syn::parse_quote!(-> #output);
+                }
+                let group = if handler.is_some() {
+                    3
+                } else if name.starts_with("verify_") {
+                    1
+                } else {
+                    2
+                };
+                groups[group].push(syn::parse_quote!(#sig { todo!() }));
+            }
+            _ => {}
+        }
+    }
+    groups
+}
+
+/// The path of the first server of `client.rs`, which the routes start with: `/v1` of `https://shop.example.com/v1`.
+fn base_path(client: &syn::File) -> String {
+    let template = client.items.iter().find_map(|i| match i {
+        Item::Const(c) if c.ident == "SERVERS" => {
+            c.expr.to_token_stream().into_iter().flat_map(flatten).find_map(|t| match t {
+                TokenTree::Literal(l) => l.to_string().strip_prefix('"')?.strip_suffix('"').map(str::to_owned),
+                _ => None,
+            })
+        }
+        _ => None,
+    });
+    template
+        .as_deref()
+        .and_then(|t| t.split_once("://"))
+        .and_then(|(_, rest)| rest.find('/').map(|i| rest[i..].trim_end_matches('/').to_owned()))
+        .filter(|p| !p.contains('{'))
+        .unwrap_or_default()
+}
+
+/// Returns `server.rs`: `serve` serves the API, then a type for your state and its `impl api::Api` with every item
+/// that the trait requires, each group led by a one-line doc.
+fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet<String>, base: &str) -> String {
+    use syn::visit_mut::VisitMut;
+    let Some(api) = server.items.iter().find_map(|i| match i {
+        Item::Trait(t) if t.ident == "Api" => Some(t),
+        _ => None,
+    }) else {
+        return String::new();
+    };
+    let docs = [
+        " One type per security scheme: what its check finds in a valid credential, such as the caller.",
+        " Checks a credential: `Some` lets the request in, `None` answers 401.",
+        " Answers a request that the server refuses itself: no route, bad input, a handler `Err`.",
+        " One method per operation: it returns the operation's response.",
+    ];
+    let mut groups = api_items(api, handlers);
+    for (group, doc) in groups.iter_mut().zip(docs) {
+        let attr: syn::Attribute = syn::parse_quote!(#[doc = #doc]);
+        match group.first_mut() {
+            Some(syn::ImplItem::Type(t)) => t.attrs.insert(0, attr),
+            Some(syn::ImplItem::Fn(f)) => f.attrs.insert(0, attr),
+            _ => {}
+        }
+    }
+    let items = groups.into_iter().flatten();
+    let url = format!("serving on http://{{addr}}{base}");
+    let mut file: syn::File = syn::parse_quote! {
+        use crate::api::{self, operations as ops};
+
+        /// Serves the API at `addr`.
+        pub async fn serve(addr: &str) -> std::io::Result<()> {
+            let listener = tokio::net::TcpListener::bind(addr).await?;
+            println!(#url);
+            let app = api::Server::new(MyApi::default()).into_router();
+            axum::serve(listener, app).await
+        }
+
+        /// The state that the handlers share, such as a database pool.
+        #[derive(Default)]
+        struct MyApi;
+
+        impl api::Api for MyApi {
+            #(#items)*
+        }
+    };
+    Paths::of(server, roots).visit_file_mut(&mut file);
+    unparse(file)
+}
+
+/// Returns `main.rs`: it declares the modules, and with `serve` as its first argument it serves the API, else it calls
+/// it once with the client.
+fn main_code(served: bool, called: bool) -> String {
+    let serve = quote::quote!(server::serve("127.0.0.1:3000").await?;);
+    let call = quote::quote!(client::run("127.0.0.1:3000").await?;);
+    let (modules, run, doc) = match (served, called) {
+        (true, true) => (
+            quote::quote!(
+                mod client;
+                mod server;
+            ),
+            quote::quote!(if std::env::args().nth(1).as_deref() == Some("serve") { #serve } else { #call }),
+            " `cargo run -- serve` serves the API, then `cargo run` in another terminal calls it once.",
+        ),
+        (true, false) => (
+            quote::quote!(
+                mod server;
+            ),
+            serve,
+            " Serves the API on port 3000.",
+        ),
+        (false, _) => (
+            quote::quote!(
+                mod client;
+            ),
+            call,
+            " Calls the API on port 3000 once.",
+        ),
+    };
+    unparse(syn::parse_quote! {
+        mod api;
+        #modules
+
+        #[doc = #doc]
+        #[tokio::main]
+        async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+            #run
+            Ok(())
+        }
+    })
+}
+
+/// The operation that a client calls as an example: the first that needs no parameter, else the first. Its name, the
+/// arguments of its `Params::new`, the first variant of its `Response` and whether that has others.
+struct Example {
+    op: syn::Ident,
+    args: Vec<String>,
+    success: Option<syn::Variant>,
+    others: bool,
+}
+
+impl Example {
+    fn of(operations: &syn::File) -> Option<Self> {
+        let all: Vec<Self> = operations
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Mod(m) if m.ident != "tags" => Self::of_module(m),
+                _ => None,
+            })
+            .collect();
+        let first = all.iter().position(|e| e.args.is_empty()).unwrap_or(0);
+        all.into_iter().nth(first)
+    }
+
+    fn of_module(m: &syn::ItemMod) -> Option<Self> {
+        let items = &m.content.as_ref()?.1;
+        let args = items.iter().find_map(|i| match i {
+            Item::Impl(imp) if matches!(&*imp.self_ty, Type::Path(p) if p.path.is_ident("Params")) => {
+                imp.items.iter().find_map(|f| match f {
+                    syn::ImplItem::Fn(f) if f.sig.ident == "new" => Some(
+                        f.sig
+                            .inputs
+                            .iter()
+                            .filter_map(|a| match a {
+                                syn::FnArg::Typed(t) => Some(t.pat.to_token_stream().to_string()),
+                                syn::FnArg::Receiver(_) => None,
+                            })
+                            .collect(),
+                    ),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })?;
+        let response = items.iter().find_map(|i| match i {
+            Item::Enum(e) if e.ident == "Response" => Some(e),
+            _ => None,
+        });
+        Some(Self {
+            op: m.ident.clone(),
+            args,
+            success: response.and_then(|e| e.variants.first().cloned()),
+            others: response.is_some_and(|e| e.variants.len() > 1),
+        })
+    }
+
+    /// The `match` arms of the response: the success prints its body, any other response fails.
+    fn arms(&self) -> TokenStream {
+        let op = &self.op;
+        let success = self.success.as_ref().map(|v| {
+            let name = &v.ident;
+            let has_body = matches!(&v.fields, Fields::Named(f) if f.named.iter().any(|f| f.ident.as_ref().is_some_and(|i| i == "body")));
+            match &v.fields {
+                Fields::Unnamed(_) => quote::quote!(ops::#op::Response::#name(body) => println!("{body:?}"),),
+                Fields::Named(_) if has_body => quote::quote!(ops::#op::Response::#name { body, .. } => println!("{body:?}"),),
+                Fields::Named(_) => quote::quote!(ops::#op::Response::#name { .. } => println!("done"),),
+                Fields::Unit => quote::quote!(ops::#op::Response::#name => println!("done"),),
+            }
+        });
+        let other = self.others.then(|| quote::quote!(other => return Err(format!("{other:?}").into()),));
+        quote::quote!(#success #other)
+    }
+}
+
+/// The first `with_` method of `Client` in `client.rs` that takes one value: a credential that the client sends.
+fn credential_method(client: &syn::File) -> Option<syn::Ident> {
+    client.items.iter().find_map(|i| match i {
+        Item::Impl(imp) if matches!(&*imp.self_ty, Type::Path(p) if p.path.segments.last().is_some_and(|s| s.ident == "Client")) => {
+            imp.items.iter().find_map(|m| match m {
+                syn::ImplItem::Fn(f) if f.sig.ident.to_string().starts_with("with_") && f.sig.inputs.len() == 2 => {
+                    Some(f.sig.ident.clone())
+                }
+                _ => None,
+            })
+        }
+        _ => None,
+    })
+}
+
+/// Returns `client.rs`: `run` connects and calls the example operation once.
+fn client_code(client: &syn::File, operations: &syn::File, base: &str) -> String {
+    let Some(example) = Example::of(operations) else { return String::new() };
+    let (op, arms) = (&example.op, example.arms());
+    let args = example.args.iter().map(|a| quote::quote!(todo!(#a)));
+    let (key_arg, key_param, with_key) = match credential_method(client) {
+        Some(c) => (quote::quote!(, "secret"), quote::quote!(, key: &str), quote::quote!(.#c(key))),
+        None => (TokenStream::new(), TokenStream::new(), TokenStream::new()),
+    };
+    let url = format!("http://{{addr}}{base}");
+    let doc = format!(" Calls `{op}`, an example operation: its success prints the body, any other response fails.");
+    unparse(syn::parse_quote! {
+        use crate::api::{self, operations as ops};
+
+        /// Any error of a call: a failed call, or a response that is not the success.
+        type Failure = Box<dyn std::error::Error + Send + Sync>;
+
+        /// Connects to the API at `addr` and calls one operation.
+        pub async fn run(addr: &str) -> Result<(), Failure> {
+            let client = connect(addr #key_arg)?;
+            #op(&client).await
+        }
+
+        /// The client of the API over reqwest.
+        type Client = api::Client<honig::ReqwestTransport>;
+
+        /// Connects to the API at `addr` with the credential `key`.
+        fn connect(addr: &str #key_param) -> Result<Client, api::ClientError> {
+            let transport = honig::ReqwestTransport::new(format!(#url))?;
+            Ok(api::Client::new(transport) #with_key)
+        }
+
+        #[doc = #doc]
+        async fn #op(client: &Client) -> Result<(), Failure> {
+            match client.#op(ops::#op::Params::new(#(#args),*)).await? {
+                #arms
+            }
+            Ok(())
+        }
+    })
+}
+
+/// Prints the items of `file` with a blank line between them, as prettyplease prints them one after the other. A run
+/// of `mod x;` or of `use` items stays together.
+fn unparse(file: syn::File) -> String {
+    let kind = |i: &Item| match i {
+        Item::Mod(m) if m.content.is_none() => 1,
+        Item::Use(_) => 2,
+        _ => 0,
+    };
+    let mut out = String::new();
+    let mut last = None;
+    for item in file.items {
+        let k = kind(&item);
+        if last.is_some_and(|l| l != k || k == 0) {
+            out.push('\n');
+        }
+        out.push_str(&prettyplease::unparse(&syn::parse_quote!(#item)));
+        last = Some(k);
+    }
+    out
+}
+
+/// The `T` of a return type `impl Future<Output = T> + …`.
+fn future_output(output: &syn::ReturnType) -> Option<syn::Type> {
+    let syn::ReturnType::Type(_, ty) = output else { return None };
+    let Type::ImplTrait(imp) = &**ty else { return None };
+    imp.bounds.iter().find_map(|b| match b {
+        syn::TypeParamBound::Trait(t) => match &t.path.segments.last()?.arguments {
+            syn::PathArguments::AngleBracketed(a) if t.path.segments.last()?.ident == "Future" => {
+                a.args.iter().find_map(|g| match g {
+                    syn::GenericArgument::AssocType(o) if o.ident == "Output" => Some(o.ty.clone()),
+                    _ => None,
+                })
+            }
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
+/// The tokens of `t`, with the contents of each group in place of the group.
+fn flatten(t: TokenTree) -> Vec<TokenTree> {
+    match t {
+        TokenTree::Group(g) => g.stream().into_iter().flat_map(flatten).collect(),
+        other => vec![other],
+    }
+}
+
+/// One item that the page lists: a type, an operation module or another top-level item, with its `impl` blocks.
+struct Group {
+    kind: &'static str,
+    name: String,
+    /// The line of the file where the item starts, from 1.
+    line: usize,
+    code: String,
+}
+
+/// Returns the top-level items of `code`. An `impl` or a helper macro joins the type whose name it starts with.
+#[expect(clippy::disallowed_methods, reason = "reads a generated file back to list its items")]
+fn items(code: &str) -> Vec<Value> {
+    let Ok(file) = syn::parse_file(code) else { return vec![] };
+    let lines: Vec<&str> = code.lines().collect();
+    let starts: Vec<usize> = file.items.iter().map(start_line).collect();
+    let mut groups: Vec<Group> = vec![];
+    let mut pending = vec![];
+    for (i, item) in file.items.iter().enumerate() {
+        let end = starts.get(i + 1).map_or(lines.len(), |next| next - 1);
+        let text = lines[starts[i] - 1..end].join("\n").trim_end().to_owned();
+        match define(item) {
+            Some((kind, name)) => groups.push(Group { kind, name, line: starts[i], code: text }),
+            None => pending.push((owner(item), label(item), starts[i], text)),
+        }
+    }
+    for (name, label, line, text) in pending {
+        let base = name.as_deref().map(|n| n.strip_suffix("Variants").unwrap_or(n));
+        match groups.iter_mut().find(|g| Some(g.name.as_str()) == base) {
+            Some(g) => {
+                g.code.push_str("\n\n");
+                g.code.push_str(&text);
+            }
+            None => groups.push(Group { kind: "other", name: label, line, code: text }),
+        }
+    }
+    groups.sort_by_key(|g| g.line);
+    groups.into_iter().map(|g| json!({ "kind": g.kind, "name": g.name, "line": g.line, "code": g.code })).collect()
+}
+
+/// The line where `item` starts, its doc comments and attributes included.
+fn start_line(item: &Item) -> usize {
+    item.to_token_stream().into_iter().next().map_or(1, |t| t.span().start().line)
+}
+
+/// The kind and name of what `item` defines, or `None` for an `impl` or a helper macro.
+fn define(item: &Item) -> Option<(&'static str, String)> {
+    Some(match item {
+        Item::Struct(s) => {
+            let name = s.ident.to_string();
+            let kind = match &s.fields {
+                Fields::Unnamed(f) if f.unnamed.len() == 1 => match &f.unnamed[0].ty {
+                    Type::Path(p) if p.path.segments.last().is_some_and(|l| l.ident == format!("{name}Variants")) => {
+                        "union"
+                    }
+                    _ => "newtype",
+                },
+                _ => "struct",
+            };
+            (kind, name)
+        }
+        Item::Enum(e) if e.ident.to_string().ends_with("Variants") => return None,
+        Item::Enum(e) => ("enum", e.ident.to_string()),
+        Item::Type(t) => ("alias", t.ident.to_string()),
+        Item::Mod(m) if m.ident == "tags" => ("tags", m.ident.to_string()),
+        Item::Mod(m) => ("operation", m.ident.to_string()),
+        Item::Trait(t) => ("trait", t.ident.to_string()),
+        Item::Const(c) => ("const", c.ident.to_string()),
+        Item::Static(s) => ("static", s.ident.to_string()),
+        Item::Fn(f) => ("fn", f.sig.ident.to_string()),
+        Item::Macro(m) if m.mac.path.segments.last().is_some_and(|l| l.ident == "object") => {
+            ("struct", after_keyword(m.mac.tokens.clone())?)
+        }
+        _ => return None,
+    })
+}
+
+/// The type that an `impl`, an enum of union branches or a helper macro belongs to.
+fn owner(item: &Item) -> Option<String> {
+    match item {
+        Item::Impl(i) => match &*i.self_ty {
+            Type::Path(p) => p.path.segments.last().map(|l| l.ident.to_string()),
+            _ => None,
+        },
+        Item::Enum(e) => Some(e.ident.to_string()),
+        Item::Macro(m) => m.mac.tokens.clone().into_iter().find_map(|t| match t {
+            TokenTree::Ident(i) => Some(i.to_string()),
+            _ => None,
+        }),
+        _ => None,
+    }
+}
+
+/// A short name for an item that belongs to no type of this file: `impl Trait for Type`, `use …` or `macro!`.
+fn label(item: &Item) -> String {
+    let path = |p: &syn::Path| p.segments.iter().map(|s| s.ident.to_string()).collect::<Vec<_>>().join("::");
+    match item {
+        Item::Impl(i) => {
+            let ty = match &*i.self_ty {
+                Type::Path(p) => path(&p.path),
+                other => other.to_token_stream().to_string(),
+            };
+            match &i.trait_ {
+                Some((t, _)) => format!("impl {} for {ty}", path(t)),
+                None => format!("impl {ty}"),
+            }
+        }
+        Item::Use(u) => format!("use {}", u.tree.to_token_stream()).replace(" :: ", "::").replace(" ,", ","),
+        Item::Macro(m) => format!("{}!", path(&m.mac.path)),
+        other => other.to_token_stream().into_iter().take(3).map(|t| t.to_string()).collect::<Vec<_>>().join(" "),
+    }
+}
+
+/// The identifier after the first `struct` or `enum` in `tokens`.
+fn after_keyword(tokens: TokenStream) -> Option<String> {
+    let mut seen = false;
+    for t in tokens {
+        if let TokenTree::Ident(i) = t {
+            if seen {
+                return Some(i.to_string());
+            }
+            seen = i == "struct" || i == "enum";
+        }
+    }
+    None
+}

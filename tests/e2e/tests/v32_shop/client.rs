@@ -8,18 +8,13 @@ use std::time::Duration;
 use e2e::v32_shop::api::{self, operations as ops, types};
 use futures_util::StreamExt;
 
-/// The shop as the code of an application uses it. It owns the generated client.
-struct Shop<T> {
-    client: api::Client<T>,
-}
-
-/// A shop whose requests `answer` handles in memory.
-fn shop<F, Fut>(answer: F) -> Shop<impl api::Transport>
+/// A client of the shop whose requests `answer` handles in memory.
+fn shop<F, Fut>(answer: F) -> api::Client<impl api::Transport>
 where
     F: Fn(api::Request) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = api::Response> + Send + 'static,
 {
-    Shop { client: api::Client::new(crate::support::loopback(answer)).with_bearer_auth("t") }
+    api::Client::new(crate::support::loopback(answer)).with_bearer_auth("t")
 }
 
 /// The value of header `name` in `req`.
@@ -27,61 +22,58 @@ fn header<'r>(req: &'r api::Request, name: &str) -> Option<&'r str> {
     req.headers().get(name)?.to_str().ok()
 }
 
-impl<T: api::Transport> Shop<T> {
-    /// One product as XML from an operation that answers in JSON unless asked otherwise.
-    async fn product_as_xml(&self) -> Result<ops::get_product::Response, api::ClientError> {
-        let params =
-            ops::get_product::Params { media: ops::get_product::Media::Xml, ..ops::get_product::Params::new(7) };
-        self.client.get_product(params).await
-    }
+/// One product as XML from an operation that answers in JSON unless asked otherwise.
+async fn product_as_xml(
+    client: &api::Client<impl api::Transport>,
+) -> Result<ops::get_product::Response, api::ClientError> {
+    let params = ops::get_product::Params { media: ops::get_product::Media::Xml, ..ops::get_product::Params::new(7) };
+    client.get_product(params).await
 }
 
 #[tokio::test]
 async fn the_client_asks_for_the_media_type_it_picks() {
-    let shop = shop(|req| {
+    let client = shop(|req| {
         assert_eq!(header(&req, "Accept"), Some("application/xml, application/json;q=0.9"));
         std::future::ready(honig::__private::body_response(500, "text/plain", b"down".to_vec()))
     });
-    assert_matches!(shop.product_as_xml().await, Err(api::ClientError::UnexpectedStatus { .. }));
+    assert_matches!(product_as_xml(&client).await, Err(api::ClientError::UnexpectedStatus { .. }));
 }
 
-impl<T: api::Transport> Shop<T> {
-    /// The product or `None` when the copy tagged `etag` is still current.
-    async fn product_if_changed(&self, etag: &str) -> Result<Option<ops::get_product::Response>, api::ClientError> {
-        let params =
-            ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(7) };
-        Ok(match self.client.get_product(params).await? {
-            ops::get_product::Response::NotModified { .. } => None,
-            other => Some(other),
-        })
-    }
+/// The product or `None` when the copy tagged `etag` is still current.
+async fn product_if_changed(
+    client: &api::Client<impl api::Transport>,
+    etag: &str,
+) -> Result<Option<ops::get_product::Response>, api::ClientError> {
+    let params = ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(7) };
+    Ok(match client.get_product(params).await? {
+        ops::get_product::Response::NotModified { .. } => None,
+        other => Some(other),
+    })
 }
 
 #[tokio::test]
 async fn a_304_says_the_held_copy_is_current() {
-    let shop = shop(|req| {
+    let client = shop(|req| {
         assert_eq!(header(&req, "If-None-Match"), Some(r#""v1""#));
         let mut not_modified = honig::__private::new_response(304);
         not_modified.headers_mut().append("etag", honig::http::HeaderValue::try_from(r#""v1""#).unwrap());
         std::future::ready(not_modified)
     });
-    assert_eq!(shop.product_if_changed(r#""v1""#).await.unwrap(), None);
+    assert_eq!(product_if_changed(&client, r#""v1""#).await.unwrap(), None);
 }
 
-impl<T: api::Transport> Shop<T> {
-    /// Signs in on another device. The user opens a page and types the code. Meanwhile this polls until they did.
-    async fn sign_in(&mut self) -> Result<(), api::ClientError> {
-        let code = self.client.device_start_oauth2("shop-cli", &[ops::OAuth2Scope::ReadProducts]).await?;
-        println!("Open {} and enter {}", code.verification_uri, code.user_code);
-        let mut wait = Duration::from_secs(code.interval);
-        loop {
-            tokio::time::sleep(wait).await;
-            match self.client.device_poll_oauth2("shop-cli", &code).await? {
-                api::DevicePoll::Ready(_) => return Ok(()), // the token is now the client's credential
-                api::DevicePoll::Pending => {}
-                // RFC 8628 section 3.5: wait five seconds longer from now on.
-                api::DevicePoll::SlowDown => wait += Duration::from_secs(5),
-            }
+/// Signs in on another device. The user opens a page and types the code. Meanwhile this polls until they did.
+async fn sign_in(client: &mut api::Client<impl api::Transport>) -> Result<(), api::ClientError> {
+    let code = client.device_start_oauth2("shop-cli", &[ops::OAuth2Scope::ReadProducts]).await?;
+    println!("Open {} and enter {}", code.verification_uri, code.user_code);
+    let mut wait = Duration::from_secs(code.interval);
+    loop {
+        tokio::time::sleep(wait).await;
+        match client.device_poll_oauth2("shop-cli", &code).await? {
+            api::DevicePoll::Ready(_) => return Ok(()), // the token is now the client's credential
+            api::DevicePoll::Pending => {}
+            // RFC 8628 section 3.5: wait five seconds longer from now on.
+            api::DevicePoll::SlowDown => wait += Duration::from_secs(5),
         }
     }
 }
@@ -92,7 +84,7 @@ async fn the_device_flow_polls_until_the_token_is_ready() {
     let json = |status, body: serde_json::Value| {
         honig::__private::body_response(status, "application/json", body.to_string().into_bytes())
     };
-    let mut shop = shop(move |req| {
+    let mut client = shop(move |req| {
         std::future::ready(if req.uri().to_string().ends_with("/oauth/device") {
             json(
                 200,
@@ -105,36 +97,36 @@ async fn the_device_flow_polls_until_the_token_is_ready() {
             json(200, serde_json::json!({"access_token": "t", "token_type": "Bearer"}))
         })
     });
-    shop.sign_in().await.unwrap();
+    sign_in(&mut client).await.unwrap();
 }
 
-impl<T: api::Transport> Shop<T> {
-    /// Every product event of the feed decoded as they arrive. The feed ends with `data: [DONE]`. That is not an event.
-    async fn product_events(&self) -> Result<Vec<types::ProductEvent>, api::ClientError> {
-        let params = ops::stream_product_events::Params::default();
-        let api::Streamed::Ok(mut stream) = self.client.stream_product_events(params).await? else {
-            return Ok(vec![]); // another declared status, decoded whole
-        };
-        let mut events = vec![];
-        while let Some(item) = stream.next().await {
-            match item {
-                Ok(event) => events.push(event),
-                Err(api::ClientError::Decode { body, .. }) if body.ends_with(b"[DONE]") => break,
-                Err(error) => return Err(error),
-            }
+/// Every product event of the feed decoded as they arrive. The feed ends with `data: [DONE]`. That is not an event.
+async fn product_events(
+    client: &api::Client<impl api::Transport>,
+) -> Result<Vec<types::ProductEvent>, api::ClientError> {
+    let params = ops::stream_product_events::Params::default();
+    let api::Streamed::Ok(mut stream) = client.stream_product_events(params).await? else {
+        return Ok(vec![]); // another declared status, decoded whole
+    };
+    let mut events = vec![];
+    while let Some(item) = stream.next().await {
+        match item {
+            Ok(event) => events.push(event),
+            Err(api::ClientError::Decode { body, .. }) if body.ends_with(b"[DONE]") => break,
+            Err(error) => return Err(error),
         }
-        Ok(events)
     }
+    Ok(events)
 }
 
 #[tokio::test]
 async fn the_feed_is_read_until_done() {
-    let shop = shop(|_| {
+    let client = shop(|_| {
         let event = serde_json::json!({"event": "created", "product": {"id": 1, "name": "Acacia honey"}});
         let body = format!("data: {event}\n\ndata: [DONE]\n\n");
         std::future::ready(honig::__private::body_response(200, "text/event-stream", body.into_bytes()))
     });
-    let events = shop.product_events().await.unwrap();
+    let events = product_events(&client).await.unwrap();
     assert_eq!(events.len(), 1);
 }
 
@@ -159,15 +151,14 @@ fn the_callback_goes_where_the_request_says() {
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error>> {
     let gone = shop(|_| std::future::ready(honig::__private::new_response(204)));
-    gone.client.delete_product(ops::delete_product::Params { product_id: 7 }).await?.into_result()?;
+    gone.delete_product(ops::delete_product::Params { product_id: 7 }).await?.into_result()?;
     let missing = shop(|_| {
         let mut r = honig::__private::new_response(404);
         r.headers_mut().insert("content-type", honig::http::HeaderValue::from_static("application/json"));
         *r.body_mut() = honig::Body::from(b"{}".to_vec());
         std::future::ready(r)
     });
-    let err =
-        missing.client.delete_product(ops::delete_product::Params { product_id: 7 }).await?.into_result().unwrap_err();
+    let err = missing.delete_product(ops::delete_product::Params { product_id: 7 }).await?.into_result().unwrap_err();
     assert_matches!(*err, ops::delete_product::Response::NotFound(_));
     assert_eq!(err.to_string(), "status 404 (NotFound)");
     Ok(())
