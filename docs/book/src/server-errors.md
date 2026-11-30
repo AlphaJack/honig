@@ -76,14 +76,6 @@ The catalog declares an error body of its own. The [storefront](authentication.m
 {{#include ../../../tests/e2e/tests/v32_storefront/main.rs:problem-instance}}
 ```
 
-## Replace `error_response` for one server
-
-The `error_response` option of a server replaces the function of the `Api` for that server alone. This server answers each refusal of its own as plain text with `rejection.text`. A body that a handler set goes out unchanged:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:error-response}}
-```
-
 ## Make every layer answer in the same format
 
 A layer inside the server needs nothing: its errors already go through `error_response`. A layer outside the server answers on its own, so it needs your help. Find the layer in this table:
