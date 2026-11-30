@@ -2,36 +2,27 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    /// What `verify_` finds for a credential of `cert`.
     type Cert: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `bearer`.
     type Bearer: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `api_key`.
     type ApiKey: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `basic-auth`.
     type BasicAuth: Clone + Send + Sync + 'static;
-    /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`). Default: RFC 9457 `problem+json`, or the error body of the description that it fills by name.
     fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()
     }
-    /// Checks a credential of `cert`: who sent the request, or `None` when it is not valid (401).
     fn verify_cert(
         &self,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::Cert>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `bearer`: who sent the request, or `None` when it is not valid (401).
     fn verify_bearer(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::Bearer>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `api_key`: who sent the request, or `None` when it is not valid (401).
     fn verify_api_key(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::ApiKey>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `basic-auth`: who sent the request, or `None` when it is not valid (401).
     fn verify_basic_auth(
         &self,
         login: ::honig::Basic<'_>,
@@ -103,8 +94,6 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-/// What the `verify_` method of a scheme found. The server carries it to the operation's `Security`. A layer
-/// finds the alternative that passed as `::honig::Passed` of it in the request's extensions.
 pub enum SchemeValue<A: Api> {
     Cert(A::Cert),
     Bearer(A::Bearer),
@@ -175,8 +164,6 @@ static ROUTES: &[::honig::__private::Node] = &[
 ];
 static PATHS: &[&str] = &["/keyed", "/private", "/token"];
 pub struct Routes<A>(std::sync::Arc<A>);
-/// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
-/// then `into_router` or `into_service`.
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {

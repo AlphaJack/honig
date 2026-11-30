@@ -17,18 +17,15 @@ pub mod hive_stream {
         /// One event per hive update (no itemSchema).
         Ok(::honig::Items<types::HiveEvent>),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -54,18 +51,15 @@ pub mod hive_lines {
         /// One line per hive update.
         Ok(::honig::Items<types::HiveEvent>),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -91,18 +85,15 @@ pub mod hive_updates {
         /// learn.openapis.org Sequential Media Types: an event with an `id` and an object `data`, both optional. It is written field by field even when `id` is absent.
         Ok(::honig::Items<types::HiveUpdatesOkItem>),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveUpdatesOkItem>) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(
             self,
         ) -> Result<::honig::Items<types::HiveUpdatesOkItem>, Box<Self>> {
@@ -129,11 +120,9 @@ pub mod support_stream {
         /// Untyped events (`schema: {}`).
         Ok(::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(
             body: ::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>,
@@ -142,7 +131,6 @@ pub mod support_stream {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(
             self,
         ) -> Result<
@@ -185,11 +173,9 @@ pub mod hive_batch {
         /// Taken.
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
@@ -215,18 +201,15 @@ pub mod hive_top {
         /// At most two hives.
         Ok(::honig::Items<types::HiveEvent>),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),

@@ -17,18 +17,15 @@ pub mod no_xml_object {
         /// Basic string property without an XML Object.
         Ok(types::NoXmlObjectOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::NoXmlObjectOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::NoXmlObjectOk, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -54,18 +51,15 @@ pub mod no_xml_object_array {
         /// Basic string array property (`nodeType` is `none` by default).
         Ok(types::NoXmlObjectArrayOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::NoXmlObjectArrayOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::NoXmlObjectArrayOk, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -104,11 +98,9 @@ pub mod xml_attribute_prefix_and_namespace {
         /// ok
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
@@ -134,18 +126,15 @@ pub mod xml_array_item_names {
         /// Items named `product`.
         Ok(types::XmlArrayItemNamesOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::XmlArrayItemNamesOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::XmlArrayItemNamesOk, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -171,18 +160,15 @@ pub mod xml_array_name_without_wrapper {
         /// The array's `name` has no effect while its `nodeType` is `none`.
         Ok(types::XmlArrayNameWithoutWrapperOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::XmlArrayNameWithoutWrapperOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(
             self,
         ) -> Result<types::XmlArrayNameWithoutWrapperOk, Box<Self>> {
@@ -210,18 +196,15 @@ pub mod xml_array_wrapped {
         /// A wrapper element named after the property, items too.
         Ok(types::XmlArrayWrappedOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::XmlArrayWrappedOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::XmlArrayWrappedOk, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -247,18 +230,15 @@ pub mod xml_array_wrapped_item_names {
         /// A wrapper element, items named `product`.
         Ok(types::XmlArrayWrappedItemNamesOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::XmlArrayWrappedItemNamesOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(
             self,
         ) -> Result<types::XmlArrayWrappedItemNamesOk, Box<Self>> {
@@ -286,18 +266,15 @@ pub mod xml_array_wrapped_renamed {
         /// A wrapper element named `aliens`, items named `product`.
         Ok(types::XmlArrayWrappedRenamedOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::XmlArrayWrappedRenamedOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::XmlArrayWrappedRenamedOk, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -322,18 +299,15 @@ pub mod elements_with_attributes_and_text {
         /// Each item an element with an attribute and text.
         Ok(String),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<String, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -359,18 +333,15 @@ pub mod referenced_element_with_cdata {
         /// Documentation.
         Ok(types::Documentation),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::Documentation) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::Documentation, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -395,18 +366,15 @@ pub mod ordered_elements {
         /// A sequence of elements, and `null` as `xsi:nil`.
         Ok(String),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<String, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -431,18 +399,15 @@ pub mod ordered_elements_and_text {
         /// Text and elements interleaved.
         Ok(String),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<String, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -468,18 +433,15 @@ pub mod xml_with_null_values {
         /// Empty objects and `null`.
         Ok(types::XmlWithNullValuesOk),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::XmlWithNullValuesOk) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::XmlWithNullValuesOk, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),

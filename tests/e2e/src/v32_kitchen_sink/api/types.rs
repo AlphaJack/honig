@@ -245,8 +245,6 @@ impl TryFrom<i64> for ProductId {
     }
 }
 impl ProductId {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 0 && value < 9_007_199_254_740_991 {
@@ -617,8 +615,6 @@ impl TryFrom<i32> for ListProductsLimit {
     }
 }
 impl ListProductsLimit {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i32) -> Option<Self> {
         if value >= 1 && value <= 100 { Some(Self(value)) } else { None }
@@ -1061,10 +1057,8 @@ impl From<Jar> for ShapeVariants {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct AttrsFields {
-        /// The undeclared names that `^x_` matches.
         #[serde(flatten, deserialize_with = "AttrsFields::read_pattern_1")]
         pub pattern_1: std::collections::BTreeMap<String, String>,
-        /// The undeclared names that no pattern matches.
         #[serde(flatten, deserialize_with = "AttrsFields::read_additional_properties")]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
@@ -1402,8 +1396,6 @@ pub struct NotChecked4(pub(super) serde_json::Value);
 ::honig::checked_deserialize!(NotChecked4, serde_json::Value);
 ::honig::checked_twin!(NotChecked4, Nothing, serde_json::Value);
 ::honig::checked_impls!(NotChecked4, serde_json::Value);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

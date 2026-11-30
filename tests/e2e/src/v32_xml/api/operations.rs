@@ -54,18 +54,15 @@ pub mod create_shipment {
         /// Created.
         Created(types::Shipment),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
     impl Response {
-        /// Returns `Created` from each of its values.
         #[must_use]
         pub const fn created(body: types::Shipment) -> Self {
             Self::Created(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::Shipment, Box<Self>> {
             match self {
                 Self::Created(body) => Ok(body),

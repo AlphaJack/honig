@@ -24,8 +24,6 @@ impl TryFrom<String> for AddNoteBody {
     }
 }
 impl AddNoteBody {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;

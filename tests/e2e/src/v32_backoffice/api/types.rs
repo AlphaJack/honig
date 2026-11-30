@@ -73,8 +73,6 @@ impl TryFrom<i32> for StockLineJars {
     }
 }
 impl StockLineJars {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i32) -> Option<Self> {
         if value >= 0 { Some(Self(value)) } else { None }
@@ -96,8 +94,6 @@ impl PutLabelBody {
         Self { title: None, image }
     }
 }
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

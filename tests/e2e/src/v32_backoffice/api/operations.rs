@@ -7,7 +7,6 @@ pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
 pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
     &[(::honig::__private::Scheme::MutualTls("warehouse"), &[])],
 ];
-/// A scope or role of `staff`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum StaffScope {
     /// See the catalog and its stock
@@ -62,27 +61,22 @@ pub mod import_products {
         /// How many lines were imported
         Ok(types::Imported),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: types::Imported) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::Imported, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `Staff`, with what each `verify_` method found.
         Staff(A::Staff),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -132,20 +126,16 @@ pub mod put_label {
         /// Stored
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `Staff`, with what each `verify_` method found.
         Staff(A::Staff),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -186,20 +176,16 @@ pub mod report_stock {
         /// Recorded
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `Warehouse`, with what each `verify_` method found.
         Warehouse(A::Warehouse),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {

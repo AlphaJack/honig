@@ -127,9 +127,7 @@ pub(crate) fn scope_enums(api: &Api) -> TokenStream {
             let n = lit(n);
             quote!(#n => Some(Self::#v),)
         });
-        let doc = lit(&format!(" A scope or role of `{}`.", scheme.name));
         Some(quote! {
-            #[doc = #doc]
             #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
             pub enum #name {
                 #(#decls)*

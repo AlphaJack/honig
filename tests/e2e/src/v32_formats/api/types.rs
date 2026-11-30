@@ -145,8 +145,6 @@ impl TryFrom<u16> for EventPort {
     }
 }
 impl EventPort {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: u16) -> Option<Self> {
         if value >= 1024 { Some(Self(value)) } else { None }
@@ -353,8 +351,6 @@ impl TransferMethod {
 }
 ::honig::const_impls!(TransferMethod, VALUE);
 pub type TransferAmount = EventAmount;
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

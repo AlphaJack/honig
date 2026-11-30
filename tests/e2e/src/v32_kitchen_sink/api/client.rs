@@ -1332,7 +1332,6 @@ impl<T: ::honig::Transport> Client<T> {
         Ok(::honig::Streamed::Whole(other?))
     }
 }
-/// Sends the webhooks of the API and the callbacks (`callbacks`) of its operations.
 #[derive(Clone)]
 pub struct WebhookClient<T> {
     pub transport: T,

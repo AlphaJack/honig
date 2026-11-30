@@ -44,7 +44,6 @@ impl From<Course> for Product {
     }
 }
 impl Product {
-    ///Returns `id`, which every branch has.
     #[must_use]
     pub const fn id(&self) -> &i64 {
         match self {
@@ -52,7 +51,6 @@ impl Product {
             Self::Course(branch) => &branch.id,
         }
     }
-    ///Returns `name`, which every branch has.
     #[must_use]
     pub const fn name(&self) -> &String {
         match self {
@@ -62,7 +60,6 @@ impl Product {
     }
 }
 impl Product {
-    /// Returns the `Product` of `request`, with the properties that only a response has.
     #[must_use]
     pub fn from_request(request: ProductRequest, id: i64) -> Self {
         match request {
@@ -101,7 +98,6 @@ impl Jar {
     }
 }
 impl Jar {
-    /// Returns the `Jar` of `request`, with the properties that only a response has.
     #[must_use]
     pub fn from_request(request: JarRequest, id: i64) -> Self {
         Self {
@@ -137,7 +133,6 @@ impl Course {
     }
 }
 impl Course {
-    /// Returns the `Course` of `request`, with the properties that only a response has.
     #[must_use]
     pub fn from_request(request: CourseRequest, id: i64) -> Self {
         Self {
@@ -249,8 +244,6 @@ impl TryFrom<i32> for ListProductsLimit {
     }
 }
 impl ListProductsLimit {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i32) -> Option<Self> {
         if value <= 100 { Some(Self(value)) } else { None }
@@ -304,7 +297,6 @@ impl From<CourseRequest> for ProductRequest {
     }
 }
 impl ProductRequest {
-    ///Returns `name`, which every branch has.
     #[must_use]
     pub const fn name(&self) -> &String {
         match self {
@@ -370,8 +362,6 @@ impl ProductEventRequest {
         Self { event, product }
     }
 }
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

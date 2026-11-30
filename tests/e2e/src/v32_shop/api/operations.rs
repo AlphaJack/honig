@@ -98,7 +98,6 @@ pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
         ),
     ],
 ];
-/// A scope or role of `OAuth2`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum OAuth2Scope {
     /// read your account information
@@ -203,10 +202,8 @@ pub mod get_all_data {
             x_cache_control: Option<String>,
         },
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok { .. } => "status 200 (Ok)", });
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: OkBody,
@@ -217,7 +214,6 @@ pub mod get_all_data {
         pub x_cache_control: Option<String>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok {
@@ -364,7 +360,6 @@ pub mod create_product {
         /// Forbidden
         Forbidden(types::ForbiddenError),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -374,7 +369,6 @@ pub mod create_product {
         }
     );
     impl Response {
-        /// Returns `Created` from each of its values.
         #[must_use]
         pub fn created(
             body: types::Product,
@@ -389,7 +383,6 @@ pub mod create_product {
                 x_processing_time,
             }
         }
-        /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
             body: types::BadRequestError,
@@ -400,13 +393,11 @@ pub mod create_product {
                 x_request_id,
             }
         }
-        /// Returns `Forbidden` from each of its values.
         #[must_use]
         pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: Box<types::Product>,
@@ -415,7 +406,6 @@ pub mod create_product {
         pub x_processing_time: Option<i64>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Created { body, x_request_id, location, x_processing_time } => {
@@ -432,23 +422,14 @@ pub mod create_product {
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
-        /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyQuery(A::ApiKeyQuery),
-        /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
         ApiKeyHeader(A::ApiKeyHeader),
-        /// The alternative of `ApiKeyHeader` and `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
-        /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `OAuth2`, with what each `verify_` method found.
         OAuth2(A::OAuth2),
-        /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -575,7 +556,6 @@ pub mod query_products {
             x_request_id: Option<::honig::UuidStr>,
         },
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -584,7 +564,6 @@ pub mod query_products {
         }
     );
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(
             body: types::QueryProductsOk,
@@ -592,7 +571,6 @@ pub mod query_products {
         ) -> Self {
             Self::Ok { body, x_request_id }
         }
-        /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
             body: types::BadRequestError,
@@ -604,14 +582,12 @@ pub mod query_products {
             }
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: types::QueryProductsOk,
         pub x_request_id: Option<::honig::UuidStr>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
@@ -657,11 +633,9 @@ pub mod search_products {
             x_request_id: Option<::honig::UuidStr>,
         },
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok { .. } => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(
             body: types::SearchProductsOk,
@@ -670,14 +644,12 @@ pub mod search_products {
             Self::Ok { body, x_request_id }
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: types::SearchProductsOk,
         pub x_request_id: Option<::honig::UuidStr>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
@@ -758,7 +730,6 @@ pub mod get_product {
             /// Cache control directives
             x_cache_control: Option<String>,
         },
-        /// Not Modified: the copy that the request names is current.
         NotModified {
             /// Entity tag for caching
             etag: Option<String>,
@@ -768,7 +739,6 @@ pub mod get_product {
         /// Not Found
         NotFound(types::NotFoundError),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -778,7 +748,6 @@ pub mod get_product {
         }
     );
     impl Response {
-        /// Returns `NotModified` from each of its values.
         #[must_use]
         pub const fn not_modified(
             etag: Option<String>,
@@ -789,13 +758,11 @@ pub mod get_product {
                 last_modified,
             }
         }
-        /// Returns `NotFound` from each of its values.
         #[must_use]
         pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: Box<types::Product>,
@@ -805,7 +772,6 @@ pub mod get_product {
         pub x_cache_control: Option<String>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, x_request_id, etag, last_modified, x_cache_control } => {
@@ -929,7 +895,6 @@ pub mod update_product {
         /// The product changed since the client fetched it
         PreconditionFailed,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -941,12 +906,10 @@ pub mod update_product {
         }
     );
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub fn ok(body: types::Product) -> Self {
             Self::Ok(Box::new(body))
         }
-        /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
             body: types::BadRequestError,
@@ -957,19 +920,16 @@ pub mod update_product {
                 x_request_id,
             }
         }
-        /// Returns `Forbidden` from each of its values.
         #[must_use]
         pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
-        /// Returns `NotFound` from each of its values.
         #[must_use]
         pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Box<types::Product>, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -980,23 +940,14 @@ pub mod update_product {
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
-        /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyQuery(A::ApiKeyQuery),
-        /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
         ApiKeyHeader(A::ApiKeyHeader),
-        /// The alternative of `ApiKeyHeader` and `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
-        /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `OAuth2`, with what each `verify_` method found.
         OAuth2(A::OAuth2),
-        /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -1065,7 +1016,6 @@ pub mod delete_product {
         /// Not Found
         NotFound(types::NotFoundError),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -1074,14 +1024,12 @@ pub mod delete_product {
         }
     );
     impl Response {
-        /// Returns `NotFound` from each of its values.
         #[must_use]
         pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
@@ -1089,23 +1037,14 @@ pub mod delete_product {
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
-        /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyQuery(A::ApiKeyQuery),
-        /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
         ApiKeyHeader(A::ApiKeyHeader),
-        /// The alternative of `ApiKeyHeader` and `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
-        /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `OAuth2`, with what each `verify_` method found.
         OAuth2(A::OAuth2),
-        /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -1168,7 +1107,6 @@ pub mod copy_product {
         /// Not Found
         NotFound(types::NotFoundError),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -1177,7 +1115,6 @@ pub mod copy_product {
         }
     );
     impl Response {
-        /// Returns `Created` from each of its values.
         #[must_use]
         pub fn created(
             body: types::Product,
@@ -1188,20 +1125,17 @@ pub mod copy_product {
                 location,
             }
         }
-        /// Returns `NotFound` from each of its values.
         #[must_use]
         pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: Box<types::Product>,
         pub location: Option<::honig::url::Url>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Created { body, location } => Ok(Success { body, location }),
@@ -1209,23 +1143,14 @@ pub mod copy_product {
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
-        /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyQuery(A::ApiKeyQuery),
-        /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
         ApiKeyHeader(A::ApiKeyHeader),
-        /// The alternative of `ApiKeyHeader` and `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
-        /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `OAuth2`, with what each `verify_` method found.
         OAuth2(A::OAuth2),
-        /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -1342,7 +1267,6 @@ pub mod upload_image {
         /// Not Found
         NotFound(types::NotFoundError),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -1353,7 +1277,6 @@ pub mod upload_image {
         }
     );
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(
             body: types::ImageUploadedMessage,
@@ -1366,7 +1289,6 @@ pub mod upload_image {
                 x_cache_control,
             }
         }
-        /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
             body: types::BadRequestError,
@@ -1377,18 +1299,15 @@ pub mod upload_image {
                 x_request_id,
             }
         }
-        /// Returns `Forbidden` from each of its values.
         #[must_use]
         pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
-        /// Returns `NotFound` from each of its values.
         #[must_use]
         pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: types::ImageUploadedMessage,
@@ -1396,7 +1315,6 @@ pub mod upload_image {
         pub x_cache_control: Option<String>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, x_request_id, x_cache_control } => {
@@ -1412,23 +1330,14 @@ pub mod upload_image {
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
-        /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyQuery(A::ApiKeyQuery),
-        /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
         ApiKeyHeader(A::ApiKeyHeader),
-        /// The alternative of `ApiKeyHeader` and `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
-        /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `OAuth2`, with what each `verify_` method found.
         OAuth2(A::OAuth2),
-        /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -1515,24 +1424,20 @@ pub mod stream_product_events {
             x_request_id: Option<::honig::UuidStr>,
         },
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok { .. } => "status 200 (Ok)", });
     impl Response {
-        /// Returns `Ok` from each of its values.
         #[must_use]
         pub const fn ok(body: OkBody, x_request_id: Option<::honig::UuidStr>) -> Self {
             Self::Ok { body, x_request_id }
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: OkBody,
         pub x_request_id: Option<::honig::UuidStr>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
@@ -1595,7 +1500,6 @@ pub mod upload_photos {
         /// Not Found
         NotFound(types::NotFoundError),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -1605,7 +1509,6 @@ pub mod upload_photos {
         }
     );
     impl Response {
-        /// Returns `Accepted` from each of its values.
         #[must_use]
         pub const fn accepted(
             body: types::UploadPhotosAccepted,
@@ -1616,7 +1519,6 @@ pub mod upload_photos {
                 x_request_id,
             }
         }
-        /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
             body: types::BadRequestError,
@@ -1627,20 +1529,17 @@ pub mod upload_photos {
                 x_request_id,
             }
         }
-        /// Returns `NotFound` from each of its values.
         #[must_use]
         pub const fn not_found(body: types::NotFoundError) -> Self {
             Self::NotFound(body)
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: types::UploadPhotosAccepted,
         pub x_request_id: Option<::honig::UuidStr>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Accepted { body, x_request_id } => {
@@ -1652,23 +1551,14 @@ pub mod upload_photos {
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
-        /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyQuery(A::ApiKeyQuery),
-        /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
         ApiKeyHeader(A::ApiKeyHeader),
-        /// The alternative of `ApiKeyHeader` and `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
-        /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `OAuth2`, with what each `verify_` method found.
         OAuth2(A::OAuth2),
-        /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -1720,41 +1610,29 @@ pub mod create_item {
         /// Item created
         Created(types::Item),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
     impl Response {
-        /// Returns `Created` from each of its values.
         #[must_use]
         pub const fn created(body: types::Item) -> Self {
             Self::Created(body)
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<types::Item, Box<Self>> {
             match self {
                 Self::Created(body) => Ok(body),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
-        /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyQuery(A::ApiKeyQuery),
-        /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
         ApiKeyHeader(A::ApiKeyHeader),
-        /// The alternative of `ApiKeyHeader` and `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
-        /// The alternative of `ApiKeyCookie`, with what each `verify_` method found.
         ApiKeyCookie(A::ApiKeyCookie),
-        /// The alternative of `OAuth2`, with what each `verify_` method found.
         OAuth2(A::OAuth2),
-        /// The alternative of `OpenIdConnect`, with what each `verify_` method found.
         OpenIdConnect(A::OpenIdConnect),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -1861,7 +1739,6 @@ pub mod create_user {
         /// Unprocessable Entity
         UnprocessableEntity(types::UnprocessableEntity),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -1874,7 +1751,6 @@ pub mod create_user {
         }
     );
     impl Response {
-        /// Returns `Created` from each of its values.
         #[must_use]
         pub const fn created(
             body: types::User,
@@ -1889,7 +1765,6 @@ pub mod create_user {
                 x_processing_time,
             }
         }
-        /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
             body: types::BadRequestError,
@@ -1900,28 +1775,23 @@ pub mod create_user {
                 x_request_id,
             }
         }
-        /// Returns `Unauthorized` from each of its values.
         #[must_use]
         pub const fn unauthorized(body: types::UnauthorizedError) -> Self {
             Self::Unauthorized(body)
         }
-        /// Returns `Forbidden` from each of its values.
         #[must_use]
         pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
-        /// Returns `Conflict` from each of its values.
         #[must_use]
         pub const fn conflict(body: types::Conflict) -> Self {
             Self::Conflict(body)
         }
-        /// Returns `UnprocessableEntity` from each of its values.
         #[must_use]
         pub const fn unprocessable_entity(body: types::UnprocessableEntity) -> Self {
             Self::UnprocessableEntity(body)
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: types::User,
@@ -1930,7 +1800,6 @@ pub mod create_user {
         pub x_processing_time: Option<i64>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Created { body, x_request_id, location, x_processing_time } => {
@@ -2049,7 +1918,6 @@ pub mod get_token {
             retry_after: Option<i64>,
         },
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -2061,7 +1929,6 @@ pub mod get_token {
         }
     );
     impl Response {
-        /// Returns `BadRequest` from each of its values.
         #[must_use]
         pub const fn bad_request(
             body: types::BadRequestError,
@@ -2072,18 +1939,15 @@ pub mod get_token {
                 x_request_id,
             }
         }
-        /// Returns `Unauthorized` from each of its values.
         #[must_use]
         pub const fn unauthorized(body: types::UnauthorizedError) -> Self {
             Self::Unauthorized(body)
         }
-        /// Returns `Forbidden` from each of its values.
         #[must_use]
         pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: types::Token,
@@ -2093,7 +1957,6 @@ pub mod get_token {
         pub x_rate_limit_reset: Option<i64>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Created {
@@ -2176,7 +2039,6 @@ pub mod get_me {
         /// Forbidden
         Forbidden(types::ForbiddenError),
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -2186,18 +2048,15 @@ pub mod get_me {
         }
     );
     impl Response {
-        /// Returns `Unauthorized` from each of its values.
         #[must_use]
         pub const fn unauthorized(body: types::UnauthorizedError) -> Self {
             Self::Unauthorized(body)
         }
-        /// Returns `Forbidden` from each of its values.
         #[must_use]
         pub const fn forbidden(body: types::ForbiddenError) -> Self {
             Self::Forbidden(body)
         }
     }
-    /// The body and headers of the success by name: what `Response::into_result` gives.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: types::User,
@@ -2207,7 +2066,6 @@ pub mod get_me {
         pub x_cache_control: Option<String>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
                 Self::Ok { body, x_request_id, etag, last_modified, x_cache_control } => {
@@ -2225,19 +2083,12 @@ pub mod get_me {
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `BasicAuth`, with what each `verify_` method found.
         BasicAuth(A::BasicAuth),
-        /// The alternative of `OAuth2`, with what each `verify_` method found.
         OAuth2(A::OAuth2),
-        /// The alternative of `BearerAuth`, with what each `verify_` method found.
         BearerAuth(A::BearerAuth),
-        /// The alternative of `ApiKeyHeader`, with what each `verify_` method found.
         ApiKeyHeader(A::ApiKeyHeader),
-        /// The alternative of `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyQuery(A::ApiKeyQuery),
-        /// The alternative of `ApiKeyHeader` and `ApiKeyQuery`, with what each `verify_` method found.
         ApiKeyHeaderAndApiKeyQuery(A::ApiKeyHeader, A::ApiKeyQuery),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -2287,11 +2138,9 @@ pub mod new_product {
         /// Return a 200 status to indicate that the data was received successfully
         Ok,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::Ok => Ok(()),
@@ -2333,7 +2182,6 @@ pub mod create_product_product_created {
         /// Your server should return this HTTP status code if no longer interested in further updates
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
@@ -2342,7 +2190,6 @@ pub mod create_product_product_created {
         }
     );
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<Self, Box<Self>> {
             match self {
                 success @ (Self::Ok | Self::NoContent) => Ok(success),
@@ -2382,11 +2229,9 @@ pub mod create_product_product_creation_failed {
         /// Your server returns this code if it accepts the failure callback notification
         Ok,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::Ok => Ok(()),
@@ -2426,11 +2271,9 @@ pub mod create_product_product_discontinued {
         /// Your server returns this code if it accepts the discontinued product callback notification
         Ok,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::Ok => Ok(()),
