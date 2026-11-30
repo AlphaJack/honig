@@ -1,7 +1,7 @@
 # ANCHOR: all
 openapi: 3.2.0
 info:
-  title: Catalog
+  title: Honey shop
   version: 1.0.0
 servers:
   - url: https://shop.example.com/v1

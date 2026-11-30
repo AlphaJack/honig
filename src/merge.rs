@@ -13,17 +13,17 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::diag::{Diagnostic, Diagnostics};
-use crate::{parse, resolve, upgrade};
+use crate::{resolve, upgrade};
 
 /// The HTTP methods of a path item (3.2 section 4.9).
 const METHODS: [&str; 9] = ["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"];
 
 /// Returns the files of `specs` merged into one 3.2 document. `None` when a file does not load.
-pub(crate) fn merge(specs: &[PathBuf], diags: &mut Diagnostics) -> Option<Value> {
+pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diagnostics) -> Option<Value> {
     let mut docs = vec![];
     for path in specs {
         let mut own = Diagnostics::default();
-        let doc = one(path, &mut own);
+        let doc = one(path, read, &mut own);
         diags.extend(located(own, path));
         docs.push((path, doc?));
     }
@@ -113,16 +113,17 @@ fn one_server(doc: &Value) -> Option<(String, String)> {
     Some(found)
 }
 
-/// Returns one file bundled against its directory and upgraded to 3.2.
-fn one(path: &Path, diags: &mut Diagnostics) -> Option<Value> {
-    let value = match parse::load_file(path) {
+/// Returns one file, read with `read`, bundled against its directory and upgraded to 3.2.
+fn one(path: &Path, read: resolve::Read<'_>, diags: &mut Diagnostics) -> Option<Value> {
+    let base = resolve::Base::new(path.parent()).reading(read);
+    let value = match base.load(path) {
         Ok((v, _)) => v,
         Err(d) => {
             diags.push(d);
             return None;
         }
     };
-    let value = resolve::bundle_with(value, resolve::Base::new(path.parent()), diags);
+    let value = resolve::bundle_with(value, base, diags);
     upgrade::to_v32(value, diags)
 }
 
@@ -345,7 +346,7 @@ mod tests {
         let a = write(&dir, "a.json", &file("/login", "/api/client/v3", &id));
         let b = write(&dir, "b.json", &file("/media", "/api/media/v1", &id));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &mut d).unwrap();
+        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
         assert!(!d.has_errors(), "{d:?}");
         // One host and two base paths: each base path moves into its file's paths.
         assert_eq!(v["servers"], json!([{"url": "https://localhost"}]));
@@ -367,7 +368,7 @@ mod tests {
             media["components"]["securitySchemes"] = json!({"bearer": second});
             let files = [write(&dir, "login.json", &login), write(&dir, "media.json", &media)];
             let mut diags = Diagnostics::default();
-            let v = merge(&files, &mut diags).unwrap();
+            let v = merge(&files, &crate::disk::read, &mut diags).unwrap();
             (v, diags)
         };
         let (v, mut worded) = merged(json!({"type": "http", "scheme": "bearer", "description": "Your access token"}));
@@ -399,7 +400,7 @@ mod tests {
                 media[key] = json!(values[1]);
                 let files = [write(&dir, names[0], &login), write(&dir, names[1], &media)];
                 let mut diags = Diagnostics::default();
-                merge(&files, &mut diags).unwrap();
+                merge(&files, &crate::disk::read, &mut diags).unwrap();
                 diags
             };
             let mut differing = merged(["login.json", "media.json"], [first, second]);
@@ -417,7 +418,7 @@ mod tests {
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &mut d).unwrap();
+        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
         assert_eq!(v["paths"]["/media"]["servers"][0]["url"], "https://media.example.org/v1");
         assert_eq!(v["paths"]["/login"]["servers"][0]["url"], "{scheme}://{host}{basePath}");
     }
@@ -428,7 +429,7 @@ mod tests {
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "integer"})));
         let mut d = Diagnostics::default();
-        merge(&[a, b], &mut d);
+        merge(&[a, b], &crate::disk::read, &mut d);
         assert!(d.iter().any(|x| x.message.contains("`Id` is a different schemas entry")), "{d:?}");
     }
 
@@ -441,7 +442,7 @@ mod tests {
         let a = write(&dir, "a.json", &file("/login", "/v3", &id));
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b.clone()], &mut d).unwrap();
+        let v = merge(&[a, b.clone()], &crate::disk::read, &mut d).unwrap();
         let errors: Vec<(String, String)> = d.iter().map(|x| (x.pointer.clone(), x.message.clone())).collect();
         assert_eq!(
             errors,
@@ -466,7 +467,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &mut d).unwrap();
+        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
         assert!(!d.has_errors(), "{d:?}");
         let item = &v["paths"]["/login"];
         let servers = |m: &str| item[m].get("servers").unwrap_or_else(|| &item["servers"]).clone();
@@ -492,7 +493,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &mut d).unwrap();
+        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
         (v["paths"]["/login"].clone(), d)
     }
 
@@ -557,7 +558,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &mut d).unwrap();
+        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
         assert_eq!(v["tags"], json!([{"name": "auth"}, {"name": "media"}]));
     }
 
@@ -571,7 +572,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "string"})));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &mut d).unwrap();
+        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
         assert!(v.get("security").is_none(), "{v:#}");
         assert_eq!(v["paths"]["/login"]["get"]["security"], json!([{"key": []}]), "{:#}", v["paths"]);
         assert!(v["paths"]["/media"]["get"].get("security").is_none(), "{:#}", v["paths"]);
@@ -594,7 +595,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "string"})));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &mut d).unwrap();
+        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
         let key = json!([{"key": []}]);
         assert_eq!(v["components"]["pathItems"]["Secret"]["get"]["security"], key, "{v:#}");
         assert_eq!(v["components"]["callbacks"]["Done"]["{$request.body#/done}"]["post"]["security"], key, "{v:#}");
@@ -609,7 +610,7 @@ mod tests {
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &file("/media", "/v3", &id));
         let mut d = Diagnostics::default();
-        merge(&[a, b.clone()], &mut d);
+        merge(&[a, b.clone()], &crate::disk::read, &mut d);
         let prefix = format!("{}#/", b.display());
         assert!(!d.is_empty() && d.iter().all(|x| x.pointer.starts_with(&prefix)), "{d:?}");
     }
@@ -624,7 +625,7 @@ mod tests {
             let a = write(&dir, "a.json", &a);
             let b = write(&dir, "b.json", &file("/media", "/v1", &id));
             let mut d = Diagnostics::default();
-            merge(&[a, b], &mut d).unwrap()
+            merge(&[a, b], &crate::disk::read, &mut d).unwrap()
         };
         let folded = with("scheme", json!(["https", "http"]));
         assert!(folded["paths"]["/v3/login"].is_object(), "the scheme changes only the host: {:#}", folded["paths"]);

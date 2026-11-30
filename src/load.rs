@@ -63,10 +63,10 @@ pub(crate) fn load_path(path: &Path) -> Loaded {
 /// network. `overlays` apply in order to the document as written before its external refs are bundled.
 pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[PathBuf]) -> Loaded {
     let mut diagnostics = Diagnostics::default();
-    match parse::load_file(path) {
+    match base.load(path) {
         Ok((mut v, _)) => {
             for file in overlays {
-                match parse::load_file(file) {
+                match base.load(file) {
                     Ok((o, _)) => apply_overlay(&mut v, &o, file, &mut diagnostics),
                     Err(d) => diagnostics.push(d),
                 }
@@ -80,24 +80,25 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
     }
 }
 
-/// Loads several root documents as one ([`crate::merge`]). One file loads as [`load_path_with`] does. `overlays`
-/// apply to the merged document.
-pub(crate) fn load_paths_with(paths: &[PathBuf], overlays: &[PathBuf]) -> Loaded {
+/// Loads several root documents as one ([`crate::merge`]), each file read with `read`. One file loads as
+/// [`load_path_with`] does. `overlays` apply to the merged document.
+pub(crate) fn load_paths_with(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> Loaded {
     if let [path] = paths {
-        return load_path_with(path, resolve::Base::new(path.parent()), overlays);
+        return load_path_with(path, resolve::Base::new(path.parent()).reading(read), overlays);
     }
     let mut diagnostics = Diagnostics::default();
-    let Some(mut v) = crate::merge::merge(paths, &mut diagnostics) else { return Loaded::failed(diagnostics) };
+    let Some(mut v) = crate::merge::merge(paths, read, &mut diagnostics) else { return Loaded::failed(diagnostics) };
     if diagnostics.has_errors() {
         return Loaded::failed(diagnostics);
     }
+    let base = resolve::Base::new(paths.first().and_then(|p| p.parent())).reading(read);
     for file in overlays {
-        match parse::load_file(file) {
+        match base.load(file) {
             Ok((o, _)) => apply_overlay(&mut v, &o, file, &mut diagnostics),
             Err(d) => diagnostics.push(d),
         }
     }
-    process(v, resolve::Base::new(paths.first().and_then(|p| p.parent())), diagnostics)
+    process(v, base, diagnostics)
 }
 
 /// Applies the overlay `o`, loaded from `file`, to `doc`.
