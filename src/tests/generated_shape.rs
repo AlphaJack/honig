@@ -129,6 +129,19 @@ fn a_format_str_is_reached_through_the_root() {
     assert!(root.contains("UuidStr"), "{root}");
 }
 
+/// The root skips rustfmt once for itself and its children, and re-exports each module in one `pub use`.
+#[test]
+fn the_root_skips_rustfmt_once_and_re_exports_each_module_once() {
+    let ok = json!({"responses": {"204": {"description": "ok"}}});
+    let mut doc = common::spec("3.2.0", &json!({"/a": {"get": ok}}), &json!({}));
+    doc["webhooks"] = json!({"ping": {"post": ok}});
+    let files = common::generate("root-reexports", &doc, &crate::emit::Options::default());
+    let root = common::file(&files, "mod.rs");
+    assert_eq!(root.matches("rustfmt::skip").count(), 1, "{root}");
+    assert_eq!(root.matches("pub use client::").count(), 1, "{root}");
+    assert_eq!(root.matches("pub use server::").count(), 1, "{root}");
+}
+
 /// An `anyOf` branch that only lists `required` checks the names of the value, as a `oneOf` one does: no type of its
 /// own decodes the value for it.
 #[test]
