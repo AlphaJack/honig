@@ -247,23 +247,7 @@ fn generate_modules(manifest: &settings::Manifest, only: Option<&str>, args: &Ar
             }));
         }
         outputs.push((cfg.output.clone(), cfg.table.clone()));
-        let opts = Options {
-            client: cfg.client,
-            server: cfg.server,
-            tests: cfg.tests,
-            allow_unimplemented: cfg.allow_unimplemented,
-            keep_unknown: cfg.keep_unknown,
-            strict_client: cfg.strict_client,
-            operations: cfg.operations.clone(),
-            overlays: cfg.overlay_paths(),
-            rust: crate::emit::rust::Options {
-                derives: cfg.derives.clone(),
-                libs: settings::format_libs(module)?,
-                binary: cfg.binary,
-                crates: manifest.dependency_names(),
-                module: Some(module_name(&cfg)),
-            },
-        };
+        let opts = options(&cfg, module, manifest)?;
         let mut generated = match generate_all(&cfg.spec_paths()?, &opts) {
             Ok(g) => g,
             Err(d) => {
@@ -379,6 +363,59 @@ fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
 }
 
 /// Returns the name that the crate refers to the module of `cfg` by: the last part of its `output`.
+/// Returns what the settings `cfg` of `module` in `manifest` generate.
+fn options(
+    cfg: &settings::Settings,
+    module: settings::Module<'_>,
+    manifest: &settings::Manifest,
+) -> Result<Options, crate::error::Error> {
+    Ok(Options {
+        client: cfg.client,
+        server: cfg.server,
+        tests: cfg.tests,
+        allow_unimplemented: cfg.allow_unimplemented,
+        keep_unknown: cfg.keep_unknown,
+        strict_client: cfg.strict_client,
+        operations: cfg.operations.clone(),
+        overlays: cfg.overlay_paths(),
+        rust: crate::emit::rust::Options {
+            derives: cfg.derives.clone(),
+            libs: settings::format_libs(module)?,
+            binary: cfg.binary,
+            crates: manifest.dependency_names(),
+            module: Some(module_name(cfg)),
+        },
+    })
+}
+
+/// Returns the first module of a crate given as files in memory by path: its `Cargo.toml` and the descriptions and
+/// overlays that it lists. `Cargo.toml` is read alone: no workspace, no `cargo metadata`.
+///
+/// # Errors
+/// A setting is wrong or a file is missing, reported against `Cargo.toml`. Otherwise as [`generate_all`].
+pub fn generate_files(files: &[(String, String)]) -> Result<(generate::Generated, PathBuf), Diagnostics> {
+    let path = Path::new("Cargo.toml");
+    let read = |p: &Path| {
+        files.iter().find(|(name, _)| Path::new(name) == p).map(|(_, text)| text.clone()).ok_or_else(|| {
+            let source = std::io::Error::new(std::io::ErrorKind::NotFound, "no such file");
+            crate::error::Error::Io { path: p.to_path_buf(), source }
+        })
+    };
+    let refused = |e: crate::error::Error| {
+        let mut d = Diagnostics::default();
+        d.error("", format!("Cargo.toml: {e}"));
+        d
+    };
+    let manifest = settings::Manifest::parse(&read(path).map_err(refused)?).map_err(refused)?;
+    let module = *settings::modules(&manifest, path)
+        .map_err(refused)?
+        .first()
+        .ok_or_else(|| refused(crate::error::Error::NoTable(path.to_path_buf())))?;
+    let cfg = settings::settings(module, path).map_err(refused)?;
+    let opts = options(&cfg, module, &manifest).map_err(refused)?;
+    generate::generate_from(&cfg.spec, &opts, &read).map(|g| (g, cfg.output))
+}
+
 fn module_name(cfg: &settings::Settings) -> String {
     cfg.output.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
 }

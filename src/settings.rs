@@ -225,8 +225,8 @@ impl Manifest {
         })
     }
 
-    /// `text` alone: its own `[dependencies]` and target dependency tables, no workspace. Tests build manifests so.
-    #[cfg(test)]
+    /// `text` alone: its own `[dependencies]` and target dependency tables, no workspace. Tests and the playground
+    /// build manifests so.
     pub(crate) fn parse(text: &str) -> Result<Self, Error> {
         let doc: DocumentMut = text.parse()?;
         let targets = doc.get("target").and_then(Item::as_table_like).into_iter().flat_map(|t| t.iter());
@@ -357,7 +357,7 @@ impl<'a> From<&'a Manifest> for Module<'a> {
 
 /// Returns why `name` cannot name a module: it is a setting, no Rust identifier or a keyword.
 pub(crate) fn unfit_name(name: &str) -> Option<String> {
-    let fix = "Name the table like a module, such as `billing`";
+    let fix = "Name the table like a module, such as `api`";
     if keys().any(|k| k == name) {
         Some(format!("`{name}` is a setting of one module. {fix}"))
     } else if !crate::text::is_identifier(name) {
@@ -1044,12 +1044,12 @@ mod tests {
         );
         assert_eq!(
             modules_of("[package.metadata.honig.type]\ndescriptions = [\"t.yaml\"]\n").unwrap_err().to_string(),
-            "[package.metadata.honig.type] `type` is a Rust keyword. Name the table like a module, such as `billing`"
+            "[package.metadata.honig.type] `type` is a Rust keyword. Name the table like a module, such as `api`"
         );
         assert_eq!(
             modules_of("[package.metadata.honig.ext-a]\ndescriptions = [\"t.yaml\"]\n").unwrap_err().to_string(),
             "[package.metadata.honig.ext-a] `ext-a` is not a Rust identifier. Name the table like a module, such as \
-             `billing`"
+             `api`"
         );
     }
 
