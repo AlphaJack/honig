@@ -25,7 +25,6 @@ impl Order {
 pub enum Status {
     Open,
     Closed,
-    /// A value that the description does not list: the server added it. It is sent back as it came.
     Other(String),
 }
 impl Status {
@@ -127,7 +126,6 @@ pub enum OrderPriority {
     N1,
     N2,
     N3,
-    /// A value that the description does not list: the server added it. It is sent back as it came.
     Other(i64),
 }
 impl OrderPriority {
@@ -295,8 +293,6 @@ impl From<Courier> for DeliveryVariants {
     }
 }
 pub type DeliveryRequestVariants = DeliveryVariants;
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

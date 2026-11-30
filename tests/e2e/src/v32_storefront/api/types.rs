@@ -7,7 +7,6 @@
     }
 }
 impl Account {
-    /// Returns the `Account` of `request`, with the properties that only a response has.
     #[must_use]
     pub fn from_request(request: AccountRequest, id: i64) -> Self {
         Self { id, email: request.email }
@@ -79,8 +78,6 @@ impl TryFrom<String> for AccountPassword {
     }
 }
 impl AccountPassword {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -117,8 +114,6 @@ impl TryFrom<String> for CredentialsPassword {
     }
 }
 impl CredentialsPassword {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -152,8 +147,6 @@ impl TryFrom<i32> for DealPercentOff {
     }
 }
 impl DealPercentOff {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i32) -> Option<Self> {
         if value >= 1 && value <= 90 { Some(Self(value)) } else { None }
@@ -215,8 +208,6 @@ impl TryFrom<i32> for CartItemQuantity {
     }
 }
 impl CartItemQuantity {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i32) -> Option<Self> {
         if value >= 1 { Some(Self(value)) } else { None }
@@ -263,8 +254,6 @@ impl TryFrom<String> for SetGiftNoteBody {
     }
 }
 impl SetGiftNoteBody {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -304,8 +293,6 @@ impl TryFrom<Vec<CartItem>> for CartItems {
     }
 }
 ::honig::checked_impls!(CartItems, Vec < CartItem >);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

@@ -126,17 +126,7 @@ fn operation_enum(name: &str, ops: &[&Operation], aliases: &[(&str, &str)]) -> T
 /// message), it has a default. Otherwise your impl writes it.
 fn error_response_method(rejection: &TokenStream, filled: bool) -> TokenStream {
     let body = if filled { quote!({ rejection.response() }) } else { quote!(;) };
-    let doc = if filled {
-        " Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`). \
-         Default: RFC 9457 `problem+json`, or the error body of the description that it fills by name."
-    } else {
-        " Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`) \
-         in the error body of the description. No standard defines its fields, so this maps them: \
-         `rejection.json(&body)` sends `body` with the status of the reason as `application/json`, and \
-         `rejection.message()` is the detail. `rejection.problem()` goes out as `application/problem+json` instead."
-    };
     quote! {
-        #[doc = #doc]
         fn error_response(rejection: #rejection) -> ::honig::Response #body
     }
 }
@@ -211,7 +201,6 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
     );
     let webhook = webhook_enum(&hook_enum);
     quote! {
-        /// Answers the webhooks of the API and the callbacks (`callbacks`) of its operations: the requests that it sends.
         pub trait Webhooks: Send + Sync + Sized + 'static {
             #schemes
             #error_response
@@ -226,7 +215,6 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
             webhook: Webhook,
         }
 
-        /// Returns the server of `webhook`, answered by `api`.
         #[must_use]
         pub fn webhook<A: Webhooks>(api: std::sync::Arc<A>, webhook: Webhook) -> ::honig::Server<WebhookRoutes<A>> {
             ::honig::Server::new(WebhookRoutes { api, webhook })
@@ -303,15 +291,8 @@ fn hook_arms(hooks: &[(&Operation, proc_macro2::Ident)]) -> (Vec<TokenStream>, V
 /// Returns `Webhook`: one variant per webhook and per callback of an operation, of `hook_variants`.
 fn webhook_enum(hooks: &[(&Operation, proc_macro2::Ident)]) -> TokenStream {
     let mut seen = std::collections::BTreeSet::new();
-    let variants = hooks.iter().filter(|(_, v)| seen.insert(v.to_string())).map(|(op, v)| {
-        let doc = lit(&match &op.kind {
-            OpKind::Callback { parent, name, .. } => format!(" The callback `{name}` of `{}`.", snake(parent)),
-            OpKind::Webhook { .. } | OpKind::Path => format!(" The webhook `{}`.", hook_name(op)),
-        });
-        quote!(#[doc = #doc] #v,)
-    });
+    let variants = hooks.iter().filter(|(_, v)| seen.insert(v.to_string())).map(|(_, v)| quote!(#v,));
     quote! {
-        /// The webhooks of the API and the callbacks of its operations: [`webhook`] serves one.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub enum Webhook {
             #(#variants)*

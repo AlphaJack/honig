@@ -214,8 +214,6 @@ impl TryFrom<i64> for LogEntryLevel {
     }
 }
 impl LogEntryLevel {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 0 { Some(Self(value)) } else { None }
@@ -227,8 +225,6 @@ impl LogEntryLevel {
 pub struct EventRetry(pub(super) i64);
 ::honig::checked_twin!(EventRetry, LogEntryLevel, i64);
 impl EventRetry {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 0 { Some(Self(value)) } else { None }
@@ -284,8 +280,6 @@ impl ParameterExamplesCookie {
 pub struct ParameterExamplesCookieCode(pub(super) i64);
 ::honig::checked_twin!(ParameterExamplesCookieCode, LogEntryLevel, i64);
 impl ParameterExamplesCookieCode {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 0 { Some(Self(value)) } else { None }
@@ -1141,8 +1135,6 @@ impl TryFrom<serde_json::Value> for NotChecked {
     }
 }
 ::honig::checked_impls!(NotChecked, serde_json::Value);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

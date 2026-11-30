@@ -38,20 +38,16 @@ pub mod private {
         /// Done.
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `Cert`, with what each `verify_` method found.
         Cert(A::Cert),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -79,20 +75,16 @@ pub mod token {
         /// Done.
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `Bearer`, with what each `verify_` method found.
         Bearer(A::Bearer),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
@@ -120,20 +112,16 @@ pub mod keyed {
         /// Done.
         NoContent,
     }
-    /// What the handler of this operation returns: its `Response`, or an error that the server answers.
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other response as `Err`. `?` turns the `Err` into any error type.
         pub fn into_result(self) -> Result<(), Box<Self>> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    /// Who sent the request: the alternative of the operation's `security` that the request passed.
     pub enum Security<A: super::super::server::Api> {
-        /// The alternative of `ApiKey` and `BasicAuth`, with what each `verify_` method found.
         ApiKeyAndBasicAuth(A::ApiKey, A::BasicAuth),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {

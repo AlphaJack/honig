@@ -113,9 +113,6 @@ impl ImageNote {
         64i64
     }
     #[doc(hidden)]
-    /// # Panics
-    ///
-    /// Never: generation decoded the default.
     #[must_use]
     pub fn default_frame() -> ImageNoteFrame {
         ::honig::__private::json_decode(
@@ -125,9 +122,6 @@ impl ImageNote {
             .expect("generation checked the default")
     }
     #[doc(hidden)]
-    /// # Panics
-    ///
-    /// Never: generation decoded the default.
     #[must_use]
     pub fn default_sizes() -> Vec<Pixels> {
         ::honig::__private::json_decode(None, "[320,640]".as_bytes())
@@ -528,9 +522,6 @@ impl NoteImageNote {
         64i64
     }
     #[doc(hidden)]
-    /// # Panics
-    ///
-    /// Never: generation decoded the default.
     #[must_use]
     pub fn default_frame() -> NoteImageNoteFrame {
         ::honig::__private::json_decode(
@@ -540,9 +531,6 @@ impl NoteImageNote {
             .expect("generation checked the default")
     }
     #[doc(hidden)]
-    /// # Panics
-    ///
-    /// Never: generation decoded the default.
     #[must_use]
     pub fn default_sizes() -> Vec<Pixels> {
         ::honig::__private::json_decode(None, "[320,640]".as_bytes())
@@ -1050,8 +1038,6 @@ impl TryFrom<serde_json::Value> for NotChecked {
     }
 }
 ::honig::checked_impls!(NotChecked, serde_json::Value);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

@@ -125,7 +125,7 @@ pub(super) fn field_default(space: &Space<'_>, f: &Field) -> Option<TokenStream>
 }
 
 /// Is the default of `f` an object or a list? It decodes from its JSON text.
-pub(super) fn decoded_default(f: &Field) -> bool {
+fn decoded_default(f: &Field) -> bool {
     f.default.as_ref().is_some_and(|v| v.is_array() || v.is_object())
 }
 

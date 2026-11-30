@@ -17,8 +17,8 @@ mod enums;
 mod from_request;
 
 pub(super) use defaults::default_expr;
-use defaults::{const_default, decoded_default, field_default, is_arg, is_unit, struct_default};
-use enums::{OTHER_DOC, one_of, reads_added, str_enum, union};
+use defaults::{const_default, field_default, is_arg, is_unit, struct_default};
+use enums::{one_of, reads_added, str_enum, union};
 
 /// Returns `types.rs`. A type spelt out twice is declared once and the others are `pub type` aliases of it
 /// ([`aliases`]).
@@ -293,12 +293,7 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
     if limits != crate::ir::types::Constraints::default() {
         let check = format_ident!("{}Limits", pascal(&def.name));
         let checks = super::checks::json_checks(&limits, &quote!(json));
-        let doc = lit(&format!(
-            "The limits of `{}` in the description, checked before your type parses a value.",
-            pascal(&def.name)
-        ));
         items.push(quote! {
-            #[doc = #doc]
             #[derive(Debug, Clone, Copy)]
             pub struct #check;
             impl ::honig::__private::formats::Check for #check {
@@ -595,13 +590,11 @@ fn pattern_fields(
     }
     let patterns: Vec<proc_macro2::Literal> = s.patterns.iter().map(|(p, _, _)| lit(p)).collect();
     let (mut fields, mut readers) = (vec![], vec![]);
-    for (i, (p, t, _)) in s.patterns.iter().enumerate() {
+    for (i, (_, t, _)) in s.patterns.iter().enumerate() {
         let (field, t) = (super::syntax::pattern_field(s, i), ty(space, t, false));
         let read = format_ident!("read_{field}");
         let path = lit(&format!("{name}::{read}"));
-        let doc = lit(&format!(" The undeclared names that `{p}` matches."));
         fields.push(quote! {
-            #[doc = #doc]
             #[serde(flatten, deserialize_with = #path)]
             pub #field: std::collections::BTreeMap<String, #t>,
         });
@@ -627,7 +620,6 @@ fn pattern_fields(
         }
     };
     fields.push(quote! {
-        /// The undeclared names that no pattern matches.
         #[serde(flatten, deserialize_with = #path)]
         pub #extra: #t,
     });
@@ -712,10 +704,8 @@ fn structure(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, s: &St
         let funs = defaults.iter().map(|(f, e)| {
             let (fun, t) = (format_ident!("default_{}", snake(&f.name)), ty(space, &f.ty, false));
             let constness = const_default(space, f).then(|| quote!(const));
-            let panics = decoded_default(f)
-                .then(|| quote!(#[doc = " # Panics"] #[doc = ""] #[doc = " Never: generation decoded the default."]));
             // Serde's `default = "..."` needs a path; users get defaults through `Default`.
-            quote!(#[doc(hidden)] #panics #[must_use] pub #constness fn #fun() -> #t { #e })
+            quote!(#[doc(hidden)] #[must_use] pub #constness fn #fun() -> #t { #e })
         });
         items.push(quote!(impl #name { #(#funs)* }));
         if can_default {
@@ -784,8 +774,6 @@ fn builders_mod(builders: &[TokenStream], names_types: bool) -> Option<TokenStre
     });
     (!builders.is_empty()).then(|| {
         quote! {
-            /// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-            /// of its field. `build` returns the first field that did not parse.
             pub mod builders {
                 #types_import
                 #(#builders)*
@@ -932,11 +920,7 @@ fn int_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[(Name, i64)])
     let allowed = lit(&one_of(values.iter().map(|(_, v)| v.to_string())));
     // A lenient client's response accepts a value that the server added as `Other`. Its request copy is closed.
     let (unknown, unknown_value, other) = if def.lenient {
-        (
-            quote!(#[doc = #OTHER_DOC] Other(i64),),
-            quote!(Self::Other(v) => v,),
-            quote!(other => Ok(Self::Other(other)),),
-        )
+        (quote!(Other(i64),), quote!(Self::Other(v) => v,), quote!(other => Ok(Self::Other(other)),))
     } else {
         (TokenStream::new(), TokenStream::new(), quote!(_ => Err(::honig::BuildError::value(#allowed.to_owned())),))
     };
@@ -1030,8 +1014,6 @@ fn literal_constructor(
     given_any.then(|| {
         quote! {
             impl #n {
-                /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-                /// literal outside the limits a build error.
                 #[must_use]
                 pub const fn new(#arg: #base) -> Option<Self> #body
             }
@@ -1058,8 +1040,6 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constra
     };
     quote! {
         impl #n {
-            /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-            /// literal outside the limits a build error.
             #[must_use]
             pub const fn from_static(value: &'static str) -> Option<Self> {
                 #body

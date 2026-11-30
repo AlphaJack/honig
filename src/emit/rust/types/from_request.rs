@@ -63,10 +63,8 @@ pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream>
         | Kind::Pending => return None,
     };
     let params = args.iter().map(|(name, t)| quote!(#name: #t));
-    let doc = format!(" Returns the `{n}` of `request`, with the properties that only a response has.");
     Some(quote! {
         impl #n {
-            #[doc = #doc]
             #[must_use]
             pub fn from_request(request: #r, #(#params),*) -> Self {
                 #body

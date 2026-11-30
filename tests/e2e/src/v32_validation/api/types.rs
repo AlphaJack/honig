@@ -57,7 +57,6 @@ impl TryFrom<::honig::UuidStr> for LegacyId {
 }
 ::honig::checked_impls!(LegacyId, ::honig::UuidStr);
 pub type Cents = i64;
-///The limits of `Cents` in the description, checked before your type parses a value.
 #[derive(Debug, Clone, Copy)]
 pub struct CentsLimits;
 impl ::honig::__private::formats::Check for CentsLimits {
@@ -728,8 +727,6 @@ impl TryFrom<i32> for WideMax {
     }
 }
 impl WideMax {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i32) -> Option<Self> {
         Some(Self(value))
@@ -746,8 +743,6 @@ impl TryFrom<i8> for WideMin {
     }
 }
 impl WideMin {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i8) -> Option<Self> {
         Some(Self(value))
@@ -764,8 +759,6 @@ impl TryFrom<u8> for WideByte {
     }
 }
 impl WideByte {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: u8) -> Option<Self> {
         Some(Self(value))
@@ -779,7 +772,6 @@ pub enum Tree {
 }
 ::honig::union_serialize!(Tree { Variant1, Variant2 });
 impl Tree {
-    /// Decodes `v`. `won`: the branch that a decision made before chose, the only one tried.
     fn decide<E: serde::de::Error>(
         v: &::honig::__private::Content<'_>,
         won: Option<usize>,
@@ -849,7 +841,6 @@ impl Tree {
             ),
         )
     }
-    /// Returns the index of the branch of `self`.
     const fn branch(&self) -> usize {
         match self {
             Self::Variant2(_) => 0usize,
@@ -883,7 +874,6 @@ impl From<TreeVariant1> for Tree {
     }
 }
 impl Tree {
-    ///Returns `items`, which every branch has.
     #[must_use]
     pub const fn items(&self) -> &Vec<Self> {
         match self {
@@ -899,7 +889,6 @@ pub enum Bundle {
 }
 ::honig::union_serialize!(Bundle { Variant1, Variant2 });
 impl Bundle {
-    /// Decodes `v`. `won`: the branch that a decision made before chose, the only one tried.
     fn decide<E: serde::de::Error>(
         v: &::honig::__private::Content<'_>,
         won: Option<usize>,
@@ -991,7 +980,6 @@ impl Bundle {
             ),
         )
     }
-    /// Returns the index of the branch of `self`.
     const fn branch(&self) -> usize {
         match self {
             Self::Variant2(_) => 0usize,
@@ -1330,7 +1318,6 @@ impl ::honig::__private::XmlShape for Login {
     }
 }
 impl Login {
-    /// Returns the `Login` of `request`, with the properties that only a response has.
     #[must_use]
     pub fn from_request(request: LoginRequest, token: String) -> Self {
         Self { token, user: request.user }
@@ -1553,13 +1540,10 @@ impl TryFrom<PairFields> for Pair {
     pub struct Settings {
         #[optional]
         pub name: String,
-        /// The undeclared names that `^x_` matches.
         #[serde(flatten, deserialize_with = "Settings::read_pattern_1")]
         pub pattern_1: std::collections::BTreeMap<String, SettingsPattern1>,
-        /// The undeclared names that `_n$` matches.
         #[serde(flatten, deserialize_with = "Settings::read_pattern_2")]
         pub pattern_2: std::collections::BTreeMap<String, SettingsPattern2>,
-        /// The undeclared names that no pattern matches.
         #[serde(flatten, deserialize_with = "Settings::read_additional_properties")]
         pub additional_properties: ::honig::__private::Closed,
     }
@@ -2068,8 +2052,6 @@ impl TryFrom<String> for NarrowStampAt {
     }
 }
 impl NarrowStampAt {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -2102,8 +2084,6 @@ impl TryFrom<String> for CodeVariant1 {
     }
 }
 impl CodeVariant1 {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -2185,8 +2165,6 @@ impl TryFrom<i64> for DegenerateHuge {
     }
 }
 impl DegenerateHuge {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(_: i64) -> Option<Self> {
         None
@@ -2263,8 +2241,6 @@ impl TryFrom<i64> for DegenerateHalf {
     }
 }
 impl DegenerateHalf {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 1 && value < 4 { Some(Self(value)) } else { None }
@@ -2473,8 +2449,6 @@ pub type EntryLines = Vec<Line>;
 pub struct LineNote(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(LineNote, CodeVariant1, String);
 impl LineNote {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -2499,8 +2473,6 @@ pub enum ProblemCode {
 pub struct BadgeLabel(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(BadgeLabel, NarrowStampAt, String);
 impl BadgeLabel {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -2533,8 +2505,6 @@ impl TryFrom<String> for LoginPassword {
     }
 }
 impl LoginPassword {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -2649,8 +2619,6 @@ impl TryFrom<String> for ShipmentInternationalLabel {
     }
 }
 impl ShipmentInternationalLabel {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -2707,8 +2675,6 @@ impl TryFrom<i64> for ShipmentInternationalScoresValue {
     }
 }
 impl ShipmentInternationalScoresValue {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 0 { Some(Self(value)) } else { None }
@@ -2766,8 +2732,6 @@ impl TryFrom<i64> for ShipmentInternationalWeight {
     }
 }
 impl ShipmentInternationalWeight {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 256 { Some(Self(value)) } else { None }
@@ -2828,8 +2792,6 @@ impl TryFrom<LabelsFields> for ShipmentInternationalLabels {
 pub struct LabelsPattern1(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(LabelsPattern1, CodeVariant1, String);
 impl LabelsPattern1 {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -2943,8 +2905,6 @@ pub type SettingsPattern1 = LabelsPattern1;
 pub struct SettingsPattern2(pub(super) i64);
 ::honig::checked_twin!(SettingsPattern2, ShipmentInternationalScoresValue, i64);
 impl SettingsPattern2 {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 0 { Some(Self(value)) } else { None }
@@ -3082,8 +3042,6 @@ impl TryFrom<i64> for CustomerAge {
     }
 }
 impl CustomerAge {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 0 && value < 150 { Some(Self(value)) } else { None }
@@ -3117,8 +3075,6 @@ impl TryFrom<f64> for CustomerScore {
 pub struct CustomerTagsItem(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(CustomerTagsItem, CodeVariant1, String);
 impl CustomerTagsItem {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -3181,8 +3137,6 @@ impl TryFrom<i64> for CustomerLoyaltyVariant1 {
     }
 }
 impl CustomerLoyaltyVariant1 {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 1 && value <= 10 { Some(Self(value)) } else { None }
@@ -3194,8 +3148,6 @@ impl CustomerLoyaltyVariant1 {
 pub struct CustomerLoyaltyVariant2(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(CustomerLoyaltyVariant2, CodeVariant1, String);
 impl CustomerLoyaltyVariant2 {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -3209,8 +3161,6 @@ pub type CustomerNote = CustomerNote2;
 pub struct CustomerNote2(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(CustomerNote2, NarrowStampAt, String);
 impl CustomerNote2 {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -3250,8 +3200,6 @@ impl TryFrom<i64> for CreateCustomerLimit {
     }
 }
 impl CreateCustomerLimit {
-    /// Returns the value, or `None` when it breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 1 && value <= 100 { Some(Self(value)) } else { None }
@@ -4443,10 +4391,8 @@ impl ::honig::__private::XmlShape for ShipmentInternationalFields {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct LabelsFields {
-        /// The undeclared names that `^x` matches.
         #[serde(flatten, deserialize_with = "LabelsFields::read_pattern_1")]
         pub pattern_1: std::collections::BTreeMap<String, LabelsPattern1>,
-        /// The undeclared names that no pattern matches.
         #[serde(flatten, deserialize_with = "LabelsFields::read_additional_properties")]
         pub additional_properties: std::collections::BTreeMap<String, String>,
     }
@@ -5124,8 +5070,6 @@ impl TryFrom<serde_json::Value> for NotChecked4 {
     }
 }
 ::honig::checked_impls!(NotChecked4, serde_json::Value);
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

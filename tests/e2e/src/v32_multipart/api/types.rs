@@ -24,8 +24,6 @@ impl TryFrom<String> for UploadImageXChecksum {
     }
 }
 impl UploadImageXChecksum {
-    /// Returns `value`, or `None` when its length breaks a limit. In a constant, `.expect(..)` on it makes a
-    /// literal outside the limits a build error.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
@@ -115,8 +113,6 @@ impl UploadScanBody {
         Self { label: None, scan }
     }
 }
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

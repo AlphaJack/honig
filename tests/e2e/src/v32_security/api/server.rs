@@ -2,33 +2,22 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    /// What `verify_` finds for a credential of `bearer`.
     type Bearer: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `oauth`.
     type Oauth: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `oidc`.
     type Oidc: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `key`.
     type Key: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `query_key`.
     type QueryKey: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `session`.
     type Session: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `login`.
     type Login: Clone + Send + Sync + 'static;
-    /// What `verify_` finds for a credential of `cert`.
     type Cert: Clone + Send + Sync + 'static;
-    /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`). Default: RFC 9457 `problem+json`, or the error body of the description that it fills by name.
     fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()
     }
-    /// Checks a credential of `bearer`: who sent the request, or `None` when it is not valid (401).
     fn verify_bearer(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::Bearer>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `oauth`: who sent the request, or `None` when it is not valid (401).
     fn verify_oauth(
         &self,
         credential: &str,
@@ -39,7 +28,6 @@ pub trait Api: Send + Sync + Sized + 'static {
             ::honig::ApiError,
         >,
     > + Send;
-    /// Checks a credential of `oidc`: who sent the request, or `None` when it is not valid (401).
     fn verify_oidc(
         &self,
         credential: &str,
@@ -50,31 +38,26 @@ pub trait Api: Send + Sync + Sized + 'static {
             ::honig::ApiError,
         >,
     > + Send;
-    /// Checks a credential of `key`: who sent the request, or `None` when it is not valid (401).
     fn verify_key(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::Key>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `query_key`: who sent the request, or `None` when it is not valid (401).
     fn verify_query_key(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::QueryKey>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `session`: who sent the request, or `None` when it is not valid (401).
     fn verify_session(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::Session>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `login`: who sent the request, or `None` when it is not valid (401).
     fn verify_login(
         &self,
         login: ::honig::Basic<'_>,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::Login>, ::honig::ApiError>> + Send;
-    /// Checks a credential of `cert`: who sent the request, or `None` when it is not valid (401).
     fn verify_cert(
         &self,
         request: &::honig::Request,
@@ -200,8 +183,6 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-/// What the `verify_` method of a scheme found. The server carries it to the operation's `Security`. A layer
-/// finds the alternative that passed as `::honig::Passed` of it in the request's extensions.
 pub enum SchemeValue<A: Api> {
     Bearer(A::Bearer),
     Oauth(A::Oauth),
@@ -389,8 +370,6 @@ static PATHS: &[&str] = &[
     "/write",
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
-/// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
-/// then `into_router` or `into_service`.
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {

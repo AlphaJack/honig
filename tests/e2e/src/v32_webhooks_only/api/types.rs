@@ -14,8 +14,6 @@ impl Shipment {
         Self { order_id, carrier: None }
     }
 }
-/// One builder per struct, started by its `builder`. Each setter accepts anything that parses into the type
-/// of its field. `build` returns the first field that did not parse.
 pub mod builders {
     ::honig::typestate_builder! {
         Shipment => super::Shipment;

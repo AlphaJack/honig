@@ -768,7 +768,11 @@ pub(crate) fn file_allow(deprecated: bool) -> TokenStream {
             reason = "generated from the OpenAPI description, which may leave items undescribed or deprecate them"
         )]
         #![allow(clippy::too_many_lines, reason = "as long as the description's schemas and operations")]
-        #![allow(clippy::missing_errors_doc, reason = "generated docs contain only the description's own prose")]
+        #![allow(
+            clippy::missing_errors_doc,
+            clippy::missing_panics_doc,
+            reason = "generated docs contain only the description's own prose"
+        )]
         #![allow(
             clippy::init_numbered_fields,
             reason = "a spec default builds its checked type as `Type { 0: value }`, which also works through the alias of a twin"

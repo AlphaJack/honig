@@ -38,7 +38,7 @@ pub(crate) fn with_not_modified(params: &[Param], mut responses: Vec<Resp>, vari
         variant,
         contents: vec![],
         headers,
-        doc: Some("Not Modified: the copy that the request names is current.".to_owned()),
+        doc: None,
         links: vec![],
         shared: None,
     });

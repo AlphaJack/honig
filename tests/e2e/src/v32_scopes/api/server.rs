@@ -2,13 +2,10 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    /// What `verify_` finds for a credential of `pat`.
     type Pat: Clone + Send + Sync + 'static;
-    /// Answers a request that the server refuses itself (no route, bad input, missing credentials, a handler `Err`). Default: RFC 9457 `problem+json`, or the error body of the description that it fills by name.
     fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()
     }
-    /// Checks a credential of `pat`: who sent the request, or `None` when it is not valid (401).
     fn verify_pat(
         &self,
         credential: &str,
@@ -68,8 +65,6 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-/// What the `verify_` method of a scheme found. The server carries it to the operation's `Security`. A layer
-/// finds the alternative that passed as `::honig::Passed` of it in the request's extensions.
 pub enum SchemeValue<A: Api> {
     Pat(A::Pat),
 }
@@ -111,8 +106,6 @@ static ROUTES: &[::honig::__private::Node] = &[
 ];
 static PATHS: &[&str] = &["/orders", "/public"];
 pub struct Routes<A>(std::sync::Arc<A>);
-/// The server of this API: `Server::new(your_api)`, or `Server::new(arc)` to keep a handle on it. Add layers,
-/// then `into_router` or `into_service`.
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {
