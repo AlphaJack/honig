@@ -14,6 +14,7 @@ use crate::ir::types::{Checked, Field, Format, Kind, Struct, Ty, TypeDef, TypeId
 mod access;
 mod defaults;
 mod enums;
+mod from_request;
 
 pub(super) use defaults::default_expr;
 use defaults::{const_default, decoded_default, field_default, is_arg, is_unit, struct_default};
@@ -95,6 +96,7 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
         {
             *item = quote!(#attrs #item);
         }
+        items.extend(from_request::from_request(space, id));
     }
     // A library exports the constructors. A binary may build a type only by decoding it.
     let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary may build none of the types by hand")]));
@@ -1040,9 +1042,19 @@ fn literal_constructor(
 /// Returns `from_static` of the string type `n` checked by its length alone ([`defaults::length_only`]): a constant can
 /// hold one.
 fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constraints) -> TokenStream {
-    let tests: Vec<TokenStream> = match (c.min_length, c.max_length) {
+    // Every length is `0` or more: a `u64` compared with `>= 0` is a warning in the crate of the user.
+    let tests: Vec<TokenStream> = match (c.min_length.filter(|&m| m > 0), c.max_length) {
         (Some(min), Some(max)) if min == max => vec![quote!(n == #min)],
         (min, max) => min.map(|m| quote!(n >= #m)).into_iter().chain(max.map(|m| quote!(n <= #m))).collect(),
+    };
+    let value = quote!(Some(Self(::std::borrow::Cow::Borrowed(value))));
+    let body = if tests.is_empty() {
+        value
+    } else {
+        quote! {
+            let n = ::honig::__private::char_count(value) as u64;
+            if #(#tests)&&* { #value } else { None }
+        }
     };
     quote! {
         impl #n {
@@ -1050,8 +1062,7 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constra
             /// literal outside the limits a build error.
             #[must_use]
             pub const fn from_static(value: &'static str) -> Option<Self> {
-                let n = ::honig::__private::char_count(value) as u64;
-                if #(#tests)&&* { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+                #body
             }
         }
     }

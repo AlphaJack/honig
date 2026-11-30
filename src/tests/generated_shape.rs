@@ -129,6 +129,19 @@ fn a_format_str_is_reached_through_the_root() {
     assert!(root.contains("UuidStr"), "{root}");
 }
 
+/// An `anyOf` branch that only lists `required` checks the names of the value, as a `oneOf` one does: no type of its
+/// own decodes the value for it.
+#[test]
+fn a_required_only_any_of_branch_checks_its_names() {
+    let pages = json!({"type": "object", "properties": {"source": {"type": "string"}, "build_type": {"type": "string"}},
+        "anyOf": [{"required": ["build_type"]}, {"required": ["source"]}]});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Pages": pages}}));
+    let types =
+        common::file(&common::generate("any-of-keys", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
+    assert!(types.contains(r#"json.contains_key("source")"#), "{types}");
+    assert!(!types.contains("NotChecked"), "{types}");
+}
+
 /// A `oneOf` branch that only lists `required` is counted by its names: no type of its own decodes the value.
 #[test]
 fn a_required_only_branch_is_counted_by_its_names() {
@@ -3103,4 +3116,52 @@ fn a_union_reads_only_what_every_branch_has() {
     let same = json!({"anyOf": [{"$ref": "#/components/schemas/Sku"}, {"$ref": "#/components/schemas/Title"}]});
     let code = types(json!({"Sku": {"type": "string"}, "Title": {"type": "string"}, "Code": same}));
     assert!(!code.contains("impl From<"), "two branches of one type: {code}");
+}
+
+/// A response type moves out of its request type when every shared field has one type, each property that only the
+/// response has is required, and no two of them have one Rust type.
+#[test]
+fn a_response_type_moves_out_of_its_request_type() {
+    let types = |properties: serde_json::Value, required: &[&str]| {
+        let item = json!({"type": "object", "required": required, "properties": properties});
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Item": item}}));
+        common::file(&common::generate("from-request", &doc, &crate::emit::Options::default()), "types.rs").to_owned()
+    };
+    let id = json!({"type": "integer", "readOnly": true});
+    let code = types(
+        json!({"id": id, "name": {"type": "string"}, "cost": {"type": "integer", "writeOnly": true}}),
+        &["id", "name"],
+    );
+    assert!(code.contains("pub fn from_request(request: ItemRequest, id: i64) -> Self"), "{code}");
+    let code = types(json!({"id": id, "name": {"type": "string"}}), &["name"]);
+    assert!(!code.contains("from_request"), "an optional argument: {code}");
+    let code = types(json!({"id": id, "rank": id, "name": {"type": "string"}}), &["id", "rank"]);
+    assert!(!code.contains("from_request"), "two arguments of one type: {code}");
+}
+
+/// A long string enum prints its values one per line, as an `enum` reads: `prettyplease` would wrap them as text.
+#[test]
+fn a_long_string_enum_prints_one_value_per_line() {
+    let kinds = json!({"type": "string", "enum": ["accessory", "course", "honey", "subscription", "tasting"]});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"ProductType": kinds}}));
+    let code =
+        common::file(&common::generate("enum-lines", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
+    assert!(
+        code.contains("    ProductType {\n        Accessory => \"accessory\",\n        Course => \"course\",\n"),
+        "{code}"
+    );
+}
+
+/// A length of `0` or more is every length: `from_static` compares no `u64` with `>= 0`, which warns in the crate of the
+/// user.
+#[test]
+fn a_zero_minimum_length_is_no_test() {
+    let types = |schema: serde_json::Value| {
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Note": schema}}));
+        common::file(&common::generate("zero-length", &doc, &crate::emit::Options::default()), "types.rs").to_owned()
+    };
+    let bounded = types(json!({"type": "string", "minLength": 0, "maxLength": 140}));
+    assert!(bounded.contains("n <= 140") && !bounded.contains("n >= 0"), "{bounded}");
+    let any = types(json!({"type": "string", "minLength": 0}));
+    assert!(!any.contains("n >= 0") && !any.contains("char_count"), "{any}");
 }

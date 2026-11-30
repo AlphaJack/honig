@@ -12,6 +12,13 @@ paths:
     get:
       operationId: listProducts
       parameters:
+        # ANCHOR: cursor
+        - name: cursor
+          in: query
+          description: Where the page starts. Send the `X-Next` of the previous page
+          schema:
+            type: string
+        # ANCHOR_END: cursor
         - name: limit
           in: query
           schema:
@@ -31,6 +38,7 @@ paths:
           description: A page of products
           headers:
             X-Next:
+              description: The cursor of the next page. Absent on the last page
               schema:
                 type: string
           content:

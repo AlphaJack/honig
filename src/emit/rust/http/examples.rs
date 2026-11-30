@@ -115,7 +115,11 @@ pub(crate) fn documented_examples<'a>(
         // Response headers: a header value decoded like a parameter.
         for h in op.responses.iter().flat_map(|r| &r.headers).filter(|h| !h.json && !h.linkset) {
             let inner = if let Ty::Option(t) = &h.ty { t.as_ref() } else { &h.ty };
-            let t = ty(space, inner, true);
+            let t = if super::operations::set_cookie(space, h) {
+                quote!(::honig::SetCookie)
+            } else {
+                ty(space, inner, true)
+            };
             for (at, v) in &h.examples {
                 out.push((at, t.clone(), v, true));
             }

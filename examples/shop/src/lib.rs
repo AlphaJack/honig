@@ -106,6 +106,8 @@ impl api::Api for Catalog {
     }
     // ANCHOR_END: error_response
 
+    // ANCHOR: page
+    /// One page of the catalog: at most `limit` products from the cursor on, and the cursor of the next page.
     async fn list_products(
         &self,
         params: ops::list_products::Params,
@@ -113,9 +115,20 @@ impl api::Api for Catalog {
         _: &api::Context<'_>,
     ) -> ops::list_products::Result {
         let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
-        let body = self.products()?.by_id.values().take(limit).cloned().collect();
-        Ok(ops::list_products::Response::Ok { body, x_next: None })
+        // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
+        let start = match params.cursor {
+            Some(cursor) => {
+                cursor.parse().map_err(|_| api::ApiError::new(StatusCode::BAD_REQUEST, "unknown cursor"))?
+            }
+            None => 0,
+        };
+        let products = self.products()?;
+        let mut rest = products.by_id.range(start..);
+        let body = rest.by_ref().take(limit).map(|(_, product)| product.clone()).collect();
+        let x_next = rest.next().map(|(id, _)| id.to_string());
+        Ok(ops::list_products::Response::Ok { body, x_next })
     }
+    // ANCHOR_END: page
 
     // ANCHOR: create-product
     async fn create_product(
@@ -127,14 +140,7 @@ impl api::Api for Catalog {
         let mut products = self.products()?;
         let id = products.next_id;
         products.next_id += 1;
-        let product = match params.body {
-            types::ProductRequest::Jar(jar) => {
-                types::Product::Jar(types::Jar { id, kind: jar.kind, name: jar.name, raw: jar.raw, sku: jar.sku })
-            }
-            types::ProductRequest::Course(course) => {
-                types::Product::Course(types::Course { id, kind: course.kind, name: course.name, seats: course.seats })
-            }
-        };
+        let product = types::Product::from_request(params.body, id);
         products.by_id.insert(id, product.clone());
         Ok(ops::create_product::Response::Created(product))
     }
@@ -208,18 +214,24 @@ impl api::Api for Catalog {
         _: ops::put_product_photo::Security<Self>,
         ctx: &api::Context<'_>,
     ) -> ops::put_product_photo::Result {
-        if self.product(params.product_id)?.is_none() {
+        let id = params.product_id;
+        if self.product(id)?.is_none() {
             return Ok(ops::put_product_photo::Response::NotFound);
         }
+        // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
+        let check = |photos: &BTreeMap<i64, Photo>| {
+            ctx.preconditions(photos.get(&id).map(Photo::etag).as_deref().map(honig::CacheValidators::etag))
+        };
+        // Before a byte of the upload arrives: a stale client sends no photo for nothing.
+        check(&*lock(&self.photos)?)?;
         // Every byte in memory, with the media type of the upload. A chunk past `max_body_bytes` is an `Err`: `?`
         // answers `413`.
         let blob = params.body.buffered().await?;
         let mut photos = lock(&self.photos)?;
-        let current = photos.get(&params.product_id);
-        let (version, etag) = (current.map_or(1, |p| p.version + 1), current.map(Photo::etag));
-        // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
-        ctx.preconditions(etag.as_deref().map(honig::CacheValidators::etag))?;
-        photos.insert(params.product_id, Photo { blob, version });
+        // Again: another upload may have stored a version while this one arrived.
+        check(&photos)?;
+        let version = photos.get(&id).map_or(1, |photo| photo.version + 1);
+        photos.insert(id, Photo { blob, version });
         Ok(ops::put_product_photo::Response::NoContent)
     }
     // ANCHOR_END: upload

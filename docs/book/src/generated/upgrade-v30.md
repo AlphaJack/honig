@@ -13,4 +13,6 @@ Schemas move from the 3.0 dialect to JSON Schema 2020-12.
 What is lost:
 
 - `allowEmptyValue` and `allowReserved` on a header. 3.0 allowed them there without effect. 3.1 has neither.
+- `allowReserved` on a parameter that is not in the query: 3.0 allowed it there without effect. Left out with a
+  warning, as 3.2 would apply it.
 - A registered extension whose field is also set. The field wins.

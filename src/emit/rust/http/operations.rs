@@ -461,6 +461,10 @@ pub(crate) fn callbacks_mod(api: &Api, op: &Operation) -> Option<TokenStream> {
 trait Field {
     fn name(&self) -> &Name;
     fn ty(&self) -> &Ty;
+    /// The Rust type of the field.
+    fn rust_ty(&self, space: &Space<'_>) -> TokenStream {
+        ty(space, self.ty(), true)
+    }
 }
 
 impl Field for Param {
@@ -479,11 +483,30 @@ impl Field for ResponseHeader {
     fn ty(&self) -> &Ty {
         &self.ty
     }
+    fn rust_ty(&self, space: &Space<'_>) -> TokenStream {
+        header_ty(space, self)
+    }
+}
+
+/// Returns whether `h` is a `Set-Cookie` of text: its field is a `::honig::SetCookie`, one cookie per header line.
+pub(crate) fn set_cookie(space: &Space<'_>, h: &ResponseHeader) -> bool {
+    let t = space.types.unalias(h.ty.non_null());
+    h.wire.eq_ignore_ascii_case("set-cookie")
+        && (matches!(t, Ty::String) || matches!(t, Ty::Vec(item) if matches!(space.types.unalias(item), Ty::String)))
+}
+
+/// Returns the Rust type of the field of the response header `h`.
+pub(crate) fn header_ty(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
+    match (set_cookie(space, h), &h.ty) {
+        (false, t) => ty(space, t, true),
+        (true, Ty::Option(_)) => quote!(Option<::honig::SetCookie>),
+        (true, _) => quote!(::honig::SetCookie),
+    }
 }
 
 /// Returns `name: T` of `field`.
 fn typed_arg(space: &Space<'_>, field: &impl Field) -> TokenStream {
-    let (n, t) = (snake_ident(field.name()), ty(space, field.ty(), true));
+    let (n, t) = (snake_ident(field.name()), field.rust_ty(space));
     quote!(#n: #t)
 }
 
@@ -932,7 +955,7 @@ fn one_success(space: &Space<'_>, resp: &Resp, boxed_body: bool) -> (TokenStream
             }
             for header in &resp.headers {
                 names.push(snake_ident(&header.name));
-                types.push(ty(space, &header.ty, true));
+                types.push(header_ty(space, header));
             }
             if let ([name], [single]) = (&names[..], &types[..]) {
                 return (single.clone(), quote!(Self::#variant { #name, .. } => Ok(#name),), None);

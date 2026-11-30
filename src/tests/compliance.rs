@@ -692,7 +692,8 @@ fn a_default_that_cannot_be_checked_is_a_warning() {
     let holder = json!({"type": "object", "properties": {
         "options": {"type": "object", "properties": {"on": {"type": "string", "format": "date"}}, "default": {"on": "2026-01-01"}},
         "frame": {"type": "object", "properties": {"color": {"type": "string"}}, "default": {"color": "white"}},
-        "limit": {"type": "integer", "default": 10}}});
+        "limit": {"type": "integer", "default": 10},
+        "bias": {"type": ["object", "null"], "additionalProperties": {"type": "integer"}, "default": null}}});
     let path = common::write("dropped-default", &doc(&json!({}), &json!({"schemas": {"Holder": holder}})), &[]);
     let made = crate::generate::generate(&path, &Options::default()).expect("generates");
     let warned: Vec<&str> = made.diagnostics.iter().map(|d| d.message.as_str()).collect();
@@ -700,6 +701,10 @@ fn a_default_that_cannot_be_checked_is_a_warning() {
     assert!(at("/components/schemas/Holder/properties/options/default"), "{warned:?}");
     assert!(!at("/components/schemas/Holder/properties/frame/default"), "{warned:?}");
     assert!(!at("/components/schemas/Holder/properties/limit/default"), "{warned:?}");
+    assert!(!at("/components/schemas/Holder/properties/bias/default"), "a `null` default changes nothing: {warned:?}");
+    let options = "the `default` of `options` is not applied: Honig cannot check that it decodes as the type of the \
+                   field. A missing value stays missing";
+    assert!(warned.contains(&options), "{warned:?}");
 }
 
 /// A keyword that no check runs is a warning, not silence: an upload is bytes. A `text/plain` body takes the type of its
@@ -761,6 +766,15 @@ fn a_2xx_response_is_a_success() {
         .to_owned();
         assert!(server.contains("rejection.response()"), "{status}: the default `error_response`");
     }
+}
+
+/// A requirement on a scheme that the description never declares is one error, not two.
+#[test]
+fn an_undefined_scheme_is_reported_once() {
+    let path = common::write("sec-undefined", &doc(&secured_op(&json!([{"signedRequest": []}])), &json!({})), &[]);
+    let refused = crate::generate::generate(&path, &Options::default()).expect_err("an undefined scheme");
+    let about: Vec<String> = refused.iter().map(ToString::to_string).filter(|m| m.contains("signedRequest")).collect();
+    assert_eq!(about.len(), 1, "{about:#?}");
 }
 
 /// A scheme that refers to a schema, to itself or to nothing defines no check: a server would skip it.
@@ -1557,8 +1571,8 @@ fn schemas_that_apply_each_other_keep_both_meanings() {
     let path = common::write("apply-each-other", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
     let made = crate::generate::generate(&path, &Options::default()).unwrap_or_else(|d| panic!("{:?}", d.0));
     let types = common::file(&made.files, "types.rs").to_owned();
-    assert!(types.contains("TVariants { Integer => Integer, String => Variant1 };"), "{types}");
-    assert!(types.contains("UVariants { Integer => Variant1, String => String };"), "{types}");
+    assert!(types.contains("TVariants {\n        Integer => Integer,\n        String => Variant1,\n    };"), "{types}");
+    assert!(types.contains("UVariants {\n        Integer => Variant1,\n        String => String,\n    };"), "{types}");
 }
 
 /// A ring of 30 schemas that apply each other generates. A dozen that each apply all others would take the factorial

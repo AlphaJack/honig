@@ -59,16 +59,22 @@ impl Builder<'_> {
             let f = &mut s.fields[j];
             let at = f.examples.iter().find(|(at, _)| at.ends_with("/default")).map(|(at, _)| at.clone());
             let at = at.unwrap_or_default();
-            let dropped = match (fit, decoded) {
+            let why = match (fit, decoded) {
                 (Fit::No(inner, why), _) => {
                     self.diags.error(format!("{at}{inner}"), format!("the default does not decode: {why}"));
                     continue;
                 }
-                (Fit::Unknown, true) => "honig cannot check that this default decodes as the type of its field",
-                (_, false) if !literal => "no Rust literal of the type of its field writes this default",
+                (Fit::Unknown, true) => "Honig cannot check that it decodes as the type of the field",
+                (_, false) if !literal => "no Rust literal of the type of the field writes it",
                 (Fit::Yes | Fit::Unknown, _) => continue,
             };
-            self.diags.warning(at, format!("{dropped}: the field has none and is optional"));
+            // A missing value of an optional field stays missing either way: a `null` default changes nothing.
+            if !f.default.as_ref().is_some_and(Value::is_null) {
+                self.diags.warning(
+                    at,
+                    format!("the `default` of `{}` is not applied: {why}. A missing value stays missing", f.wire),
+                );
+            }
             (f.default, f.required) = (None, false);
         }
     }

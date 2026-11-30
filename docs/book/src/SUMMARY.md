@@ -44,6 +44,7 @@
 - [Run the client in the browser](recipe-browser.md)
 - [Keep your own types apart](recipe-domain.md)
 - [Charge exact amounts](recipe-decimal.md)
+- [Read a list page by page](recipe-pagination.md)
 - [Add a health route and stop gracefully](recipe-operate.md)
 - [Find the client behind a proxy](recipe-proxy.md)
 

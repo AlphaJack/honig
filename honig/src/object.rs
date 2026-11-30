@@ -87,4 +87,48 @@ mod tests {
         assert!(serde_json::from_str::<Item>(r#"{"name": "a", "count": null, "type": "x"}"#).is_err(), "null count");
         assert!(serde_json::from_str::<Item>(r#"["a", 1, null, null, "x"]"#).is_err(), "an array is no object");
     }
+
+    crate::object! {
+        #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+        pub struct Shapes {
+            pub required: u8,
+            #[optional]
+            pub optional: u8,
+            #[serde(deserialize_with = "crate::__private::required_nullable")]
+            pub nullable: Option<u8>,
+            #[nullable]
+            pub optional_nullable: u8,
+            #[optional]
+            pub tags: Vec<u8>,
+        }
+    }
+
+    /// Decodes `{"<field>": <value>}` beside valid values of the other fields, or with `<field>` left out when
+    /// `value` is `None`.
+    fn decode(field: &str, value: Option<&str>) -> Result<Shapes, serde_json::Error> {
+        let mut members = vec![("required", "1"), ("nullable", "1")];
+        members.retain(|(name, _)| *name != field);
+        members.extend(value.map(|v| (field, v)));
+        let text: Vec<String> = members.iter().map(|(name, v)| format!("\"{name}\": {v}")).collect();
+        serde_json::from_str(&format!("{{{}}}", text.join(", ")))
+    }
+
+    /// The table of "Types": what a missing member, `null` and a value decode as, by the shape of the property.
+    #[test]
+    fn a_missing_null_or_present_value_decodes_by_the_shape_of_its_property() {
+        assert!(decode("required", None).is_err());
+        assert!(decode("required", Some("null")).is_err());
+        assert_eq!(decode("required", Some("2")).unwrap().required, 2);
+        assert_eq!(decode("optional", None).unwrap().optional, None);
+        assert!(decode("optional", Some("null")).is_err());
+        assert_eq!(decode("optional", Some("2")).unwrap().optional, Some(2));
+        assert!(decode("nullable", None).is_err(), "a required member that may be null must still be there");
+        assert_eq!(decode("nullable", Some("null")).unwrap().nullable, None);
+        assert_eq!(decode("nullable", Some("2")).unwrap().nullable, Some(2));
+        assert_eq!(decode("optional_nullable", None).unwrap().optional_nullable, crate::Nullable::Absent);
+        assert_eq!(decode("optional_nullable", Some("null")).unwrap().optional_nullable, crate::Nullable::Null);
+        assert_eq!(decode("optional_nullable", Some("2")).unwrap().optional_nullable, crate::Nullable::Value(2));
+        assert_eq!(decode("tags", None).unwrap().tags, None, "a missing array is no empty one");
+        assert_eq!(decode("tags", Some("[]")).unwrap().tags, Some(vec![]));
+    }
 }

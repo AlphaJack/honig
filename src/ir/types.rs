@@ -284,9 +284,8 @@ pub(crate) struct Constraints {
     /// The branches of a `oneOf` that a value must match exactly one of: a discriminator picks one branch, and two
     /// share a type.
     pub one_of: Vec<Branch>,
-    /// The branches of an `anyOf` that its union type cannot judge alone, each an index into
-    /// [`TypeSpace::subschemas`]: a value must decode as one of them at least.
-    pub any_of: Vec<usize>,
+    /// The branches of an `anyOf` that its union type cannot judge alone: a value must match one of them at least.
+    pub any_of: Vec<Branch>,
     /// `patternProperties` that generated code checks: each pattern with its schema, an index into
     /// [`TypeSpace::subschemas`]. A value of a name that the pattern matches decodes as the type of the schema.
     pub pattern_properties: Vec<(String, usize)>,
@@ -590,6 +589,8 @@ pub(crate) struct TypeSpace {
     /// The type of each schema that a typed check decodes the value as (`not`, `dependentSchemas`), with its
     /// constraints until `checked::wrap` makes it a type that checks them.
     pub subschemas: Vec<(Ty, Constraints)>,
+    /// The request copy of each type that `readOnly` or `writeOnly` splits in two, by the `TypeId` of the response type.
+    pub request_of: Vec<Option<TypeId>>,
 }
 
 /// A string `format` with a well-known type of its own.
@@ -821,6 +822,7 @@ impl TypeSpace {
             self.defs[i].kind = direction(base, Access::ReadOnly);
             self.defs[i].lenient = lenient;
         }
+        self.request_of.clone_from(&request_of);
         request_of
     }
 
@@ -844,7 +846,7 @@ impl TypeSpace {
 
     /// Creates a space of these definitions.
     pub(crate) const fn new(defs: Vec<TypeDef>) -> Self {
-        Self { defs, subschemas: vec![] }
+        Self { defs, subschemas: vec![], request_of: vec![] }
     }
 
     /// Returns `ty` with its aliases followed.
@@ -925,8 +927,8 @@ impl Constraints {
         }
         out.extend(self.contains.map(|(i, ..)| i));
         out.extend(self.json_contains.map(|(i, ..)| i));
-        out.extend(self.one_of.iter().filter_map(|b| if let Branch::Schema(i) = b { Some(*i) } else { None }));
-        out.extend(&self.any_of);
+        let schema = |b: &Branch| if let Branch::Schema(i) = b { Some(*i) } else { None };
+        out.extend(self.one_of.iter().chain(&self.any_of).filter_map(schema));
         out.extend(self.pattern_properties.iter().map(|(_, i)| *i));
         out.extend(self.closed_to.as_ref().and_then(|(_, i)| *i));
         if let Some((items, rest)) = &self.tuple {

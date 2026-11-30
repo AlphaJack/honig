@@ -301,3 +301,14 @@ fn read_known(path: &Path) -> BTreeMap<String, String> {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     text.lines().filter_map(|l| l.split_once('\t')).map(|(k, r)| (k.to_owned(), r.to_owned())).collect()
 }
+
+/// "Schema rules" says how many tests of the suite generated types pass, out of how many: the numbers of this run.
+#[test]
+fn the_book_counts_the_tests_of_the_suite() {
+    let total: usize = cases().iter().map(|case| case.tests.len()).sum();
+    let passing = total - read_known(&known_path()).len();
+    let book = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("src");
+    let page = std::fs::read_to_string(book.join("schema-rules.md")).unwrap();
+    let claim = format!("pass {passing} of its {total} tests for 2020-12");
+    assert!(page.contains(&claim), "schema-rules.md must say: {claim}");
+}
