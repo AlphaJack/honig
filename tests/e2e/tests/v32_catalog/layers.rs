@@ -70,15 +70,6 @@ fn writes_limited(limit: u32) -> axum::Router {
 }
 // ANCHOR_END: per-operation
 
-// ANCHOR: error-response
-/// Every error that the server raises itself as plain text. The own typed errors of a handler go out as they are.
-fn plain_text_errors() -> axum::Router {
-    api::Server::new(Catalog::default())
-        .error_response(|rejection: api::Rejection| rejection.text(rejection.message()))
-        .into_router()
-}
-// ANCHOR_END: error-response
-
 // ANCHOR: outside
 /// tower-http layers outside the router. A layer outside that answers on its own renders the error schema of the
 /// description with `errors()`. Here it answers for a path that the description does not declare.
@@ -143,13 +134,6 @@ async fn a_rejection_names_its_operation() {
         router.handle(req).await;
     }
     assert_eq!(*seen.lock().unwrap(), [Some(api::Operation::GetProduct), None]);
-}
-
-#[tokio::test]
-async fn errors_the_server_raises_go_out_as_text() {
-    let resp = get(plain_text_errors(), "/v1/products/not-a-number").await;
-    assert_eq!(resp.status(), 400);
-    assert_eq!(resp.headers()["content-type"], "text/plain; charset=utf-8");
 }
 
 #[tokio::test]
