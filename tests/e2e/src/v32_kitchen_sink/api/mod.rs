@@ -27,28 +27,16 @@
     clippy::init_numbered_fields,
     reason = "a spec default builds its checked type as `Type { 0: value }`, which also works through the alias of a twin"
 )]
-#[rustfmt::skip]
 pub mod operations;
-#[rustfmt::skip]
 pub mod types;
-#[rustfmt::skip]
 pub mod client;
-#[rustfmt::skip]
-pub use client::Client;
-#[rustfmt::skip]
-pub use client::WebhookClient;
-#[rustfmt::skip]
+pub use client::{Client, WebhookClient};
 pub mod server;
-#[rustfmt::skip]
-pub use server::Api;
-#[rustfmt::skip]
-pub use server::{Operation, Context, Rejection, RequestEvent, Server};
-#[rustfmt::skip]
 pub use server::{
-    webhook, Webhook, Webhooks, WebhookOperation, WebhookContext, WebhookRejection,
+    Api, Operation, Context, Rejection, RequestEvent, Server, webhook, Webhook, Webhooks,
+    WebhookOperation, WebhookContext, WebhookRejection,
 };
 #[cfg(test)]
-#[rustfmt::skip]
 mod documented_examples;
 pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BuildError, ClientError, DeviceCode,

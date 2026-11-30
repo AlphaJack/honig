@@ -315,34 +315,25 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
         .map(|d| syntax::inner_docs(&syntax::rustdoc(d)));
     let hooks = http::has_hooks(api);
     let client = opts.client.then(|| {
-        let extra = hooks.then(|| {
-            quote!(
-                #[rustfmt::skip]
-                pub use client::WebhookClient;
-            )
-        });
+        let names = if hooks { quote!({ Client, WebhookClient }) } else { quote!(Client) };
         // In a binary too, so `api::Client` resolves the same in every crate. `mod.rs` of a binary allows the unused
         // import.
-        quote! { #[rustfmt::skip] pub mod client; #[rustfmt::skip] pub use client::Client; #extra }
+        quote! { pub mod client; pub use client::#names; }
     });
     let server = opts.server.then(|| {
-        let extra = hooks.then(|| {
-            quote!(
-                #[rustfmt::skip]
-                pub use server::{webhook, Webhook, Webhooks, WebhookOperation, WebhookContext, WebhookRejection};
-            )
-        });
+        let mut names = vec![quote!(Api)];
         // Honig's types typed by the generated `Operation`. They shadow Honig's own names that the root
         // re-exports, so `api::Context` and `api::RequestEvent` are this API's.
-        let typed = api.http.operations.iter().any(http::is_path).then(|| {
-            quote!(
-                #[rustfmt::skip]
-                pub use server::{Operation, Context, Rejection, RequestEvent, Server};
-            )
-        });
-        quote! { #[rustfmt::skip] pub mod server; #[rustfmt::skip] pub use server::Api; #typed #extra }
+        if api.http.operations.iter().any(http::is_path) {
+            names.push(quote!(Operation, Context, Rejection, RequestEvent, Server));
+        }
+        if hooks {
+            names.push(quote!(webhook, Webhook, Webhooks, WebhookOperation, WebhookContext, WebhookRejection));
+        }
+        let names = if names.len() == 1 { quote!(Api) } else { quote!({ #(#names),* }) };
+        quote! { pub mod server; pub use server::#names; }
     });
-    let test_mod = tests.then(|| quote! { #[cfg(test)] #[rustfmt::skip] mod documented_examples; });
+    let test_mod = tests.then(|| quote! { #[cfg(test)] mod documented_examples; });
     // The root re-exports the items of Honig that the generated signatures refer to (`trees`), so your code refers to
     // `api::ApiError` as it refers to `api::types`. A binary may refer to none of them there: rustc reports that as an
     // unused import.
@@ -352,16 +343,14 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
     // The `#![allow]`s of `syntax::file_allow`, each with its reason, apply to every file of the module. Otherwise the
     // code passes strict clippy and rustdoc lint sets.
     let allow = syntax::file_allow(syntax::has_deprecated(api));
-    // `rustfmt::skip`, on `mod.rs` and on each child: prettyplease prints the files and its layout differs from that
-    // of rustfmt. So the `cargo fmt --check` of the crate leaves them alone.
+    // prettyplease prints the files and its layout differs from that of rustfmt. `rustfmt::skip` on the root makes the
+    // `cargo fmt --check` of the crate leave the root and its children alone.
     quote! {
         #description
         #![cfg_attr(rustfmt, rustfmt::skip)]
         #allow
         #unused
-        #[rustfmt::skip]
         pub mod operations;
-        #[rustfmt::skip]
         pub mod types;
         #client
         #server
