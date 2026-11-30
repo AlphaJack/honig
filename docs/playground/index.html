@@ -51,7 +51,9 @@ main { --left: 40%; flex: 1; display: grid; grid-template-columns: var(--left) 6
 #split:hover, #split.drag { background: var(--accent); }
 body.dragging { user-select: none; cursor: col-resize; }
 .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.bar { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); align-items: center; flex-wrap: wrap; }
+/* The two panes share one grid: their first rows are --row-1 high, their second rows --row-2. */
+:root { --row-1: 46px; --row-2: 31px; }
+.bar { display: flex; gap: 8px; padding: 0 12px; height: var(--row-1); box-sizing: border-box; border-bottom: 1px solid var(--line); background: var(--panel); align-items: center; }
 select, input[type=text], input[type=search], button {
   font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px;
 }
@@ -107,7 +109,9 @@ button:hover { border-color: var(--accent); }
 .diag code { font-family: var(--mono); color: var(--muted); flex: none; }
 .diag pre { margin: 6px 0 0; font: 12px/1.45 var(--mono); white-space: pre-wrap; color: var(--fg); opacity: .85; }
 
-.tabs { display: flex; gap: 2px; padding: 0 8px; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 2px; padding: 0 8px; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--line); box-sizing: border-box; flex: none; }
+#kinds { height: var(--row-1); }
+.tabs.files { height: var(--row-2); }
 .tabs.files { background: var(--bg); }
 /* What you write, apart from what the generator writes: a heavier rule above it. */
 #yours { border-top: 2px solid var(--line); }
@@ -130,8 +134,8 @@ button:hover { border-color: var(--accent); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
 body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
-.sources { display: flex; align-items: stretch; gap: 2px; padding: 0 8px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; }
-.source { display: flex; align-items: center; gap: 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 7px 8px; color: var(--muted); font: 12px var(--mono); white-space: nowrap; }
+.sources { display: flex; align-items: stretch; gap: 2px; padding: 0 8px; height: var(--row-2); box-sizing: border-box; flex: none; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.source { display: flex; align-items: center; gap: 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 5px 10px; color: var(--muted); font: 12px var(--mono); white-space: nowrap; }
 .source.on { color: var(--fg); border-bottom-color: var(--accent); }
 .source .x { padding: 0 2px; border-radius: 3px; opacity: .6; }
 .source .x:hover { opacity: 1; background: var(--line); }
@@ -146,6 +150,7 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 .empty { position: absolute; inset: 0; padding: 24px; color: var(--muted); background: var(--bg); z-index: 5; }
 .empty[hidden] { display: none; }
 @media (max-width: 800px) {
+  .bar { height: auto; padding: 8px 12px; flex-wrap: wrap; }
   main { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; }
   #split { display: none; }
   .pane + .pane { border-top: 1px solid var(--line); }
