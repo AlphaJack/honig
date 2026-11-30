@@ -8,20 +8,13 @@ use assert_matches::assert_matches;
 
 use super::{api, honey, ops, types};
 
-// ANCHOR: shop
-/// The catalog as the code of an application uses it. It owns the generated client.
-struct Shop<T> {
-    client: api::Client<T>,
-}
-// ANCHOR_END: shop
-
-/// A shop whose requests `answer` handles in memory.
-fn catalog<F, Fut>(answer: F) -> Shop<impl api::Transport>
+/// A client of the catalog whose requests `answer` handles in memory.
+fn catalog<F, Fut>(answer: F) -> api::Client<impl api::Transport>
 where
     F: Fn(api::Request) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = api::Response> + Send + 'static,
 {
-    Shop { client: api::Client::new(crate::support::loopback(answer)).with_api_key("secret") }
+    api::Client::new(crate::support::loopback(answer)).with_api_key("secret")
 }
 
 /// The value of header `name` in `req`.
@@ -34,79 +27,74 @@ fn json(status: u16, body: &serde_json::Value) -> api::Response {
     honig::__private::body_response(status, "application/json", body.to_string().into_bytes())
 }
 
-impl<T: api::Transport> Shop<T> {
-    // ANCHOR: media
-    /// The catalog as CSV from an operation that answers in JSON unless asked otherwise.
-    async fn export_as_csv(&self) -> Result<ops::export_products::Response, api::ClientError> {
-        let params = ops::export_products::Params { media: ops::export_products::Media::Csv };
-        self.client.export_products(params).await
-    }
-    // ANCHOR_END: media
+// ANCHOR: media
+/// The catalog as CSV from an operation that answers in JSON unless asked otherwise.
+async fn export_as_csv(
+    client: &api::Client<impl api::Transport>,
+) -> Result<ops::export_products::Response, api::ClientError> {
+    let params = ops::export_products::Params { media: ops::export_products::Media::Csv };
+    client.export_products(params).await
 }
+// ANCHOR_END: media
 
 #[tokio::test]
 async fn the_client_asks_for_the_media_type_it_picks() {
-    let shop = catalog(|req| {
+    let client = catalog(|req| {
         assert_eq!(header(&req, "Accept"), Some("text/csv, application/json;q=0.9"));
         std::future::ready(honig::__private::body_response(200, "text/csv", b"id,kind,name\n".to_vec()))
     });
     let csv = ops::export_products::OkBody::Csv("id,kind,name\n".to_owned());
-    assert_eq!(shop.export_as_csv().await.unwrap(), ops::export_products::Response::Ok(csv));
+    assert_eq!(export_as_csv(&client).await.unwrap(), ops::export_products::Response::Ok(csv));
 }
 
-impl<T: api::Transport> Shop<T> {
-    // ANCHOR: not-modified
-    /// The product `id` or `None` when the copy tagged `etag` is still current.
-    async fn product_if_changed(
-        &self,
-        id: i64,
-        etag: &str,
-    ) -> Result<Option<ops::get_product::Response>, api::ClientError> {
-        let params =
-            ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(id) };
-        Ok(match self.client.get_product(params).await? {
-            ops::get_product::Response::NotModified => None,
-            other => Some(other),
-        })
-    }
-    // ANCHOR_END: not-modified
+// ANCHOR: not-modified
+/// The product `id` or `None` when the copy tagged `etag` is still current.
+async fn product_if_changed(
+    client: &api::Client<impl api::Transport>,
+    id: i64,
+    etag: &str,
+) -> Result<Option<ops::get_product::Response>, api::ClientError> {
+    let params = ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(id) };
+    Ok(match client.get_product(params).await? {
+        ops::get_product::Response::NotModified => None,
+        other => Some(other),
+    })
 }
+// ANCHOR_END: not-modified
 
 #[tokio::test]
 async fn a_304_says_the_held_copy_is_current() {
-    let shop = catalog(|req| {
+    let client = catalog(|req| {
         assert_eq!(header(&req, "If-None-Match"), Some(r#""v1""#));
         let mut not_modified = honig::__private::new_response(304);
         not_modified.headers_mut().append("etag", HeaderValue::from_static(r#""v1""#));
         std::future::ready(not_modified)
     });
-    assert_eq!(shop.product_if_changed(7, r#""v1""#).await.unwrap(), None);
+    assert_eq!(product_if_changed(&client, 7, r#""v1""#).await.unwrap(), None);
 }
 
-impl<T: api::Transport> Shop<T> {
-    // ANCHOR: params
-    /// At most ten products with `tag`. The builder sets each parameter by its name. Each call borrows `params`, so
-    /// the second attempt after a failed connection sends the same value.
-    async fn tagged(
-        &self,
-        tag: &str,
-    ) -> Result<ops::list_products::Response, Box<dyn std::error::Error + Send + Sync>> {
-        let params = ops::list_products::Params::builder().limit(10).tags(vec![tag.to_owned()]).build()?;
-        match self.client.list_products(&params).await {
-            Err(api::ClientError::Transport(_)) => Ok(self.client.list_products(&params).await?),
-            other => Ok(other?),
-        }
+// ANCHOR: params
+/// At most ten products with `tag`. The builder sets each parameter by its name. Each call borrows `params`, so
+/// the second attempt after a failed connection sends the same value.
+async fn tagged(
+    client: &api::Client<impl api::Transport>,
+    tag: &str,
+) -> Result<ops::list_products::Response, Box<dyn std::error::Error + Send + Sync>> {
+    let params = ops::list_products::Params::builder().limit(10).tags(vec![tag.to_owned()]).build()?;
+    match client.list_products(&params).await {
+        Err(api::ClientError::Transport(_)) => Ok(client.list_products(&params).await?),
+        other => Ok(other?),
     }
-    // ANCHOR_END: params
 }
+// ANCHOR_END: params
 
 #[tokio::test]
 async fn the_builder_sets_each_parameter_by_its_name() {
-    let shop = catalog(|req| {
+    let client = catalog(|req| {
         assert_eq!(req.uri().query(), Some("limit=10&tags=acacia"));
         std::future::ready(json(200, &serde_json::json!([])))
     });
-    let listed = shop.tagged("acacia").await.unwrap();
+    let listed = tagged(&client, "acacia").await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
 }
 
@@ -184,10 +172,10 @@ async fn the_live_feed_sends_each_change_as_it_happens() {
     let mut resp = honig::__private::new_response(200);
     honig::__private::set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
     let resp = std::sync::Mutex::new(Some(resp));
-    let shop = catalog(move |_| {
+    let client = catalog(move |_| {
         std::future::ready(resp.lock().unwrap().take().unwrap_or_else(|| honig::__private::new_response(204)))
     });
-    assert_eq!(shop.product_events().await.unwrap(), [created(0, "Acacia honey")]);
+    assert_eq!(product_events(&client).await.unwrap(), [created(0, "Acacia honey")]);
 }
 
 // ANCHOR: server-url
@@ -216,48 +204,50 @@ fn created(id: i64, name: &str) -> types::ProductEvent {
     types::ProductEvent::new(types::ProductEventEvent::Created, product)
 }
 
-impl<T: api::Transport> Shop<T> {
-    // ANCHOR: stream
-    /// The product events of one connection, decoded as they arrive.
-    async fn product_events(&self) -> Result<Vec<types::ProductEvent>, api::ClientError> {
-        let params = ops::stream_product_events::Params::new();
-        let api::Streamed::Ok(stream) = self.client.stream_product_events(params).await? else {
-            return Ok(vec![]); // the declared `204`: the feed has ended
-        };
-        let mut stream = stream.no_reconnect();
-        let mut events = vec![];
-        while let Some(event) = stream.recv().await {
-            events.push(event?);
-        }
-        Ok(events)
+// ANCHOR: stream
+/// The product events of one connection, decoded as they arrive.
+async fn product_events(
+    client: &api::Client<impl api::Transport>,
+) -> Result<Vec<types::ProductEvent>, api::ClientError> {
+    let params = ops::stream_product_events::Params::new();
+    let api::Streamed::Ok(stream) = client.stream_product_events(params).await? else {
+        return Ok(vec![]); // the declared `204`: the feed has ended
+    };
+    let mut stream = stream.no_reconnect();
+    let mut events = vec![];
+    while let Some(event) = stream.recv().await {
+        events.push(event?);
     }
-    // ANCHOR_END: stream
+    Ok(events)
 }
+// ANCHOR_END: stream
 
 #[tokio::test]
 async fn the_feed_is_read_to_its_end() {
-    let shop = catalog(|_| std::future::ready(events_response(&[("e1".to_owned(), created(0, "Acacia honey"))], None)));
-    assert_eq!(shop.product_events().await.unwrap(), [created(0, "Acacia honey")]);
+    let client =
+        catalog(|_| std::future::ready(events_response(&[("e1".to_owned(), created(0, "Acacia honey"))], None)));
+    assert_eq!(product_events(&client).await.unwrap(), [created(0, "Acacia honey")]);
 }
 
-impl<T: api::Transport> Shop<T> {
-    // ANCHOR: reconnect
-    /// Follows the feed. When the connection ends or breaks off the stream waits for the `retry` of the server. Then it
-    /// asks again with `Last-Event-ID`. So no event is lost or received twice. It ends when the server answers `204` or
-    /// after five failed reconnections in a row.
-    async fn follow(&self, mut on_event: impl FnMut(types::ProductEvent)) -> Result<(), api::ClientError> {
-        let params = ops::stream_product_events::Params::new();
-        let api::Streamed::Ok(stream) = self.client.stream_product_events(params).await? else {
-            return Ok(()); // the declared `204`: the feed has ended
-        };
-        let mut stream = stream.max_retries(5);
-        while let Some(event) = stream.recv().await {
-            on_event(event?);
-        }
-        Ok(())
+// ANCHOR: reconnect
+/// Follows the feed. When the connection ends or breaks off the stream waits for the `retry` of the server. Then it
+/// asks again with `Last-Event-ID`. So no event is lost or received twice. It ends when the server answers `204` or
+/// after five failed reconnections in a row.
+async fn follow(
+    client: &api::Client<impl api::Transport>,
+    mut on_event: impl FnMut(types::ProductEvent),
+) -> Result<(), api::ClientError> {
+    let params = ops::stream_product_events::Params::new();
+    let api::Streamed::Ok(stream) = client.stream_product_events(params).await? else {
+        return Ok(()); // the declared `204`: the feed has ended
+    };
+    let mut stream = stream.max_retries(5);
+    while let Some(event) = stream.recv().await {
+        on_event(event?);
     }
-    // ANCHOR_END: reconnect
+    Ok(())
 }
+// ANCHOR_END: reconnect
 
 #[tokio::test]
 async fn the_feed_resumes_after_the_last_event_read() {
@@ -265,7 +255,7 @@ async fn the_feed_resumes_after_the_last_event_read() {
     let asked = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
     let seen = std::sync::Arc::clone(&asked);
     // The first connection sends one event and closes. The second sends the next. The third finds the feed ended.
-    let shop = catalog(move |req| {
+    let client = catalog(move |req| {
         let last = header(&req, "Last-Event-ID").map(str::to_owned);
         seen.lock().unwrap().push(last.clone());
         std::future::ready(match last.as_deref() {
@@ -275,27 +265,28 @@ async fn the_feed_resumes_after_the_last_event_read() {
         })
     });
     let mut events = vec![];
-    shop.follow(|e| events.push(e)).await.unwrap();
+    follow(&client, |e| events.push(e)).await.unwrap();
     assert_eq!(events, [created(0, "Acacia honey"), created(1, "Chestnut honey")]);
     assert_eq!(*asked.lock().unwrap(), [None, Some("e1".to_owned()), Some("e2".to_owned())]);
 }
 
-impl<T: api::Transport> Shop<T> {
-    // ANCHOR: into-ok
-    /// Deletes the product `id`. Any answer but the `204` is an `Err`.
-    async fn delete(&self, id: i64) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        self.client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()?;
-        Ok(())
-    }
-    // ANCHOR_END: into-ok
+// ANCHOR: into-ok
+/// Deletes the product `id`. Any answer but the `204` is an `Err`.
+async fn delete(
+    client: &api::Client<impl api::Transport>,
+    id: i64,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()?;
+    Ok(())
 }
+// ANCHOR_END: into-ok
 
 /// `into_result` gives the success and any other response as an `Err` that `?` turns into any error type.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error + Send + Sync>>
 {
-    catalog(|_| std::future::ready(honig::__private::new_response(204))).delete(7).await?;
-    let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"})))).client;
+    delete(&catalog(|_| std::future::ready(honig::__private::new_response(204))), 7).await?;
+    let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"}))));
     let err = missing.delete_product(ops::delete_product::Params::new(7)).await?.into_result().unwrap_err();
     assert_matches!(*err, ops::delete_product::Response::NotFound(_));
     assert_eq!(err.to_string(), "status 404 (NotFound)");
