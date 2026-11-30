@@ -41,7 +41,7 @@ axum refuses to merge two routers that both have a fallback. So set the fallback
 
 ## Send blocking requests
 
-`UreqTransport` sends with ureq, and `block_on` runs the call without an async runtime:
+`UreqTransport` sends with ureq, and [`block_on`](https://docs.rs/honig/latest/honig/fn.block_on.html) runs the call without an async runtime:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:ureq}}
