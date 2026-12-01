@@ -151,6 +151,16 @@ fn one_scheme_alone_is_the_security_value() {
     assert!(ops.contains("pubenumSecurity<A:super::super::server::Api>{Key(A::Key),Token(A::Token),}"), "{ops}");
 }
 
+/// A schema of `items` alone, with no `prefixItems`, checks every item from the first: no `.skip(0)`, which clippy
+/// denies.
+#[test]
+fn items_without_a_prefix_skip_nothing() {
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holds": {"items": {"type": "string"}}}}));
+    let files = common::generate("items-no-prefix", &doc, &crate::emit::Options::default());
+    let types = common::file(&files, "types.rs");
+    assert!(types.contains("items.iter().enumerate()") && !types.contains(".skip(0)"), "{types}");
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {
@@ -1957,7 +1967,8 @@ fn keywords_beside_an_all_of_see_only_their_own_schema() {
     );
     let types =
         common::file(&common::generate("all-of-own", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
-    assert!(types.contains(".skip(0)") && types.contains("InstanceLocation::Key"), "{types}");
+    let from_first = types.contains("in items.iter().enumerate() {") && !types.contains(".skip(");
+    assert!(from_first && types.contains("InstanceLocation::Key"), "{types}");
 }
 
 /// `unevaluatedProperties` sees the names that a `dependentSchemas` schema evaluates when its name is present.
