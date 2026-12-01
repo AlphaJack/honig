@@ -246,6 +246,23 @@ fn consecutive_alternatives_of_one_variant_are_a_range() {
     assert!(server.contains("0usize..=2usize=>"), "{server}");
 }
 
+/// A callback URL with no runtime expression is the text itself, not a JSON string mapped to text.
+#[test]
+fn a_constant_callback_url_is_its_text() {
+    let hook = json!({"post": {"responses": {"204": {"description": "received"}}}});
+    let paths = json!({"/reports": {"post": {"operationId": "createReport",
+        "callbacks": {"reportReady": {"https://hooks.example.com/reports": hook}},
+        "responses": {"202": {"description": "accepted"}}}}});
+    let files = common::generate(
+        "constant-callback",
+        &common::spec("3.2.0", &paths, &json!({})),
+        &crate::emit::Options::default(),
+    );
+    let ops: String = common::file(&files, "operations.rs").split_whitespace().collect();
+    assert!(ops.contains("Some(\"https://hooks.example.com/reports\".to_owned())}"), "{ops}");
+    assert!(!ops.contains("value_text"), "{ops}");
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {

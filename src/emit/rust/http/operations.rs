@@ -442,10 +442,17 @@ pub(crate) fn callbacks_mod(api: &Api, op: &Operation) -> Option<TokenStream> {
         let request = ident(if inputs.contains(&LinkInput::Request) { "request" } else { "_request" });
         // The exchange only when the expression reads more than the parameters: the response or the URL.
         let exchange = inputs.contains(&LinkInput::Exchange).then(|| quote!(, exchange: &::honig::Exchange<'_>));
+        // A URL with no runtime expression is the text itself.
+        let url = if inputs.contains(&LinkInput::Constant) {
+            let text = lit(expression);
+            quote!(Some(#text.to_owned()))
+        } else {
+            quote!(#src.map(::honig::__private::value_text))
+        };
         fns.push(quote! {
             #[must_use]
             pub fn #f(#request: &super::Params #exchange) -> Option<String> {
-                #src.map(::honig::__private::value_text)
+                #url
             }
         });
     }
