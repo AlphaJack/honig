@@ -402,7 +402,7 @@ fn a_then_keeps_its_limits_beside_those_of_the_base() {
     let types =
         common::file(&common::generate("then-limits", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
     assert!(types.contains("`then`: "), "the `then` is checked as written: {types}");
-    assert!(!types.contains("pub enum Person"), "no union that drops the limits of the `then`: {types}");
+    assert!(!types.contains("pub enum Person {"), "no union that drops the limits of the `then`: {types}");
 }
 
 /// A checked integer with only bounds has a `const fn new` that returns an `Option`: in a constant, `expect` makes a
@@ -2559,6 +2559,23 @@ fn a_property_of_one_reference_has_the_referenced_type() {
         "{types}"
     );
     assert!(!types.contains("pubtype"), "{types}");
+}
+
+/// A type that a check decodes the value as is named after the type that holds the schema and the keyword:
+/// `OrderNot`, not `Not3`. Properties beside an `anyOf` of `required` lists are in every variant already, so no copy
+/// of them decodes the value a second time.
+#[test]
+fn a_check_type_is_named_after_its_owner_and_no_copy_repeats_a_variant() {
+    let order = json!({"type": "object", "properties": {"status": {"type": "string"}},
+        "not": {"properties": {"status": {"const": "void"}}, "required": ["status"]}});
+    let site = json!({"type": "object",
+        "properties": {"build_type": {"type": "string"}, "source": {"type": "object", "properties": {"branch": {"type": "string"}}}},
+        "anyOf": [{"required": ["build_type"]}, {"required": ["source"]}]});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Order": order, "Site": site}}));
+    let types =
+        common::file(&common::generate("check-names", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
+    assert!(types.contains("matches::<OrderNot>()"), "{types}");
+    assert!(!types.contains("pub struct Not") && !types.contains("decode_ref::<Not"), "{types}");
 }
 
 /// One implementation of JSON Schema: the generated types. `generate` judges no example; the generated test decodes

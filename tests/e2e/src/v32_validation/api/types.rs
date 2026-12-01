@@ -157,16 +157,9 @@ impl Tagged {
                         "matches none of `anyOf`",
                     );
                 }
-                if let Err(e) = json.decode_ref::<Not>() {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::InstanceLocation::Root,
-                        e.to_string(),
-                    );
-                }
                 if let Some(object) = json.as_object() {
-                    let matched_0 = json.matches::<Not2>();
-                    let matched_1 = json.matches::<Not3>();
+                    let matched_0 = json.matches::<TaggedUnevaluatedProperties>();
+                    let matched_1 = json.matches::<TaggedUnevaluatedProperties2>();
                     for name in object.map(|(name, _)| name) {
                         if !(matches!(name, "size")
                             || (matched_0 && (matches!(name, "label")))
@@ -285,13 +278,6 @@ impl Reach {
                         out,
                         &::honig::InstanceLocation::Root,
                         format!("matches {hits} of `oneOf`, not exactly one"),
-                    );
-                }
-                if let Err(e) = json.decode_ref::<Not4>() {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::InstanceLocation::Root,
-                        e.to_string(),
                     );
                 }
             }
@@ -581,7 +567,8 @@ impl Kinded {
         {
             let out = &mut violations;
             {
-                if json.matches::<Not5>() && let Err(e) = json.decode_ref::<NotChecked>()
+                if json.matches::<KindedIf>()
+                    && let Err(e) = json.decode_ref::<KindedThen>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -611,30 +598,30 @@ impl TwoElses {
         {
             let out = &mut violations;
             {
-                if json.matches::<Not6>() {
-                    if let Err(e) = json.decode_ref::<NotChecked2>() {
+                if json.matches::<Not>() {
+                    if let Err(e) = json.decode_ref::<NotChecked>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Root,
                             format!("{}{e}", "`then`: "),
                         );
                     }
-                } else if let Err(e) = json.decode_ref::<NotChecked3>() {
+                } else if let Err(e) = json.decode_ref::<NotChecked2>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
                         format!("{}{e}", "`else`: "),
                     );
                 }
-                if json.matches::<Not7>() {
-                    if let Err(e) = json.decode_ref::<NotChecked4>() {
+                if json.matches::<Not2>() {
+                    if let Err(e) = json.decode_ref::<NotChecked3>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Root,
                             format!("{}{e}", "`then`: "),
                         );
                     }
-                } else if let Err(e) = json.decode_ref::<NotChecked3>() {
+                } else if let Err(e) = json.decode_ref::<NotChecked2>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -1376,7 +1363,7 @@ impl Shipment {
         {
             let out = &mut violations;
             {
-                if json.matches::<Not12>() {
+                if json.matches::<ShipmentNot>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -1433,7 +1420,8 @@ impl Voucher {
         {
             let out = &mut violations;
             {
-                if json.get("code").is_some() && let Err(e) = json.decode_ref::<Not13>()
+                if json.get("code").is_some()
+                    && let Err(e) = json.decode_ref::<VoucherDependentSchemasCode>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -2661,7 +2649,7 @@ impl ShipmentInternational {
         {
             let out = &mut violations;
             {
-                if json.matches::<Not10>() {
+                if json.matches::<ShipmentInternationalNot>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -2956,7 +2944,7 @@ impl ShipmentElse {
         {
             let out = &mut violations;
             {
-                if json.matches::<Not11>() {
+                if json.matches::<ShipmentElseNot>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -3358,47 +3346,15 @@ impl CreateCustomerXTeam {
 }
 ::honig::checked_twin!(CreateCustomerXTeam, SlugVariant2, String);
 ::honig::checked_str_impls!(CreateCustomerXTeam);
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub size: Option<i64>,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl Not {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            size: None,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-impl ::honig::__private::XmlShape for Not {
-    fn xml() -> &'static ::honig::__private::XmlNode {
-        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not",
-            namespace: "",
-            prefix: "",
-            fields: &[::honig::__private::XmlField::new("size")],
-        };
-        &NODE
-    }
-}
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not2(pub(super) Not2Variants);
-::honig::checked_deserialize!(Not2, Not2Variants, once);
-impl Not2 {
+pub struct TaggedUnevaluatedProperties(pub(super) TaggedUnevaluatedPropertiesVariants);
+::honig::checked_deserialize!(
+    TaggedUnevaluatedProperties, TaggedUnevaluatedPropertiesVariants, once
+);
+impl TaggedUnevaluatedProperties {
     fn checked(
-        value: Not2Variants,
+        value: TaggedUnevaluatedPropertiesVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3420,30 +3376,33 @@ impl Not2 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not2, Not2Variants);
-::honig::checked_impls!(Not2, Not2Variants);
+::honig::checked_json!(TaggedUnevaluatedProperties, TaggedUnevaluatedPropertiesVariants);
+::honig::checked_impls!(
+    TaggedUnevaluatedProperties, TaggedUnevaluatedPropertiesVariants
+);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not2Object {
-        pub label: Not2ObjectLabel,
+    pub struct TaggedUnevaluatedPropertiesObject {
+        pub label: TaggedUnevaluatedPropertiesObjectLabel,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not2Object {
+impl TaggedUnevaluatedPropertiesObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            label: Not2ObjectLabel {},
+            label: TaggedUnevaluatedPropertiesObjectLabel {
+            },
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
-impl ::honig::__private::XmlShape for Not2Object {
+impl ::honig::__private::XmlShape for TaggedUnevaluatedPropertiesObject {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not2Object",
+            name: "TaggedUnevaluatedPropertiesObject",
             namespace: "",
             prefix: "",
             fields: &[
@@ -3456,14 +3415,16 @@ impl ::honig::__private::XmlShape for Not2Object {
         &NODE
     }
 }
-pub use TaggedLabelLabel as Not2ObjectLabel;
+pub use TaggedLabelLabel as TaggedUnevaluatedPropertiesObjectLabel;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not3(pub(super) Not3Variants);
-::honig::checked_deserialize!(Not3, Not3Variants, once);
-impl Not3 {
+pub struct TaggedUnevaluatedProperties2(pub(super) TaggedUnevaluatedProperties2Variants);
+::honig::checked_deserialize!(
+    TaggedUnevaluatedProperties2, TaggedUnevaluatedProperties2Variants, once
+);
+impl TaggedUnevaluatedProperties2 {
     fn checked(
-        value: Not3Variants,
+        value: TaggedUnevaluatedProperties2Variants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3485,30 +3446,35 @@ impl Not3 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not3, Not3Variants);
-::honig::checked_impls!(Not3, Not3Variants);
+::honig::checked_json!(
+    TaggedUnevaluatedProperties2, TaggedUnevaluatedProperties2Variants
+);
+::honig::checked_impls!(
+    TaggedUnevaluatedProperties2, TaggedUnevaluatedProperties2Variants
+);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not3Object {
-        pub colour: Not3ObjectColour,
+    pub struct TaggedUnevaluatedProperties2Object {
+        pub colour: TaggedUnevaluatedProperties2ObjectColour,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not3Object {
+impl TaggedUnevaluatedProperties2Object {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            colour: Not3ObjectColour {},
+            colour: TaggedUnevaluatedProperties2ObjectColour {
+            },
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
-impl ::honig::__private::XmlShape for Not3Object {
+impl ::honig::__private::XmlShape for TaggedUnevaluatedProperties2Object {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not3Object",
+            name: "TaggedUnevaluatedProperties2Object",
             namespace: "",
             prefix: "",
             fields: &[
@@ -3521,83 +3487,39 @@ impl ::honig::__private::XmlShape for Not3Object {
         &NODE
     }
 }
-pub use TaggedColourColour as Not3ObjectColour;
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not4 {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub email: Option<String>,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub phone: Option<String>,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl Not4 {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            email: None,
-            phone: None,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-impl ::honig::__private::XmlShape for Not4 {
-    fn xml() -> &'static ::honig::__private::XmlNode {
-        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not4",
-            namespace: "",
-            prefix: "",
-            fields: &[
-                ::honig::__private::XmlField::new("email"),
-                ::honig::__private::XmlField::new("phone"),
-            ],
-        };
-        &NODE
-    }
-}
+pub use TaggedColourColour as TaggedUnevaluatedProperties2ObjectColour;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not5 {
-    Object(Not5Object),
+pub enum KindedIf {
+    Object(KindedIfObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not5 { Object, Other });
+::honig::union_serialize!(KindedIf { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not5 {
+    KindedIf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not5Object> for Not5 {
-    fn from(branch: Not5Object) -> Self {
+impl From<KindedIfObject> for KindedIf {
+    fn from(branch: KindedIfObject) -> Self {
         Self::Object(branch)
     }
 }
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not5Object {
+    pub struct KindedIfObject {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub kind: Option<Not5ObjectKind>,
+        pub kind: Option<KindedIfObjectKind>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not5Object {
+impl KindedIfObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3606,10 +3528,10 @@ impl Not5Object {
         }
     }
 }
-impl ::honig::__private::XmlShape for Not5Object {
+impl ::honig::__private::XmlShape for KindedIfObject {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not5Object",
+            name: "KindedIfObject",
             namespace: "",
             prefix: "",
             fields: &[::honig::__private::XmlField::new("kind")],
@@ -3617,58 +3539,58 @@ impl ::honig::__private::XmlShape for Not5Object {
         &NODE
     }
 }
-pub use ObjectKind as Not5ObjectKind;
+pub use ObjectKind as KindedIfObjectKind;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not6 {
-    Object(Not6Object),
+pub enum Not {
+    Object(NotObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not6 { Object, Other });
+::honig::union_serialize!(Not { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not6 {
+    Not {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not6Object> for Not6 {
-    fn from(branch: Not6Object) -> Self {
+impl From<NotObject> for Not {
+    fn from(branch: NotObject) -> Self {
         Self::Object(branch)
     }
 }
-pub type Not6Object = Not5Object;
-pub use ObjectKind as Not6ObjectKind;
+pub type NotObject = KindedIfObject;
+pub use ObjectKind as NotObjectKind;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not7 {
-    Object(Not7Object),
+pub enum Not2 {
+    Object(Not2Object),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not7 { Object, Other });
+::honig::union_serialize!(Not2 { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not7 {
+    Not2 {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not7Object> for Not7 {
-    fn from(branch: Not7Object) -> Self {
+impl From<Not2Object> for Not2 {
+    fn from(branch: Not2Object) -> Self {
         Self::Object(branch)
     }
 }
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not7Object {
+    pub struct Not2Object {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub kind: Option<Not7ObjectKind>,
+        pub kind: Option<Not2ObjectKind>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not7Object {
+impl Not2Object {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3677,10 +3599,10 @@ impl Not7Object {
         }
     }
 }
-impl ::honig::__private::XmlShape for Not7Object {
+impl ::honig::__private::XmlShape for Not2Object {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not7Object",
+            name: "Not2Object",
             namespace: "",
             prefix: "",
             fields: &[::honig::__private::XmlField::new("kind")],
@@ -3688,20 +3610,20 @@ impl ::honig::__private::XmlShape for Not7Object {
         &NODE
     }
 }
-pub use LooseKindVariant2Kind as Not7ObjectKind;
+pub use LooseKindVariant2Kind as Not2ObjectKind;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Not8;
-impl Not8 {
+pub struct Not3;
+impl Not3 {
     pub const VALUE: &'static str = "owner";
 }
-::honig::const_impls!(Not8, VALUE);
+::honig::const_impls!(Not3, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not9(pub(super) Not9Variants);
-::honig::checked_deserialize!(Not9, Not9Variants, once);
-impl Not9 {
+pub struct Not4(pub(super) Not4Variants);
+::honig::checked_deserialize!(Not4, Not4Variants, once);
+impl Not4 {
     fn checked(
-        value: Not9Variants,
+        value: Not4Variants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3723,30 +3645,30 @@ impl Not9 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not9, Not9Variants);
-::honig::checked_impls!(Not9, Not9Variants);
+::honig::checked_json!(Not4, Not4Variants);
+::honig::checked_impls!(Not4, Not4Variants);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not9Object {
-        pub fragile: Not9ObjectFragile,
+    pub struct Not4Object {
+        pub fragile: Not4ObjectFragile,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not9Object {
+impl Not4Object {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            fragile: Not9ObjectFragile {},
+            fragile: Not4ObjectFragile {},
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
-impl ::honig::__private::XmlShape for Not9Object {
+impl ::honig::__private::XmlShape for Not4Object {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not9Object",
+            name: "Not4Object",
             namespace: "",
             prefix: "",
             fields: &[
@@ -3760,18 +3682,18 @@ impl ::honig::__private::XmlShape for Not9Object {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Not9ObjectFragile;
-impl Not9ObjectFragile {
+pub struct Not4ObjectFragile;
+impl Not4ObjectFragile {
     pub const VALUE: bool = true;
 }
-::honig::const_impls!(Not9ObjectFragile, VALUE);
+::honig::const_impls!(Not4ObjectFragile, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not10(pub(super) Not10Variants);
-::honig::checked_deserialize!(Not10, Not10Variants, once);
-impl Not10 {
+pub struct ShipmentInternationalNot(pub(super) NotVariants);
+::honig::checked_deserialize!(ShipmentInternationalNot, NotVariants, once);
+impl ShipmentInternationalNot {
     fn checked(
-        value: Not10Variants,
+        value: NotVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3793,30 +3715,30 @@ impl Not10 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not10, Not10Variants);
-::honig::checked_impls!(Not10, Not10Variants);
+::honig::checked_json!(ShipmentInternationalNot, NotVariants);
+::honig::checked_impls!(ShipmentInternationalNot, NotVariants);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not10Object {
-        pub customs: ObjectCustoms,
+    pub struct ShipmentInternationalNotObject {
+        pub customs: NotObjectCustoms,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not10Object {
+impl ShipmentInternationalNotObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            customs: ObjectCustoms {},
+            customs: NotObjectCustoms {},
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
-impl ::honig::__private::XmlShape for Not10Object {
+impl ::honig::__private::XmlShape for ShipmentInternationalNotObject {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not10Object",
+            name: "ShipmentInternationalNotObject",
             namespace: "",
             prefix: "",
             fields: &[
@@ -3830,18 +3752,18 @@ impl ::honig::__private::XmlShape for Not10Object {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ObjectCustoms;
-impl ObjectCustoms {
+pub struct NotObjectCustoms;
+impl NotObjectCustoms {
     pub const VALUE: &'static str = "none";
 }
-::honig::const_impls!(ObjectCustoms, VALUE);
+::honig::const_impls!(NotObjectCustoms, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not11(pub(super) Not11Variants);
-::honig::checked_deserialize!(Not11, Not11Variants, once);
-impl Not11 {
+pub struct ShipmentElseNot(pub(super) ShipmentElseNotVariants);
+::honig::checked_deserialize!(ShipmentElseNot, ShipmentElseNotVariants, once);
+impl ShipmentElseNot {
     fn checked(
-        value: Not11Variants,
+        value: ShipmentElseNotVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3863,17 +3785,17 @@ impl Not11 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not11, Not11Variants);
-::honig::checked_impls!(Not11, Not11Variants);
-pub type Not11Object = Not10Object;
-pub use ObjectCustoms as Not11ObjectCustoms;
+::honig::checked_json!(ShipmentElseNot, ShipmentElseNotVariants);
+::honig::checked_impls!(ShipmentElseNot, ShipmentElseNotVariants);
+pub type ShipmentElseNotObject = ShipmentInternationalNotObject;
+pub use NotObjectCustoms as ShipmentElseNotObjectCustoms;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not12(pub(super) Not12Variants);
-::honig::checked_deserialize!(Not12, Not12Variants, once);
-impl Not12 {
+pub struct ShipmentNot(pub(super) ShipmentNotVariants);
+::honig::checked_deserialize!(ShipmentNot, ShipmentNotVariants, once);
+impl ShipmentNot {
     fn checked(
-        value: Not12Variants,
+        value: ShipmentNotVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3895,17 +3817,19 @@ impl Not12 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not12, Not12Variants);
-::honig::checked_impls!(Not12, Not12Variants);
-pub type Not12Object = Not10Object;
-pub use ObjectCustoms as Not12ObjectCustoms;
+::honig::checked_json!(ShipmentNot, ShipmentNotVariants);
+::honig::checked_impls!(ShipmentNot, ShipmentNotVariants);
+pub type ShipmentNotObject = ShipmentInternationalNotObject;
+pub use NotObjectCustoms as ShipmentNotObjectCustoms;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not13(pub(super) Not13Variants);
-::honig::checked_deserialize!(Not13, Not13Variants, once);
-impl Not13 {
+pub struct VoucherDependentSchemasCode(pub(super) VoucherDependentSchemasCodeVariants);
+::honig::checked_deserialize!(
+    VoucherDependentSchemasCode, VoucherDependentSchemasCodeVariants, once
+);
+impl VoucherDependentSchemasCode {
     fn checked(
-        value: Not13Variants,
+        value: VoucherDependentSchemasCodeVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3927,21 +3851,23 @@ impl Not13 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not13, Not13Variants);
-::honig::checked_impls!(Not13, Not13Variants);
+::honig::checked_json!(VoucherDependentSchemasCode, VoucherDependentSchemasCodeVariants);
+::honig::checked_impls!(
+    VoucherDependentSchemasCode, VoucherDependentSchemasCodeVariants
+);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct Not13Object {
-        pub amount: Not13ObjectAmount,
+    pub struct VoucherDependentSchemasCodeObject {
+        pub amount: VoucherDependentSchemasCodeObjectAmount,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl ::honig::__private::XmlShape for Not13Object {
+impl ::honig::__private::XmlShape for VoucherDependentSchemasCodeObject {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not13Object",
+            name: "VoucherDependentSchemasCodeObject",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4794,89 +4720,89 @@ impl ::honig::__private::XmlShape for ShipmentElseFields {
 }
 pub type ShipmentElseLabelsFields = LabelsFields;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not2Variants {
-    Object(Not2Object),
+pub enum TaggedUnevaluatedPropertiesVariants {
+    Object(TaggedUnevaluatedPropertiesObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not2Variants { Object, Other });
+::honig::union_serialize!(TaggedUnevaluatedPropertiesVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not2Variants {
+    TaggedUnevaluatedPropertiesVariants {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not2Object> for Not2Variants {
-    fn from(branch: Not2Object) -> Self {
+impl From<TaggedUnevaluatedPropertiesObject> for TaggedUnevaluatedPropertiesVariants {
+    fn from(branch: TaggedUnevaluatedPropertiesObject) -> Self {
         Self::Object(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not3Variants {
-    Object(Not3Object),
+pub enum TaggedUnevaluatedProperties2Variants {
+    Object(TaggedUnevaluatedProperties2Object),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not3Variants { Object, Other });
+::honig::union_serialize!(TaggedUnevaluatedProperties2Variants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not3Variants {
+    TaggedUnevaluatedProperties2Variants {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not3Object> for Not3Variants {
-    fn from(branch: Not3Object) -> Self {
+impl From<TaggedUnevaluatedProperties2Object> for TaggedUnevaluatedProperties2Variants {
+    fn from(branch: TaggedUnevaluatedProperties2Object) -> Self {
         Self::Object(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not9Variants {
-    Object(Not9Object),
+pub enum Not4Variants {
+    Object(Not4Object),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not9Variants { Object, Other });
+::honig::union_serialize!(Not4Variants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not9Variants {
+    Not4Variants {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not9Object> for Not9Variants {
-    fn from(branch: Not9Object) -> Self {
+impl From<Not4Object> for Not4Variants {
+    fn from(branch: Not4Object) -> Self {
         Self::Object(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not10Variants {
-    Object(Not10Object),
+pub enum NotVariants {
+    Object(ShipmentInternationalNotObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not10Variants { Object, Other });
+::honig::union_serialize!(NotVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not10Variants {
+    NotVariants {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not10Object> for Not10Variants {
-    fn from(branch: Not10Object) -> Self {
+impl From<ShipmentInternationalNotObject> for NotVariants {
+    fn from(branch: ShipmentInternationalNotObject) -> Self {
         Self::Object(branch)
     }
 }
-pub type Not11Variants = Not10Variants;
-pub type Not12Variants = Not10Variants;
+pub type ShipmentElseNotVariants = NotVariants;
+pub type ShipmentNotVariants = NotVariants;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not13Variants {
-    Object(Not13Object),
+pub enum VoucherDependentSchemasCodeVariants {
+    Object(VoucherDependentSchemasCodeObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not13Variants { Object, Other });
+::honig::union_serialize!(VoucherDependentSchemasCodeVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not13Variants {
+    VoucherDependentSchemasCodeVariants {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not13Object> for Not13Variants {
-    fn from(branch: Not13Object) -> Self {
+impl From<VoucherDependentSchemasCodeObject> for VoucherDependentSchemasCodeVariants {
+    fn from(branch: VoucherDependentSchemasCodeObject) -> Self {
         Self::Object(branch)
     }
 }
@@ -4919,7 +4845,7 @@ impl BadgeHolders {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not8>()).count();
+                let hits = items.iter().filter(|item| item.matches::<Not3>()).count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5045,9 +4971,11 @@ impl TryFrom<std::collections::BTreeMap<String, String>> for CustomerMeta {
 ::honig::checked_impls!(CustomerMeta, std::collections::BTreeMap < String, String >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not13ObjectAmount(pub(super) serde_json::Value);
-::honig::checked_deserialize!(Not13ObjectAmount, serde_json::Value);
-impl TryFrom<serde_json::Value> for Not13ObjectAmount {
+pub struct VoucherDependentSchemasCodeObjectAmount(pub(super) serde_json::Value);
+::honig::checked_deserialize!(
+    VoucherDependentSchemasCodeObjectAmount, serde_json::Value
+);
+impl TryFrom<serde_json::Value> for VoucherDependentSchemasCodeObjectAmount {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -5071,7 +4999,7 @@ impl TryFrom<serde_json::Value> for Not13ObjectAmount {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(Not13ObjectAmount, serde_json::Value);
+::honig::checked_impls!(VoucherDependentSchemasCodeObjectAmount, serde_json::Value);
 pub type BadgeRequestHolders = BadgeHolders;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -5116,7 +5044,7 @@ impl ShipmentInternationalParcels {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not9>()).count();
+                let hits = items.iter().filter(|item| item.matches::<Not4>()).count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5201,7 +5129,7 @@ impl ShipmentElseParcels {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not9>()).count();
+                let hits = items.iter().filter(|item| item.matches::<Not4>()).count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5271,9 +5199,9 @@ for ShipmentElseScores {
 );
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked {
+pub struct KindedThen(pub(super) serde_json::Value);
+::honig::checked_deserialize!(KindedThen, serde_json::Value);
+impl TryFrom<serde_json::Value> for KindedThen {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -5293,18 +5221,18 @@ impl TryFrom<serde_json::Value> for NotChecked {
             .map_err(::honig::BuildError::value)
     }
 }
+::honig::checked_impls!(KindedThen, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct NotChecked(pub(super) serde_json::Value);
+::honig::checked_deserialize!(NotChecked, serde_json::Value);
+::honig::checked_twin!(NotChecked, KindedThen, serde_json::Value);
 ::honig::checked_impls!(NotChecked, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct NotChecked2(pub(super) serde_json::Value);
 ::honig::checked_deserialize!(NotChecked2, serde_json::Value);
-::honig::checked_twin!(NotChecked2, NotChecked, serde_json::Value);
-::honig::checked_impls!(NotChecked2, serde_json::Value);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct NotChecked3(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked3, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked3 {
+impl TryFrom<serde_json::Value> for NotChecked2 {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -5324,12 +5252,12 @@ impl TryFrom<serde_json::Value> for NotChecked3 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotChecked3, serde_json::Value);
+::honig::checked_impls!(NotChecked2, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked4(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked4, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked4 {
+pub struct NotChecked3(pub(super) serde_json::Value);
+::honig::checked_deserialize!(NotChecked3, serde_json::Value);
+impl TryFrom<serde_json::Value> for NotChecked3 {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -5349,7 +5277,7 @@ impl TryFrom<serde_json::Value> for NotChecked4 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotChecked4, serde_json::Value);
+::honig::checked_impls!(NotChecked3, serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -5797,10 +5725,28 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Not => super::Not;
+        TaggedUnevaluatedPropertiesObject => super::TaggedUnevaluatedPropertiesObject;
+        required {}
+        optional {}
+        fixed {
+            label: types::TaggedUnevaluatedPropertiesObjectLabel {},
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        TaggedUnevaluatedProperties2Object => super::TaggedUnevaluatedProperties2Object;
+        required {}
+        optional {}
+        fixed {
+            colour: types::TaggedUnevaluatedProperties2ObjectColour {},
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        KindedIfObject => super::KindedIfObject;
         required {}
         optional {
-            size(size): i64 = "size" => some, None,
+            kind(kind): types::KindedIfObjectKind = "kind" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -5809,74 +5755,35 @@ pub mod builders {
     ::honig::typestate_builder! {
         Not2Object => super::Not2Object;
         required {}
-        optional {}
-        fixed {
-            label: types::Not2ObjectLabel {},
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
-        Not3Object => super::Not3Object;
-        required {}
-        optional {}
-        fixed {
-            colour: types::Not3ObjectColour {},
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
-        Not4 => super::Not4;
-        required {}
         optional {
-            email(email): String = "email" => some, None,
-            phone(phone): String = "phone" => some, None,
+            kind(kind): types::Not2ObjectKind = "kind" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
-        Not5Object => super::Not5Object;
-        required {}
-        optional {
-            kind(kind): types::Not5ObjectKind = "kind" => some, None,
-        }
-        fixed {
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
-        Not7Object => super::Not7Object;
-        required {}
-        optional {
-            kind(kind): types::Not7ObjectKind = "kind" => some, None,
-        }
-        fixed {
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
-        Not9Object => super::Not9Object;
+        Not4Object => super::Not4Object;
         required {}
         optional {}
         fixed {
-            fragile: types::Not9ObjectFragile {},
+            fragile: types::Not4ObjectFragile {},
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
-        Not10Object => super::Not10Object;
+        ShipmentInternationalNotObject => super::ShipmentInternationalNotObject;
         required {}
         optional {}
         fixed {
-            customs: types::ObjectCustoms {},
+            customs: types::NotObjectCustoms {},
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
-        Not13Object => super::Not13Object;
+        VoucherDependentSchemasCodeObject => super::VoucherDependentSchemasCodeObject;
         required {
-            amount(amount): R0: types::Not13ObjectAmount = "amount",
+            amount(amount): R0: types::VoucherDependentSchemasCodeObjectAmount = "amount",
         }
         optional {}
         fixed {

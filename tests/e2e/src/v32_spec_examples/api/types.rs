@@ -611,9 +611,9 @@ impl ServerSentEventStreamsBodyItem {
             let out = &mut violations;
             {
                 let hits = [
+                    json.matches::<Not3>(),
                     json.matches::<Not4>(),
                     json.matches::<Not5>(),
-                    json.matches::<Not6>(),
                 ]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -623,13 +623,6 @@ impl ServerSentEventStreamsBodyItem {
                         out,
                         &::honig::InstanceLocation::Root,
                         format!("matches {hits} of `oneOf`, not exactly one"),
-                    );
-                }
-                if let Err(e) = json.decode_ref::<NotChecked>() {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::InstanceLocation::Root,
-                        e.to_string(),
                     );
                 }
             }
@@ -793,11 +786,11 @@ impl ServerSentEventStreamsBodyItemVariant2Data2Content {
 pub type ServerSentEventStreamsBodyItemVariant2Retry = EventRetry;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not(pub(super) String);
-impl Not {
+pub struct FormDataCodeAllOf1(pub(super) String);
+impl FormDataCodeAllOf1 {
     pub const PATTERN: &'static str = "2";
 }
-impl TryFrom<String> for Not {
+impl TryFrom<String> for FormDataCodeAllOf1 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -820,42 +813,42 @@ impl TryFrom<String> for Not {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_str_impls!(Not);
+::honig::checked_str_impls!(FormDataCodeAllOf1);
 #[derive(Debug, Clone, PartialEq)]
-pub enum Not2 {
-    String(Not2String),
-    Number(Not2Number),
+pub enum Not {
+    String(NotString),
+    Number(NotNumber),
 }
-::honig::union_serialize!(Not2 { Number, String });
+::honig::union_serialize!(Not { Number, String });
 ::honig::by_kind_deserialize!(
-    Not2 {
+    Not {
         Integer | Number => Number,
         String => String,
     };
     Null | Bool | Array | Object => none
 );
-impl From<Not2String> for Not2 {
-    fn from(branch: Not2String) -> Self {
+impl From<NotString> for Not {
+    fn from(branch: NotString) -> Self {
         Self::String(branch)
     }
 }
-impl From<Not2Number> for Not2 {
-    fn from(branch: Not2Number) -> Self {
+impl From<NotNumber> for Not {
+    fn from(branch: NotNumber) -> Self {
         Self::Number(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not2String(pub(super) String);
-impl Not2String {
+pub struct NotString(pub(super) String);
+impl NotString {
     pub const PATTERN: &'static str = "1";
 }
-::honig::checked_twin!(Not2String, FormDataCode2, String);
-::honig::checked_str_impls!(Not2String);
+::honig::checked_twin!(NotString, FormDataCode2, String);
+::honig::checked_str_impls!(NotString);
 #[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not2Number(pub(super) f64);
-impl TryFrom<f64> for Not2Number {
+pub struct NotNumber(pub(super) f64);
+impl TryFrom<f64> for NotNumber {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -876,15 +869,56 @@ impl TryFrom<f64> for Not2Number {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_num_impls!(Not2Number, f64);
+::honig::checked_num_impls!(NotNumber, f64);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not3(pub(super) String);
-impl Not3 {
+pub struct Not2(pub(super) String);
+impl Not2 {
     pub const PATTERN: &'static str = "2";
 }
-::honig::checked_twin!(Not3, Not, String);
-::honig::checked_str_impls!(Not3);
+::honig::checked_twin!(Not2, FormDataCodeAllOf1, String);
+::honig::checked_str_impls!(Not2);
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Not3 {
+    Object(Not3Object),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(Not3 { Object, Other });
+::honig::by_kind_deserialize!(
+    Not3 {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<Not3Object> for Not3 {
+    fn from(branch: Not3Object) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Not3Object {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<Not3ObjectEvent>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl Not3Object {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            event: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+pub use ServerSentEventStreamsBodyItemEventEvent as Not3ObjectEvent;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Not4 {
     Object(Not4Object),
@@ -912,6 +946,12 @@ impl From<Not4Object> for Not4 {
             deserialize_with = "::honig::__private::not_null"
         )]
         pub event: Option<Not4ObjectEvent>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Not4ObjectData>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
@@ -921,11 +961,12 @@ impl Not4Object {
     pub const fn new() -> Self {
         Self {
             event: None,
+            data: None,
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
-pub use ServerSentEventStreamsBodyItemEventEvent as Not4ObjectEvent;
+pub use ServerSentEventStreamsBodyItemVariant1Event as Not4ObjectEvent;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Not5 {
     Object(Not5Object),
@@ -973,68 +1014,20 @@ impl Not5Object {
         }
     }
 }
-pub use ServerSentEventStreamsBodyItemVariant1Event as Not5ObjectEvent;
+pub use ServerSentEventStreamsBodyItemVariant2Event as Not5ObjectEvent;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not6 {
-    Object(Not6Object),
-    Other(serde_json::Value),
-}
-::honig::union_serialize!(Not6 { Object, Other });
-::honig::by_kind_deserialize!(
-    Not6 {
-        Object => Object,
-    };
-    Null | Bool | Integer | Number | String | Array => Other
-);
-impl From<Not6Object> for Not6 {
-    fn from(branch: Not6Object) -> Self {
-        Self::Object(branch)
-    }
-}
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not6Object {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub event: Option<Not6ObjectEvent>,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub data: Option<Not6ObjectData>,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl Not6Object {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            event: None,
-            data: None,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-pub use ServerSentEventStreamsBodyItemVariant2Event as Not6ObjectEvent;
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Not6ObjectData(pub Not6ObjectDataContent);
-::honig::json_text_impls!(Not6ObjectData);
+pub struct Not5ObjectData(pub Not5ObjectDataContent);
+::honig::json_text_impls!(Not5ObjectData);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct Not6ObjectDataContent {
+    pub struct Not5ObjectDataContent {
         pub foo: i64,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not6ObjectDataContent {
+impl Not5ObjectDataContent {
     #[must_use]
     pub const fn new(foo: i64) -> Self {
         Self {
@@ -1238,14 +1231,14 @@ impl FormDataCodeChecked {
         {
             let out = &mut violations;
             {
-                if let Err(e) = json.decode_ref::<Not2>() {
+                if let Err(e) = json.decode_ref::<Not>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
                         e.to_string(),
                     );
                 }
-                if let Err(e) = json.decode_ref::<Not3>() {
+                if let Err(e) = json.decode_ref::<Not2>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -1263,9 +1256,9 @@ impl FormDataCodeChecked {
 ::honig::checked_impls!(FormDataCodeChecked, FormDataCode);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not5ObjectData(pub(super) serde_json::Value);
-::honig::checked_deserialize!(Not5ObjectData, serde_json::Value);
-impl TryFrom<serde_json::Value> for Not5ObjectData {
+pub struct Not4ObjectData(pub(super) serde_json::Value);
+::honig::checked_deserialize!(Not4ObjectData, serde_json::Value);
+impl TryFrom<serde_json::Value> for Not4ObjectData {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -1285,32 +1278,7 @@ impl TryFrom<serde_json::Value> for Not5ObjectData {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(Not5ObjectData, serde_json::Value);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct NotChecked(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked {
-    type Error = ::honig::BuildError;
-    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["event"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_impls!(NotChecked, serde_json::Value);
+::honig::checked_impls!(Not4ObjectData, serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -1510,10 +1478,21 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        Not3Object => super::Not3Object;
+        required {}
+        optional {
+            event(event): types::Not3ObjectEvent = "event" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
         Not4Object => super::Not4Object;
         required {}
         optional {
             event(event): types::Not4ObjectEvent = "event" => some, None,
+            data(data): types::Not4ObjectData = "data" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -1531,18 +1510,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Not6Object => super::Not6Object;
-        required {}
-        optional {
-            event(event): types::Not6ObjectEvent = "event" => some, None,
-            data(data): types::Not6ObjectData = "data" => some, None,
-        }
-        fixed {
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
-        Not6ObjectDataContent => super::Not6ObjectDataContent;
+        Not5ObjectDataContent => super::Not5ObjectDataContent;
         required {
             foo(foo): R0: i64 = "foo",
         }

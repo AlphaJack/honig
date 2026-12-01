@@ -12,35 +12,53 @@
         pub bin: i64,
     }
 }
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(transparent)]
-pub struct Note(pub(super) NoteVariants);
-::honig::checked_deserialize!(Note, NoteVariants, once);
-impl Note {
-    fn checked(
-        value: NoteVariants,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                if let Err(e) = json.decode_ref::<Not3>() {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::InstanceLocation::Root,
-                        e.to_string(),
-                    );
-                }
+#[derive(Debug, Clone, PartialEq)]
+pub enum Note {
+    TextNote(NoteTextNote),
+    ImageNote(NoteImageNote),
+}
+::honig::union_serialize!(Note { ImageNote } "kind" { TextNote => "text" });
+::honig::tagged_deserialize!(Note);
+impl<'de> ::honig::__private::TaggedUnion<'de> for Note {
+    const TAG: &'static str = "kind";
+    fn knows(tag: &str) -> bool {
+        matches!(tag, "text" | "image")
+    }
+    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
+        match tag {
+            "text" => {
+                <NoteTextNote as serde::Deserialize>::deserialize(d).map(Self::TextNote)
             }
+            "image" => {
+                <NoteImageNote as serde::Deserialize>::deserialize(d)
+                    .map(Self::ImageNote)
+            }
+            _ => Err(serde::de::Error::custom("unknown discriminator")),
         }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
+    }
+    fn from_content(
+        v: ::honig::__private::Content<'de>,
+    ) -> Result<Self, serde_json::Error> {
+        let which = match v.tag("kind").as_deref() {
+            Some("image") => 0,
+            _ => 1,
+        };
+        match which {
+            0 => v.decode_into(Self::ImageNote),
+            _ => v.decode_into(Self::TextNote),
+        }
     }
 }
-::honig::checked_json!(Note, NoteVariants);
-::honig::checked_impls!(Note, NoteVariants);
+impl From<NoteTextNote> for Note {
+    fn from(branch: NoteTextNote) -> Self {
+        Self::TextNote(branch)
+    }
+}
+impl From<NoteImageNote> for Note {
+    fn from(branch: NoteImageNote) -> Self {
+        Self::ImageNote(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNote(pub(super) TextNoteFields);
@@ -54,15 +72,15 @@ impl TextNote {
         {
             let out = &mut violations;
             {
-                if json.matches::<NotChecked>() {
-                    if let Err(e) = json.decode_ref::<Not>() {
+                if json.matches::<TextNoteIf>() {
+                    if let Err(e) = json.decode_ref::<TextNoteThen>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Root,
                             format!("{}{e}", "`then`: "),
                         );
                     }
-                } else if let Err(e) = json.decode_ref::<Not2>() {
+                } else if let Err(e) = json.decode_ref::<TextNoteElse>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -311,7 +329,7 @@ impl Seal {
                         }
                     }
                 }
-                if let Err(e) = json.decode_ref::<Not5>() {
+                if let Err(e) = json.decode_ref::<SealAllOf0>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -3364,15 +3382,15 @@ impl NoteTextNote {
         {
             let out = &mut violations;
             {
-                if json.matches::<NotChecked>() {
-                    if let Err(e) = json.decode_ref::<Not>() {
+                if json.matches::<TextNoteIf>() {
+                    if let Err(e) = json.decode_ref::<TextNoteThen>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Root,
                             format!("{}{e}", "`then`: "),
                         );
                     }
-                } else if let Err(e) = json.decode_ref::<Not2>() {
+                } else if let Err(e) = json.decode_ref::<TextNoteElse>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -3545,7 +3563,7 @@ impl ShelvesItem {
             {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
-                    if let Err(e) = item.decode_ref::<Not4>() {
+                    if let Err(e) = item.decode_ref::<ShelvesItemItems>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Index(
@@ -4211,37 +4229,37 @@ impl AddNoteCreatedXTags {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not {
-    Object(NotObject),
+pub enum TextNoteThen {
+    Object(TextNoteThenObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not { Object, Other });
+::honig::union_serialize!(TextNoteThen { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not {
+    TextNoteThen {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<NotObject> for Not {
-    fn from(branch: NotObject) -> Self {
+impl From<TextNoteThenObject> for TextNoteThen {
+    fn from(branch: TextNoteThenObject) -> Self {
         Self::Object(branch)
     }
 }
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct NotObject {
+    pub struct TextNoteThenObject {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub size: Option<NotObjectSize>,
+        pub size: Option<TextNoteThenObjectSize>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl NotObject {
+impl TextNoteThenObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4251,78 +4269,41 @@ impl NotObject {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not2 {
-    Object(Not2Object),
+pub enum TextNoteElse {
+    Object(TextNoteElseObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not2 { Object, Other });
+::honig::union_serialize!(TextNoteElse { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not2 {
+    TextNoteElse {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not2Object> for Not2 {
-    fn from(branch: Not2Object) -> Self {
+impl From<TextNoteElseObject> for TextNoteElse {
+    fn from(branch: TextNoteElseObject) -> Self {
         Self::Object(branch)
     }
 }
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not2Object {
+    pub struct TextNoteElseObject {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub text: Option<Not2ObjectText>,
+        pub text: Option<TextNoteElseObjectText>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not2Object {
+impl TextNoteElseObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
             text: None,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not3 {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub kind: Option<String>,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub text: Option<String>,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub size: Option<i64>,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl Not3 {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            kind: None,
-            text: None,
-            size: None,
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
@@ -4330,13 +4311,13 @@ impl Not3 {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct Not4 {
+    pub struct ShelvesItemItems {
         pub sku: String,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not4 {
+impl ShelvesItemItems {
     #[must_use]
     pub const fn new(sku: String) -> Self {
         Self {
@@ -4348,7 +4329,7 @@ impl Not4 {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not5 {
+    pub struct SealAllOf0 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4359,7 +4340,7 @@ impl Not4 {
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not5 {
+impl SealAllOf0 {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4419,53 +4400,6 @@ impl TastingLotRequest {
     #[must_use]
     pub const fn new() -> Self {
         Self {}
-    }
-}
-#[derive(Debug, Clone, PartialEq)]
-pub enum NoteVariants {
-    TextNote(NoteTextNote),
-    ImageNote(NoteImageNote),
-}
-::honig::union_serialize!(NoteVariants { ImageNote } "kind" { TextNote => "text" });
-::honig::tagged_deserialize!(NoteVariants);
-impl<'de> ::honig::__private::TaggedUnion<'de> for NoteVariants {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "text" | "image")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "text" => {
-                <NoteTextNote as serde::Deserialize>::deserialize(d).map(Self::TextNote)
-            }
-            "image" => {
-                <NoteImageNote as serde::Deserialize>::deserialize(d)
-                    .map(Self::ImageNote)
-            }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
-        }
-    }
-    fn from_content(
-        v: ::honig::__private::Content<'de>,
-    ) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("image") => 0,
-            _ => 1,
-        };
-        match which {
-            0 => v.decode_into(Self::ImageNote),
-            _ => v.decode_into(Self::TextNote),
-        }
-    }
-}
-impl From<NoteTextNote> for NoteVariants {
-    fn from(branch: NoteTextNote) -> Self {
-        Self::TextNote(branch)
-    }
-}
-impl From<NoteImageNote> for NoteVariants {
-    fn from(branch: NoteImageNote) -> Self {
-        Self::ImageNote(branch)
     }
 }
 ::honig::object! {
@@ -4678,9 +4612,9 @@ impl From<Vec<ShelvesItemArrayItem>> for ShelvesItemVariants {
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotObjectSize(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotObjectSize, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotObjectSize {
+pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
+::honig::checked_deserialize!(TextNoteThenObjectSize, serde_json::Value);
+impl TryFrom<serde_json::Value> for TextNoteThenObjectSize {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -4704,12 +4638,12 @@ impl TryFrom<serde_json::Value> for NotObjectSize {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotObjectSize, serde_json::Value);
+::honig::checked_impls!(TextNoteThenObjectSize, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not2ObjectText(pub(super) serde_json::Value);
-::honig::checked_deserialize!(Not2ObjectText, serde_json::Value);
-impl TryFrom<serde_json::Value> for Not2ObjectText {
+pub struct TextNoteElseObjectText(pub(super) serde_json::Value);
+::honig::checked_deserialize!(TextNoteElseObjectText, serde_json::Value);
+impl TryFrom<serde_json::Value> for TextNoteElseObjectText {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -4732,7 +4666,7 @@ impl TryFrom<serde_json::Value> for Not2ObjectText {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(Not2ObjectText, serde_json::Value);
+::honig::checked_impls!(TextNoteElseObjectText, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteRgb(pub(super) [u8; 3]);
@@ -4758,9 +4692,9 @@ impl TryFrom<[u8; 3]> for TextNoteRgb {
 pub type NoteTextNoteRgb = TextNoteRgb;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked {
+pub struct TextNoteIf(pub(super) serde_json::Value);
+::honig::checked_deserialize!(TextNoteIf, serde_json::Value);
+impl TryFrom<serde_json::Value> for TextNoteIf {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -4780,7 +4714,7 @@ impl TryFrom<serde_json::Value> for NotChecked {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotChecked, serde_json::Value);
+::honig::checked_impls!(TextNoteIf, serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -5182,39 +5116,27 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        NotObject => super::NotObject;
+        TextNoteThenObject => super::TextNoteThenObject;
         required {}
         optional {
-            size(size): types::NotObjectSize = "size" => some, None,
+            size(size): types::TextNoteThenObjectSize = "size" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
-        Not2Object => super::Not2Object;
+        TextNoteElseObject => super::TextNoteElseObject;
         required {}
         optional {
-            text(text): types::Not2ObjectText = "text" => some, None,
+            text(text): types::TextNoteElseObjectText = "text" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
-        Not3 => super::Not3;
-        required {}
-        optional {
-            kind(kind): String = "kind" => some, None,
-            text(text): String = "text" => some, None,
-            size(size): i64 = "size" => some, None,
-        }
-        fixed {
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
-        Not4 => super::Not4;
+        ShelvesItemItems => super::ShelvesItemItems;
         required {
             sku(sku): R0: String = "sku",
         }
@@ -5224,7 +5146,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Not5 => super::Not5;
+        SealAllOf0 => super::SealAllOf0;
         required {}
         optional {
             batch(batch): String = "batch" => some, None,

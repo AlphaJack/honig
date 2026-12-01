@@ -36,6 +36,10 @@ use union::{
     str_enum,
 };
 
+/// A schema that a typed check decodes the value as: the schema, its pointer when it has one, and the pointer that
+/// names its type.
+type Queued = (Value, Option<String>, Option<String>);
+
 /// Builds a `TypeSpace` from schemas.
 #[derive(Debug)]
 pub(crate) struct Builder<'a> {
@@ -73,8 +77,8 @@ pub(crate) struct Builder<'a> {
     /// carries.
     reading: RefCell<Vec<String>>,
     /// The schemas that typed checks decode the value as (`not`, `dependentSchemas`), by index, with the pointer of
-    /// each when it has one. `finish` builds a type for each.
-    subschemas: RefCell<Vec<(Value, Option<String>)>>,
+    /// each when it has one and the pointer that names its type. `finish` builds a type for each.
+    subschemas: RefCell<Vec<Queued>>,
     /// The index of each queued subschema by its pointer and its text: queuing one looks it up in one step.
     subschema_index: RefCell<BTreeMap<(Option<String>, String), usize>>,
     /// The JSON kind of each type once it is final ([`Kinds`]).
@@ -313,26 +317,26 @@ impl<'a> Builder<'a> {
         // names. With a `type`, the struct or map stores them, and a map of one pattern its names.
         let Some(patterns) = patterns else {
             if s.get("type").is_none() && s.get("patternProperties").is_none() {
-                self.queue_closed(s, c);
+                self.queue_closed(s, at, c);
             }
             return;
         };
-        let at = at.map(|p| join(p, "patternProperties"));
+        let under = at.map(|p| join(p, "patternProperties"));
         c.pattern_properties = (patterns.iter())
-            .map(|(p, sub)| (p.clone(), self.queue_subschema(sub, at.as_deref().map(|a| join(a, p)))))
+            .map(|(p, sub)| (p.clone(), self.queue_subschema(sub, under.as_deref().map(|a| join(a, p)))))
             .collect();
-        self.queue_closed(s, c);
+        self.queue_closed(s, at, c);
     }
 
     /// Puts `additionalProperties` (`false` or a schema) of `s` into `c`: the names that `s` declares, and what the
     /// other names that no pattern matches accept.
-    fn queue_closed(&self, s: &Value, c: &mut Constraints) {
+    fn queue_closed(&self, s: &Value, at: Option<&str>, c: &mut Constraints) {
         let declared = s.get("properties").and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys);
         let declared = declared.cloned().collect();
         c.closed_to = match s.get("additionalProperties") {
             Some(Value::Bool(false)) => Some((declared, None)),
             Some(extra @ Value::Object(_)) => {
-                let n = self.queue_subschema(extra, None);
+                let n = self.queue_named(extra, None, at.map(|p| join(p, "additionalProperties")));
                 Some((declared, Some(n)))
             }
             _ => None,
@@ -349,7 +353,8 @@ impl<'a> Builder<'a> {
                 Leftover::Schema(self.queue_subschema(schema, at.map(|p| join(p, "unevaluatedProperties"))))
             }
         };
-        Some((self.evaluation(s, 0, true)?, leftover))
+        let named = at.map(|p| join(p, "unevaluatedProperties")).unwrap_or_default();
+        Some((self.evaluation(s, 0, Some(&named))?, leftover))
     }
 
     /// Returns `unevaluatedItems` of `s` as generated code checks it: what `s` evaluates of a list, and what the other
@@ -362,13 +367,14 @@ impl<'a> Builder<'a> {
                 Leftover::Schema(self.queue_subschema(schema, at.map(|p| join(p, "unevaluatedItems"))))
             }
         };
-        Some((self.evaluation(s, 0, true)?, leftover))
+        let named = at.map(|p| join(p, "unevaluatedItems")).unwrap_or_default();
+        Some((self.evaluation(s, 0, Some(&named))?, leftover))
     }
 
     /// Returns what `s` evaluates ([`Evaluated`] of names, [`EvaluatedItems`] of items). With `queue`, the schema of
-    /// each branch is queued for a type; without, nothing is. `None` when that is not known before the value is: a
+    /// each branch is queued for a type, named after that pointer; without, nothing is. `None` when that is not known before the value is: a
     /// `dependentSchemas`, a `$dynamicRef` or a cycle of references.
-    fn evaluation<E: Evaluation>(&self, s: &Value, depth: usize, queue: bool) -> Option<E> {
+    fn evaluation<E: Evaluation>(&self, s: &Value, depth: usize, queue: Option<&str>) -> Option<E> {
         if depth > MAX_SCHEMA_DEPTH {
             return None;
         }
@@ -380,7 +386,8 @@ impl<'a> Builder<'a> {
         if o.contains_key("$dynamicRef") {
             return None;
         }
-        let index = |b: &Value| if queue { self.queue_subschema(b, None) } else { 0 };
+        let named = queue.filter(|n| !n.is_empty()).map(str::to_owned);
+        let index = |b: &Value| if queue.is_some() { self.queue_named(b, None, named.clone()) } else { 0 };
         let mut ev = E::own(o, depth, &index);
         // A dependent schema evaluates when its name is present: when the value decodes as `{required: [name]}`.
         for (name, d) in o.get("dependentSchemas").and_then(Value::as_object).into_iter().flatten() {
@@ -453,13 +460,7 @@ impl<'a> Builder<'a> {
 
     /// Returns the index of `schema`, at `at`, in [`Builder::subschemas`], queued once.
     fn queue_subschema(&self, schema: &Value, at: Option<String>) -> usize {
-        let mut subschemas = self.subschemas.borrow_mut();
-        let n = subschemas.len();
-        let i = *self.subschema_index.borrow_mut().entry((at.clone(), schema.to_string())).or_insert(n);
-        if i == n {
-            subschemas.push((schema.clone(), at));
-        }
-        i
+        self.queue_named(schema, at.clone(), at)
     }
 
     /// Queues the item schemas of a tuple (`prefixItems`, then `items`) as subschemas.
@@ -491,8 +492,8 @@ impl<'a> Builder<'a> {
     /// Queues the schemas that a value also decodes as: the keywords beside a union, and the members of an `allOf` that
     /// one merged type cannot represent.
     fn queue_also(&self, s: &Value, at: Option<&str>, c: &mut Constraints) {
-        if let Some(beside) = beside_union(s) {
-            c.also.push(self.queue_subschema(&beside, None));
+        if let Some(beside) = beside_union(s).filter(|b| !self.in_every_branch(s, b, at)) {
+            c.also.push(self.queue_named(&beside, None, at.map(|p| join(p, "common"))));
         }
         // Members that one merged type cannot represent: the value also decodes as each of them.
         if self.lossy_all_of(s) {
@@ -513,9 +514,9 @@ impl<'a> Builder<'a> {
         let (dependents, names, pattern_map) = typed_object_keywords(s, &mut c);
         // What the names that nothing evaluated accept is known before the value is.
         let unevaluated =
-            s.get("unevaluatedProperties").is_some() && self.evaluation::<Evaluated>(s, 0, false).is_some();
+            s.get("unevaluatedProperties").is_some() && self.evaluation::<Evaluated>(s, 0, None).is_some();
         let unevaluated_items =
-            s.get("unevaluatedItems").is_some() && self.evaluation::<EvaluatedItems>(s, 0, false).is_some();
+            s.get("unevaluatedItems").is_some() && self.evaluation::<EvaluatedItems>(s, 0, None).is_some();
         // `propertyNames` of any other schema: each name decodes as its type.
         let names_any =
             !names && s.get("propertyNames").is_some() && s.as_object().is_some_and(|o| may_be(o, "object"));
@@ -1197,7 +1198,7 @@ impl<'a> Builder<'a> {
     /// Finishes the space: resolves placeholders, checks the defaults of fields and breaks cycles with `Box`.
     pub(crate) fn finish(mut self) -> TypeSpace {
         self.fill_deferred();
-        let subschemas = self.build_subschemas();
+        let (subschemas, subschema_names) = self.build_subschemas();
         for (at, why) in std::mem::take(self.unchecked.get_mut()) {
             self.diags.warning(at, format!("generated code does not check this schema: {why}"));
         }
@@ -1210,6 +1211,7 @@ impl<'a> Builder<'a> {
         self.check_defaults();
         let mut space = TypeSpace::new(self.defs);
         space.subschemas = subschemas;
+        space.subschema_names = subschema_names;
         break_cycles(&mut space);
         space
     }
@@ -1227,17 +1229,19 @@ impl Builder<'_> {
         self.depth = depth;
     }
 
-    fn build_subschemas(&mut self) -> Vec<(Ty, Constraints)> {
-        let mut built = vec![];
+    fn build_subschemas(&mut self) -> (Vec<(Ty, Constraints)>, Vec<Name>) {
+        let (mut built, mut names) = (vec![], vec![]);
         // Such a type judges the whole value: its objects keep the names that they do not declare, which its checks may
         // need (`required` of an undeclared name).
         let keep = std::mem::replace(&mut self.keep_unknown, true);
         loop {
             // The borrow ends here: building the type may queue more.
             let next = self.subschemas.borrow().get(built.len()).cloned();
-            let Some((schema, at)) = next else { break };
+            let Some((schema, at, named)) = next else { break };
             let ptr = at.clone().unwrap_or_else(|| format!("#/x-honig-not/{}", built.len()));
-            let ty = self.ty(&schema, &ptr, &Name::new("Not"));
+            let name = self.subschema_name(named.as_deref());
+            let ty = self.ty(&schema, &ptr, &name);
+            names.push(name);
             self.fill_deferred();
             let c = match &at {
                 Some(p) => self.constraints_at_ptr(&schema, p),
@@ -1246,7 +1250,7 @@ impl Builder<'_> {
             built.push((ty, c));
         }
         self.keep_unknown = keep;
-        built
+        (built, names)
     }
 }
 
