@@ -90,6 +90,7 @@ fn documented_examples_decode() {
         "\"hello\"",
     );
     value::<String>(&mut bad, "#/x-honig-not/5/properties/text/examples/0", "\"hello\"");
+    param::<f64>(&mut bad, "/paths/~1catalog/get/parameters/1/schema/default", "4.5");
     param::<
         i64,
     >(&mut bad, "/paths/~1notes/post/responses/201/headers/X-Count/example", "3");

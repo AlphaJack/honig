@@ -35,7 +35,7 @@ paths:
   # Named from their paths `get_catalog` and `get_catalog_params`: the helpers of the first are no item of the second.
   /catalog:
     get:
-      parameters: [{name: q, in: query, schema: {type: string}}]
+      parameters: [{name: q, in: query, schema: {type: string}}, {name: rating, in: query, schema: {type: number, default: 4.5}}]
       responses: {"204": {description: Listed.}}
   /catalog/params:
     get:

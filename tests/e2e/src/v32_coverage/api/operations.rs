@@ -190,14 +190,15 @@ pub mod get_report {
 pub mod get_catalog {
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/catalog";
-    #[derive(Debug, Clone, PartialEq, Eq)]
+    #[derive(Debug, Clone, PartialEq)]
     pub struct Params {
         pub q: Option<String>,
+        pub rating: f64,
     }
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self { q: None }
+            Self { q: None, rating: 4.5f64 }
         }
     }
     ::honig::default_from_new!(Params);
@@ -207,6 +208,7 @@ pub mod get_catalog {
             required {}
             optional {
                 q(q): String = "q" => some, None,
+                rating(rating): f64 = "rating" => value, 4.5f64,
             }
             fixed {}
         }
