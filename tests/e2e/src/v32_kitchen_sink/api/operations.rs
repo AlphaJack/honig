@@ -1181,12 +1181,12 @@ pub mod new_product {
             }
         }
     }
-    pub enum Security<A: super::super::server::Webhooks> {
+    pub enum Security<A: super::super::server::webhooks::Api> {
         Anonymous,
         Bearer(A::Bearer),
         OauthAndApiKey(A::Oauth, A::ApiKey),
     }
-    impl<A: super::super::server::Webhooks> Clone for Security<A> {
+    impl<A: super::super::server::webhooks::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
@@ -1238,12 +1238,12 @@ pub mod on_sold {
             }
         }
     }
-    pub enum Security<A: super::super::server::Webhooks> {
+    pub enum Security<A: super::super::server::webhooks::Api> {
         Anonymous,
         Bearer(A::Bearer),
         OauthAndApiKey(A::Oauth, A::ApiKey),
     }
-    impl<A: super::super::server::Webhooks> Clone for Security<A> {
+    impl<A: super::super::server::webhooks::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
@@ -1281,12 +1281,12 @@ pub mod shared {
             }
         }
     }
-    pub enum Security<A: super::super::server::Webhooks> {
+    pub enum Security<A: super::super::server::webhooks::Api> {
         Anonymous,
         Bearer(A::Bearer),
         OauthAndApiKey(A::Oauth, A::ApiKey),
     }
-    impl<A: super::super::server::Webhooks> Clone for Security<A> {
+    impl<A: super::super::server::webhooks::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,

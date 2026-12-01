@@ -16,7 +16,7 @@ use crate::ir::security::{SchemeKind, SecurityScheme as Scheme};
 
 /// Returns the schemes that the requirements of `ops` list, each once in the order of the description, with their
 /// `Credential` variant.
-fn used_schemes<'a>(api: &'a Api, ops: &[&Operation]) -> Vec<(&'a Scheme, String)> {
+pub(crate) fn used_schemes<'a>(api: &'a Api, ops: &[&Operation]) -> Vec<(&'a Scheme, String)> {
     let used: BTreeSet<&str> = requirements(ops.iter().copied()).map(|r| r.scheme.as_str()).collect();
     api.schemes.iter().zip(credential_variants(api)).filter(|(s, _)| used.contains(s.name.as_str())).collect()
 }
@@ -143,9 +143,10 @@ fn single_scheme(api: &Api, op: &Operation) -> Option<String> {
     }
 }
 
-/// Returns the trait that `op` is a method of: `Api` for a path operation, `Webhooks` for a webhook or callback.
-fn trait_of(op: &Operation) -> proc_macro2::Ident {
-    ident(if crate::emit::rust::http::shared::is_path(op) { "Api" } else { "Webhooks" })
+/// Returns the trait that `op` is a method of, below the server module: `Api` for a path operation, `webhooks::Api`
+/// for a webhook or callback.
+fn trait_of(op: &Operation) -> TokenStream {
+    if crate::emit::rust::http::shared::is_path(op) { quote!(Api) } else { quote!(webhooks::Api) }
 }
 
 /// Returns the `Security` of `op`: one variant per alternative of its `security` with what the `verify_` method of

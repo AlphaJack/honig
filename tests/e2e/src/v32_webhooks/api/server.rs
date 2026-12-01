@@ -31,134 +31,225 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
-pub trait Webhooks: Send + Sync + Sized + 'static {
-    fn error_response(rejection: WebhookRejection) -> ::honig::Response {
-        rejection.response()
-    }
-    fn new_product(
-        &self,
-        params: ops::new_product::Params,
-        ctx: &WebhookContext<'_>,
-    ) -> impl Future<Output = ops::new_product::Result> + Send;
-    fn on_event(
-        &self,
-        params: ops::on_event::Params,
-        ctx: &WebhookContext<'_>,
-    ) -> impl Future<Output = ops::on_event::Result> + Send;
-}
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Webhook {
-    NewProduct,
-    OnEvent,
-}
-pub struct WebhookRoutes<A> {
-    api: std::sync::Arc<A>,
-    webhook: Webhook,
-}
-#[must_use]
-pub fn webhook<A: Webhooks>(
-    api: std::sync::Arc<A>,
-    webhook: Webhook,
-) -> ::honig::Server<WebhookRoutes<A>> {
-    ::honig::Server::new(WebhookRoutes { api, webhook })
-}
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum WebhookOperation {
-    NewProduct,
-    OnEvent,
-}
-impl ::honig::Operation for WebhookOperation {
-    fn op(self) -> &'static ::honig::__private::Op {
-        match self {
-            Self::NewProduct => &NEW_PRODUCT_OP,
-            Self::OnEvent => &ON_EVENT_OP,
+pub mod webhooks {
+    use super::super::operations as ops;
+    use super::error_schema;
+    use std::future::Future;
+    pub trait Api: Send + Sync + Sized + 'static {
+        fn error_response(rejection: Rejection) -> ::honig::Response {
+            rejection.response()
         }
+        fn new_product(
+            &self,
+            params: ops::new_product::Params,
+            ctx: &Context<'_>,
+        ) -> impl Future<Output = ops::new_product::Result> + Send;
+        fn on_event(
+            &self,
+            params: ops::on_event::Params,
+            ctx: &Context<'_>,
+        ) -> impl Future<Output = ops::on_event::Result> + Send;
     }
-}
-pub type WebhookContext<'a> = ::honig::Context<'a, WebhookOperation>;
-pub type WebhookRejection = ::honig::Rejection<WebhookOperation>;
-impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
-    type Value = ();
-    type Operation = WebhookOperation;
-    fn error_response(
-        &self,
-    ) -> fn(::honig::Rejection<WebhookOperation>) -> ::honig::Response {
-        |rejection| A::error_response(rejection)
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum Webhook {
+        NewProduct,
+        OnEvent,
     }
-    fn paths(&self) -> &'static [&'static str] {
-        &[]
+    pub struct Routes<A> {
+        api: std::sync::Arc<A>,
+        webhook: Webhook,
     }
-    fn route(
-        &self,
-        method: &str,
-        _: &str,
-    ) -> Result<(WebhookOperation, ::honig::__private::Spans), ::honig::Reason> {
-        match (self.webhook, method) {
-            (Webhook::NewProduct, "POST") => {
-                Ok((WebhookOperation::NewProduct, ::honig::__private::Spans::default()))
-            }
-            (Webhook::OnEvent, "POST") => {
-                Ok((WebhookOperation::OnEvent, ::honig::__private::Spans::default()))
-            }
-            (webhook, _) => {
-                let allowed: Vec<&'static str> = WEBHOOK_METHODS
-                    .iter()
-                    .filter(|(w, _)| *w == webhook)
-                    .map(|(_, m)| *m)
-                    .collect();
-                Err(
-                    if allowed.is_empty() {
-                        ::honig::Reason::NotFound
-                    } else {
-                        ::honig::Reason::MethodNotAllowed(allowed)
-                    },
-                )
+    #[must_use]
+    pub fn serve<A: Api>(
+        api: std::sync::Arc<A>,
+        webhook: Webhook,
+    ) -> ::honig::Server<Routes<A>> {
+        ::honig::Server::new(Routes { api, webhook })
+    }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum Operation {
+        NewProduct,
+        OnEvent,
+    }
+    impl ::honig::Operation for Operation {
+        fn op(self) -> &'static ::honig::__private::Op {
+            match self {
+                Self::NewProduct => &NEW_PRODUCT_OP,
+                Self::OnEvent => &ON_EVENT_OP,
             }
         }
     }
-    fn errors(&self) -> ::honig::__private::ProblemSchemas {
-        error_schema
-    }
-    fn verify<'r>(
-        &'r self,
-        _: &'static str,
-        _: &'r str,
-        _: &'r ::honig::Request,
-    ) -> ::honig::__private::BoxFuture<
-        'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
-    > {
-        Box::pin(std::future::ready(Ok(None)))
-    }
-    fn call<'r>(
-        &'r self,
-        req: ::honig::Request,
-        call: ::honig::__private::Call<'r, Option<::honig::Passed<()>>, WebhookOperation>,
-    ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
-        Box::pin(async move {
-            let api = &*self.api;
-            let mut req = req;
-            let uri = req.uri().clone();
-            let raw_query = uri.query().unwrap_or_default();
-            let query = ::honig::__private::parse_query(raw_query);
-            let routed = ::honig::__private::Routed {
-                request: &mut req,
-                caps: &[],
-                raw_query,
-                query: &query,
-            };
-            match (self.webhook, routed.request.method().as_str()) {
-                (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
-                (Webhook::OnEvent, "POST") => on_event(api, routed, call).await,
-                _ => ::honig::__private::new_response(404),
+    pub type Context<'a> = ::honig::Context<'a, Operation>;
+    pub type Rejection = ::honig::Rejection<Operation>;
+    impl<A: Api> ::honig::__private::Operations for Routes<A> {
+        type Value = ();
+        type Operation = Operation;
+        fn error_response(
+            &self,
+        ) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
+            |rejection| A::error_response(rejection)
+        }
+        fn paths(&self) -> &'static [&'static str] {
+            &[]
+        }
+        fn route(
+            &self,
+            method: &str,
+            _: &str,
+        ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
+            match (self.webhook, method) {
+                (Webhook::NewProduct, "POST") => {
+                    Ok((Operation::NewProduct, ::honig::__private::Spans::default()))
+                }
+                (Webhook::OnEvent, "POST") => {
+                    Ok((Operation::OnEvent, ::honig::__private::Spans::default()))
+                }
+                (webhook, _) => {
+                    let allowed: Vec<&'static str> = METHODS
+                        .iter()
+                        .filter(|(w, _)| *w == webhook)
+                        .map(|(_, m)| *m)
+                        .collect();
+                    Err(
+                        if allowed.is_empty() {
+                            ::honig::Reason::NotFound
+                        } else {
+                            ::honig::Reason::MethodNotAllowed(allowed)
+                        },
+                    )
+                }
             }
+        }
+        fn errors(&self) -> ::honig::__private::ProblemSchemas {
+            error_schema
+        }
+        fn verify<'r>(
+            &'r self,
+            _: &'static str,
+            _: &'r str,
+            _: &'r ::honig::Request,
+        ) -> ::honig::__private::BoxFuture<
+            'r,
+            Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        > {
+            Box::pin(std::future::ready(Ok(None)))
+        }
+        fn call<'r>(
+            &'r self,
+            req: ::honig::Request,
+            call: ::honig::__private::Call<'r, Option<::honig::Passed<()>>, Operation>,
+        ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
+            Box::pin(async move {
+                let api = &*self.api;
+                let mut req = req;
+                let uri = req.uri().clone();
+                let raw_query = uri.query().unwrap_or_default();
+                let query = ::honig::__private::parse_query(raw_query);
+                let routed = ::honig::__private::Routed {
+                    request: &mut req,
+                    caps: &[],
+                    raw_query,
+                    query: &query,
+                };
+                match (self.webhook, routed.request.method().as_str()) {
+                    (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
+                    (Webhook::OnEvent, "POST") => on_event(api, routed, call).await,
+                    _ => ::honig::__private::new_response(404),
+                }
+            })
+        }
+    }
+    static METHODS: &[(Webhook, &str)] = &[
+        (Webhook::NewProduct, "POST"),
+        (Webhook::OnEvent, "POST"),
+    ];
+    static NEW_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+        "new_product",
+        "POST",
+        "newProduct",
+        "POST newProduct",
+        error_schema,
+    );
+    async fn new_product<A: Api>(
+        api: &A,
+        routed: ::honig::__private::Routed<'_>,
+        call: ::honig::__private::Call<
+            '_,
+            Option<
+                ::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>,
+            >,
+            Operation,
+        >,
+    ) -> ::honig::Response {
+        let steps = ::honig::__private::Steps {
+            api,
+            decode: new_product_params,
+            call: |a, p, (), c| Box::pin(a.new_product(p, c)),
+            encode: |r, _| Ok(new_product_encode(&r)),
+        };
+        ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+    }
+    fn new_product_params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::new_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::new_product::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
         })
     }
+    fn new_product_encode(resp: &ops::new_product::Response) -> ::honig::Response {
+        match resp {
+            ops::new_product::Response::Ok => ::honig::__private::new_response(200),
+            ops::new_product::Response::Gone => ::honig::__private::new_response(410),
+        }
+    }
+    static ON_EVENT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+        "on_event",
+        "POST",
+        "onEvent",
+        "POST onEvent",
+        error_schema,
+    );
+    async fn on_event<A: Api>(
+        api: &A,
+        routed: ::honig::__private::Routed<'_>,
+        call: ::honig::__private::Call<
+            '_,
+            Option<
+                ::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>,
+            >,
+            Operation,
+        >,
+    ) -> ::honig::Response {
+        let steps = ::honig::__private::Steps {
+            api,
+            decode: on_event_params,
+            call: |a, p, (), c| Box::pin(a.on_event(p, c)),
+            encode: |r, _| Ok(on_event_encode(&r)),
+        };
+        ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+    }
+    fn on_event_params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::on_event::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::on_event::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn on_event_encode(resp: &ops::on_event::Response) -> ::honig::Response {
+        let ops::on_event::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
 }
-static WEBHOOK_METHODS: &[(Webhook, &str)] = &[
-    (Webhook::NewProduct, "POST"),
-    (Webhook::OnEvent, "POST"),
-];
 static METHODS: &[&[(&str, Operation)]] = &[&[("POST", Operation::Subscribe)]];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
@@ -301,90 +392,4 @@ fn subscribe_params(
 fn subscribe_encode(resp: &ops::subscribe::Response) -> ::honig::Response {
     let ops::subscribe::Response::Created = resp;
     ::honig::__private::new_response(201)
-}
-static NEW_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "new_product",
-    "POST",
-    "newProduct",
-    "POST newProduct",
-    error_schema,
-);
-async fn new_product<A: Webhooks>(
-    api: &A,
-    routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        '_,
-        Option<
-            ::honig::Passed<<WebhookRoutes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        WebhookOperation,
-    >,
-) -> ::honig::Response {
-    let steps = ::honig::__private::Steps {
-        api,
-        decode: new_product_params,
-        call: |a, p, (), c| Box::pin(a.new_product(p, c)),
-        encode: |r, _| Ok(new_product_encode(&r)),
-    };
-    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn new_product_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::new_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::new_product::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn new_product_encode(resp: &ops::new_product::Response) -> ::honig::Response {
-    match resp {
-        ops::new_product::Response::Ok => ::honig::__private::new_response(200),
-        ops::new_product::Response::Gone => ::honig::__private::new_response(410),
-    }
-}
-static ON_EVENT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "on_event",
-    "POST",
-    "onEvent",
-    "POST onEvent",
-    error_schema,
-);
-async fn on_event<A: Webhooks>(
-    api: &A,
-    routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        '_,
-        Option<
-            ::honig::Passed<<WebhookRoutes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        WebhookOperation,
-    >,
-) -> ::honig::Response {
-    let steps = ::honig::__private::Steps {
-        api,
-        decode: on_event_params,
-        call: |a, p, (), c| Box::pin(a.on_event(p, c)),
-        encode: |r, _| Ok(on_event_encode(&r)),
-    };
-    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn on_event_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::on_event::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::on_event::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn on_event_encode(resp: &ops::on_event::Response) -> ::honig::Response {
-    let ops::on_event::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

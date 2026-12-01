@@ -63,8 +63,8 @@ pub(crate) fn handlers(api: &Api, opts: &super::Options) -> Result<Vec<Handler>,
         .map(|op| {
             let method = http::api_handler(op, module);
             let server_trait = http::server_trait(op);
-            let named = syntax::ident(server_trait);
-            let printed = syntax::print("handler", quote!(impl #named for Server { #method }), false)?;
+            // The first and last line of the `impl` are cut: only the method is printed.
+            let printed = syntax::print("handler", quote!(impl Api for Server { #method }), false)?;
             let lines: Vec<&str> = printed.lines().collect();
             let code = lines.get(1..lines.len().saturating_sub(1)).unwrap_or_default().join("\n");
             Ok(Handler { name: syntax::snake_ident(&op.name).to_string(), server_trait, code })
@@ -328,7 +328,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
             names.push(quote!(Operation, Context, Rejection, RequestEvent, Server));
         }
         if hooks {
-            names.push(quote!(webhook, Webhook, Webhooks, WebhookOperation, WebhookContext, WebhookRejection));
+            names.push(quote!(webhooks));
         }
         let names = if names.len() == 1 { quote!(Api) } else { quote!({ #(#names),* }) };
         quote! { pub mod server; pub use server::#names; }
