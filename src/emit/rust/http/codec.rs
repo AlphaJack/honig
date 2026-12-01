@@ -413,20 +413,21 @@ pub(crate) fn decode_contents(
     if order.last().is_some_and(|(i, _)| *i == 0) {
         order.pop();
     }
+    // Media types that decode the same way share one condition. One that decodes as the fallback after it needs none.
+    let fallback = fallback.to_string();
+    let mut groups: Vec<(Vec<Literal>, TokenStream)> = vec![];
     for (_, (c, b)) in order.into_iter().rev() {
         let (m, x) = (lit(&c.media), variant(c, wrap(*b, one(c))));
-        chain = quote!(if ::honig::__private::media_matches(#ct, #m) { #x } else #chain);
+        match groups.last_mut() {
+            None if x.to_string() == fallback => {}
+            Some((ms, last)) if last.to_string() == x.to_string() => ms.push(m),
+            _ => groups.push((vec![m], x)),
+        }
+    }
+    for (ms, x) in groups {
+        chain = quote!(if #(::honig::__private::media_matches(#ct, #ms))||* { #x } else #chain);
     }
     chain
-}
-
-/// Does decoding use the `Content-Type` (`ct`)? To choose among several, for a multipart boundary or for the media
-/// type that a [`honig::Blob`] of a range keeps.
-pub(crate) fn needs_ct(contents: &[Content]) -> bool {
-    contents.len() > 1
-        || contents
-            .iter()
-            .any(|c| c.kind.is_multipart() || (c.kind == MediaKind::Bytes && blob(c) && c.media.contains('*')))
 }
 
 /// Returns the `encoding.contentType` of each property. The first listed when there are several.

@@ -23,6 +23,48 @@ impl<T> Client<T> {
     const WITH: &[(&str, &str)] = &[];
 }
 impl<T: ::honig::Transport> Client<T> {
+    pub async fn get_stock(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::get_stock::Params>,
+    ) -> Result<ops::get_stock::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/stock");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::Message::set_header(
+            &mut req,
+            "Accept",
+            match p.media {
+                ops::get_stock::Media::Json => "application/json, text/json;q=0.9",
+                ops::get_stock::Media::Json2 => "text/json, application/json;q=0.9",
+            },
+        )?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 200 {
+            {
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/json", "text/json"],
+                )?;
+                Ok(
+                    ops::get_stock::Response::Ok({
+                        ::honig::__private::json_decode(Some(status), &body)?
+                    }),
+                )
+            }
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
     pub async fn get_report(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::get_report::Params>,
