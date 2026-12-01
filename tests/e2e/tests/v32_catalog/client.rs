@@ -137,10 +137,8 @@ fn feed(
     retry: Duration,
 ) -> api::Items<types::ProductEvent> {
     let after = events.iter().position(|(id, _)| Some(id.as_str()) == last_event_id).map_or(0, |i| i + 1);
-    let records: Vec<_> = std::iter::once(honig::Sse::Retry(retry))
-        .chain(events[after..].iter().map(|(id, item)| honig::Sse::with_id(id.clone(), item.clone())))
-        .collect();
-    api::Items::events(futures_util::stream::iter(records)).heartbeat(Duration::from_secs(60))
+    let records = events[after..].iter().map(|(id, item)| honig::Sse::with_id(id.clone(), item.clone()));
+    api::Items::from_events(records).retry(retry).heartbeat(Duration::from_secs(60))
 }
 // ANCHOR_END: feed
 
@@ -190,10 +188,14 @@ fn the_description_gives_the_url_of_its_server() {
     assert_eq!(described_url().as_deref(), Some("https://shop.example.com/v1"));
 }
 
-/// A `200` with the feed of `events` after `last_event_id`, which asks to reconnect at once.
-fn events_response(events: &[(String, types::ProductEvent)], last_event_id: Option<&str>) -> api::Response {
+/// A `200` with the feed of `events` after `last_event_id`, which asks to reconnect after `retry`.
+fn events_response(
+    events: &[(String, types::ProductEvent)],
+    last_event_id: Option<&str>,
+    retry: Duration,
+) -> api::Response {
     let mut resp = honig::__private::new_response(200);
-    let items = feed(events, last_event_id, Duration::ZERO);
+    let items = feed(events, last_event_id, retry);
     honig::__private::set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
     resp
 }
@@ -224,9 +226,22 @@ async fn product_events(
 
 #[tokio::test]
 async fn the_feed_is_read_to_its_end() {
-    let client =
-        catalog(|_| std::future::ready(events_response(&[("e1".to_owned(), created(0, "Acacia honey"))], None)));
+    let client = catalog(|_| {
+        std::future::ready(events_response(&[("e1".to_owned(), created(0, "Acacia honey"))], None, Duration::ZERO))
+    });
     assert_eq!(product_events(&client).await.unwrap(), [created(0, "Acacia honey")]);
+}
+
+#[tokio::test]
+async fn the_feed_sends_its_retry_first_and_each_event_with_its_id() {
+    let events = [("e1".to_owned(), created(0, "Acacia honey"))];
+    let client = catalog(move |_| std::future::ready(events_response(&events, None, Duration::from_secs(7))));
+    let params = ops::stream_product_events::Params::new();
+    let api::Streamed::Ok(mut stream) = client.stream_product_events(params).await.unwrap() else {
+        panic!("no feed");
+    };
+    assert_eq!(stream.recv().await.unwrap().unwrap(), created(0, "Acacia honey"));
+    assert_eq!((stream.retry(), stream.last_event_id()), (Duration::from_secs(7), "e1".to_owned()));
 }
 
 // ANCHOR: reconnect
@@ -259,8 +274,8 @@ async fn the_feed_resumes_after_the_last_event_read() {
         let last = header(&req, "Last-Event-ID").map(str::to_owned);
         seen.lock().unwrap().push(last.clone());
         std::future::ready(match last.as_deref() {
-            None => events_response(&events[..1], None),
-            Some("e1") => events_response(&events, Some("e1")),
+            None => events_response(&events[..1], None, Duration::ZERO),
+            Some("e1") => events_response(&events, Some("e1"), Duration::ZERO),
             Some(_) => honig::__private::new_response(204),
         })
     });
