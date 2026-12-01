@@ -204,6 +204,45 @@ impl ProductLaunch {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Shelves(pub(super) Vec<ShelvesItem>);
+::honig::checked_deserialize!(Shelves, Vec < ShelvesItem >);
+impl TryFrom<Vec<ShelvesItem>> for Shelves {
+    type Error = ::honig::BuildError;
+    fn try_from(value: Vec<ShelvesItem>) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let base = &::honig::InstanceLocation::Root;
+                for (index, v) in value.iter().enumerate() {
+                    {
+                        let json = ::honig::__private::to_value(v).unwrap_or_default();
+                        let json = &::honig::__private::Content::of(&json);
+                        let items = json.as_array().unwrap_or_default();
+                        for (i, item) in items.iter().enumerate() {
+                            if let Err(e) = item.decode_ref::<Not5>() {
+                                ::honig::__private::violation(
+                                    out,
+                                    &::honig::InstanceLocation::Index(
+                                        &::honig::InstanceLocation::Index(base, index),
+                                        i,
+                                    ),
+                                    e.to_string(),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(Shelves, Vec < ShelvesItem >);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
@@ -746,6 +785,53 @@ impl NoteImageNoteSource {
 }
 ::honig::const_impls!(NoteImageNoteSource, VALUE);
 pub use NoteTextNoteKind as TextNoteKind;
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShelvesItem(pub(super) ShelvesItemVariants);
+::honig::checked_deserialize!(ShelvesItem, ShelvesItemVariants, once);
+impl ShelvesItem {
+    fn checked(
+        value: ShelvesItemVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let items = json.as_array().unwrap_or_default();
+                for (i, item) in items.iter().enumerate() {
+                    if let Err(e) = item.decode_ref::<Not4>() {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::InstanceLocation::Index(
+                                &::honig::InstanceLocation::Root,
+                                i,
+                            ),
+                            e.to_string(),
+                        );
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(ShelvesItem, ShelvesItemVariants);
+::honig::checked_impls!(ShelvesItem, ShelvesItemVariants);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ShelvesItemArrayItem {
+        pub sku: String,
+    }
+}
+impl ShelvesItemArrayItem {
+    #[must_use]
+    pub const fn new(sku: String) -> Self {
+        Self { sku }
+    }
+}
 pub use NoteImageNoteKind as ImageNoteKind;
 pub type ImageNoteFrame = NoteImageNoteFrame;
 pub type ImageNotePublic = bool;
@@ -1003,6 +1089,42 @@ impl Not3 {
         }
     }
 }
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Not4 {
+        pub sku: String,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl Not4 {
+    #[must_use]
+    pub const fn new(sku: String) -> Self {
+        Self {
+            sku,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Not5 {
+        pub sku: String,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl Not5 {
+    #[must_use]
+    pub const fn new(sku: String) -> Self {
+        Self {
+            sku,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum NoteVariants {
     TextNote(NoteTextNote),
@@ -1163,6 +1285,23 @@ impl NoteTextNoteFields {
             rgb: None,
             size: None,
         }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShelvesItemVariants {
+    Array(Vec<ShelvesItemArrayItem>),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(ShelvesItemVariants { Array, Other });
+::honig::by_kind_deserialize!(
+    ShelvesItemVariants {
+        Array => Array,
+    };
+    Null | Bool | Integer | Number | String | Object => Other
+);
+impl From<Vec<ShelvesItemArrayItem>> for ShelvesItemVariants {
+    fn from(branch: Vec<ShelvesItemArrayItem>) -> Self {
+        Self::Array(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -1390,6 +1529,14 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        ShelvesItemArrayItem => super::ShelvesItemArrayItem;
+        required {
+            sku(sku): R0: String = "sku",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         CropVariant1Variant2 => super::CropVariant1Variant2;
         required {}
         optional {
@@ -1487,6 +1634,26 @@ pub mod builders {
             text(text): String = "text" => some, None,
             size(size): i64 = "size" => some, None,
         }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        Not4 => super::Not4;
+        required {
+            sku(sku): R0: String = "sku",
+        }
+        optional {}
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        Not5 => super::Not5;
+        required {
+            sku(sku): R0: String = "sku",
+        }
+        optional {}
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }
