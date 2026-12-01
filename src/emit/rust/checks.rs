@@ -1135,7 +1135,8 @@ fn tuple_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Token
         }),
         Rest::Schema(n) => {
             let check = decodes(*n, &quote!(i));
-            Some(quote!(for (i, item) in items.iter().enumerate().skip(#len) { #check }))
+            let skip = (!prefix.is_empty()).then(|| quote!(.skip(#len)));
+            Some(quote!(for (i, item) in items.iter().enumerate() #skip { #check }))
         }
     };
     // A value of another kind has no items to check.
