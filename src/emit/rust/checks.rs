@@ -265,38 +265,42 @@ fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Tok
             quote!(if #matches && let Err(e) = item.decode_ref::<#schema>() { #refuse })
         }
     });
+    // A name that no pattern matched is the rest: the flag exists only with patterns, and the value is read only when
+    // a pattern or the schema of the rest decodes it.
+    let patterned = !c.pattern_properties.is_empty();
     let (start, refuse) = match &c.closed_to {
         Some((declared, extra)) => {
-            // `&& !declared.contains(name)`, or nothing when no name is declared.
-            let undeclared = (!declared.is_empty()).then(|| {
+            let mut rest = vec![];
+            if patterned {
+                rest.push(quote!(!matched));
+            }
+            if !declared.is_empty() {
                 let declared = declared.iter().map(|d| lit(d));
-                quote!(&& ![#(#declared),*].contains(&name))
-            });
+                rest.push(quote!(![#(#declared),*].contains(&name)));
+            }
             let other = match extra {
-                None => quote! {
-                    if !matched #undeclared {
-                        ::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), "no value is allowed here");
-                    }
-                },
+                None => {
+                    let refuse = quote!(::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), "no value is allowed here"););
+                    if rest.is_empty() { refuse } else { quote!(if #(#rest)&&* { #refuse }) }
+                }
                 Some(n) => {
                     let t = ty(*n);
                     quote! {
-                        if !matched
-                            #undeclared
-                            && let Err(e) = item.decode_ref::<#t>()
-                        {
+                        if #(#rest &&)* let Err(e) = item.decode_ref::<#t>() {
                             ::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), e.to_string());
                         }
                     }
                 }
             };
-            (Some(quote!(let mut matched = false;)), Some(other))
+            (patterned.then(|| quote!(let mut matched = false;)), Some(other))
         }
         None => (None, None),
     };
+    let reads = patterned || c.closed_to.as_ref().is_some_and(|(_, extra)| extra.is_some());
+    let item = if reads { quote!(item) } else { quote!(_) };
     quote! {
         if let Some(object) = json.as_object() {
-            for (name, item) in object {
+            for (name, #item) in object {
                 #start
                 #(#patterns)*
                 #refuse

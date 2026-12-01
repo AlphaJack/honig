@@ -272,6 +272,49 @@ impl Default for GiftCard {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Seal(pub(super) SealFields);
+::honig::checked_deserialize!(Seal, SealFields, once);
+impl Seal {
+    fn checked(
+        value: SealFields,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for (name, _) in object {
+                        if !["batch"].contains(&name) {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::InstanceLocation::Key(
+                                    &::honig::InstanceLocation::Root,
+                                    name,
+                                ),
+                                "no value is allowed here",
+                            );
+                        }
+                    }
+                }
+                if let Err(e) = json.decode_ref::<Not6>() {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::InstanceLocation::Root,
+                        e.to_string(),
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Seal, SealFields);
+::honig::checked_impls!(Seal, SealFields);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
@@ -861,6 +904,7 @@ impl ShelvesItemArrayItem {
         Self { sku }
     }
 }
+pub type SealBatch = String;
 pub use NoteImageNoteKind as ImageNoteKind;
 pub type ImageNoteFrame = NoteImageNoteFrame;
 pub type ImageNotePublic = bool;
@@ -1154,6 +1198,25 @@ impl Not5 {
         }
     }
 }
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Not6 {
+        #[optional]
+        pub batch: String,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl Not6 {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            batch: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum NoteVariants {
     TextNote(NoteTextNote),
@@ -1222,6 +1285,20 @@ impl TextNoteFields {
             point: None,
             rgb: None,
         }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct SealFields {
+        #[optional]
+        pub batch: SealBatch,
+    }
+}
+impl SealFields {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { batch: None }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1506,6 +1583,14 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        Seal => super::SealFields, try_from super::Seal;
+        required {}
+        optional {
+            batch(batch): types::SealBatch = "batch" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ImageNote => super::ImageNote;
         required {
             url(url): R0: String = "url",
@@ -1696,6 +1781,16 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
+        Not6 => super::Not6;
+        required {}
+        optional {
+            batch(batch): String = "batch" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
         TextNoteFields => super::TextNoteFields;
         required {
             text(text): R0: String = "text",
@@ -1704,6 +1799,14 @@ pub mod builders {
             kind(kind): types::TextNoteKind = "kind" => some, None,
             point(point): [f64; 2] = "point" => some, None,
             rgb(rgb): types::TextNoteRgb = "rgb" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        SealFields => super::SealFields;
+        required {}
+        optional {
+            batch(batch): types::SealBatch = "batch" => some, None,
         }
         fixed {}
     }
