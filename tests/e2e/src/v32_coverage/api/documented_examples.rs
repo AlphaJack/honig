@@ -24,6 +24,9 @@ fn param<T: serde::de::DeserializeOwned>(
 fn documented_examples_decode() {
     let mut bad = vec![];
     value::<
+        String,
+    >(&mut bad, "/components/schemas/GiftCard/properties/message/default", "\"\"");
+    value::<
         types::Pixels,
     >(&mut bad, "/components/schemas/ImageNote/properties/width/default", "64");
     value::<
