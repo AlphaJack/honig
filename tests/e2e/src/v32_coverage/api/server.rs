@@ -459,6 +459,18 @@ async fn get_catalog<A: Api>(
                 ::honig::__private::query_text(query, "q", "/query/q")?,
                 "/query/q",
             )?,
+            rating: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                        query,
+                        "rating",
+                        "/query/rating",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Primitive,
+                        true,
+                    )?
+                    .or_else(|| Some(serde_json::Value::from(4.5f64))),
+                "/query/rating",
+            )?,
         })
     }
     fn to_response(resp: &ops::get_catalog::Response) -> ::honig::Response {

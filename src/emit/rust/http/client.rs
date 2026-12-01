@@ -286,19 +286,22 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
 }
 
 /// Encodes query parameter `p` into `query`. A parameter at its `default` means the same left out, and some servers
-/// refuse it anyway, so it stays out.
+/// refuse it anyway, so it stays out. A float is at its default when its bits are: a value computed another way is
+/// sent.
 fn query_param(space: &Space<'_>, p: &Param) -> TokenStream {
     let (wire, v, e) = (lit(&p.wire), value_expr(p), param_enc(p));
     let encode = quote!(::honig::__private::encode_query(&mut query, #wire, &#v, #e)?;);
+    let float = matches!(space.types.unalias(&p.ty), Ty::F32 | Ty::F64);
     crate::emit::rust::http::shared::spec_default(space, p).map_or_else(
         || encode.clone(),
         |d| {
             // An enum default spells out its type, `types::Kind::User`. The client module does not import `types`.
             let d =
                 if matches!(space.types.unalias(&p.ty), Ty::Named(_)) { quote!({ use super::types; #d }) } else { d };
+            let differs = if float { quote!(#v.to_bits() != default.to_bits()) } else { quote!(#v != default) };
             quote! {
                 let default = #d;
-                if #v != default {
+                if #differs {
                     #encode
                 }
             }
