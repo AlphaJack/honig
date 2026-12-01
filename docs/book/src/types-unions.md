@@ -16,7 +16,7 @@ A property that only some branches have takes a `match`:
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:union-match}}
 ```
 
-A union gets `From` for each branch only when no two branches have the same Rust type. It gets a method for a property only when every branch has it, required, with the same Rust type. The discriminator has none: the variant already tells it.
+A union gets `From` for each branch only when no two branches have the same Rust type. It gets a method for a property only when every branch has it, required, with the same Rust type. The discriminator has none: the variant already tells it. A branch far larger than the others is stored in a `Box`, so the enum stays as small as its other branches. `From` still takes the branch itself.
 
 ## How a value selects its branch
 

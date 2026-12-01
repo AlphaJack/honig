@@ -1002,14 +1002,14 @@ impl<'de> serde::Deserialize<'de> for Bundle {
         out
     }
 }
-impl From<Box<BundleVariant2>> for Bundle {
-    fn from(branch: Box<BundleVariant2>) -> Self {
-        Self::Variant2(branch)
+impl From<BundleVariant2> for Bundle {
+    fn from(branch: BundleVariant2) -> Self {
+        Self::Variant2(Box::new(branch))
     }
 }
-impl From<Box<BundleVariant1>> for Bundle {
-    fn from(branch: Box<BundleVariant1>) -> Self {
-        Self::Variant1(branch)
+impl From<BundleVariant1> for Bundle {
+    fn from(branch: BundleVariant1) -> Self {
+        Self::Variant1(Box::new(branch))
     }
 }
 ::honig::object! {

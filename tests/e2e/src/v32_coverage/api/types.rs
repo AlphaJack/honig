@@ -2881,6 +2881,29 @@ impl Listing {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Tender {
+    Variant1(Box<TenderVariant1>),
+    String(String),
+}
+::honig::union_serialize!(Tender { String, Variant1 });
+::honig::by_kind_deserialize!(
+    Tender {
+        String => String,
+        Object => Variant1,
+    };
+    Null | Bool | Integer | Number | Array => none
+);
+impl From<TenderVariant1> for Tender {
+    fn from(branch: TenderVariant1) -> Self {
+        Self::Variant1(Box::new(branch))
+    }
+}
+impl From<String> for Tender {
+    fn from(branch: String) -> Self {
+        Self::String(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
@@ -3642,6 +3665,107 @@ pub enum ListingEstoque {
         在庫切れ => "在庫切れ。",
     }
 );
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct TenderVariant1 {
+        pub holder: String,
+        #[optional]
+        pub number: String,
+        #[optional]
+        pub expiry: String,
+        #[optional]
+        pub brand: String,
+        #[optional]
+        pub country: String,
+        #[optional]
+        pub funding: String,
+        #[optional]
+        pub issuer: String,
+        #[optional]
+        pub last4: String,
+        #[optional]
+        pub network: String,
+        #[optional]
+        pub wallet: String,
+        #[optional]
+        pub street: String,
+        #[optional]
+        pub city: String,
+        #[optional]
+        pub postcode: String,
+        #[optional]
+        pub region: String,
+        #[optional]
+        pub phone: String,
+        #[optional]
+        pub email: String,
+        #[optional]
+        pub reference: String,
+        #[optional]
+        pub descriptor: String,
+        #[optional]
+        pub currency: String,
+        #[optional]
+        pub fingerprint: String,
+        #[optional]
+        pub mandate: String,
+        #[optional]
+        pub token: String,
+        #[optional]
+        pub checks: String,
+        #[optional]
+        pub three_d: String,
+        #[optional]
+        pub installments: String,
+        #[optional]
+        pub label: String,
+        #[optional]
+        pub created: String,
+        #[optional]
+        pub updated: String,
+        #[optional]
+        pub note: String,
+        #[optional]
+        pub source: String,
+    }
+}
+impl TenderVariant1 {
+    #[must_use]
+    pub const fn new(holder: String) -> Self {
+        Self {
+            holder,
+            number: None,
+            expiry: None,
+            brand: None,
+            country: None,
+            funding: None,
+            issuer: None,
+            last4: None,
+            network: None,
+            wallet: None,
+            street: None,
+            city: None,
+            postcode: None,
+            region: None,
+            phone: None,
+            email: None,
+            reference: None,
+            descriptor: None,
+            currency: None,
+            fingerprint: None,
+            mandate: None,
+            token: None,
+            checks: None,
+            three_d: None,
+            installments: None,
+            label: None,
+            created: None,
+            updated: None,
+            note: None,
+            source: None,
+        }
+    }
+}
 pub use NoteImageNoteKind as ImageNoteKind;
 pub type ImageNoteFrame = NoteImageNoteFrame;
 pub type ImageNotePublic = bool;
@@ -4590,6 +4714,44 @@ pub mod builders {
         required {}
         optional {
             bottled_at(bottled_at): String = "bottledAt" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        TenderVariant1 => super::TenderVariant1;
+        required {
+            holder(holder): R0: String = "holder",
+        }
+        optional {
+            number(number): String = "number" => some, None,
+            expiry(expiry): String = "expiry" => some, None,
+            brand(brand): String = "brand" => some, None,
+            country(country): String = "country" => some, None,
+            funding(funding): String = "funding" => some, None,
+            issuer(issuer): String = "issuer" => some, None,
+            last4(last4): String = "last4" => some, None,
+            network(network): String = "network" => some, None,
+            wallet(wallet): String = "wallet" => some, None,
+            street(street): String = "street" => some, None,
+            city(city): String = "city" => some, None,
+            postcode(postcode): String = "postcode" => some, None,
+            region(region): String = "region" => some, None,
+            phone(phone): String = "phone" => some, None,
+            email(email): String = "email" => some, None,
+            reference(reference): String = "reference" => some, None,
+            descriptor(descriptor): String = "descriptor" => some, None,
+            currency(currency): String = "currency" => some, None,
+            fingerprint(fingerprint): String = "fingerprint" => some, None,
+            mandate(mandate): String = "mandate" => some, None,
+            token(token): String = "token" => some, None,
+            checks(checks): String = "checks" => some, None,
+            three_d(three_d): String = "three_d" => some, None,
+            installments(installments): String = "installments" => some, None,
+            label(label): String = "label" => some, None,
+            created(created): String = "created" => some, None,
+            updated(updated): String = "updated" => some, None,
+            note(note): String = "note" => some, None,
+            source(source): String = "source" => some, None,
         }
         fixed {}
     }
