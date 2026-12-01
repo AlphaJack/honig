@@ -1192,14 +1192,14 @@ pub type ProductQueryMinRating = ProductRating;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ProductQuerySort {
     Name,
-    Name2,
+    MinusName,
     Rating,
-    Rating2,
+    MinusRating,
 }
 ::honig::str_enum_impls!(
     ProductQuerySort {
-        Name2 => "-name",
-        Rating2 => "-rating",
+        MinusName => "-name",
+        MinusRating => "-rating",
         Name => "name",
         Rating => "rating",
     }
