@@ -4,10 +4,18 @@
     pub struct Order {
         pub id: String,
         pub status: Status,
-        #[optional]
-        pub priority: OrderPriority,
-        #[optional]
-        pub delivery: Delivery,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub priority: Option<OrderPriority>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub delivery: Option<Delivery>,
     }
 }
 impl Order {
@@ -157,10 +165,18 @@ impl TryFrom<i64> for OrderPriority {
     pub struct OrderRequest {
         pub id: String,
         pub status: StatusRequest,
-        #[optional]
-        pub priority: OrderPriorityRequest,
-        #[optional]
-        pub delivery: DeliveryRequest,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub priority: Option<OrderPriorityRequest>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub delivery: Option<DeliveryRequest>,
     }
 }
 impl OrderRequest {

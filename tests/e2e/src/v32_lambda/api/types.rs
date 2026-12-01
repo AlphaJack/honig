@@ -4,13 +4,25 @@
     pub struct GetItemOk {
         pub id: String,
         pub tags: Vec<String>,
-        #[optional]
-        pub trace: String,
-        #[optional]
-        pub session: String,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub trace: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub session: Option<String>,
         #[serde(rename = "sourceIp")]
-        pub source_ip: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub source_ip: Option<String>,
     }
 }
 impl GetItemOk {

@@ -36,12 +36,24 @@ impl UploadImageXChecksum {
     pub struct UploadBody {
         pub image: ::honig::Binary,
         pub meta: UploadBodyMeta,
-        #[optional]
-        pub tags: Vec<String>,
-        #[optional]
-        pub bundle: UploadBodyBundle,
-        #[optional]
-        pub pages: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<Vec<String>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub bundle: Option<UploadBodyBundle>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub pages: Option<Vec<String>>,
     }
 }
 impl UploadBody {
@@ -60,8 +72,12 @@ impl UploadBody {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct UploadBodyMeta {
         pub title: String,
-        #[optional]
-        pub width: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub width: Option<i64>,
     }
 }
 impl UploadBodyMeta {
@@ -73,10 +89,18 @@ impl UploadBodyMeta {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UploadBodyBundle {
-        #[optional]
-        pub note: String,
-        #[optional]
-        pub scan: ::honig::Binary,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub note: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub scan: Option<::honig::Binary>,
     }
 }
 impl UploadBodyBundle {
@@ -88,8 +112,12 @@ impl UploadBodyBundle {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct PutIconBody {
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
         pub icon: ::honig::Binary,
     }
 }
@@ -102,8 +130,12 @@ impl PutIconBody {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct UploadScanBody {
-        #[optional]
-        pub label: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub label: Option<String>,
         pub scan: ::honig::Binary,
     }
 }

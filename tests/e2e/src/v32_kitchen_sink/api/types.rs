@@ -184,10 +184,18 @@ impl Shape {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Error {
-        #[optional]
-        pub code: i64,
-        #[optional]
-        pub message: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub code: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub message: Option<String>,
     }
 }
 impl Error {
@@ -509,14 +517,26 @@ pub type CandleWeight = ProductWeight;
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SubmitFormBody {
         pub tags: Vec<String>,
-        #[optional]
-        pub filter: SubmitFormBodyFilter,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub filter: Option<SubmitFormBodyFilter>,
         #[deprecated]
-        pub note: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub note: Option<String>,
         pub priority: SubmitFormBodyPriority,
-        #[optional]
-        pub blob: ::honig::Binary,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub blob: Option<::honig::Binary>,
     }
 }
 impl SubmitFormBody {
@@ -535,8 +555,12 @@ impl SubmitFormBody {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SubmitFormBodyFilter {
         pub a: String,
-        #[optional]
-        pub b: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub b: Option<String>,
     }
 }
 impl SubmitFormBodyFilter {
@@ -579,8 +603,12 @@ impl TryFrom<i64> for SubmitFormBodyPriority {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct PutBlobOkXQuota {
         pub limit: i64,
-        #[optional]
-        pub scope: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub scope: Option<String>,
     }
 }
 impl PutBlobOkXQuota {
@@ -624,10 +652,18 @@ impl ListProductsLimit {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct CreateProductBody {
-        #[optional]
-        pub meta: Product,
-        #[optional]
-        pub photo: ::honig::Binary,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<Product>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub photo: Option<::honig::Binary>,
     }
 }
 impl CreateProductBody {
@@ -639,12 +675,24 @@ impl CreateProductBody {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct SearchQ {
-        #[optional]
-        pub term: String,
-        #[optional]
-        pub page: i64,
-        #[optional]
-        pub filters: std::collections::BTreeMap<String, serde_json::Value>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub term: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub page: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub filters: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     }
 }
 impl SearchQ {
@@ -660,13 +708,25 @@ impl SearchQ {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct SearchOkItem {
-        #[optional]
-        pub event: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<String>,
         pub data: SearchOkItemData,
-        #[optional]
-        pub id: String,
-        #[optional]
-        pub retry: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub retry: Option<i64>,
     }
 }
 impl SearchOkItem {
@@ -710,8 +770,12 @@ impl From<Not2Object> for Not2 {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Not2Object {
-        #[optional]
-        pub kind: Not2ObjectKind,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub kind: Option<Not2ObjectKind>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
@@ -887,10 +951,18 @@ impl ShapeRequest {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct CreateProductBodyRequest {
-        #[optional]
-        pub meta: ProductRequest,
-        #[optional]
-        pub photo: ::honig::Binary,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<ProductRequest>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub photo: Option<::honig::Binary>,
     }
 }
 impl CreateProductBodyRequest {
@@ -902,13 +974,25 @@ impl CreateProductBodyRequest {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct SearchOkItemRequest {
-        #[optional]
-        pub event: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<String>,
         pub data: SearchOkItemDataRequest,
-        #[optional]
-        pub id: String,
-        #[optional]
-        pub retry: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub retry: Option<i64>,
     }
 }
 impl SearchOkItemRequest {
@@ -936,19 +1020,39 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
         pub id: ProductId,
         pub name: ProductName,
         pub kind: ProductKind,
-        #[nullable]
-        pub nickname: String,
-        #[optional]
-        pub tags: ProductTags,
-        #[optional]
-        pub point: ProductPoint,
-        #[optional]
-        pub attrs: ProductAttrs,
-        #[optional]
-        pub weight: ProductWeight,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub nickname: ::honig::Nullable<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<ProductTags>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub point: Option<ProductPoint>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub attrs: Option<ProductAttrs>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub weight: Option<ProductWeight>,
         /// Overrides description
-        pub owner: Owner,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub owner: Option<Owner>,
     }
 }
 ::honig::object! {
@@ -957,28 +1061,56 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
         pub id: CandleId,
         pub name: CandleName,
         pub kind: CandleKind,
-        #[nullable]
-        pub nickname: String,
-        #[optional]
-        pub tags: CandleTags,
-        #[optional]
-        pub point: CandlePoint,
-        #[optional]
-        pub attrs: CandleAttrs,
-        #[optional]
-        pub weight: CandleWeight,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub nickname: ::honig::Nullable<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<CandleTags>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub point: Option<CandlePoint>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub attrs: Option<CandleAttrs>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub weight: Option<CandleWeight>,
         /// Overrides description
-        pub owner: Owner,
-        #[optional]
-        pub scented: bool,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub owner: Option<Owner>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub scented: Option<bool>,
     }
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct OwnerFields {
-        #[optional]
-        pub children: Vec<Owner>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub children: Option<Vec<Owner>>,
     }
 }
 impl OwnerFields {
@@ -1097,22 +1229,46 @@ pub type CandleAttrsFields = AttrsFields;
     pub struct ProductRequestFields {
         pub name: ProductName,
         pub kind: ProductKind,
-        #[nullable]
-        pub nickname: String,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub nickname: ::honig::Nullable<String>,
         #[deprecated]
-        pub secret: String,
-        #[optional]
-        pub tags: ProductRequestTags,
-        #[optional]
-        pub point: ProductRequestPoint,
-        #[optional]
-        pub attrs: ProductAttrs,
-        #[optional]
-        pub weight: ProductWeight,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub secret: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<ProductRequestTags>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub point: Option<ProductRequestPoint>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub attrs: Option<ProductAttrs>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub weight: Option<ProductWeight>,
         /// Overrides description
-        pub owner: Owner,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub owner: Option<Owner>,
     }
 }
 ::honig::object! {
@@ -1120,24 +1276,52 @@ pub type CandleAttrsFields = AttrsFields;
     pub struct CandleRequestFields {
         pub name: CandleName,
         pub kind: CandleKind,
-        #[nullable]
-        pub nickname: String,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub nickname: ::honig::Nullable<String>,
         #[deprecated]
-        pub secret: String,
-        #[optional]
-        pub tags: CandleRequestTags,
-        #[optional]
-        pub point: CandleRequestPoint,
-        #[optional]
-        pub attrs: CandleAttrs,
-        #[optional]
-        pub weight: CandleWeight,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub secret: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<CandleRequestTags>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub point: Option<CandleRequestPoint>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub attrs: Option<CandleAttrs>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub weight: Option<CandleWeight>,
         /// Overrides description
-        pub owner: Owner,
-        #[optional]
-        pub scented: bool,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub owner: Option<Owner>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub scented: Option<bool>,
     }
 }
 #[derive(Debug, Clone, PartialEq)]

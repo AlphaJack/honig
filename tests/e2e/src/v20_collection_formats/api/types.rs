@@ -3,11 +3,11 @@
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Key {
         pub id: String,
-        #[maybe]
         #[serde(rename = "lastSeen")]
-        pub last_seen: ::honig::DateTimeStr,
-        #[maybe]
-        pub owner: Owner,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub last_seen: Option<::honig::DateTimeStr>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub owner: Option<Owner>,
     }
 }
 impl Key {
@@ -23,8 +23,8 @@ impl Key {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Owner {
-        #[maybe]
-        pub name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub name: Option<String>,
     }
 }
 impl Owner {
@@ -37,8 +37,8 @@ impl Owner {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct UploadBody {
         pub file: ::honig::Binary,
-        #[maybe]
-        pub note: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub note: Option<String>,
     }
 }
 impl UploadBody {
@@ -50,10 +50,10 @@ impl UploadBody {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TagBody {
-        #[maybe]
-        pub ids: Vec<i64>,
-        #[maybe]
-        pub pipes: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub ids: Option<Vec<i64>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub pipes: Option<Vec<String>>,
     }
 }
 impl TagBody {

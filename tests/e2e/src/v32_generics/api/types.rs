@@ -15,8 +15,12 @@ impl Product {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Page {
         pub items: Vec<serde_json::Value>,
-        #[optional]
-        pub next: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub next: Option<String>,
     }
 }
 impl Page {
@@ -29,8 +33,12 @@ impl Page {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ProductPage {
         pub items: Vec<Product>,
-        #[optional]
-        pub next: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub next: Option<String>,
     }
 }
 impl ProductPage {
@@ -43,8 +51,12 @@ impl ProductPage {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Tree {
         pub value: serde_json::Value,
-        #[optional]
-        pub children: Vec<Self>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub children: Option<Vec<Self>>,
     }
 }
 impl Tree {
@@ -57,8 +69,12 @@ impl Tree {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct StringTree {
         pub value: String,
-        #[optional]
-        pub children: Vec<Self>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub children: Option<Vec<Self>>,
     }
 }
 impl StringTree {

@@ -1,49 +1,25 @@
-//! The object types of a generated module, written by one macro each: the struct with its serde attributes and its
-//! `Serialize` and `Deserialize` through `NoSeq`.
+//! The object types of a generated module, written by one macro each: the struct as it is, and its `Serialize` and
+//! `Deserialize` through `NoSeq`.
 
-/// Writes an object type: the struct with the serde attributes of each field, and its `Serialize` and `Deserialize`.
-/// `Deserialize` decodes through `NoSeq`: `type: object` accepts no array. The serde attributes refer to `::honig::`
-/// paths, so the calling crate depends on Honig by that name. The body is a struct, so it looks and prints as one.
-///
-/// A marker first on a field picks its kind:
-///
-/// - none: the field as it is, with only the attributes given
-/// - `#[optional] pub f: T`: `Option<T>`, absent when `None`; `null` is refused
-/// - `#[maybe] pub f: T`: `Option<T>`, absent when `None`; `null` decodes as absent
-/// - `#[nullable] pub f: T`: `::honig::Nullable<T>`, absent when `Absent`
+/// Writes an object type: the struct as it is given, with the serde attributes of each field, and its `Serialize` and
+/// `Deserialize`. `Deserialize` decodes through `NoSeq`: `type: object` accepts no array. The body is a struct, so it
+/// looks and prints as one. The macro takes it in one step, so a struct of any number of fields stays inside the
+/// recursion limit.
 ///
 /// `#[unique_keys]` first on the struct writes through `UniqueKeys`: an extra map may not repeat a declared name.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! object {
     (#[unique_keys] $(#[$m:meta])* pub struct $name:ident { $($body:tt)* }) => {
-        $crate::object!(@fields [$(#[$m])*] $name [UniqueKeys] [] $($body)*);
+        $crate::object!(@impl [$(#[$m])*] $name [UniqueKeys] $($body)*);
     };
     ($(#[$m:meta])* pub struct $name:ident { $($body:tt)* }) => {
-        $crate::object!(@fields [$(#[$m])*] $name [] [] $($body)*);
+        $crate::object!(@impl [$(#[$m])*] $name [] $($body)*);
     };
-    (@fields $attrs:tt $name:ident $enc:tt [$($done:tt)*] #[optional] $(#[$fm:meta])* pub $f:ident : $t:ty, $($rest:tt)*) => {
-        $crate::object!(@fields $attrs $name $enc [$($done)*
-            #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "::honig::__private::not_null")]
-            $(#[$fm])* pub $f: Option<$t>,] $($rest)*);
-    };
-    (@fields $attrs:tt $name:ident $enc:tt [$($done:tt)*] #[maybe] $(#[$fm:meta])* pub $f:ident : $t:ty, $($rest:tt)*) => {
-        $crate::object!(@fields $attrs $name $enc [$($done)*
-            #[serde(default, skip_serializing_if = "Option::is_none")]
-            $(#[$fm])* pub $f: Option<$t>,] $($rest)*);
-    };
-    (@fields $attrs:tt $name:ident $enc:tt [$($done:tt)*] #[nullable] $(#[$fm:meta])* pub $f:ident : $t:ty, $($rest:tt)*) => {
-        $crate::object!(@fields $attrs $name $enc [$($done)*
-            #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
-            $(#[$fm])* pub $f: $crate::Nullable<$t>,] $($rest)*);
-    };
-    (@fields $attrs:tt $name:ident $enc:tt [$($done:tt)*] $(#[$fm:meta])* pub $f:ident : $t:ty, $($rest:tt)*) => {
-        $crate::object!(@fields $attrs $name $enc [$($done)* $(#[$fm])* pub $f: $t,] $($rest)*);
-    };
-    (@fields [$(#[$m:meta])*] $name:ident [$($enc:ident)?] [$($done:tt)*]) => {
+    (@impl [$(#[$m:meta])*] $name:ident [$($enc:ident)?] $($body:tt)*) => {
         $(#[$m])*
         #[serde(remote = "Self")]
-        pub struct $name { $($done)* }
+        pub struct $name { $($body)* }
         impl<'de> ::serde::Deserialize<'de> for $name {
             fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 Self::deserialize($crate::__private::NoSeq(d))
@@ -67,13 +43,13 @@ mod tests {
         #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
         pub struct Item {
             pub name: String,
-            #[optional]
             /// The count.
-            pub count: u8,
-            #[maybe]
-            pub note: String,
-            #[nullable]
-            pub owner: String,
+            #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::__private::not_null")]
+            pub count: Option<u8>,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            pub note: Option<String>,
+            #[serde(default, skip_serializing_if = "crate::Nullable::is_absent")]
+            pub owner: crate::Nullable<String>,
             #[serde(rename = "type")]
             pub kind: String,
         }
@@ -92,14 +68,14 @@ mod tests {
         #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
         pub struct Shapes {
             pub required: u8,
-            #[optional]
-            pub optional: u8,
+            #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::__private::not_null")]
+            pub optional: Option<u8>,
             #[serde(deserialize_with = "crate::__private::required_nullable")]
             pub nullable: Option<u8>,
-            #[nullable]
-            pub optional_nullable: u8,
-            #[optional]
-            pub tags: Vec<u8>,
+            #[serde(default, skip_serializing_if = "crate::Nullable::is_absent")]
+            pub optional_nullable: crate::Nullable<u8>,
+            #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::__private::not_null")]
+            pub tags: Option<Vec<u8>>,
         }
     }
 

@@ -20,7 +20,6 @@ These errors are Honig working as intended: the description changed, and the com
 |---|---|---|
 | `not all trait items implemented` on your `impl api::Api` | The description has a new operation, a new security scheme or an error body that needs `error_response`. | Write the missing method. See [Change the API](tutorial-change.md). |
 | `non-exhaustive patterns` on a `Response` | The description has a new response. | Add the match arm. |
-| `recursion limit reached while expanding $crate::object!` | A struct has about as many fields as the `recursion_limit` of the crate, which is 128 by default. | Raise the limit on the first line of the crate root (`src/lib.rs` or `src/main.rs`): `#![recursion_limit = "256"]`. Don't put it in the generated module. |
 
 ## Runtime issues
 

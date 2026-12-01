@@ -553,24 +553,20 @@ fn field(space: &Space<'_>, f: &Field, owner: &str) -> TokenStream {
         if let Some(read) = checked(inner, "OrNull") {
             return plain(quote!(default, skip_serializing_if = "::honig::Nullable::is_absent", #read));
         }
-        let t = ty(space, inner, false);
-        return quote! { #[nullable] #doc #rename pub #name: #t, };
+        return plain(quote!(default, skip_serializing_if = "::honig::Nullable::is_absent"));
     }
-    let inner = f.ty.non_null();
     if f.null_as_absent {
         // serde's own `Option`: `null` and absent both decode as `None`.
         if let Some(read) = checked(&f.ty, "Maybe") {
             return plain(quote!(default, skip_serializing_if = "Option::is_none", #read));
         }
-        let t = ty(space, inner, false);
-        return quote! { #[maybe] #doc #rename pub #name: #t, };
+        return plain(quote!(default, skip_serializing_if = "Option::is_none"));
     }
     // `null` is no value of a property that is not nullable whether it is absent or not.
     if let Some(read) = checked(&f.ty, "Present") {
         return plain(quote!(default, skip_serializing_if = "Option::is_none", #read));
     }
-    let t = ty(space, inner, false);
-    quote! { #[optional] #doc #rename pub #name: #t, }
+    plain(quote!(default, skip_serializing_if = "Option::is_none", deserialize_with = "::honig::__private::not_null"))
 }
 
 /// Returns [`holds`] as the text of a `deserialize_with` path. It is paths, generics and numbers: no space is needed.

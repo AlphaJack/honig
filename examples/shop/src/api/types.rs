@@ -77,12 +77,20 @@ impl Product {
         pub id: i64,
         pub kind: JarKind,
         pub name: String,
-        #[optional]
         /// Not heated and not filtered
-        pub raw: bool,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub raw: Option<bool>,
         /// Stock keeping unit
-        pub sku: JarSku,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sku: Option<JarSku>,
     }
 }
 impl Jar {
@@ -116,9 +124,9 @@ impl Jar {
         pub id: i64,
         pub kind: CourseKind,
         pub name: String,
-        #[nullable]
         /// The seats that are left. `null` means no limit
-        pub seats: i32,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub seats: ::honig::Nullable<i32>,
     }
 }
 impl Course {
@@ -310,12 +318,20 @@ impl ProductRequest {
     pub struct JarRequest {
         pub kind: JarKind,
         pub name: String,
-        #[optional]
         /// Not heated and not filtered
-        pub raw: bool,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub raw: Option<bool>,
         /// Stock keeping unit
-        pub sku: JarSku,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sku: Option<JarSku>,
     }
 }
 impl JarRequest {
@@ -334,9 +350,9 @@ impl JarRequest {
     pub struct CourseRequest {
         pub kind: CourseKind,
         pub name: String,
-        #[nullable]
         /// The seats that are left. `null` means no limit
-        pub seats: i32,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub seats: ::honig::Nullable<i32>,
     }
 }
 impl CourseRequest {

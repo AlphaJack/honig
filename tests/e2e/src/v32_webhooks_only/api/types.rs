@@ -4,8 +4,12 @@
     pub struct Shipment {
         #[serde(rename = "orderId")]
         pub order_id: String,
-        #[optional]
-        pub carrier: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub carrier: Option<String>,
     }
 }
 impl Shipment {
