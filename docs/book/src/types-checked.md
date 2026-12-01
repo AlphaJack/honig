@@ -25,7 +25,7 @@ An inline schema gets its name from its place: `JarSku` is the `sku` of `Jar`. [
 
 A server answers `400` to a request with an invalid value. A client returns a decode error for a response with one.
 
-`pattern` needs the `regress` feature of Honig. A `pattern` that is not an ECMA-262 regular expression fails generation.
+`pattern` needs the `regress` feature of Honig. A `pattern` that is not an ECMA-262 regular expression fails generation. A `pattern` is read in Unicode mode, as JSON Schema asks. One that compiles only without Unicode mode is checked that way when all that Unicode mode refuses is a needless escape of punctuation, such as `\_`. Any other such `pattern` reads another way without Unicode mode, so it fails generation with the part that differs: `\p{Print}`, `{1-20}` or `\A`.
 
 ## Use a checked value
 
