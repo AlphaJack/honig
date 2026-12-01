@@ -1,4 +1,4 @@
-//! An `enum`, `const` or `default` value that its schema's `type` does not allow. An unquoted YAML `type: string, enum: [007,
+//! An `enum` or `const` value that its schema's `type` does not allow. An unquoted YAML `type: string, enum: [007,
 //! 1.10]` is the numbers 7 and 1.1: the type falls back to a JSON value and refuses `"007"`.
 
 use serde_json::Value;
@@ -35,25 +35,30 @@ fn shown(v: &Value) -> String {
 
 /// Pushes each `enum` or `const` value of `s` that its `type` does not allow.
 fn rule(s: &Obj, ptr: &str, out: &mut Vec<(String, String)>) {
+    let listed = s.get("enum").and_then(Value::as_array).into_iter().flatten().map(|v| ("enum", v));
+    for (key, value) in listed.chain(s.get("const").map(|v| ("const", v))) {
+        if let Some(why) = type_refuses(s, key, value) {
+            out.push((crate::json::join(ptr, key), why));
+        }
+    }
+}
+
+/// Returns why the `type` of `s` does not allow `value`, the value of its keyword `key`, with the fix. `None` when it
+/// allows it or `s` has no `type`.
+pub(super) fn type_refuses(s: &Obj, key: &str, value: &Value) -> Option<String> {
     let types: Vec<&str> = match s.get("type") {
         Some(Value::String(t)) => vec![t.as_str()],
         Some(Value::Array(ts)) => ts.iter().filter_map(Value::as_str).collect(),
-        _ => return,
+        _ => return None,
     };
-    let one_of = |v: &Value| types.iter().any(|t| is(v, t));
-    let listed = s.get("enum").and_then(Value::as_array).into_iter().flatten().map(|v| ("enum", v));
-    let single = ["const", "default"].into_iter().filter_map(|key| s.get(key).map(|v| (key, v)));
-    for (key, value) in listed.chain(single) {
-        if !one_of(value) {
-            let at = crate::json::join(ptr, key);
-            let allowed =
-                if let [one] = types.as_slice() { (*one).to_owned() } else { format!("[{}]", types.join(", ")) };
-            // An unquoted YAML number or boolean where the type is a string: the quotes are the fix.
-            let unquoted = (value.is_number() || value.is_boolean()) && types.contains(&"string");
-            let fix = if unquoted { "quote it" } else { "change the value or the type" };
-            out.push((at, format!("`{key}` is `{}`, which `type: {allowed}` does not allow: {fix}", shown(value))));
-        }
+    if types.iter().any(|t| is(value, t)) {
+        return None;
     }
+    let allowed = if let [one] = types.as_slice() { (*one).to_owned() } else { format!("[{}]", types.join(", ")) };
+    // An unquoted YAML number or boolean where the type is a string: the quotes are the fix.
+    let unquoted = (value.is_number() || value.is_boolean()) && types.contains(&"string");
+    let fix = if unquoted { "quote it" } else { "change the value or the type" };
+    Some(format!("`{key}` is `{}`, which `type: {allowed}` does not allow: {fix}", shown(value)))
 }
 
 #[cfg(test)]
@@ -96,8 +101,8 @@ mod tests {
             found(&doc).into_iter().map(|(_, m)| m).collect()
         };
         assert_eq!(
-            messages(json!({"type": ["integer", "null"], "default": "gg"})),
-            ["`default` is `\"gg\"`, which `type: [integer, null]` does not allow: change the value or the type"]
+            messages(json!({"type": ["integer", "null"], "const": "gg"})),
+            ["`const` is `\"gg\"`, which `type: [integer, null]` does not allow: change the value or the type"]
         );
         assert_eq!(
             messages(json!({"type": "string", "enum": [7]})),
