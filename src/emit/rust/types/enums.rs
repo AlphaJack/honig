@@ -419,7 +419,9 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
     // A remembered closed union borrows the value ([`remembered`]).
     let value = if memo && !u.open { quote!(v) } else { quote!(&v) };
     let guards = guards(space, u, &value);
-    let fit = |i: usize| quote::format_ident!("fit_{i}");
+    // Each index is as wide as the last: clippy reads `fit_1` beside `fit_10` as one name misspelt.
+    let width = u.variants.len().saturating_sub(1).to_string().len();
+    let fit = |i: usize| quote::format_ident!("fit_{i:0width$}");
     let lets = guards.iter().enumerate().filter_map(|(i, g)| {
         let (name, g) = (fit(i), g.as_ref()?);
         Some(quote!(let #name = #g;))

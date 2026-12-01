@@ -328,6 +328,292 @@ impl Stock {
         Self { jars: None }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Payment {
+    Card(PaymentCard),
+    Bank(PaymentBank),
+    Cash(PaymentCash),
+    Voucher(PaymentVoucher),
+    Gift(PaymentGift),
+    Crypto(PaymentCrypto),
+    Cheque(PaymentCheque),
+    Wallet(PaymentWallet),
+    Invoice(PaymentInvoice),
+    Points(PaymentPoints),
+    Loan(PaymentLoan),
+}
+::honig::union_serialize!(
+    Payment {
+        Bank,
+        Card,
+        Cash,
+        Cheque,
+        Crypto,
+        Gift,
+        Invoice,
+        Loan,
+        Points,
+        Voucher,
+        Wallet,
+    }
+);
+impl<'de> serde::Deserialize<'de> for Payment {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <::honig::__private::Content<
+            'de,
+        > as serde::Deserialize>::deserialize(d)?;
+        let fit_00 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("card", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_01 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("bank", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_02 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("cash", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_03 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("voucher", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_04 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("gift", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_05 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("crypto", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_06 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("cheque", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_07 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("wallet", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_08 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("invoice", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_09 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("points", true, &[::honig::__private::Kind::String])],
+            );
+        let fit_10 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[("loan", true, &[::honig::__private::Kind::String])],
+            );
+        let mut first: Option<String> = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        if fit_01 {
+            match v.decode_ref::<PaymentBank>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Bank(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_00 {
+            match v.decode_ref::<PaymentCard>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Card(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_02 {
+            match v.decode_ref::<PaymentCash>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Cash(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_06 {
+            match v.decode_ref::<PaymentCheque>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Cheque(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_05 {
+            match v.decode_ref::<PaymentCrypto>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Crypto(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_04 {
+            match v.decode_ref::<PaymentGift>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Gift(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_08 {
+            match v.decode_ref::<PaymentInvoice>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Invoice(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_10 {
+            match v.decode_ref::<PaymentLoan>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Loan(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_09 {
+            match v.decode_ref::<PaymentPoints>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Points(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_03 {
+            match v.decode_ref::<PaymentVoucher>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Voucher(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        if fit_07 {
+            match v.decode_ref::<PaymentWallet>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Wallet(x));
+                }
+                Err(e) => {
+                    first.get_or_insert(e.to_string());
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    serde::de::Error::custom(
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(
+            serde::de::Error::custom(
+                first.unwrap_or_else(|| "matches no variant".to_owned()),
+            ),
+        )
+    }
+}
+impl From<PaymentCard> for Payment {
+    fn from(branch: PaymentCard) -> Self {
+        Self::Card(branch)
+    }
+}
+impl From<PaymentBank> for Payment {
+    fn from(branch: PaymentBank) -> Self {
+        Self::Bank(branch)
+    }
+}
+impl From<PaymentCash> for Payment {
+    fn from(branch: PaymentCash) -> Self {
+        Self::Cash(branch)
+    }
+}
+impl From<PaymentVoucher> for Payment {
+    fn from(branch: PaymentVoucher) -> Self {
+        Self::Voucher(branch)
+    }
+}
+impl From<PaymentGift> for Payment {
+    fn from(branch: PaymentGift) -> Self {
+        Self::Gift(branch)
+    }
+}
+impl From<PaymentCrypto> for Payment {
+    fn from(branch: PaymentCrypto) -> Self {
+        Self::Crypto(branch)
+    }
+}
+impl From<PaymentCheque> for Payment {
+    fn from(branch: PaymentCheque) -> Self {
+        Self::Cheque(branch)
+    }
+}
+impl From<PaymentWallet> for Payment {
+    fn from(branch: PaymentWallet) -> Self {
+        Self::Wallet(branch)
+    }
+}
+impl From<PaymentInvoice> for Payment {
+    fn from(branch: PaymentInvoice) -> Self {
+        Self::Invoice(branch)
+    }
+}
+impl From<PaymentPoints> for Payment {
+    fn from(branch: PaymentPoints) -> Self {
+        Self::Points(branch)
+    }
+}
+impl From<PaymentLoan> for Payment {
+    fn from(branch: PaymentLoan) -> Self {
+        Self::Loan(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
@@ -918,6 +1204,138 @@ impl ShelvesItemArrayItem {
     }
 }
 pub type SealBatch = String;
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentCard {
+        pub card: String,
+    }
+}
+impl PaymentCard {
+    #[must_use]
+    pub const fn new(card: String) -> Self {
+        Self { card }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentBank {
+        pub bank: String,
+    }
+}
+impl PaymentBank {
+    #[must_use]
+    pub const fn new(bank: String) -> Self {
+        Self { bank }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentCash {
+        pub cash: String,
+    }
+}
+impl PaymentCash {
+    #[must_use]
+    pub const fn new(cash: String) -> Self {
+        Self { cash }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentVoucher {
+        pub voucher: String,
+    }
+}
+impl PaymentVoucher {
+    #[must_use]
+    pub const fn new(voucher: String) -> Self {
+        Self { voucher }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentGift {
+        pub gift: String,
+    }
+}
+impl PaymentGift {
+    #[must_use]
+    pub const fn new(gift: String) -> Self {
+        Self { gift }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentCrypto {
+        pub crypto: String,
+    }
+}
+impl PaymentCrypto {
+    #[must_use]
+    pub const fn new(crypto: String) -> Self {
+        Self { crypto }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentCheque {
+        pub cheque: String,
+    }
+}
+impl PaymentCheque {
+    #[must_use]
+    pub const fn new(cheque: String) -> Self {
+        Self { cheque }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentWallet {
+        pub wallet: String,
+    }
+}
+impl PaymentWallet {
+    #[must_use]
+    pub const fn new(wallet: String) -> Self {
+        Self { wallet }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentInvoice {
+        pub invoice: String,
+    }
+}
+impl PaymentInvoice {
+    #[must_use]
+    pub const fn new(invoice: String) -> Self {
+        Self { invoice }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentPoints {
+        pub points: String,
+    }
+}
+impl PaymentPoints {
+    #[must_use]
+    pub const fn new(points: String) -> Self {
+        Self { points }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaymentLoan {
+        pub loan: String,
+    }
+}
+impl PaymentLoan {
+    #[must_use]
+    pub const fn new(loan: String) -> Self {
+        Self { loan }
+    }
+}
 pub use NoteImageNoteKind as ImageNoteKind;
 pub type ImageNoteFrame = NoteImageNoteFrame;
 pub type ImageNotePublic = bool;
@@ -1675,6 +2093,94 @@ pub mod builders {
         ShelvesItemArrayItem => super::ShelvesItemArrayItem;
         required {
             sku(sku): R0: String = "sku",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentCard => super::PaymentCard;
+        required {
+            card(card): R0: String = "card",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentBank => super::PaymentBank;
+        required {
+            bank(bank): R0: String = "bank",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentCash => super::PaymentCash;
+        required {
+            cash(cash): R0: String = "cash",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentVoucher => super::PaymentVoucher;
+        required {
+            voucher(voucher): R0: String = "voucher",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentGift => super::PaymentGift;
+        required {
+            gift(gift): R0: String = "gift",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentCrypto => super::PaymentCrypto;
+        required {
+            crypto(crypto): R0: String = "crypto",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentCheque => super::PaymentCheque;
+        required {
+            cheque(cheque): R0: String = "cheque",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentWallet => super::PaymentWallet;
+        required {
+            wallet(wallet): R0: String = "wallet",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentInvoice => super::PaymentInvoice;
+        required {
+            invoice(invoice): R0: String = "invoice",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentPoints => super::PaymentPoints;
+        required {
+            points(points): R0: String = "points",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PaymentLoan => super::PaymentLoan;
+        required {
+            loan(loan): R0: String = "loan",
         }
         optional {}
         fixed {}
