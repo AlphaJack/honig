@@ -586,23 +586,18 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if op.params.is_empty() && op.body.is_none() {
         return None;
     }
-    let setter = |name: &Name| {
-        let mut setter = snake(name);
-        if setter == "build" || setter == "new" || setter == "builder" {
-            setter.push('_');
-        }
-        ident(&setter)
-    };
+    let setter = crate::emit::rust::syntax::builder_setter;
     let in_builders = |t: TokenStream| if t.to_string() == "Body" { quote!(super::Body) } else { t };
     let mut required: Vec<TokenStream> = Vec::new();
     for (i, p) in new_args(space, op).into_iter().enumerate() {
         let (n, g, t, w) = (snake_ident(&p.name), format_ident!("R{i}"), ty(space, &p.ty, true), lit(&p.wire));
-        required.push(quote!(#n: #g: #t = #w));
+        let set = setter(&p.name);
+        required.push(quote!(#n (#set): #g: #t = #w));
     }
     let body = op.body.as_ref().map(|b| (b.required, in_builders(body_ty(space, &b.contents, "Body"))));
     if let Some((true, t)) = &body {
         let g = format_ident!("R{}", required.len());
-        required.push(quote!(body: #g: #t = "body"));
+        required.push(quote!(body (body): #g: #t = "body"));
     }
     let mut optional: Vec<TokenStream> = Vec::new();
     for p in op.params.iter().filter(|p| !is_required_param(space, p)) {

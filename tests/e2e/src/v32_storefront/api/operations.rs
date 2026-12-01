@@ -103,7 +103,7 @@ pub mod create_account {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::AccountRequest = "body",
+                body(body): R0: types::AccountRequest = "body",
             }
             optional {}
             fixed {}
@@ -157,7 +157,7 @@ pub mod sign_in {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Credentials = "body",
+                body(body): R0: types::Credentials = "body",
             }
             optional {}
             fixed {}
@@ -294,7 +294,7 @@ pub mod checkout {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Cart = "body",
+                body(body): R0: types::Cart = "body",
             }
             optional {}
             fixed {}
@@ -385,7 +385,7 @@ pub mod cancel_order {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                order_id: R0: i64 = "orderId",
+                order_id(order_id): R0: i64 = "orderId",
             }
             optional {}
             fixed {}
@@ -427,8 +427,8 @@ pub mod set_gift_note {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                order_id: R0: i64 = "orderId",
-                body: R1: types::SetGiftNoteBody = "body",
+                order_id(order_id): R0: i64 = "orderId",
+                body(body): R1: types::SetGiftNoteBody = "body",
             }
             optional {}
             fixed {}

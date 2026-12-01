@@ -1239,8 +1239,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         StoreNetwork => super::StoreNetwork;
         required {
-            first: R0: std::net::Ipv4Addr = "first",
-            last: R1: std::net::Ipv6Addr = "last",
+            first(first): R0: std::net::Ipv4Addr = "first",
+            last(last): R1: std::net::Ipv6Addr = "last",
         }
         optional {}
         fixed {}
@@ -1248,8 +1248,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Event => super::Event;
         required {
-            id: R0: ::honig::UuidStr = "id",
-            at: R1: ::honig::DateTimeStr = "at",
+            id(id): R0: ::honig::UuidStr = "id",
+            at(at): R1: ::honig::DateTimeStr = "at",
         }
         optional {
             ip4(ip4): std::net::Ipv4Addr = "ip4" => some, None,
@@ -1297,7 +1297,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Card => super::Card;
         required {
-            amount: R0: types::CardAmount = "amount",
+            amount(amount): R0: types::CardAmount = "amount",
         }
         optional {}
         fixed {
@@ -1307,7 +1307,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Transfer => super::Transfer;
         required {
-            amount: R0: types::TransferAmount = "amount",
+            amount(amount): R0: types::TransferAmount = "amount",
         }
         optional {}
         fixed {
@@ -1317,7 +1317,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         EventChargeRefund => super::EventChargeRefund;
         required {
-            refund: R0: ::honig::Decimal = "refund",
+            refund(refund): R0: ::honig::Decimal = "refund",
         }
         optional {}
         fixed {}
@@ -1325,7 +1325,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         EventChargeFee => super::EventChargeFee;
         required {
-            fee: R0: ::honig::Decimal = "fee",
+            fee(fee): R0: ::honig::Decimal = "fee",
         }
         optional {}
         fixed {}
@@ -1333,7 +1333,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         EventPayloadContent => super::EventPayloadContent;
         required {
-            n: R0: i64 = "n",
+            n(n): R0: i64 = "n",
         }
         optional {}
         fixed {}

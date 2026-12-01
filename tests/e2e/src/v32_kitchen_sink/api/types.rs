@@ -1401,9 +1401,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         Product => super::ProductFields, try_from super::Product;
         required {
-            id: R0: types::ProductId = "id",
-            name: R1: types::ProductName = "name",
-            kind: R2: types::ProductKind = "kind",
+            id(id): R0: types::ProductId = "id",
+            name(name): R1: types::ProductName = "name",
+            kind(kind): R2: types::ProductKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
@@ -1418,9 +1418,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         Candle => super::CandleFields, try_from super::Candle;
         required {
-            id: R0: types::CandleId = "id",
-            name: R1: types::CandleName = "name",
-            kind: R2: types::CandleKind = "kind",
+            id(id): R0: types::CandleId = "id",
+            name(name): R1: types::CandleName = "name",
+            kind(kind): R2: types::CandleKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
@@ -1471,8 +1471,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         SubmitFormBody => super::SubmitFormBody;
         required {
-            tags: R0: Vec<String> = "tags",
-            priority: R1: types::SubmitFormBodyPriority = "priority",
+            tags(tags): R0: Vec<String> = "tags",
+            priority(priority): R1: types::SubmitFormBodyPriority = "priority",
         }
         optional {
             filter(filter): types::SubmitFormBodyFilter = "filter" => some, None,
@@ -1484,7 +1484,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         SubmitFormBodyFilter => super::SubmitFormBodyFilter;
         required {
-            a: R0: String = "a",
+            a(a): R0: String = "a",
         }
         optional {
             b(b): String = "b" => some, None,
@@ -1494,7 +1494,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         PutBlobOkXQuota => super::PutBlobOkXQuota;
         required {
-            limit: R0: i64 = "limit",
+            limit(limit): R0: i64 = "limit",
         }
         optional {
             scope(scope): String = "scope" => some, None,
@@ -1523,7 +1523,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         SearchOkItem => super::SearchOkItem;
         required {
-            data: R0: types::SearchOkItemData = "data",
+            data(data): R0: types::SearchOkItemData = "data",
         }
         optional {
             event(event): String = "event" => some, None,
@@ -1545,8 +1545,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductRequest => super::ProductRequestFields, try_from super::ProductRequest;
         required {
-            name: R0: types::ProductName = "name",
-            kind: R1: types::ProductKind = "kind",
+            name(name): R0: types::ProductName = "name",
+            kind(kind): R1: types::ProductKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
@@ -1562,8 +1562,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         CandleRequest => super::CandleRequestFields, try_from super::CandleRequest;
         required {
-            name: R0: types::CandleName = "name",
-            kind: R1: types::CandleKind = "kind",
+            name(name): R0: types::CandleName = "name",
+            kind(kind): R1: types::CandleKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
@@ -1589,7 +1589,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         SearchOkItemRequest => super::SearchOkItemRequest;
         required {
-            data: R0: types::SearchOkItemDataRequest = "data",
+            data(data): R0: types::SearchOkItemDataRequest = "data",
         }
         optional {
             event(event): String = "event" => some, None,
@@ -1601,9 +1601,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductFields => super::ProductFields;
         required {
-            id: R0: types::ProductId = "id",
-            name: R1: types::ProductName = "name",
-            kind: R2: types::ProductKind = "kind",
+            id(id): R0: types::ProductId = "id",
+            name(name): R1: types::ProductName = "name",
+            kind(kind): R2: types::ProductKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
@@ -1618,9 +1618,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         CandleFields => super::CandleFields;
         required {
-            id: R0: types::CandleId = "id",
-            name: R1: types::CandleName = "name",
-            kind: R2: types::CandleKind = "kind",
+            id(id): R0: types::CandleId = "id",
+            name(name): R1: types::CandleName = "name",
+            kind(kind): R2: types::CandleKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
@@ -1653,8 +1653,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductRequestFields => super::ProductRequestFields;
         required {
-            name: R0: types::ProductName = "name",
-            kind: R1: types::ProductKind = "kind",
+            name(name): R0: types::ProductName = "name",
+            kind(kind): R1: types::ProductKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
@@ -1670,8 +1670,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         CandleRequestFields => super::CandleRequestFields;
         required {
-            name: R0: types::CandleName = "name",
-            kind: R1: types::CandleKind = "kind",
+            name(name): R0: types::CandleName = "name",
+            kind(kind): R1: types::CandleKind = "kind",
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,

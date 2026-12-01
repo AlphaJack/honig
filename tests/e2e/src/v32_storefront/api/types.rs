@@ -298,8 +298,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Account => super::Account;
         required {
-            id: R0: i64 = "id",
-            email: R1: ::honig::EmailStr = "email",
+            id(id): R0: i64 = "id",
+            email(email): R1: ::honig::EmailStr = "email",
         }
         optional {}
         fixed {}
@@ -307,8 +307,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Credentials => super::Credentials;
         required {
-            email: R0: ::honig::EmailStr = "email",
-            password: R1: types::CredentialsPassword = "password",
+            email(email): R0: ::honig::EmailStr = "email",
+            password(password): R1: types::CredentialsPassword = "password",
         }
         optional {}
         fixed {}
@@ -316,9 +316,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         Deal => super::Deal;
         required {
-            name: R0: String = "name",
-            price: R1: ::honig::DecimalStr = "price",
-            percent_off: R2: types::DealPercentOff = "percentOff",
+            name(name): R0: String = "name",
+            price(price): R1: ::honig::DecimalStr = "price",
+            percent_off(percent_off): R2: types::DealPercentOff = "percentOff",
         }
         optional {}
         fixed {}
@@ -326,7 +326,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Cart => super::Cart;
         required {
-            items: R0: types::CartItems = "items",
+            items(items): R0: types::CartItems = "items",
         }
         optional {}
         fixed {}
@@ -334,8 +334,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         CartItem => super::CartItem;
         required {
-            sku: R0: types::CartItemSku = "sku",
-            quantity: R1: types::CartItemQuantity = "quantity",
+            sku(sku): R0: types::CartItemSku = "sku",
+            quantity(quantity): R1: types::CartItemQuantity = "quantity",
         }
         optional {}
         fixed {}
@@ -343,10 +343,10 @@ pub mod builders {
     ::honig::typestate_builder! {
         Order => super::Order;
         required {
-            id: R0: i64 = "id",
-            status: R1: types::OrderStatus = "status",
-            jars: R2: i32 = "jars",
-            total: R3: ::honig::DecimalStr = "total",
+            id(id): R0: i64 = "id",
+            status(status): R1: types::OrderStatus = "status",
+            jars(jars): R2: i32 = "jars",
+            total(total): R3: ::honig::DecimalStr = "total",
         }
         optional {}
         fixed {}
@@ -354,8 +354,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         AccountRequest => super::AccountRequest;
         required {
-            email: R0: ::honig::EmailStr = "email",
-            password: R1: types::AccountPassword = "password",
+            email(email): R0: ::honig::EmailStr = "email",
+            password(password): R1: types::AccountPassword = "password",
         }
         optional {}
         fixed {}

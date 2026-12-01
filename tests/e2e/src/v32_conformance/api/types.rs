@@ -303,7 +303,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Not => super::Not;
         required {
-            kind: R0: String = "kind",
+            kind(kind): R0: String = "kind",
         }
         optional {}
         fixed {

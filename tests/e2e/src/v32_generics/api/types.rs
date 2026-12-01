@@ -72,7 +72,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Product => super::Product;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {}
         fixed {}
@@ -80,7 +80,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Page => super::Page;
         required {
-            items: R0: Vec<serde_json::Value> = "items",
+            items(items): R0: Vec<serde_json::Value> = "items",
         }
         optional {
             next(next): String = "next" => some, None,
@@ -90,7 +90,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductPage => super::ProductPage;
         required {
-            items: R0: Vec<types::Product> = "items",
+            items(items): R0: Vec<types::Product> = "items",
         }
         optional {
             next(next): String = "next" => some, None,
@@ -100,7 +100,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Tree => super::Tree;
         required {
-            value: R0: serde_json::Value = "value",
+            value(value): R0: serde_json::Value = "value",
         }
         optional {
             children(children): Vec<types::Tree> = "children" => some, None,
@@ -110,7 +110,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         StringTree => super::StringTree;
         required {
-            value: R0: String = "value",
+            value(value): R0: String = "value",
         }
         optional {
             children(children): Vec<types::StringTree> = "children" => some, None,

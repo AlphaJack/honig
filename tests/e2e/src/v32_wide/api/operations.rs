@@ -15,7 +15,11 @@ pub mod get_subscription {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params; required { id : R0 : String = "id" } optional {}
+            Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+            }
+            optional {}
             fixed {}
         }
     }

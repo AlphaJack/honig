@@ -16,6 +16,11 @@ impl Stamp {
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        Stamp => super::Stamp; required { at : R0 : String = "at" } optional {} fixed {}
+        Stamp => super::Stamp;
+        required {
+            at(at): R0: String = "at",
+        }
+        optional {}
+        fixed {}
     }
 }

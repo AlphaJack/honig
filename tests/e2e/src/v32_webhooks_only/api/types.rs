@@ -18,7 +18,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Shipment => super::Shipment;
         required {
-            order_id: R0: String = "orderId",
+            order_id(order_id): R0: String = "orderId",
         }
         optional {
             carrier(carrier): String = "carrier" => some, None,
