@@ -148,6 +148,11 @@ components:
     GiftCard:
       type: object
       properties: {message: {type: string, default: ""}}
+    # A closed object checked on its JSON, with no name pattern: no flag, and no value read.
+    Seal:
+      allOf: [{type: object, properties: {batch: {type: string}}}]
+      properties: {batch: {}}
+      additionalProperties: false
     ImageNote:
       type: object
       required: [kind, url]
