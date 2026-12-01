@@ -64,6 +64,9 @@ pub mod v32_named_formats {
 pub mod v32_routing {
     pub mod api;
 }
+pub mod v32_schemas_only {
+    pub mod api;
+}
 pub mod v32_scopes {
     pub mod api;
 }

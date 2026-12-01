@@ -1,0 +1,11 @@
+openapi: 3.2.0
+info: {title: Honey catalog types, version: "1", description: Schemas alone and no operation.}
+paths: {}
+components:
+  schemas:
+    Jar:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+        grams: {type: integer, minimum: 1}
