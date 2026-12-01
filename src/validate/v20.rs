@@ -229,7 +229,7 @@ impl V<'_> {
             if let Some(id) = op.get("operationId").and_then(Value::as_str)
                 && let Some(prev) = self.operation_ids.insert(id.to_owned(), optr.clone())
             {
-                self.diags.error(join(&optr, "operationId"), format!("operationId `{id}` is also used at {prev}"));
+                self.diags.error(join(&optr, "operationId"), super::v32::shared_operation_id(id, &prev));
             }
             self.schemes(op.get("schemes"), &join(&optr, "schemes"));
             self.security(op.get("security"), &join(&optr, "security"));
