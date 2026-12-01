@@ -512,8 +512,10 @@ pub(super) fn checks(
         Ty::Indirect(x) => checks(space, x, c, &quote!((#value).as_ref()), path),
         Ty::String => string_checks(c, value, path),
         // A format without its library is a `::honig::Formatted` text: decoding parses the format, and its length and
-        // pattern are checked here.
-        Ty::Format(f) if super::syntax::untyped(space.libs, *f) => string_checks(c, value, path),
+        // pattern are checked here on its `str`.
+        Ty::Format(f) if super::syntax::untyped(space.libs, *f) => {
+            string_checks(c, &quote!(::core::convert::AsRef::<str>::as_ref(#value)), path)
+        }
         // A library type keeps no text: its length and pattern run on the text that it writes, its canonical spelling.
         Ty::Format(_) => {
             let checks = string_checks(c, &quote!(text.as_str()), path);

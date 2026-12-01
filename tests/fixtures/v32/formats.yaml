@@ -17,6 +17,38 @@ paths:
               schema: {$ref: '#/components/schemas/Event'}
 components:
   schemas:
+    # Every string format with a length limit: the limit counts the characters of the text.
+    LimitedFormats:
+      type: object
+      properties:
+        uuid: {type: string, format: uuid, minLength: 1, maxLength: 400}
+        date_time: {type: string, format: date-time, minLength: 1, maxLength: 400}
+        date: {type: string, format: date, minLength: 1, maxLength: 400}
+        ipv4: {type: string, format: ipv4, minLength: 1, maxLength: 400}
+        ipv6: {type: string, format: ipv6, minLength: 1, maxLength: 400}
+        time: {type: string, format: time, minLength: 1, maxLength: 400}
+        base64url: {type: string, format: base64url, minLength: 1, maxLength: 400}
+        decimal: {type: string, format: decimal, minLength: 1, maxLength: 400}
+        decimal128: {type: string, format: decimal128, minLength: 1, maxLength: 400}
+        char: {type: string, format: char, minLength: 1, maxLength: 400}
+        date_time_local: {type: string, format: date-time-local, minLength: 1, maxLength: 400}
+        time_local: {type: string, format: time-local, minLength: 1, maxLength: 400}
+        uri: {type: string, format: uri, minLength: 1, maxLength: 400}
+        ipv4_cidr: {type: string, format: ipv4-cidr, minLength: 1, maxLength: 400}
+        ipv6_cidr: {type: string, format: ipv6-cidr, minLength: 1, maxLength: 400}
+        email: {type: string, format: email, minLength: 1, maxLength: 400}
+        idn_email: {type: string, format: idn-email, minLength: 1, maxLength: 400}
+        hostname: {type: string, format: hostname, minLength: 1, maxLength: 400}
+        idn_hostname: {type: string, format: idn-hostname, minLength: 1, maxLength: 400}
+        http_date: {type: string, format: http-date, minLength: 1, maxLength: 400}
+        duration: {type: string, format: duration, minLength: 1, maxLength: 400}
+        uri_reference: {type: string, format: uri-reference, minLength: 1, maxLength: 400}
+        iri: {type: string, format: iri, minLength: 1, maxLength: 400}
+        iri_reference: {type: string, format: iri-reference, minLength: 1, maxLength: 400}
+        json_pointer: {type: string, format: json-pointer, minLength: 1, maxLength: 400}
+        relative_json_pointer: {type: string, format: relative-json-pointer, minLength: 1, maxLength: 400}
+        regex: {type: string, format: regex, minLength: 1, maxLength: 400}
+        uri_template: {type: string, format: uri-template, minLength: 1, maxLength: 400}
     # Required addresses: `std::net::Ipv4Addr` has no `Default`, so neither may the struct.
     StoreNetwork:
       type: object
