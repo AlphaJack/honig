@@ -25,9 +25,10 @@ pub mod server;
 pub use server::{Api, Operation, Context, Rejection, RequestEvent, Server};
 pub use ::honig::{
     ApiError, Base64Url, BuildError, ClientError, DateStr, DateTimeLocalStr, DateTimeStr,
-    Decimal, Decimal128, Decimal128Str, DecimalStr, DurationStr, FullTime, HttpDateStr,
-    InstanceLocation, IriReferenceStr, IriStr, JsonPointerStr, Message, Passed,
-    ProblemSchema, Reason, RegexStr, RelativeJsonPointerStr, Request, Response,
-    ServerUrl, TimeLocalStr, Transport, UriReferenceStr, UriTemplateStr, UuidStr,
-    Verified, Violation, ipnet, send, url,
+    Decimal, Decimal128, Decimal128Str, DecimalStr, DurationStr, EmailStr, FullTime,
+    HostnameStr, HttpDateStr, IdnEmailStr, IdnHostnameStr, InstanceLocation,
+    IriReferenceStr, IriStr, JsonPointerStr, Message, Passed, ProblemSchema, Reason,
+    RegexStr, RelativeJsonPointerStr, Request, Response, ServerUrl, TimeLocalStr,
+    Transport, UriReferenceStr, UriTemplateStr, UuidStr, Verified, Violation, ipnet,
+    send, url,
 };
