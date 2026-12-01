@@ -102,6 +102,40 @@ fn callbacks_of_two_operations_share_a_name() {
     }
 }
 
+/// A callback of one operation is named after itself, with the method when it has two. Its URL function takes no
+/// `Exchange` when the expression reads only the parameters. A callback whose name an operation already has fails.
+#[test]
+fn a_callback_is_named_after_itself() {
+    let body = json!({"content": {"application/json": {"schema": {"type": "object"}}}});
+    let received = json!({"204": {"description": "received"}});
+    let hook = json!({"requestBody": body, "responses": received});
+    let create = |callbacks: serde_json::Value| {
+        json!({"post": {"operationId": "createProduct", "callbacks": callbacks,
+            "parameters": [{"name": "notify", "in": "query", "schema": {"type": "string"}}],
+            "requestBody": body, "responses": {"201": {"description": "created"}}}})
+    };
+    let one = json!({"productCreated": {"{$request.query.notify}": {"post": hook}},
+        "productSold": {"{$request.query.notify}": {"post": hook, "put": hook}}});
+    let doc = common::spec("3.2.0", &json!({"/products": create(one)}), &json!({}));
+    let files = common::generate("callback-names", &doc, &crate::emit::Options::default());
+    let server = common::file(&files, "server.rs");
+    for found in
+        ["ProductCreated,", "ProductSold,", "fn product_created(", "fn product_sold_post(", "fn product_sold_put("]
+    {
+        assert!(server.contains(found), "{found} in {server}");
+    }
+    let ops: String = common::file(&files, "operations.rs").split_whitespace().collect();
+    assert!(ops.contains("pubfnproduct_created_url(request:&super::Params)->Option<String>"), "{ops}");
+    let clash = json!({"productCreated": {"{$request.query.notify}": {"post": hook}}});
+    let other = json!({"get": {"operationId": "productCreated", "responses": received}});
+    let doc = common::spec("3.2.0", &json!({"/products": create(clash), "/created": other}), &json!({}));
+    let (_, diags) = common::build("callback-clash", &doc, &[]);
+    assert!(
+        diags.iter().any(|d| d.contains("callbacks/productCreated") && d.contains("same item in Rust")),
+        "{diags:?}"
+    );
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {

@@ -440,10 +440,11 @@ pub(crate) fn callbacks_mod(api: &Api, op: &Operation) -> Option<TokenStream> {
         let f = format_ident!("{}", snake(&crate::ir::names::unique(Name::new(&format!("{name}_url")), &mut taken)));
         let (src, inputs) = template_source(op, expression, false);
         let request = ident(if inputs.contains(&LinkInput::Request) { "request" } else { "_request" });
-        let exchange = ident(if inputs.contains(&LinkInput::Exchange) { "exchange" } else { "_exchange" });
+        // The exchange only when the expression reads more than the parameters: the response or the URL.
+        let exchange = inputs.contains(&LinkInput::Exchange).then(|| quote!(, exchange: &::honig::Exchange<'_>));
         fns.push(quote! {
             #[must_use]
-            pub fn #f(#request: &super::Params, #exchange: &::honig::Exchange<'_>) -> Option<String> {
+            pub fn #f(#request: &super::Params #exchange) -> Option<String> {
                 #src.map(::honig::__private::value_text)
             }
         });

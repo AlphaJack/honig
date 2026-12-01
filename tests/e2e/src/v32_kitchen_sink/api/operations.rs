@@ -1207,7 +1207,7 @@ pub mod new_product {
         }
     }
 }
-pub mod create_product_on_sold {
+pub mod on_sold {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -1264,7 +1264,7 @@ pub mod create_product_on_sold {
         }
     }
 }
-pub mod create_product_shared {
+pub mod shared {
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
     #[derive(Debug, Clone, PartialEq, Eq)]

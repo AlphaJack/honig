@@ -334,10 +334,7 @@ pub mod create_product {
     }
     pub mod callbacks {
         #[must_use]
-        pub fn product_created_url(
-            request: &super::Params,
-            _exchange: &::honig::Exchange<'_>,
-        ) -> Option<String> {
+        pub fn product_created_url(request: &super::Params) -> Option<String> {
             ::honig::__private::template(
                     &["", ""],
                     vec![
@@ -767,7 +764,7 @@ pub mod put_product_photo {
         }
     }
 }
-pub mod create_product_product_created {
+pub mod product_created {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";

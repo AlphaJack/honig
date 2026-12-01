@@ -24,13 +24,13 @@ impl api::Webhooks for Receiver {
         Ok(if gone { ops::new_product::Response::Gone } else { ops::new_product::Response::Ok })
     }
 
-    async fn subscribe_on_event(
+    async fn on_event(
         &self,
-        p: ops::subscribe_on_event::Params,
+        p: ops::on_event::Params,
         _: &api::WebhookContext<'_>,
-    ) -> Result<ops::subscribe_on_event::Response, api::ApiError> {
+    ) -> Result<ops::on_event::Response, api::ApiError> {
         self.events.lock().unwrap().push(p.body);
-        Ok(ops::subscribe_on_event::Response::NoContent)
+        Ok(ops::on_event::Response::NoContent)
     }
 }
 
@@ -60,12 +60,10 @@ fn a_webhook_reaches_its_receiver_and_its_answer_comes_back() {
 #[test]
 fn a_callback_reaches_its_receiver() {
     let receiver = Arc::new(Receiver::default());
-    let client = sender(&receiver, api::Webhook::SubscribeOnEvent);
+    let client = sender(&receiver, api::Webhook::OnEvent);
     let event: types::Event = serde_json::from_value(serde_json::json!({"kind": "created"})).unwrap();
-    let got = honig::block_on(
-        client.subscribe_on_event("https://app.example/cb", ops::subscribe_on_event::Params::new(event.clone())),
-    );
-    assert_eq!(got.ok(), Some(ops::subscribe_on_event::Response::NoContent));
+    let got = honig::block_on(client.on_event("https://app.example/cb", ops::on_event::Params::new(event.clone())));
+    assert_eq!(got.ok(), Some(ops::on_event::Response::NoContent));
     assert_eq!(*receiver.events.lock().unwrap(), [event]);
 }
 
@@ -74,7 +72,7 @@ fn a_callback_reaches_its_receiver() {
 #[test]
 fn a_webhook_server_reads_every_request_as_its_own_webhook() {
     let receiver = Arc::new(Receiver::default());
-    let client = sender(&receiver, api::Webhook::SubscribeOnEvent);
+    let client = sender(&receiver, api::Webhook::OnEvent);
     let got = honig::block_on(client.new_product(
         "https://hooks.example/products",
         ops::new_product::Params::new(types::Product { id: 1, name: "Honey".to_owned() }),

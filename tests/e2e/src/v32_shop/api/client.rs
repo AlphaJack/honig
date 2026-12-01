@@ -2952,14 +2952,11 @@ impl<T: ::honig::Transport> WebhookClient<T> {
             })
         }
     }
-    pub async fn create_product_product_created(
+    pub async fn product_created(
         &self,
         url: &str,
-        p: impl ::honig::__private::IntoArg<
-            '_,
-            ops::create_product_product_created::Params,
-        >,
-    ) -> Result<ops::create_product_product_created::Response, ::honig::ClientError> {
+        p: impl ::honig::__private::IntoArg<'_, ops::product_created::Params>,
+    ) -> Result<ops::product_created::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
         let path = url.to_owned();
         let query = Vec::new();
@@ -2978,8 +2975,8 @@ impl<T: ::honig::Transport> WebhookClient<T> {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         match status {
-            200 => Ok(ops::create_product_product_created::Response::Ok),
-            204 => Ok(ops::create_product_product_created::Response::NoContent),
+            200 => Ok(ops::product_created::Response::Ok),
+            204 => Ok(ops::product_created::Response::NoContent),
             _ => {
                 Err(::honig::ClientError::UnexpectedStatus {
                     status: head.status,
@@ -2988,17 +2985,11 @@ impl<T: ::honig::Transport> WebhookClient<T> {
             }
         }
     }
-    pub async fn create_product_product_creation_failed(
+    pub async fn product_creation_failed(
         &self,
         url: &str,
-        p: impl ::honig::__private::IntoArg<
-            '_,
-            ops::create_product_product_creation_failed::Params,
-        >,
-    ) -> Result<
-        ops::create_product_product_creation_failed::Response,
-        ::honig::ClientError,
-    > {
+        p: impl ::honig::__private::IntoArg<'_, ops::product_creation_failed::Params>,
+    ) -> Result<ops::product_creation_failed::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
         let path = url.to_owned();
         let query = Vec::new();
@@ -3017,7 +3008,7 @@ impl<T: ::honig::Transport> WebhookClient<T> {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(ops::create_product_product_creation_failed::Response::Ok)
+            Ok(ops::product_creation_failed::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -3025,17 +3016,11 @@ impl<T: ::honig::Transport> WebhookClient<T> {
             })
         }
     }
-    pub async fn create_product_product_discontinued(
+    pub async fn product_discontinued(
         &self,
         url: &str,
-        p: impl ::honig::__private::IntoArg<
-            '_,
-            ops::create_product_product_discontinued::Params,
-        >,
-    ) -> Result<
-        ops::create_product_product_discontinued::Response,
-        ::honig::ClientError,
-    > {
+        p: impl ::honig::__private::IntoArg<'_, ops::product_discontinued::Params>,
+    ) -> Result<ops::product_discontinued::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
         let path = url.to_owned();
         let query = Vec::new();
@@ -3054,7 +3039,7 @@ impl<T: ::honig::Transport> WebhookClient<T> {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(ops::create_product_product_discontinued::Response::Ok)
+            Ok(ops::product_discontinued::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

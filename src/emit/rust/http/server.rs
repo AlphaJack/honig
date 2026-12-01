@@ -300,11 +300,13 @@ fn webhook_enum(hooks: &[(&Operation, proc_macro2::Ident)]) -> TokenStream {
     }
 }
 
-/// Returns each webhook or callback operation of `hooks` with its variant of `Webhook`: the name of a webhook, the
-/// operation and the name of a callback. Operations of one webhook or callback share a variant.
+/// Returns each webhook or callback operation of `hooks` with its variant of `Webhook`: the name of a webhook or a
+/// callback, and the operation before the name of a callback that two operations declare. Operations of one webhook or
+/// callback share a variant.
 fn hook_variants<'a>(hooks: &[&'a Operation]) -> Vec<(&'a Operation, proc_macro2::Ident)> {
     let mut taken = std::collections::BTreeSet::new();
     let mut named: Vec<((Option<String>, &str), Name)> = Vec::new();
+    let shared = crate::ir::http::shared_callbacks(hooks.iter().map(|op| &op.kind));
     hooks
         .iter()
         .filter_map(|op| {
@@ -312,7 +314,9 @@ fn hook_variants<'a>(hooks: &[&'a Operation]) -> Vec<(&'a Operation, proc_macro2
                 OpKind::Path => return None,
                 OpKind::Webhook { name } => ((None, name.as_str()), Name::new(name)),
                 OpKind::Callback { parent, name, .. } => {
-                    ((Some(parent.key()), name.as_str()), parent.and(&Name::new(name)))
+                    let own =
+                        if shared.contains(name.as_str()) { parent.and(&Name::new(name)) } else { Name::new(name) };
+                    ((Some(parent.key()), name.as_str()), own)
                 }
             };
             let name = match named.iter().find(|(k, _)| *k == key) {

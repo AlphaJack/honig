@@ -26,11 +26,11 @@ The URL of a callback comes from the request that declares it. The catalog notif
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:callback}}
 ```
 
-`api::Exchange` contains what an expression can refer to beyond the parameters: the URL, the method and the response. This expression needs none of them, so the default is enough.
+The function also takes an `api::Exchange` when the expression reads more than the parameters: the URL, the method or the response. This one reads only the `notify` parameter.
 
 ## Send it
 
-`WebhookClient` has one method per callback and per webhook. The method is named after the operation and the callback: `create_product_product_created`. The HTTP method joins the name only when one callback has two. Its first argument is the URL. [Find the URL](#find-the-url) computes it from the first request.
+`WebhookClient` has one method per callback and per webhook. The method is named after the callback: `product_created`. When two operations declare a callback of one name, the operation comes first: `create_product_product_created`. The HTTP method joins the name only when one callback has two. Its first argument is the URL. [Find the URL](#find-the-url) computes it from the first request.
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:send}}
@@ -40,7 +40,7 @@ The body is a `ProductRequest`, because a callback is a request and `id` is `rea
 
 ## Receive it
 
-Receiving feels just like writing a server. A receiver implements `api::Webhooks` as a server implements `api::Api`. `api::webhook(receiver, api::Webhook::CreateProductProductCreated)` returns the server of that one callback. `api::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on:
+Receiving feels just like writing a server. A receiver implements `api::Webhooks` as a server implements `api::Api`. `api::webhook(receiver, api::Webhook::ProductCreated)` returns the server of that one callback. `api::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:receive}}

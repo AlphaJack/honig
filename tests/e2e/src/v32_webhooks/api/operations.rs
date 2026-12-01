@@ -97,7 +97,7 @@ pub mod new_product {
         }
     }
 }
-pub mod subscribe_on_event {
+pub mod on_event {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
