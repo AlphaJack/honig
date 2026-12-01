@@ -144,6 +144,10 @@ components:
     Shelves:
       type: array
       items: {items: {type: object, required: [sku], properties: {sku: {type: string}}}}
+    # An empty string default: `String::new()`.
+    GiftCard:
+      type: object
+      properties: {message: {type: string, default: ""}}
     ImageNote:
       type: object
       required: [kind, url]
