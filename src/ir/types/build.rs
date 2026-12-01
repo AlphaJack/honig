@@ -587,13 +587,14 @@ impl<'a> Builder<'a> {
         for m in s.get("allOf").and_then(Value::as_array).into_iter().flatten().filter(|m| !conditional_member(m)) {
             c.merge(self.constraints_at(m, depth + 1, None));
         }
-        self.merge_reached(s, depth, &mut c);
+        self.merge_reached(s, depth, at, &mut c);
         c
     }
 
-    /// Merges into `c` the keywords of what `s` reaches as one value: its `$ref` target, the one branch beside `null`
-    /// and the constraints of its items.
-    fn merge_reached(&self, s: &Value, depth: usize, c: &mut Constraints) {
+    /// Merges into `c` the keywords of what `s`, at `at`, reaches as one value: its `$ref` target, the one branch beside
+    /// `null` and the constraints of its items. The items keep their pointer: their subschemas are then the ones of the
+    /// type of the items, which a check compares them with.
+    fn merge_reached(&self, s: &Value, depth: usize, at: Option<&str>, c: &mut Constraints) {
         // One hop: a target that has keywords beside its own `$ref` (3.1) keeps them. Following the whole chain
         // would skip them.
         // A target that is being collected already is a cycle: its type carries its keywords where it recurs.
@@ -615,7 +616,7 @@ impl<'a> Builder<'a> {
             && s.get("prefixItems").is_none()
             && let Some(items) = s.get("items")
         {
-            let ic = self.constraints_at(items, depth + 1, None);
+            let ic = self.constraints_at(items, depth + 1, at.map(|p| join(p, "items")).as_deref());
             if !ic.is_empty() {
                 c.items = Some(Box::new(ic));
             }

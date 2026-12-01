@@ -211,35 +211,7 @@ pub struct Shelves(pub(super) Vec<ShelvesItem>);
 impl TryFrom<Vec<ShelvesItem>> for Shelves {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<ShelvesItem>) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                let base = &::honig::InstanceLocation::Root;
-                for (index, v) in value.iter().enumerate() {
-                    {
-                        let json = ::honig::__private::to_value(v).unwrap_or_default();
-                        let json = &::honig::__private::Content::of(&json);
-                        let items = json.as_array().unwrap_or_default();
-                        for (i, item) in items.iter().enumerate() {
-                            if let Err(e) = item.decode_ref::<Not5>() {
-                                ::honig::__private::violation(
-                                    out,
-                                    &::honig::InstanceLocation::Index(
-                                        &::honig::InstanceLocation::Index(base, index),
-                                        i,
-                                    ),
-                                    e.to_string(),
-                                );
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
+        Ok(Self(value))
     }
 }
 ::honig::checked_impls!(Shelves, Vec < ShelvesItem >);
@@ -299,7 +271,7 @@ impl Seal {
                         }
                     }
                 }
-                if let Err(e) = json.decode_ref::<Not6>() {
+                if let Err(e) = json.decode_ref::<Not5>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -3947,33 +3919,15 @@ impl Not4 {
 }
 ::honig::object! {
     #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct Not5 {
-        pub sku: String,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl Not5 {
-    #[must_use]
-    pub const fn new(sku: String) -> Self {
-        Self {
-            sku,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-::honig::object! {
-    #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not6 {
+    pub struct Not5 {
         #[optional]
         pub batch: String,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not6 {
+impl Not5 {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4753,16 +4707,6 @@ pub mod builders {
     }
     ::honig::typestate_builder! {
         Not5 => super::Not5;
-        required {
-            sku(sku): R0: String = "sku",
-        }
-        optional {}
-        fixed {
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
-        Not6 => super::Not6;
         required {}
         optional {
             batch(batch): String = "batch" => some, None,
