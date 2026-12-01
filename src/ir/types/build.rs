@@ -32,7 +32,8 @@ use keywords::{
 pub(crate) use keywords::{binary_media, literal_default, string_format};
 pub(crate) use union::{Kinds, doc_of, is_annotation_only, kind_in, text_of, with_external_docs};
 use union::{
-    by_kind_when_known, const_ty, has_ref_only, named_by_description, only_empty, only_non_null_branch, str_enum,
+    by_kind_when_known, const_ty, has_ref_only, is_null_branch, named_by_description, only_empty, only_non_null_branch,
+    str_enum,
 };
 
 /// Builds a `TypeSpace` from schemas.
@@ -916,6 +917,11 @@ impl<'a> Builder<'a> {
             let merged = Value::Object(merged);
             return self.ty_non_null(&merged, ptr, hint);
         }
+        // `anyOf: [{$ref: X}, {type: null}]` beside annotations is `X` that accepts `null`: the field says so, and no
+        // alias of `X` is named after it.
+        if let Some(r) = Self::nullable_ref(o) {
+            return self.ty_ref(r, ptr);
+        }
         if let Some(r) = o.get("$dynamicRef").and_then(Value::as_str) {
             // Bookended by more than one resource and not bound by a generic: it resolves in the dynamic scope,
             // somewhere a type cannot know. The run-time check judges the value.
@@ -948,6 +954,23 @@ impl<'a> Builder<'a> {
             }
         }
         self.scalar(o, ptr, hint)
+    }
+
+    /// Returns `X` of `anyOf: [{$ref: X}, {type: null}]` (or `oneOf`) when every other keyword only annotates.
+    fn nullable_ref(o: &serde_json::Map<String, Value>) -> Option<&str> {
+        let key = ["anyOf", "oneOf"].into_iter().find(|k| o.contains_key(*k))?;
+        if !o.keys().all(|k| k == key || ANNOTATIONS.contains(&k.as_str()) || k.starts_with("x-")) {
+            return None;
+        }
+        let [a, b] = o.get(key)?.as_array()?.as_slice() else { return None };
+        let branch = if is_null_branch(a) {
+            b
+        } else if is_null_branch(b) {
+            a
+        } else {
+            return None;
+        };
+        branch.as_object().filter(|b| has_ref_only(b))?.get("$ref")?.as_str()
     }
 
     /// Returns whether a literal `default` can be written as a value of `t`. (scalars and enums through aliases)

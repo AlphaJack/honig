@@ -113,7 +113,7 @@ impl Vehicle {
         pub status: Status,
         pub total: Money,
         #[nullable]
-        pub customer: OrderCustomerChecked,
+        pub customer: Customer,
         #[nullable]
         pub notes: String,
         #[optional]
@@ -266,8 +266,6 @@ impl CardLast4 {
     }
 }
 ::honig::checked_str_impls!(CardLast4);
-pub type OrderCustomer = OrderCustomer2;
-pub type OrderCustomer2 = Customer;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OrderPayment {
     Card(Card),
@@ -474,14 +472,13 @@ pub enum UploadDocumentBodyKind {
         pub b: i64,
     }
 }
-pub type Not = Customer;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderRequest {
         pub status: Status,
         pub total: Money,
         #[nullable]
-        pub customer: OrderRequestCustomer,
+        pub customer: Customer,
         #[nullable]
         pub notes: String,
         #[optional]
@@ -553,41 +550,6 @@ impl From<Van> for VehicleVariants {
         Self::Van(branch)
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct OrderCustomerChecked(pub(super) OrderCustomer);
-::honig::checked_deserialize!(OrderCustomerChecked, OrderCustomer, once);
-impl OrderCustomerChecked {
-    fn checked(
-        value: OrderCustomer,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                if !(json.matches::<Not>() || json.matches::<()>()) {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::InstanceLocation::Root,
-                        "matches none of `anyOf`",
-                    );
-                }
-            }
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_json!(OrderCustomerChecked, OrderCustomer);
-::honig::checked_impls!(OrderCustomerChecked, OrderCustomer);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct OrderRequestCustomer(pub(super) OrderCustomer);
-::honig::checked_deserialize!(OrderRequestCustomer, OrderCustomer, once);
-::honig::checked_twin!(OrderRequestCustomer, OrderCustomerChecked, OrderCustomer, json);
-::honig::checked_impls!(OrderRequestCustomer, OrderCustomer);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -654,7 +616,7 @@ pub mod builders {
         }
         optional {
             id(id): ::honig::UuidStr = "id" => some, None,
-            customer(customer): types::OrderCustomerChecked = "customer" => nullable, ::honig::Nullable::Absent,
+            customer(customer): types::Customer = "customer" => nullable, ::honig::Nullable::Absent,
             notes(notes): String = "notes" => nullable, ::honig::Nullable::Absent,
             created_at(created_at): ::honig::DateTimeStr = "createdAt" => some, None,
             labels(labels): std::collections::BTreeMap<String, String> = "labels" => some, None,
@@ -712,7 +674,7 @@ pub mod builders {
             vehicle(vehicle): R2: types::Vehicle = "vehicle",
         }
         optional {
-            customer(customer): types::OrderRequestCustomer = "customer" => nullable, ::honig::Nullable::Absent,
+            customer(customer): types::Customer = "customer" => nullable, ::honig::Nullable::Absent,
             notes(notes): String = "notes" => nullable, ::honig::Nullable::Absent,
             secret(secret): String = "secret" => some, None,
             labels(labels): std::collections::BTreeMap<String, String> = "labels" => some, None,
