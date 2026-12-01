@@ -136,6 +136,21 @@ fn a_callback_is_named_after_itself() {
     );
 }
 
+/// An operation whose only alternative is one scheme gets that scheme's value: its `Security` is the associated type.
+/// Two alternatives keep the enum, so the handler decides between them.
+#[test]
+fn one_scheme_alone_is_the_security_value() {
+    let op = |id: &str, security: serde_json::Value| json!({"get": {"operationId": id, "security": security, "responses": {"204": {"description": "done"}}}});
+    let schemes = json!({"securitySchemes": {
+        "key": {"type": "apiKey", "in": "header", "name": "X-Key"}, "token": {"type": "http", "scheme": "bearer"}}});
+    let paths = json!({"/a": op("a", json!([{"key": []}])), "/b": op("b", json!([{"key": []}, {"token": []}]))});
+    let files =
+        common::generate("one-scheme", &common::spec("3.2.0", &paths, &schemes), &crate::emit::Options::default());
+    let ops: String = common::file(&files, "operations.rs").split_whitespace().collect();
+    assert!(ops.contains("pubtypeSecurity<A>=<Aassuper::super::server::Api>::Key;"), "{ops}");
+    assert!(ops.contains("pubenumSecurity<A:super::super::server::Api>{Key(A::Key),Token(A::Token),}"), "{ops}");
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {

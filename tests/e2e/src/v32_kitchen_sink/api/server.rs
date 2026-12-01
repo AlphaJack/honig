@@ -1099,13 +1099,7 @@ async fn create_product<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::create_product::Security::Oauth(
-                                    values.next()?.oauth()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.oauth()?),
                         _ => None,
                     }
                 }),

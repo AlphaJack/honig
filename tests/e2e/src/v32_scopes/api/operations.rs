@@ -56,16 +56,7 @@ pub mod list_orders {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Pat(A::Pat),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Pat(v0) => Self::Pat(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Pat;
 }
 pub mod create_order {
     pub const METHOD: &str = "POST";
@@ -93,16 +84,7 @@ pub mod create_order {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Pat(A::Pat),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Pat(v0) => Self::Pat(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Pat;
 }
 pub mod open {
     pub const METHOD: &str = "GET";

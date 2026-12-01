@@ -47,16 +47,7 @@ pub mod private {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Cert(A::Cert),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Cert(v0) => Self::Cert(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Cert;
 }
 pub mod token {
     pub const METHOD: &str = "GET";
@@ -84,16 +75,7 @@ pub mod token {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }
 pub mod keyed {
     pub const METHOD: &str = "GET";

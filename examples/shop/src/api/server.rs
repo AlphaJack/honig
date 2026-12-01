@@ -506,13 +506,7 @@ async fn list_products<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::list_products::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),
@@ -610,13 +604,7 @@ async fn create_product<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::create_product::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),
@@ -702,13 +690,7 @@ async fn export_products<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::export_products::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),
@@ -779,13 +761,7 @@ async fn stream_product_events<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::stream_product_events::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),
@@ -851,13 +827,7 @@ async fn get_product<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::get_product::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),
@@ -944,13 +914,7 @@ async fn delete_product<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::delete_product::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),
@@ -1023,13 +987,7 @@ async fn get_product_photo<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::get_product_photo::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),
@@ -1105,13 +1063,7 @@ async fn put_product_photo<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::put_product_photo::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),
@@ -1189,13 +1141,7 @@ async fn product_created<A: Webhooks>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::product_created::Security::ApiKey(
-                                    values.next()?.api_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.api_key()?),
                         _ => None,
                     }
                 }),

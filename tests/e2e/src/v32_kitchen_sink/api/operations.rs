@@ -526,16 +526,7 @@ pub mod create_product {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Oauth(A::Oauth),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Oauth(v0) => Self::Oauth(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Oauth;
     pub mod callbacks {
         #[must_use]
         pub fn on_sold_url(

@@ -132,6 +132,17 @@ fn security_variants(api: &Api, op: &Operation) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
+/// Returns the scheme of `op` when its `security` has one alternative of one scheme, by its variant: the handler then
+/// gets the value of that scheme itself, as no other alternative can pass.
+fn single_scheme(api: &Api, op: &Operation) -> Option<String> {
+    let mut variants = security_variants(api, op);
+    variants.dedup_by(|a, b| a.0 == b.0);
+    match variants.as_mut_slice() {
+        [(_, schemes)] if schemes.len() == 1 => schemes.pop(),
+        _ => None,
+    }
+}
+
 /// Returns the trait that `op` is a method of: `Api` for a path operation, `Webhooks` for a webhook or callback.
 fn trait_of(op: &Operation) -> proc_macro2::Ident {
     ident(if crate::emit::rust::http::shared::is_path(op) { "Api" } else { "Webhooks" })
@@ -144,6 +155,10 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
         return None;
     }
     let tr = trait_of(op);
+    if let Some(scheme) = single_scheme(api, op) {
+        let scheme = ident(&scheme);
+        return Some(quote!(pub type Security<A> = <A as super::super::server::#tr>::#scheme;));
+    }
     let mut seen: Vec<String> = Vec::new();
     let mut clones = vec![];
     let variants: Vec<TokenStream> = (security_variants(api, op).into_iter())
@@ -181,6 +196,7 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
 /// `Option<::honig::Passed<value>>` to `Option<Security>` that `::honig::__private::Call::map` applies. `None` is 401.
 pub(crate) fn security_of(api: &Api, op: &Operation, m: &TokenStream) -> TokenStream {
     let variants = security_variants(api, op);
+    let single = single_scheme(api, op).is_some();
     let anonymous = variants.iter().any(|(_, s)| s.is_empty());
     // Alternatives of the same schemes (with other scopes) make the same variant: one arm.
     let mut arms: Vec<(Vec<usize>, &String, &Vec<String>)> = Vec::new();
@@ -196,6 +212,9 @@ pub(crate) fn security_of(api: &Api, op: &Operation, m: &TokenStream) -> TokenSt
             let g = crate::emit::rust::syntax::snake_ident(&Name::new(s));
             quote!(values.next()?.#g()?)
         });
+        if single {
+            return quote!(#(#indices)|* => Some(#(#getters),*),);
+        }
         quote!(#(#indices)|* => Some(#m::Security::#v(#(#getters),*)),)
     });
     let take = if anonymous {

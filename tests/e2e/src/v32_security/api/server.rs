@@ -610,9 +610,7 @@ async fn me<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(ops::me::Security::Bearer(values.next()?.bearer()?))
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),
@@ -741,9 +739,7 @@ async fn write<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(ops::write::Security::Oauth(values.next()?.oauth()?))
-                        }
+                        0usize => Some(values.next()?.oauth()?),
                         _ => None,
                     }
                 }),
@@ -877,7 +873,7 @@ async fn cert<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => Some(ops::cert::Security::Cert(values.next()?.cert()?)),
+                        0usize => Some(values.next()?.cert()?),
                         _ => None,
                     }
                 }),
@@ -915,7 +911,7 @@ async fn oidc<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => Some(ops::oidc::Security::Oidc(values.next()?.oidc()?)),
+                        0usize => Some(values.next()?.oidc()?),
                         _ => None,
                     }
                 }),

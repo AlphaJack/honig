@@ -69,16 +69,7 @@ pub mod inherits {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }
 pub mod ping {
     pub const METHOD: &str = "GET";
@@ -261,16 +252,7 @@ pub mod get_item {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }
 pub mod post_closed {
     use super::super::types;
@@ -311,16 +293,7 @@ pub mod post_closed {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }
 pub mod optional_body {
     pub const METHOD: &str = "POST";
@@ -360,16 +333,7 @@ pub mod optional_body {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }
 pub mod post_product {
     use super::super::types;
@@ -410,16 +374,7 @@ pub mod post_product {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }
 pub mod upload {
     use super::super::types;
@@ -460,16 +415,7 @@ pub mod upload {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }
 pub mod cookies {
     pub const METHOD: &str = "GET";
@@ -505,16 +451,7 @@ pub mod cookies {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        CookieKey(A::CookieKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::CookieKey(v0) => Self::CookieKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::CookieKey;
 }
 pub mod filter {
     use super::super::types;
@@ -558,14 +495,5 @@ pub mod filter {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }

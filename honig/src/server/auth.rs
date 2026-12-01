@@ -45,7 +45,8 @@ impl SatisfiedSecurity {
 /// | credentials required | its `Security` | 401; 403 when only a scope is missing |
 ///
 /// The `Security` of an operation has one variant per alternative, with the value of each of its schemes. An
-/// alternative of two schemes gives both values, and the handler can compare them.
+/// alternative of two schemes gives both values, and the handler can compare them. An operation whose only
+/// alternative is one scheme gets the value of that scheme itself: its `Security` is that associated type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Verified<V> {
     /// What the `verify_` method returned.

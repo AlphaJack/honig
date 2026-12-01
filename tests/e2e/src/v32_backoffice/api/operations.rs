@@ -76,16 +76,7 @@ pub mod import_products {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Staff(A::Staff),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Staff(v0) => Self::Staff(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Staff;
 }
 pub mod put_label {
     use super::super::types;
@@ -135,16 +126,7 @@ pub mod put_label {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Staff(A::Staff),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Staff(v0) => Self::Staff(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Staff;
 }
 pub mod report_stock {
     use super::super::types;
@@ -185,14 +167,5 @@ pub mod report_stock {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Warehouse(A::Warehouse),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Warehouse(v0) => Self::Warehouse(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Warehouse;
 }

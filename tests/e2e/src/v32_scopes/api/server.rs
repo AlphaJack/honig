@@ -251,9 +251,7 @@ async fn list_orders<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize | 1usize => {
-                            Some(ops::list_orders::Security::Pat(values.next()?.pat()?))
-                        }
+                        0usize | 1usize => Some(values.next()?.pat()?),
                         _ => None,
                     }
                 }),
@@ -297,9 +295,7 @@ async fn create_order<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(ops::create_order::Security::Pat(values.next()?.pat()?))
-                        }
+                        0usize => Some(values.next()?.pat()?),
                         _ => None,
                     }
                 }),
