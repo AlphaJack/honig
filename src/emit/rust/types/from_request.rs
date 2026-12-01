@@ -20,10 +20,15 @@ pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream>
     let request = (*space.types.request_of.get(id.0)?)?;
     let def = space.types.get(id);
     let (n, r) = (pascal_ident(&def.name), pascal_ident(&space.types.get(request).name));
+    // A request with no value to move is taken and dropped.
+    let mut request_arg = quote!(request);
     let (args, body) = match &def.kind {
         Kind::Struct(s) => {
             let Kind::Struct(req) = &space.types.get(request).kind else { return None };
             let (args, moved) = struct_parts(space, s, req)?;
+            if moved.is_empty() {
+                request_arg = quote!(_);
+            }
             let names: Vec<&Ident> = args.iter().map(|(name, _)| name).collect();
             (args.clone(), quote!(Self { #(#names,)* #(#moved: request.#moved,)* }))
         }
@@ -66,7 +71,7 @@ pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream>
     Some(quote! {
         impl #n {
             #[must_use]
-            pub fn from_request(request: #r, #(#params),*) -> Self {
+            pub fn from_request(#request_arg: #r, #(#params),*) -> Self {
                 #body
             }
         }

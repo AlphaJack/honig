@@ -2,6 +2,12 @@ openapi: 3.2.0
 info: {title: Coverage, version: "1"}
 paths:
   # Two media types that decode the same way: one branch for both.
+  /receipts:
+    post:
+      operationId: createReceipt
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
+      responses:
+        "201": {description: Created., content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
   /stock:
     get:
       operationId: getStock
@@ -179,6 +185,11 @@ components:
         - {type: object, required: [invoice], properties: {invoice: {type: string}}}
         - {type: object, required: [points], properties: {points: {type: string}}}
         - {type: object, required: [loan], properties: {loan: {type: string}}}
+    # Only a read-only property: its request copy has no field, and `from_request` reads nothing of it.
+    Receipt:
+      type: object
+      required: [number]
+      properties: {number: {type: string, readOnly: true}}
     ImageNote:
       type: object
       required: [kind, url]

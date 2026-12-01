@@ -616,6 +616,24 @@ impl From<PaymentLoan> for Payment {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Receipt {
+        pub number: String,
+    }
+}
+impl Receipt {
+    #[must_use]
+    pub const fn new(number: String) -> Self {
+        Self { number }
+    }
+}
+impl Receipt {
+    #[must_use]
+    pub fn from_request(_: ReceiptRequest, number: String) -> Self {
+        Self { number }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
         pub kind: ImageNoteKind,
         pub url: String,
@@ -1648,6 +1666,16 @@ impl Not6 {
         }
     }
 }
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ReceiptRequest {}
+}
+impl ReceiptRequest {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {}
+    }
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum NoteVariants {
     TextNote(NoteTextNote),
@@ -2030,6 +2058,14 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        Receipt => super::Receipt;
+        required {
+            number(number): R0: String = "number",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ImageNote => super::ImageNote;
         required {
             url(url): R0: String = "url",
@@ -2316,6 +2352,9 @@ pub mod builders {
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }
+    }
+    ::honig::typestate_builder! {
+        ReceiptRequest => super::ReceiptRequest; required {} optional {} fixed {}
     }
     ::honig::typestate_builder! {
         TextNoteFields => super::TextNoteFields;
