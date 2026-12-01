@@ -213,10 +213,15 @@ pub(crate) fn security_of(api: &Api, op: &Operation, m: &TokenStream) -> TokenSt
             let g = crate::emit::rust::syntax::snake_ident(&Name::new(s));
             quote!(values.next()?.#g()?)
         });
+        // Consecutive alternatives are one range: clippy reports `0 | 1 | 2`.
+        let at = match indices.as_slice() {
+            [first, .., last] if last - first + 1 == indices.len() => quote!(#first..=#last),
+            _ => quote!(#(#indices)|*),
+        };
         if single {
-            return quote!(#(#indices)|* => Some(#(#getters),*),);
+            return quote!(#at => Some(#(#getters),*),);
         }
-        quote!(#(#indices)|* => Some(#m::Security::#v(#(#getters),*)),)
+        quote!(#at => Some(#m::Security::#v(#(#getters),*)),)
     });
     let take = if anonymous {
         quote!(let Some(passed) = passed else { return Some(#m::Security::Anonymous) };)

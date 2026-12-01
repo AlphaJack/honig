@@ -228,6 +228,24 @@ fn error_schemas_are_returned_as_consts() {
     assert!(!server.contains("Some(&ERROR_SCHEMA"), "{server}");
 }
 
+/// Alternatives of one scheme with other scopes share a variant: consecutive ones are matched as one range.
+#[test]
+fn consecutive_alternatives_of_one_variant_are_a_range() {
+    let flows = json!({"clientCredentials": {"tokenUrl": "https://shop.example.com/token",
+        "scopes": {"orders:read": "read", "orders:write": "write", "orders:refund": "refund"}}});
+    let schemes = json!({"securitySchemes": {"account": {"type": "oauth2", "flows": flows}}});
+    let security = json!([{"account": ["orders:read"]}, {"account": ["orders:write"]}, {"account": ["orders:refund"]}]);
+    let paths = json!({"/orders": {"get": {"operationId": "listOrders", "security": security,
+        "responses": {"204": {"description": "ok"}}}}});
+    let files = common::generate(
+        "alternative-range",
+        &common::spec("3.2.0", &paths, &schemes),
+        &crate::emit::Options::default(),
+    );
+    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    assert!(server.contains("0usize..=2usize=>"), "{server}");
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {
