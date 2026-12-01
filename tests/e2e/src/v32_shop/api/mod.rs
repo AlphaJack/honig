@@ -6,8 +6,7 @@
 //!
 //! Descriptions *can* hold ~~plain text~~ **Markdown**: [links](https://example.com/docs), lists and code.
 //!
-//! `<details>`
-//!   `<summary>Examples</summary>`
+//!   Examples
 //!
 //!   **Blockquotes**
 //!
@@ -34,10 +33,8 @@
 //!
 //!   **Alerts**
 //!
-//!   > \[!tip\]
+//!   > [!tip]
 //!   > Descriptions can hold Markdown alerts.
-//!
-//! `</details>`
 //!
 //! Contact: Shop Support, support@example.com, <https://example.com/support>
 //! License: MIT, <https://opensource.org/license/MIT>
