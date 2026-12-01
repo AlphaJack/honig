@@ -330,9 +330,7 @@ async fn private<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(ops::private::Security::Cert(values.next()?.cert()?))
-                        }
+                        0usize => Some(values.next()?.cert()?),
                         _ => None,
                     }
                 }),
@@ -370,9 +368,7 @@ async fn token<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(ops::token::Security::Bearer(values.next()?.bearer()?))
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),

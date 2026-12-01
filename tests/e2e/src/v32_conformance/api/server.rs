@@ -397,11 +397,7 @@ async fn inherits<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::inherits::Security::Bearer(values.next()?.bearer()?),
-                            )
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),
@@ -475,11 +471,7 @@ async fn get_item<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::get_item::Security::Bearer(values.next()?.bearer()?),
-                            )
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),
@@ -558,11 +550,7 @@ async fn post_closed<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::post_closed::Security::Bearer(values.next()?.bearer()?),
-                            )
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),
@@ -618,13 +606,7 @@ async fn optional_body<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::optional_body::Security::Bearer(
-                                    values.next()?.bearer()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),
@@ -686,13 +668,7 @@ async fn post_product<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::post_product::Security::Bearer(
-                                    values.next()?.bearer()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),
@@ -748,9 +724,7 @@ async fn upload<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(ops::upload::Security::Bearer(values.next()?.bearer()?))
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),
@@ -810,13 +784,7 @@ async fn cookies<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::cookies::Security::CookieKey(
-                                    values.next()?.cookie_key()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.cookie_key()?),
                         _ => None,
                     }
                 }),
@@ -868,9 +836,7 @@ async fn filter<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(ops::filter::Security::Bearer(values.next()?.bearer()?))
-                        }
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),

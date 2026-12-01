@@ -54,10 +54,9 @@ impl api::Api for Server {
     async fn list_products(
         &self,
         _: ops::list_products::Params,
-        security: ops::list_products::Security<Self>,
+        who: ops::list_products::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_products::Result {
-        let ops::list_products::Security::ApiKey(who) = &security;
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
     }
     not_here!(
@@ -104,10 +103,9 @@ impl api::Api for Gated {
     async fn list_products(
         &self,
         _: ops::list_products::Params,
-        security: ops::list_products::Security<Self>,
+        who: ops::list_products::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_products::Result {
-        let ops::list_products::Security::ApiKey(who) = &security;
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
     }
     not_here!(
@@ -186,11 +184,10 @@ impl api::Api for Sellers {
     async fn list_products(
         &self,
         _: ops::list_products::Params,
-        security: ops::list_products::Security<Self>,
+        seller: ops::list_products::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_products::Result {
-        let ops::list_products::Security::ApiKey(seller) = &security;
-        let body = self.products.get(seller).cloned().unwrap_or_default();
+        let body = self.products.get(&seller).cloned().unwrap_or_default();
         Ok(ops::list_products::Response::Ok { body, x_next: None })
     }
     // ANCHOR_END: per-user

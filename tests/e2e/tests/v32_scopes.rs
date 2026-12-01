@@ -135,11 +135,10 @@ impl api::Api for Named {
     fn list_orders(
         &self,
         _: ops::list_orders::Params,
-        security: ops::list_orders::Security<Self>,
+        who: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
-        // A secured operation sees who sent the request and not an `Option`.
-        let ops::list_orders::Security::Pat(who) = &security;
+        // A secured operation with one scheme gets the value of that scheme itself, not an `Option` or an enum.
         assert!(!who.is_empty());
         ok(ops::list_orders::Response::NoContent)
     }

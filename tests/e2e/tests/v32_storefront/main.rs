@@ -189,10 +189,9 @@ impl api::Api for Storefront {
     async fn sign_in(
         &self,
         params: ops::sign_in::Params,
-        security: ops::sign_in::Security<Self>,
+        app: ops::sign_in::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::sign_in::Result {
-        let ops::sign_in::Security::App(app) = &security;
         let types::Credentials { email, password } = params.body;
         let stored = lock(&self.accounts)?.iter().find(|a| a.email == email).map(|a| a.password_hash.clone());
         let Some(stored) = stored else {
@@ -216,10 +215,9 @@ impl api::Api for Storefront {
     async fn sign_out(
         &self,
         _: ops::sign_out::Params,
-        security: ops::sign_out::Security<Self>,
+        shopper: ops::sign_out::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::sign_out::Result {
-        let ops::sign_out::Security::Session(shopper) = &security;
         lock(&self.sessions)?.remove(&shopper.session);
         Ok(ops::sign_out::Response::NoContent { set_cookie: session_cookie("", 0) })
     }
