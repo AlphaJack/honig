@@ -119,6 +119,70 @@ impl SalesReport {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct NoNote(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for NoNote {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            let n = (value.as_str()).chars().count();
+            ::honig::__private::check_len(
+                out,
+                &::honig::InstanceLocation::Root,
+                n,
+                None,
+                Some(0),
+                "characters",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value.into()))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl NoNote {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n == 0 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(NoNote);
+#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct SchemaVersion(pub(super) i64);
+impl TryFrom<i64> for SchemaVersion {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::InstanceLocation::Root,
+                value,
+                ::honig::__private::Bounds {
+                    min: Some(4),
+                    max: Some(4),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl SchemaVersion {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value == 4 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(SchemaVersion, i64);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
