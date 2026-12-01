@@ -3,6 +3,11 @@ use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: Rejection) -> ::honig::Response;
+    fn search_jars(
+        &self,
+        params: ops::search_jars::Params,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::search_jars::Result> + Send;
     fn create_receipt(
         &self,
         params: ops::create_receipt::Params,
@@ -56,6 +61,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
+    SearchJars,
     CreateReceipt,
     GetStock,
     GetReport,
@@ -70,6 +76,7 @@ pub enum Operation {
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
+            Self::SearchJars => &SEARCH_JARS_OP,
             Self::CreateReceipt => &CREATE_RECEIPT_OP,
             Self::GetStock => &GET_STOCK_OP,
             Self::GetReport => &GET_REPORT_OP,
@@ -93,6 +100,7 @@ const fn error_schema(
     None
 }
 static METHODS: &[&[(&str, Operation)]] = &[
+    &[("GET", Operation::SearchJars)],
     &[("POST", Operation::CreateReceipt)],
     &[("GET", Operation::GetStock)],
     &[("GET", Operation::GetCatalog)],
@@ -106,14 +114,15 @@ static METHODS: &[&[(&str, Operation)]] = &[
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
         &[
-            ("ping", 4),
-            ("boxes", 7),
-            ("notes", 6),
-            ("stock", 2),
-            ("archive", 5),
-            ("catalog", 3),
-            ("reports", 9),
-            ("receipts", 1),
+            ("ping", 5),
+            ("boxes", 8),
+            ("notes", 7),
+            ("stock", 3),
+            ("search", 1),
+            ("archive", 6),
+            ("catalog", 4),
+            ("reports", 10),
+            ("receipts", 2),
         ],
         &[],
         ::honig::__private::Node::NONE,
@@ -121,14 +130,15 @@ static ROUTES: &[::honig::__private::Node] = &[
     ),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
-    ::honig::__private::node(&[("params", 8)], &[], ::honig::__private::Node::NONE, 2),
-    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 3),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
+    ::honig::__private::node(&[("params", 9)], &[], ::honig::__private::Node::NONE, 3),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 4),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 5),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 6),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 7),
-    ::honig::__private::node(&[], &[], 10, ::honig::__private::Node::NONE),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 8),
+    ::honig::__private::node(&[], &[], 11, ::honig::__private::Node::NONE),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 9),
 ];
 static PATHS: &[&str] = &[
     "/archive",
@@ -139,6 +149,7 @@ static PATHS: &[&str] = &[
     "/ping",
     "/receipts",
     "/reports/{s1}",
+    "/search",
     "/stock",
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -230,6 +241,7 @@ async fn dispatch<A: Api>(
     >,
 ) -> ::honig::Response {
     match op {
+        Operation::SearchJars => Box::pin(search_jars(api, routed, call)).await,
         Operation::CreateReceipt => Box::pin(create_receipt(api, routed, call)).await,
         Operation::GetStock => Box::pin(get_stock(api, routed, call)).await,
         Operation::GetReport => Box::pin(get_report(api, routed, call)).await,
@@ -243,6 +255,68 @@ async fn dispatch<A: Api>(
         Operation::AddNote => Box::pin(add_note(api, routed, call)).await,
         Operation::FindBox => Box::pin(find_box(api, routed, call)).await,
     }
+}
+static SEARCH_JARS_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/json"],
+    ..::honig::__private::Op::new(
+        "search_jars",
+        "GET",
+        "/search",
+        "GET /search",
+        error_schema,
+    )
+};
+async fn search_jars<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::search_jars::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::search_jars::Params {
+            organic: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "organic", "/query/organic")?,
+                "/query/organic",
+            )?,
+            raw: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "raw", "/query/raw")?,
+                "/query/raw",
+            )?,
+            local: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "local", "/query/local")?,
+                "/query/local",
+            )?,
+            sealed: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "sealed", "/query/sealed")?,
+                "/query/sealed",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::search_jars::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::search_jars::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| params(&i),
+        call: |a, p, (), c| Box::pin(a.search_jars(p, c)),
+        encode: |r, _| to_response(&r),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
 static CREATE_RECEIPT_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
