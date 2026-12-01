@@ -20,7 +20,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 | Several media types of one response | `Media` and a body enum named after the variant | `Media::Csv`, `OkBody::Csv` |
 | A binary response, or one that is a sequence or a whole body | A second method with `_stream` | `get_product_photo_stream` |
 | A `links` entry | A struct in `links` of the module | `ops::get_product::links::DeleteProduct` |
-| A callback | A function for its URL, an operation named after the operation and the callback, and a variant of `api::Webhook` | `callbacks::product_created_url`, `create_product_product_created`, `Webhook::CreateProductProductCreated` |
+| A callback | A function for its URL, an operation named after the callback, and a variant of `api::Webhook`. The operation comes first when two operations declare a callback of one name | `callbacks::product_created_url`, `product_created`, `Webhook::ProductCreated` |
 | A webhook | An operation and a variant of `api::Webhook` named after it | `new_product`, `Webhook::NewProduct` |
 | Every operation | A variant of the enum `api::Operation` | `getProduct` is `GetProduct` |
 

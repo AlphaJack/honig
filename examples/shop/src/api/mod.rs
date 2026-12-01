@@ -27,8 +27,8 @@ pub use server::{
     WebhookOperation, WebhookContext, WebhookRejection,
 };
 pub use ::honig::{
-    ApiError, Blob, Body, BuildError, ClientError, Exchange, Framing, Granted,
-    InstanceLocation, ItemStream, Items, Message, Nullable, Passed, ProblemSchema,
-    Reason, Request, Response, Secured, ServerUrl, Streamed, Transport, UriStr, Verified,
-    Violation, send, send_streaming,
+    ApiError, Blob, Body, BuildError, ClientError, Framing, Granted, InstanceLocation,
+    ItemStream, Items, Message, Nullable, Passed, ProblemSchema, Reason, Request,
+    Response, Secured, ServerUrl, Streamed, Transport, UriStr, Verified, Violation, send,
+    send_streaming,
 };

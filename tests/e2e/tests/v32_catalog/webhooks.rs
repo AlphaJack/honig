@@ -13,8 +13,8 @@ async fn notify(
     url: &str,
     product: types::ProductRequest,
 ) -> Result<(), api::ClientError> {
-    let params = ops::create_product_product_created::Params::new(product);
-    sender.create_product_product_created(url, params).await?;
+    let params = ops::product_created::Params::new(product);
+    sender.product_created(url, params).await?;
     Ok(())
 }
 // ANCHOR_END: send
@@ -43,25 +43,25 @@ impl api::Webhooks for Inbox {
         Ok(valid.then(|| api::Granted { value: (), scopes: vec![] }))
     }
 
-    async fn create_product_product_created(
+    async fn product_created(
         &self,
-        params: ops::create_product_product_created::Params,
-        _: ops::create_product_product_created::Security<Self>,
+        params: ops::product_created::Params,
+        _: ops::product_created::Security<Self>,
         _: &api::WebhookContext<'_>,
-    ) -> ops::create_product_product_created::Result {
+    ) -> ops::product_created::Result {
         // A handler that panicked while it held the lock left the inbox half written: `500`, not a panic.
         let mut products = self
             .products
             .lock()
             .map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the inbox lock is poisoned"))?;
         products.push(params.body);
-        Ok(ops::create_product_product_created::Response::NoContent)
+        Ok(ops::product_created::Response::NoContent)
     }
 }
 
 /// Serves the callback at whatever URL the router is mounted on.
 fn inbox(inbox: Arc<Inbox>) -> axum::Router {
-    axum::Router::new().fallback_service(api::webhook(inbox, api::Webhook::CreateProductProductCreated).into_service())
+    axum::Router::new().fallback_service(api::webhook(inbox, api::Webhook::ProductCreated).into_service())
 }
 // ANCHOR_END: receive
 

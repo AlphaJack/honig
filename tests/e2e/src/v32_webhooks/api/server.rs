@@ -40,16 +40,16 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
         params: ops::new_product::Params,
         ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::new_product::Result> + Send;
-    fn subscribe_on_event(
+    fn on_event(
         &self,
-        params: ops::subscribe_on_event::Params,
+        params: ops::on_event::Params,
         ctx: &WebhookContext<'_>,
-    ) -> impl Future<Output = ops::subscribe_on_event::Result> + Send;
+    ) -> impl Future<Output = ops::on_event::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Webhook {
     NewProduct,
-    SubscribeOnEvent,
+    OnEvent,
 }
 pub struct WebhookRoutes<A> {
     api: std::sync::Arc<A>,
@@ -65,13 +65,13 @@ pub fn webhook<A: Webhooks>(
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WebhookOperation {
     NewProduct,
-    SubscribeOnEvent,
+    OnEvent,
 }
 impl ::honig::Operation for WebhookOperation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
             Self::NewProduct => &NEW_PRODUCT_OP,
-            Self::SubscribeOnEvent => &SUBSCRIBE_ON_EVENT_OP,
+            Self::OnEvent => &ON_EVENT_OP,
         }
     }
 }
@@ -97,11 +97,8 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
             (Webhook::NewProduct, "POST") => {
                 Ok((WebhookOperation::NewProduct, ::honig::__private::Spans::default()))
             }
-            (Webhook::SubscribeOnEvent, "POST") => {
-                Ok((
-                    WebhookOperation::SubscribeOnEvent,
-                    ::honig::__private::Spans::default(),
-                ))
+            (Webhook::OnEvent, "POST") => {
+                Ok((WebhookOperation::OnEvent, ::honig::__private::Spans::default()))
             }
             (webhook, _) => {
                 let allowed: Vec<&'static str> = WEBHOOK_METHODS
@@ -152,9 +149,7 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
             };
             match (self.webhook, routed.request.method().as_str()) {
                 (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
-                (Webhook::SubscribeOnEvent, "POST") => {
-                    subscribe_on_event(api, routed, call).await
-                }
+                (Webhook::OnEvent, "POST") => on_event(api, routed, call).await,
                 _ => ::honig::__private::new_response(404),
             }
         })
@@ -162,7 +157,7 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
 }
 static WEBHOOK_METHODS: &[(Webhook, &str)] = &[
     (Webhook::NewProduct, "POST"),
-    (Webhook::SubscribeOnEvent, "POST"),
+    (Webhook::OnEvent, "POST"),
 ];
 static METHODS: &[&[(&str, Operation)]] = &[&[("POST", Operation::Subscribe)]];
 static ROUTES: &[::honig::__private::Node] = &[
@@ -351,14 +346,14 @@ fn new_product_encode(resp: &ops::new_product::Response) -> ::honig::Response {
         ops::new_product::Response::Gone => ::honig::__private::new_response(410),
     }
 }
-static SUBSCRIBE_ON_EVENT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "subscribe_on_event",
+static ON_EVENT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "on_event",
     "POST",
     "onEvent",
     "POST onEvent",
     error_schema,
 );
-async fn subscribe_on_event<A: Webhooks>(
+async fn on_event<A: Webhooks>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -371,27 +366,25 @@ async fn subscribe_on_event<A: Webhooks>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: subscribe_on_event_params,
-        call: |a, p, (), c| Box::pin(a.subscribe_on_event(p, c)),
-        encode: |r, _| Ok(subscribe_on_event_encode(&r)),
+        decode: on_event_params,
+        call: |a, p, (), c| Box::pin(a.on_event(p, c)),
+        encode: |r, _| Ok(on_event_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn subscribe_on_event_params(
+fn on_event_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::subscribe_on_event::Params, ::honig::Reason> {
+) -> Result<ops::on_event::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["application/json"],
     )?;
-    Ok(ops::subscribe_on_event::Params {
+    Ok(ops::on_event::Params {
         body: ::honig::__private::json_decode(None, &body)?,
     })
 }
-fn subscribe_on_event_encode(
-    resp: &ops::subscribe_on_event::Response,
-) -> ::honig::Response {
-    let ops::subscribe_on_event::Response::NoContent = resp;
+fn on_event_encode(resp: &ops::on_event::Response) -> ::honig::Response {
+    let ops::on_event::Response::NoContent = resp;
     ::honig::__private::new_response(204)
 }
