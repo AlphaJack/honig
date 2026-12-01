@@ -110,6 +110,41 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
+    pub async fn create_tasting(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::create_tasting::Params>,
+    ) -> Result<ops::create_tasting::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/tastings");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        if let Some(body) = &p.body {
+            ::honig::Message::set_body(
+                &mut req,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            );
+        }
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 201 {
+            {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                ::honig::__private::json_decode(Some(status), &body)
+                    .map(ops::create_tasting::Response::Created)
+            }
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
     pub async fn get_stock(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::get_stock::Params>,
