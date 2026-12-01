@@ -189,6 +189,15 @@ impl<T: ::honig::Transport> Client<T> {
             &p.q,
             ::honig::__private::Enc::FORM,
         )?;
+        let default = 4.5f64;
+        if p.rating.to_bits() != default.to_bits() {
+            ::honig::__private::encode_query(
+                &mut query,
+                "rating",
+                &p.rating,
+                ::honig::__private::Enc::FORM,
+            )?;
+        }
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
         ::honig::__private::propagate_trace(&mut req);
