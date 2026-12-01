@@ -1,6 +1,6 @@
 //! | OpenAPI 3.1 | OpenAPI 3.2 |
 //! | --- | --- |
-//! | array-form `items` (JSON Schema 2019-09 and older) | `prefixItems` |
+//! | array-form `items` under a `$schema` of JSON Schema 2019-09 or older | `prefixItems` |
 //! | `dependencies` (JSON Schema draft 7 and older) | `dependentRequired` and `dependentSchemas` |
 //! | an object where an array is required | an array of its values |
 //! | `xml.attribute` and `xml.wrapped` | `xml.nodeType`. With both, `attribute` wins |
@@ -18,11 +18,12 @@ use serde_json::{Value, json};
 use crate::diag::Diagnostics;
 use crate::json;
 use crate::json::join;
-use crate::spec::TYPE_NAMES;
+use crate::spec::{OLDER_DRAFTS, TYPE_NAMES, dialect_id};
 use crate::walk::{self, Obj, Visit};
 
 pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
-    walk::walk(&mut doc, &mut Migrate { diags });
+    let drafts = Drafts::new(&doc);
+    walk::walk(&mut doc, &mut Migrate { diags, drafts });
     if let Some(root) = doc.as_object_mut() {
         super::extensions::promote(root, &[("x-oai-$self", "$self")], "", diags);
         let mut op_tags = BTreeSet::new();
@@ -35,14 +36,44 @@ pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
 
 struct Migrate<'a> {
     diags: &'a mut Diagnostics,
+    drafts: Drafts,
+}
+
+/// Tells which schemas a JSON Schema draft before 2020-12 governs. The walk visits a schema before its subschemas.
+struct Drafts {
+    /// The pointer of each `$schema` seen so far, and whether it names an older draft.
+    scopes: Vec<(String, bool)>,
+    /// Whether `jsonSchemaDialect` names an older draft.
+    root: bool,
+}
+
+impl Drafts {
+    fn new(doc: &Value) -> Self {
+        let root = doc.get("jsonSchemaDialect").and_then(Value::as_str).is_some_and(older_draft);
+        Self { scopes: vec![], root }
+    }
+
+    /// Returns whether the nearest `$schema` of `s`, its own or an enclosing one, names an older draft.
+    fn older(&mut self, s: &Obj, ptr: &str) -> bool {
+        if let Some(uri) = s.get("$schema").and_then(Value::as_str) {
+            self.scopes.push((ptr.to_owned(), older_draft(uri)));
+        }
+        let encloses = |at: &str| ptr.strip_prefix(at).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
+        self.scopes.iter().rev().find(|(at, _)| encloses(at)).map_or(self.root, |(_, older)| *older)
+    }
+}
+
+fn older_draft(uri: &str) -> bool {
+    OLDER_DRAFTS.contains(&dialect_id(uri))
 }
 
 /// Runs only the repairs. Used for documents that are already 3.2.
 pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
-    struct Repair<'a>(&'a mut Diagnostics);
+    struct Repair<'a>(&'a mut Diagnostics, Drafts);
     impl Visit for Repair<'_> {
         fn schema(&mut self, s: &mut Obj, ptr: &str) {
-            repair(s, ptr, self.0);
+            let older = self.1.older(s, ptr);
+            repair(s, ptr, older, self.0);
             // A MUST in 3.2. For upgraded documents it gets a warning and is not checked.
             if let Some(Value::Object(d)) = s.get("discriminator")
                 && !d.contains_key("defaultMapping")
@@ -56,7 +87,8 @@ pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
             }
         }
     }
-    walk::walk(&mut doc, &mut Repair(diags));
+    let drafts = Drafts::new(&doc);
+    walk::walk(&mut doc, &mut Repair(diags, drafts));
     doc
 }
 
@@ -107,7 +139,8 @@ impl Visit for Migrate<'_> {
     }
 
     fn schema(&mut self, s: &mut Obj, ptr: &str) {
-        repair(s, ptr, self.diags);
+        let older = self.drafts.older(s, ptr);
+        repair(s, ptr, older, self.diags);
         if let Some(Value::Object(xml)) = s.get_mut("xml") {
             let attribute = xml.remove("attribute") == Some(Value::Bool(true));
             let wrapped = xml.remove("wrapped") == Some(Value::Bool(true));
@@ -155,7 +188,8 @@ impl Visit for Migrate<'_> {
 
 /// Repair invalid shapes that are common in real-world specs with a warning each.
 /// Every document passes through this step whatever its source version.
-fn repair(s: &mut Obj, ptr: &str, diags: &mut Diagnostics) {
+/// `older` tells whether a JSON Schema draft before 2020-12 governs the schema.
+fn repair(s: &mut Obj, ptr: &str, older: bool, diags: &mut Diagnostics) {
     // `nullable` is OpenAPI 3.0 only. In 3.1 and later it is an unknown keyword: `null` is not allowed. Generators
     // that emit 3.1 keep writing it, so the generated type rejecting `null` comes as a surprise.
     if s.get("nullable") == Some(&Value::Bool(true)) {
@@ -164,43 +198,33 @@ fn repair(s: &mut Obj, ptr: &str, diags: &mut Diagnostics) {
             "`nullable` is not an OpenAPI 3.1 keyword and has no effect: to allow null, add \"null\" to `type`",
         );
     }
-    // `type: file` is Swagger 2.0 only but leaks into 3.x documents.
-    let is_file = |v: &Value| v.as_str() == Some("file");
-    let has_file_type = match s.get("type") {
-        Some(Value::Array(ts)) => ts.iter().any(is_file),
-        Some(t) => is_file(t),
-        None => false,
+    let types: Vec<&Value> = match s.get("type") {
+        Some(Value::Array(ts)) => ts.iter().collect(),
+        Some(t) => vec![t],
+        None => vec![],
     };
-    if has_file_type {
-        diags.warning(join(ptr, "type"), "`type: file` is not valid in OpenAPI 3; using string + binary format");
-        match s.get_mut("type") {
-            Some(Value::Array(ts)) => ts.iter_mut().filter(|t| is_file(t)).for_each(|t| *t = json!("string")),
-            _ => {
-                s.insert("type".into(), json!("string"));
-            }
-        }
-        s.entry("format").or_insert_with(|| json!("binary"));
-    }
-    // An unknown type name such as `type: application/json`.
-    let known = |v: &Value| v.as_str().is_some_and(|t| TYPE_NAMES.contains(&t));
-    let bad = match s.get("type") {
-        Some(Value::Array(ts)) => ts.iter().any(|t| !known(t)),
-        Some(t) => !known(t),
-        None => false,
-    };
-    let null = |t: &Value| t.is_null();
-    if s.get("type").is_some_and(|t| null(t) || t.as_array().is_some_and(|ts| ts.iter().any(null))) {
+    if types.iter().any(|t| t.is_null()) {
         let fix = "write the string `\"null\"`, or remove `type` to allow any value";
         diags.error(join(ptr, "type"), format!("`type` has the JSON value `null`: {fix}"));
-    } else if bad {
+    } else if types.iter().any(|t| t.as_str() == Some("file")) {
+        // Swagger 2.0 only. The upgrade of a 2.0 file has already rewritten it.
+        diags.error(join(ptr, "type"), "`type: file` is Swagger 2.0 only: write `type: string, format: binary`");
+    } else if types.iter().any(|t| !t.as_str().is_some_and(|t| TYPE_NAMES.contains(&t))) {
         diags.error(join(ptr, "type"), format!("unknown type {}: use one of {}", s["type"], TYPE_NAMES.join(", ")));
     }
-    // Draft-04 positional `items: [A, B]` to `prefixItems`.
-    if matches!(s.get("items"), Some(Value::Array(_)))
-        && let Some(items) = s.remove("items")
-    {
-        diags.warning(join(ptr, "items"), "array-form `items` is JSON Schema 2019-09 or older; using `prefixItems`");
-        s.entry("prefixItems").or_insert(items);
+    // Up to 2019-09 an array of schemas in `items` checks the items by position, as `prefixItems` does in 2020-12.
+    if matches!(s.get("items"), Some(Value::Array(_))) {
+        if older {
+            if let Some(items) = s.remove("items") {
+                s.entry("prefixItems").or_insert(items);
+            }
+        } else {
+            diags.error(
+                join(ptr, "items"),
+                "`items` must be one schema: write `items: {anyOf: [...]}` for any of these schemas, or `prefixItems` \
+                 for one schema per position",
+            );
+        }
     }
     // Up to 2019-09 `additionalItems` constrains the items after the
     // positional ones. That is `items` in 2020-12. Next to a schema-form `items` it was
@@ -382,19 +406,51 @@ mod tests {
         );
     }
 
-    /// A `type` list repairs as a single `type` does: `file` becomes a binary string, an unknown name is an error, and a
-    /// list of known names stays without a word.
+    /// A `type` list is checked as a single `type` is: `file` and an unknown name are errors, and a list of known names
+    /// stays without a word.
     #[test]
-    fn a_type_list_is_repaired_like_one_type() {
+    fn a_type_list_is_checked_like_one_type() {
         let (doc, d) = up(json!({"openapi": "3.1.0", "components": {"schemas": {
             "F": {"type": ["file", "null"]},
             "K": {"type": ["string", "null"]},
             "U": {"type": ["string", "application/json"]},
         }}}));
-        let warned: Vec<&str> = d.iter().map(|x| x.pointer.as_str()).collect();
-        assert_eq!(warned, ["/components/schemas/F/type", "/components/schemas/U/type"]);
-        assert_eq!(doc["components"]["schemas"]["F"], json!({"type": ["string", "null"], "format": "binary"}));
-        assert_eq!(d.iter().last().map(|x| x.level), Some(crate::diag::Level::Error));
+        let errors: Vec<String> = d.iter().map(|x| format!("{:?} {} {}", x.level, x.pointer, x.message)).collect();
+        assert_eq!(
+            errors,
+            [
+                "Error /components/schemas/F/type `type: file` is Swagger 2.0 only: write `type: string, format: binary`",
+                "Error /components/schemas/U/type unknown type [\"string\",\"application/json\"]: use one of null, \
+                 boolean, object, array, number, integer, string",
+            ]
+        );
+        assert_eq!(doc["components"]["schemas"]["F"], json!({"type": ["file", "null"]}));
+    }
+
+    /// Up to JSON Schema 2019-09 an array of schemas in `items` is a tuple. Under the dialect of OpenAPI it is
+    /// invalid, so generation stops at it instead of reading it as one of two meanings.
+    #[test]
+    fn array_form_items_is_a_tuple_only_under_an_older_draft() {
+        let pair = json!([{"type": "string"}, {"type": "integer"}]);
+        let draft07 = "http://json-schema.org/draft-07/schema#";
+        let (doc, d) = up(json!({"openapi": "3.1.0", "components": {"schemas": {
+            "Plain": {"type": "array", "items": pair},
+            "Old": {"$schema": draft07, "properties": {"pair": {"type": "array", "items": pair}}},
+            "Back": {"$schema": draft07, "properties": {"pair": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "array", "items": pair
+            }}},
+        }}}));
+        let errors: Vec<String> = d.iter().map(|x| format!("{:?} {}", x.level, x.pointer)).collect();
+        assert_eq!(
+            errors,
+            ["Error /components/schemas/Plain/items", "Error /components/schemas/Back/properties/pair/items"]
+        );
+        assert_eq!(doc["components"]["schemas"]["Old"]["properties"]["pair"]["prefixItems"], pair);
+        let (doc, d) = up(json!({"openapi": "3.1.0", "jsonSchemaDialect": draft07, "components": {"schemas": {
+            "Root": {"type": "array", "items": pair},
+        }}}));
+        assert!(d.is_empty(), "{d:?}");
+        assert_eq!(doc["components"]["schemas"]["Root"]["prefixItems"], pair);
     }
 
     #[test]

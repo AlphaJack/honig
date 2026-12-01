@@ -86,6 +86,16 @@ pub(crate) enum SimpleType {
 /// The names that `type` accepts.
 pub(crate) const TYPE_NAMES: [&str; 7] = ["null", "boolean", "object", "array", "number", "integer", "string"];
 
+/// The JSON Schema drafts before 2020-12 that honig reads, as [`dialect_id`] returns them.
+pub(crate) const OLDER_DRAFTS: [&str; 3] =
+    ["json-schema.org/draft/2019-09/schema", "json-schema.org/draft-07/schema", "json-schema.org/draft-06/schema"];
+
+/// Returns a `$schema` or `jsonSchemaDialect` URI without its scheme and its trailing `#` or `/`.
+pub(crate) fn dialect_id(uri: &str) -> &str {
+    let u = uri.trim_end_matches('#').trim_end_matches('/');
+    u.strip_prefix("https://").or_else(|| u.strip_prefix("http://")).unwrap_or(u)
+}
+
 /// `type` is either one name or a list of names. The original shape is kept.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]

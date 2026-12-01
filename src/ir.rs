@@ -181,16 +181,10 @@ fn info_doc(info: Option<&serde_json::Value>) -> Option<String> {
 /// Returns JSON Schema dialects whose keywords the generator interprets correctly: the OAS
 /// dialects and JSON Schema drafts 6 to 2020-12.
 fn known_dialect(uri: &str) -> bool {
-    let u = uri.trim_end_matches('#').trim_end_matches('/');
-    let u = u.strip_prefix("https://").or_else(|| u.strip_prefix("http://")).unwrap_or(u);
+    let u = crate::spec::dialect_id(uri);
     u.starts_with("spec.openapis.org/oas/3.")
-        || [
-            "json-schema.org/draft/2020-12/schema",
-            "json-schema.org/draft/2019-09/schema",
-            "json-schema.org/draft-07/schema",
-            "json-schema.org/draft-06/schema",
-        ]
-        .contains(&u)
+        || u == "json-schema.org/draft/2020-12/schema"
+        || crate::spec::OLDER_DRAFTS.contains(&u)
 }
 
 /// Warns about a `jsonSchemaDialect` or `$schema` that the generator does not support.
