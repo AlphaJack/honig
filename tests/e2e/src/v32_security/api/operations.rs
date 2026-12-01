@@ -165,16 +165,7 @@ pub mod me {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v0) => Self::Bearer(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
 }
 pub mod list_deals {
     pub const METHOD: &str = "GET";
@@ -280,16 +271,7 @@ pub mod write {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Oauth(A::Oauth),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Oauth(v0) => Self::Oauth(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Oauth;
 }
 pub mod checkout {
     pub const METHOD: &str = "POST";
@@ -395,16 +377,7 @@ pub mod cert {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Cert(A::Cert),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Cert(v0) => Self::Cert(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Cert;
 }
 pub mod oidc {
     pub const METHOD: &str = "GET";
@@ -432,14 +405,5 @@ pub mod oidc {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Oidc(A::Oidc),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Oidc(v0) => Self::Oidc(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Oidc;
 }

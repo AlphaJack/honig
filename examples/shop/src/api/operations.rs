@@ -181,16 +181,7 @@ pub mod list_products {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::ApiKey;
 }
 pub mod create_product {
     use super::super::types;
@@ -322,16 +313,7 @@ pub mod create_product {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::ApiKey;
     pub mod callbacks {
         #[must_use]
         pub fn product_created_url(request: &super::Params) -> Option<String> {
@@ -408,16 +390,7 @@ pub mod export_products {
         Json(Vec<types::Product>),
         Csv(String),
     }
-    pub enum Security<A: super::super::server::Api> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::ApiKey;
 }
 pub mod stream_product_events {
     use super::super::types;
@@ -459,16 +432,7 @@ pub mod stream_product_events {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::ApiKey;
 }
 pub mod get_product {
     use super::super::types;
@@ -534,16 +498,7 @@ pub mod get_product {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::ApiKey;
     pub mod links {
         #[derive(Debug, Clone, Default, PartialEq, Eq)]
         pub struct DeleteProduct {
@@ -616,16 +571,7 @@ pub mod delete_product {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::ApiKey;
 }
 pub mod get_product_photo {
     pub const METHOD: &str = "GET";
@@ -683,16 +629,7 @@ pub mod get_product_photo {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::ApiKey;
 }
 pub mod put_product_photo {
     pub const METHOD: &str = "PUT";
@@ -753,16 +690,7 @@ pub mod put_product_photo {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::ApiKey;
 }
 pub mod product_created {
     use super::super::types;
@@ -803,14 +731,5 @@ pub mod product_created {
             }
         }
     }
-    pub enum Security<A: super::super::server::Webhooks> {
-        ApiKey(A::ApiKey),
-    }
-    impl<A: super::super::server::Webhooks> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Webhooks>::ApiKey;
 }

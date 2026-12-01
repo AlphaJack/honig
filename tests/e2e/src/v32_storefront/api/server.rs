@@ -453,9 +453,7 @@ async fn sign_in<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(ops::sign_in::Security::App(values.next()?.app()?))
-                        }
+                        0usize => Some(values.next()?.app()?),
                         _ => None,
                     }
                 }),
@@ -523,11 +521,7 @@ async fn sign_out<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::sign_out::Security::Session(values.next()?.session()?),
-                            )
-                        }
+                        0usize => Some(values.next()?.session()?),
                         _ => None,
                     }
                 }),
@@ -713,13 +707,7 @@ async fn list_orders<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize | 1usize => {
-                            Some(
-                                ops::list_orders::Security::Account(
-                                    values.next()?.account()?,
-                                ),
-                            )
-                        }
+                        0usize | 1usize => Some(values.next()?.account()?),
                         _ => None,
                     }
                 }),
@@ -771,13 +759,7 @@ async fn cancel_order<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::cancel_order::Security::Account(
-                                    values.next()?.account()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.account()?),
                         _ => None,
                     }
                 }),
@@ -834,13 +816,7 @@ async fn set_gift_note<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::set_gift_note::Security::Account(
-                                    values.next()?.account()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.account()?),
                         _ => None,
                     }
                 }),

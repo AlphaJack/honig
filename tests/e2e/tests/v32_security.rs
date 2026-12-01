@@ -243,10 +243,9 @@ impl api::Api for Server {
     async fn me(
         &self,
         _: ops::me::Params,
-        security: ops::me::Security<Self>,
+        who: ops::me::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::me::Response> {
-        let ops::me::Security::Bearer(who) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::me::Response::NoContent)
     }
@@ -281,10 +280,9 @@ impl api::Api for Server {
     async fn write(
         &self,
         _: ops::write::Params,
-        security: ops::write::Security<Self>,
+        who: ops::write::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::write::Response> {
-        let ops::write::Security::Oauth(who) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::write::Response::NoContent)
     }
@@ -315,20 +313,18 @@ impl api::Api for Server {
     async fn cert(
         &self,
         _: ops::cert::Params,
-        security: ops::cert::Security<Self>,
+        who: ops::cert::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::cert::Response> {
-        let ops::cert::Security::Cert(who) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::cert::Response::NoContent)
     }
     async fn oidc(
         &self,
         _: ops::oidc::Params,
-        security: ops::oidc::Security<Self>,
+        who: ops::oidc::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::oidc::Response> {
-        let ops::oidc::Security::Oidc(who) = &security;
         self.record(Seen::Sender(who.clone()));
         Ok(ops::oidc::Response::NoContent)
     }

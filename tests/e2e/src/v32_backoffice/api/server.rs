@@ -313,13 +313,7 @@ async fn import_products<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::import_products::Security::Staff(
-                                    values.next()?.staff()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.staff()?),
                         _ => None,
                     }
                 }),
@@ -383,11 +377,7 @@ async fn put_label<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::put_label::Security::Staff(values.next()?.staff()?),
-                            )
-                        }
+                        0usize => Some(values.next()?.staff()?),
                         _ => None,
                     }
                 }),
@@ -454,13 +444,7 @@ async fn report_stock<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::report_stock::Security::Warehouse(
-                                    values.next()?.warehouse()?,
-                                ),
-                            )
-                        }
+                        0usize => Some(values.next()?.warehouse()?),
                         _ => None,
                     }
                 }),

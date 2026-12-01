@@ -191,16 +191,7 @@ pub mod sign_in {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        App(A::App),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::App(v0) => Self::App(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::App;
 }
 pub mod sign_out {
     pub const METHOD: &str = "DELETE";
@@ -236,16 +227,7 @@ pub mod sign_out {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Session(A::Session),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Session(v0) => Self::Session(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Session;
 }
 pub mod list_deals {
     use super::super::types;
@@ -384,16 +366,7 @@ pub mod list_orders {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Account(A::Account),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Account(v0) => Self::Account(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Account;
 }
 pub mod cancel_order {
     pub const METHOD: &str = "DELETE";
@@ -432,16 +405,7 @@ pub mod cancel_order {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Account(A::Account),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Account(v0) => Self::Account(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Account;
 }
 pub mod set_gift_note {
     use super::super::types;
@@ -484,14 +448,5 @@ pub mod set_gift_note {
             }
         }
     }
-    pub enum Security<A: super::super::server::Api> {
-        Account(A::Account),
-    }
-    impl<A: super::super::server::Api> Clone for Security<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Account(v0) => Self::Account(v0.clone()),
-            }
-        }
-    }
+    pub type Security<A> = <A as super::super::server::Api>::Account;
 }
