@@ -118,3 +118,11 @@ fn a_map_of_read_only_objects_sends_each_key() {
     let back: types::TastingRequest = serde_json::from_value(sent).unwrap();
     assert_eq!(back, tasting);
 }
+
+/// Names keep the letters of every script, and drop only what no identifier contains, such as the ideographic full stop.
+#[test]
+fn names_keep_their_letters() {
+    let listing: types::Listing =
+        serde_json::from_value(json!({"Preço por Frasco": 7.5, "estoque": "在庫切れ。"})).unwrap();
+    assert_eq!(format!("{listing:?}"), "Listing { preço_por_frasco: Some(7.5), estoque: Some(在庫切れ) }");
+}

@@ -9,7 +9,7 @@ use super::shared::{Boxing, VariantShape};
 use super::shared::{
     body_ty, boxed, boxing, content_ty, eq_derive, param_init, server_url, spec_default, status_code, variant_shape,
 };
-use crate::emit::rust::names::{off_prelude, pascal, snake};
+use crate::emit::rust::names::{off_prelude, pascal, pascal_with, snake};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
@@ -749,10 +749,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
         let doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
         let v = pascal_ident(&r.variant);
         let body = || {
-            boxed(
-                bx.resp[i],
-                crate::emit::rust::http::shared::resp_body_ty(space, r, &format!("{}Body", pascal(&r.variant))),
-            )
+            boxed(bx.resp[i], crate::emit::rust::http::shared::resp_body_ty(space, r, &pascal_with(&r.variant, "Body")))
         };
         match variant_shape(r) {
             VariantShape::Unit => quote!(#doc #v,),
@@ -803,7 +800,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
         if r.contents.len() < 2 || crate::emit::rust::http::shared::collapses(space, r) {
             continue;
         }
-        let name = format_ident!("{}Body", pascal(&r.variant));
+        let name = format_ident!("{}", pascal_with(&r.variant, "Body"));
         if let Some(shared) = &r.shared {
             // The body of the response is declared once in `responses`.
             let shared = format_ident!("{}", off_prelude(shared, "Response"));
@@ -828,8 +825,7 @@ fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenS
         })
         .map(|(i, r)| {
             let (v, name) = (pascal_ident(&r.variant), snake_ident(&r.variant));
-            let body_ty =
-                crate::emit::rust::http::shared::resp_body_ty(space, r, &format!("{}Body", pascal(&r.variant)));
+            let body_ty = crate::emit::rust::http::shared::resp_body_ty(space, r, &pascal_with(&r.variant, "Body"));
             let body = if bx.resp[i] { quote!(Box::new(body)) } else { quote!(body) };
             let has_body = !r.contents.is_empty();
             let status = status_code(r).is_none().then(|| crate::emit::rust::http::shared::status_enum(r));
@@ -936,7 +932,7 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
 fn one_success(space: &Space<'_>, resp: &Resp, boxed_body: bool) -> (TokenStream, TokenStream, Option<TokenStream>) {
     let variant = pascal_ident(&resp.variant);
     let body = || {
-        let name = format!("{}Body", pascal(&resp.variant));
+        let name = pascal_with(&resp.variant, "Body");
         boxed(boxed_body, crate::emit::rust::http::shared::resp_body_ty(space, resp, &name))
     };
     match variant_shape(resp) {

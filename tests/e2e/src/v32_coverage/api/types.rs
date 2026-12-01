@@ -2891,6 +2891,25 @@ impl Tasting {
     }
 }
 ::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Listing {
+        #[optional]
+        #[serde(rename = "Preço por Frasco")]
+        pub preço_por_frasco: f64,
+        #[optional]
+        pub estoque: ListingEstoque,
+    }
+}
+impl Listing {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            preço_por_frasco: None,
+            estoque: None,
+        }
+    }
+}
+::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
         pub kind: ImageNoteKind,
@@ -3640,6 +3659,17 @@ impl TastingLot {
         Self { bottled_at: None }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum ListingEstoque {
+    在庫あり,
+    在庫切れ,
+}
+::honig::str_enum_impls!(
+    ListingEstoque {
+        在庫あり => "在庫あり",
+        在庫切れ => "在庫切れ。",
+    }
+);
 pub use NoteImageNoteKind as ImageNoteKind;
 pub type ImageNoteFrame = NoteImageNoteFrame;
 pub type ImageNotePublic = bool;
@@ -4425,6 +4455,15 @@ pub mod builders {
         optional {
             judges(judges): std::collections::BTreeMap<String, types::TastingJudgesValue> = "judges" => some, None,
             lot(lot): types::TastingLot = "lot" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Listing => super::Listing;
+        required {}
+        optional {
+            preço_por_frasco(preço_por_frasco): f64 = "Preço por Frasco" => some, None,
+            estoque(estoque): types::ListingEstoque = "estoque" => some, None,
         }
         fixed {}
     }

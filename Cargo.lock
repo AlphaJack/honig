@@ -408,6 +408,7 @@ dependencies = [
  "serde_path_to_error",
  "syn 3.0.10",
  "toml_edit",
+ "unicode-ident",
  "ureq",
 ]
 
