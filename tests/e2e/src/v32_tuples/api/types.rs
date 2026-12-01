@@ -57,8 +57,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Route => super::Route;
         required {
-            start: R0: types::Point = "start",
-            stops: R1: Vec<types::Point> = "stops",
+            start(start): R0: types::Point = "start",
+            stops(stops): R1: Vec<types::Point> = "stops",
         }
         optional {
             tags(tags): types::Open = "tags" => some, None,

@@ -367,8 +367,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Jar => super::Jar;
         required {
-            id: R0: i64 = "id",
-            name: R1: String = "name",
+            id(id): R0: i64 = "id",
+            name(name): R1: String = "name",
         }
         optional {
             raw(raw): bool = "raw" => some, None,
@@ -381,8 +381,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Course => super::Course;
         required {
-            id: R0: i64 = "id",
-            name: R1: String = "name",
+            id(id): R0: i64 = "id",
+            name(name): R1: String = "name",
         }
         optional {
             seats(seats): i32 = "seats" => nullable, ::honig::Nullable::Absent,
@@ -394,8 +394,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductEvent => super::ProductEvent;
         required {
-            event: R0: types::ProductEventEvent = "event",
-            product: R1: types::Product = "product",
+            event(event): R0: types::ProductEventEvent = "event",
+            product(product): R1: types::Product = "product",
         }
         optional {}
         fixed {}
@@ -403,7 +403,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Error => super::Error;
         required {
-            message: R0: String = "message",
+            message(message): R0: String = "message",
         }
         optional {}
         fixed {}
@@ -411,7 +411,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         JarRequest => super::JarRequest;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {
             raw(raw): bool = "raw" => some, None,
@@ -424,7 +424,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         CourseRequest => super::CourseRequest;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {
             seats(seats): i32 = "seats" => nullable, ::honig::Nullable::Absent,
@@ -436,8 +436,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductEventRequest => super::ProductEventRequest;
         required {
-            event: R0: types::ProductEventEvent = "event",
-            product: R1: types::ProductRequest = "product",
+            event(event): R0: types::ProductEventEvent = "event",
+            product(product): R1: types::ProductRequest = "product",
         }
         optional {}
         fixed {}

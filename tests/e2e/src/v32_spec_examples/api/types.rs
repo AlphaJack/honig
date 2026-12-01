@@ -1181,7 +1181,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Event => super::Event;
         required {
-            data: R0: String = "data",
+            data(data): R0: String = "data",
         }
         optional {
             event(event): String = "event" => some, None,
@@ -1193,7 +1193,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         CollectionLinks => super::CollectionLinks;
         required {
-            linkset: R0: Vec<types::CollectionLinksLinksetItem> = "linkset",
+            linkset(linkset): R0: Vec<types::CollectionLinksLinksetItem> = "linkset",
         }
         optional {}
         fixed {}
@@ -1209,7 +1209,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         SimpleLinkContextItem => super::SimpleLinkContextItem;
         required {
-            href: R0: ::honig::UriReferenceStr = "href",
+            href(href): R0: ::honig::UriReferenceStr = "href",
         }
         optional {}
         fixed {}
@@ -1236,8 +1236,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ParameterExamplesCoordinates => super::ParameterExamplesCoordinates;
         required {
-            lat: R0: f64 = "lat",
-            long: R1: f64 = "long",
+            lat(lat): R0: f64 = "lat",
+            long(long): R1: f64 = "long",
         }
         optional {}
         fixed {}
@@ -1292,7 +1292,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ServerSentEventStreamsBodyItemEvent => super::ServerSentEventStreamsBodyItemEvent;
         required {
-            data: R0: String = "data",
+            data(data): R0: String = "data",
         }
         optional {
             event(event): types::ServerSentEventStreamsBodyItemEventEvent = "event" => some, None,
@@ -1304,7 +1304,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ServerSentEventStreamsBodyItemVariant1 => super::ServerSentEventStreamsBodyItemVariant1;
         required {
-            data: R0: types::ServerSentEventStreamsBodyItemVariant1Data = "data",
+            data(data): R0: types::ServerSentEventStreamsBodyItemVariant1Data = "data",
         }
         optional {
             event(event): types::ServerSentEventStreamsBodyItemVariant1Event = "event" => some, None,
@@ -1316,7 +1316,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ServerSentEventStreamsBodyItemVariant2 => super::ServerSentEventStreamsBodyItemVariant2;
         required {
-            data: R0: types::ServerSentEventStreamsBodyItemVariant2Data = "data",
+            data(data): R0: types::ServerSentEventStreamsBodyItemVariant2Data = "data",
         }
         optional {
             event(event): types::ServerSentEventStreamsBodyItemVariant2Event = "event" => some, None,
@@ -1328,7 +1328,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ServerSentEventStreamsBodyItemVariant2Data2Content => super::ServerSentEventStreamsBodyItemVariant2Data2Content;
         required {
-            foo: R0: i64 = "foo",
+            foo(foo): R0: i64 = "foo",
         }
         optional {}
         fixed {}
@@ -1368,7 +1368,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Not6ObjectDataContent => super::Not6ObjectDataContent;
         required {
-            foo: R0: i64 = "foo",
+            foo(foo): R0: i64 = "foo",
         }
         optional {}
         fixed {

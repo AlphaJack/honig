@@ -29,8 +29,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         GetItemOk => super::GetItemOk;
         required {
-            id: R0: String = "id",
-            tags: R1: Vec<String> = "tags",
+            id(id): R0: String = "id",
+            tags(tags): R1: Vec<String> = "tags",
         }
         optional {
             trace(trace): String = "trace" => some, None,

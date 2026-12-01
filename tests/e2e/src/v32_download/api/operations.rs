@@ -14,7 +14,11 @@ pub mod get_export {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params; required { id : R0 : String = "id" } optional {}
+            Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+            }
+            optional {}
             fixed {}
         }
     }
@@ -62,7 +66,11 @@ pub mod get_thumbnail {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params; required { id : R0 : String = "id" } optional {}
+            Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+            }
+            optional {}
             fixed {}
         }
     }
@@ -102,7 +110,11 @@ pub mod get_manifest {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params; required { id : R0 : String = "id" } optional {}
+            Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+            }
+            optional {}
             fixed {}
         }
     }
@@ -160,8 +172,8 @@ pub mod replace_manifest {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                id: R0: String = "id",
-                body: R1: Vec<String> = "body",
+                id(id): R0: String = "id",
+                body(body): R1: Vec<String> = "body",
             }
             optional {
                 if_match(if_match): String = "If-Match" => some, None,

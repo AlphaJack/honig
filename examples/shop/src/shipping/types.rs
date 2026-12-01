@@ -235,9 +235,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         Shipment => super::Shipment;
         required {
-            id: R0: i64 = "id",
-            recipient: R1: String = "recipient",
-            parcels: R2: Vec<types::Parcel> = "parcels",
+            id(id): R0: i64 = "id",
+            recipient(recipient): R1: String = "recipient",
+            parcels(parcels): R2: Vec<types::Parcel> = "parcels",
         }
         optional {
             service(service): String = "service" => some, None,
@@ -253,7 +253,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Parcel => super::Parcel;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {
             grams(grams): i64 = "grams" => some, None,
@@ -263,7 +263,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Fee => super::Fee;
         required {
-            amount: R0: String = "amount",
+            amount(amount): R0: String = "amount",
         }
         optional {
             currency(currency): String = "currency" => some, None,
@@ -273,7 +273,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Note => super::Note;
         required {
-            text: R0: String = "text",
+            text(text): R0: String = "text",
         }
         optional {
             format(format): String = "format" => some, None,
@@ -283,7 +283,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Customs => super::Customs;
         required {
-            tariff: R0: String = "tariff",
+            tariff(tariff): R0: String = "tariff",
         }
         optional {
             pieces(pieces): i64 = "pieces" => some, None,

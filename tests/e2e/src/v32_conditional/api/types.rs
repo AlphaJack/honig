@@ -637,7 +637,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         EmailRequest => super::EmailRequest;
         required {
-            email: R0: ::honig::EmailStr = "email",
+            email(email): R0: ::honig::EmailStr = "email",
         }
         optional {}
         fixed {
@@ -647,7 +647,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         SmsRequest => super::SmsRequest;
         required {
-            phone: R0: String = "phone",
+            phone(phone): R0: String = "phone",
         }
         optional {}
         fixed {
@@ -657,7 +657,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Address => super::Address;
         required {
-            street: R0: String = "street",
+            street(street): R0: String = "street",
         }
         optional {}
         fixed {}
@@ -665,7 +665,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         IfThenEmail => super::IfThenEmail;
         required {
-            email: R0: ::honig::EmailStr = "email",
+            email(email): R0: ::honig::EmailStr = "email",
         }
         optional {}
         fixed {
@@ -675,7 +675,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         IfThenSms => super::IfThenSms;
         required {
-            phone: R0: String = "phone",
+            phone(phone): R0: String = "phone",
         }
         optional {}
         fixed {
@@ -685,7 +685,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         IfThenElse => super::IfThenElse;
         required {
-            type_: R0: String = "type",
+            type_(type_): R0: String = "type",
         }
         optional {}
         fixed {}
@@ -693,7 +693,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ConstOneOfEmail => super::ConstOneOfEmail;
         required {
-            email: R0: String = "email",
+            email(email): R0: String = "email",
         }
         optional {}
         fixed {
@@ -703,8 +703,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         DeliveryPickup => super::DeliveryPickup;
         required {
-            pickup: R0: bool = "pickup",
-            order_id: R1: String = "orderId",
+            pickup(pickup): R0: bool = "pickup",
+            order_id(order_id): R1: String = "orderId",
         }
         optional {}
         fixed {}
@@ -712,8 +712,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         DeliveryAddress => super::DeliveryAddress;
         required {
-            street: R0: String = "street",
-            order_id: R1: String = "orderId",
+            street(street): R0: String = "street",
+            order_id(order_id): R1: String = "orderId",
         }
         optional {}
         fixed {}
@@ -721,7 +721,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         DeliveryMethodPickup => super::DeliveryMethodPickup;
         required {
-            pickup: R0: bool = "pickup",
+            pickup(pickup): R0: bool = "pickup",
         }
         optional {}
         fixed {}
@@ -729,7 +729,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShippingUs => super::ShippingUs;
         required {
-            zip: R0: String = "zip",
+            zip(zip): R0: String = "zip",
         }
         optional {
             postcode(postcode): String = "postcode" => some, None,
@@ -741,8 +741,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShippingElse => super::ShippingElse;
         required {
-            country: R0: String = "country",
-            postcode: R1: String = "postcode",
+            country(country): R0: String = "country",
+            postcode(postcode): R1: String = "postcode",
         }
         optional {
             zip(zip): String = "zip" => some, None,
@@ -752,8 +752,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ContactEmailOrMail => super::ContactEmailOrMail;
         required {
-            via: R0: types::ContactEmailOrMailVia = "via",
-            address: R1: String = "address",
+            via(via): R0: types::ContactEmailOrMailVia = "via",
+            address(address): R1: String = "address",
         }
         optional {}
         fixed {}
@@ -761,7 +761,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ContactSms => super::ContactSms;
         required {
-            phone: R0: String = "phone",
+            phone(phone): R0: String = "phone",
         }
         optional {}
         fixed {
@@ -771,7 +771,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ContactElse => super::ContactElse;
         required {
-            via: R0: String = "via",
+            via(via): R0: String = "via",
         }
         optional {}
         fixed {}

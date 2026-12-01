@@ -31,8 +31,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         HiveEvent => super::HiveEvent;
         required {
-            hive: R0: String = "hive",
-            jars: R1: i64 = "jars",
+            hive(hive): R0: String = "hive",
+            jars(jars): R1: i64 = "jars",
         }
         optional {}
         fixed {}

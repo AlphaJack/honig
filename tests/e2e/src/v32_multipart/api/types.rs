@@ -118,8 +118,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         UploadBody => super::UploadBody;
         required {
-            image: R0: ::honig::Binary = "image",
-            meta: R1: types::UploadBodyMeta = "meta",
+            image(image): R0: ::honig::Binary = "image",
+            meta(meta): R1: types::UploadBodyMeta = "meta",
         }
         optional {
             tags(tags): Vec<String> = "tags" => some, None,
@@ -131,7 +131,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         UploadBodyMeta => super::UploadBodyMeta;
         required {
-            title: R0: String = "title",
+            title(title): R0: String = "title",
         }
         optional {
             width(width): i64 = "width" => some, None,
@@ -150,7 +150,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         PutIconBody => super::PutIconBody;
         required {
-            icon: R0: ::honig::Binary = "icon",
+            icon(icon): R0: ::honig::Binary = "icon",
         }
         optional {
             name(name): String = "name" => some, None,
@@ -160,7 +160,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         UploadScanBody => super::UploadScanBody;
         required {
-            scan: R0: ::honig::Binary = "scan",
+            scan(scan): R0: ::honig::Binary = "scan",
         }
         optional {
             label(label): String = "label" => some, None,

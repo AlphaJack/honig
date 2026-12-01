@@ -41,7 +41,7 @@ pub mod create_shipment {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Shipment = "body",
+                body(body): R0: types::Shipment = "body",
             }
             optional {}
             fixed {

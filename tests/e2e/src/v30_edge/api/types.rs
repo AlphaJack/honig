@@ -593,8 +593,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Money => super::Money;
         required {
-            amount_cents: R0: i64 = "amountCents",
-            currency: R1: types::MoneyCurrency = "currency",
+            amount_cents(amount_cents): R0: i64 = "amountCents",
+            currency(currency): R1: types::MoneyCurrency = "currency",
         }
         optional {}
         fixed {}
@@ -602,7 +602,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Customer => super::Customer;
         required {
-            name: R0: types::CustomerName = "name",
+            name(name): R0: types::CustomerName = "name",
         }
         optional {
             email(email): String = "email" => nullable, ::honig::Nullable::Absent,
@@ -614,20 +614,24 @@ pub mod builders {
     ::honig::typestate_builder! {
         Card => super::Card;
         required {
-            last4: R0: types::CardLast4 = "last4",
+            last4(last4): R0: types::CardLast4 = "last4",
         }
         optional {}
         fixed {}
     }
     ::honig::typestate_builder! {
-        Sepa => super::Sepa; required { iban : R0 : String = "iban" } optional {} fixed
-        {}
+        Sepa => super::Sepa;
+        required {
+            iban(iban): R0: String = "iban",
+        }
+        optional {}
+        fixed {}
     }
     ::honig::typestate_builder! {
         Car => super::Car;
         required {
-            kind: R0: String = "kind",
-            seats: R1: i64 = "seats",
+            kind(kind): R0: String = "kind",
+            seats(seats): R1: i64 = "seats",
         }
         optional {}
         fixed {}
@@ -635,8 +639,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Van => super::Van;
         required {
-            kind: R0: String = "kind",
-            cargo_litres: R1: i64 = "cargoLitres",
+            kind(kind): R0: String = "kind",
+            cargo_litres(cargo_litres): R1: i64 = "cargoLitres",
         }
         optional {}
         fixed {}
@@ -644,9 +648,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         Order => super::Order;
         required {
-            status: R0: types::Status = "status",
-            total: R1: types::Money = "total",
-            vehicle: R2: types::Vehicle = "vehicle",
+            status(status): R0: types::Status = "status",
+            total(total): R1: types::Money = "total",
+            vehicle(vehicle): R2: types::Vehicle = "vehicle",
         }
         optional {
             id(id): ::honig::UuidStr = "id" => some, None,
@@ -662,7 +666,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         OrderPage => super::OrderPage;
         required {
-            items: R0: Vec<types::Order> = "items",
+            items(items): R0: Vec<types::Order> = "items",
         }
         optional {
             total(total): i64 = "total" => some, None,
@@ -672,8 +676,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Problem => super::Problem;
         required {
-            title: R0: String = "title",
-            status: R1: i64 = "status",
+            title(title): R0: String = "title",
+            status(status): R1: i64 = "status",
         }
         optional {
             type_(type_): String = "type" => value, super::Problem::default_type_(),
@@ -684,8 +688,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         UploadDocumentBody => super::UploadDocumentBody;
         required {
-            file: R0: ::honig::Binary = "file",
-            kind: R1: types::UploadDocumentBodyKind = "kind",
+            file(file): R0: ::honig::Binary = "file",
+            kind(kind): R1: types::UploadDocumentBodyKind = "kind",
         }
         optional {}
         fixed {}
@@ -693,9 +697,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         CookieFormFoColor => super::CookieFormFoColor;
         required {
-            r: R0: i64 = "R",
-            g: R1: i64 = "G",
-            b: R2: i64 = "B",
+            r(r): R0: i64 = "R",
+            g(g): R1: i64 = "G",
+            b(b): R2: i64 = "B",
         }
         optional {}
         fixed {}
@@ -703,9 +707,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         OrderRequest => super::OrderRequest;
         required {
-            status: R0: types::Status = "status",
-            total: R1: types::Money = "total",
-            vehicle: R2: types::Vehicle = "vehicle",
+            status(status): R0: types::Status = "status",
+            total(total): R1: types::Money = "total",
+            vehicle(vehicle): R2: types::Vehicle = "vehicle",
         }
         optional {
             customer(customer): types::OrderRequestCustomer = "customer" => nullable, ::honig::Nullable::Absent,
@@ -720,7 +724,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         OrderPageRequest => super::OrderPageRequest;
         required {
-            items: R0: Vec<types::OrderRequest> = "items",
+            items(items): R0: Vec<types::OrderRequest> = "items",
         }
         optional {
             total(total): i64 = "total" => some, None,

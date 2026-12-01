@@ -847,16 +847,11 @@ fn checked_builder(space: &Space<'_>, name: &proc_macro2::Ident, c: &Checked) ->
 /// It accepts each property by name; `build` exists once every required one is set. `shape` is the struct that contains
 /// the fields: `name` itself, or the fields of a checked type whose `try_from` then checks the whole value.
 fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Ident, s: &Struct) -> TokenStream {
-    let setter = |f: &Field| {
-        let mut setter = snake(&f.name);
-        if setter == "build" || setter == "new" || setter == "builder" {
-            setter.push('_');
-        }
-        ident(&setter)
-    };
+    let setter = |f: &Field| super::syntax::builder_setter(&f.name);
     let required = s.fields.iter().filter(|f| is_arg(space, f)).enumerate().map(|(i, f)| {
         let (n, g, t, wire) = (snake_ident(&f.name), format_ident!("R{i}"), field_ty_in(space, f, true), lit(&f.wire));
-        quote!(#n: #g: #t = #wire)
+        let set = setter(f);
+        quote!(#n (#set): #g: #t = #wire)
     });
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
         let (n, set, wire) = (snake_ident(&f.name), setter(f), lit(&f.wire));

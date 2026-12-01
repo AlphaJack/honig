@@ -25,7 +25,7 @@ pub mod get_item {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                id: R0: String = "id",
+                id(id): R0: String = "id",
             }
             optional {
                 tag(tag): Vec<String> = "tag" => some, None,
@@ -74,8 +74,8 @@ pub mod put_blob {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                id: R0: String = "id",
-                body: R1: ::honig::Blob = "body",
+                id(id): R0: String = "id",
+                body(body): R1: ::honig::Blob = "body",
             }
             optional {}
             fixed {}

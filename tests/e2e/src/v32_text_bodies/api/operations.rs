@@ -18,7 +18,7 @@ pub mod add_note {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::AddNoteBody = "body",
+                body(body): R0: types::AddNoteBody = "body",
             }
             optional {}
             fixed {}
@@ -73,7 +73,7 @@ pub mod set_grade {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::SetGradeBody = "body",
+                body(body): R0: types::SetGradeBody = "body",
             }
             optional {}
             fixed {}

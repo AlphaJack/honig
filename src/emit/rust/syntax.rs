@@ -31,6 +31,16 @@ pub(crate) fn snake_ident(n: &Name) -> Ident {
     ident(&snake(n))
 }
 
+/// Returns the setter of a builder for `n`: its snake name, with `_` when that is the name of a method of the builder or
+/// one that clippy reserves for an iterator.
+pub(crate) fn builder_setter(n: &Name) -> Ident {
+    let mut setter = snake(n);
+    if ["build", "builder", "iter", "new"].contains(&setter.as_str()) {
+        setter.push('_');
+    }
+    ident(&setter)
+}
+
 /// Returns a [`Name`] as a `PascalCase` identifier: types and variants.
 pub(crate) fn pascal_ident(n: &Name) -> Ident {
     ident(&pascal(n))

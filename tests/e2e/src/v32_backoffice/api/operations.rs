@@ -50,7 +50,7 @@ pub mod import_products {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: ::honig::Items<types::StockLine> = "body",
+                body(body): R0: ::honig::Items<types::StockLine> = "body",
             }
             optional {}
             fixed {}
@@ -103,8 +103,8 @@ pub mod put_label {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                sku: R0: types::PutLabelSku = "sku",
-                body: R1: types::PutLabelBody = "body",
+                sku(sku): R0: types::PutLabelSku = "sku",
+                body(body): R1: types::PutLabelBody = "body",
             }
             optional {}
             fixed {
@@ -147,7 +147,7 @@ pub mod report_stock {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::StockLine = "body",
+                body(body): R0: types::StockLine = "body",
             }
             optional {}
             fixed {}

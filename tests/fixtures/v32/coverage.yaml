@@ -135,6 +135,11 @@ components:
     # Bounds that allow one value: an empty string and one version number.
     NoNote: {type: string, maxLength: 0}
     SchemaVersion: {type: integer, minimum: 4, maximum: 4}
+    # Properties named like the methods of a builder: their setters get a `_`.
+    ProductLaunch:
+      type: object
+      required: [new, build, iter]
+      properties: {new: {type: boolean}, build: {type: string}, iter: {type: integer}, builder: {type: string}}
     ImageNote:
       type: object
       required: [kind, url]

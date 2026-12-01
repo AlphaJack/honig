@@ -15,7 +15,11 @@ pub mod get_order {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params; required { id : R0 : String = "id" } optional {}
+            Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+            }
+            optional {}
             fixed {}
         }
     }
@@ -59,7 +63,7 @@ pub mod put_order {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::OrderRequest = "body",
+                body(body): R0: types::OrderRequest = "body",
             }
             optional {}
             fixed {}

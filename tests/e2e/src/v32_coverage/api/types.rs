@@ -185,6 +185,27 @@ impl SchemaVersion {
 ::honig::checked_num_impls!(SchemaVersion, i64);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ProductLaunch {
+        pub new: bool,
+        pub build: String,
+        pub iter: i64,
+        #[optional]
+        pub builder: String,
+    }
+}
+impl ProductLaunch {
+    #[must_use]
+    pub const fn new(new: bool, build: String, iter: i64) -> Self {
+        Self {
+            new,
+            build,
+            iter,
+            builder: None,
+        }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
         pub kind: ImageNoteKind,
         pub url: String,
@@ -1254,14 +1275,14 @@ pub mod builders {
     ::honig::typestate_builder! {
         Box2 => super::Box2;
         required {
-            width: R0: i64 = "width",
-            height: R1: i64 = "height",
-            depth: R2: i64 = "depth",
-            weight: R3: i64 = "weight",
-            color: R4: i64 = "color",
-            shelf: R5: i64 = "shelf",
-            row: R6: i64 = "row",
-            bin: R7: i64 = "bin",
+            width(width): R0: i64 = "width",
+            height(height): R1: i64 = "height",
+            depth(depth): R2: i64 = "depth",
+            weight(weight): R3: i64 = "weight",
+            color(color): R4: i64 = "color",
+            shelf(shelf): R5: i64 = "shelf",
+            row(row): R6: i64 = "row",
+            bin(bin): R7: i64 = "bin",
         }
         optional {}
         fixed {}
@@ -1269,7 +1290,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         TextNote => super::TextNoteFields, try_from super::TextNote;
         required {
-            text: R0: String = "text",
+            text(text): R0: String = "text",
         }
         optional {
             kind(kind): types::TextNoteKind = "kind" => some, None,
@@ -1281,7 +1302,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         SalesReport => super::SalesReport;
         required {
-            store: R0: String = "store",
+            store(store): R0: String = "store",
         }
         optional {
             region(region): String = "region" => some, None,
@@ -1297,9 +1318,21 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        ProductLaunch => super::ProductLaunch;
+        required {
+            new(new_): R0: bool = "new",
+            build(build_): R1: String = "build",
+            iter(iter_): R2: i64 = "iter",
+        }
+        optional {
+            builder(builder_): String = "builder" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ImageNote => super::ImageNote;
         required {
-            url: R0: String = "url",
+            url(url): R0: String = "url",
         }
         optional {
             width(width): types::Pixels = "width" => value, super::ImageNote::default_width(),
@@ -1317,7 +1350,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         NoteTextNote => super::NoteTextNoteFields, try_from super::NoteTextNote;
         required {
-            text: R0: String = "text",
+            text(text): R0: String = "text",
         }
         optional {
             kind(kind): types::NoteTextNoteKind = "kind" => some, None,
@@ -1330,7 +1363,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         NoteImageNote => super::NoteImageNote;
         required {
-            url: R0: String = "url",
+            url(url): R0: String = "url",
         }
         optional {
             width(width): types::Pixels = "width" => value, super::NoteImageNote::default_width(),
@@ -1411,8 +1444,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ArchiveConflict => super::ArchiveConflict;
         required {
-            code: R0: i64 = "code",
-            message: R1: String = "message",
+            code(code): R0: i64 = "code",
+            message(message): R1: String = "message",
         }
         optional {}
         fixed {}
@@ -1461,7 +1494,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         TextNoteFields => super::TextNoteFields;
         required {
-            text: R0: String = "text",
+            text(text): R0: String = "text",
         }
         optional {
             kind(kind): types::TextNoteKind = "kind" => some, None,
@@ -1473,7 +1506,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         NoteTextNoteFields => super::NoteTextNoteFields;
         required {
-            text: R0: String = "text",
+            text(text): R0: String = "text",
         }
         optional {
             kind(kind): types::NoteTextNoteKind = "kind" => some, None,

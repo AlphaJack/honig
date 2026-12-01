@@ -14,7 +14,7 @@ Every struct has a builder:
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:builder}}
 ```
 
-The builder has one setter per property. A setter accepts anything that parses into the type of its field, such as a `&str` for a `String`.
+The builder has one setter per property. A setter accepts anything that parses into the type of its field, such as a `&str` for a `String`. A property named `build`, `builder`, `iter` or `new` gets a setter with `_`, such as `new_`: the builder has methods of those names.
 
 You can't forget a required property: only a builder with all of them set has a `build` method. So when the description adds a required property, your code stops compiling until you set it.
 

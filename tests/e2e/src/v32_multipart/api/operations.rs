@@ -27,8 +27,8 @@ pub mod upload {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                image_x_checksum: R0: types::UploadImageXChecksum = "X-Checksum",
-                body: R1: types::UploadBody = "body",
+                image_x_checksum(image_x_checksum): R0: types::UploadImageXChecksum = "X-Checksum",
+                body(body): R1: types::UploadBody = "body",
             }
             optional {
                 meta_x_revision(meta_x_revision): i64 = "X-Revision" => some, None,
@@ -75,7 +75,7 @@ pub mod put_icon {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::PutIconBody = "body",
+                body(body): R0: types::PutIconBody = "body",
             }
             optional {}
             fixed {
@@ -118,7 +118,7 @@ pub mod upload_scan {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::UploadScanBody = "body",
+                body(body): R0: types::UploadScanBody = "body",
             }
             optional {}
             fixed {}

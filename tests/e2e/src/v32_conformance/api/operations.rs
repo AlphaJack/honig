@@ -140,7 +140,7 @@ pub mod get_item {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                id: R0: String = "id",
+                id(id): R0: String = "id",
             }
             optional {
                 limit(limit): i64 = "limit" => some, None,
@@ -273,7 +273,7 @@ pub mod post_closed {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Closed = "body",
+                body(body): R0: types::Closed = "body",
             }
             optional {}
             fixed {}
@@ -354,7 +354,7 @@ pub mod post_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Product = "body",
+                body(body): R0: types::Product = "body",
             }
             optional {}
             fixed {}
@@ -395,7 +395,7 @@ pub mod upload {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::UploadBody = "body",
+                body(body): R0: types::UploadBody = "body",
             }
             optional {}
             fixed {}
