@@ -164,6 +164,20 @@ components:
       properties: {batch: {}}
       additionalProperties: false
     Stock: {type: object, properties: {jars: {type: integer}}}
+    # Eleven ways to pay: one decode flag per branch, each named apart from the others.
+    Payment:
+      oneOf:
+        - {type: object, required: [card], properties: {card: {type: string}}}
+        - {type: object, required: [bank], properties: {bank: {type: string}}}
+        - {type: object, required: [cash], properties: {cash: {type: string}}}
+        - {type: object, required: [voucher], properties: {voucher: {type: string}}}
+        - {type: object, required: [gift], properties: {gift: {type: string}}}
+        - {type: object, required: [crypto], properties: {crypto: {type: string}}}
+        - {type: object, required: [cheque], properties: {cheque: {type: string}}}
+        - {type: object, required: [wallet], properties: {wallet: {type: string}}}
+        - {type: object, required: [invoice], properties: {invoice: {type: string}}}
+        - {type: object, required: [points], properties: {points: {type: string}}}
+        - {type: object, required: [loan], properties: {loan: {type: string}}}
     ImageNote:
       type: object
       required: [kind, url]
