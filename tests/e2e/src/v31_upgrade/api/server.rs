@@ -166,47 +166,47 @@ async fn get_file<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_file::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, query, .. } = *incoming;
+        Ok(ops::get_file::Params {
+            path: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/path",
+            )?,
+            filter: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "filter", "/query/filter")?,
+                "/query/filter",
+            )?,
+            x_trace: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "X-Trace")
+                    .map(::honig::__private::trimmed_header),
+                "/header/X-Trace",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::get_file::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::get_file::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_file_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_file(p, c)),
-        encode: |r, _| get_file_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_file_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_file::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, query, .. } = *incoming;
-    Ok(ops::get_file::Params {
-        path: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/path",
-        )?,
-        filter: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "filter", "/query/filter")?,
-            "/query/filter",
-        )?,
-        x_trace: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "X-Trace")
-                .map(::honig::__private::trimmed_header),
-            "/header/X-Trace",
-        )?,
-    })
-}
-fn get_file_encode(
-    resp: &ops::get_file::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::get_file::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static ADMIN_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "admin",
@@ -224,15 +224,15 @@ async fn admin<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::admin::Response) -> ::honig::Response {
+        let ops::admin::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::admin::Params {}),
         call: |a, p, (), c| Box::pin(a.admin(p, c)),
-        encode: |r, _| Ok(admin_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn admin_encode(resp: &ops::admin::Response) -> ::honig::Response {
-    let ops::admin::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

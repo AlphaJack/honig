@@ -523,11 +523,33 @@ pub mod webhooks {
             Operation,
         >,
     ) -> ::honig::Response {
+        fn params(
+            incoming: ::honig::__private::Incoming<'_>,
+        ) -> Result<ops::new_product::Params, ::honig::Reason> {
+            let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+            ::honig::__private::check_media(
+                ::honig::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(ops::new_product::Params {
+                body: if body.is_empty()
+                    && ::honig::Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(::honig::__private::json_decode(None, &body)?)
+                },
+            })
+        }
+        fn to_response(resp: &ops::new_product::Response) -> ::honig::Response {
+            let ops::new_product::Response::Ok = resp;
+            ::honig::__private::new_response(200)
+        }
         let steps = ::honig::__private::Steps {
             api,
-            decode: new_product_params,
+            decode: params,
             call: |a, p, s, c| Box::pin(a.new_product(p, s, c)),
-            encode: |r, _| Ok(new_product_encode(&r)),
+            encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve_signed_in(
                 routed,
@@ -558,28 +580,6 @@ pub mod webhooks {
             )
             .await
     }
-    fn new_product_params(
-        incoming: ::honig::__private::Incoming<'_>,
-    ) -> Result<ops::new_product::Params, ::honig::Reason> {
-        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-        ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::new_product::Params {
-            body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(::honig::__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn new_product_encode(resp: &ops::new_product::Response) -> ::honig::Response {
-        let ops::new_product::Response::Ok = resp;
-        ::honig::__private::new_response(200)
-    }
     static ON_SOLD_OP: ::honig::__private::Op = ::honig::__private::Op {
         security: ops::SECURITY_0,
         ..::honig::__private::Op::new(
@@ -601,11 +601,33 @@ pub mod webhooks {
             Operation,
         >,
     ) -> ::honig::Response {
+        fn params(
+            incoming: ::honig::__private::Incoming<'_>,
+        ) -> Result<ops::on_sold::Params, ::honig::Reason> {
+            let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+            ::honig::__private::check_media(
+                ::honig::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(ops::on_sold::Params {
+                body: if body.is_empty()
+                    && ::honig::Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(::honig::__private::json_decode(None, &body)?)
+                },
+            })
+        }
+        fn to_response(resp: &ops::on_sold::Response) -> ::honig::Response {
+            let ops::on_sold::Response::Ok = resp;
+            ::honig::__private::new_response(200)
+        }
         let steps = ::honig::__private::Steps {
             api,
-            decode: on_sold_params,
+            decode: params,
             call: |a, p, s, c| Box::pin(a.on_sold(p, s, c)),
-            encode: |r, _| Ok(on_sold_encode(&r)),
+            encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve_signed_in(
                 routed,
@@ -636,28 +658,6 @@ pub mod webhooks {
             )
             .await
     }
-    fn on_sold_params(
-        incoming: ::honig::__private::Incoming<'_>,
-    ) -> Result<ops::on_sold::Params, ::honig::Reason> {
-        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-        ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::on_sold::Params {
-            body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(::honig::__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn on_sold_encode(resp: &ops::on_sold::Response) -> ::honig::Response {
-        let ops::on_sold::Response::Ok = resp;
-        ::honig::__private::new_response(200)
-    }
     static SHARED_OP: ::honig::__private::Op = ::honig::__private::Op {
         security: ops::SECURITY_0,
         ..::honig::__private::Op::new(
@@ -679,11 +679,15 @@ pub mod webhooks {
             Operation,
         >,
     ) -> ::honig::Response {
+        fn to_response(resp: &ops::shared::Response) -> ::honig::Response {
+            let ops::shared::Response::Ok = resp;
+            ::honig::__private::new_response(200)
+        }
         let steps = ::honig::__private::Steps {
             api,
             decode: |_| Ok(ops::shared::Params {}),
             call: |a, p, s, c| Box::pin(a.shared(p, s, c)),
-            encode: |r, _| Ok(shared_encode(&r)),
+            encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve_signed_in(
                 routed,
@@ -713,10 +717,6 @@ pub mod webhooks {
                 &steps,
             )
             .await
-    }
-    fn shared_encode(resp: &ops::shared::Response) -> ::honig::Response {
-        let ops::shared::Response::Ok = resp;
-        ::honig::__private::new_response(200)
     }
 }
 static METHODS: &[&[(&str, Operation)]] = &[
@@ -939,11 +939,50 @@ async fn submit_form<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::submit_form::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/x-www-form-urlencoded"],
+        )?;
+        Ok(ops::submit_form::Params {
+            body: ::honig::__private::form_decode_styled(
+                None,
+                &body,
+                &[
+                    (
+                        "tags",
+                        ::honig::__private::Style::PipeDelimited,
+                        ::honig::__private::Shape::Array,
+                        false,
+                    ),
+                    (
+                        "filter",
+                        ::honig::__private::Style::DeepObject,
+                        ::honig::__private::Shape::Object,
+                        true,
+                    ),
+                    (
+                        "note",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Primitive,
+                        true,
+                    ),
+                ],
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::submit_form::Response) -> ::honig::Response {
+        let ops::submit_form::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: submit_form_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.submit_form(p, s, c)),
-        encode: |r, _| Ok(submit_form_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -974,45 +1013,6 @@ async fn submit_form<A: Api>(
         )
         .await
 }
-fn submit_form_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::submit_form::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/x-www-form-urlencoded"],
-    )?;
-    Ok(ops::submit_form::Params {
-        body: ::honig::__private::form_decode_styled(
-            None,
-            &body,
-            &[
-                (
-                    "tags",
-                    ::honig::__private::Style::PipeDelimited,
-                    ::honig::__private::Shape::Array,
-                    false,
-                ),
-                (
-                    "filter",
-                    ::honig::__private::Style::DeepObject,
-                    ::honig::__private::Shape::Object,
-                    true,
-                ),
-                (
-                    "note",
-                    ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Primitive,
-                    true,
-                ),
-            ],
-        )?,
-    })
-}
-fn submit_form_encode(resp: &ops::submit_form::Response) -> ::honig::Response {
-    let ops::submit_form::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static PUT_BLOB_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     takes_body: true,
@@ -1034,11 +1034,61 @@ async fn put_blob<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::put_blob::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming {
+            request: req,
+            caps,
+            query,
+            body,
+            stream,
+            ..
+        } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/octet-stream"],
+        )?;
+        Ok(ops::put_blob::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+            legacy: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "legacy", "/query/legacy")?,
+                "/query/legacy",
+            )?,
+            body: ::honig::Blob::received(body, &stream),
+        })
+    }
+    fn to_response(
+        resp: ops::put_blob::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::put_blob::Response::Ok { body, x_size, x_quota } = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_size,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Size", h)?;
+            }
+            if let Some(h) = ::honig::__private::encode_json_header(
+                &::honig::__private::to_value(&x_quota)?,
+            ) {
+                ::honig::Message::set_header(&mut r, "X-Quota", h)?;
+            }
+            ::honig::__private::set_blob(&mut r, "application/octet-stream", body);
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: put_blob_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.put_blob(p, s, c)),
-        encode: |r, _| put_blob_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1069,49 +1119,6 @@ async fn put_blob<A: Api>(
         )
         .await
 }
-fn put_blob_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::put_blob::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, query, body, stream, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/octet-stream"],
-    )?;
-    Ok(ops::put_blob::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-        legacy: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "legacy", "/query/legacy")?,
-            "/query/legacy",
-        )?,
-        body: ::honig::Blob::received(body, &stream),
-    })
-}
-fn put_blob_encode(
-    resp: ops::put_blob::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::put_blob::Response::Ok { body, x_size, x_quota } = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_size,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Size", h)?;
-        }
-        if let Some(h) = ::honig::__private::encode_json_header(
-            &::honig::__private::to_value(&x_quota)?,
-        ) {
-            ::honig::Message::set_header(&mut r, "X-Quota", h)?;
-        }
-        ::honig::__private::set_blob(&mut r, "application/octet-stream", body);
-        r
-    })
-}
 static LIST_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/jsonl"],
@@ -1133,11 +1140,130 @@ async fn list_products<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::list_products::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, query, media, .. } = *incoming;
+        Ok(ops::list_products::Params {
+            limit: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "limit", "/query/limit")?,
+                "/query/limit",
+            )?,
+            tags: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "tags",
+                    "/query/tags",
+                    ::honig::__private::Style::PipeDelimited,
+                    ::honig::__private::Shape::Array,
+                    false,
+                )?,
+                "/query/tags",
+            )?,
+            filter: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "filter",
+                    "/query/filter",
+                    ::honig::__private::Style::DeepObject,
+                    ::honig::__private::Shape::Object,
+                    true,
+                )?,
+                "/query/filter",
+            )?,
+            session: ::honig::__private::from_text(
+                ::honig::__private::cookie_text(
+                    ::honig::Message::header(req, "cookie").as_deref(),
+                    "session",
+                    "/cookie/session",
+                    ::honig::__private::Style::Cookie,
+                )?,
+                "/cookie/session",
+            )?,
+            x_rate: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "X-Rate")
+                    .map(::honig::__private::trimmed_header),
+                "/header/X-Rate",
+            )?,
+            empty: ::honig::__private::from_param(
+                ::honig::__private::empty_value(
+                    ::honig::__private::decode_query(
+                        query,
+                        "empty",
+                        "/query/empty",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Primitive,
+                        true,
+                    )?,
+                    false,
+                    true,
+                ),
+                "/query/empty",
+            )?,
+            x_trace: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "X-Trace")
+                    .map(::honig::__private::trimmed_header),
+                "/header/X-Trace",
+            )?,
+            media: ops::list_products::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::list_products::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::list_products::Response::Ok { body, x_next, x_total } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_next,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Next", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_total,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Total", h)?;
+                    }
+                    match body {
+                        ops::list_products::OkBody::Json(b) => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&b)?,
+                            );
+                        }
+                        ops::list_products::OkBody::Jsonl(b) => {
+                            ::honig::__private::set_items(
+                                &mut r,
+                                "application/jsonl",
+                                b,
+                                ::honig::Framing::JsonLines,
+                            )?;
+                        }
+                    }
+                    r
+                }
+                ops::list_products::Response::Successful { status } => {
+                    ::honig::__private::new_response(status.as_u16())
+                }
+                ops::list_products::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/problem+json",
+                        ::honig::__private::json_encode(&body)?,
+                    )
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| list_products_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.list_products(p, s, c)),
-        encode: |r, _| list_products_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1170,125 +1296,6 @@ async fn list_products<A: Api>(
         )
         .await
 }
-fn list_products_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::list_products::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, query, media, .. } = *incoming;
-    Ok(ops::list_products::Params {
-        limit: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "limit", "/query/limit")?,
-            "/query/limit",
-        )?,
-        tags: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "tags",
-                "/query/tags",
-                ::honig::__private::Style::PipeDelimited,
-                ::honig::__private::Shape::Array,
-                false,
-            )?,
-            "/query/tags",
-        )?,
-        filter: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "filter",
-                "/query/filter",
-                ::honig::__private::Style::DeepObject,
-                ::honig::__private::Shape::Object,
-                true,
-            )?,
-            "/query/filter",
-        )?,
-        session: ::honig::__private::from_text(
-            ::honig::__private::cookie_text(
-                ::honig::Message::header(req, "cookie").as_deref(),
-                "session",
-                "/cookie/session",
-                ::honig::__private::Style::Cookie,
-            )?,
-            "/cookie/session",
-        )?,
-        x_rate: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "X-Rate")
-                .map(::honig::__private::trimmed_header),
-            "/header/X-Rate",
-        )?,
-        empty: ::honig::__private::from_param(
-            ::honig::__private::empty_value(
-                ::honig::__private::decode_query(
-                    query,
-                    "empty",
-                    "/query/empty",
-                    ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Primitive,
-                    true,
-                )?,
-                false,
-                true,
-            ),
-            "/query/empty",
-        )?,
-        x_trace: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "X-Trace")
-                .map(::honig::__private::trimmed_header),
-            "/header/X-Trace",
-        )?,
-        media: ops::list_products::Media::from_index(media),
-    })
-}
-fn list_products_encode(
-    resp: ops::list_products::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::list_products::Response::Ok { body, x_next, x_total } => {
-                let mut r = ::honig::__private::new_response(200);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_next,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Next", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_total,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Total", h)?;
-                }
-                match body {
-                    ops::list_products::OkBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&b)?,
-                        );
-                    }
-                    ops::list_products::OkBody::Jsonl(b) => {
-                        ::honig::__private::set_items(
-                            &mut r,
-                            "application/jsonl",
-                            b,
-                            ::honig::Framing::JsonLines,
-                        )?;
-                    }
-                }
-                r
-            }
-            ops::list_products::Response::Successful { status } => {
-                ::honig::__private::new_response(status.as_u16())
-            }
-            ops::list_products::Response::Default { status, body } => {
-                ::honig::__private::body_response(
-                    status.as_u16(),
-                    "application/problem+json",
-                    ::honig::__private::json_encode(&body)?,
-                )
-            }
-        },
-    )
-}
 static CREATE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
     ..::honig::__private::Op::new(
@@ -1308,11 +1315,82 @@ async fn create_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::create_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json", "multipart/form-data", "multipart/mixed"],
+        )?;
+        Ok(ops::create_product::Params {
+            x_trace: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "X-Trace")
+                    .map(::honig::__private::trimmed_header),
+                "/header/X-Trace",
+            )?,
+            meta_x_part: ::honig::__private::from_param(
+                ::honig::__private::decode_header(
+                    ::honig::__private::part_header(
+                            ::honig::Message::content_type(req),
+                            &body,
+                            "meta",
+                            "X-Part",
+                        )
+                        .as_deref(),
+                    "/body/meta/X-Part",
+                    ::honig::__private::Style::Simple,
+                    ::honig::__private::Shape::Primitive,
+                    false,
+                )?,
+                "/body/meta/X-Part",
+            )?,
+            body: if ::honig::__private::media_matches(
+                ::honig::Message::content_type(req),
+                "application/json",
+            ) {
+                ops::create_product::Body::Json(
+                    ::honig::__private::json_decode(None, &body)?,
+                )
+            } else if ::honig::__private::media_matches(
+                ::honig::Message::content_type(req),
+                "multipart/form-data",
+            ) {
+                ops::create_product::Body::FormData(
+                    ::honig::__private::multipart_decode(
+                        None,
+                        ::honig::Message::content_type(req),
+                        &body,
+                    )?,
+                )
+            } else if ::honig::__private::media_matches(
+                ::honig::Message::content_type(req),
+                "multipart/mixed",
+            ) {
+                ops::create_product::Body::Mixed(
+                    ::honig::__private::mixed_decode(
+                        None,
+                        ::honig::Message::content_type(req),
+                        &body,
+                        None,
+                    )?,
+                )
+            } else {
+                ops::create_product::Body::Json(
+                    ::honig::__private::json_decode(None, &body)?,
+                )
+            },
+        })
+    }
+    fn to_response(resp: &ops::create_product::Response) -> ::honig::Response {
+        let ops::create_product::Response::Created = resp;
+        ::honig::__private::new_response(201)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_product_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.create_product(p, s, c)),
-        encode: |r, _| Ok(create_product_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1328,77 +1406,6 @@ async fn create_product<A: Api>(
             &steps,
         )
         .await
-}
-fn create_product_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json", "multipart/form-data", "multipart/mixed"],
-    )?;
-    Ok(ops::create_product::Params {
-        x_trace: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "X-Trace")
-                .map(::honig::__private::trimmed_header),
-            "/header/X-Trace",
-        )?,
-        meta_x_part: ::honig::__private::from_param(
-            ::honig::__private::decode_header(
-                ::honig::__private::part_header(
-                        ::honig::Message::content_type(req),
-                        &body,
-                        "meta",
-                        "X-Part",
-                    )
-                    .as_deref(),
-                "/body/meta/X-Part",
-                ::honig::__private::Style::Simple,
-                ::honig::__private::Shape::Primitive,
-                false,
-            )?,
-            "/body/meta/X-Part",
-        )?,
-        body: if ::honig::__private::media_matches(
-            ::honig::Message::content_type(req),
-            "application/json",
-        ) {
-            ops::create_product::Body::Json(
-                ::honig::__private::json_decode(None, &body)?,
-            )
-        } else if ::honig::__private::media_matches(
-            ::honig::Message::content_type(req),
-            "multipart/form-data",
-        ) {
-            ops::create_product::Body::FormData(
-                ::honig::__private::multipart_decode(
-                    None,
-                    ::honig::Message::content_type(req),
-                    &body,
-                )?,
-            )
-        } else if ::honig::__private::media_matches(
-            ::honig::Message::content_type(req),
-            "multipart/mixed",
-        ) {
-            ops::create_product::Body::Mixed(
-                ::honig::__private::mixed_decode(
-                    None,
-                    ::honig::Message::content_type(req),
-                    &body,
-                    None,
-                )?,
-            )
-        } else {
-            ops::create_product::Body::Json(
-                ::honig::__private::json_decode(None, &body)?,
-            )
-        },
-    })
-}
-fn create_product_encode(resp: &ops::create_product::Response) -> ::honig::Response {
-    let ops::create_product::Response::Created = resp;
-    ::honig::__private::new_response(201)
 }
 static SEARCH_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
@@ -1420,11 +1427,46 @@ async fn search_products<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::search_products::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::search_products::Params {
+            x_trace: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "X-Trace")
+                    .map(::honig::__private::trimmed_header),
+                "/header/X-Trace",
+            )?,
+            body: if body.is_empty()
+                && ::honig::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(::honig::__private::json_decode(None, &body)?)
+            },
+        })
+    }
+    fn to_response(
+        resp: &ops::search_products::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::search_products::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: search_products_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.search_products(p, s, c)),
-        encode: |r, _| search_products_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1457,41 +1499,6 @@ async fn search_products<A: Api>(
         )
         .await
 }
-fn search_products_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::search_products::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::search_products::Params {
-        x_trace: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "X-Trace")
-                .map(::honig::__private::trimmed_header),
-            "/header/X-Trace",
-        )?,
-        body: if body.is_empty()
-            && ::honig::Message::header(req, "content-type").is_none()
-        {
-            None
-        } else {
-            Some(::honig::__private::json_decode(None, &body)?)
-        },
-    })
-}
-fn search_products_encode(
-    resp: &ops::search_products::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::search_products::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
-}
 static COPY_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -1511,11 +1518,27 @@ async fn copy_products<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::copy_products::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::copy_products::Params {
+            x_trace: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "X-Trace")
+                    .map(::honig::__private::trimmed_header),
+                "/header/X-Trace",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::copy_products::Response) -> ::honig::Response {
+        let ops::copy_products::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| copy_products_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.copy_products(p, s, c)),
-        encode: |r, _| Ok(copy_products_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1548,22 +1571,6 @@ async fn copy_products<A: Api>(
         )
         .await
 }
-fn copy_products_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::copy_products::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::copy_products::Params {
-        x_trace: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "X-Trace")
-                .map(::honig::__private::trimmed_header),
-            "/header/X-Trace",
-        )?,
-    })
-}
-fn copy_products_encode(resp: &ops::copy_products::Response) -> ::honig::Response {
-    let ops::copy_products::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static GET_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
@@ -1584,11 +1591,36 @@ async fn get_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::get_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::get_product::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::get_product::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.get_product(p, s, c)),
-        encode: |r, _| get_product_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1619,31 +1651,6 @@ async fn get_product<A: Api>(
         )
         .await
 }
-fn get_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::get_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-    })
-}
-fn get_product_encode(
-    resp: &ops::get_product::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::get_product::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
-}
 static PUT_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -1663,11 +1670,28 @@ async fn put_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::put_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::put_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::put_product::Response) -> ::honig::Response {
+        let ops::put_product::Response::Ok = resp;
+        ::honig::__private::new_response(200)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| put_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.put_product(p, s, c)),
-        encode: |r, _| Ok(put_product_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1698,23 +1722,6 @@ async fn put_product<A: Api>(
         )
         .await
 }
-fn put_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::put_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::put_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-    })
-}
-fn put_product_encode(resp: &ops::put_product::Response) -> ::honig::Response {
-    let ops::put_product::Response::Ok = resp;
-    ::honig::__private::new_response(200)
-}
 static DELETE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -1734,11 +1741,28 @@ async fn delete_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::delete_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::delete_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::delete_product::Response) -> ::honig::Response {
+        let ops::delete_product::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| delete_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.delete_product(p, s, c)),
-        encode: |r, _| Ok(delete_product_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1771,23 +1795,6 @@ async fn delete_product<A: Api>(
         )
         .await
 }
-fn delete_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::delete_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::delete_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-    })
-}
-fn delete_product_encode(resp: &ops::delete_product::Response) -> ::honig::Response {
-    let ops::delete_product::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static OPTIONS_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -1807,11 +1814,28 @@ async fn options_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::options_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::options_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::options_product::Response) -> ::honig::Response {
+        let ops::options_product::Response::Ok = resp;
+        ::honig::__private::new_response(200)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| options_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.options_product(p, s, c)),
-        encode: |r, _| Ok(options_product_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1844,23 +1868,6 @@ async fn options_product<A: Api>(
         )
         .await
 }
-fn options_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::options_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::options_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-    })
-}
-fn options_product_encode(resp: &ops::options_product::Response) -> ::honig::Response {
-    let ops::options_product::Response::Ok = resp;
-    ::honig::__private::new_response(200)
-}
 static HEAD_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -1880,11 +1887,28 @@ async fn head_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::head_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::head_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::head_product::Response) -> ::honig::Response {
+        let ops::head_product::Response::Ok = resp;
+        ::honig::__private::new_response(200)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| head_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.head_product(p, s, c)),
-        encode: |r, _| Ok(head_product_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1917,23 +1941,6 @@ async fn head_product<A: Api>(
         )
         .await
 }
-fn head_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::head_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::head_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-    })
-}
-fn head_product_encode(resp: &ops::head_product::Response) -> ::honig::Response {
-    let ops::head_product::Response::Ok = resp;
-    ::honig::__private::new_response(200)
-}
 static PATCH_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -1953,11 +1960,28 @@ async fn patch_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::patch_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::patch_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::patch_product::Response) -> ::honig::Response {
+        let ops::patch_product::Response::Ok = resp;
+        ::honig::__private::new_response(200)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| patch_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.patch_product(p, s, c)),
-        encode: |r, _| Ok(patch_product_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1990,23 +2014,6 @@ async fn patch_product<A: Api>(
         )
         .await
 }
-fn patch_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::patch_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::patch_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-    })
-}
-fn patch_product_encode(resp: &ops::patch_product::Response) -> ::honig::Response {
-    let ops::patch_product::Response::Ok = resp;
-    ::honig::__private::new_response(200)
-}
 static TRACE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -2026,11 +2033,28 @@ async fn trace_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::trace_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::trace_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::trace_product::Response) -> ::honig::Response {
+        let ops::trace_product::Response::Ok = resp;
+        ::honig::__private::new_response(200)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| trace_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.trace_product(p, s, c)),
-        encode: |r, _| Ok(trace_product_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -2063,23 +2087,6 @@ async fn trace_product<A: Api>(
         )
         .await
 }
-fn trace_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::trace_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::trace_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-    })
-}
-fn trace_product_encode(resp: &ops::trace_product::Response) -> ::honig::Response {
-    let ops::trace_product::Response::Ok = resp;
-    ::honig::__private::new_response(200)
-}
 static SEARCH_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["text/event-stream"],
@@ -2100,11 +2107,37 @@ async fn search<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::search::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { raw_query, .. } = *incoming;
+        Ok(ops::search::Params {
+            q: ::honig::__private::from_param(
+                ::honig::__private::decode_querystring(raw_query, "/query/q", true)?,
+                "/query/q",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: ops::search::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::search::Response::Ok(body) = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_items(
+                &mut r,
+                "text/event-stream",
+                body,
+                ::honig::Framing::Sse,
+            )?;
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| search_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.search(p, s, c)),
-        encode: |r, _| search_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -2132,30 +2165,4 @@ async fn search<A: Api>(
             &steps,
         )
         .await
-}
-fn search_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::search::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { raw_query, .. } = *incoming;
-    Ok(ops::search::Params {
-        q: ::honig::__private::from_param(
-            ::honig::__private::decode_querystring(raw_query, "/query/q", true)?,
-            "/query/q",
-        )?,
-    })
-}
-fn search_encode(
-    resp: ops::search::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::search::Response::Ok(body) = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        ::honig::__private::set_items(
-            &mut r,
-            "text/event-stream",
-            body,
-            ::honig::Framing::Sse,
-        )?;
-        r
-    })
 }

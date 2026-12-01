@@ -300,11 +300,35 @@ async fn import_products<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::import_products::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, stream, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/jsonl"],
+        )?;
+        Ok(ops::import_products::Params {
+            body: ::honig::Items::received(&body, &stream, ::honig::Framing::JsonLines)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::import_products::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::import_products::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: import_products_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.import_products(p, s, c)),
-        encode: |r, _| import_products_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -320,30 +344,6 @@ async fn import_products<A: Api>(
             &steps,
         )
         .await
-}
-fn import_products_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::import_products::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, stream, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/jsonl"],
-    )?;
-    Ok(ops::import_products::Params {
-        body: ::honig::Items::received(&body, &stream, ::honig::Framing::JsonLines)?,
-    })
-}
-fn import_products_encode(
-    resp: &ops::import_products::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::import_products::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static PUT_LABEL_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
@@ -364,11 +364,38 @@ async fn put_label<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::put_label::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(ops::put_label::Params {
+            sku: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/sku",
+            )?,
+            body: ::honig::__private::multipart_decode(
+                None,
+                ::honig::Message::content_type(req),
+                &body,
+            )?,
+            part_types: ::honig::PartTypes::new(),
+        })
+    }
+    fn to_response(resp: &ops::put_label::Response) -> ::honig::Response {
+        let ops::put_label::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: put_label_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.put_label(p, s, c)),
-        encode: |r, _| Ok(put_label_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -384,33 +411,6 @@ async fn put_label<A: Api>(
             &steps,
         )
         .await
-}
-fn put_label_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::put_label::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["multipart/form-data"],
-    )?;
-    Ok(ops::put_label::Params {
-        sku: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/sku",
-        )?,
-        body: ::honig::__private::multipart_decode(
-            None,
-            ::honig::Message::content_type(req),
-            &body,
-        )?,
-        part_types: ::honig::PartTypes::new(),
-    })
-}
-fn put_label_encode(resp: &ops::put_label::Response) -> ::honig::Response {
-    let ops::put_label::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static REPORT_STOCK_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
@@ -431,11 +431,27 @@ async fn report_stock<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::report_stock::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::report_stock::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(resp: &ops::report_stock::Response) -> ::honig::Response {
+        let ops::report_stock::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: report_stock_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.report_stock(p, s, c)),
-        encode: |r, _| Ok(report_stock_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -451,20 +467,4 @@ async fn report_stock<A: Api>(
             &steps,
         )
         .await
-}
-fn report_stock_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::report_stock::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::report_stock::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn report_stock_encode(resp: &ops::report_stock::Response) -> ::honig::Response {
-    let ops::report_stock::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

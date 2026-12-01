@@ -194,36 +194,36 @@ async fn get_export<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_export::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::get_export::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+        })
+    }
+    fn to_response(resp: ops::get_export::Response) -> ::honig::Response {
+        match resp {
+            ops::get_export::Response::Ok(body) => {
+                let mut r = ::honig::__private::new_response(200);
+                ::honig::__private::set_blob(&mut r, "application/zip", body);
+                r
+            }
+            ops::get_export::Response::NotFound => ::honig::__private::new_response(404),
+        }
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_export_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_export(p, c)),
-        encode: |r, _| Ok(get_export_encode(r)),
+        encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_export_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_export::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::get_export::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-    })
-}
-fn get_export_encode(resp: ops::get_export::Response) -> ::honig::Response {
-    match resp {
-        ops::get_export::Response::Ok(body) => {
-            let mut r = ::honig::__private::new_response(200);
-            ::honig::__private::set_blob(&mut r, "application/zip", body);
-            r
-        }
-        ops::get_export::Response::NotFound => ::honig::__private::new_response(404),
-    }
 }
 static GET_THUMBNAIL_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["image/*"],
@@ -245,34 +245,34 @@ async fn get_thumbnail<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_thumbnail::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::get_thumbnail::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+        })
+    }
+    fn to_response(resp: ops::get_thumbnail::Response) -> ::honig::Response {
+        let ops::get_thumbnail::Response::Ok(body) = resp;
+        {
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_blob_in(&mut r, "image/*", body);
+            r
+        }
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_thumbnail_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_thumbnail(p, c)),
-        encode: |r, _| Ok(get_thumbnail_encode(r)),
+        encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_thumbnail_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_thumbnail::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::get_thumbnail::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-    })
-}
-fn get_thumbnail_encode(resp: ops::get_thumbnail::Response) -> ::honig::Response {
-    let ops::get_thumbnail::Response::Ok(body) = resp;
-    {
-        let mut r = ::honig::__private::new_response(200);
-        ::honig::__private::set_blob_in(&mut r, "image/*", body);
-        r
-    }
 }
 static GET_MANIFEST_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -293,58 +293,58 @@ async fn get_manifest<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_manifest::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::get_manifest::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::get_manifest::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::get_manifest::Response::Ok { body, etag, last_modified } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &etag,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &last_modified,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    );
+                    r
+                }
+                ops::get_manifest::Response::NotFound => {
+                    ::honig::__private::new_response(404)
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_manifest_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_manifest(p, c)),
-        encode: |r, _| get_manifest_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_manifest_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_manifest::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::get_manifest::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-    })
-}
-fn get_manifest_encode(
-    resp: &ops::get_manifest::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::get_manifest::Response::Ok { body, etag, last_modified } => {
-                let mut r = ::honig::__private::new_response(200);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &etag,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "ETag", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &last_modified,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
-                }
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(body)?,
-                );
-                r
-            }
-            ops::get_manifest::Response::NotFound => {
-                ::honig::__private::new_response(404)
-            }
-        },
-    )
 }
 static REPLACE_MANIFEST_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "replace_manifest",
@@ -362,44 +362,44 @@ async fn replace_manifest<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
-    let steps = ::honig::__private::Steps {
-        api,
-        decode: replace_manifest_params,
-        call: |a, p, (), c| Box::pin(a.replace_manifest(p, c)),
-        encode: |r, _| Ok(replace_manifest_encode(&r)),
-    };
-    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn replace_manifest_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::replace_manifest::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::replace_manifest::Params {
-        if_match: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "If-Match")
-                .map(::honig::__private::trimmed_header),
-            "/header/If-Match",
-        )?,
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn replace_manifest_encode(resp: &ops::replace_manifest::Response) -> ::honig::Response {
-    match resp {
-        ops::replace_manifest::Response::NoContent => {
-            ::honig::__private::new_response(204)
-        }
-        ops::replace_manifest::Response::PreconditionFailed => {
-            ::honig::__private::new_response(412)
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::replace_manifest::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::replace_manifest::Params {
+            if_match: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "If-Match")
+                    .map(::honig::__private::trimmed_header),
+                "/header/If-Match",
+            )?,
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(resp: &ops::replace_manifest::Response) -> ::honig::Response {
+        match resp {
+            ops::replace_manifest::Response::NoContent => {
+                ::honig::__private::new_response(204)
+            }
+            ops::replace_manifest::Response::PreconditionFailed => {
+                ::honig::__private::new_response(412)
+            }
         }
     }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: params,
+        call: |a, p, (), c| Box::pin(a.replace_manifest(p, c)),
+        encode: |r, _| Ok(to_response(&r)),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }

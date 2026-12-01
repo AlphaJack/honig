@@ -561,30 +561,30 @@ async fn matrix_fs<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::matrix_fs::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::matrix_fs::Params {
+            color: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Matrix,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::matrix_fs::Response) -> ::honig::Response {
+        let ops::matrix_fs::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| matrix_fs_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.matrix_fs(p, c)),
-        encode: |r, _| Ok(matrix_fs_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn matrix_fs_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::matrix_fs::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::matrix_fs::Params {
-        color: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Matrix,
-            "/path/color",
-        )?,
-    })
-}
-fn matrix_fs_encode(resp: &ops::matrix_fs::Response) -> ::honig::Response {
-    let ops::matrix_fs::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static MATRIX_FA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "matrix_fa",
@@ -602,37 +602,37 @@ async fn matrix_fa<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::matrix_fa::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::matrix_fa::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Matrix,
+                        ::honig::__private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::matrix_fa::Response) -> ::honig::Response {
+        let ops::matrix_fa::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| matrix_fa_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.matrix_fa(p, c)),
-        encode: |r, _| Ok(matrix_fa_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn matrix_fa_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::matrix_fa::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::matrix_fa::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Matrix,
-                    ::honig::__private::Shape::Array,
-                    false,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn matrix_fa_encode(resp: &ops::matrix_fa::Response) -> ::honig::Response {
-    let ops::matrix_fa::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static MATRIX_FO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "matrix_fo",
@@ -650,37 +650,37 @@ async fn matrix_fo<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::matrix_fo::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::matrix_fo::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Matrix,
+                        ::honig::__private::Shape::Object,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::matrix_fo::Response) -> ::honig::Response {
+        let ops::matrix_fo::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| matrix_fo_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.matrix_fo(p, c)),
-        encode: |r, _| Ok(matrix_fo_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn matrix_fo_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::matrix_fo::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::matrix_fo::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Matrix,
-                    ::honig::__private::Shape::Object,
-                    false,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn matrix_fo_encode(resp: &ops::matrix_fo::Response) -> ::honig::Response {
-    let ops::matrix_fo::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static MATRIX_TA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "matrix_ta",
@@ -698,37 +698,37 @@ async fn matrix_ta<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::matrix_ta::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::matrix_ta::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Matrix,
+                        ::honig::__private::Shape::Array,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::matrix_ta::Response) -> ::honig::Response {
+        let ops::matrix_ta::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| matrix_ta_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.matrix_ta(p, c)),
-        encode: |r, _| Ok(matrix_ta_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn matrix_ta_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::matrix_ta::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::matrix_ta::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Matrix,
-                    ::honig::__private::Shape::Array,
-                    true,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn matrix_ta_encode(resp: &ops::matrix_ta::Response) -> ::honig::Response {
-    let ops::matrix_ta::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static MATRIX_TO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "matrix_to",
@@ -746,37 +746,37 @@ async fn matrix_to<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::matrix_to::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::matrix_to::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Matrix,
+                        ::honig::__private::Shape::Object,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::matrix_to::Response) -> ::honig::Response {
+        let ops::matrix_to::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| matrix_to_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.matrix_to(p, c)),
-        encode: |r, _| Ok(matrix_to_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn matrix_to_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::matrix_to::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::matrix_to::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Matrix,
-                    ::honig::__private::Shape::Object,
-                    true,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn matrix_to_encode(resp: &ops::matrix_to::Response) -> ::honig::Response {
-    let ops::matrix_to::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static LABEL_FS_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "label_fs",
@@ -794,30 +794,30 @@ async fn label_fs<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::label_fs::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::label_fs::Params {
+            color: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Label,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::label_fs::Response) -> ::honig::Response {
+        let ops::label_fs::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| label_fs_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.label_fs(p, c)),
-        encode: |r, _| Ok(label_fs_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn label_fs_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::label_fs::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::label_fs::Params {
-        color: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Label,
-            "/path/color",
-        )?,
-    })
-}
-fn label_fs_encode(resp: &ops::label_fs::Response) -> ::honig::Response {
-    let ops::label_fs::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static LABEL_FA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "label_fa",
@@ -835,37 +835,37 @@ async fn label_fa<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::label_fa::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::label_fa::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Label,
+                        ::honig::__private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::label_fa::Response) -> ::honig::Response {
+        let ops::label_fa::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| label_fa_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.label_fa(p, c)),
-        encode: |r, _| Ok(label_fa_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn label_fa_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::label_fa::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::label_fa::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Label,
-                    ::honig::__private::Shape::Array,
-                    false,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn label_fa_encode(resp: &ops::label_fa::Response) -> ::honig::Response {
-    let ops::label_fa::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static LABEL_FO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "label_fo",
@@ -883,37 +883,37 @@ async fn label_fo<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::label_fo::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::label_fo::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Label,
+                        ::honig::__private::Shape::Object,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::label_fo::Response) -> ::honig::Response {
+        let ops::label_fo::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| label_fo_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.label_fo(p, c)),
-        encode: |r, _| Ok(label_fo_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn label_fo_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::label_fo::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::label_fo::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Label,
-                    ::honig::__private::Shape::Object,
-                    false,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn label_fo_encode(resp: &ops::label_fo::Response) -> ::honig::Response {
-    let ops::label_fo::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static LABEL_TA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "label_ta",
@@ -931,37 +931,37 @@ async fn label_ta<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::label_ta::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::label_ta::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Label,
+                        ::honig::__private::Shape::Array,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::label_ta::Response) -> ::honig::Response {
+        let ops::label_ta::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| label_ta_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.label_ta(p, c)),
-        encode: |r, _| Ok(label_ta_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn label_ta_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::label_ta::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::label_ta::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Label,
-                    ::honig::__private::Shape::Array,
-                    true,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn label_ta_encode(resp: &ops::label_ta::Response) -> ::honig::Response {
-    let ops::label_ta::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static LABEL_TO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "label_to",
@@ -979,37 +979,37 @@ async fn label_to<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::label_to::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::label_to::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Label,
+                        ::honig::__private::Shape::Object,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::label_to::Response) -> ::honig::Response {
+        let ops::label_to::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| label_to_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.label_to(p, c)),
-        encode: |r, _| Ok(label_to_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn label_to_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::label_to::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::label_to::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Label,
-                    ::honig::__private::Shape::Object,
-                    true,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn label_to_encode(resp: &ops::label_to::Response) -> ::honig::Response {
-    let ops::label_to::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static SIMPLE_FA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "simple_fa",
@@ -1027,37 +1027,37 @@ async fn simple_fa<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::simple_fa::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::simple_fa::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Simple,
+                        ::honig::__private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::simple_fa::Response) -> ::honig::Response {
+        let ops::simple_fa::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| simple_fa_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.simple_fa(p, c)),
-        encode: |r, _| Ok(simple_fa_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn simple_fa_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::simple_fa::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::simple_fa::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Simple,
-                    ::honig::__private::Shape::Array,
-                    false,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn simple_fa_encode(resp: &ops::simple_fa::Response) -> ::honig::Response {
-    let ops::simple_fa::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static SIMPLE_FO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "simple_fo",
@@ -1075,37 +1075,37 @@ async fn simple_fo<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::simple_fo::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::simple_fo::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Simple,
+                        ::honig::__private::Shape::Object,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::simple_fo::Response) -> ::honig::Response {
+        let ops::simple_fo::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| simple_fo_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.simple_fo(p, c)),
-        encode: |r, _| Ok(simple_fo_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn simple_fo_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::simple_fo::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::simple_fo::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Simple,
-                    ::honig::__private::Shape::Object,
-                    false,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn simple_fo_encode(resp: &ops::simple_fo::Response) -> ::honig::Response {
-    let ops::simple_fo::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static SIMPLE_TA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "simple_ta",
@@ -1123,37 +1123,37 @@ async fn simple_ta<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::simple_ta::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::simple_ta::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Simple,
+                        ::honig::__private::Shape::Array,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::simple_ta::Response) -> ::honig::Response {
+        let ops::simple_ta::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| simple_ta_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.simple_ta(p, c)),
-        encode: |r, _| Ok(simple_ta_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn simple_ta_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::simple_ta::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::simple_ta::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Simple,
-                    ::honig::__private::Shape::Array,
-                    true,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn simple_ta_encode(resp: &ops::simple_ta::Response) -> ::honig::Response {
-    let ops::simple_ta::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static SIMPLE_TO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "simple_to",
@@ -1171,37 +1171,37 @@ async fn simple_to<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::simple_to::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::simple_to::Params {
+            color: ::honig::__private::from_param(
+                caps
+                    .first()
+                    .map(|c| ::honig::__private::decode_path(
+                        c,
+                        "/path/color",
+                        ::honig::__private::Style::Simple,
+                        ::honig::__private::Shape::Object,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::simple_to::Response) -> ::honig::Response {
+        let ops::simple_to::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| simple_to_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.simple_to(p, c)),
-        encode: |r, _| Ok(simple_to_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn simple_to_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::simple_to::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::simple_to::Params {
-        color: ::honig::__private::from_param(
-            caps
-                .first()
-                .map(|c| ::honig::__private::decode_path(
-                    c,
-                    "/path/color",
-                    ::honig::__private::Style::Simple,
-                    ::honig::__private::Shape::Object,
-                    true,
-                ))
-                .transpose()?,
-            "/path/color",
-        )?,
-    })
-}
-fn simple_to_encode(resp: &ops::simple_to::Response) -> ::honig::Response {
-    let ops::simple_to::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static FORM_FA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "form_fa",
@@ -1219,35 +1219,35 @@ async fn form_fa<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::form_fa::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::form_fa::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    ::honig::__private::Style::Form,
+                    ::honig::__private::Shape::Array,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::form_fa::Response) -> ::honig::Response {
+        let ops::form_fa::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| form_fa_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.form_fa(p, c)),
-        encode: |r, _| Ok(form_fa_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn form_fa_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::form_fa::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::form_fa::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "color",
-                "/query/color",
-                ::honig::__private::Style::Form,
-                ::honig::__private::Shape::Array,
-                false,
-            )?,
-            "/query/color",
-        )?,
-    })
-}
-fn form_fa_encode(resp: &ops::form_fa::Response) -> ::honig::Response {
-    let ops::form_fa::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static FORM_FO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "form_fo",
@@ -1265,35 +1265,35 @@ async fn form_fo<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::form_fo::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::form_fo::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    ::honig::__private::Style::Form,
+                    ::honig::__private::Shape::Object,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::form_fo::Response) -> ::honig::Response {
+        let ops::form_fo::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| form_fo_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.form_fo(p, c)),
-        encode: |r, _| Ok(form_fo_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn form_fo_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::form_fo::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::form_fo::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "color",
-                "/query/color",
-                ::honig::__private::Style::Form,
-                ::honig::__private::Shape::Object,
-                false,
-            )?,
-            "/query/color",
-        )?,
-    })
-}
-fn form_fo_encode(resp: &ops::form_fo::Response) -> ::honig::Response {
-    let ops::form_fo::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static FORM_TA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "form_ta",
@@ -1311,35 +1311,35 @@ async fn form_ta<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::form_ta::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::form_ta::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    ::honig::__private::Style::Form,
+                    ::honig::__private::Shape::Array,
+                    true,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::form_ta::Response) -> ::honig::Response {
+        let ops::form_ta::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| form_ta_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.form_ta(p, c)),
-        encode: |r, _| Ok(form_ta_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn form_ta_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::form_ta::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::form_ta::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "color",
-                "/query/color",
-                ::honig::__private::Style::Form,
-                ::honig::__private::Shape::Array,
-                true,
-            )?,
-            "/query/color",
-        )?,
-    })
-}
-fn form_ta_encode(resp: &ops::form_ta::Response) -> ::honig::Response {
-    let ops::form_ta::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static FORM_TO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "form_to",
@@ -1357,38 +1357,38 @@ async fn form_to<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::form_to::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::form_to::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::without_keys(
+                    ::honig::__private::decode_query(
+                        query,
+                        "color",
+                        "/query/color",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Object,
+                        true,
+                    )?,
+                    &[],
+                ),
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::form_to::Response) -> ::honig::Response {
+        let ops::form_to::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| form_to_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.form_to(p, c)),
-        encode: |r, _| Ok(form_to_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn form_to_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::form_to::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::form_to::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::without_keys(
-                ::honig::__private::decode_query(
-                    query,
-                    "color",
-                    "/query/color",
-                    ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Object,
-                    true,
-                )?,
-                &[],
-            ),
-            "/query/color",
-        )?,
-    })
-}
-fn form_to_encode(resp: &ops::form_to::Response) -> ::honig::Response {
-    let ops::form_to::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static SPACE_FA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "space_fa",
@@ -1406,35 +1406,35 @@ async fn space_fa<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::space_fa::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::space_fa::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    ::honig::__private::Style::SpaceDelimited,
+                    ::honig::__private::Shape::Array,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::space_fa::Response) -> ::honig::Response {
+        let ops::space_fa::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| space_fa_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.space_fa(p, c)),
-        encode: |r, _| Ok(space_fa_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn space_fa_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::space_fa::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::space_fa::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "color",
-                "/query/color",
-                ::honig::__private::Style::SpaceDelimited,
-                ::honig::__private::Shape::Array,
-                false,
-            )?,
-            "/query/color",
-        )?,
-    })
-}
-fn space_fa_encode(resp: &ops::space_fa::Response) -> ::honig::Response {
-    let ops::space_fa::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static SPACE_FO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "space_fo",
@@ -1452,35 +1452,35 @@ async fn space_fo<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::space_fo::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::space_fo::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    ::honig::__private::Style::SpaceDelimited,
+                    ::honig::__private::Shape::Object,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::space_fo::Response) -> ::honig::Response {
+        let ops::space_fo::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| space_fo_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.space_fo(p, c)),
-        encode: |r, _| Ok(space_fo_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn space_fo_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::space_fo::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::space_fo::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "color",
-                "/query/color",
-                ::honig::__private::Style::SpaceDelimited,
-                ::honig::__private::Shape::Object,
-                false,
-            )?,
-            "/query/color",
-        )?,
-    })
-}
-fn space_fo_encode(resp: &ops::space_fo::Response) -> ::honig::Response {
-    let ops::space_fo::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static PIPE_FA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "pipe_fa",
@@ -1498,35 +1498,35 @@ async fn pipe_fa<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::pipe_fa::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::pipe_fa::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    ::honig::__private::Style::PipeDelimited,
+                    ::honig::__private::Shape::Array,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::pipe_fa::Response) -> ::honig::Response {
+        let ops::pipe_fa::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| pipe_fa_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.pipe_fa(p, c)),
-        encode: |r, _| Ok(pipe_fa_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn pipe_fa_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::pipe_fa::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::pipe_fa::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "color",
-                "/query/color",
-                ::honig::__private::Style::PipeDelimited,
-                ::honig::__private::Shape::Array,
-                false,
-            )?,
-            "/query/color",
-        )?,
-    })
-}
-fn pipe_fa_encode(resp: &ops::pipe_fa::Response) -> ::honig::Response {
-    let ops::pipe_fa::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static PIPE_FO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "pipe_fo",
@@ -1544,35 +1544,35 @@ async fn pipe_fo<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::pipe_fo::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::pipe_fo::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    ::honig::__private::Style::PipeDelimited,
+                    ::honig::__private::Shape::Object,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::pipe_fo::Response) -> ::honig::Response {
+        let ops::pipe_fo::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| pipe_fo_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.pipe_fo(p, c)),
-        encode: |r, _| Ok(pipe_fo_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn pipe_fo_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::pipe_fo::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::pipe_fo::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "color",
-                "/query/color",
-                ::honig::__private::Style::PipeDelimited,
-                ::honig::__private::Shape::Object,
-                false,
-            )?,
-            "/query/color",
-        )?,
-    })
-}
-fn pipe_fo_encode(resp: &ops::pipe_fo::Response) -> ::honig::Response {
-    let ops::pipe_fo::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static DEEP_O_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "deep_o",
@@ -1590,35 +1590,35 @@ async fn deep_o<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::deep_o::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::deep_o::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    ::honig::__private::Style::DeepObject,
+                    ::honig::__private::Shape::Object,
+                    true,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::deep_o::Response) -> ::honig::Response {
+        let ops::deep_o::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| deep_o_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.deep_o(p, c)),
-        encode: |r, _| Ok(deep_o_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn deep_o_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::deep_o::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::deep_o::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "color",
-                "/query/color",
-                ::honig::__private::Style::DeepObject,
-                ::honig::__private::Shape::Object,
-                true,
-            )?,
-            "/query/color",
-        )?,
-    })
-}
-fn deep_o_encode(resp: &ops::deep_o::Response) -> ::honig::Response {
-    let ops::deep_o::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static HEADER_FA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "header_fa",
@@ -1636,34 +1636,34 @@ async fn header_fa<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::header_fa::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::header_fa::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_header(
+                    ::honig::__private::joined_header(req.headers(), "color").as_deref(),
+                    "/header/color",
+                    ::honig::__private::Style::Simple,
+                    ::honig::__private::Shape::Array,
+                    false,
+                )?,
+                "/header/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::header_fa::Response) -> ::honig::Response {
+        let ops::header_fa::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| header_fa_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.header_fa(p, c)),
-        encode: |r, _| Ok(header_fa_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn header_fa_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::header_fa::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::header_fa::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_header(
-                ::honig::__private::joined_header(req.headers(), "color").as_deref(),
-                "/header/color",
-                ::honig::__private::Style::Simple,
-                ::honig::__private::Shape::Array,
-                false,
-            )?,
-            "/header/color",
-        )?,
-    })
-}
-fn header_fa_encode(resp: &ops::header_fa::Response) -> ::honig::Response {
-    let ops::header_fa::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static HEADER_FO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "header_fo",
@@ -1681,34 +1681,34 @@ async fn header_fo<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::header_fo::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::header_fo::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_header(
+                    ::honig::__private::joined_header(req.headers(), "color").as_deref(),
+                    "/header/color",
+                    ::honig::__private::Style::Simple,
+                    ::honig::__private::Shape::Object,
+                    false,
+                )?,
+                "/header/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::header_fo::Response) -> ::honig::Response {
+        let ops::header_fo::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| header_fo_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.header_fo(p, c)),
-        encode: |r, _| Ok(header_fo_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn header_fo_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::header_fo::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::header_fo::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_header(
-                ::honig::__private::joined_header(req.headers(), "color").as_deref(),
-                "/header/color",
-                ::honig::__private::Style::Simple,
-                ::honig::__private::Shape::Object,
-                false,
-            )?,
-            "/header/color",
-        )?,
-    })
-}
-fn header_fo_encode(resp: &ops::header_fo::Response) -> ::honig::Response {
-    let ops::header_fo::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static HEADER_TA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "header_ta",
@@ -1726,34 +1726,34 @@ async fn header_ta<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::header_ta::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::header_ta::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_header(
+                    ::honig::__private::joined_header(req.headers(), "color").as_deref(),
+                    "/header/color",
+                    ::honig::__private::Style::Simple,
+                    ::honig::__private::Shape::Array,
+                    true,
+                )?,
+                "/header/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::header_ta::Response) -> ::honig::Response {
+        let ops::header_ta::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| header_ta_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.header_ta(p, c)),
-        encode: |r, _| Ok(header_ta_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn header_ta_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::header_ta::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::header_ta::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_header(
-                ::honig::__private::joined_header(req.headers(), "color").as_deref(),
-                "/header/color",
-                ::honig::__private::Style::Simple,
-                ::honig::__private::Shape::Array,
-                true,
-            )?,
-            "/header/color",
-        )?,
-    })
-}
-fn header_ta_encode(resp: &ops::header_ta::Response) -> ::honig::Response {
-    let ops::header_ta::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static HEADER_TO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "header_to",
@@ -1771,34 +1771,34 @@ async fn header_to<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::header_to::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::header_to::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_header(
+                    ::honig::__private::joined_header(req.headers(), "color").as_deref(),
+                    "/header/color",
+                    ::honig::__private::Style::Simple,
+                    ::honig::__private::Shape::Object,
+                    true,
+                )?,
+                "/header/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::header_to::Response) -> ::honig::Response {
+        let ops::header_to::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| header_to_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.header_to(p, c)),
-        encode: |r, _| Ok(header_to_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn header_to_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::header_to::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::header_to::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_header(
-                ::honig::__private::joined_header(req.headers(), "color").as_deref(),
-                "/header/color",
-                ::honig::__private::Style::Simple,
-                ::honig::__private::Shape::Object,
-                true,
-            )?,
-            "/header/color",
-        )?,
-    })
-}
-fn header_to_encode(resp: &ops::header_to::Response) -> ::honig::Response {
-    let ops::header_to::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static COOKIE_TA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "cookie_ta",
@@ -1816,35 +1816,35 @@ async fn cookie_ta<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::cookie_ta::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::cookie_ta::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_cookie(
+                    ::honig::Message::header(req, "cookie").as_deref(),
+                    "color",
+                    "/cookie/color",
+                    ::honig::__private::Style::Cookie,
+                    ::honig::__private::Shape::Array,
+                    true,
+                )?,
+                "/cookie/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::cookie_ta::Response) -> ::honig::Response {
+        let ops::cookie_ta::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| cookie_ta_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.cookie_ta(p, c)),
-        encode: |r, _| Ok(cookie_ta_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn cookie_ta_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::cookie_ta::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::cookie_ta::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_cookie(
-                ::honig::Message::header(req, "cookie").as_deref(),
-                "color",
-                "/cookie/color",
-                ::honig::__private::Style::Cookie,
-                ::honig::__private::Shape::Array,
-                true,
-            )?,
-            "/cookie/color",
-        )?,
-    })
-}
-fn cookie_ta_encode(resp: &ops::cookie_ta::Response) -> ::honig::Response {
-    let ops::cookie_ta::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static COOKIE_TO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "cookie_to",
@@ -1862,33 +1862,33 @@ async fn cookie_to<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::cookie_to::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::cookie_to::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_cookie(
+                    ::honig::Message::header(req, "cookie").as_deref(),
+                    "color",
+                    "/cookie/color",
+                    ::honig::__private::Style::Cookie,
+                    ::honig::__private::Shape::Object,
+                    true,
+                )?,
+                "/cookie/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::cookie_to::Response) -> ::honig::Response {
+        let ops::cookie_to::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| cookie_to_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.cookie_to(p, c)),
-        encode: |r, _| Ok(cookie_to_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn cookie_to_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::cookie_to::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::cookie_to::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_cookie(
-                ::honig::Message::header(req, "cookie").as_deref(),
-                "color",
-                "/cookie/color",
-                ::honig::__private::Style::Cookie,
-                ::honig::__private::Shape::Object,
-                true,
-            )?,
-            "/cookie/color",
-        )?,
-    })
-}
-fn cookie_to_encode(resp: &ops::cookie_to::Response) -> ::honig::Response {
-    let ops::cookie_to::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

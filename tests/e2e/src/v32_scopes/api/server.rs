@@ -238,11 +238,15 @@ async fn list_orders<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::list_orders::Response) -> ::honig::Response {
+        let ops::list_orders::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_orders::Params {}),
         call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
-        encode: |r, _| Ok(list_orders_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -258,10 +262,6 @@ async fn list_orders<A: Api>(
             &steps,
         )
         .await
-}
-fn list_orders_encode(resp: &ops::list_orders::Response) -> ::honig::Response {
-    let ops::list_orders::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static CREATE_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
@@ -282,11 +282,15 @@ async fn create_order<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::create_order::Response) -> ::honig::Response {
+        let ops::create_order::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::create_order::Params {}),
         call: |a, p, s, c| Box::pin(a.create_order(p, s, c)),
-        encode: |r, _| Ok(create_order_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -302,10 +306,6 @@ async fn create_order<A: Api>(
             &steps,
         )
         .await
-}
-fn create_order_encode(resp: &ops::create_order::Response) -> ::honig::Response {
-    let ops::create_order::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static OPEN_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "open",
@@ -323,15 +323,15 @@ async fn open<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::open::Response) -> ::honig::Response {
+        let ops::open::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::open::Params {}),
         call: |a, p, (), c| Box::pin(a.open(p, c)),
-        encode: |r, _| Ok(open_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn open_encode(resp: &ops::open::Response) -> ::honig::Response {
-    let ops::open::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

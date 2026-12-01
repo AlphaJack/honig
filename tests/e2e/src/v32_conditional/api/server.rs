@@ -172,29 +172,29 @@ async fn a<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::a::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::a::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(resp: &ops::a::Response) -> ::honig::Response {
+        let ops::a::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: a_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.a(p, c)),
-        encode: |r, _| Ok(a_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn a_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::a::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::a::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn a_encode(resp: &ops::a::Response) -> ::honig::Response {
-    let ops::a::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static B_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "b",
@@ -212,29 +212,29 @@ async fn b<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::b::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::b::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(resp: &ops::b::Response) -> ::honig::Response {
+        let ops::b::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: b_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.b(p, c)),
-        encode: |r, _| Ok(b_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn b_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::b::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::b::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn b_encode(resp: &ops::b::Response) -> ::honig::Response {
-    let ops::b::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static C_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "c",
@@ -252,27 +252,27 @@ async fn c<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::c::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::c::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(resp: &ops::c::Response) -> ::honig::Response {
+        let ops::c::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: c_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.c(p, c)),
-        encode: |r, _| Ok(c_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn c_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::c::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::c::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn c_encode(resp: &ops::c::Response) -> ::honig::Response {
-    let ops::c::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

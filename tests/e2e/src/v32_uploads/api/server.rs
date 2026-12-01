@@ -155,41 +155,41 @@ async fn put_file<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::put_file::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, stream, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/octet-stream"],
+        )?;
+        Ok(ops::put_file::Params {
+            name: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/name",
+            )?,
+            body: ::honig::Blob::received(body, &stream),
+        })
+    }
+    fn to_response(
+        resp: &ops::put_file::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::put_file::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: put_file_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.put_file(p, c)),
-        encode: |r, _| put_file_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn put_file_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::put_file::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, stream, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/octet-stream"],
-    )?;
-    Ok(ops::put_file::Params {
-        name: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/name",
-        )?,
-        body: ::honig::Blob::received(body, &stream),
-    })
-}
-fn put_file_encode(
-    resp: &ops::put_file::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::put_file::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }

@@ -544,35 +544,35 @@ pub mod webhooks {
             Operation,
         >,
     ) -> ::honig::Response {
+        fn params(
+            incoming: ::honig::__private::Incoming<'_>,
+        ) -> Result<ops::new_product::Params, ::honig::Reason> {
+            let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+            ::honig::__private::check_media(
+                ::honig::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(ops::new_product::Params {
+                body: if body.is_empty()
+                    && ::honig::Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(::honig::__private::json_decode(None, &body)?)
+                },
+            })
+        }
+        fn to_response(resp: &ops::new_product::Response) -> ::honig::Response {
+            let ops::new_product::Response::Ok = resp;
+            ::honig::__private::new_response(200)
+        }
         let steps = ::honig::__private::Steps {
             api,
-            decode: new_product_params,
+            decode: params,
             call: |a, p, (), c| Box::pin(a.new_product(p, c)),
-            encode: |r, _| Ok(new_product_encode(&r)),
+            encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-    }
-    fn new_product_params(
-        incoming: ::honig::__private::Incoming<'_>,
-    ) -> Result<ops::new_product::Params, ::honig::Reason> {
-        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-        ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::new_product::Params {
-            body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(::honig::__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn new_product_encode(resp: &ops::new_product::Response) -> ::honig::Response {
-        let ops::new_product::Response::Ok = resp;
-        ::honig::__private::new_response(200)
     }
     static PRODUCT_CREATED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
         "product_created",
@@ -592,41 +592,41 @@ pub mod webhooks {
             Operation,
         >,
     ) -> ::honig::Response {
-        let steps = ::honig::__private::Steps {
-            api,
-            decode: product_created_params,
-            call: |a, p, (), c| Box::pin(a.product_created(p, c)),
-            encode: |r, _| Ok(product_created_encode(&r)),
-        };
-        ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-    }
-    fn product_created_params(
-        incoming: ::honig::__private::Incoming<'_>,
-    ) -> Result<ops::product_created::Params, ::honig::Reason> {
-        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-        ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::product_created::Params {
-            body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(::honig::__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn product_created_encode(
-        resp: &ops::product_created::Response,
-    ) -> ::honig::Response {
-        match resp {
-            ops::product_created::Response::Ok => ::honig::__private::new_response(200),
-            ops::product_created::Response::NoContent => {
-                ::honig::__private::new_response(204)
+        fn params(
+            incoming: ::honig::__private::Incoming<'_>,
+        ) -> Result<ops::product_created::Params, ::honig::Reason> {
+            let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+            ::honig::__private::check_media(
+                ::honig::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(ops::product_created::Params {
+                body: if body.is_empty()
+                    && ::honig::Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(::honig::__private::json_decode(None, &body)?)
+                },
+            })
+        }
+        fn to_response(resp: &ops::product_created::Response) -> ::honig::Response {
+            match resp {
+                ops::product_created::Response::Ok => {
+                    ::honig::__private::new_response(200)
+                }
+                ops::product_created::Response::NoContent => {
+                    ::honig::__private::new_response(204)
+                }
             }
         }
+        let steps = ::honig::__private::Steps {
+            api,
+            decode: params,
+            call: |a, p, (), c| Box::pin(a.product_created(p, c)),
+            encode: |r, _| Ok(to_response(&r)),
+        };
+        ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
     }
     static PRODUCT_CREATION_FAILED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
         "product_creation_failed",
@@ -646,37 +646,37 @@ pub mod webhooks {
             Operation,
         >,
     ) -> ::honig::Response {
+        fn params(
+            incoming: ::honig::__private::Incoming<'_>,
+        ) -> Result<ops::product_creation_failed::Params, ::honig::Reason> {
+            let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+            ::honig::__private::check_media(
+                ::honig::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(ops::product_creation_failed::Params {
+                body: if body.is_empty()
+                    && ::honig::Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(::honig::__private::json_decode(None, &body)?)
+                },
+            })
+        }
+        fn to_response(
+            resp: &ops::product_creation_failed::Response,
+        ) -> ::honig::Response {
+            let ops::product_creation_failed::Response::Ok = resp;
+            ::honig::__private::new_response(200)
+        }
         let steps = ::honig::__private::Steps {
             api,
-            decode: product_creation_failed_params,
+            decode: params,
             call: |a, p, (), c| Box::pin(a.product_creation_failed(p, c)),
-            encode: |r, _| Ok(product_creation_failed_encode(&r)),
+            encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-    }
-    fn product_creation_failed_params(
-        incoming: ::honig::__private::Incoming<'_>,
-    ) -> Result<ops::product_creation_failed::Params, ::honig::Reason> {
-        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-        ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::product_creation_failed::Params {
-            body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(::honig::__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn product_creation_failed_encode(
-        resp: &ops::product_creation_failed::Response,
-    ) -> ::honig::Response {
-        let ops::product_creation_failed::Response::Ok = resp;
-        ::honig::__private::new_response(200)
     }
     static PRODUCT_DISCONTINUED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
         "product_discontinued",
@@ -696,37 +696,35 @@ pub mod webhooks {
             Operation,
         >,
     ) -> ::honig::Response {
+        fn params(
+            incoming: ::honig::__private::Incoming<'_>,
+        ) -> Result<ops::product_discontinued::Params, ::honig::Reason> {
+            let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+            ::honig::__private::check_media(
+                ::honig::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(ops::product_discontinued::Params {
+                body: if body.is_empty()
+                    && ::honig::Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(::honig::__private::json_decode(None, &body)?)
+                },
+            })
+        }
+        fn to_response(resp: &ops::product_discontinued::Response) -> ::honig::Response {
+            let ops::product_discontinued::Response::Ok = resp;
+            ::honig::__private::new_response(200)
+        }
         let steps = ::honig::__private::Steps {
             api,
-            decode: product_discontinued_params,
+            decode: params,
             call: |a, p, (), c| Box::pin(a.product_discontinued(p, c)),
-            encode: |r, _| Ok(product_discontinued_encode(&r)),
+            encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-    }
-    fn product_discontinued_params(
-        incoming: ::honig::__private::Incoming<'_>,
-    ) -> Result<ops::product_discontinued::Params, ::honig::Reason> {
-        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-        ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::product_discontinued::Params {
-            body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(::honig::__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn product_discontinued_encode(
-        resp: &ops::product_discontinued::Response,
-    ) -> ::honig::Response {
-        let ops::product_discontinued::Response::Ok = resp;
-        ::honig::__private::new_response(200)
     }
 }
 static METHODS: &[&[(&str, Operation)]] = &[
@@ -1002,107 +1000,107 @@ async fn get_all_data<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_all_data::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, media, .. } = *incoming;
+        Ok(ops::get_all_data::Params {
+            limit: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                        query,
+                        "limit",
+                        "/query/limit",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Primitive,
+                        true,
+                    )?
+                    .or_else(|| Some(serde_json::Value::from(10i64))),
+                "/query/limit",
+            )?,
+            offset: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                        query,
+                        "offset",
+                        "/query/offset",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Primitive,
+                        true,
+                    )?
+                    .or_else(|| Some(serde_json::Value::from(0i64))),
+                "/query/offset",
+            )?,
+            media: ops::get_all_data::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::get_all_data::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::get_all_data::Response::Ok {
+            body,
+            x_request_id,
+            x_pagination_total,
+            x_pagination_page,
+            x_pagination_per_page,
+            x_cache_control,
+        } = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_request_id,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+            }
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_pagination_total,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Pagination-Total", h)?;
+            }
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_pagination_page,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Pagination-Page", h)?;
+            }
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_pagination_per_page,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Pagination-Per-Page", h)?;
+            }
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_cache_control,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
+            }
+            match body {
+                ops::get_all_data::OkBody::Json(b) => {
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&b)?,
+                    );
+                }
+                ops::get_all_data::OkBody::Xml(b) => {
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/xml",
+                        ::honig::__private::xml_encode(&b)?,
+                    );
+                }
+            }
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_all_data_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_all_data(p, c)),
-        encode: |r, _| get_all_data_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_all_data_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_all_data::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, media, .. } = *incoming;
-    Ok(ops::get_all_data::Params {
-        limit: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                    query,
-                    "limit",
-                    "/query/limit",
-                    ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Primitive,
-                    true,
-                )?
-                .or_else(|| Some(serde_json::Value::from(10i64))),
-            "/query/limit",
-        )?,
-        offset: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                    query,
-                    "offset",
-                    "/query/offset",
-                    ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Primitive,
-                    true,
-                )?
-                .or_else(|| Some(serde_json::Value::from(0i64))),
-            "/query/offset",
-        )?,
-        media: ops::get_all_data::Media::from_index(media),
-    })
-}
-fn get_all_data_encode(
-    resp: ops::get_all_data::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::get_all_data::Response::Ok {
-        body,
-        x_request_id,
-        x_pagination_total,
-        x_pagination_page,
-        x_pagination_per_page,
-        x_cache_control,
-    } = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_request_id,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-        }
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_pagination_total,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Pagination-Total", h)?;
-        }
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_pagination_page,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Pagination-Page", h)?;
-        }
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_pagination_per_page,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Pagination-Per-Page", h)?;
-        }
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_cache_control,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
-        }
-        match body {
-            ops::get_all_data::OkBody::Json(b) => {
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&b)?,
-                );
-            }
-            ops::get_all_data::OkBody::Xml(b) => {
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/xml",
-                    ::honig::__private::xml_encode(&b)?,
-                );
-            }
-        }
-        r
-    })
 }
 static CREATE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
@@ -1128,11 +1126,148 @@ async fn create_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::create_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json", "application/xml"],
+        )?;
+        Ok(ops::create_product::Params {
+            body: if body.is_empty()
+                && ::honig::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(
+                    if ::honig::__private::media_matches(
+                        ::honig::Message::content_type(req),
+                        "application/json",
+                    ) {
+                        ops::create_product::Body::Json(
+                            ::honig::__private::json_decode(None, &body)?,
+                        )
+                    } else if ::honig::__private::media_matches(
+                        ::honig::Message::content_type(req),
+                        "application/xml",
+                    ) {
+                        ops::create_product::Body::Xml(
+                            ::honig::__private::xml_decode(None, &body)?,
+                        )
+                    } else {
+                        ops::create_product::Body::Json(
+                            ::honig::__private::json_decode(None, &body)?,
+                        )
+                    },
+                )
+            },
+            media: ops::create_product::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::create_product::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::create_product::Response::Created {
+                    body,
+                    x_request_id,
+                    location,
+                    x_processing_time,
+                } => {
+                    let mut r = ::honig::__private::new_response(201);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &location,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "Location", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_processing_time,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Processing-Time", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&*body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&*body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::create_product::Response::BadRequest { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(400);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::create_product::Response::Forbidden(body) => {
+                    let mut r = ::honig::__private::new_response(403);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_product_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.create_product(p, s, c)),
-        encode: create_product_encode,
+        encode: to_response,
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1205,143 +1340,6 @@ async fn create_product<A: Api>(
         )
         .await
 }
-fn create_product_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json", "application/xml"],
-    )?;
-    Ok(ops::create_product::Params {
-        body: if body.is_empty()
-            && ::honig::Message::header(req, "content-type").is_none()
-        {
-            None
-        } else {
-            Some(
-                if ::honig::__private::media_matches(
-                    ::honig::Message::content_type(req),
-                    "application/json",
-                ) {
-                    ops::create_product::Body::Json(
-                        ::honig::__private::json_decode(None, &body)?,
-                    )
-                } else if ::honig::__private::media_matches(
-                    ::honig::Message::content_type(req),
-                    "application/xml",
-                ) {
-                    ops::create_product::Body::Xml(
-                        ::honig::__private::xml_decode(None, &body)?,
-                    )
-                } else {
-                    ops::create_product::Body::Json(
-                        ::honig::__private::json_decode(None, &body)?,
-                    )
-                },
-            )
-        },
-        media: ops::create_product::Media::from_index(media),
-    })
-}
-fn create_product_encode(
-    resp: ops::create_product::Response,
-    media: usize,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::create_product::Response::Created {
-                body,
-                x_request_id,
-                location,
-                x_processing_time,
-            } => {
-                let mut r = ::honig::__private::new_response(201);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &location,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "Location", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_processing_time,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Processing-Time", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&*body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&*body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::create_product::Response::BadRequest { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(400);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::create_product::Response::Forbidden(body) => {
-                let mut r = ::honig::__private::new_response(403);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-        },
-    )
-}
 static QUERY_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
     error_media: |status| match status {
@@ -1365,63 +1363,63 @@ async fn query_products<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::query_products::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::query_products::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: ops::query_products::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::query_products::Response::Ok { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&body)?,
+                    );
+                    r
+                }
+                ops::query_products::Response::BadRequest { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(400);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&body)?,
+                    );
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: query_products_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.query_products(p, c)),
-        encode: |r, _| query_products_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn query_products_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::query_products::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::query_products::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn query_products_encode(
-    resp: ops::query_products::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::query_products::Response::Ok { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(200);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&body)?,
-                );
-                r
-            }
-            ops::query_products::Response::BadRequest { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(400);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&body)?,
-                );
-                r
-            }
-        },
-    )
 }
 static SEARCH_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -1442,44 +1440,48 @@ async fn search_products<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::search_products::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { raw_query, .. } = *incoming;
+        Ok(ops::search_products::Params {
+            filter: ::honig::__private::from_param(
+                ::honig::__private::decode_querystring(
+                    raw_query,
+                    "/query/filter",
+                    false,
+                )?,
+                "/query/filter",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::search_products::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::search_products::Response::Ok { body, x_request_id } = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_request_id,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+            }
+            ::honig::Message::set_body(
+                &mut r,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            );
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| search_products_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.search_products(p, c)),
-        encode: |r, _| search_products_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn search_products_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::search_products::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { raw_query, .. } = *incoming;
-    Ok(ops::search_products::Params {
-        filter: ::honig::__private::from_param(
-            ::honig::__private::decode_querystring(raw_query, "/query/filter", false)?,
-            "/query/filter",
-        )?,
-    })
-}
-fn search_products_encode(
-    resp: &ops::search_products::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::search_products::Response::Ok { body, x_request_id } = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_request_id,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-        }
-        ::honig::Message::set_body(
-            &mut r,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        );
-        r
-    })
 }
 static GET_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json", "application/xml"],
@@ -1504,127 +1506,127 @@ async fn get_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, media, .. } = *incoming;
+        Ok(ops::get_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+            if_none_match: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "If-None-Match")
+                    .map(::honig::__private::trimmed_header),
+                "/header/If-None-Match",
+            )?,
+            media: ops::get_product::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::get_product::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::get_product::Response::Ok {
+                    body,
+                    x_request_id,
+                    etag,
+                    last_modified,
+                    x_cache_control,
+                } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &etag,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &last_modified,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_cache_control,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&*body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&*body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_product::Response::NotModified { etag, last_modified } => {
+                    let mut r = ::honig::__private::new_response(304);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &etag,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &last_modified,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
+                    }
+                    r
+                }
+                ops::get_product::Response::NotFound(body) => {
+                    let mut r = ::honig::__private::new_response(404);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_product(p, c)),
-        encode: get_product_encode,
+        encode: to_response,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, media, .. } = *incoming;
-    Ok(ops::get_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-        if_none_match: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "If-None-Match")
-                .map(::honig::__private::trimmed_header),
-            "/header/If-None-Match",
-        )?,
-        media: ops::get_product::Media::from_index(media),
-    })
-}
-fn get_product_encode(
-    resp: ops::get_product::Response,
-    media: usize,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::get_product::Response::Ok {
-                body,
-                x_request_id,
-                etag,
-                last_modified,
-                x_cache_control,
-            } => {
-                let mut r = ::honig::__private::new_response(200);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &etag,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "ETag", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &last_modified,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_cache_control,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&*body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&*body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::get_product::Response::NotModified { etag, last_modified } => {
-                let mut r = ::honig::__private::new_response(304);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &etag,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "ETag", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &last_modified,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
-                }
-                r
-            }
-            ops::get_product::Response::NotFound(body) => {
-                let mut r = ::honig::__private::new_response(404);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-        },
-    )
 }
 static UPDATE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
@@ -1650,11 +1652,159 @@ async fn update_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::update_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, media, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json", "application/xml"],
+        )?;
+        Ok(ops::update_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+            if_match: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "If-Match")
+                    .map(::honig::__private::trimmed_header),
+                "/header/If-Match",
+            )?,
+            body: if body.is_empty()
+                && ::honig::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(
+                    if ::honig::__private::media_matches(
+                        ::honig::Message::content_type(req),
+                        "application/json",
+                    ) {
+                        ops::update_product::Body::Json(
+                            ::honig::__private::json_decode(None, &body)?,
+                        )
+                    } else if ::honig::__private::media_matches(
+                        ::honig::Message::content_type(req),
+                        "application/xml",
+                    ) {
+                        ops::update_product::Body::Xml(
+                            ::honig::__private::xml_decode(None, &body)?,
+                        )
+                    } else {
+                        ops::update_product::Body::Json(
+                            ::honig::__private::json_decode(None, &body)?,
+                        )
+                    },
+                )
+            },
+            media: ops::update_product::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::update_product::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::update_product::Response::Ok(body) => {
+                    let mut r = ::honig::__private::new_response(200);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&*body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&*body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::update_product::Response::BadRequest { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(400);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::update_product::Response::Forbidden(body) => {
+                    let mut r = ::honig::__private::new_response(403);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::update_product::Response::NotFound(body) => {
+                    let mut r = ::honig::__private::new_response(404);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::update_product::Response::PreconditionFailed => {
+                    ::honig::__private::new_response(412)
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: update_product_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.update_product(p, s, c)),
-        encode: update_product_encode,
+        encode: to_response,
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1727,154 +1877,6 @@ async fn update_product<A: Api>(
         )
         .await
 }
-fn update_product_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::update_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, media, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json", "application/xml"],
-    )?;
-    Ok(ops::update_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-        if_match: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "If-Match")
-                .map(::honig::__private::trimmed_header),
-            "/header/If-Match",
-        )?,
-        body: if body.is_empty()
-            && ::honig::Message::header(req, "content-type").is_none()
-        {
-            None
-        } else {
-            Some(
-                if ::honig::__private::media_matches(
-                    ::honig::Message::content_type(req),
-                    "application/json",
-                ) {
-                    ops::update_product::Body::Json(
-                        ::honig::__private::json_decode(None, &body)?,
-                    )
-                } else if ::honig::__private::media_matches(
-                    ::honig::Message::content_type(req),
-                    "application/xml",
-                ) {
-                    ops::update_product::Body::Xml(
-                        ::honig::__private::xml_decode(None, &body)?,
-                    )
-                } else {
-                    ops::update_product::Body::Json(
-                        ::honig::__private::json_decode(None, &body)?,
-                    )
-                },
-            )
-        },
-        media: ops::update_product::Media::from_index(media),
-    })
-}
-fn update_product_encode(
-    resp: ops::update_product::Response,
-    media: usize,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::update_product::Response::Ok(body) => {
-                let mut r = ::honig::__private::new_response(200);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&*body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&*body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::update_product::Response::BadRequest { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(400);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::update_product::Response::Forbidden(body) => {
-                let mut r = ::honig::__private::new_response(403);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::update_product::Response::NotFound(body) => {
-                let mut r = ::honig::__private::new_response(404);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::update_product::Response::PreconditionFailed => {
-                ::honig::__private::new_response(412)
-            }
-        },
-    )
-}
 static DELETE_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     error_media: |status| match status {
@@ -1898,11 +1900,44 @@ async fn delete_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::delete_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::delete_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: ops::delete_product::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::delete_product::Response::NoContent => {
+                    ::honig::__private::new_response(204)
+                }
+                ops::delete_product::Response::NotFound(body) => {
+                    let mut r = ::honig::__private::new_response(404);
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&body)?,
+                    );
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| delete_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.delete_product(p, s, c)),
-        encode: |r, _| delete_product_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1975,39 +2010,6 @@ async fn delete_product<A: Api>(
         )
         .await
 }
-fn delete_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::delete_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::delete_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-    })
-}
-fn delete_product_encode(
-    resp: ops::delete_product::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::delete_product::Response::NoContent => {
-                ::honig::__private::new_response(204)
-            }
-            ops::delete_product::Response::NotFound(body) => {
-                let mut r = ::honig::__private::new_response(404);
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&body)?,
-                );
-                r
-            }
-        },
-    )
-}
 static COPY_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
@@ -2032,11 +2034,61 @@ async fn copy_product<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::copy_product::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, .. } = *incoming;
+        Ok(ops::copy_product::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+            destination: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "Destination")
+                    .map(::honig::__private::trimmed_header),
+                "/header/Destination",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: ops::copy_product::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::copy_product::Response::Created { body, location } => {
+                    let mut r = ::honig::__private::new_response(201);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &location,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "Location", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&*body)?,
+                    );
+                    r
+                }
+                ops::copy_product::Response::NotFound(body) => {
+                    let mut r = ::honig::__private::new_response(404);
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&body)?,
+                    );
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| copy_product_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.copy_product(p, s, c)),
-        encode: |r, _| copy_product_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -2109,56 +2161,6 @@ async fn copy_product<A: Api>(
         )
         .await
 }
-fn copy_product_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::copy_product::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, .. } = *incoming;
-    Ok(ops::copy_product::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-        destination: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "Destination")
-                .map(::honig::__private::trimmed_header),
-            "/header/Destination",
-        )?,
-    })
-}
-fn copy_product_encode(
-    resp: ops::copy_product::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::copy_product::Response::Created { body, location } => {
-                let mut r = ::honig::__private::new_response(201);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &location,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "Location", h)?;
-                }
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&*body)?,
-                );
-                r
-            }
-            ops::copy_product::Response::NotFound(body) => {
-                let mut r = ::honig::__private::new_response(404);
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&body)?,
-                );
-                r
-            }
-        },
-    )
-}
 static UPLOAD_IMAGE_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/xml"],
@@ -2183,11 +2185,153 @@ async fn upload_image<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::upload_image::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, media, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(ops::upload_image::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+            body: if body.is_empty()
+                && ::honig::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(
+                    ::honig::__private::multipart_decode(
+                        None,
+                        ::honig::Message::content_type(req),
+                        &body,
+                    )?,
+                )
+            },
+            media: ops::upload_image::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::upload_image::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::upload_image::Response::Ok {
+                    body,
+                    x_request_id,
+                    x_cache_control,
+                } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_cache_control,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::upload_image::Response::BadRequest { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(400);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::upload_image::Response::Forbidden(body) => {
+                    let mut r = ::honig::__private::new_response(403);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::upload_image::Response::NotFound(body) => {
+                    let mut r = ::honig::__private::new_response(404);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: upload_image_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.upload_image(p, s, c)),
-        encode: upload_image_encode,
+        encode: to_response,
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -2260,144 +2404,6 @@ async fn upload_image<A: Api>(
         )
         .await
 }
-fn upload_image_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::upload_image::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, media, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["multipart/form-data"],
-    )?;
-    Ok(ops::upload_image::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-        body: if body.is_empty()
-            && ::honig::Message::header(req, "content-type").is_none()
-        {
-            None
-        } else {
-            Some(
-                ::honig::__private::multipart_decode(
-                    None,
-                    ::honig::Message::content_type(req),
-                    &body,
-                )?,
-            )
-        },
-        media: ops::upload_image::Media::from_index(media),
-    })
-}
-fn upload_image_encode(
-    resp: ops::upload_image::Response,
-    media: usize,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::upload_image::Response::Ok { body, x_request_id, x_cache_control } => {
-                let mut r = ::honig::__private::new_response(200);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_cache_control,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::upload_image::Response::BadRequest { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(400);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::upload_image::Response::Forbidden(body) => {
-                let mut r = ::honig::__private::new_response(403);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::upload_image::Response::NotFound(body) => {
-                let mut r = ::honig::__private::new_response(404);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-        },
-    )
-}
 static STREAM_PRODUCT_EVENTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["text/event-stream", "application/jsonl", "application/json-seq"],
     ..::honig::__private::Op::new(
@@ -2417,67 +2423,67 @@ async fn stream_product_events<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::stream_product_events::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, media, .. } = *incoming;
+        Ok(ops::stream_product_events::Params {
+            last_event_id: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "Last-Event-ID")
+                    .map(::honig::__private::trimmed_header),
+                "/header/Last-Event-ID",
+            )?,
+            media: ops::stream_product_events::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::stream_product_events::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::stream_product_events::Response::Ok { body, x_request_id } = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_request_id,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+            }
+            match body {
+                ops::stream_product_events::OkBody::EventStream(b) => {
+                    ::honig::__private::set_items(
+                        &mut r,
+                        "text/event-stream",
+                        b,
+                        ::honig::Framing::Sse,
+                    )?;
+                }
+                ops::stream_product_events::OkBody::Jsonl(b) => {
+                    ::honig::__private::set_items(
+                        &mut r,
+                        "application/jsonl",
+                        b,
+                        ::honig::Framing::JsonLines,
+                    )?;
+                }
+                ops::stream_product_events::OkBody::JsonSeq(b) => {
+                    ::honig::__private::set_items(
+                        &mut r,
+                        "application/json-seq",
+                        b,
+                        ::honig::Framing::JsonSeq,
+                    )?;
+                }
+            }
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| stream_product_events_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.stream_product_events(p, c)),
-        encode: |r, _| stream_product_events_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn stream_product_events_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::stream_product_events::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, media, .. } = *incoming;
-    Ok(ops::stream_product_events::Params {
-        last_event_id: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "Last-Event-ID")
-                .map(::honig::__private::trimmed_header),
-            "/header/Last-Event-ID",
-        )?,
-        media: ops::stream_product_events::Media::from_index(media),
-    })
-}
-fn stream_product_events_encode(
-    resp: ops::stream_product_events::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::stream_product_events::Response::Ok { body, x_request_id } = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_request_id,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-        }
-        match body {
-            ops::stream_product_events::OkBody::EventStream(b) => {
-                ::honig::__private::set_items(
-                    &mut r,
-                    "text/event-stream",
-                    b,
-                    ::honig::Framing::Sse,
-                )?;
-            }
-            ops::stream_product_events::OkBody::Jsonl(b) => {
-                ::honig::__private::set_items(
-                    &mut r,
-                    "application/jsonl",
-                    b,
-                    ::honig::Framing::JsonLines,
-                )?;
-            }
-            ops::stream_product_events::OkBody::JsonSeq(b) => {
-                ::honig::__private::set_items(
-                    &mut r,
-                    "application/json-seq",
-                    b,
-                    ::honig::Framing::JsonSeq,
-                )?;
-            }
-        }
-        r
-    })
 }
 static UPLOAD_PHOTOS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
@@ -2503,11 +2509,81 @@ async fn upload_photos<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::upload_photos::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["multipart/mixed"],
+        )?;
+        Ok(ops::upload_photos::Params {
+            product_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/productId",
+            )?,
+            body: ::honig::__private::mixed_decode(
+                None,
+                ::honig::Message::content_type(req),
+                &body,
+                Some(1),
+            )?,
+        })
+    }
+    fn to_response(
+        resp: ops::upload_photos::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::upload_photos::Response::Accepted { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(202);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&body)?,
+                    );
+                    r
+                }
+                ops::upload_photos::Response::BadRequest { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(400);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&body)?,
+                    );
+                    r
+                }
+                ops::upload_photos::Response::NotFound(body) => {
+                    let mut r = ::honig::__private::new_response(404);
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&body)?,
+                    );
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: upload_photos_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.upload_photos(p, s, c)),
-        encode: |r, _| upload_photos_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -2580,76 +2656,6 @@ async fn upload_photos<A: Api>(
         )
         .await
 }
-fn upload_photos_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::upload_photos::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["multipart/mixed"],
-    )?;
-    Ok(ops::upload_photos::Params {
-        product_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/productId",
-        )?,
-        body: ::honig::__private::mixed_decode(
-            None,
-            ::honig::Message::content_type(req),
-            &body,
-            Some(1),
-        )?,
-    })
-}
-fn upload_photos_encode(
-    resp: ops::upload_photos::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::upload_photos::Response::Accepted { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(202);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&body)?,
-                );
-                r
-            }
-            ops::upload_photos::Response::BadRequest { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(400);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&body)?,
-                );
-                r
-            }
-            ops::upload_photos::Response::NotFound(body) => {
-                let mut r = ::honig::__private::new_response(404);
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&body)?,
-                );
-                r
-            }
-        },
-    )
-}
 static CREATE_ITEM_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
@@ -2670,11 +2676,35 @@ async fn create_item<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::create_item::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::create_item::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::create_item::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::create_item::Response::Created(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                201,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_item_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.create_item(p, s, c)),
-        encode: |r, _| create_item_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -2745,30 +2775,6 @@ async fn create_item<A: Api>(
         )
         .await
 }
-fn create_item_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_item::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::create_item::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn create_item_encode(
-    resp: &ops::create_item::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::create_item::Response::Created(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            201,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
-}
 static CREATE_USER_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json", "application/xml"],
     error_media: |status| match status {
@@ -2792,210 +2798,210 @@ async fn create_user<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::create_user::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json", "application/xml"],
+        )?;
+        Ok(ops::create_user::Params {
+            body: if body.is_empty()
+                && ::honig::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(
+                    if ::honig::__private::media_matches(
+                        ::honig::Message::content_type(req),
+                        "application/json",
+                    ) {
+                        ops::create_user::Body::Json(
+                            ::honig::__private::json_decode(None, &body)?,
+                        )
+                    } else if ::honig::__private::media_matches(
+                        ::honig::Message::content_type(req),
+                        "application/xml",
+                    ) {
+                        ops::create_user::Body::Xml(
+                            ::honig::__private::xml_decode(None, &body)?,
+                        )
+                    } else {
+                        ops::create_user::Body::Json(
+                            ::honig::__private::json_decode(None, &body)?,
+                        )
+                    },
+                )
+            },
+            media: ops::create_user::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::create_user::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::create_user::Response::Created {
+                    body,
+                    x_request_id,
+                    location,
+                    x_processing_time,
+                } => {
+                    let mut r = ::honig::__private::new_response(201);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &location,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "Location", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_processing_time,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Processing-Time", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::create_user::Response::BadRequest { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(400);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::create_user::Response::Unauthorized(body) => {
+                    let mut r = ::honig::__private::new_response(401);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::create_user::Response::Forbidden(body) => {
+                    let mut r = ::honig::__private::new_response(403);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::create_user::Response::Conflict(body) => {
+                    let mut r = ::honig::__private::new_response(409);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::create_user::Response::UnprocessableEntity(body) => {
+                    let mut r = ::honig::__private::new_response(422);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_user_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.create_user(p, c)),
-        encode: create_user_encode,
+        encode: to_response,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn create_user_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_user::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json", "application/xml"],
-    )?;
-    Ok(ops::create_user::Params {
-        body: if body.is_empty()
-            && ::honig::Message::header(req, "content-type").is_none()
-        {
-            None
-        } else {
-            Some(
-                if ::honig::__private::media_matches(
-                    ::honig::Message::content_type(req),
-                    "application/json",
-                ) {
-                    ops::create_user::Body::Json(
-                        ::honig::__private::json_decode(None, &body)?,
-                    )
-                } else if ::honig::__private::media_matches(
-                    ::honig::Message::content_type(req),
-                    "application/xml",
-                ) {
-                    ops::create_user::Body::Xml(
-                        ::honig::__private::xml_decode(None, &body)?,
-                    )
-                } else {
-                    ops::create_user::Body::Json(
-                        ::honig::__private::json_decode(None, &body)?,
-                    )
-                },
-            )
-        },
-        media: ops::create_user::Media::from_index(media),
-    })
-}
-fn create_user_encode(
-    resp: ops::create_user::Response,
-    media: usize,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::create_user::Response::Created {
-                body,
-                x_request_id,
-                location,
-                x_processing_time,
-            } => {
-                let mut r = ::honig::__private::new_response(201);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &location,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "Location", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_processing_time,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Processing-Time", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::create_user::Response::BadRequest { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(400);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::create_user::Response::Unauthorized(body) => {
-                let mut r = ::honig::__private::new_response(401);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::create_user::Response::Forbidden(body) => {
-                let mut r = ::honig::__private::new_response(403);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::create_user::Response::Conflict(body) => {
-                let mut r = ::honig::__private::new_response(409);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::create_user::Response::UnprocessableEntity(body) => {
-                let mut r = ::honig::__private::new_response(422);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-        },
-    )
 }
 static GET_TOKEN_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json", "application/xml"],
@@ -3020,234 +3026,242 @@ async fn get_token<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_token::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json", "application/xml"],
+        )?;
+        Ok(ops::get_token::Params {
+            body: if body.is_empty()
+                && ::honig::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(
+                    if ::honig::__private::media_matches(
+                        ::honig::Message::content_type(req),
+                        "application/json",
+                    ) {
+                        ops::get_token::Body::Json(
+                            ::honig::__private::json_decode(None, &body)?,
+                        )
+                    } else if ::honig::__private::media_matches(
+                        ::honig::Message::content_type(req),
+                        "application/xml",
+                    ) {
+                        ops::get_token::Body::Xml(
+                            ::honig::__private::xml_decode(None, &body)?,
+                        )
+                    } else {
+                        ops::get_token::Body::Json(
+                            ::honig::__private::json_decode(None, &body)?,
+                        )
+                    },
+                )
+            },
+            media: ops::get_token::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::get_token::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::get_token::Response::Created {
+                    body,
+                    x_request_id,
+                    x_rate_limit_limit,
+                    x_rate_limit_remaining,
+                    x_rate_limit_reset,
+                } => {
+                    let mut r = ::honig::__private::new_response(201);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_rate_limit_limit,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-RateLimit-Limit", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_rate_limit_remaining,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(
+                            &mut r,
+                            "X-RateLimit-Remaining",
+                            h,
+                        )?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_rate_limit_reset,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-RateLimit-Reset", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_token::Response::BadRequest { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(400);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_token::Response::Unauthorized(body) => {
+                    let mut r = ::honig::__private::new_response(401);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_token::Response::Forbidden(body) => {
+                    let mut r = ::honig::__private::new_response(403);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_token::Response::TooManyRequests {
+                    body,
+                    x_request_id,
+                    x_rate_limit_limit,
+                    x_rate_limit_remaining,
+                    x_rate_limit_reset,
+                    retry_after,
+                } => {
+                    let mut r = ::honig::__private::new_response(429);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_rate_limit_limit,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-RateLimit-Limit", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_rate_limit_remaining,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(
+                            &mut r,
+                            "X-RateLimit-Remaining",
+                            h,
+                        )?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_rate_limit_reset,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-RateLimit-Reset", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &retry_after,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "Retry-After", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: get_token_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.get_token(p, c)),
-        encode: get_token_encode,
+        encode: to_response,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_token_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::get_token::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json", "application/xml"],
-    )?;
-    Ok(ops::get_token::Params {
-        body: if body.is_empty()
-            && ::honig::Message::header(req, "content-type").is_none()
-        {
-            None
-        } else {
-            Some(
-                if ::honig::__private::media_matches(
-                    ::honig::Message::content_type(req),
-                    "application/json",
-                ) {
-                    ops::get_token::Body::Json(
-                        ::honig::__private::json_decode(None, &body)?,
-                    )
-                } else if ::honig::__private::media_matches(
-                    ::honig::Message::content_type(req),
-                    "application/xml",
-                ) {
-                    ops::get_token::Body::Xml(
-                        ::honig::__private::xml_decode(None, &body)?,
-                    )
-                } else {
-                    ops::get_token::Body::Json(
-                        ::honig::__private::json_decode(None, &body)?,
-                    )
-                },
-            )
-        },
-        media: ops::get_token::Media::from_index(media),
-    })
-}
-fn get_token_encode(
-    resp: ops::get_token::Response,
-    media: usize,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::get_token::Response::Created {
-                body,
-                x_request_id,
-                x_rate_limit_limit,
-                x_rate_limit_remaining,
-                x_rate_limit_reset,
-            } => {
-                let mut r = ::honig::__private::new_response(201);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_rate_limit_limit,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-RateLimit-Limit", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_rate_limit_remaining,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-RateLimit-Remaining", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_rate_limit_reset,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-RateLimit-Reset", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::get_token::Response::BadRequest { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(400);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::get_token::Response::Unauthorized(body) => {
-                let mut r = ::honig::__private::new_response(401);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::get_token::Response::Forbidden(body) => {
-                let mut r = ::honig::__private::new_response(403);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::get_token::Response::TooManyRequests {
-                body,
-                x_request_id,
-                x_rate_limit_limit,
-                x_rate_limit_remaining,
-                x_rate_limit_reset,
-                retry_after,
-            } => {
-                let mut r = ::honig::__private::new_response(429);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_rate_limit_limit,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-RateLimit-Limit", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_rate_limit_remaining,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-RateLimit-Remaining", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_rate_limit_reset,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-RateLimit-Reset", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &retry_after,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "Retry-After", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-        },
-    )
 }
 static GET_ME_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
@@ -3267,11 +3281,116 @@ async fn get_me<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    const fn params(incoming: &::honig::__private::Incoming<'_>) -> ops::get_me::Params {
+        let ::honig::__private::Incoming { media, .. } = *incoming;
+        ops::get_me::Params {
+            media: ops::get_me::Media::from_index(media),
+        }
+    }
+    fn to_response(
+        resp: ops::get_me::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::get_me::Response::Ok {
+                    body,
+                    x_request_id,
+                    etag,
+                    last_modified,
+                    x_cache_control,
+                } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &etag,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &last_modified,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
+                    }
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_cache_control,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
+                    }
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_me::Response::Unauthorized(body) => {
+                    let mut r = ::honig::__private::new_response(401);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_me::Response::Forbidden(body) => {
+                    let mut r = ::honig::__private::new_response(403);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| Ok(get_me_params(&i)),
+        decode: |i| Ok(params(&i)),
         call: |a, p, s, c| Box::pin(a.get_me(p, s, c)),
-        encode: get_me_encode,
+        encode: to_response,
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -3325,111 +3444,4 @@ async fn get_me<A: Api>(
             &steps,
         )
         .await
-}
-const fn get_me_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> ops::get_me::Params {
-    let ::honig::__private::Incoming { media, .. } = *incoming;
-    ops::get_me::Params {
-        media: ops::get_me::Media::from_index(media),
-    }
-}
-fn get_me_encode(
-    resp: ops::get_me::Response,
-    media: usize,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::get_me::Response::Ok {
-                body,
-                x_request_id,
-                etag,
-                last_modified,
-                x_cache_control,
-            } => {
-                let mut r = ::honig::__private::new_response(200);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-ID", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &etag,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "ETag", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &last_modified,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
-                }
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_cache_control,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Cache-Control", h)?;
-                }
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::get_me::Response::Unauthorized(body) => {
-                let mut r = ::honig::__private::new_response(401);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::get_me::Response::Forbidden(body) => {
-                let mut r = ::honig::__private::new_response(403);
-                match media {
-                    1 => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            ::honig::__private::xml_encode(&body)?,
-                        );
-                    }
-                    _ => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(&body)?,
-                        );
-                    }
-                }
-                r
-            }
-        },
-    )
 }

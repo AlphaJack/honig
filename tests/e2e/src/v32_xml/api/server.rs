@@ -153,50 +153,50 @@ async fn create_shipment<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::create_shipment::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/xml"],
+        )?;
+        Ok(ops::create_shipment::Params {
+            body: ::honig::__private::xml_decode(None, &body)?,
+            media: ops::create_shipment::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::create_shipment::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::create_shipment::Response::Created(body) = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(201);
+            match media {
+                1 => {
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(&body)?,
+                    );
+                }
+                _ => {
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/xml",
+                        ::honig::__private::xml_encode(&body)?,
+                    );
+                }
+            }
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_shipment_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.create_shipment(p, c)),
-        encode: create_shipment_encode,
+        encode: to_response,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn create_shipment_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_shipment::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/xml"],
-    )?;
-    Ok(ops::create_shipment::Params {
-        body: ::honig::__private::xml_decode(None, &body)?,
-        media: ops::create_shipment::Media::from_index(media),
-    })
-}
-fn create_shipment_encode(
-    resp: ops::create_shipment::Response,
-    media: usize,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::create_shipment::Response::Created(body) = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(201);
-        match media {
-            1 => {
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(&body)?,
-                );
-            }
-            _ => {
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/xml",
-                    ::honig::__private::xml_encode(&body)?,
-                );
-            }
-        }
-        r
-    })
 }

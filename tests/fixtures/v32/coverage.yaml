@@ -16,6 +16,15 @@ paths:
             application/hal+json:
               schema: {type: object, properties: {self_link: {type: string}, store_link: {type: string}, region_link: {type: string}, seller_link: {type: string}, product_link: {type: string}, next: {type: string}, prev: {type: string}, first: {type: string}, last: {type: string}, help: {type: string}}}
         "404": {description: No such report.}
+  # Named from their paths `get_catalog` and `get_catalog_params`: the helpers of the first are no item of the second.
+  /catalog:
+    get:
+      parameters: [{name: q, in: query, schema: {type: string}}]
+      responses: {"204": {description: Listed.}}
+  /catalog/params:
+    get:
+      parameters: [{name: q, in: query, schema: {type: string}}]
+      responses: {"204": {description: Listed.}}
   # `responses` is optional: the operation answers with a status of its choosing.
   /ping:
     get: {operationId: ping}
