@@ -576,14 +576,18 @@ pub(crate) fn rustdoc(text: &str) -> String {
             indented_code = true;
             continue;
         }
+        // A `>` glued to its text (`>Permitted values`) is prose, not a quote that would take the next line in. A
+        // quote of Markdown has a space after it.
+        let glued = t.starts_with('>') && t.chars().nth(1).is_some_and(|c| !c.is_whitespace() && c != '>');
+        let shown = if glued { format!("\\{}", inline(t)) } else { inline(t) };
         let text_line = if let Some(marker_len) = list_marker(t) {
             list_indent = Some(indent + marker_len);
-            format!("{}{}", " ".repeat(indent), inline(t))
+            format!("{}{shown}", " ".repeat(indent))
         } else if let Some(ci) = list_indent.filter(|_| !prev_blank) {
             // A lazy continuation of a list item: indent it under the item.
-            format!("{}{}", " ".repeat(ci), inline(t))
+            format!("{}{shown}", " ".repeat(ci))
         } else {
-            format!("{}{}", " ".repeat(indent.min(CODE_INDENT - 1)), inline(t))
+            format!("{}{shown}", " ".repeat(indent.min(CODE_INDENT - 1)))
         };
         out.push(text_line);
         prev_blank = false;
@@ -671,6 +675,10 @@ fn word(token: &str, has_links: bool) -> String {
     let core = token.get(core_start..core_end).unwrap_or("").trim_end_matches(':');
     let tail = token.get(core_start + core.len()..).unwrap_or("");
     if looks_code(core) {
+        // Quotes around a code word go inside its backticks: clippy reads `'` beside a backtick as a quoted link.
+        if let (Some(head), Some(tail)) = (head.strip_suffix('\''), tail.strip_prefix('\'')) {
+            return format!("{}`'{core}'`{}", escape(head, has_links), escape(tail, has_links));
+        }
         format!("{}`{core}`{}", escape(head, has_links), escape(tail, has_links))
     } else {
         escape(token, has_links)
@@ -888,5 +896,7 @@ mod tests {
         assert_eq!(rustdoc(". no item\nnext"), ". no item\nnext");
         assert_eq!(rustdoc("GitHub is fine"), "GitHub is fine");
         assert_eq!(rustdoc("CamelCase's API"), "`CamelCase's` API");
+        assert_eq!(rustdoc(">Permitted values: a\nnext"), "\\>Permitted values: a\nnext");
+        assert_eq!(rustdoc("Use 'CccCampaign' here."), "Use `'CccCampaign'` here.");
     }
 }
