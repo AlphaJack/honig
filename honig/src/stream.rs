@@ -74,16 +74,32 @@ impl<T> Items<T> {
 }
 
 impl<T: Send + 'static> Items<T> {
+    /// Returns `records` that are already in memory as the records of the response: items, events with an `id`,
+    /// comments and `retry` fields. They are collected first, so the iterator may borrow.
+    pub fn from_events(records: impl IntoIterator<Item = Sse<T>>) -> Self {
+        Self::events(futures_util::stream::iter(Vec::from_iter(records)))
+    }
+
+    /// Sends `after` as the `retry` field before the first record: how long clients wait before they reconnect. Only
+    /// `Events` has a `retry` field.
+    #[must_use]
+    pub fn retry(self, after: std::time::Duration) -> Self {
+        let first = futures_util::stream::once(std::future::ready(Sse::Retry(after)));
+        self.map_events(|feed| Box::pin(futures_util::StreamExt::chain(first, feed)))
+    }
+
     /// Sends an empty comment whenever no record came for `every`. Proxies and load balancers that close an idle
     /// connection then keep it open. Clients skip the comment. Only `Events` has comments.
     #[must_use]
     pub fn heartbeat(self, every: std::time::Duration) -> Self {
+        self.map_events(|feed| Box::pin(crate::transport::heartbeat(feed, every, || Sse::Comment(String::new()))))
+    }
+
+    /// Returns `Events` with `f` around the stream that produces them. Other items stay as they are.
+    fn map_events(self, f: impl FnOnce(Feed<Sse<T>>) -> Feed<Sse<T>>) -> Self {
         match self {
             Self::Events(records) => match records.take_feed() {
-                Some(feed) => {
-                    let beats = crate::transport::heartbeat(feed, every, || Sse::Comment(String::new()));
-                    Self::Events(ItemStream::produced(Box::pin(beats)))
-                }
+                Some(feed) => Self::Events(ItemStream::produced(f(feed))),
                 None => Self::Events(records),
             },
             other @ (Self::List(_) | Self::Stream(_)) => other,
