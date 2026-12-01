@@ -123,6 +123,9 @@ components:
       type: object
       required: [store]
       properties: {store: {type: string}, region: {type: string}, period: {type: string}, currency: {type: string}, top_product: {type: string}, top_seller: {type: string}, notes: {type: string}, author: {type: string}, approved_by: {type: string}, channel: {type: string}}
+    # Bounds that allow one value: an empty string and one version number.
+    NoNote: {type: string, maxLength: 0}
+    SchemaVersion: {type: integer, minimum: 4, maximum: 4}
     ImageNote:
       type: object
       required: [kind, url]
