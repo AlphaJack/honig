@@ -809,6 +809,10 @@ pub(crate) fn file_allow(deprecated: bool) -> TokenStream {
             clippy::type_complexity,
             reason = "the description decides its flags and how deep its maps and lists nest"
         )]
+        #![allow(
+            clippy::zero_sized_map_values,
+            reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
+        )]
     }
 }
 
