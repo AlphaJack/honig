@@ -89,8 +89,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
             };
             quote!(if let Some(h) = #value { ::honig::Message::set_header(&mut r, #wire, h)?; })
         });
-        // A borrowed response binds a reference: the body encodes from it as it is, also when it is boxed.
-        let e = if bx.resp[i] && carries { quote!(*body) } else { quote!(body) };
+        let e = body_of(bx.resp[i], carries, r.contents.len());
         let body = (!r.contents.is_empty()).then(|| {
             if collapses(space, r) {
                 return in_chosen_media(&r.contents, &e, &produces, !carries);
@@ -124,6 +123,16 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
         }
     }
     encode_fn(&fn_name, op_mod, &groups, fallible, carries, encodes_by_media(space, op))
+}
+
+/// Returns how the encoder reaches the body of a response variant that is `boxed` or not. A borrowed body encodes from
+/// its reference, except one boxed with several `media` types: its enum is matched through the box.
+fn body_of(boxed: bool, carries: bool, media: usize) -> TokenStream {
+    match (boxed, carries) {
+        (true, true) => quote!(*body),
+        (true, false) if media > 1 => quote!(&**body),
+        _ => quote!(body),
+    }
 }
 
 /// Returns one value in the media type `Accept` chose: its index in the operation's `produces`. A media type that the

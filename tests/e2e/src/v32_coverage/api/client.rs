@@ -23,6 +23,82 @@ impl<T> Client<T> {
     const WITH: &[(&str, &str)] = &[];
 }
 impl<T: ::honig::Transport> Client<T> {
+    pub async fn get_report(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::get_report::Params>,
+    ) -> Result<ops::get_report::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from("/reports/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "id",
+                &p.id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::Message::set_header(
+            &mut req,
+            "Accept",
+            match p.media {
+                ops::get_report::Media::Json => {
+                    "application/json, application/hal+json;q=0.9"
+                }
+                ops::get_report::Media::HalJson => {
+                    "application/hal+json, application/json;q=0.9"
+                }
+            },
+        )?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        let ct = ::honig::__private::content_type_of(&head.headers);
+        match status {
+            200 => {
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/json", "application/hal+json"],
+                )?;
+                Ok(
+                    ops::get_report::Response::Ok(
+                        Box::new(
+                            if ::honig::__private::media_matches(
+                                ct,
+                                "application/json",
+                            ) {
+                                ops::get_report::OkBody::Json(
+                                    ::honig::__private::json_decode(Some(status), &body)?,
+                                )
+                            } else if ::honig::__private::media_matches(
+                                ct,
+                                "application/hal+json",
+                            ) {
+                                ops::get_report::OkBody::HalJson(
+                                    ::honig::__private::json_decode(Some(status), &body)?,
+                                )
+                            } else {
+                                ops::get_report::OkBody::Json(
+                                    ::honig::__private::json_decode(Some(status), &body)?,
+                                )
+                            },
+                        ),
+                    ),
+                )
+            }
+            404 => Ok(ops::get_report::Response::NotFound),
+            _ => {
+                Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                })
+            }
+        }
+    }
     pub async fn ping(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::ping::Params>,
