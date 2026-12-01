@@ -178,6 +178,28 @@ fn the_webhook_side_is_a_module_with_the_names_of_the_main_side() {
     assert!(!server.contains("WebhookContext") && !server.contains("traitWebhooks"), "{server}");
 }
 
+/// A `false` or `null` default of a parameter is built at once (`or`), one that allocates only when it is missing
+/// (`or_else`). A crate whose `serde_json` keeps no order reports the closure of a cheap default.
+#[test]
+fn a_cheap_parameter_default_is_built_at_once() {
+    let param = |name: &str, default: serde_json::Value| json!({"name": name, "in": "query", "schema": {"type": default_type(&default), "default": default}});
+    let get = json!({"get": {"operationId": "a", "parameters": [param("sealed", json!(false)), param("tag", json!("honey"))],
+        "responses": {"204": {"description": "ok"}}}});
+    let files = common::generate(
+        "eager-default",
+        &common::spec("3.2.0", &json!({"/a": get}), &json!({})),
+        &crate::emit::Options::default(),
+    );
+    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    assert!(server.contains(".or(Some(serde_json::Value::Bool(false)))"), "{server}");
+    assert!(server.contains(".or_else(||Some(serde_json::Value::String(\"honey\".to_owned())))"), "{server}");
+}
+
+/// The JSON Schema `type` of `v`.
+fn default_type(v: &serde_json::Value) -> &'static str {
+    if v.is_boolean() { "boolean" } else { "string" }
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {

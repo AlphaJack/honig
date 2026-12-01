@@ -216,8 +216,12 @@ pub(crate) fn server_params(
             quote!(::honig::__private::from_param)
         };
         let n = snake_ident(&p.name);
-        // An absent parameter with a `default` decodes as that default.
+        // An absent parameter with a `default` decodes as that default. One that allocates is built only then.
         let raw = match &p.default {
+            Some(default) if default.is_null() || default.is_boolean() => {
+                let json = json_tokens(default);
+                quote!(#raw.or(Some(#json)))
+            }
             Some(default) => {
                 let json = json_tokens(default);
                 quote!(#raw.or_else(|| Some(#json)))
