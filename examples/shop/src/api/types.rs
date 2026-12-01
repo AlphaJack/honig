@@ -45,10 +45,10 @@ impl From<Course> for Product {
 }
 impl Product {
     #[must_use]
-    pub const fn id(&self) -> &i64 {
+    pub const fn id(&self) -> i64 {
         match self {
-            Self::Jar(branch) => &branch.id,
-            Self::Course(branch) => &branch.id,
+            Self::Jar(branch) => branch.id,
+            Self::Course(branch) => branch.id,
         }
     }
     #[must_use]

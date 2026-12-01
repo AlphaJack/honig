@@ -63,11 +63,13 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
         .into_iter()
         .map(|(f, t)| {
             let name = snake_ident(&f.name);
+            // A `Copy` value is never dearer than a reference to it.
+            let (t, by) = if is_copy(space, &f.ty) { (t, quote!()) } else { (quote!(&#t), quote!(&)) };
             quote! {
                 #[must_use]
-                pub const fn #name(&self) -> &#t {
+                pub const fn #name(&self) -> #t {
                     match self {
-                        #(#patterns => &branch.#name,)*
+                        #(#patterns => #by branch.#name,)*
                     }
                 }
             }
@@ -75,6 +77,50 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
         .collect();
     let getters = (!getters.is_empty()).then(|| quote!(impl #n { #(#getters)* }));
     quote!(#(#froms)* #getters)
+}
+
+/// Is the generated type of `t` `Copy`: a number, a `bool`, a closed enum, a `const` or a checked number?
+fn is_copy(space: &Space<'_>, t: &Ty) -> bool {
+    match space.types.unalias(t) {
+        Ty::Bool
+        | Ty::I8
+        | Ty::I16
+        | Ty::I32
+        | Ty::I64
+        | Ty::U8
+        | Ty::U16
+        | Ty::U32
+        | Ty::U64
+        | Ty::F32
+        | Ty::F64
+        | Ty::Unit => true,
+        Ty::Option(t) => is_copy(space, t),
+        Ty::Named(id) => {
+            let def = space.types.get(*id);
+            def.rust_type.is_none()
+                && match &def.kind {
+                    Kind::StrEnum(_) => !def.lenient,
+                    Kind::IntEnum(_) | Kind::Const(_) => true,
+                    Kind::Checked(c) => matches!(
+                        c.base,
+                        Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 | Ty::F32 | Ty::F64
+                    ),
+                    Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Pending => false,
+                }
+        }
+        Ty::Decimal
+        | Ty::Decimal128
+        | Ty::String
+        | Ty::Bytes
+        | Ty::Binary
+        | Ty::Format(_)
+        | Ty::Any
+        | Ty::Vec(_)
+        | Ty::Array(..)
+        | Ty::Tuple(_)
+        | Ty::Map(_)
+        | Ty::Indirect(_) => false,
+    }
 }
 
 /// Returns the properties that every branch of `u` stores with a value and one Rust type, with that type. The
