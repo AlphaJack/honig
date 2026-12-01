@@ -1309,6 +1309,15 @@ mod tests {
         assert_eq!(names("G"), ["One", "Two"]);
     }
 
+    /// A string value with a leading sign is named for the sign, so `-name` is the descending `MinusName`.
+    #[test]
+    fn signed_string_variants_are_named_by_their_sign() {
+        let s = build(&json!({"Sort": {"type": "string", "enum": ["name", "-name", "+rating", "rating", "-", "-1"]}}));
+        let Kind::StrEnum(vs) = &by_name(&s, "Sort").kind else { panic!("a string enum") };
+        let names: Vec<String> = vs.iter().map(|v| v.name.key()).collect();
+        assert_eq!(names, ["Name", "MinusName", "PlusRating", "Rating", "Minus", "Minus1"]);
+    }
+
     /// Two aliases that contain each other cannot be `type` aliases: each becomes a newtype.
     #[test]
     fn aliases_in_a_cycle_become_newtypes() {
