@@ -41,28 +41,29 @@ struct Found<'a> {
     errors: Vec<(String, String)>,
 }
 
-/// What tells an object branch apart: its properties, the required ones and the `const` and `type` of each. Being closed
+/// What tells an object branch apart: its properties, the required ones and the `const` or `enum` and `type` of each. Being closed
 /// does not: a closed branch still accepts a value of the properties that both declare.
 #[derive(Default)]
 struct Object {
     properties: BTreeSet<String>,
     required: BTreeSet<String>,
-    consts: BTreeMap<String, Value>,
+    values: BTreeMap<String, Vec<Value>>,
     types: BTreeMap<String, Value>,
     schemas: BTreeMap<String, Value>,
 }
 
 impl Object {
     /// Can no value match both `self` and `other`? A required property of one that the other does not declare or
-    /// types otherwise, or a `const` property with another value, tells them apart.
+    /// types otherwise, or a property whose `const` or `enum` values the other never allows, tells them apart.
     fn apart(&self, other: &Self) -> bool {
         let missing = |a: &Self, b: &Self| {
             a.required.iter().any(|r| {
                 !b.properties.contains(r) || a.types.get(r).is_some_and(|t| b.types.get(r).is_some_and(|u| u != t))
             })
         };
-        let consts = self.consts.iter().any(|(k, v)| other.consts.get(k).is_some_and(|w| w != v));
-        missing(self, other) || missing(other, self) || consts
+        let values =
+            self.values.iter().any(|(k, v)| other.values.get(k).is_some_and(|w| !v.iter().any(|x| w.contains(x))));
+        missing(self, other) || missing(other, self) || values
     }
 
     /// Does `self` declare every property of `other`, each with the same schema? Then a value of both decodes as `self`
@@ -94,7 +95,9 @@ impl Found<'_> {
             o.properties.insert(name.clone());
             o.schemas.insert(name.clone(), p.clone());
             if let Some(c) = p.get("const") {
-                o.consts.insert(name.clone(), c.clone());
+                o.values.insert(name.clone(), vec![c.clone()]);
+            } else if let Some(listed) = p.get("enum").and_then(Value::as_array) {
+                o.values.insert(name.clone(), listed.clone());
             }
             if let Some(t) = p.get("type") {
                 o.types.insert(name.clone(), t.clone());
@@ -113,7 +116,7 @@ impl Found<'_> {
             let m = self.object(m, seen).unwrap_or_default();
             o.properties.extend(m.properties);
             o.required.extend(m.required);
-            o.consts.extend(m.consts);
+            o.values.extend(m.values);
             o.types.extend(m.types);
             o.schemas.extend(m.schemas);
         }
@@ -334,7 +337,7 @@ impl Visit for Found<'_> {
             self.object(b, &mut vec![]).map(|mut o| {
                 o.properties.remove(prop);
                 o.required.remove(prop);
-                o.consts.remove(prop);
+                o.values.remove(prop);
                 o.types.remove(prop);
                 o
             })
@@ -438,6 +441,20 @@ mod tests {
         assert!(w[0].starts_with("`\"model-a\"` matches both #1 and #0, so `oneOf` refuses it"), "{w:?}");
         assert!(w[1].starts_with("`\"model-b\"` matches both"), "7 is no string: {w:?}");
         assert_eq!(warnings(model("anyOf")), Vec::<String>::new());
+    }
+
+    /// Two `anyOf` branches that require a property whose `enum`s share no value never tie. A shared value still does.
+    #[test]
+    fn any_of_branches_whose_required_enums_never_overlap_never_tie() {
+        let deleted = |kind: &str, extra: &str| {
+            json!({"type": "object", "required": ["object", "deleted"], "properties": {
+                "object": {"type": "string", "enum": [kind]}, "deleted": {"type": "boolean"}, extra: {"type": "string"}}})
+        };
+        let union =
+            |a: Value, b: Value| json!({"openapi": "3.2.0", "components": {"schemas": {"U": {"anyOf": [a, b]}}}});
+        let apart = union(deleted("bank_account", "bank_name"), deleted("card", "brand"));
+        assert_eq!(warnings(apart), Vec::<String>::new());
+        assert_eq!(warnings(union(deleted("card", "bank_name"), deleted("card", "brand"))).len(), 1);
     }
 
     /// Tag enums that no two branches share tell every value apart: no warning. A value in two of them still warns.
