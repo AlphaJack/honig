@@ -3,7 +3,7 @@
 use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::{ToTokens, format_ident, quote};
 
-use crate::emit::rust::names::{pascal, snake};
+use crate::emit::rust::names::{pascal, pascal_with, snake};
 use crate::emit::rust::space::{Space, WORD};
 use crate::ir::names::Name;
 use crate::ir::types::{Format, Ty, TypeId};
@@ -298,7 +298,7 @@ pub(crate) fn holds(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
         Ty::Named(id) => {
             let def = space.types.get(*id);
             (def.rust_type.is_some() && def.own.limits() != crate::ir::types::Constraints::default()).then(|| {
-                let check = format_ident!("{}Limits", pascal(&def.name));
+                let check = format_ident!("{}", pascal_with(&def.name, "Limits"));
                 quote!(#c::Json<super::types::#check>)
             })
         }

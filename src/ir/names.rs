@@ -3,8 +3,8 @@
 
 use std::collections::BTreeSet;
 
-/// A name as ASCII words. It never starts with a digit and its words never start or end with `_`. So every target
-/// can spell it as an identifier. Each word is lowercase but the first one of a name that starts with one capital before
+/// A name as words of identifier characters, which may be any script's. It never starts with a character that cannot
+/// start an identifier, and its words contain no `_`. So every target can spell it as an identifier. Each word is lowercase but the first one of a name that starts with one capital before
 /// a capitalized word (`ETag`, `OAuth2`, `IPv4`): that word is `eTag`, one word in snake case and two capitals in
 /// Pascal case.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -14,8 +14,8 @@ impl Name {
     /// Creates the words of `s` split at non-alphanumerics and camelCase boundaries.
     #[must_use]
     pub(crate) fn new(s: &str) -> Self {
-        let mut words: Vec<String> = special(s)
-            .map_or_else(|| words(s).iter().map(|w| ascii_only(&w.to_lowercase())).collect(), |w| vec![w.to_owned()]);
+        let mut words: Vec<String> =
+            special(s).map_or_else(|| words(s).iter().map(|w| w.to_lowercase()).collect(), |w| vec![w.to_owned()]);
         if leading_capital(s) && words.len() > 1 {
             let second = words.remove(1);
             words[0].push_str(&capitalize(&second));
@@ -29,20 +29,14 @@ impl Name {
         self.0.iter().map(|w| w.to_ascii_lowercase()).collect::<Vec<_>>().join("_")
     }
 
-    /// Returns these words made fit for an identifier. `_` is trimmed off the ends. None gives `value`. A leading digit
-    /// gets an `n` before it.
+    /// Returns these words made fit for an identifier. None gives `value`. A character that cannot start an identifier,
+    /// such as a digit, gets an `n` before it.
     fn of(mut words: Vec<String>) -> Self {
-        if let Some(first) = words.first_mut() {
-            *first = first.trim_start_matches('_').to_owned();
-        }
-        if let Some(last) = words.last_mut() {
-            *last = last.trim_end_matches('_').to_owned();
-        }
         words.retain(|w| !w.is_empty());
         if words.is_empty() {
             words.push("value".to_owned());
         }
-        if words[0].starts_with(|c: char| c.is_ascii_digit()) {
+        if words[0].starts_with(|c: char| !unicode_ident::is_xid_start(c)) {
             words[0].insert(0, 'n');
         }
         Self(words)
@@ -111,13 +105,14 @@ impl Name {
     }
 }
 
-/// Splits into words at non-alphanumerics and camelCase boundaries.
+/// Splits into words at camelCase boundaries and at each character that is no identifier character or is `_`. Those
+/// characters are dropped, as the ideographic comma and full stop are.
 pub(crate) fn words(s: &str) -> Vec<String> {
     let mut out = vec![];
     let mut cur = String::new();
     let chars: Vec<char> = s.chars().collect();
     for (i, &c) in chars.iter().enumerate() {
-        if !c.is_alphanumeric() {
+        if c == '_' || !unicode_ident::is_xid_continue(c) {
             if !cur.is_empty() {
                 out.push(std::mem::take(&mut cur));
             }
@@ -149,10 +144,6 @@ fn leading_capital(name: &str) -> bool {
         (Some(first), Some(second), Some(third))
             if first.is_ascii_uppercase() && second.is_ascii_uppercase() && (third.is_ascii_lowercase() || third.is_ascii_digit())
     )
-}
-
-fn ascii_only(s: &str) -> String {
-    s.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect()
 }
 
 fn special(s: &str) -> Option<&'static str> {

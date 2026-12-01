@@ -6,7 +6,7 @@ use quote::{format_ident, quote};
 use crate::emit::rust::http::codec::{body_bytes, encode_body, encode_contents, fallible_encode};
 use crate::emit::rust::http::shared::{Boxing, VariantShape};
 use crate::emit::rust::http::shared::{code, collapses, num, produces, send_media, status_code, variant_shape};
-use crate::emit::rust::names::pascal;
+use crate::emit::rust::names::pascal_with;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
@@ -95,7 +95,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
                 return in_chosen_media(&r.contents, &e, &produces, !carries);
             }
             let enum_path = {
-                let n = format_ident!("{}Body", pascal(&r.variant));
+                let n = format_ident!("{}", pascal_with(&r.variant, "Body"));
                 quote!(#op_mod::#n)
             };
             encode_contents(&quote!(r), &e, &r.contents, &enum_path, &bx.resp_enums[i], false, !carries)

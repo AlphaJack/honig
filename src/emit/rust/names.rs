@@ -60,6 +60,17 @@ pub(crate) fn pascal(n: &Name) -> String {
     escape(n.words().iter().map(|w| capitalize(w)).collect())
 }
 
+/// Returns the `PascalCase` name of a helper of `n`: its words, then `suffix`. The keyword escape applies to the
+/// whole, so `Self` gives `SelfLimits` and not `Self_Limits`.
+pub(crate) fn pascal_with(n: &Name, suffix: &str) -> String {
+    pascal(&n.and(&Name::new(suffix)))
+}
+
+/// Returns the `snake_case` name of a helper of `n`: its words, then `suffix`. `match` gives `match_stream`.
+pub(crate) fn snake_with(n: &Name, suffix: &str) -> String {
+    snake(&n.and(&Name::new(suffix)))
+}
+
 /// Returns [`pascal`] with `suffix` after a [`PRELUDE`] name.
 pub(crate) fn off_prelude(n: &Name, suffix: &str) -> String {
     let name = pascal(n);
@@ -87,6 +98,27 @@ mod tests {
         assert_eq!(p("2fa"), "N2fa");
         assert_eq!(p(""), "Empty");
         assert_eq!(off_prelude(&Name::new("string"), "Response"), "StringResponse");
+    }
+
+    /// Letters of any script stay. Characters that no identifier contains split words as `-` does.
+    #[test]
+    fn names_keep_the_letters_of_every_script() {
+        let (s, p) = (|x: &str| snake(&Name::new(x)), |x: &str| pascal(&Name::new(x)));
+        assert_eq!(
+            (s("Ar e Ventilação").as_str(), p("Ar e Ventilação").as_str()),
+            ("ar_e_ventilação", "ArEVentilação")
+        );
+        assert_eq!(p("リクエストされたページが見つかりませんでした"), "リクエストされたページが見つかりませんでした");
+        assert_eq!(s("在庫、出荷。"), "在庫_出荷");
+        assert_eq!(s("²"), "value");
+    }
+
+    /// A helper is named after the words of its owner: the keyword escape applies to the whole name.
+    #[test]
+    fn helpers_of_a_keyword_are_named_before_its_escape() {
+        assert_eq!(snake_with(&Name::new("match"), "stream"), "match_stream");
+        assert_eq!(pascal_with(&Name::new("self"), "Limits"), "SelfLimits");
+        assert_eq!(pascal_with(&Name::new("order"), "Limits"), "OrderLimits");
     }
 
     /// One capital at the start before a capitalized word joins it in snake case. Pascal case keeps both capitals. A

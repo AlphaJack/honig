@@ -15,7 +15,7 @@ use super::shared::{Boxing, VariantShape};
 use super::shared::{
     blob, boxing, code, is_path, op_path, param_enc, server_url, shape, status_code, variant_shape, wrap,
 };
-use crate::emit::rust::names::{pascal, snake};
+use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
@@ -437,7 +437,7 @@ pub(crate) fn stream_method(
         .then(|| quote!(let again = ::honig::__private::resendable(&req);));
     let m = op_path(op);
     let server = server_arg(op, &m);
-    let f = if only_sequence(op) { snake_ident(&op.name) } else { format_ident!("{}_stream", snake(&op.name)) };
+    let f = if only_sequence(op) { snake_ident(&op.name) } else { format_ident!("{}", snake_with(&op.name, "stream")) };
     let code = code(status);
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
@@ -506,7 +506,7 @@ pub(crate) fn blob_stream_method(
     if !matches!(first.status, Status::Code(c) if streamed.contains(&c)) {
         return None;
     }
-    let (m, f) = (op_path(op), format_ident!("{}_stream", snake(&op.name)));
+    let (m, f) = (op_path(op), format_ident!("{}", snake_with(&op.name, "stream")));
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     let codes = streamed.iter().map(|c| code(*c));
@@ -687,7 +687,7 @@ fn response_arm(
     };
     let variant = pascal_ident(&r.variant);
     let enum_path = {
-        let e = format_ident!("{}Body", pascal(&r.variant));
+        let e = format_ident!("{}", pascal_with(&r.variant, "Body"));
         quote!(#op_mod::#e)
     };
     let decode = Decode {

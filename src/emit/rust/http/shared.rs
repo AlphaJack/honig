@@ -3,7 +3,7 @@
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
-use crate::emit::rust::names::snake;
+use crate::emit::rust::names::{pascal_with, snake, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::space::WORD;
 use crate::emit::rust::syntax::{box_plan, has_float, ident, lit, ty};
@@ -49,7 +49,7 @@ pub(crate) fn operation_variant(op: &Operation) -> proc_macro2::Ident {
 }
 
 pub(crate) fn op_static(op: &Operation) -> proc_macro2::Ident {
-    format_ident!("{}_OP", snake(&op.name).trim_start_matches("r#").to_uppercase())
+    format_ident!("{}", snake_with(&op.name, "op").to_uppercase())
 }
 
 /// Returns `ops::<operation>`.
@@ -112,7 +112,7 @@ pub(crate) fn status_code(r: &Resp) -> Option<u16> {
 
 /// Returns the name of the status enum of range or `default` response `r`.
 pub(crate) fn status_enum(r: &Resp) -> proc_macro2::Ident {
-    format_ident!("{}Status", crate::emit::rust::names::pascal(&r.variant))
+    format_ident!("{}", pascal_with(&r.variant, "Status"))
 }
 
 /// Returns the registered codes that range or `default` response `r` stands for: those of its class, or every final
