@@ -589,6 +589,9 @@ pub(crate) struct TypeSpace {
     /// The type of each schema that a typed check decodes the value as (`not`, `dependentSchemas`), with its
     /// constraints until `checked::wrap` makes it a type that checks them.
     pub subschemas: Vec<(Ty, Constraints)>,
+    /// The name of each type of [`Self::subschemas`]: the type that holds the schema and the keywords that lead to it
+    /// (`OrderNot`, `OrderAnyOf2`). The checked type that `checked::wrap` makes of it takes the same name.
+    pub subschema_names: Vec<Name>,
     /// The request copy of each type that `readOnly` or `writeOnly` splits in two, by the `TypeId` of the response type.
     pub request_of: Vec<Option<TypeId>>,
 }
@@ -846,7 +849,7 @@ impl TypeSpace {
 
     /// Creates a space of these definitions.
     pub(crate) const fn new(defs: Vec<TypeDef>) -> Self {
-        Self { defs, subschemas: vec![], request_of: vec![] }
+        Self { defs, subschemas: vec![], subschema_names: vec![], request_of: vec![] }
     }
 
     /// Returns `ty` with its aliases followed.

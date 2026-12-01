@@ -17,35 +17,52 @@ impl Closed {
         Self { a: None }
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct Product(pub(super) ProductVariants);
-::honig::checked_deserialize!(Product, ProductVariants, once);
-impl Product {
-    fn checked(
-        value: ProductVariants,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                if let Err(e) = json.decode_ref::<Not>() {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::InstanceLocation::Root,
-                        e.to_string(),
-                    );
-                }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Product {
+    Jar(ProductJar),
+    Candle(ProductCandle),
+}
+::honig::union_serialize!(Product { Candle, Jar });
+::honig::tagged_deserialize!(Product);
+impl<'de> ::honig::__private::TaggedUnion<'de> for Product {
+    const TAG: &'static str = "kind";
+    fn knows(tag: &str) -> bool {
+        matches!(tag, "Jar" | "Candle")
+    }
+    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
+        match tag {
+            "Jar" => <ProductJar as serde::Deserialize>::deserialize(d).map(Self::Jar),
+            "Candle" => {
+                <ProductCandle as serde::Deserialize>::deserialize(d).map(Self::Candle)
             }
+            _ => Err(serde::de::Error::custom("unknown discriminator")),
         }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
+    }
+    fn from_content(
+        v: ::honig::__private::Content<'de>,
+    ) -> Result<Self, serde_json::Error> {
+        let which = match v.tag("kind").as_deref() {
+            Some("Jar") => 0,
+            Some("Candle") => 1,
+            _ => 2,
+        };
+        match which {
+            0 => v.decode_into(Self::Jar),
+            1 => v.decode_into(Self::Candle),
+            _ => Err(serde::de::Error::custom("matches no variant")),
+        }
     }
 }
-::honig::checked_json!(Product, ProductVariants);
-::honig::checked_impls!(Product, ProductVariants);
+impl From<ProductJar> for Product {
+    fn from(branch: ProductJar) -> Self {
+        Self::Jar(branch)
+    }
+}
+impl From<ProductCandle> for Product {
+    fn from(branch: ProductCandle) -> Self {
+        Self::Candle(branch)
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Jar {
@@ -210,70 +227,6 @@ impl UploadBodyMeta {
         Self { x: None }
     }
 }
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct Not {
-        pub kind: String,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl Not {
-    #[must_use]
-    pub const fn new(kind: String) -> Self {
-        Self {
-            kind,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ProductVariants {
-    Jar(ProductJar),
-    Candle(ProductCandle),
-}
-::honig::union_serialize!(ProductVariants { Candle, Jar });
-::honig::tagged_deserialize!(ProductVariants);
-impl<'de> ::honig::__private::TaggedUnion<'de> for ProductVariants {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "Jar" | "Candle")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "Jar" => <ProductJar as serde::Deserialize>::deserialize(d).map(Self::Jar),
-            "Candle" => {
-                <ProductCandle as serde::Deserialize>::deserialize(d).map(Self::Candle)
-            }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
-        }
-    }
-    fn from_content(
-        v: ::honig::__private::Content<'de>,
-    ) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("Jar") => 0,
-            Some("Candle") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Jar),
-            1 => v.decode_into(Self::Candle),
-            _ => Err(serde::de::Error::custom("matches no variant")),
-        }
-    }
-}
-impl From<ProductJar> for ProductVariants {
-    fn from(branch: ProductJar) -> Self {
-        Self::Jar(branch)
-    }
-}
-impl From<ProductCandle> for ProductVariants {
-    fn from(branch: ProductCandle) -> Self {
-        Self::Candle(branch)
-    }
-}
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -343,15 +296,5 @@ pub mod builders {
             x(x): i64 = "x" => some, None,
         }
         fixed {}
-    }
-    ::honig::typestate_builder! {
-        Not => super::Not;
-        required {
-            kind(kind): R0: String = "kind",
-        }
-        optional {}
-        fixed {
-            additional_properties: std::collections::BTreeMap::new(),
-        }
     }
 }

@@ -229,6 +229,41 @@ impl Builder<'_> {
         out
     }
 
+    /// Returns [`Self::queue_subschema`] of a schema that `named` names: one that the description does not write as it
+    /// is, such as the keywords beside a union, gets its name from the place that it comes from.
+    pub(super) fn queue_named(&self, schema: &Value, at: Option<String>, named: Option<String>) -> usize {
+        let mut subschemas = self.subschemas.borrow_mut();
+        let n = subschemas.len();
+        let i = *self.subschema_index.borrow_mut().entry((at.clone(), schema.to_string())).or_insert(n);
+        if i == n {
+            subschemas.push((schema.clone(), at, named));
+        }
+        i
+    }
+
+    /// Returns whether each branch of the union in `s` takes in the keywords `beside` it: they are object keywords that
+    /// [`Self::sibling_union`] distributes. Then every value that the type decodes meets them already.
+    pub(super) fn in_every_branch(&self, s: &Value, beside: &Value, at: Option<&str>) -> bool {
+        beside.as_object().is_some_and(|b| b.keys().all(|k| distributed_keyword(k)))
+            && s.as_object().and_then(|o| self.sibling_union(o, at.unwrap_or_default())).is_some()
+    }
+
+    /// Returns the name of the type of the subschema at `at`: the nearest type that holds it, then the keywords on the
+    /// way, without `properties` (`OrderNot`, `OrderAnyOf2`, `OrderItemsNot`). `Not` when no type holds it.
+    pub(super) fn subschema_name(&self, at: Option<&str>) -> Name {
+        let mut owner = at.unwrap_or_default();
+        while !owner.is_empty() {
+            if let Some(id) = self.by_ptr.get(owner) {
+                let rest = at.unwrap_or_default().get(owner.len()..).unwrap_or_default();
+                let words: Vec<String> =
+                    rest.split('/').filter(|t| !t.is_empty() && *t != "properties").map(json::unescape_token).collect();
+                return self.defs[id.0].name.and(&Name::new(&words.join(" ")));
+            }
+            owner = owner.rsplit_once('/').map_or("", |(up, _)| up);
+        }
+        Name::new("Not")
+    }
+
     /// Returns the `allOf` that `{properties: {name}, required: [name], oneOf: [A, B]}` means: `allOf: [{properties,
     /// required}, {oneOf}]`. The properties beside the union apply to each branch. Typing the union alone would lose
     /// them.
@@ -660,6 +695,11 @@ pub(super) fn branch_ref(b: &Value) -> Option<&str> {
 
 /// Returns the object keywords of a schema that apply beside its `allOf` or union: `type`, `properties`, `required` and
 /// `additionalProperties`. `None` when it has no properties or requirements of its own.
+/// Returns whether `key` is an object keyword that applies to every branch of a union beside it.
+fn distributed_keyword(key: &str) -> bool {
+    matches!(key, "type" | "properties" | "required" | "additionalProperties")
+}
+
 pub(super) fn own_object_keywords(o: Option<&serde_json::Map<String, Value>>) -> Option<Value> {
     let o = o?;
     let has = |k: &str| match o.get(k) {
@@ -670,11 +710,8 @@ pub(super) fn own_object_keywords(o: Option<&serde_json::Map<String, Value>>) ->
     if !has("properties") && !has("required") {
         return None;
     }
-    let own: serde_json::Map<String, Value> = o
-        .iter()
-        .filter(|(k, _)| matches!(k.as_str(), "type" | "properties" | "required" | "additionalProperties"))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
+    let own: serde_json::Map<String, Value> =
+        o.iter().filter(|(k, _)| distributed_keyword(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
     Some(Value::Object(own))
 }
 

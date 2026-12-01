@@ -18,7 +18,7 @@ impl Product {
             let out = &mut violations;
             {
                 if json.get("secret").is_some()
-                    && let Err(e) = json.decode_ref::<NotChecked2>()
+                    && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -49,7 +49,7 @@ impl Candle {
             let out = &mut violations;
             {
                 if json.get("secret").is_some()
-                    && let Err(e) = json.decode_ref::<NotChecked2>()
+                    && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -80,7 +80,7 @@ impl Jar {
             let out = &mut violations;
             {
                 if json.get("secret").is_some()
-                    && let Err(e) = json.decode_ref::<NotChecked2>()
+                    && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -88,15 +88,15 @@ impl Jar {
                         format!("{}{e}", "`secret` is present: "),
                     );
                 }
-                if json.matches::<Not2>() {
-                    if let Err(e) = json.decode_ref::<NotChecked3>() {
+                if json.matches::<JarIf>() {
+                    if let Err(e) = json.decode_ref::<JarThen>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Root,
                             format!("{}{e}", "`then`: "),
                         );
                     }
-                } else if let Err(e) = json.decode_ref::<NotChecked4>() {
+                } else if let Err(e) = json.decode_ref::<JarElse>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -125,7 +125,7 @@ impl Owner {
         {
             let out = &mut violations;
             {
-                if json.matches::<NotChecked>() {
+                if json.matches::<OwnerNot>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -750,37 +750,37 @@ impl Not {
 }
 ::honig::const_impls!(Not, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not2 {
-    Object(Not2Object),
+pub enum JarIf {
+    Object(JarIfObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not2 { Object, Other });
+::honig::union_serialize!(JarIf { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not2 {
+    JarIf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not2Object> for Not2 {
-    fn from(branch: Not2Object) -> Self {
+impl From<JarIfObject> for JarIf {
+    fn from(branch: JarIfObject) -> Self {
         Self::Object(branch)
     }
 }
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not2Object {
+    pub struct JarIfObject {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub kind: Option<Not2ObjectKind>,
+        pub kind: Option<JarIfObjectKind>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not2Object {
+impl JarIfObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -790,11 +790,11 @@ impl Not2Object {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Not2ObjectKind;
-impl Not2ObjectKind {
+pub struct JarIfObjectKind;
+impl JarIfObjectKind {
     pub const VALUE: &'static str = "jar";
 }
-::honig::const_impls!(Not2ObjectKind, VALUE);
+::honig::const_impls!(JarIfObjectKind, VALUE);
 /// Product
 ///
 /// A product
@@ -814,7 +814,7 @@ impl ProductRequest {
             let out = &mut violations;
             {
                 if json.get("secret").is_some()
-                    && let Err(e) = json.decode_ref::<NotChecked2>()
+                    && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -845,7 +845,7 @@ impl CandleRequest {
             let out = &mut violations;
             {
                 if json.get("secret").is_some()
-                    && let Err(e) = json.decode_ref::<NotChecked2>()
+                    && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -876,7 +876,7 @@ impl JarRequest {
             let out = &mut violations;
             {
                 if json.get("secret").is_some()
-                    && let Err(e) = json.decode_ref::<NotChecked2>()
+                    && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -884,15 +884,15 @@ impl JarRequest {
                         format!("{}{e}", "`secret` is present: "),
                     );
                 }
-                if json.matches::<Not2>() {
-                    if let Err(e) = json.decode_ref::<NotChecked3>() {
+                if json.matches::<JarIf>() {
+                    if let Err(e) = json.decode_ref::<JarThen>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Root,
                             format!("{}{e}", "`then`: "),
                         );
                     }
-                } else if let Err(e) = json.decode_ref::<NotChecked4>() {
+                } else if let Err(e) = json.decode_ref::<JarElse>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -1501,9 +1501,9 @@ pub type CandleRequestTags = ProductTags;
 pub type CandleRequestPoint = ProductPoint;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked {
+pub struct OwnerNot(pub(super) serde_json::Value);
+::honig::checked_deserialize!(OwnerNot, serde_json::Value);
+impl TryFrom<serde_json::Value> for OwnerNot {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -1523,12 +1523,12 @@ impl TryFrom<serde_json::Value> for NotChecked {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotChecked, serde_json::Value);
+::honig::checked_impls!(OwnerNot, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked2(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked2, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked2 {
+pub struct ProductDependentSchemasSecret(pub(super) serde_json::Value);
+::honig::checked_deserialize!(ProductDependentSchemasSecret, serde_json::Value);
+impl TryFrom<serde_json::Value> for ProductDependentSchemasSecret {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -1548,12 +1548,12 @@ impl TryFrom<serde_json::Value> for NotChecked2 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotChecked2, serde_json::Value);
+::honig::checked_impls!(ProductDependentSchemasSecret, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked3(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked3, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked3 {
+pub struct JarThen(pub(super) serde_json::Value);
+::honig::checked_deserialize!(JarThen, serde_json::Value);
+impl TryFrom<serde_json::Value> for JarThen {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -1573,13 +1573,13 @@ impl TryFrom<serde_json::Value> for NotChecked3 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotChecked3, serde_json::Value);
+::honig::checked_impls!(JarThen, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked4(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked4, serde_json::Value);
-::honig::checked_twin!(NotChecked4, Nothing, serde_json::Value);
-::honig::checked_impls!(NotChecked4, serde_json::Value);
+pub struct JarElse(pub(super) serde_json::Value);
+::honig::checked_deserialize!(JarElse, serde_json::Value);
+::honig::checked_twin!(JarElse, Nothing, serde_json::Value);
+::honig::checked_impls!(JarElse, serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -1717,10 +1717,10 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Not2Object => super::Not2Object;
+        JarIfObject => super::JarIfObject;
         required {}
         optional {
-            kind(kind): types::Not2ObjectKind = "kind" => some, None,
+            kind(kind): types::JarIfObjectKind = "kind" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),

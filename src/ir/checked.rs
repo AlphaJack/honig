@@ -58,7 +58,8 @@ pub(crate) fn wrap(types: &mut TypeSpace, http: &mut Http) {
     // says: a value that decodes as it is one that the schema allows.
     for n in 0..space.types.subschemas.len() {
         let (ty, c) = std::mem::replace(&mut space.types.subschemas[n], (Ty::Any, Constraints::default()));
-        let ty = space.wrap(&ty, &c, &Name::new("Not"));
+        let name = space.types.subschema_names.get(n).cloned().unwrap_or_else(|| Name::new("Not"));
+        let ty = space.wrap(&ty, &c, &name);
         space.types.subschemas[n] = (ty, Constraints::default());
     }
     for op in &mut http.operations {
