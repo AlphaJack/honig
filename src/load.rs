@@ -151,9 +151,17 @@ pub(crate) fn validate_path(path: &Path) -> Diagnostics {
     crate::in_place::cut(&mut value, &mut diagnostics);
     match spec::from_value(value.clone()) {
         Ok(model) => validate::v32::validate_as(&model, &Doc::new(value), version, &mut diagnostics),
-        Err(d) => diagnostics.push(d),
+        Err(d) => push_decode_error(&mut diagnostics, d),
     }
     diagnostics
+}
+
+/// Records the error that stopped the decoding of the model, unless an earlier step reported an error at its place.
+fn push_decode_error(diagnostics: &mut Diagnostics, d: crate::diag::Diagnostic) {
+    let level = crate::diag::Level::Error;
+    if !diagnostics.iter().any(|e| e.level == level && e.pointer == d.pointer) {
+        diagnostics.push(d);
+    }
 }
 
 fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics) -> Loaded {
@@ -172,7 +180,7 @@ fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics) 
     let model = match spec::from_value(value.clone()) {
         Ok(m) => m,
         Err(d) => {
-            diagnostics.push(d);
+            push_decode_error(&mut diagnostics, d);
             return Loaded { value: Some(value), model: None, diagnostics, externals, source };
         }
     };

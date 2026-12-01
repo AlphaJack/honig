@@ -83,12 +83,39 @@ pub(crate) enum SimpleType {
     String,
 }
 
+/// The names that `type` accepts.
+pub(crate) const TYPE_NAMES: [&str; 7] = ["null", "boolean", "object", "array", "number", "integer", "string"];
+
 /// `type` is either one name or a list of names. The original shape is kept.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub(crate) enum TypeSet {
     Single(SimpleType),
     Multiple(Vec<SimpleType>),
+}
+
+/// Any other value names what `type` accepts.
+impl<'de> Deserialize<'de> for TypeSet {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(d)?;
+        let unknown = || de::Error::custom(format!("unknown type {value}: use one of {}", TYPE_NAMES.join(", ")));
+        let one = |v: &Value| match v.as_str() {
+            Some("null") => Ok(SimpleType::Null),
+            Some("boolean") => Ok(SimpleType::Boolean),
+            Some("object") => Ok(SimpleType::Object),
+            Some("array") => Ok(SimpleType::Array),
+            Some("number") => Ok(SimpleType::Number),
+            Some("integer") => Ok(SimpleType::Integer),
+            Some("string") => Ok(SimpleType::String),
+            Some(_) | None => Err(unknown()),
+        };
+        match &value {
+            Value::Array(names) => names.iter().map(one).collect::<Result<_, _>>().map(Self::Multiple),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => {
+                one(&value).map(Self::Single)
+            }
+        }
+    }
 }
 
 /// The keywords of a schema object. `S` is the type of its subschemas: [`Schema`].
