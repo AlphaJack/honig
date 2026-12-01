@@ -38,14 +38,16 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
     let n = pascal_ident(&def.name);
     // An alias is the type behind it: two aliases of `String` would be two `From<String>`.
     let types: Vec<String> =
-        u.variants.iter().map(|v| ty(space, space.types.unalias(&v.ty), false).to_string()).collect();
+        u.variants.iter().map(|v| ty(space, space.types.unalias(unboxed(&v.ty)), false).to_string()).collect();
     let distinct = types.iter().collect::<BTreeSet<_>>().len() == types.len() && !types.contains(&n.to_string());
+    // A boxed variant takes its branch as it is and boxes it.
     let froms = u.variants.iter().filter(|_| distinct).map(|v| {
-        let (variant, t) = (pascal_ident(&v.name), ty(space, &v.ty, false));
+        let (variant, t) = (pascal_ident(&v.name), ty(space, unboxed(&v.ty), false));
+        let branch = if matches!(v.ty, Ty::Indirect(_)) { quote!(Box::new(branch)) } else { quote!(branch) };
         quote! {
             impl From<#t> for #n {
                 fn from(branch: #t) -> Self {
-                    Self::#variant(branch)
+                    Self::#variant(#branch)
                 }
             }
         }
@@ -59,6 +61,8 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
         })
         .collect();
     let fields = if open { vec![] } else { shared(space, u) };
+    // A field read through a `Box` derefs it, which no `const fn` can.
+    let constness = (!u.variants.iter().any(|v| matches!(v.ty, Ty::Indirect(_)))).then(|| quote!(const));
     let getters: Vec<_> = fields
         .into_iter()
         .map(|(f, t)| {
@@ -67,7 +71,7 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
             let (t, by) = if is_copy(space, &f.ty) { (t, quote!()) } else { (quote!(&#t), quote!(&)) };
             quote! {
                 #[must_use]
-                pub const fn #name(&self) -> #t {
+                pub #constness fn #name(&self) -> #t {
                     match self {
                         #(#patterns => #by branch.#name,)*
                     }
@@ -77,6 +81,11 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
         .collect();
     let getters = (!getters.is_empty()).then(|| quote!(impl #n { #(#getters)* }));
     quote!(#(#froms)* #getters)
+}
+
+/// Returns the type in the box of a boxed variant, or `t`.
+fn unboxed(t: &Ty) -> &Ty {
+    if let Ty::Indirect(inner) = t { inner } else { t }
 }
 
 /// Is the generated type of `t` `Copy`: a number, a `bool`, a closed enum, a `const` or a checked number?
@@ -130,7 +139,7 @@ fn shared<'a>(space: &'a Space<'_>, u: &'a Union) -> Vec<(&'a Field, TokenStream
         .variants
         .iter()
         .map(|v| {
-            let Ty::Named(id) = space.types.unalias(&v.ty) else { return None };
+            let Ty::Named(id) = space.types.unalias(unboxed(&v.ty)) else { return None };
             let Kind::Struct(s) = &space.types.get(*id).kind else { return None };
             Some(s)
         })

@@ -2301,8 +2301,8 @@ impl ::honig::__private::XmlShape for CreateUserBody2Request {
 /// A item which can be either a product or a variant
 #[derive(Debug, Clone, PartialEq)]
 pub enum ItemVariants {
-    Product(Product),
-    Variant(Variant),
+    Product(Box<Product>),
+    Variant(Box<Variant>),
 }
 ::honig::union_serialize!(
     ItemVariants {} "type" { Product => "honey", Variant => "size" }
@@ -2319,10 +2319,10 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ItemVariants {
     fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
         match tag {
             "honey" | "course" | "tasting" | "accessory" | "subscription" => {
-                <Product as serde::Deserialize>::deserialize(d).map(Self::Product)
+                <Box<Product> as serde::Deserialize>::deserialize(d).map(Self::Product)
             }
             "size" | "color" | "edition" => {
-                <Variant as serde::Deserialize>::deserialize(d).map(Self::Variant)
+                <Box<Variant> as serde::Deserialize>::deserialize(d).map(Self::Variant)
             }
             _ => Err(serde::de::Error::custom("unknown discriminator")),
         }
@@ -2344,17 +2344,17 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for ItemVariants {
 }
 impl From<Product> for ItemVariants {
     fn from(branch: Product) -> Self {
-        Self::Product(branch)
+        Self::Product(Box::new(branch))
     }
 }
 impl From<Variant> for ItemVariants {
     fn from(branch: Variant) -> Self {
-        Self::Variant(branch)
+        Self::Variant(Box::new(branch))
     }
 }
 impl ItemVariants {
     #[must_use]
-    pub const fn name(&self) -> &String {
+    pub fn name(&self) -> &String {
         match self {
             Self::Product(branch) => &branch.name,
             Self::Variant(branch) => &branch.name,

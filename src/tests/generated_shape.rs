@@ -2507,6 +2507,25 @@ fn a_list_of_checked_items_checks_them_once() {
     assert!(!tags.contains("for (index, v)"), "{tags}");
 }
 
+/// The largest variant of a union, far larger than the next, is boxed (`clippy::large_enum_variant`). `From` still
+/// takes the branch itself.
+#[test]
+fn a_large_union_variant_is_boxed() {
+    let fields: serde_json::Map<String, serde_json::Value> =
+        (0..30).map(|i| (format!("field{i}"), json!({"type": "string"}))).collect();
+    let tender = json!({"oneOf": [{"type": "object", "properties": fields}, {"type": "string"}]});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tender": tender}}));
+    let files = common::generate("boxed-variant", &doc, &crate::emit::Options::default());
+    let types: String = common::file(&files, "types.rs").split_whitespace().collect();
+    assert!(types.contains("Variant1(Box<TenderVariant1>),String(String),"), "{types}");
+    assert!(
+        types.contains(
+            "implFrom<TenderVariant1>forTender{fnfrom(branch:TenderVariant1)->Self{Self::Variant1(Box::new(branch))"
+        ),
+        "{types}"
+    );
+}
+
 /// One implementation of JSON Schema: the generated types. `generate` judges no example; the generated test decodes
 /// each through its type, which refuses one that breaks its schema.
 #[test]
