@@ -18,7 +18,7 @@ pub mod a {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Discriminated = "body",
+                body(body): R0: types::Discriminated = "body",
             }
             optional {}
             fixed {}
@@ -58,7 +58,7 @@ pub mod b {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::IfThen = "body",
+                body(body): R0: types::IfThen = "body",
             }
             optional {}
             fixed {}
@@ -98,7 +98,7 @@ pub mod c {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::ConstOneOf = "body",
+                body(body): R0: types::ConstOneOf = "body",
             }
             optional {}
             fixed {}

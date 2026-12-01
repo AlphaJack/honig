@@ -5075,8 +5075,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Listing => super::Listing;
         required {
-            sku: R0: types::Sku = "sku",
-            title: R1: types::Title = "title",
+            sku(sku): R0: types::Sku = "sku",
+            title(title): R1: types::Title = "title",
         }
         optional {}
         fixed {}
@@ -5084,7 +5084,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Wallet => super::Wallet;
         required {
-            cents: R0: types::Cents = "cents",
+            cents(cents): R0: types::Cents = "cents",
         }
         optional {}
         fixed {}
@@ -5100,7 +5100,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         NarrowStamp => super::NarrowStamp;
         required {
-            at: R0: types::NarrowStampAt = "at",
+            at(at): R0: types::NarrowStampAt = "at",
         }
         optional {}
         fixed {}
@@ -5137,7 +5137,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         TwoElses => super::TwoElsesFields, try_from super::TwoElses;
         required {
-            kind: R0: String = "kind",
+            kind(kind): R0: String = "kind",
         }
         optional {
             x(x): String = "x" => some, None,
@@ -5182,7 +5182,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Refusal => super::Refusal;
         required {
-            detail: R0: String = "detail",
+            detail(detail): R0: String = "detail",
         }
         optional {}
         fixed {
@@ -5192,9 +5192,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         Problem => super::Problem;
         required {
-            code: R0: types::ProblemCode = "code",
-            status: R1: i32 = "status",
-            detail: R2: String = "detail",
+            code(code): R0: types::ProblemCode = "code",
+            status(status): R1: i32 = "status",
+            detail(detail): R2: String = "detail",
         }
         optional {}
         fixed {}
@@ -5202,7 +5202,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Closed => super::Closed;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {}
         fixed {}
@@ -5213,9 +5213,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         Badge => super::Badge;
         required {
-            id: R0: i64 = "id",
-            label: R1: types::BadgeLabel = "label",
-            holders: R2: types::BadgeHolders = "holders",
+            id(id): R0: i64 = "id",
+            label(label): R1: types::BadgeLabel = "label",
+            holders(holders): R2: types::BadgeHolders = "holders",
         }
         optional {}
         fixed {}
@@ -5223,8 +5223,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Login => super::Login;
         required {
-            user: R0: String = "user",
-            token: R1: String = "token",
+            user(user): R0: String = "user",
+            token(token): R1: String = "token",
         }
         optional {}
         fixed {}
@@ -5319,8 +5319,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Customer => super::Customer;
         required {
-            name: R0: types::CustomerName = "name",
-            tier: R1: types::CustomerTier = "tier",
+            name(name): R0: types::CustomerName = "name",
+            tier(tier): R1: types::CustomerTier = "tier",
         }
         optional {
             handle(handle): types::CustomerHandle = "handle" => some, None,
@@ -5360,7 +5360,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ImpliedObject => super::ImpliedObject;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {}
         fixed {}
@@ -5368,7 +5368,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ReachVariant1 => super::ReachVariant1;
         required {
-            email: R0: String = "email",
+            email(email): R0: String = "email",
         }
         optional {
             phone(phone): String = "phone" => some, None,
@@ -5378,7 +5378,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ReachVariant2 => super::ReachVariant2;
         required {
-            phone: R0: String = "phone",
+            phone(phone): R0: String = "phone",
         }
         optional {
             email(email): String = "email" => some, None,
@@ -5396,7 +5396,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         LooseKindVariant2 => super::LooseKindVariant2;
         required {
-            n: R0: i64 = "n",
+            n(n): R0: i64 = "n",
         }
         optional {
             kind(kind): types::LooseKindVariant2Kind = "kind" => some, None,
@@ -5406,8 +5406,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         TreeVariant2 => super::TreeVariant2;
         required {
-            items: R0: Vec<types::Tree> = "items",
-            x: R1: String = "x",
+            items(items): R0: Vec<types::Tree> = "items",
+            x(x): R1: String = "x",
         }
         optional {}
         fixed {}
@@ -5415,8 +5415,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         TreeVariant1 => super::TreeVariant1;
         required {
-            items: R0: Vec<types::Tree> = "items",
-            x: R1: i64 = "x",
+            items(items): R0: Vec<types::Tree> = "items",
+            x(x): R1: i64 = "x",
         }
         optional {}
         fixed {}
@@ -5442,8 +5442,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShipmentInternational => super::ShipmentInternationalFields, try_from super::ShipmentInternational;
         required {
-            customs: R0: String = "customs",
-            parcels: R1: types::ShipmentInternationalParcels = "parcels",
+            customs(customs): R0: String = "customs",
+            parcels(parcels): R1: types::ShipmentInternationalParcels = "parcels",
         }
         optional {
             insured(insured): bool = "insured" => some, None,
@@ -5489,8 +5489,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShipmentElse => super::ShipmentElseFields, try_from super::ShipmentElse;
         required {
-            kind: R0: types::ShipmentElseKind = "kind",
-            parcels: R1: types::ShipmentElseParcels = "parcels",
+            kind(kind): R0: types::ShipmentElseKind = "kind",
+            parcels(parcels): R1: types::ShipmentElseParcels = "parcels",
         }
         optional {
             customs(customs): String = "customs" => some, None,
@@ -5596,7 +5596,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Not13Object => super::Not13Object;
         required {
-            amount: R0: types::Not13ObjectAmount = "amount",
+            amount(amount): R0: types::Not13ObjectAmount = "amount",
         }
         optional {}
         fixed {
@@ -5606,8 +5606,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         BadgeRequest => super::BadgeRequest;
         required {
-            label: R0: types::BadgeLabel = "label",
-            holders: R1: types::BadgeRequestHolders = "holders",
+            label(label): R0: types::BadgeLabel = "label",
+            holders(holders): R1: types::BadgeRequestHolders = "holders",
         }
         optional {}
         fixed {}
@@ -5615,8 +5615,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         LoginRequest => super::LoginRequest;
         required {
-            user: R0: String = "user",
-            password: R1: types::LoginPassword = "password",
+            user(user): R0: String = "user",
+            password(password): R1: types::LoginPassword = "password",
         }
         optional {}
         fixed {}
@@ -5633,7 +5633,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         TwoElsesFields => super::TwoElsesFields;
         required {
-            kind: R0: String = "kind",
+            kind(kind): R0: String = "kind",
         }
         optional {
             x(x): String = "x" => some, None,
@@ -5687,8 +5687,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShipmentInternationalFields => super::ShipmentInternationalFields;
         required {
-            customs: R0: String = "customs",
-            parcels: R1: types::ShipmentInternationalParcels = "parcels",
+            customs(customs): R0: String = "customs",
+            parcels(parcels): R1: types::ShipmentInternationalParcels = "parcels",
         }
         optional {
             insured(insured): bool = "insured" => some, None,
@@ -5718,8 +5718,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShipmentElseFields => super::ShipmentElseFields;
         required {
-            kind: R0: types::ShipmentElseKind = "kind",
-            parcels: R1: types::ShipmentElseParcels = "parcels",
+            kind(kind): R0: types::ShipmentElseKind = "kind",
+            parcels(parcels): R1: types::ShipmentElseParcels = "parcels",
         }
         optional {
             customs(customs): String = "customs" => some, None,

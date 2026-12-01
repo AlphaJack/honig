@@ -18,7 +18,7 @@ pub mod plan {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Route = "body",
+                body(body): R0: types::Route = "body",
             }
             optional {}
             fixed {}

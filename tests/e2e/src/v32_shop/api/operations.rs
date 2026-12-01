@@ -535,7 +535,7 @@ pub mod query_products {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::ProductQuery = "body",
+                body(body): R0: types::ProductQuery = "body",
             }
             optional {}
             fixed {}
@@ -706,7 +706,7 @@ pub mod get_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
+                product_id(product_id): R0: i64 = "productId",
             }
             optional {
                 if_none_match(if_none_match): String = "If-None-Match" => some, None,
@@ -862,7 +862,7 @@ pub mod update_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
+                product_id(product_id): R0: i64 = "productId",
             }
             optional {
                 if_match(if_match): String = "If-Match" => some, None,
@@ -1003,7 +1003,7 @@ pub mod delete_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
+                product_id(product_id): R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -1089,8 +1089,8 @@ pub mod copy_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
-                destination: R1: ::honig::UriReferenceStr = "Destination",
+                product_id(product_id): R0: i64 = "productId",
+                destination(destination): R1: ::honig::UriReferenceStr = "Destination",
             }
             optional {}
             fixed {}
@@ -1236,7 +1236,7 @@ pub mod upload_image {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
+                product_id(product_id): R0: i64 = "productId",
             }
             optional {
                 body(body): types::UploadImageBody = "body" => some, None,
@@ -1476,8 +1476,8 @@ pub mod upload_photos {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
-                body: R1: (types::PhotoBatchMeta, Vec<::honig::Binary>,) = "body",
+                product_id(product_id): R0: i64 = "productId",
+                body(body): R1: (types::PhotoBatchMeta, Vec<::honig::Binary>,) = "body",
             }
             optional {}
             fixed {}
@@ -1599,7 +1599,7 @@ pub mod create_item {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::ItemRequest = "body",
+                body(body): R0: types::ItemRequest = "body",
             }
             optional {}
             fixed {}

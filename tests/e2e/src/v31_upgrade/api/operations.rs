@@ -23,7 +23,7 @@ pub mod get_file {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                path: R0: String = "path",
+                path(path): R0: String = "path",
             }
             optional {
                 filter(filter): String = "filter" => some, None,

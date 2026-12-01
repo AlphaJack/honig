@@ -27,7 +27,7 @@ pub mod get_event {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                id: R0: ::honig::UuidStr = "id",
+                id(id): R0: ::honig::UuidStr = "id",
             }
             optional {
                 on(on): ::honig::DateStr = "on" => some, None,

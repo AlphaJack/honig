@@ -2471,7 +2471,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Credentials => super::Credentials;
         required {
-            email: R0: ::honig::EmailStr = "email",
+            email(email): R0: ::honig::EmailStr = "email",
         }
         optional {}
         fixed {}
@@ -2487,8 +2487,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Product => super::Product;
         required {
-            id: R0: i64 = "id",
-            name: R1: String = "name",
+            id(id): R0: i64 = "id",
+            name(name): R1: String = "name",
         }
         optional {
             description(description): String = "description" => nullable, ::honig::Nullable::Absent,
@@ -2510,7 +2510,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Variant => super::Variant;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {
             id(id): i64 = "id" => some, None,
@@ -2535,8 +2535,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductEvent => super::ProductEvent;
         required {
-            event: R0: types::ProductEventEvent = "event",
-            product: R1: types::Product = "product",
+            event(event): R0: types::ProductEventEvent = "event",
+            product(product): R1: types::Product = "product",
         }
         optional {
             id(id): ::honig::UuidStr = "id" => some, None,
@@ -2557,7 +2557,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         PhotoBatchMeta => super::PhotoBatchMeta;
         required {
-            photographer: R0: String = "photographer",
+            photographer(photographer): R0: String = "photographer",
         }
         optional {
             taken_at(taken_at): ::honig::DateTimeStr = "takenAt" => some, None,
@@ -2820,7 +2820,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         CreateUserBody => super::CreateUserBody;
         required {
-            email: R0: ::honig::EmailStr = "email",
+            email(email): R0: ::honig::EmailStr = "email",
         }
         optional {
             id(id): i64 = "id" => some, None,
@@ -2831,7 +2831,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         CreateUserBody2 => super::CreateUserBody2;
         required {
-            email: R0: ::honig::EmailStr = "email",
+            email(email): R0: ::honig::EmailStr = "email",
         }
         optional {
             id(id): i64 = "id" => some, None,
@@ -2850,8 +2850,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         CredentialsRequest => super::CredentialsRequest;
         required {
-            email: R0: ::honig::EmailStr = "email",
-            password: R1: String = "password",
+            email(email): R0: ::honig::EmailStr = "email",
+            password(password): R1: String = "password",
         }
         optional {}
         fixed {}
@@ -2859,7 +2859,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductRequest => super::ProductRequest;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {
             description(description): String = "description" => nullable, ::honig::Nullable::Absent,
@@ -2880,7 +2880,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         VariantRequest => super::VariantRequest;
         required {
-            name: R0: String = "name",
+            name(name): R0: String = "name",
         }
         optional {
             description(description): String = "description" => nullable, ::honig::Nullable::Absent,
@@ -2893,8 +2893,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductEventRequest => super::ProductEventRequest;
         required {
-            event: R0: types::ProductEventEvent = "event",
-            product: R1: types::ProductRequest = "product",
+            event(event): R0: types::ProductEventEvent = "event",
+            product(product): R1: types::ProductRequest = "product",
         }
         optional {
             id(id): ::honig::UuidStr = "id" => some, None,
@@ -2952,8 +2952,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         CreateUserBodyRequest => super::CreateUserBodyRequest;
         required {
-            email: R0: ::honig::EmailStr = "email",
-            password: R1: String = "password",
+            email(email): R0: ::honig::EmailStr = "email",
+            password(password): R1: String = "password",
         }
         optional {
             name(name): String = "name" => some, None,
@@ -2963,8 +2963,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         CreateUserBody2Request => super::CreateUserBody2Request;
         required {
-            email: R0: ::honig::EmailStr = "email",
-            password: R1: String = "password",
+            email(email): R0: ::honig::EmailStr = "email",
+            password(password): R1: String = "password",
         }
         optional {
             name(name): String = "name" => some, None,

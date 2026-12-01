@@ -168,7 +168,7 @@ pub mod create_order {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::OrderRequest = "body",
+                body(body): R0: types::OrderRequest = "body",
             }
             optional {}
             fixed {}
@@ -308,7 +308,7 @@ pub mod get_order {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                order_id: R0: ::honig::UuidStr = "orderId",
+                order_id(order_id): R0: ::honig::UuidStr = "orderId",
             }
             optional {}
             fixed {}
@@ -478,8 +478,8 @@ pub mod upload_document {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                order_id: R0: ::honig::UuidStr = "orderId",
-                body: R1: types::UploadDocumentBody = "body",
+                order_id(order_id): R0: ::honig::UuidStr = "orderId",
+                body(body): R1: types::UploadDocumentBody = "body",
             }
             optional {}
             fixed {}
@@ -531,7 +531,7 @@ pub mod cookie_form_fa {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                color: R0: Vec<String> = "color",
+                color(color): R0: Vec<String> = "color",
             }
             optional {}
             fixed {}
@@ -571,7 +571,7 @@ pub mod cookie_form_fo {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                color: R0: types::CookieFormFoColor = "color",
+                color(color): R0: types::CookieFormFoColor = "color",
             }
             optional {}
             fixed {}

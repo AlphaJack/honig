@@ -58,7 +58,7 @@ pub mod create_customer {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Customer = "body",
+                body(body): R0: types::Customer = "body",
             }
             optional {
                 limit(limit): types::CreateCustomerLimit = "limit" => some, None,
@@ -155,7 +155,7 @@ pub mod create_shipment {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Shipment = "body",
+                body(body): R0: types::Shipment = "body",
             }
             optional {}
             fixed {}
@@ -209,7 +209,7 @@ pub mod login {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::LoginRequest = "body",
+                body(body): R0: types::LoginRequest = "body",
             }
             optional {}
             fixed {}
@@ -254,7 +254,7 @@ pub mod add_customer {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: super::Body = "body",
+                body(body): R0: super::Body = "body",
             }
             optional {}
             fixed {}
@@ -298,7 +298,7 @@ pub mod add_closed {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: super::Body = "body",
+                body(body): R0: super::Body = "body",
             }
             optional {}
             fixed {}

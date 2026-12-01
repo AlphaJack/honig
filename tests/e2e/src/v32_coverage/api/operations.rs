@@ -40,7 +40,7 @@ pub mod get_report {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                id: R0: i64 = "id",
+                id(id): R0: i64 = "id",
             }
             optional {}
             fixed {
@@ -354,7 +354,7 @@ pub mod add_note {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::Note = "body",
+                body(body): R0: types::Note = "body",
             }
             optional {}
             fixed {}
@@ -431,14 +431,14 @@ pub mod find_box {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                width: R0: i64 = "width",
-                height: R1: i64 = "height",
-                depth: R2: i64 = "depth",
-                weight: R3: i64 = "weight",
-                color: R4: i64 = "color",
-                shelf: R5: i64 = "shelf",
-                row: R6: i64 = "row",
-                bin: R7: i64 = "bin",
+                width(width): R0: i64 = "width",
+                height(height): R1: i64 = "height",
+                depth(depth): R2: i64 = "depth",
+                weight(weight): R3: i64 = "weight",
+                color(color): R4: i64 = "color",
+                shelf(shelf): R5: i64 = "shelf",
+                row(row): R6: i64 = "row",
+                bin(bin): R7: i64 = "bin",
             }
             optional {}
             fixed {}

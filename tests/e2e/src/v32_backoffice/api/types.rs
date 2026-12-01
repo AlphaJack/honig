@@ -99,8 +99,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         StockLine => super::StockLine;
         required {
-            sku: R0: types::StockLineSku = "sku",
-            jars: R1: types::StockLineJars = "jars",
+            sku(sku): R0: types::StockLineSku = "sku",
+            jars(jars): R1: types::StockLineJars = "jars",
         }
         optional {}
         fixed {}
@@ -108,7 +108,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Imported => super::Imported;
         required {
-            lines: R0: i32 = "lines",
+            lines(lines): R0: i32 = "lines",
         }
         optional {}
         fixed {}
@@ -116,7 +116,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         PutLabelBody => super::PutLabelBody;
         required {
-            image: R0: ::honig::Binary = "image",
+            image(image): R0: ::honig::Binary = "image",
         }
         optional {
             title(title): String = "title" => some, None,

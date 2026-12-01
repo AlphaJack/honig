@@ -469,9 +469,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         XmlWithNullValuesOk => super::XmlWithNullValuesOk;
         required {
-            count: R0: Option<f64> = "count",
-            description: R1: String = "description",
-            related: R2: Option<std::collections::BTreeMap<String, serde_json::Value>> = "related",
+            count(count): R0: Option<f64> = "count",
+            description(description): R1: String = "description",
+            related(related): R2: Option<std::collections::BTreeMap<String, serde_json::Value>> = "related",
         }
         optional {
             rating(rating): String = "rating" => some, None,

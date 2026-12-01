@@ -75,8 +75,8 @@ pub mod parameter_examples {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                username: R0: String = "username",
-                x_token: R1: Vec<i64> = "X-Token",
+                username(username): R0: String = "username",
+                x_token(x_token): R1: Vec<i64> = "X-Token",
             }
             optional {
                 cookie(cookie): types::ParameterExamplesCookie = "cookie" => some, None,
@@ -840,7 +840,7 @@ pub mod server_sent_event_streams {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: ::honig::Items<types::ServerSentEventStreamsBodyItem> = "body",
+                body(body): R0: ::honig::Items<types::ServerSentEventStreamsBodyItem> = "body",
             }
             optional {}
             fixed {}

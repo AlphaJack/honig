@@ -41,7 +41,11 @@ pub mod update_order {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params; required { id : R0 : String = "id" } optional {}
+            Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+            }
+            optional {}
             fixed {}
         }
     }
@@ -104,7 +108,7 @@ pub mod status_by_key {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                key: R0: String = "key",
+                key(key): R0: String = "key",
             }
             optional {}
             fixed {}
@@ -175,7 +179,7 @@ pub mod file_raw {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                dir: R0: String = "dir",
+                dir(dir): R0: String = "dir",
             }
             optional {}
             fixed {}
@@ -214,8 +218,8 @@ pub mod file_ext {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                name: R0: String = "name",
-                ext: R1: String = "ext",
+                name(name): R0: String = "name",
+                ext(ext): R1: String = "ext",
             }
             optional {}
             fixed {}
@@ -257,8 +261,12 @@ pub mod mix_literal_tail {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params; required { a : R0 : String = "a" } optional {} fixed
-            {}
+            Params => super::Params;
+            required {
+                a(a): R0: String = "a",
+            }
+            optional {}
+            fixed {}
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -289,9 +297,9 @@ pub mod mix_mixed_tail {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                a: R0: String = "a",
-                b: R1: String = "b",
-                c: R2: String = "c",
+                a(a): R0: String = "a",
+                b(b): R1: String = "b",
+                c(c): R2: String = "c",
             }
             optional {}
             fixed {}
@@ -330,8 +338,8 @@ pub mod mix_var_tail {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                a: R0: String = "a",
-                c: R1: String = "c",
+                a(a): R0: String = "a",
+                c(c): R1: String = "c",
             }
             optional {}
             fixed {}

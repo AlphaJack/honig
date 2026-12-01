@@ -35,7 +35,7 @@ where
 /// required value is set and returns that error, or the value (through `TryFrom` into `$outer` when given, for the
 /// rules across fields).
 ///
-/// - `required { field: Generic: Type = "wire" }`
+/// - `required { field (setter): Generic: Type = "wire" }`
 /// - `optional { field (setter): Type = "wire" => wrap, start }`: `wrap` is `some`, `value` or `nullable`
 /// - `fixed { field: start }`: values that no setter sets
 #[doc(hidden)]
@@ -43,7 +43,7 @@ where
 macro_rules! typestate_builder {
     (
         $builder:ident => $($target:ident)::+ $(, try_from $($outer:ident)::+)?;
-        required { $($field:ident : $gen:ident : $ty:ty = $wire:literal),* $(,)? }
+        required { $($field:ident ($setter:ident) : $gen:ident : $ty:ty = $wire:literal),* $(,)? }
         optional { $($ofield:ident ($osetter:ident) : $oty:ty = $owire:literal => $wrap:ident, $ostart:expr),* $(,)? }
         fixed { $($xfield:ident : $xstart:expr),* $(,)? }
     ) => {
@@ -76,7 +76,7 @@ macro_rules! typestate_builder {
             }
         }
 
-        $crate::typestate_builder!(@required $builder [] [$($field : $gen : $ty = $wire),*] [$($ofield),*]);
+        $crate::typestate_builder!(@required $builder [] [$($field ($setter) : $gen : $ty = $wire),*] [$($ofield),*]);
 
         #[allow(clippy::allow_attributes, unused_mut, reason = "a builder without optional values")]
         impl<$($gen),*> $builder<$($gen),*> {
@@ -115,16 +115,16 @@ macro_rules! typestate_builder {
     (@required $builder:ident [$($bf:ident : $bg:ident),*] [] [$($of:ident),*]) => {};
     (
         @required $builder:ident [$($bf:ident : $bg:ident),*]
-        [$f:ident : $g:ident : $t:ty = $w:literal $(, $af:ident : $ag:ident : $at:ty = $aw:literal)*]
+        [$f:ident ($s:ident) : $g:ident : $t:ty = $w:literal $(, $af:ident ($as:ident) : $ag:ident : $at:ty = $aw:literal)*]
         [$($of:ident),*]
     ) => {
         impl<$($bg,)* $($ag,)*> $builder<$($bg,)* $crate::Unset, $($ag,)*> {
-            pub fn $f(self, value: impl TryInto<$t, Error: ::core::fmt::Display>) -> $builder<$($bg,)* $crate::Set<$t>, $($ag,)*> {
+            pub fn $s(self, value: impl TryInto<$t, Error: ::core::fmt::Display>) -> $builder<$($bg,)* $crate::Set<$t>, $($ag,)*> {
                 let (value, error) = $crate::put($w, value, self.__error);
                 $builder { $($bf: self.$bf,)* $f: $crate::Set(value), $($af: self.$af,)* __error: error, $($of: self.$of,)* }
             }
         }
-        $crate::typestate_builder!(@required $builder [$($bf : $bg,)* $f : $g] [$($af : $ag : $at = $aw),*] [$($of),*]);
+        $crate::typestate_builder!(@required $builder [$($bf : $bg,)* $f : $g] [$($af ($as) : $ag : $at = $aw),*] [$($of),*]);
     };
 }
 
@@ -142,7 +142,7 @@ mod tests {
 
     crate::typestate_builder! {
         PairBuilder => Pair;
-        required { a: A: u8 = "a", b: B: u8 = "b" }
+        required { a (a): A: u8 = "a", b (b): B: u8 = "b" }
         optional { c (c): u8 = "c" => some, None }
         fixed { d: 7 }
     }

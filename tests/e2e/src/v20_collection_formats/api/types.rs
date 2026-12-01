@@ -67,7 +67,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Key => super::Key;
         required {
-            id: R0: String = "id",
+            id(id): R0: String = "id",
         }
         optional {
             last_seen(last_seen): ::honig::DateTimeStr = "lastSeen" => some, None,
@@ -86,7 +86,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         UploadBody => super::UploadBody;
         required {
-            file: R0: ::honig::Binary = "file",
+            file(file): R0: ::honig::Binary = "file",
         }
         optional {
             note(note): String = "note" => some, None,

@@ -204,7 +204,7 @@ pub mod create_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::ProductRequest = "body",
+                body(body): R0: types::ProductRequest = "body",
             }
             optional {
                 notify(notify): ::honig::UriStr = "notify" => some, None,
@@ -456,7 +456,7 @@ pub mod get_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
+                product_id(product_id): R0: i64 = "productId",
             }
             optional {
                 if_none_match(if_none_match): String = "If-None-Match" => some, None,
@@ -537,7 +537,7 @@ pub mod delete_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
+                product_id(product_id): R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -590,7 +590,7 @@ pub mod get_product_photo {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
+                product_id(product_id): R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -654,8 +654,8 @@ pub mod put_product_photo {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                product_id: R0: i64 = "productId",
-                body: R1: ::honig::Blob = "body",
+                product_id(product_id): R0: i64 = "productId",
+                body(body): R1: ::honig::Blob = "body",
             }
             optional {
                 if_match(if_match): String = "If-Match" => some, None,
@@ -711,7 +711,7 @@ pub mod product_created {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body: R0: types::ProductRequest = "body",
+                body(body): R0: types::ProductRequest = "body",
             }
             optional {}
             fixed {}
