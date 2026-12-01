@@ -73,13 +73,13 @@ pub trait Api: Send + Sync + Sized + 'static {
         security: ops::create_product::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_product::Result> + Send;
-    /// Search the product catalog by sending a query payload with the HTTP QUERY method (new in `OpenAPI` 3.2). QUERY is safe and idempotent like GET, but accepts a request body so you can express richer filters than a URL query string allows.
+    /// Search the product catalog by sending a query payload with the HTTP QUERY method (new in OpenAPI 3.2). QUERY is safe and idempotent like GET, but accepts a request body so you can express richer filters than a URL query string allows.
     fn query_products(
         &self,
         params: ops::query_products::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::query_products::Result> + Send;
-    /// Filter products using a single, structured query string. The `filter` parameter sets `in` to `querystring` (new in `OpenAPI` 3.2), which describes the entire query string as one value via a media type instead of listing each query parameter individually.
+    /// Filter products using a single, structured query string. The `filter` parameter sets `in` to `querystring` (new in OpenAPI 3.2), which describes the entire query string as one value via a media type instead of listing each query parameter individually.
     fn search_products(
         &self,
         params: ops::search_products::Params,
@@ -105,7 +105,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         security: ops::delete_product::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::delete_product::Result> + Send;
-    /// Duplicate an existing product using the `WebDAV-style` COPY method. This demonstrates how `OpenAPI` 3.2 describes custom HTTP methods.
+    /// Duplicate an existing product using the WebDAV-style COPY method. This demonstrates how OpenAPI 3.2 describes custom HTTP methods.
     fn copy_product(
         &self,
         params: ops::copy_product::Params,
@@ -119,7 +119,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         security: ops::upload_image::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::upload_image::Result> + Send;
-    /// Subscribe to a live feed of product changes. The response is an open stream rather than a single document, so each media type uses `itemSchema` (new in `OpenAPI` 3.2) to describe one event at a time. Server-Sent Events (`text/event-stream`), JSON Lines (`application/jsonl`) and JSON Text Sequences (`application/json-seq`) are all offered.
+    /// Subscribe to a live feed of product changes. The response is an open stream rather than a single document, so each media type uses `itemSchema` (new in OpenAPI 3.2) to describe one event at a time. Server-Sent Events (`text/event-stream`), JSON Lines (`application/jsonl`) and JSON Text Sequences (`application/json-seq`) are all offered.
     fn stream_product_events(
         &self,
         params: ops::stream_product_events::Params,
@@ -215,7 +215,7 @@ pub enum Credential<'a> {
     ApiKeyCookie(&'a str),
     /// OAuth 2.0 authentication
     OAuth2(&'a str),
-    /// `OpenID` Connect Authentication
+    /// OpenID Connect Authentication
     OpenIdConnect(&'a str),
 }
 #[must_use]

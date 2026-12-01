@@ -517,7 +517,7 @@ impl ::honig::__private::XmlShape for ProductEvent {
     }
 }
 ::honig::object! {
-    /// A short, localized message. Demonstrates the `OpenAPI` 3.2 XML `nodeType` values `attribute` and `text`, which serialize as `<message lang="en">A new product has appeared</message>`.
+    /// A short, localized message. Demonstrates the OpenAPI 3.2 XML `nodeType` values `attribute` and `text`, which serialize as `<message lang="en">A new product has appeared</message>`.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ShopMessage {
         /// BCP 47 language tag

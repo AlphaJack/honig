@@ -119,7 +119,7 @@ impl<T> Client<T> {
         self.credentials.insert("OAuth2".to_owned(), Some(value.into()));
         self
     }
-    /// `OpenID` Connect Authentication
+    /// OpenID Connect Authentication
     #[must_use]
     pub fn with_open_id_connect(mut self, value: impl Into<String>) -> Self {
         self.credentials.insert("openIdConnect".to_owned(), Some(value.into()));
@@ -687,7 +687,7 @@ impl<T: ::honig::Transport> Client<T> {
             }
         }
     }
-    /// Search the product catalog by sending a query payload with the HTTP QUERY method (new in `OpenAPI` 3.2). QUERY is safe and idempotent like GET, but accepts a request body so you can express richer filters than a URL query string allows.
+    /// Search the product catalog by sending a query payload with the HTTP QUERY method (new in OpenAPI 3.2). QUERY is safe and idempotent like GET, but accepts a request body so you can express richer filters than a URL query string allows.
     pub async fn query_products(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::query_products::Params>,
@@ -796,7 +796,7 @@ impl<T: ::honig::Transport> Client<T> {
             }
         }
     }
-    /// Filter products using a single, structured query string. The `filter` parameter sets `in` to `querystring` (new in `OpenAPI` 3.2), which describes the entire query string as one value via a media type instead of listing each query parameter individually.
+    /// Filter products using a single, structured query string. The `filter` parameter sets `in` to `querystring` (new in OpenAPI 3.2), which describes the entire query string as one value via a media type instead of listing each query parameter individually.
     pub async fn search_products(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::search_products::Params>,
@@ -1355,7 +1355,7 @@ impl<T: ::honig::Transport> Client<T> {
             }
         }
     }
-    /// Duplicate an existing product using the `WebDAV-style` COPY method. This demonstrates how `OpenAPI` 3.2 describes custom HTTP methods.
+    /// Duplicate an existing product using the WebDAV-style COPY method. This demonstrates how OpenAPI 3.2 describes custom HTTP methods.
     pub async fn copy_product(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::copy_product::Params>,
@@ -1671,7 +1671,7 @@ impl<T: ::honig::Transport> Client<T> {
             }
         }
     }
-    /// Subscribe to a live feed of product changes. The response is an open stream rather than a single document, so each media type uses `itemSchema` (new in `OpenAPI` 3.2) to describe one event at a time. Server-Sent Events (`text/event-stream`), JSON Lines (`application/jsonl`) and JSON Text Sequences (`application/json-seq`) are all offered.
+    /// Subscribe to a live feed of product changes. The response is an open stream rather than a single document, so each media type uses `itemSchema` (new in OpenAPI 3.2) to describe one event at a time. Server-Sent Events (`text/event-stream`), JSON Lines (`application/jsonl`) and JSON Text Sequences (`application/json-seq`) are all offered.
     pub async fn stream_product_events(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::stream_product_events::Params>,
@@ -2913,7 +2913,7 @@ impl<T> WebhookClient<T> {
         self.credentials.insert("OAuth2".to_owned(), Some(value.into()));
         self
     }
-    /// `OpenID` Connect Authentication
+    /// OpenID Connect Authentication
     #[must_use]
     pub fn with_open_id_connect(mut self, value: impl Into<String>) -> Self {
         self.credentials.insert("openIdConnect".to_owned(), Some(value.into()));

@@ -28,6 +28,10 @@
     reason = "a spec default builds its checked type as `Type { 0: value }`, which also works through the alias of a twin"
 )]
 #![allow(
+    clippy::doc_markdown,
+    reason = "generated docs are the description's own prose, whose words are not Rust code"
+)]
+#![allow(
     clippy::struct_excessive_bools,
     clippy::type_complexity,
     reason = "the description decides its flags and how deep its maps and lists nest"
