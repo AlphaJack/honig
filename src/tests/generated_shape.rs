@@ -1246,7 +1246,10 @@ fn a_ref_beside_an_extension_or_keyword_names_is_typed() {
     );
     let files = common::generate("shape-keyword-names", &doc, &crate::emit::Options::default());
     let types = common::file(&files, "types.rs");
-    assert!(types.contains("pub strategy: Strategy,") && types.contains(r#"#[serde(rename = "$ref")]"#), "{types}");
+    assert!(
+        types.contains("pub strategy: Option<Strategy>,") && types.contains(r#"#[serde(rename = "$ref")]"#),
+        "{types}"
+    );
 }
 
 /// Every struct gets a builder, with a checked field or without: the builder is the one way to set fields by name.
@@ -1546,7 +1549,7 @@ fn a_field_of_a_type_that_checks_itself_takes_no_second_check() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Code": code, "Holder": holder}}));
     let types =
         common::file(&common::generate("held-not", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
-    assert!(types.contains("#[optional]\n        pub code: Code"), "{types}");
+    assert!(types.contains("pub code: Option<Code>"), "{types}");
 }
 
 /// `contains` on an array counts the items that decode as the type of its schema, limited to `minContains` and
@@ -1773,7 +1776,7 @@ fn a_dynamic_ref_to_one_anchor_is_typed() {
     let types =
         common::file(&common::generate("dynamic-ref-typed", &doc, &crate::emit::Options::default()), "types.rs")
             .to_owned();
-    assert!(types.contains("pub children: Vec<Self>,"), "{types}");
+    assert!(types.contains("pub children: Option<Vec<Self>>,"), "{types}");
 }
 
 /// A `$dynamicRef` in a resource with an `$id`, to the one `$dynamicAnchor` of that name, is typed as its target.
@@ -1799,7 +1802,7 @@ fn a_root_dynamic_anchor_binds_the_generic_to_its_site() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tree": tree, "StrictTree": strict}}));
     let types =
         common::file(&common::generate("root-anchor", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
-    assert!(types.contains("#[optional]\n        pub children: Vec<Self>"), "{types}");
+    assert!(types.contains("pub children: Option<Vec<Self>>"), "{types}");
 }
 
 /// `propertyNames` of any schema decodes each name, as a JSON string, as its type.
@@ -1998,7 +2001,7 @@ fn a_dependent_name_with_a_default_keeps_its_absence() {
     let types =
         common::file(&common::generate("dependent-default", &doc, &crate::emit::Options::default()), "types.rs")
             .to_owned();
-    assert!(types.contains("#[optional]\n        pub cvc: String") && types.contains("is required when"), "{types}");
+    assert!(types.contains("pub cvc: Option<String>") && types.contains("is required when"), "{types}");
 }
 
 /// A resource that declares a `$dynamicAnchor` and reaches a generic through a plain `$ref` binds it: the outermost
@@ -2033,7 +2036,7 @@ fn a_nested_resource_reached_directly_keeps_its_anchor() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Main": root}}));
     let types = common::file(&common::generate("nested-resource", &doc, &crate::emit::Options::default()), "types.rs")
         .to_owned();
-    assert!(types.contains("#[optional]\n        pub content: i64"), "{types}");
+    assert!(types.contains("pub content: Option<i64>"), "{types}");
 }
 
 /// `dependentRequired` of a name that the struct does not declare: the struct keeps that name, and the rule is checked
@@ -2204,7 +2207,7 @@ fn a_long_chain_of_generics_binds_each() {
     let types =
         common::file(&common::generate("generic-chain", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
     let last = types.split("pub struct SiteG19 {").nth(1).unwrap_or_else(|| panic!("{types}"));
-    assert!(last.split('}').next().is_some_and(|body| body.contains("#[optional]\n        pub me: bool,")), "{types}");
+    assert!(last.split('}').next().is_some_and(|body| body.contains("pub me: Option<bool>,")), "{types}");
 }
 
 /// A client response arm checks the media type of what it received whole in one call on its head and body.
@@ -2419,7 +2422,7 @@ fn a_list_component_with_keywords_is_a_checked_type() {
     let types =
         common::file(&common::generate("checked-alias", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
     assert!(types.contains("pub struct Tags(pub(super) Vec<String>);"), "{types}");
-    assert!(types.contains("#[optional]\n        pub tags: Tags,"), "{types}");
+    assert!(types.contains("pub tags: Option<Tags>,"), "{types}");
 }
 
 /// A `default` that breaks a keyword of its schema is valid, as JSON Schema only recommends a valid one. It is left
@@ -2443,7 +2446,7 @@ fn a_default_that_breaks_its_schema_is_not_applied() {
         let warned = generated.diagnostics.iter().map(|d| d.pointer.as_str()).collect::<Vec<_>>();
         assert_eq!(warned, ["/components/schemas/Holder/properties/label/default"]);
         let types = common::file(&generated.files, "types.rs");
-        assert!(!types.contains("default"), "{types}");
+        assert!(!types.contains("fn default_label"), "{types}");
     }
 }
 
@@ -2550,8 +2553,11 @@ fn a_property_of_one_reference_has_the_referenced_type() {
         common::file(&common::generate("one-reference", &doc, &crate::emit::Options::default()), "types.rs")
             .split_whitespace()
             .collect();
-    assert!(types.contains("#[optional]///Thekey.pubkey:TagKey,"), "{types}");
-    assert!(types.contains("#[nullable]pubseller:Seller,") && types.contains("#[nullable]pubbuyer:Seller,"), "{types}");
+    assert!(types.contains("///Thekey.#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"::honig::__private::not_null\")]pubkey:Option<TagKey>,"), "{types}");
+    assert!(
+        types.contains("pubseller:::honig::Nullable<Seller>,") && types.contains("pubbuyer:::honig::Nullable<Seller>,"),
+        "{types}"
+    );
     assert!(!types.contains("pubtype"), "{types}");
 }
 
@@ -2686,8 +2692,8 @@ fn constants_and_responses_share_runtime_macros() {
     assert!(ops.contains("::honig::response_error!(Response") && ops.contains("::honig::default_from_new!(Params)"));
 }
 
-/// An object type is one `::honig::object!` that prints as a struct: a marker picks the kind of a field, and no serde
-/// attribute that its kind implies is written out.
+/// An object type is one `::honig::object!` that prints as a struct: each field carries the serde attribute of its
+/// kind, so the macro walks no field and a struct of any size stays inside the recursion limit.
 #[test]
 fn an_object_is_one_runtime_macro_with_a_field_per_line() {
     let doc = common::spec(
@@ -2702,9 +2708,16 @@ fn an_object_is_one_runtime_macro_with_a_field_per_line() {
     let files = common::generate("object-macro", &doc, &crate::emit::Options::default());
     let types = common::file(&files, "types.rs");
     assert!(types.contains("::honig::object! {"), "{types}");
-    assert!(!types.contains("remote = \"Self\"") && !types.contains("::honig::__private::not_null"), "{types}");
-    let fields = "        pub name: String,\n        #[optional]\n        pub count: i64,\n        #[nullable]\n        pub owner: String,\n";
-    assert!(types.contains(fields), "one field per line: {types}");
+    assert!(!types.contains("remote = \"Self\""), "{types}");
+    let squashed: String = types.split_whitespace().collect();
+    let fields = concat!(
+        "pubname:String,",
+        "#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"::honig::__private::not_null\")]",
+        "pubcount:Option<i64>,",
+        "#[serde(default,skip_serializing_if=\"::honig::Nullable::is_absent\")]",
+        "pubowner:::honig::Nullable<String>,",
+    );
+    assert!(squashed.contains(fields), "{types}");
 }
 
 /// Names that collide in Rust (`userId`, `user_id`) are numbered by their sorted wire names, not by where they stand.
@@ -2964,7 +2977,7 @@ fn a_keyword_beside_a_checked_type_is_checked() {
     let types = common::file(&common::generate("beside-checked", &doc, &crate::emit::Options::default()), "types.rs")
         .split_whitespace()
         .collect::<String>();
-    assert!(types.contains("pubcode:HolderCodeChecked,"), "{types}");
+    assert!(types.contains("pubcode:Option<HolderCodeChecked>,"), "{types}");
     assert!(
         types.contains("check_len(out,&::honig::InstanceLocation::Root,n,Some(2),Some(9),\"characters\""),
         "{types}"
@@ -3007,7 +3020,7 @@ fn an_alias_of_a_checked_type_is_checked_once() {
     let doc = common::spec("3.2.0", &json!({}), &schemas);
     let types =
         common::file(&common::generate("alias-checked", &doc, &crate::emit::Options::default()), "types.rs").to_owned();
-    assert!(types.contains("pub a: A,") && !types.contains("pub struct HolderA("), "{types}");
+    assert!(types.contains("pub a: Option<A>,") && !types.contains("pub struct HolderA("), "{types}");
 }
 
 /// `xml` is a feature only for an XML body or a part whose `encoding.contentType` lists XML, and `cookie` only for an
@@ -3203,7 +3216,7 @@ fn a_read_only_default_is_not_filled_in() {
     let types =
         common::file(&common::generate("read-only-default", &doc, &crate::emit::Options::default()), "types.rs")
             .to_owned();
-    assert!(types.contains("        #[optional]\n        pub count: i64,"), "{types}");
+    assert!(types.contains("pub count: Option<i64>,"), "{types}");
 }
 
 /// Beside an `allOf` of several members, `patternProperties` and `unevaluatedProperties` judge the names that no member

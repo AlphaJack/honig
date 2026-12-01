@@ -42,8 +42,12 @@ impl Open {
     pub struct Route {
         pub start: Point,
         pub stops: Vec<Point>,
-        #[optional]
-        pub tags: Open,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<Open>,
     }
 }
 impl Route {

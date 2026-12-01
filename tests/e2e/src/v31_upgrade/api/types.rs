@@ -2,10 +2,18 @@
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetFileOk {
-        #[optional]
-        pub path: String,
-        #[optional]
-        pub filter: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub path: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub filter: Option<String>,
     }
 }
 impl GetFileOk {

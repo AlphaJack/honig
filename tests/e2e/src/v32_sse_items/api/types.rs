@@ -15,10 +15,18 @@ impl HiveEvent {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct HiveUpdatesOkItem {
-        #[optional]
-        pub id: String,
-        #[optional]
-        pub data: std::collections::BTreeMap<String, serde_json::Value>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     }
 }
 impl HiveUpdatesOkItem {

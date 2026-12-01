@@ -3,8 +3,12 @@
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Jar {
         pub name: String,
-        #[optional]
-        pub grams: JarGrams,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub grams: Option<JarGrams>,
     }
 }
 impl Jar {

@@ -2,10 +2,18 @@
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Person {
-        #[optional]
-        pub id: i32,
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<i32>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
     }
 }
 impl Person {
@@ -37,8 +45,12 @@ impl ::honig::__private::XmlShape for Person {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Documentation {
-        #[optional]
-        pub content: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub content: Option<String>,
     }
 }
 impl Documentation {
@@ -67,8 +79,12 @@ impl ::honig::__private::XmlShape for Documentation {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct NoXmlObjectOk {
-        #[optional]
-        pub products: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub products: Option<String>,
     }
 }
 impl NoXmlObjectOk {
@@ -91,8 +107,12 @@ impl ::honig::__private::XmlShape for NoXmlObjectOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct NoXmlObjectArrayOk {
-        #[optional]
-        pub products: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub products: Option<Vec<String>>,
     }
 }
 impl NoXmlObjectArrayOk {
@@ -120,8 +140,12 @@ impl ::honig::__private::XmlShape for NoXmlObjectArrayOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct XmlArrayItemNamesOk {
-        #[optional]
-        pub products: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub products: Option<Vec<String>>,
     }
 }
 impl XmlArrayItemNamesOk {
@@ -150,8 +174,12 @@ impl ::honig::__private::XmlShape for XmlArrayItemNamesOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct XmlArrayNameWithoutWrapperOk {
-        #[optional]
-        pub products: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub products: Option<Vec<String>>,
     }
 }
 impl XmlArrayNameWithoutWrapperOk {
@@ -181,8 +209,12 @@ impl ::honig::__private::XmlShape for XmlArrayNameWithoutWrapperOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct XmlArrayWrappedOk {
-        #[optional]
-        pub products: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub products: Option<Vec<String>>,
     }
 }
 impl XmlArrayWrappedOk {
@@ -211,8 +243,12 @@ impl ::honig::__private::XmlShape for XmlArrayWrappedOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct XmlArrayWrappedItemNamesOk {
-        #[optional]
-        pub products: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub products: Option<Vec<String>>,
     }
 }
 impl XmlArrayWrappedItemNamesOk {
@@ -242,8 +278,12 @@ impl ::honig::__private::XmlShape for XmlArrayWrappedItemNamesOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct XmlArrayWrappedRenamedOk {
-        #[optional]
-        pub products: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub products: Option<Vec<String>>,
     }
 }
 impl XmlArrayWrappedRenamedOk {
@@ -292,10 +332,18 @@ for ElementsWithAttributesAndTextOkItem {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ElementsWithAttributesAndTextOkItemObject {
-        #[optional]
-        pub kind: String,
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub kind: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
     }
 }
 impl ElementsWithAttributesAndTextOkItemObject {
@@ -329,8 +377,12 @@ impl ::honig::__private::XmlShape for ElementsWithAttributesAndTextOkItemObject 
     pub struct XmlWithNullValuesOk {
         #[serde(deserialize_with = "::honig::__private::required_nullable")]
         pub count: Option<f64>,
-        #[optional]
-        pub rating: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub rating: Option<String>,
         pub description: String,
         #[serde(deserialize_with = "::honig::__private::required_nullable")]
         pub related: Option<std::collections::BTreeMap<String, serde_json::Value>>,

@@ -3,10 +3,18 @@
     /// A user
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct User {
-        #[optional]
-        pub id: i64,
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
     }
 }
 impl User {
@@ -62,8 +70,12 @@ impl Credentials {
     /// A token to authenticate a user
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Token {
-        #[optional]
-        pub token: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub token: Option<String>,
     }
 }
 impl Token {
@@ -123,33 +135,69 @@ impl Item {
     pub struct Product {
         pub id: i64,
         pub name: String,
-        #[nullable]
-        pub description: String,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub description: ::honig::Nullable<String>,
         #[serde(rename = "type")]
-        pub type_: ProductType,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<ProductType>,
         /// A score from 0 to 1 indicating how customers rate it
-        pub rating: ProductRating,
-        #[optional]
-        pub dimensions: ProductDimensions,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub rating: Option<ProductRating>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub dimensions: Option<ProductDimensions>,
         /// Materials it is made of
-        pub materials: Vec<ProductMaterialsItem>,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub materials: Option<Vec<ProductMaterialsItem>>,
         #[serde(rename = "listedAt")]
-        pub listed_at: ::honig::DateTimeStr,
-        #[nullable]
-        pub image: String,
-        #[optional]
-        pub variants: Vec<Variant>,
-        #[optional]
-        pub creator: User,
-        #[optional]
-        pub tags: Vec<String>,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub listed_at: Option<::honig::DateTimeStr>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub image: ::honig::Nullable<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub variants: Option<Vec<Variant>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub creator: Option<User>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<Vec<String>>,
         #[serde(rename = "lastUpdated")]
-        pub last_updated: ::honig::DateTimeStr,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub last_updated: Option<::honig::DateTimeStr>,
         /// URL which gets invoked upon a successful operation
         #[serde(rename = "successCallbackUrl")]
         #[serde(
@@ -259,19 +307,35 @@ impl ::honig::__private::XmlShape for Product {
     /// Every variant in the shop
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct Variant {
-        #[optional]
-        pub id: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<i64>,
         pub name: String,
-        #[nullable]
-        pub description: String,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub description: ::honig::Nullable<String>,
         /// Length in centimetres
-        pub length: f32,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub length: Option<f32>,
         #[serde(rename = "type")]
-        pub type_: VariantType,
-        #[optional]
-        pub shipping: VariantShipping,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<VariantType>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub shipping: Option<VariantShipping>,
     }
 }
 impl Variant {
@@ -318,20 +382,36 @@ impl ::honig::__private::XmlShape for Variant {
     /// A structured query for the product catalog, sent either as the body of a QUERY request or as a `querystring` parameter.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ProductQuery {
-        #[optional]
         /// Match products whose name contains this text
-        pub name: String,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
         /// Restrict results to these product types
         #[serde(rename = "type")]
-        pub type_: Vec<ProductQueryTypeItem>,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<Vec<ProductQueryTypeItem>>,
         /// Only return products at or above this rating
         #[serde(rename = "minRating")]
-        pub min_rating: ProductQueryMinRating,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub min_rating: Option<ProductQueryMinRating>,
         /// Sort field; prefix with `-` for descending order
-        pub sort: ProductQuerySort,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sort: Option<ProductQuerySort>,
     }
 }
 impl ProductQuery {
@@ -368,17 +448,29 @@ impl ::honig::__private::XmlShape for ProductQuery {
     /// A single event emitted on the product stream. Each item in a `text/event-stream`, `application/jsonl` or `application/json-seq` response validates against this schema.
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct ProductEvent {
-        #[optional]
         /// Unique identifier for the event
-        pub id: ::honig::UuidStr,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<::honig::UuidStr>,
         /// The kind of change that occurred
         pub event: ProductEventEvent,
         pub product: Product,
-        #[optional]
-        pub note: ShopMessage,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub note: Option<ShopMessage>,
         #[serde(rename = "occurredAt")]
-        pub occurred_at: ::honig::DateTimeStr,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub occurred_at: Option<::honig::DateTimeStr>,
     }
 }
 impl ProductEvent {
@@ -428,12 +520,20 @@ impl ::honig::__private::XmlShape for ProductEvent {
     /// A short, localized message. Demonstrates the `OpenAPI` 3.2 XML `nodeType` values `attribute` and `text`, which serialize as `<message lang="en">A new product has appeared</message>`.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ShopMessage {
-        #[optional]
         /// BCP 47 language tag
-        pub lang: String,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub lang: Option<String>,
         /// The message text, serialized as the element's text content
-        pub value: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub value: Option<String>,
     }
 }
 impl ShopMessage {
@@ -468,12 +568,20 @@ impl ::honig::__private::XmlShape for ShopMessage {
     pub struct PhotoBatchMeta {
         /// Who captured the photos
         pub photographer: String,
-        #[optional]
         #[serde(rename = "takenAt")]
-        pub taken_at: ::honig::DateTimeStr,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub taken_at: Option<::honig::DateTimeStr>,
         /// Number of image parts that follow this metadata part
-        pub count: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub count: Option<i64>,
     }
 }
 impl PhotoBatchMeta {
@@ -508,10 +616,18 @@ impl ::honig::__private::XmlShape for PhotoBatchMeta {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct PaginatedResource {
-        #[optional]
-        pub data: PaginatedResourceData,
-        #[optional]
-        pub meta: PaginatedResourceMeta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<PaginatedResourceData>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<PaginatedResourceMeta>,
     }
 }
 impl PaginatedResource {
@@ -543,24 +659,44 @@ impl ::honig::__private::XmlShape for PaginatedResource {
     /// Message about an image upload
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ImageUploadedMessage {
-        #[optional]
-        pub message: String,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub message: Option<String>,
         /// The URL where the uploaded image can be accessed
         #[serde(rename = "imageUrl")]
-        pub image_url: String,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub image_url: Option<String>,
         /// Timestamp when the image was uploaded
         #[serde(rename = "uploadedAt")]
-        pub uploaded_at: ::honig::DateTimeStr,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub uploaded_at: Option<::honig::DateTimeStr>,
         /// Size of the uploaded image in bytes
         #[serde(rename = "fileSize")]
-        pub file_size: i64,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub file_size: Option<i64>,
         /// The content type of the uploaded image
         #[serde(rename = "mimeType")]
-        pub mime_type: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub mime_type: Option<String>,
     }
 }
 impl ImageUploadedMessage {
@@ -596,15 +732,31 @@ impl ::honig::__private::XmlShape for ImageUploadedMessage {
     /// RFC 7807 (<https://datatracker.ietf.org/doc/html/rfc7807>)
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct BadRequestError {
-        #[optional]
         #[serde(rename = "type")]
-        pub type_: String,
-        #[optional]
-        pub title: String,
-        #[optional]
-        pub status: i64,
-        #[optional]
-        pub detail: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
     }
 }
 impl BadRequestError {
@@ -638,15 +790,31 @@ impl ::honig::__private::XmlShape for BadRequestError {
     /// Error response for forbidden access (RFC 7807). Returned when the user does not have permission to access the requested resource.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ForbiddenError {
-        #[optional]
         #[serde(rename = "type")]
-        pub type_: String,
-        #[optional]
-        pub title: String,
-        #[optional]
-        pub status: i64,
-        #[optional]
-        pub detail: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
     }
 }
 impl ForbiddenError {
@@ -680,15 +848,31 @@ impl ::honig::__private::XmlShape for ForbiddenError {
     /// Error response for resource not found (RFC 7807). Returned when the requested resource does not exist.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct NotFoundError {
-        #[optional]
         #[serde(rename = "type")]
-        pub type_: String,
-        #[optional]
-        pub title: String,
-        #[optional]
-        pub status: i64,
-        #[optional]
-        pub detail: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
     }
 }
 impl NotFoundError {
@@ -722,15 +906,31 @@ impl ::honig::__private::XmlShape for NotFoundError {
     /// Error response for unauthorized access (RFC 7807). Returned when authentication is required or has failed.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UnauthorizedError {
-        #[optional]
         #[serde(rename = "type")]
-        pub type_: String,
-        #[optional]
-        pub title: String,
-        #[optional]
-        pub status: i64,
-        #[optional]
-        pub detail: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
     }
 }
 impl UnauthorizedError {
@@ -764,15 +964,31 @@ impl ::honig::__private::XmlShape for UnauthorizedError {
     /// Error response for resource conflicts (RFC 7807). Returned when the request conflicts with the current state of the resource.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Conflict {
-        #[optional]
         #[serde(rename = "type")]
-        pub type_: String,
-        #[optional]
-        pub title: String,
-        #[optional]
-        pub status: i64,
-        #[optional]
-        pub detail: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
     }
 }
 impl Conflict {
@@ -806,15 +1022,31 @@ impl ::honig::__private::XmlShape for Conflict {
     /// Error response for unprocessable entity (RFC 7807). Returned when the request is well-formed but contains semantic errors.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UnprocessableEntity {
-        #[optional]
         #[serde(rename = "type")]
-        pub type_: String,
-        #[optional]
-        pub title: String,
-        #[optional]
-        pub status: i64,
-        #[optional]
-        pub detail: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
     }
 }
 impl UnprocessableEntity {
@@ -848,15 +1080,31 @@ impl ::honig::__private::XmlShape for UnprocessableEntity {
     /// Error response for rate limiting (RFC 7807). Returned when the client has exceeded the rate limit for requests.
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TooManyRequestsError {
-        #[optional]
         #[serde(rename = "type")]
-        pub type_: String,
-        #[optional]
-        pub title: String,
-        #[optional]
-        pub status: i64,
-        #[optional]
-        pub detail: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
     }
 }
 impl TooManyRequestsError {
@@ -934,17 +1182,33 @@ impl TryFrom<f32> for ProductRating {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ProductDimensions {
-        #[optional]
         /// Weight in kilograms (must be greater than 0)
-        pub weight: ProductDimensionsWeight,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub weight: Option<ProductDimensionsWeight>,
         /// Width in centimetres (must be greater than 0)
-        pub width: ProductDimensionsWidth,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub width: Option<ProductDimensionsWidth>,
         /// Height in centimetres
-        pub height: f32,
-        #[optional]
-        pub price: ProductDimensionsPrice,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub height: Option<f32>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub price: Option<ProductDimensionsPrice>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, f32>,
     }
@@ -1018,15 +1282,27 @@ pub struct ProductDimensionsWidth(pub(super) f32);
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ProductDimensionsPrice {
-        #[optional]
         /// Lowest price in euros
-        pub min: f32,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub min: Option<f32>,
         /// Highest price in euros
-        pub max: f32,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub max: Option<f32>,
         /// Average price in euros
-        pub average: f32,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub average: Option<f32>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, f32>,
     }
@@ -1061,10 +1337,18 @@ impl ::honig::__private::XmlShape for ProductDimensionsPrice {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ProductMaterialsItem {
-        #[optional]
-        pub material: String,
-        #[optional]
-        pub percentage: ProductMaterialsItemPercentage,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub material: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub percentage: Option<ProductMaterialsItemPercentage>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, String>,
     }
@@ -1130,15 +1414,27 @@ pub enum VariantType {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct VariantShipping {
-        #[optional]
-        pub product: Product,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub product: Option<Product>,
         /// Delivery time in days
         #[serde(rename = "deliveryDays")]
-        pub delivery_days: f32,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub delivery_days: Option<f32>,
         /// Average distance from the product in kilometers
-        pub distance: f32,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub distance: Option<f32>,
     }
 }
 impl VariantShipping {
@@ -1223,14 +1519,26 @@ pub enum ProductEventEvent {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct PaginatedResourceMeta {
-        #[optional]
-        pub limit: i64,
-        #[optional]
-        pub offset: i64,
-        #[optional]
-        pub total: i64,
-        #[nullable]
-        pub next: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub limit: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub offset: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<i64>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub next: ::honig::Nullable<String>,
     }
 }
 impl PaginatedResourceMeta {
@@ -1267,10 +1575,18 @@ impl ::honig::__private::XmlShape for PaginatedResourceMeta {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetAllDataOk {
-        #[optional]
-        pub data: Vec<Product>,
-        #[optional]
-        pub meta: GetAllDataOkMeta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Vec<Product>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<GetAllDataOkMeta>,
     }
 }
 impl GetAllDataOk {
@@ -1304,14 +1620,26 @@ impl ::honig::__private::XmlShape for GetAllDataOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetAllDataOkMeta {
-        #[optional]
-        pub limit: i64,
-        #[optional]
-        pub offset: i64,
-        #[optional]
-        pub total: i64,
-        #[nullable]
-        pub next: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub limit: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub offset: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<i64>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub next: ::honig::Nullable<String>,
     }
 }
 impl GetAllDataOkMeta {
@@ -1348,10 +1676,18 @@ impl ::honig::__private::XmlShape for GetAllDataOkMeta {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetAllDataOk2 {
-        #[optional]
-        pub data: Vec<Product>,
-        #[optional]
-        pub meta: GetAllDataOk2Meta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Vec<Product>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<GetAllDataOk2Meta>,
     }
 }
 impl GetAllDataOk2 {
@@ -1387,14 +1723,26 @@ impl ::honig::__private::XmlShape for GetAllDataOk2 {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetAllDataOk2Meta {
-        #[optional]
-        pub limit: i64,
-        #[optional]
-        pub offset: i64,
-        #[optional]
-        pub total: i64,
-        #[nullable]
-        pub next: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub limit: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub offset: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<i64>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub next: ::honig::Nullable<String>,
     }
 }
 impl GetAllDataOk2Meta {
@@ -1431,10 +1779,18 @@ impl ::honig::__private::XmlShape for GetAllDataOk2Meta {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct QueryProductsOk {
-        #[optional]
-        pub data: Vec<Product>,
-        #[optional]
-        pub meta: QueryProductsOkMeta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Vec<Product>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<QueryProductsOkMeta>,
     }
 }
 impl QueryProductsOk {
@@ -1470,14 +1826,26 @@ impl ::honig::__private::XmlShape for QueryProductsOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct QueryProductsOkMeta {
-        #[optional]
-        pub limit: i64,
-        #[optional]
-        pub offset: i64,
-        #[optional]
-        pub total: i64,
-        #[nullable]
-        pub next: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub limit: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub offset: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<i64>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub next: ::honig::Nullable<String>,
     }
 }
 impl QueryProductsOkMeta {
@@ -1514,10 +1882,18 @@ impl ::honig::__private::XmlShape for QueryProductsOkMeta {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct SearchProductsOk {
-        #[optional]
-        pub data: Vec<Product>,
-        #[optional]
-        pub meta: SearchProductsOkMeta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Vec<Product>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<SearchProductsOkMeta>,
     }
 }
 impl SearchProductsOk {
@@ -1553,14 +1929,26 @@ impl ::honig::__private::XmlShape for SearchProductsOk {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct SearchProductsOkMeta {
-        #[optional]
-        pub limit: i64,
-        #[optional]
-        pub offset: i64,
-        #[optional]
-        pub total: i64,
-        #[nullable]
-        pub next: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub limit: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub offset: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<i64>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub next: ::honig::Nullable<String>,
     }
 }
 impl SearchProductsOkMeta {
@@ -1596,9 +1984,13 @@ impl ::honig::__private::XmlShape for SearchProductsOkMeta {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UploadImageBody {
-        #[optional]
         /// The image file to upload
-        pub image: ::honig::Binary,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub image: Option<::honig::Binary>,
     }
 }
 impl UploadImageBody {
@@ -1621,12 +2013,20 @@ impl ::honig::__private::XmlShape for UploadImageBody {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UploadPhotosAccepted {
-        #[optional]
         /// Number of photo parts accepted
-        pub accepted: i64,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub accepted: Option<i64>,
         #[serde(rename = "batchId")]
-        pub batch_id: ::honig::UuidStr,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub batch_id: Option<::honig::UuidStr>,
     }
 }
 impl UploadPhotosAccepted {
@@ -1655,10 +2055,18 @@ impl ::honig::__private::XmlShape for UploadPhotosAccepted {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CreateUserBody {
-        #[optional]
-        pub id: i64,
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
         pub email: ::honig::EmailStr,
     }
 }
@@ -1683,10 +2091,18 @@ impl ::honig::__private::XmlShape for CreateUserBody {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CreateUserBody2 {
-        #[optional]
-        pub id: i64,
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
         pub email: ::honig::EmailStr,
     }
 }
@@ -1712,8 +2128,12 @@ impl ::honig::__private::XmlShape for CreateUserBody2 {
     /// A user
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UserRequest {
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
     }
 }
 impl UserRequest {
@@ -1800,30 +2220,62 @@ impl ItemRequest {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct ProductRequest {
         pub name: String,
-        #[nullable]
-        pub description: String,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub description: ::honig::Nullable<String>,
         #[serde(rename = "type")]
-        pub type_: ProductType,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<ProductType>,
         /// A score from 0 to 1 indicating how customers rate it
-        pub rating: ProductRating,
-        #[optional]
-        pub dimensions: ProductDimensions,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub rating: Option<ProductRating>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub dimensions: Option<ProductDimensions>,
         /// Materials it is made of
-        pub materials: Vec<ProductMaterialsItem>,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub materials: Option<Vec<ProductMaterialsItem>>,
         #[serde(rename = "listedAt")]
-        pub listed_at: ::honig::DateTimeStr,
-        #[nullable]
-        pub image: String,
-        #[optional]
-        pub variants: Vec<VariantRequest>,
-        #[optional]
-        pub creator: UserRequest,
-        #[optional]
-        pub tags: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub listed_at: Option<::honig::DateTimeStr>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub image: ::honig::Nullable<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub variants: Option<Vec<VariantRequest>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub creator: Option<UserRequest>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<Vec<String>>,
         /// URL which gets invoked upon a successful operation
         #[serde(rename = "successCallbackUrl")]
         #[serde(
@@ -1926,16 +2378,28 @@ impl ::honig::__private::XmlShape for ProductRequest {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct VariantRequest {
         pub name: String,
-        #[nullable]
-        pub description: String,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub description: ::honig::Nullable<String>,
         /// Length in centimetres
-        pub length: f32,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub length: Option<f32>,
         #[serde(rename = "type")]
-        pub type_: VariantType,
-        #[optional]
-        pub shipping: VariantShippingRequest,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<VariantType>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub shipping: Option<VariantShippingRequest>,
     }
 }
 impl VariantRequest {
@@ -1982,17 +2446,29 @@ impl ::honig::__private::XmlShape for VariantRequest {
     /// A single event emitted on the product stream. Each item in a `text/event-stream`, `application/jsonl` or `application/json-seq` response validates against this schema.
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct ProductEventRequest {
-        #[optional]
         /// Unique identifier for the event
-        pub id: ::honig::UuidStr,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<::honig::UuidStr>,
         /// The kind of change that occurred
         pub event: ProductEventEvent,
         pub product: ProductRequest,
-        #[optional]
-        pub note: ShopMessage,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub note: Option<ShopMessage>,
         #[serde(rename = "occurredAt")]
-        pub occurred_at: ::honig::DateTimeStr,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub occurred_at: Option<::honig::DateTimeStr>,
     }
 }
 impl ProductEventRequest {
@@ -2041,15 +2517,27 @@ impl ::honig::__private::XmlShape for ProductEventRequest {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct VariantShippingRequest {
-        #[optional]
-        pub product: ProductRequest,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub product: Option<ProductRequest>,
         /// Delivery time in days
         #[serde(rename = "deliveryDays")]
-        pub delivery_days: f32,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub delivery_days: Option<f32>,
         /// Average distance from the product in kilometers
-        pub distance: f32,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub distance: Option<f32>,
     }
 }
 impl VariantShippingRequest {
@@ -2084,10 +2572,18 @@ impl ::honig::__private::XmlShape for VariantShippingRequest {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetAllDataOkRequest {
-        #[optional]
-        pub data: Vec<ProductRequest>,
-        #[optional]
-        pub meta: GetAllDataOkMeta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Vec<ProductRequest>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<GetAllDataOkMeta>,
     }
 }
 impl GetAllDataOkRequest {
@@ -2122,10 +2618,18 @@ impl ::honig::__private::XmlShape for GetAllDataOkRequest {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetAllDataOk2Request {
-        #[optional]
-        pub data: Vec<ProductRequest>,
-        #[optional]
-        pub meta: GetAllDataOk2Meta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Vec<ProductRequest>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<GetAllDataOk2Meta>,
     }
 }
 impl GetAllDataOk2Request {
@@ -2162,10 +2666,18 @@ impl ::honig::__private::XmlShape for GetAllDataOk2Request {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct QueryProductsOkRequest {
-        #[optional]
-        pub data: Vec<ProductRequest>,
-        #[optional]
-        pub meta: QueryProductsOkMeta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Vec<ProductRequest>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<QueryProductsOkMeta>,
     }
 }
 impl QueryProductsOkRequest {
@@ -2202,10 +2714,18 @@ impl ::honig::__private::XmlShape for QueryProductsOkRequest {
     /// A generic paginated resource. Specializing schemas bind the item type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema 2020-12 way to express `PaginatedResource<T>`.
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct SearchProductsOkRequest {
-        #[optional]
-        pub data: Vec<ProductRequest>,
-        #[optional]
-        pub meta: SearchProductsOkMeta,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Vec<ProductRequest>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<SearchProductsOkMeta>,
     }
 }
 impl SearchProductsOkRequest {
@@ -2241,8 +2761,12 @@ impl ::honig::__private::XmlShape for SearchProductsOkRequest {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CreateUserBodyRequest {
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
         pub email: ::honig::EmailStr,
         pub password: String,
     }
@@ -2271,8 +2795,12 @@ impl ::honig::__private::XmlShape for CreateUserBodyRequest {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CreateUserBody2Request {
-        #[optional]
-        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
         pub email: ::honig::EmailStr,
         pub password: String,
     }

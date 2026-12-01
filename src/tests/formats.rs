@@ -50,13 +50,13 @@ fn a_decimal_number_keeps_its_digits() {
     let (_, diags) = common::build("decimal-number", &doc, &[]);
     assert!(diags.is_empty(), "{diags:#?}");
     let t = types_rs_of("decimal-number-types", &doc);
-    assert!(t.contains("#[optional]\n        pub amount: ::honig::Decimal"), "{t}");
+    assert!(t.contains("pub amount: Option<::honig::Decimal>"), "{t}");
     // `decimal128` keeps its digits too, as the one type of every decimal128 number.
-    assert!(t.contains("#[optional]\n        pub total: ::honig::Decimal128"), "{t}");
+    assert!(t.contains("pub total: Option<::honig::Decimal128>"), "{t}");
     assert!(!t.contains("check_decimal128"), "the type holds the limits: {t}");
     // A bound beside the format is a checked type around it.
     assert!(t.contains("checked_decimal_impls!(PriceFloor, ::honig::Decimal128)"), "{t}");
-    assert!(t.contains("#[optional]\n        pub label: ::honig::DecimalStr"), "{t}");
+    assert!(t.contains("pub label: Option<::honig::DecimalStr>"), "{t}");
 }
 
 fn types_rs_of(test: &str, doc: &serde_json::Value) -> String {

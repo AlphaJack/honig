@@ -3,8 +3,12 @@
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct Closed {
-        #[optional]
-        pub a: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub a: Option<String>,
     }
 }
 impl Closed {
@@ -46,8 +50,12 @@ impl Product {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Jar {
         pub kind: JarKind,
-        #[optional]
-        pub raw: bool,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub raw: Option<bool>,
     }
 }
 impl Jar {
@@ -63,8 +71,12 @@ impl Jar {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Candle {
         pub kind: CandleKind,
-        #[optional]
-        pub scented: bool,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub scented: Option<bool>,
     }
 }
 impl Candle {
@@ -81,8 +93,12 @@ impl Candle {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ProductJar {
         pub kind: ProductJarKind,
-        #[optional]
-        pub raw: bool,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub raw: Option<bool>,
     }
 }
 impl ProductJar {
@@ -105,8 +121,12 @@ impl ProductJarKind {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ProductCandle {
         pub kind: ProductCandleKind,
-        #[optional]
-        pub scented: bool,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub scented: Option<bool>,
     }
 }
 impl ProductCandle {
@@ -129,16 +149,36 @@ pub use ProductCandleKind as CandleKind;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UploadBody {
-        #[optional]
-        pub name: String,
-        #[optional]
-        pub count: i64,
-        #[optional]
-        pub meta: UploadBodyMeta,
-        #[optional]
-        pub file: ::honig::Binary,
-        #[optional]
-        pub tags: Vec<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub count: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub meta: Option<UploadBodyMeta>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub file: Option<::honig::Binary>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<Vec<String>>,
     }
 }
 impl UploadBody {
@@ -156,8 +196,12 @@ impl UploadBody {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UploadBodyMeta {
-        #[optional]
-        pub x: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub x: Option<i64>,
     }
 }
 impl UploadBodyMeta {

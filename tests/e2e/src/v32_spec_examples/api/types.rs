@@ -2,10 +2,18 @@
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Address {
-        #[optional]
-        pub street: String,
-        #[optional]
-        pub city: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub street: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub city: Option<String>,
     }
 }
 impl Address {
@@ -17,12 +25,24 @@ impl Address {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct FormData {
-        #[optional]
-        pub code: FormDataCodeChecked,
-        #[optional]
-        pub count: i64,
-        #[optional]
-        pub extra: FormDataExtra,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub code: Option<FormDataCodeChecked>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub count: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub extra: Option<FormDataExtra>,
     }
 }
 impl FormData {
@@ -38,17 +58,37 @@ impl FormData {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Product {
-        #[optional]
-        pub name: String,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
         #[serde(rename = "productType")]
-        pub product_type: String,
-        #[optional]
-        pub color: String,
-        #[optional]
-        pub material: String,
-        #[optional]
-        pub brand: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub product_type: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub color: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub material: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub brand: Option<String>,
     }
 }
 impl Product {
@@ -66,12 +106,24 @@ impl Product {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct LogEntry {
-        #[optional]
-        pub timestamp: ::honig::DateTimeStr,
-        #[optional]
-        pub level: LogEntryLevel,
-        #[optional]
-        pub message: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub timestamp: Option<::honig::DateTimeStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub level: Option<LogEntryLevel>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub message: Option<String>,
     }
 }
 impl LogEntry {
@@ -112,13 +164,25 @@ impl TryFrom<Vec<LogEntry>> for Log {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Event {
-        #[optional]
-        pub event: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<String>,
         pub data: String,
-        #[optional]
-        pub id: String,
-        #[optional]
-        pub retry: EventRetry,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub retry: Option<EventRetry>,
     }
 }
 impl Event {
@@ -179,8 +243,12 @@ impl TryFrom<String> for FormDataCode2 {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct FormDataExtra {
-        #[optional]
-        pub info: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub info: Option<String>,
     }
 }
 impl FormDataExtra {
@@ -263,10 +331,18 @@ impl CollectionLinksLinksetItem {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ParameterExamplesCookie {
-        #[optional]
-        pub greeting: String,
-        #[optional]
-        pub code: ParameterExamplesCookieCode,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub greeting: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub code: Option<ParameterExamplesCookieCode>,
     }
 }
 impl ParameterExamplesCookie {
@@ -296,10 +372,18 @@ impl ParameterExamplesCookieCode {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct QuerystringFormMetadata {
-        #[optional]
-        pub foo: String,
-        #[optional]
-        pub bar: bool,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub foo: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub bar: Option<bool>,
     }
 }
 impl QuerystringFormMetadata {
@@ -311,10 +395,14 @@ impl QuerystringFormMetadata {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct QuerystringJsonJson {
-        #[optional]
-        pub numbers: Vec<i64>,
-        #[nullable]
-        pub flag: bool,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub numbers: Option<Vec<i64>>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub flag: ::honig::Nullable<bool>,
     }
 }
 impl QuerystringJsonJson {
@@ -329,13 +417,25 @@ impl QuerystringJsonJson {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct BasicMultipartFormBody {
-        #[optional]
-        pub id: ::honig::UuidStr,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<::honig::UuidStr>,
         #[serde(rename = "profileImage")]
-        pub profile_image: ::honig::Binary,
-        #[optional]
-        pub addresses: Vec<Address>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub profile_image: Option<::honig::Binary>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub addresses: Option<Vec<Address>>,
     }
 }
 impl BasicMultipartFormBody {
@@ -351,16 +451,32 @@ impl BasicMultipartFormBody {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct MultipartFormWithEncodingObjectsBody {
-        #[optional]
-        pub id: ::honig::UuidStr,
-        #[optional]
-        pub alias: MultipartFormWithEncodingObjectsBodyAlias,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<::honig::UuidStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub alias: Option<MultipartFormWithEncodingObjectsBodyAlias>,
         /// addresses in XML format
-        pub addresses: Vec<Address>,
-        #[optional]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub addresses: Option<Vec<Address>>,
         #[serde(rename = "profileImage")]
-        pub profile_image: ::honig::Binary,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub profile_image: Option<::honig::Binary>,
     }
 }
 impl MultipartFormWithEncodingObjectsBody {
@@ -431,8 +547,12 @@ impl TryFrom<String> for MultipartFormWithEncodingObjectsBodyAliasString {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct MultipartFormWithMultipleFilesBody {
-        #[optional]
-        pub file: Vec<::honig::Binary>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub file: Option<Vec<::honig::Binary>>,
     }
 }
 impl MultipartFormWithMultipleFilesBody {
@@ -529,13 +649,25 @@ impl ServerSentEventStreamsBodyItem {
     /// event
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ServerSentEventStreamsBodyItemEvent {
-        #[optional]
-        pub event: ServerSentEventStreamsBodyItemEventEvent,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<ServerSentEventStreamsBodyItemEventEvent>,
         pub data: String,
-        #[optional]
-        pub id: String,
-        #[optional]
-        pub retry: ServerSentEventStreamsBodyItemEventRetry,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub retry: Option<ServerSentEventStreamsBodyItemEventRetry>,
     }
 }
 impl ServerSentEventStreamsBodyItemEvent {
@@ -559,13 +691,25 @@ pub type ServerSentEventStreamsBodyItemEventRetry = EventRetry;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ServerSentEventStreamsBodyItemVariant1 {
-        #[optional]
-        pub event: ServerSentEventStreamsBodyItemVariant1Event,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<ServerSentEventStreamsBodyItemVariant1Event>,
         pub data: ServerSentEventStreamsBodyItemVariant1Data,
-        #[optional]
-        pub id: String,
-        #[optional]
-        pub retry: ServerSentEventStreamsBodyItemVariant1Retry,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub retry: Option<ServerSentEventStreamsBodyItemVariant1Retry>,
     }
 }
 impl ServerSentEventStreamsBodyItemVariant1 {
@@ -590,13 +734,25 @@ pub type ServerSentEventStreamsBodyItemVariant1Retry = EventRetry;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ServerSentEventStreamsBodyItemVariant2 {
-        #[optional]
-        pub event: ServerSentEventStreamsBodyItemVariant2Event,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<ServerSentEventStreamsBodyItemVariant2Event>,
         pub data: ServerSentEventStreamsBodyItemVariant2Data,
-        #[optional]
-        pub id: String,
-        #[optional]
-        pub retry: ServerSentEventStreamsBodyItemVariant2Retry,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub retry: Option<ServerSentEventStreamsBodyItemVariant2Retry>,
     }
 }
 impl ServerSentEventStreamsBodyItemVariant2 {
@@ -750,8 +906,12 @@ impl From<Not4Object> for Not4 {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Not4Object {
-        #[optional]
-        pub event: Not4ObjectEvent,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<Not4ObjectEvent>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
@@ -787,10 +947,18 @@ impl From<Not5Object> for Not5 {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Not5Object {
-        #[optional]
-        pub event: Not5ObjectEvent,
-        #[optional]
-        pub data: Not5ObjectData,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<Not5ObjectEvent>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Not5ObjectData>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
@@ -827,10 +995,18 @@ impl From<Not6Object> for Not6 {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Not6Object {
-        #[optional]
-        pub event: Not6ObjectEvent,
-        #[optional]
-        pub data: Not6ObjectData,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub event: Option<Not6ObjectEvent>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub data: Option<Not6ObjectData>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
