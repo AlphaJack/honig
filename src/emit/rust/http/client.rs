@@ -8,7 +8,7 @@ use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
 use super::codec::{Decode, Held};
-use super::codec::{Generality, decode_body, decode_contents, encode_contents, media_rank, needs_ct};
+use super::codec::{Generality, decode_body, decode_contents, encode_contents, media_rank};
 use super::paths::{path_param, template, value_expr};
 use super::security::Securities;
 use super::shared::{Boxing, VariantShape};
@@ -639,10 +639,6 @@ pub(crate) fn client_response(
     if kept.is_empty() {
         return quote! { #parts #guard #unexpected };
     }
-    let ct = kept
-        .iter()
-        .any(|(_, r)| needs_ct(&r.contents))
-        .then(|| quote!(let ct = ::honig::__private::content_type_of(&head.headers);));
     let arms: Vec<(&Resp, TokenStream, TokenStream)> = kept
         .iter()
         .map(|&(i, r)| {
@@ -650,6 +646,11 @@ pub(crate) fn client_response(
             (r, pat, e)
         })
         .collect();
+    // The content type is read where a response chooses by it.
+    let ct = arms
+        .iter()
+        .any(|(_, _, e)| crate::emit::rust::syntax::names_ident(e, "ct"))
+        .then(|| quote!(let ct = ::honig::__private::content_type_of(&head.headers);));
     // A lone `default` matches every status: no match.
     if let [(r, _, only)] = arms.as_slice()
         && r.status == Status::Default

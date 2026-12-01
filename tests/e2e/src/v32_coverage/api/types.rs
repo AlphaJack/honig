@@ -316,6 +316,19 @@ impl Seal {
 ::honig::checked_json!(Seal, SealFields);
 ::honig::checked_impls!(Seal, SealFields);
 ::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Stock {
+        #[optional]
+        pub jars: i64,
+    }
+}
+impl Stock {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { jars: None }
+    }
+}
+::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
         pub kind: ImageNoteKind,
@@ -1587,6 +1600,14 @@ pub mod builders {
         required {}
         optional {
             batch(batch): types::SealBatch = "batch" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Stock => super::Stock;
+        required {}
+        optional {
+            jars(jars): i64 = "jars" => some, None,
         }
         fixed {}
     }
