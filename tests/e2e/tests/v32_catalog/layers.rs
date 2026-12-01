@@ -8,7 +8,7 @@ use std::time::Duration;
 use subtle::ConstantTimeEq as _;
 
 use axum::response::IntoResponse;
-use shop::api;
+use shop::api::{self, operations as ops};
 use tower::ServiceExt;
 
 use super::Catalog;
@@ -118,22 +118,49 @@ async fn only_the_operation_that_the_guard_names_is_limited() {
     assert_eq!(router.oneshot(post).await.unwrap().status(), 429, "a write");
 }
 
+/// The operation of each refusal that `Named` answered.
+static NAMED: std::sync::Mutex<Vec<Option<api::Operation>>> = std::sync::Mutex::new(vec![]);
+
+/// A catalog that records the operation of each refusal.
+struct Named;
+
+impl api::Api for Named {
+    type ApiKey = ();
+
+    fn error_response(rejection: api::Rejection) -> api::Response {
+        NAMED.lock().unwrap().push(rejection.operation);
+        super::error_body(rejection)
+    }
+
+    async fn verify_api_key(
+        &self,
+        _: &str,
+        _: &api::Request,
+    ) -> Result<Option<api::Granted<(), ops::ApiKeyScope>>, api::ApiError> {
+        Ok(None)
+    }
+
+    not_here!(
+        list_products,
+        create_product,
+        get_product,
+        export_products,
+        delete_product,
+        get_product_photo,
+        put_product_photo,
+        stream_product_events
+    );
+}
+
 /// A refusal carries its operation as the generated enum, and a request that no operation matches carries none.
 #[tokio::test]
 async fn a_rejection_names_its_operation() {
-    let seen = Arc::new(std::sync::Mutex::new(vec![]));
-    let record = Arc::clone(&seen);
-    let router = api::Server::new(Catalog::default())
-        .error_response(move |r: api::Rejection| {
-            record.lock().unwrap().push(r.operation);
-            r.response()
-        })
-        .into_service();
+    let router = api::Server::new(Named).into_service();
     for path in ["/v1/products/not-a-number", "/v1/nowhere"] {
         let req = honig::__private::new_request("GET", path.to_owned(), vec![]).unwrap();
         router.handle(req).await;
     }
-    assert_eq!(*seen.lock().unwrap(), [Some(api::Operation::GetProduct), None]);
+    assert_eq!(*NAMED.lock().unwrap(), [Some(api::Operation::GetProduct), None]);
 }
 
 #[tokio::test]

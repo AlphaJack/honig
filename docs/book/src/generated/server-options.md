@@ -29,15 +29,6 @@ answer then has its own body. Map that answer to the error schema with `Server::
 A body without `Content-Length` that such a layer cuts off fails while the server receives it. The server sees
 a broken body and answers `400`, not `413`.
 
-### `error_response`
-
-Sets the response for a request that the server answers itself, without the response of your handler.
-
-The causes are: no route, bad input, missing credentials, the `Err` of a layer, a value that does not fit, the
-`Err` of a handler and an encoding failure.
-
-Default: the `error_response` of the generated `Api`. This method replaces it for this server alone.
-
 ### `errors`
 
 Returns the error responses of the description for a layer outside the server, such as a timeout, a body limit

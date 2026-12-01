@@ -134,6 +134,15 @@ impl api::Api for Storefront {
     type Session = Shopper;
     type Account = String;
 
+    // ANCHOR: problem-instance
+    fn error_response(rejection: api::Rejection) -> api::Response {
+        let mut problem = rejection.problem();
+        problem.instance =
+            rejection.headers.get("x-request-id").and_then(|id| id.to_str().ok()).map(|id| format!("urn:request:{id}"));
+        problem.into_response()
+    }
+    // ANCHOR_END: problem-instance
+
     async fn verify_app(&self, key: &str, _: &api::Request) -> Result<Option<String>, api::ApiError> {
         Ok(self.apps.get(&digest(key)).cloned())
     }
@@ -474,18 +483,9 @@ fn a_cookie_of_the_jar_meets_the_session_requirement() {
     assert_eq!(*own.lock().unwrap(), None, "the client sends no cookie of its own");
 }
 
-// ANCHOR: problem-instance
-fn with_request_id(rejection: api::Rejection) -> api::Response {
-    let mut problem = rejection.problem();
-    problem.instance =
-        rejection.headers.get("x-request-id").and_then(|id| id.to_str().ok()).map(|id| format!("urn:request:{id}"));
-    problem.into_response()
-}
-// ANCHOR_END: problem-instance
-
 #[test]
 fn a_problem_carries_the_request_id_as_instance() {
-    let service = api::Server::new(Storefront::new()).error_response(with_request_id).into_service();
+    let service = api::Server::new(Storefront::new()).into_service();
     let mut req = request("GET", "/orders", Creds::default(), None);
     req.headers_mut().append("x-request-id", HeaderValue::from_static("7f3a"));
     let resp = honig::block_on(service.handle(req));
