@@ -3131,6 +3131,28 @@ fn a_union_reads_only_what_every_branch_has() {
     assert!(!code.contains("impl From<"), "two branches of one type: {code}");
 }
 
+/// A shared property of a `Copy` type is returned by value, any other by reference.
+#[test]
+fn a_union_returns_a_shared_copy_property_by_value() {
+    let object = |extra: &str| {
+        json!({"type": "object", "required": ["name", "seats", "size", "cents", extra], "properties": {
+            "name": {"type": "string"}, "seats": {"type": "integer"}, extra: {"type": "string"},
+            "size": {"$ref": "#/components/schemas/Size"}, "cents": {"$ref": "#/components/schemas/Cents"}}})
+    };
+    let schemas = json!({
+        "A": object("brand"), "B": object("bank"),
+        "U": {"oneOf": [{"$ref": "#/components/schemas/A"}, {"$ref": "#/components/schemas/B"}]},
+        "Size": {"type": "string", "enum": ["small", "large"]}, "Cents": {"type": "integer", "minimum": 0},
+    });
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
+    let code = common::generate("union-copy", &doc, &crate::emit::Options::default());
+    let code = common::file(&code, "types.rs");
+    assert!(code.contains("pub const fn name(&self) -> &String"), "{code}");
+    assert!(code.contains("pub const fn seats(&self) -> i64"), "{code}");
+    assert!(code.contains("pub const fn size(&self) -> Size"), "{code}");
+    assert!(code.contains("pub const fn cents(&self) -> Cents"), "{code}");
+}
+
 /// A response type moves out of its request type when every shared field has one type, each property that only the
 /// response has is required, and no two of them have one Rust type.
 #[test]

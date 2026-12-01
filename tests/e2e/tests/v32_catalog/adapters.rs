@@ -191,7 +191,7 @@ async fn a_product_is_created_read_back_and_deleted() {
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     let created = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
     let ops::create_product::Response::Created(created) = created else { panic!("not created: {created:?}") };
-    let id = *created.id();
+    let id = created.id();
     let found = client.get_product(ops::get_product::Params::new(id)).await.unwrap();
     assert_eq!(found, ops::get_product::Response::Ok(created));
     let deleted = client.delete_product(ops::delete_product::Params::new(id)).await.unwrap();
