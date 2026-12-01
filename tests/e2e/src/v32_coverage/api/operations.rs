@@ -108,6 +108,53 @@ pub mod create_receipt {
         }
     }
 }
+pub mod create_tasting {
+    use super::super::types;
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/tastings";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub body: Option<types::TastingRequest>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { body: None }
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        use super::types;
+        ::honig::typestate_builder! {
+            Params => super::Params;
+            required {}
+            optional {
+                body(body): types::TastingRequest = "body" => some, None,
+            }
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Created.
+        Created(types::Tasting),
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
+    impl Response {
+        #[must_use]
+        pub const fn created(body: types::Tasting) -> Self {
+            Self::Created(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::Tasting, Box<Self>> {
+            match self {
+                Self::Created(body) => Ok(body),
+            }
+        }
+    }
+}
 pub mod get_stock {
     use super::super::types;
     pub const METHOD: &str = "GET";

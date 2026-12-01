@@ -2876,6 +2876,21 @@ pub enum StoreCode {
     }
 );
 ::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Tasting {
+        #[optional]
+        pub judges: std::collections::BTreeMap<String, TastingJudgesValue>,
+        #[optional]
+        pub lot: TastingLot,
+    }
+}
+impl Tasting {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { judges: None, lot: None }
+    }
+}
+::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
         pub kind: ImageNoteKind,
@@ -3597,6 +3612,34 @@ impl PaymentLoan {
         Self { loan }
     }
 }
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct TastingJudgesValue {
+        #[optional]
+        #[serde(rename = "signedAt")]
+        pub signed_at: String,
+    }
+}
+impl TastingJudgesValue {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { signed_at: None }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct TastingLot {
+        #[optional]
+        #[serde(rename = "bottledAt")]
+        pub bottled_at: String,
+    }
+}
+impl TastingLot {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { bottled_at: None }
+    }
+}
 pub use NoteImageNoteKind as ImageNoteKind;
 pub type ImageNoteFrame = NoteImageNoteFrame;
 pub type ImageNotePublic = bool;
@@ -3914,6 +3957,41 @@ impl Not6 {
     pub struct ReceiptRequest {}
 }
 impl ReceiptRequest {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {}
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct TastingRequest {
+        #[optional]
+        pub judges: std::collections::BTreeMap<String, TastingJudgesValueRequest>,
+        #[optional]
+        pub lot: TastingLotRequest,
+    }
+}
+impl TastingRequest {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { judges: None, lot: None }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct TastingJudgesValueRequest {}
+}
+impl TastingJudgesValueRequest {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {}
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct TastingLotRequest {}
+}
+impl TastingLotRequest {
     #[must_use]
     pub const fn new() -> Self {
         Self {}
@@ -4342,6 +4420,15 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
+        Tasting => super::Tasting;
+        required {}
+        optional {
+            judges(judges): std::collections::BTreeMap<String, types::TastingJudgesValue> = "judges" => some, None,
+            lot(lot): types::TastingLot = "lot" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ImageNote => super::ImageNote;
         required {
             url(url): R0: String = "url",
@@ -4498,6 +4585,22 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        TastingJudgesValue => super::TastingJudgesValue;
+        required {}
+        optional {
+            signed_at(signed_at): String = "signedAt" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        TastingLot => super::TastingLot;
+        required {}
+        optional {
+            bottled_at(bottled_at): String = "bottledAt" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         CropVariant1Variant2 => super::CropVariant1Variant2;
         required {}
         optional {
@@ -4631,6 +4734,24 @@ pub mod builders {
     }
     ::honig::typestate_builder! {
         ReceiptRequest => super::ReceiptRequest; required {} optional {} fixed {}
+    }
+    ::honig::typestate_builder! {
+        TastingRequest => super::TastingRequest;
+        required {}
+        optional {
+            judges(judges): std::collections::BTreeMap<String, types::TastingJudgesValueRequest> = "judges" => some, None,
+            lot(lot): types::TastingLotRequest = "lot" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        TastingJudgesValueRequest => super::TastingJudgesValueRequest;
+        required {}
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        TastingLotRequest => super::TastingLotRequest; required {} optional {} fixed {}
     }
     ::honig::typestate_builder! {
         TextNoteFields => super::TextNoteFields;

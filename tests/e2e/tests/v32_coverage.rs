@@ -105,3 +105,16 @@ fn a_one_of_refuses_a_value_that_two_branches_match() {
     let refused = serde_json::from_value::<types::OneOfOverlap>(json!({"name": "Acacia honey", "price": 900}));
     assert!(refused.unwrap_err().to_string().contains("matches 2 of `oneOf`"));
 }
+
+/// A map whose values have only read-only properties sends `{}` for each key, and decodes each key back.
+#[test]
+fn a_map_of_read_only_objects_sends_each_key() {
+    let tasting = types::TastingRequest {
+        judges: Some([("ana".to_owned(), types::TastingJudgesValueRequest::new())].into()),
+        ..types::TastingRequest::new()
+    };
+    let sent = serde_json::to_value(&tasting).unwrap();
+    assert_eq!(sent, json!({"judges": {"ana": {}}}));
+    let back: types::TastingRequest = serde_json::from_value(sent).unwrap();
+    assert_eq!(back, tasting);
+}

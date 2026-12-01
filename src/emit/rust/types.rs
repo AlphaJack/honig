@@ -167,26 +167,36 @@ pub(super) fn shared_names(
 fn twins(space: &Space<'_>) -> std::collections::BTreeMap<usize, usize> {
     // Where each type points: itself, or the first of its twins. An index per lookup: every reference of every type
     // is looked up on every pass.
-    let mut first: Vec<usize> = (0..space.types.defs.len()).collect();
+    let defs = &space.types.defs;
+    let mut first: Vec<usize> = (0..defs.len()).collect();
+    // The type that each request copy was made from.
+    let mut base_of: Vec<Option<usize>> = vec![None; defs.len()];
+    for (base, request) in space.types.request_of.iter().enumerate() {
+        if let Some(request) = request {
+            base_of[request.0] = Some(base);
+        }
+    }
+    let last_word = |i: usize| defs[i].name.words().last().cloned().unwrap_or_default();
     loop {
         let canon = |id: TypeId| TypeId(first.get(id.0).copied().unwrap_or(id.0));
         // References to a twin resolve to its first.
         // The last word of the name is the role (`type`, `usage`, `Ok`): twins with different roles stay apart, so an
-        // order's `type` does not merge with a user's `status` although both are `enum: [0, 1]`.
-        let key = |def: &TypeDef| {
-            let role = def.name.words().last().cloned().unwrap_or_default();
+        // order's `type` does not merge with a user's `status` although both are `enum: [0, 1]`. A request copy has
+        // the role of the type it was made from: every one of them ends with `Request`.
+        let key = |i: usize, def: &TypeDef| {
+            let role = base_of[i].map_or_else(|| last_word(i), |base| format!("{} request", last_word(base)));
             format!("{:?}|{:?}|{}|{role}", canonical_kind(&def.kind, &canon), def.xml, def.json_string)
         };
         // Keys by their hash first: keys are long and share a long start, so ordering them by text compares that start
         // again on every step down the map. The text still decides which keys are equal.
         let mut seen: std::collections::BTreeMap<u64, Vec<(String, usize)>> = std::collections::BTreeMap::new();
         let mut next: Vec<usize> = (0..first.len()).collect();
-        for (i, def) in space.types.defs.iter().enumerate() {
+        for (i, def) in defs.iter().enumerate() {
             // A schema of `components/schemas` is its own type: `Kind` and `Mode` may both be `enum: [0, 1]`.
             if def.component || def.rust_type.is_some() || matches!(def.kind, Kind::Pending | Kind::Alias(_)) {
                 continue;
             }
-            let key = key(def);
+            let key = key(i, def);
             let mut hasher = std::hash::DefaultHasher::new();
             std::hash::Hash::hash(&key, &mut hasher);
             let bucket = seen.entry(std::hash::Hasher::finish(&hasher)).or_default();

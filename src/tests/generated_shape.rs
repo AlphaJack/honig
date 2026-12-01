@@ -2474,6 +2474,24 @@ fn a_request_copy_takes_no_examples() {
     assert_eq!(examples.matches("/components/schemas/S/example\"").count(), 1, "{examples}");
 }
 
+/// Two request copies with the same fields stay apart when the types they copy have different roles: a judge of a
+/// tasting is no lot. Each copy of an object whose properties are all read-only is an empty struct.
+#[test]
+fn request_copies_of_different_roles_keep_their_names() {
+    let only = |name: &str| json!({"type": "object", "properties": {name: {"type": "string", "readOnly": true}}});
+    let s = json!({"type": "object", "properties": {
+        "judges": {"type": "object", "additionalProperties": only("signedAt")},
+        "lot": only("bottledAt"),
+    }});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tasting": s}}));
+    let files = common::generate("request-copy-roles", &doc, &crate::emit::Options::default());
+    let types = common::file(&files, "types.rs");
+    for name in ["TastingJudgesValueRequest", "TastingLotRequest"] {
+        assert!(types.contains(&format!("pub struct {name} {{}}")), "{name}: {types}");
+    }
+    assert!(!types.contains("pub type"), "{types}");
+}
+
 /// One implementation of JSON Schema: the generated types. `generate` judges no example; the generated test decodes
 /// each through its type, which refuses one that breaks its schema.
 #[test]
