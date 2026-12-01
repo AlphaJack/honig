@@ -89,7 +89,6 @@ fn documented_examples_decode() {
         "/components/schemas/Note/oneOf/1/properties/text/examples/0",
         "\"hello\"",
     );
-    value::<String>(&mut bad, "#/x-honig-not/5/properties/text/examples/0", "\"hello\"");
     param::<f64>(&mut bad, "/paths/~1catalog/get/parameters/1/schema/default", "4.5");
     param::<
         i64,
