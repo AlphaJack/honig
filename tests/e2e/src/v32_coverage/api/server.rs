@@ -18,6 +18,16 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::create_tasting::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_tasting::Result> + Send;
+    fn move_(
+        &self,
+        params: ops::move_::Params,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::move_::Result> + Send;
+    fn match_(
+        &self,
+        params: ops::match_::Params,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::match_::Result> + Send;
     fn get_stock(
         &self,
         params: ops::get_stock::Params,
@@ -69,6 +79,8 @@ pub enum Operation {
     SearchJars,
     CreateReceipt,
     CreateTasting,
+    Move,
+    Match,
     GetStock,
     GetReport,
     GetCatalog,
@@ -85,6 +97,8 @@ impl ::honig::Operation for Operation {
             Self::SearchJars => &SEARCH_JARS_OP,
             Self::CreateReceipt => &CREATE_RECEIPT_OP,
             Self::CreateTasting => &CREATE_TASTING_OP,
+            Self::Move => &MOVE_OP,
+            Self::Match => &MATCH_OP,
             Self::GetStock => &GET_STOCK_OP,
             Self::GetReport => &GET_REPORT_OP,
             Self::GetCatalog => &GET_CATALOG_OP,
@@ -118,10 +132,13 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::FindBox)],
     &[("GET", Operation::GetCatalogParams)],
     &[("GET", Operation::GetReport)],
+    &[("POST", Operation::Move)],
+    &[("GET", Operation::Match)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
         &[
+            ("jars", 13),
             ("ping", 6),
             ("boxes", 9),
             ("notes", 8),
@@ -149,12 +166,23 @@ static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 9),
     ::honig::__private::node(&[], &[], 12, ::honig::__private::Node::NONE),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 10),
+    ::honig::__private::node(&[], &[], 14, ::honig::__private::Node::NONE),
+    ::honig::__private::node(
+        &[("move", 15), ("match", 16)],
+        &[],
+        ::honig::__private::Node::NONE,
+        ::honig::__private::Node::NONE,
+    ),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 11),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 12),
 ];
 static PATHS: &[&str] = &[
     "/archive",
     "/boxes",
     "/catalog",
     "/catalog/params",
+    "/jars/{s1}/match",
+    "/jars/{s1}/move",
     "/notes",
     "/ping",
     "/receipts",
@@ -255,6 +283,8 @@ async fn dispatch<A: Api>(
         Operation::SearchJars => Box::pin(search_jars(api, routed, call)).await,
         Operation::CreateReceipt => Box::pin(create_receipt(api, routed, call)).await,
         Operation::CreateTasting => Box::pin(create_tasting(api, routed, call)).await,
+        Operation::Move => Box::pin(move_(api, routed, call)).await,
+        Operation::Match => Box::pin(match_(api, routed, call)).await,
         Operation::GetStock => Box::pin(get_stock(api, routed, call)).await,
         Operation::GetReport => Box::pin(get_report(api, routed, call)).await,
         Operation::GetCatalog => Box::pin(get_catalog(api, routed, call)).await,
@@ -440,6 +470,106 @@ async fn create_tasting<A: Api>(
         api,
         decode: params,
         call: |a, p, (), c| Box::pin(a.create_tasting(p, c)),
+        encode: |r, _| to_response(&r),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+static MOVE_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/zip"],
+    ..::honig::__private::Op::new(
+        "move_",
+        "POST",
+        "/jars/{id}/move",
+        "POST /jars/{id}/move",
+        error_schema,
+    )
+};
+async fn move_<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::move_::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::move_::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+        })
+    }
+    fn to_response(resp: ops::move_::Response) -> ::honig::Response {
+        let ops::move_::Response::Ok(body) = resp;
+        {
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_blob(&mut r, "application/zip", body);
+            r
+        }
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| params(&i),
+        call: |a, p, (), c| Box::pin(a.move_(p, c)),
+        encode: |r, _| Ok(to_response(r)),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+static MATCH_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/json"],
+    ..::honig::__private::Op::new(
+        "match_",
+        "GET",
+        "/jars/{id}/match",
+        "GET /jars/{id}/match",
+        error_schema,
+    )
+};
+async fn match_<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::match_::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::match_::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::match_::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::match_::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| params(&i),
+        call: |a, p, (), c| Box::pin(a.match_(p, c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

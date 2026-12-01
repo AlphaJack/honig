@@ -145,6 +145,121 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
+    pub async fn move_(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::move_::Params>,
+    ) -> Result<ops::move_::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from("/jars/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "id",
+                &p.id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        path.push_str("/move");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::Message::set_header(&mut req, "Accept", "application/zip")?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, stream) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 200 {
+            {
+                ::honig::__private::check_media_of(&head, &body, &["application/zip"])?;
+                Ok(ops::move_::Response::Ok(::honig::Blob::arrived(body, stream)))
+            }
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
+    pub async fn move_stream(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::move_::Params>,
+    ) -> Result<ops::move_::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from("/jars/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "id",
+                &p.id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        path.push_str("/move");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::Message::set_header(&mut req, "Accept", "application/zip")?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = if matches!(resp.status().as_u16(), 200) {
+            resp
+        } else {
+            let (head, body) = resp.into_parts();
+            ::honig::Response::from_parts(
+                head,
+                ::honig::Body::new(body.collect().await?),
+            )
+        };
+        let (head, body) = resp.into_parts();
+        let (body, stream) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 200 {
+            {
+                ::honig::__private::check_media_of(&head, &body, &["application/zip"])?;
+                Ok(ops::move_::Response::Ok(::honig::Blob::arrived(body, stream)))
+            }
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
+    pub async fn match_(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::match_::Params>,
+    ) -> Result<ops::match_::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from("/jars/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "id",
+                &p.id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        path.push_str("/match");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 200 {
+            {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                ::honig::__private::json_decode(Some(status), &body)
+                    .map(ops::match_::Response::Ok)
+            }
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
     pub async fn get_stock(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::get_stock::Params>,

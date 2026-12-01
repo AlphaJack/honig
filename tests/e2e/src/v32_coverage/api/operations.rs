@@ -155,6 +155,95 @@ pub mod create_tasting {
         }
     }
 }
+pub mod move_ {
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/jars/{id}/move";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: String,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(id: String) -> Self {
+            Self { id }
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+            }
+            optional {}
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The label to print.
+        Ok(::honig::Blob),
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: ::honig::Blob) -> Self {
+            Self::Ok(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+    }
+}
+pub mod match_ {
+    use super::super::types;
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/jars/{id}/match";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: String,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(id: String) -> Self {
+            Self { id }
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+            }
+            optional {}
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Response {
+        /// The jar as a market lists it.
+        Ok(types::Listing),
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: types::Listing) -> Self {
+            Self::Ok(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::Listing, Box<Self>> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+    }
+}
 pub mod get_stock {
     use super::super::types;
     pub const METHOD: &str = "GET";

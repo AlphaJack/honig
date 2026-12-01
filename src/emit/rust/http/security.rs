@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
-use crate::emit::rust::names::pascal;
+use crate::emit::rust::names::pascal_with;
 use crate::emit::rust::syntax::{doc_opt, ident, lit, pascal_ident};
 use crate::ir::Api;
 use crate::ir::http::Operation;
@@ -102,7 +102,7 @@ fn scheme_scopes(api: &Api, scheme: &Scheme) -> Vec<(String, Option<String>)> {
 
 /// Returns the scope enum of `scheme` (`PatScope`), or `None` when it has no scopes or roles.
 pub(crate) fn scope_enum(api: &Api, scheme: &Scheme) -> Option<proc_macro2::Ident> {
-    (!scheme_scopes(api, scheme).is_empty()).then(|| ident(&format!("{}Scope", pascal(&Name::new(&scheme.name)))))
+    (!scheme_scopes(api, scheme).is_empty()).then(|| ident(&pascal_with(&Name::new(&scheme.name), "Scope")))
 }
 
 /// Returns one scope enum per scheme with scopes or roles: one variant per scope with `as_str` and `from_name`. A

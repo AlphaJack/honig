@@ -5,7 +5,7 @@ use quote::{format_ident, quote};
 
 use super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
 
-use crate::emit::rust::names::{pascal, snake};
+use crate::emit::rust::names::{pascal, pascal_with, snake};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::names::Name;
@@ -301,7 +301,7 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
     // The limits of the schema run on the JSON value before your type parses it.
     let limits = def.own.limits();
     if limits != crate::ir::types::Constraints::default() {
-        let check = format_ident!("{}Limits", pascal(&def.name));
+        let check = format_ident!("{}", pascal_with(&def.name, "Limits"));
         let checks = super::checks::json_checks(&limits, &quote!(json));
         items.push(quote! {
             #[derive(Debug, Clone, Copy)]
