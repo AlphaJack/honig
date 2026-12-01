@@ -190,6 +190,12 @@ components:
       type: object
       required: [number]
       properties: {number: {type: string, readOnly: true}}
+    # Two members declare `next`: the check of evaluated names lists it once.
+    Page:
+      allOf:
+        - {type: object, properties: {next: {type: string}}}
+        - {type: object, properties: {next: {type: string}, size: {type: integer}}}
+      unevaluatedProperties: false
     ImageNote:
       type: object
       required: [kind, url]
