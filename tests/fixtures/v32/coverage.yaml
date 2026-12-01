@@ -1,6 +1,16 @@
 openapi: 3.2.0
 info: {title: Coverage, version: "1"}
 paths:
+  # Two media types that decode the same way: one branch for both.
+  /stock:
+    get:
+      operationId: getStock
+      responses:
+        "200":
+          description: The jars in stock.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Stock'}}
+            text/json: {schema: {$ref: '#/components/schemas/Stock'}}
   # A large report in two media types: the variant is boxed, and the server encodes the body through the box.
   /reports/{id}:
     get:
@@ -153,6 +163,7 @@ components:
       allOf: [{type: object, properties: {batch: {type: string}}}]
       properties: {batch: {}}
       additionalProperties: false
+    Stock: {type: object, properties: {jars: {type: integer}}}
     ImageNote:
       type: object
       required: [kind, url]

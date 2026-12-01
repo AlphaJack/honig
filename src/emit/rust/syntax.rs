@@ -41,6 +41,15 @@ pub(crate) fn builder_setter(n: &Name) -> Ident {
     ident(&setter)
 }
 
+/// Does `tokens` name the identifier `name`, also inside a group?
+pub(crate) fn names_ident(tokens: &TokenStream, name: &str) -> bool {
+    tokens.clone().into_iter().any(|t| match t {
+        proc_macro2::TokenTree::Ident(i) => i == name,
+        proc_macro2::TokenTree::Group(g) => names_ident(&g.stream(), name),
+        proc_macro2::TokenTree::Punct(_) | proc_macro2::TokenTree::Literal(_) => false,
+    })
+}
+
 /// Returns a [`Name`] as a `PascalCase` identifier: types and variants.
 pub(crate) fn pascal_ident(n: &Name) -> Ident {
     ident(&pascal(n))
