@@ -2436,14 +2436,14 @@ impl TryFrom<Vec<serde_json::Value>> for PaginatedResourceData {
             let out = &mut violations;
             {
                 let base = &::honig::InstanceLocation::Root;
-                for (i, v) in value.iter().enumerate() {
+                for (index, v) in value.iter().enumerate() {
                     {
                         let json = ::honig::__private::to_value(v).unwrap_or_default();
                         let json = &::honig::__private::Content::of(&json);
                         if json.matches::<serde_json::Value>() {
                             ::honig::__private::violation(
                                 out,
-                                &::honig::InstanceLocation::Index(base, i),
+                                &::honig::InstanceLocation::Index(base, index),
                                 "matches `not`",
                             );
                         }

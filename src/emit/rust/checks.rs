@@ -759,10 +759,11 @@ fn dependent_checks(
 fn item_checks(space: &Space<'_>, x: &Ty, c: &Constraints, value: &TokenStream, path: &TokenStream) -> TokenStream {
     let unique = c.unique_items.then(|| quote!(::honig::__private::check_unique(out, #path, #value);));
     let ic = c.item_constraints();
-    // The parent path is bound once for every item.
-    let item = checks(space, x, &ic, &quote!(v), &quote!(&::honig::InstanceLocation::Index(base, i)));
+    // The parent path is bound once for every item. The index is `index`: a check of the item's JSON loops over `i`.
+    let item = checks(space, x, &ic, &quote!(v), &quote!(&::honig::InstanceLocation::Index(base, index)));
     let r = receiver(value);
-    let each = (!item.is_empty()).then(|| quote!({ let base = #path; for (i, v) in #r.iter().enumerate() { #item } }));
+    let each =
+        (!item.is_empty()).then(|| quote!({ let base = #path; for (index, v) in #r.iter().enumerate() { #item } }));
     quote!(#unique #each)
 }
 
