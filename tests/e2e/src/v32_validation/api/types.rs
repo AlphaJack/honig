@@ -47,7 +47,7 @@ impl TryFrom<::honig::UuidStr> for LegacyId {
                     );
                     &RE
                 },
-                &value,
+                ::core::convert::AsRef::<str>::as_ref(&value),
             );
         }
         ::honig::__private::first(violations)
