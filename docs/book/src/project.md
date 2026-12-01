@@ -49,7 +49,7 @@ Honig merges the paths, webhooks, components and tags into one module. Here's ho
 
 - **Same host.** Files whose server differs only in its path share the host. The base path of each file moves into its paths: `/login` under `/api/client/v3` becomes `/api/client/v3/login`. So one base URL of the client serves every operation.
 - **Different hosts.** The files keep their servers on their path items.
-- **Conflicts.** One method of one path in two files is an error. So is one component name with two different values.
+- **Conflicts.** One method of one path in two files is an error. So is one component name with two different values, and one `operationId` in two files. Rename one of the two operations in its file, or, in a file you don't own, with an [overlay](#patch-a-description-with-overlays) action that updates its `operationId`.
 
 Overlays apply to the merged document.
 

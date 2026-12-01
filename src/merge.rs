@@ -454,6 +454,29 @@ mod tests {
         assert_eq!(v["paths"]["/login"]["get"]["operationId"], "login", "the first file's");
     }
 
+    /// Each file is its own API, so two may use one `operationId`. Generation stops at the second and says how to
+    /// rename one of them.
+    #[test]
+    fn one_operation_id_in_two_files_asks_for_a_rename() {
+        let dir = scratch("operation-id");
+        let id = json!({"type": "string"});
+        let mut b = file("/media", "/v3", &id);
+        b["paths"]["/media"]["get"]["operationId"] = json!("login");
+        let a = write(&dir, "a.json", &file("/login", "/v3", &id));
+        let b = write(&dir, "b.json", &b);
+        let Err(d) = crate::generate::generate_all(&[a, b], &crate::emit::Options::default()) else {
+            panic!("one operationId in two files must fail")
+        };
+        let messages: Vec<&str> = d.iter().map(|x| x.message.as_str()).collect();
+        assert!(
+            messages.iter().any(|m| m.starts_with("operationId `login` is also used at")
+                && m.ends_with(
+                    "rename one of the two, in the description or with an overlay action that updates its `operationId`"
+                )),
+            "{messages:?}"
+        );
+    }
+
     /// Two files on different hosts share a path with different methods. Each method keeps its own file's servers.
     #[test]
     fn methods_of_one_path_keep_the_servers_of_their_file() {

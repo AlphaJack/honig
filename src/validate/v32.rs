@@ -30,6 +30,14 @@ pub(crate) fn validate_as(doc: &OpenApi, resolved: &Doc, version: Version, diags
     }
 }
 
+/// Returns the error for an `operationId` that the operation at `prev` uses too, with the two ways to rename one.
+pub(super) fn shared_operation_id(id: &str, prev: &str) -> String {
+    format!(
+        "operationId `{id}` is also used at {prev}: rename one of the two, in the description or with an overlay action \
+         that updates its `operationId`"
+    )
+}
+
 struct V<'a> {
     diags: &'a mut Diagnostics,
     resolved: &'a Doc,
@@ -351,7 +359,7 @@ impl V<'_> {
         if let Some(id) = &op.operation_id
             && let Some(prev) = self.op_ids.insert(id.clone(), ptr.to_owned())
         {
-            self.diags.error(join(ptr, "operationId"), format!("operationId `{id}` is also used at {prev}"));
+            self.diags.error(join(ptr, "operationId"), shared_operation_id(id, &prev));
         }
         let own = op.parameters.as_deref().unwrap_or_default();
         self.params(own, &join(ptr, "parameters"));
