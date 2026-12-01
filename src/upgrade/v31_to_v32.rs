@@ -186,10 +186,38 @@ impl Visit for Migrate<'_> {
     }
 }
 
+/// Keywords that only describe a value. Beside a `$ref` they change nothing of its type.
+const ANNOTATIONS: [&str; 9] =
+    ["title", "description", "example", "examples", "deprecated", "readOnly", "writeOnly", "default", "$comment"];
+
+/// Rewrites `allOf: [{$ref: X}]` as `$ref: X` when every other keyword, of the schema or of another member, only
+/// annotates: an `allOf` of one schema is that schema. The annotations of the members move beside the `$ref`, the
+/// schema's own first. So the value has the type of `X` and keeps its description. A component stays as it is: there
+/// `allOf: [$ref]` also says that it extends `X` for a `discriminator`.
+fn lone_ref(s: &mut Obj, ptr: &str) {
+    let annotates = |o: &Obj, beside: &str| {
+        o.keys().all(|k| k == beside || ANNOTATIONS.contains(&k.as_str()) || k.starts_with("x-"))
+    };
+    let component = ptr.strip_prefix("/components/schemas/").is_some_and(|name| !name.contains('/'));
+    let Some(Value::Array(members)) = s.get("allOf") else { return };
+    let refs = members.iter().filter(|m| m.as_object().is_some_and(|m| m.contains_key("$ref"))).count();
+    let fits = |m: &Value| m.as_object().is_some_and(|m| annotates(m, "$ref"));
+    if component || refs != 1 || !members.iter().all(fits) || !annotates(s, "allOf") {
+        return;
+    }
+    let Some(Value::Array(members)) = s.remove("allOf") else { return };
+    for (key, value) in
+        members.into_iter().filter_map(|m| if let Value::Object(m) = m { Some(m) } else { None }).flatten()
+    {
+        s.entry(key).or_insert(value);
+    }
+}
+
 /// Repair invalid shapes that are common in real-world specs with a warning each.
 /// Every document passes through this step whatever its source version.
 /// `older` tells whether a JSON Schema draft before 2020-12 governs the schema.
 fn repair(s: &mut Obj, ptr: &str, older: bool, diags: &mut Diagnostics) {
+    lone_ref(s, ptr);
     // `nullable` is OpenAPI 3.0 only. In 3.1 and later it is an unknown keyword: `null` is not allowed. Generators
     // that emit 3.1 keep writing it, so the generated type rejecting `null` comes as a surprise.
     if s.get("nullable") == Some(&Value::Bool(true)) {

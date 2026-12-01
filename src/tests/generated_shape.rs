@@ -2526,6 +2526,31 @@ fn a_large_union_variant_is_boxed() {
     );
 }
 
+/// A property that is only `allOf: [$ref]` or a nullable `$ref`, with annotations, has the referenced type: no alias
+/// named after the property, and no copy numbered after the component.
+#[test]
+fn a_property_of_one_reference_has_the_referenced_type() {
+    let doc = json!({
+        "openapi": "3.0.3", "info": {"title": "T", "version": "1"}, "paths": {},
+        "components": {"schemas": {
+            "TagKey": {"type": "string", "maxLength": 10},
+            "Seller": {"type": "object", "properties": {"id": {"type": "string"}}},
+            "Tag": {"type": "object", "properties": {
+                "key": {"allOf": [{"$ref": "#/components/schemas/TagKey"}, {"description": "The key."}]},
+                "seller": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Seller"}]},
+                "buyer": {"$ref": "#/components/schemas/Seller", "nullable": true},
+            }},
+        }},
+    });
+    let types: String =
+        common::file(&common::generate("one-reference", &doc, &crate::emit::Options::default()), "types.rs")
+            .split_whitespace()
+            .collect();
+    assert!(types.contains("#[optional]///Thekey.pubkey:TagKey,"), "{types}");
+    assert!(types.contains("#[nullable]pubseller:Seller,") && types.contains("#[nullable]pubbuyer:Seller,"), "{types}");
+    assert!(!types.contains("pubtype"), "{types}");
+}
+
 /// One implementation of JSON Schema: the generated types. `generate` judges no example; the generated test decodes
 /// each through its type, which refuses one that breaks its schema.
 #[test]
