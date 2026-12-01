@@ -98,6 +98,8 @@ The records of `Items::events` contain the `id` and the event type of each event
 
 Answer `204` to a client that must stop reconnecting.
 
+An event stream sends an empty comment after 15 quiet seconds. Many proxies and load balancers close a connection that is idle for 60 seconds. The comment keeps it open, and a failed write tells the server that the client left. [`Items::heartbeat`](https://docs.rs/honig/latest/honig/enum.Items.html#method.heartbeat) explains how to change it.
+
 ### A live feed
 
 To send each change when it happens, keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that change the catalog send to it. The handler of the feed subscribes and returns the stream as `Items::stream`:
