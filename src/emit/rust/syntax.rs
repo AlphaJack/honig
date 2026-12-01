@@ -522,6 +522,9 @@ const VALID_IDENTS: &[&str] = &[
 /// `<` are escaped. Code blocks are marked `text` so that they never run as doctests.
 /// Lazy list continuations are indented.
 pub(crate) fn rustdoc(text: &str) -> String {
+    let text = &html_to_markdown(text);
+    // A link may break across lines, so its brackets are kept wherever the text has one.
+    let has_links = text.contains("](");
     let mut out: Vec<String> = vec![];
     let mut fence: Option<String> = None;
     let mut indented_code = false;
@@ -565,7 +568,10 @@ pub(crate) fn rustdoc(text: &str) -> String {
             continue;
         }
         if t.is_empty() {
-            out.push(String::new());
+            // One blank line ends a paragraph: HTML blocks leave several.
+            if !out.last().is_some_and(String::is_empty) {
+                out.push(String::new());
+            }
             prev_blank = true;
             list_indent = None;
             continue;
@@ -579,7 +585,8 @@ pub(crate) fn rustdoc(text: &str) -> String {
         // A `>` glued to its text (`>Permitted values`) is prose, not a quote that would take the next line in. A
         // quote of Markdown has a space after it.
         let glued = t.starts_with('>') && t.chars().nth(1).is_some_and(|c| !c.is_whitespace() && c != '>');
-        let shown = if glued { format!("\\{}", inline(t)) } else { inline(t) };
+        let shown =
+            if glued { format!("\\>{}", inline(t.get(1..).unwrap_or(""), has_links)) } else { inline(t, has_links) };
         let text_line = if let Some(marker_len) = list_marker(t) {
             list_indent = Some(indent + marker_len);
             format!("{}{shown}", " ".repeat(indent))
@@ -628,7 +635,7 @@ fn list_marker(t: &str) -> Option<usize> {
 }
 
 /// Returns one line of prose. Code spans are kept. Everything else is made lint-clean.
-fn inline(line: &str) -> String {
+fn inline(line: &str, has_links: bool) -> String {
     let line = if line.matches('`').count() % 2 == 1 { line.replace('`', "'") } else { line.to_owned() };
     let mut out = String::new();
     for (i, seg) in line.split('`').enumerate() {
@@ -637,14 +644,13 @@ fn inline(line: &str) -> String {
             out.push_str(seg);
             out.push('`');
         } else {
-            out.push_str(&prose(seg));
+            out.push_str(&prose(seg, has_links));
         }
     }
     out
 }
 
-fn prose(seg: &str) -> String {
-    let has_links = seg.contains("](");
+fn prose(seg: &str, has_links: bool) -> String {
     let mut out = String::new();
     for (i, token) in seg.split(' ').enumerate() {
         if i > 0 {
@@ -656,6 +662,13 @@ fn prose(seg: &str) -> String {
 }
 
 fn word(token: &str, has_links: bool) -> String {
+    // The text of a link is prose and its target stays as it is.
+    if has_links && let Some((text, target)) = token.split_once("](") {
+        return match text.rsplit_once('[') {
+            Some((before, text)) => format!("{before}[{}]({target}", word(text, has_links)),
+            None => format!("{}]({target}", word(text, has_links)),
+        };
+    }
     // URLs: bare ones become autolinks. Markdown link targets stay as they are.
     if let Some(start) = token.find("http://").or_else(|| token.find("https://")) {
         let (head, url) = token.split_at(start);
@@ -666,14 +679,32 @@ fn word(token: &str, has_links: bool) -> String {
         let (url, tail) = url.split_at(end);
         return format!("{}<{url}>{}", escape(head, has_links), escape(tail, has_links));
     }
-    let core_start = token.find(|c: char| c.is_alphanumeric() || c == ':' || c == '<').unwrap_or(token.len());
-    let core_end = token
-        .rfind(|c: char| c.is_alphanumeric() || c == ':' || c == '>')
-        .map_or(core_start, |i| i + 1)
-        .max(core_start);
+    // Emphasis and table cells split words as Markdown does.
+    if let Some(at) = token.find(['*', '|']).filter(|_| token.len() > 1) {
+        let (before, rest) = token.split_at(at);
+        let (mark, after) = rest.split_at(1);
+        return format!("{}{mark}{}", word(before, has_links), word(after, has_links));
+    }
+    // Brackets, quotes and emphasis around a word, and the punctuation after it, stay outside its backticks. A closing
+    // parenthesis that the word opened stays inside: `geo.distance()`.
+    let core_start = token.find(|c: char| !"!([\"'".contains(c)).unwrap_or(token.len());
+    let mut core_end = token
+        .char_indices()
+        .rev()
+        .find(|(_, c)| !".,;:!?)]\"'".contains(*c))
+        .map_or(core_start, |(i, c)| i + c.len_utf8());
+    core_end = core_end.max(core_start);
+    while let Some(closing @ (')' | ']')) = token.get(core_end..).and_then(|t| t.chars().next()) {
+        let opening = if closing == ')' { '(' } else { '[' };
+        let inside = token.get(core_start..core_end).unwrap_or("");
+        if inside.matches(opening).count() <= inside.matches(closing).count() {
+            break;
+        }
+        core_end += 1;
+    }
     let head = token.get(..core_start).unwrap_or("");
-    let core = token.get(core_start..core_end).unwrap_or("").trim_end_matches(':');
-    let tail = token.get(core_start + core.len()..).unwrap_or("");
+    let core = token.get(core_start..core_end).unwrap_or("");
+    let tail = token.get(core_end..).unwrap_or("");
     if looks_code(core) {
         // Quotes around a code word go inside its backticks: clippy reads `'` beside a backtick as a quoted link.
         if let (Some(head), Some(tail)) = (head.strip_suffix('\''), tail.strip_prefix('\'')) {
@@ -692,8 +723,11 @@ fn escape(s: &str, has_links: bool) -> String {
 
 /// Returns whether clippy's `doc_markdown` wants this word in backticks.
 fn looks_code(w: &str) -> bool {
-    if w.is_empty() || VALID_IDENTS.contains(&w) {
+    if !w.contains(char::is_alphanumeric) || VALID_IDENTS.contains(&w) {
         return false;
+    }
+    if w.split(['\'', '[', ']', '\\']).any(clippy_flags) {
+        return true;
     }
     if w.contains("::") || w.contains('<') || w.contains('>') {
         return true;
@@ -712,6 +746,161 @@ fn looks_code(w: &str) -> bool {
             && s.chars().any(char::is_lowercase);
         underscore || camel
     })
+}
+
+/// Returns whether `clippy::doc_markdown` flags `part`, as its own `check_word` does: it trims what is no letter, digit or
+/// `:` from both ends, keeps a `()` after the word, and flags a `snake_case` word, a path with `::`, a `CamelCase`
+/// word, a call `f()` and a URL with a path. A word with both `_` and `-` is left alone.
+fn clippy_flags(part: &str) -> bool {
+    let edge = |c: char| !c.is_alphanumeric() && c != ':';
+    let start = part.len() - part.trim_start_matches(edge).len();
+    let trimmed = part.trim_matches(edge);
+    let called = part.get(start..start + trimmed.len() + "()".len()).filter(|w| w.ends_with("()"));
+    let mut w = called.unwrap_or(trimmed);
+    if !w.starts_with("::") {
+        w = w.strip_prefix(':').unwrap_or(w);
+    }
+    if !w.ends_with("::") {
+        w = w.strip_suffix(':').unwrap_or(w);
+    }
+    if VALID_IDENTS.contains(&w) || w.chars().all(|c| c == ':') {
+        return false;
+    }
+    let url = w.split_once(":/").is_some_and(|(scheme, _)| {
+        scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+            && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
+    });
+    let underscore = w != "_" && !w.contains("\\_") && w.contains('_');
+    if underscore && w != "-" && w.contains('-') && !url {
+        return false;
+    }
+    let camel = !w.starts_with(|c: char| c.is_ascii_digit() || c.is_ascii_lowercase()) && {
+        let s = w.strip_suffix('s').unwrap_or(w);
+        s.chars().all(char::is_alphanumeric)
+            && s.chars().filter(|c| c.is_uppercase()).count() > 1
+            && s.chars().any(char::is_lowercase)
+    };
+    url || underscore || w.contains("::") || camel || w.ends_with("()")
+}
+
+/// The HTML elements that a description may use, as the Markdown that each opening and closing tag becomes. A block
+/// becomes a blank line, an item a list item and inline markup its Markdown. A tag that is not listed stays text.
+const HTML_TAGS: &[(&str, &str, &str)] = &[
+    ("p", "\n\n", "\n\n"),
+    ("pre", "\n```\n", "\n```\n"),
+    ("div", "\n\n", "\n\n"),
+    ("ul", "\n\n", "\n\n"),
+    ("ol", "\n\n", "\n\n"),
+    ("dl", "\n\n", "\n\n"),
+    ("dt", "\n\n", ""),
+    ("dd", "\n\n", ""),
+    ("note", "\n\n", "\n\n"),
+    ("important", "\n\n", "\n\n"),
+    ("br", "\n\n", ""),
+    ("li", "\n- ", ""),
+    ("b", "**", "**"),
+    ("strong", "**", "**"),
+    ("i", "*", "*"),
+    ("em", "*", "*"),
+    ("code", "`", "`"),
+    ("span", "", ""),
+    ("u", "", ""),
+    ("summary", "", ""),
+    ("details", "", ""),
+];
+
+/// Returns `text` with its HTML as Markdown: the tags of [`HTML_TAGS`], and `<a href>` as a link. A description that
+/// escapes its HTML (`&lt;li&gt;`) means it as HTML too. Code, fenced or in backticks, stays as it is.
+fn html_to_markdown(text: &str) -> String {
+    if !text.contains(['<', '&']) {
+        return text.to_owned();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut fence: Option<String> = None;
+    for line in text.lines() {
+        let t = line.trim_start();
+        match &fence {
+            Some(marker) if t.starts_with(marker.as_str()) => fence = None,
+            Some(_) => {}
+            None => fence = fence_marker(t),
+        }
+        if fence.is_some() || fence_marker(t).is_some() {
+            out.push_str(line);
+        } else {
+            for (i, seg) in line.split('`').enumerate() {
+                if i > 0 {
+                    out.push('`');
+                }
+                if i % 2 == 1 { out.push_str(seg) } else { out.push_str(&html_line(seg)) }
+            }
+        }
+        out.push('\n');
+    }
+    // An item whose text starts on the next line (`<li>` and a line break) gets its text on the line of its marker.
+    while let Some(at) = out.find("\n- \n") {
+        let rest = out.get(at + "\n- \n".len()..).unwrap_or("").trim_start().to_owned();
+        out.truncate(at + "\n- ".len());
+        out.push_str(&rest);
+    }
+    out
+}
+
+/// The HTML entities that descriptions use, with their characters. Markdown would end a word at each, so they are
+/// decoded first. `&amp;` comes last: `&amp;lt;` is the text `&lt;`.
+const ENTITIES: [(&str, &str); 10] = [
+    ("&lt;", "<"),
+    ("&gt;", ">"),
+    ("&quot;", "\""),
+    ("&#39;", "'"),
+    ("&nbsp;", " "),
+    ("&reg;", "\u{ae}"),
+    ("&copy;", "\u{a9}"),
+    ("&trade;", "\u{2122}"),
+    ("&mdash;", "\u{2014}"),
+    ("&amp;", "&"),
+];
+
+/// Returns one line of prose with its HTML tags as Markdown.
+fn html_line(seg: &str) -> String {
+    let decoded = ENTITIES.iter().fold(seg.to_owned(), |text, (entity, c)| text.replace(entity, c));
+    let seg = decoded.as_str();
+    let mut out = String::with_capacity(seg.len());
+    let mut href: Option<String> = None;
+    let mut rest = seg;
+    while let Some(open) = rest.find('<') {
+        let (before, tag) = rest.split_at(open);
+        out.push_str(before);
+        let Some(close) = tag.find('>') else {
+            rest = tag;
+            break;
+        };
+        let inner = tag.get(1..close).unwrap_or("");
+        let closing = inner.starts_with('/');
+        let name = inner.trim_start_matches('/').split(|c: char| c.is_whitespace() || c == '/').next().unwrap_or("");
+        let name = name.to_ascii_lowercase();
+        if name == "a" {
+            if closing {
+                out.push_str(&href.take().map_or_else(String::new, |h| format!("]({h})")));
+            } else if let Some(h) = attribute(inner, "href") {
+                out.push('[');
+                href = Some(h.to_owned());
+            }
+        } else if let Some((_, opening, closed)) = HTML_TAGS.iter().find(|(n, ..)| *n == name) {
+            out.push_str(if closing { closed } else { opening });
+        } else {
+            out.push_str(tag.get(..=close).unwrap_or(""));
+        }
+        rest = tag.get(close + 1..).unwrap_or("");
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Returns the quoted value of attribute `name` in the inside of a tag.
+fn attribute<'a>(inner: &'a str, name: &str) -> Option<&'a str> {
+    let after = inner.split_once(&format!("{name}="))?.1;
+    let quote = after.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+    after.get(1..)?.split(quote).next()
 }
 
 /// Does the type contain a float (and so cannot derive `Eq`)?
@@ -907,5 +1096,35 @@ mod tests {
         assert_eq!(rustdoc("CamelCase's API"), "`CamelCase's` API");
         assert_eq!(rustdoc(">Permitted values: a\nnext"), "\\>Permitted values: a\nnext");
         assert_eq!(rustdoc("Use 'CccCampaign' here."), "Use `'CccCampaign'` here.");
+    }
+
+    /// One doc string per shape that `clippy::doc_markdown` flagged in public descriptions: HTML becomes Markdown, and a
+    /// word glued by `=`, `{}`, `:`, `/`, `*` or `()`, the text of a link, a bold word, an escaped tag, an entity and
+    /// letters beside non-ASCII text get the backticks that clippy asks for.
+    #[test]
+    fn spec_prose_of_every_flagged_shape_becomes_lint_clean() {
+        let cases = [
+            (
+                "<p>See <a href=\"https://a.b/API_ListBuckets.html\">ListBuckets</a>.</p> <p>Next.</p>",
+                "See [`ListBuckets`](https://a.b/API_ListBuckets.html).\n\nNext.",
+            ),
+            ("<ul><li>one_two</li><li>\n ThreeFour</li></ul>", "- `one_two`\n- `ThreeFour`"),
+            ("<pre class='x'>curl -X GET 'https://a.b/c'</pre>", "```text\ncurl -X GET 'https://a.b/c'\n```"),
+            ("Format: projects/{project_id}/datasets", "Format: `projects/{project_id}/datasets`"),
+            ("id=*account_id* and read:tl_articles", "id=*`account_id`* and `read:tl_articles`"),
+            ("Call geo.distance() first.", "Call `geo.distance()` first."),
+            (
+                "[OBError1](#OBError1) and &lt;li&gt;ReadBalances&lt;/li&gt;",
+                "[`OBError1`](#OBError1) and\n- `ReadBalances`",
+            ),
+            ("![bunq_OAuth](https://a.b/c.jpg)", "![`bunq_OAuth`](https://a.b/c.jpg)"),
+            ("* **BANK_STATEMENT**: a statement", "* **`BANK_STATEMENT`**: a statement"),
+            ("| Account| array[[OBAccount6](#OBAccount6)]|", "| Account| array[[`OBAccount6`](#OBAccount6)]|"),
+            ("OAuth\u{8a8d}\u{8a3c} is used", "`OAuth\u{8a8d}\u{8a3c}` is used"),
+            ("SmarTrip&reg; card at fabric:/shop/app1", "`SmarTrip\u{ae}` card at `fabric:/shop/app1`"),
+        ];
+        for (prose, doc) in cases {
+            assert_eq!(rustdoc(prose), doc, "{prose}");
+        }
     }
 }
