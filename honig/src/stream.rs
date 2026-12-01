@@ -59,9 +59,9 @@ impl<T> Items<T> {
     }
 
     /// Returns the records that `records` produces while the response is sent: items, events with an `id`, comments and
-    /// `retry` fields.
+    /// `retry` fields. An empty comment goes out after each quiet 15 seconds: see [`Items::heartbeat`].
     pub fn events<S: Stream<Item = Sse<T>> + Send + 'static>(records: S) -> Self {
-        Self::Events(ItemStream::produced(Box::pin(records)))
+        Self::Events(ItemStream::with(Inner::Produced { feed: Box::pin(records), heartbeat: Some(HEARTBEAT) }))
     }
 
     /// Returns the items if they are in memory.
@@ -88,19 +88,40 @@ impl<T: Send + 'static> Items<T> {
         self.map_events(|feed| Box::pin(futures_util::StreamExt::chain(first, feed)))
     }
 
-    /// Sends an empty comment whenever no record came for `every`. Proxies and load balancers that close an idle
-    /// connection then keep it open. Clients skip the comment. Only `Events` has comments.
+    /// Sends an empty comment whenever no record came for `every`, instead of 15 seconds. Proxies and load balancers
+    /// that close an idle connection then keep it open, and the server notices a client that left. Clients skip the
+    /// comment. Only `Events` has comments.
     #[must_use]
     pub fn heartbeat(self, every: std::time::Duration) -> Self {
-        self.map_events(|feed| Box::pin(crate::transport::heartbeat(feed, every, || Sse::Comment(String::new()))))
+        self.set_heartbeat(Some(every))
+    }
+
+    /// Sends no comment on a quiet stream.
+    #[must_use]
+    pub fn no_heartbeat(self) -> Self {
+        self.set_heartbeat(None)
+    }
+
+    fn set_heartbeat(self, every: Option<std::time::Duration>) -> Self {
+        if let Self::Events(records) = &self {
+            records.heartbeat(|heartbeat| *heartbeat = every);
+        }
+        self
     }
 
     /// Returns `Events` with `f` around the stream that produces them. Other items stay as they are.
     fn map_events(self, f: impl FnOnce(Feed<Sse<T>>) -> Feed<Sse<T>>) -> Self {
         match self {
-            Self::Events(records) => match records.take_feed() {
-                Some(feed) => Self::Events(ItemStream::produced(f(feed))),
-                None => Self::Events(records),
+            Self::Events(records) => match records.take_inner() {
+                Some(Inner::Produced { feed, heartbeat }) => {
+                    Self::Events(ItemStream::with(Inner::Produced { feed: f(feed), heartbeat }))
+                }
+                other => {
+                    if let Some(inner) = other {
+                        put_slot(&records.0, inner);
+                    }
+                    Self::Events(records)
+                }
             },
             other @ (Self::List(_) | Self::Stream(_)) => other,
         }
@@ -176,13 +197,18 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
                 return Ok(Body::new(body));
             }
             Self::Events(records) => {
-                let stream = records.take_feed().map(|s| ByteStream::new(Framed::new(s, framing, frame_record::<T>)));
+                let beat = records.heartbeat(|heartbeat| *heartbeat).flatten();
+                let stream = records.take_feed().map(|feed| match beat {
+                    Some(every) => Box::pin(crate::transport::heartbeat(feed, every, || Sse::Comment(String::new()))),
+                    None => feed,
+                });
+                let stream = stream.map(|s| ByteStream::new(Framed::new(s, framing, frame_record::<T>)));
                 return Ok(Body::stream(stream.unwrap_or_default()));
             }
             Self::Stream(items) => items,
         };
         let stream = match items.take_inner() {
-            Some(Inner::Produced(feed)) => ByteStream::new(Framed::new(feed, framing, frame_one::<T>)),
+            Some(Inner::Produced { feed, .. }) => ByteStream::new(Framed::new(feed, framing, frame_one::<T>)),
             Some(Inner::Decoding(decoder)) => {
                 let (read, rest) = decoder.into_unread();
                 ByteStream::new(crate::source::Leftover(Some(bytes::Bytes::from(read)), rest.take_source()))
@@ -508,9 +534,14 @@ type Decode<T> = fn(&mut Decoder<T>, &mut Context<'_>) -> Poll<Option<Result<T, 
 pub(crate) enum Inner<T> {
     /// Items decoded from a body as it arrives.
     Decoding(Box<Decoder<T>>),
-    /// Items that your code produces.
-    Produced(Feed<T>),
+    /// Items that your code produces. `heartbeat`: the quiet time after which an event stream sends a comment.
+    Produced { feed: Feed<T>, heartbeat: Option<std::time::Duration> },
 }
+
+/// How long an event stream stays quiet before it sends an empty comment, unless [`Items::heartbeat`] sets another
+/// time. It is the interval that the HTML standard suggests for server-sent events. Common proxies close a connection
+/// that is idle for 60 seconds.
+const HEARTBEAT: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// No item is pinned: each is decoded or pulled out of a boxed stream.
 impl<T> Unpin for ItemStream<T> {}
@@ -541,7 +572,16 @@ impl<T> ItemStream<T> {
 
     /// Returns the items of `feed`.
     pub(crate) fn produced(feed: Feed<T>) -> Self {
-        Self::with(Inner::Produced(feed))
+        Self::with(Inner::Produced { feed, heartbeat: None })
+    }
+
+    /// Runs `f` on the heartbeat of items that your code produces. `None` for a body that arrives.
+    fn heartbeat<R>(&self, f: impl FnOnce(&mut Option<std::time::Duration>) -> R) -> Option<R> {
+        let mut held = self.0.lock().ok()?;
+        match held.as_mut()? {
+            Inner::Produced { heartbeat, .. } => Some(f(heartbeat)),
+            Inner::Decoding(_) => None,
+        }
     }
 
     /// Returns whether both are the same stream: clones share it.
@@ -557,7 +597,7 @@ impl<T> ItemStream<T> {
     /// Returns the items that your code produces. `None` for a body that arrives.
     pub(crate) fn take_feed(&self) -> Option<Feed<T>> {
         match self.take_inner()? {
-            Inner::Produced(feed) => Some(feed),
+            Inner::Produced { feed, .. } => Some(feed),
             decoding @ Inner::Decoding(_) => {
                 put_slot(&self.0, decoding);
                 None
@@ -570,7 +610,7 @@ impl<T> ItemStream<T> {
         let mut held = self.0.lock().ok()?;
         match held.as_mut()? {
             Inner::Decoding(items) => Some(f(items)),
-            Inner::Produced(_) => None,
+            Inner::Produced { .. } => None,
         }
     }
 
@@ -622,7 +662,7 @@ impl<T> ItemStream<T> {
     fn poll_with(&mut self, cx: &mut Context<'_>, decode: Decode<T>) -> Poll<Option<Result<T, ClientError>>> {
         let poll = |held: &mut Option<Inner<T>>, cx: &mut Context<'_>| match held.as_mut() {
             Some(Inner::Decoding(items)) => decode(items, cx),
-            Some(Inner::Produced(feed)) => feed.as_mut().poll_next(cx).map(|item| item.map(Ok)),
+            Some(Inner::Produced { feed, .. }) => feed.as_mut().poll_next(cx).map(|item| item.map(Ok)),
             None => Poll::Ready(None),
         };
         if let Some(held) = std::sync::Arc::get_mut(&mut self.0).and_then(|m| m.get_mut().ok()) {
@@ -1209,6 +1249,20 @@ mod tests {
         assert!(stream.take_feed().is_none());
         let got: Vec<i32> = crate::block_on(stream.by_ref().map(Result::unwrap).collect());
         assert_eq!(got, [1, 2]);
+    }
+
+    /// An event stream with nothing to send sends a comment within 15 seconds, with no `heartbeat` call.
+    #[test]
+    fn an_idle_event_stream_beats_by_default() {
+        let idle = Items::<u8>::events(futures_util::stream::pending());
+        let mut body = idle.into_body(Framing::Sse).unwrap().into_stream();
+        let first = body.next();
+        let late = crate::transport::sleep(Duration::from_secs(16));
+        let first = match crate::block_on(futures_util::future::select(first, std::pin::pin!(late))) {
+            futures_util::future::Either::Left((chunk, _)) => chunk,
+            futures_util::future::Either::Right(_) => None,
+        };
+        assert!(first.is_some_and(|chunk| chunk.is_ok_and(|c| c.starts_with(b":"))), "no comment within 16 s");
     }
 
     #[test]
