@@ -110,19 +110,21 @@ fn normalize_booleans(v: &mut Value, ptr: &str, parent: &str, diags: &mut Diagno
 /// Upgrades to 3.2. Returns `None` if the document cannot be upgraded.
 pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<Value> {
     let mut v = value;
-    let mut version = detect(&v, diags)?;
+    let source = detect(&v, diags)?;
     normalize_booleans(&mut v, "", "", diags);
+    let mut version = source;
     if version == Version::V32 {
-        return Some(recursive_refs(v31_to_v32::repair_all(v, diags), diags));
+        v = v31_to_v32::repair_all(v, diags);
     }
-    loop {
+    while version != Version::V32 {
         (v, version) = match version {
             Version::V20 => (v20_to_v30::upgrade(v, diags), Version::V30),
             Version::V30 => (v30_to_v31::upgrade(v, diags), Version::V31),
-            Version::V31 => (v31_to_v32::upgrade(v, diags), Version::V32),
-            Version::V32 => return Some(recursive_refs(v, diags)),
+            Version::V31 | Version::V32 => (v31_to_v32::upgrade(v, diags), Version::V32),
         };
     }
+    crate::validate::default_value::drop_refused(&mut v, source, diags);
+    Some(recursive_refs(v, diags))
 }
 
 /// Rewrites JSON Schema 2019-09 `$recursiveRef: "#"` as a `$ref` to the schema that it
