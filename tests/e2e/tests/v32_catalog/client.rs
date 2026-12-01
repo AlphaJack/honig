@@ -136,11 +136,11 @@ fn feed(
     last_event_id: Option<&str>,
     retry: Duration,
 ) -> api::Items<types::ProductEvent> {
-    let after = last_event_id.and_then(|id| events.iter().position(|(e, _)| e == id)).map_or(0, |i| i + 1);
-    let events = events.iter().skip(after);
-    let records = std::iter::once(honig::Sse::Retry(retry))
-        .chain(events.map(|(id, item)| honig::Sse::with_id(id.clone(), item.clone())));
-    api::Items::events(futures_util::stream::iter(records.collect::<Vec<_>>())).heartbeat(Duration::from_secs(60))
+    let after = events.iter().position(|(id, _)| Some(id.as_str()) == last_event_id).map_or(0, |i| i + 1);
+    let records: Vec<_> = std::iter::once(honig::Sse::Retry(retry))
+        .chain(events[after..].iter().map(|(id, item)| honig::Sse::with_id(id.clone(), item.clone())))
+        .collect();
+    api::Items::events(futures_util::stream::iter(records)).heartbeat(Duration::from_secs(60))
 }
 // ANCHOR_END: feed
 
