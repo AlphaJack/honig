@@ -2876,40 +2876,6 @@ pub enum StoreCode {
     }
 );
 ::honig::object! {
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Grid {
-        #[optional]
-        pub foo: String,
-        #[optional]
-        pub a: i64,
-        #[optional]
-        pub b: i64,
-        #[optional]
-        pub c: i64,
-        #[optional]
-        pub d: i64,
-        #[optional]
-        pub e: i64,
-    }
-}
-impl Grid {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            foo: None,
-            a: None,
-            b: None,
-            c: None,
-            d: None,
-            e: None,
-        }
-    }
-}
-pub type StockByShopAndShelf = std::collections::BTreeMap<
-    String,
-    std::collections::BTreeMap<String, Vec<i64>>,
->;
-::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
         pub kind: ImageNoteKind,
@@ -4374,19 +4340,6 @@ pub mod builders {
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }
-    }
-    ::honig::typestate_builder! {
-        Grid => super::Grid;
-        required {}
-        optional {
-            foo(foo): String = "foo" => some, None,
-            a(a): i64 = "a" => some, None,
-            b(b): i64 = "b" => some, None,
-            c(c): i64 = "c" => some, None,
-            d(d): i64 = "d" => some, None,
-            e(e): i64 = "e" => some, None,
-        }
-        fixed {}
     }
     ::honig::typestate_builder! {
         ImageNote => super::ImageNote;
