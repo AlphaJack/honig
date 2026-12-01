@@ -632,6 +632,42 @@ impl Receipt {
         Self { number }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Page(pub(super) PageFields);
+::honig::checked_deserialize!(Page, PageFields, once);
+impl Page {
+    fn checked(
+        value: PageFields,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for name in object.map(|(name, _)| name) {
+                        if !(matches!(name, "next" | "size")) {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::InstanceLocation::Key(
+                                    &::honig::InstanceLocation::Root,
+                                    name,
+                                ),
+                                "is not allowed (unevaluatedProperties)",
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Page, PageFields);
+::honig::checked_impls!(Page, PageFields);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
@@ -1760,6 +1796,28 @@ impl SealFields {
         Self { batch: None }
     }
 }
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct PageFields {
+        #[optional]
+        pub next: String,
+        #[optional]
+        pub size: i64,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl PageFields {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            next: None,
+            size: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CropVariants {
     String(String),
@@ -2064,6 +2122,17 @@ pub mod builders {
         }
         optional {}
         fixed {}
+    }
+    ::honig::typestate_builder! {
+        Page => super::PageFields, try_from super::Page;
+        required {}
+        optional {
+            next(next): String = "next" => some, None,
+            size(size): i64 = "size" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
     }
     ::honig::typestate_builder! {
         ImageNote => super::ImageNote;
@@ -2375,6 +2444,17 @@ pub mod builders {
             batch(batch): types::SealBatch = "batch" => some, None,
         }
         fixed {}
+    }
+    ::honig::typestate_builder! {
+        PageFields => super::PageFields;
+        required {}
+        optional {
+            next(next): String = "next" => some, None,
+            size(size): i64 = "size" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
     }
     ::honig::typestate_builder! {
         NoteTextNoteFields => super::NoteTextNoteFields;

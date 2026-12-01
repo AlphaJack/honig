@@ -457,7 +457,9 @@ fn evaluated_expr(
     }
     let mut parts = vec![];
     if !ev.names.is_empty() {
-        let names = ev.names.iter().map(|n| lit(n));
+        // Two members may declare one name: each is listed once.
+        let mut seen = std::collections::BTreeSet::new();
+        let names = ev.names.iter().filter(|n| seen.insert(n.as_str())).map(|n| lit(n));
         parts.push(quote!(matches!(name, #(#names)|*)));
     }
     for p in &ev.patterns {
