@@ -4,7 +4,6 @@
 
 use std::borrow::Cow;
 use std::future::Future;
-use std::sync::Arc;
 
 #[cfg(any(test, doc))]
 use super::operation::Op;
@@ -19,19 +18,19 @@ use crate::{
 pub struct Config<Id> {
     /// The largest request body buffered, in bytes.
     pub(crate) max_body_bytes: usize,
-    /// Renders a request the server answers without your handler's response.
-    pub(crate) errors: Arc<dyn Fn(Rejection<Id>) -> Response + Send + Sync>,
+    /// Renders a request the server answers without your handler's response: the `error_response` of the `Api`.
+    pub(crate) errors: fn(Rejection<Id>) -> Response,
 }
 
 impl<Id> Clone for Config<Id> {
     fn clone(&self) -> Self {
-        Self { max_body_bytes: self.max_body_bytes, errors: Arc::clone(&self.errors) }
+        Self { max_body_bytes: self.max_body_bytes, errors: self.errors }
     }
 }
 
 impl<Id: Operation> Default for Config<Id> {
     fn default() -> Self {
-        Self { max_body_bytes: BODY_LIMIT, errors: Arc::new(|rejection: Rejection<Id>| rejection.response()) }
+        Self { max_body_bytes: BODY_LIMIT, errors: |rejection| rejection.response() }
     }
 }
 

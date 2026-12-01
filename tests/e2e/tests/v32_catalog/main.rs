@@ -6,6 +6,7 @@
 mod support;
 
 mod adapters;
+#[macro_use]
 mod auth;
 mod client;
 mod errors;
