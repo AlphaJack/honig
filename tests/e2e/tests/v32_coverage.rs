@@ -126,3 +126,12 @@ fn names_keep_their_letters() {
         serde_json::from_value(json!({"Preço por Frasco": 7.5, "estoque": "在庫切れ。"})).unwrap();
     assert_eq!(format!("{listing:?}"), "Listing { preço_por_frasco: Some(7.5), estoque: Some(在庫切れ) }");
 }
+
+/// Each shelf checks its own jars, so the list of shelves checks none a second time and still refuses a jar without
+/// its `sku`.
+#[test]
+fn a_list_of_checked_items_still_refuses_a_bad_item() {
+    let good: types::Shelves = serde_json::from_value(json!([[{"sku": "acacia"}], []])).unwrap();
+    assert_eq!(serde_json::to_value(&good).unwrap(), json!([[{"sku": "acacia"}], []]));
+    assert!(serde_json::from_value::<types::Shelves>(json!([[{"sku": "acacia"}], [{}]])).is_err());
+}
