@@ -200,6 +200,19 @@ fn default_type(v: &serde_json::Value) -> &'static str {
     if v.is_boolean() { "boolean" } else { "string" }
 }
 
+/// Past one chunk of operations, a last chunk of one operation calls it without a `match` of one `_` arm.
+#[test]
+fn a_dispatch_chunk_of_one_operation_has_no_match() {
+    let get = |id: String| json!({"get": {"operationId": id, "responses": {"204": {"description": "ok"}}}});
+    let paths: serde_json::Map<String, serde_json::Value> =
+        (0..26).map(|i| (format!("/jars/{i}"), get(format!("jar{i}")))).collect();
+    let doc = common::spec("3.2.0", &serde_json::Value::Object(paths), &json!({}));
+    let files = common::generate("dispatch-chunk", &doc, &crate::emit::Options::default());
+    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    assert!(server.contains("asyncfndispatch_1<A:Api>(api:&A,_:usize,"), "{server}");
+    assert!(!server.contains("matchat{_=>"), "{server}");
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {
