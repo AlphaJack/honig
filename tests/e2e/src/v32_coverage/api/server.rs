@@ -8,6 +8,16 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::get_report::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_report::Result> + Send;
+    fn get_catalog(
+        &self,
+        params: ops::get_catalog::Params,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::get_catalog::Result> + Send;
+    fn get_catalog_params(
+        &self,
+        params: ops::get_catalog_params::Params,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::get_catalog_params::Result> + Send;
     fn ping(
         &self,
         params: ops::ping::Params,
@@ -37,6 +47,8 @@ pub trait Api: Send + Sync + Sized + 'static {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
     GetReport,
+    GetCatalog,
+    GetCatalogParams,
     Ping,
     Archive,
     Unarchive,
@@ -47,6 +59,8 @@ impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
             Self::GetReport => &GET_REPORT_OP,
+            Self::GetCatalog => &GET_CATALOG_OP,
+            Self::GetCatalogParams => &GET_CATALOG_PARAMS_OP,
             Self::Ping => &PING_OP,
             Self::Archive => &ARCHIVE_OP,
             Self::Unarchive => &UNARCHIVE_OP,
@@ -65,27 +79,46 @@ const fn error_schema(
     None
 }
 static METHODS: &[&[(&str, Operation)]] = &[
+    &[("GET", Operation::GetCatalog)],
     &[("GET", Operation::Ping)],
     &[("POST", Operation::Archive), ("DELETE", Operation::Unarchive)],
     &[("POST", Operation::AddNote)],
     &[("GET", Operation::FindBox)],
+    &[("GET", Operation::GetCatalogParams)],
     &[("GET", Operation::GetReport)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("ping", 1), ("boxes", 4), ("notes", 3), ("archive", 2), ("reports", 5)],
+        &[
+            ("ping", 2),
+            ("boxes", 5),
+            ("notes", 4),
+            ("archive", 3),
+            ("catalog", 1),
+            ("reports", 7),
+        ],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
     ),
-    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
+    ::honig::__private::node(&[("params", 6)], &[], ::honig::__private::Node::NONE, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 3),
-    ::honig::__private::node(&[], &[], 6, ::honig::__private::Node::NONE),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 4),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 5),
+    ::honig::__private::node(&[], &[], 8, ::honig::__private::Node::NONE),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 6),
 ];
-static PATHS: &[&str] = &["/archive", "/boxes", "/notes", "/ping", "/reports/{s1}"];
+static PATHS: &[&str] = &[
+    "/archive",
+    "/boxes",
+    "/catalog",
+    "/catalog/params",
+    "/notes",
+    "/ping",
+    "/reports/{s1}",
+];
 pub struct Routes<A>(std::sync::Arc<A>);
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
@@ -176,6 +209,10 @@ async fn dispatch<A: Api>(
 ) -> ::honig::Response {
     match op {
         Operation::GetReport => Box::pin(get_report(api, routed, call)).await,
+        Operation::GetCatalog => Box::pin(get_catalog(api, routed, call)).await,
+        Operation::GetCatalogParams => {
+            Box::pin(get_catalog_params(api, routed, call)).await
+        }
         Operation::Ping => Box::pin(ping(api, routed, call)).await,
         Operation::Archive => Box::pin(archive(api, routed, call)).await,
         Operation::Unarchive => Box::pin(unarchive(api, routed, call)).await,
@@ -202,56 +239,136 @@ async fn get_report<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_report::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, media, .. } = *incoming;
+        Ok(ops::get_report::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+            media: ops::get_report::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: &ops::get_report::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::get_report::Response::Ok(body) => {
+                    let mut r = ::honig::__private::new_response(200);
+                    match &**body {
+                        ops::get_report::OkBody::Json(b) => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode(b)?,
+                            );
+                        }
+                        ops::get_report::OkBody::HalJson(b) => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/hal+json",
+                                ::honig::__private::json_encode(b)?,
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_report::Response::NotFound => {
+                    ::honig::__private::new_response(404)
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_report_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_report(p, c)),
-        encode: |r, _| get_report_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn get_report_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_report::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, media, .. } = *incoming;
-    Ok(ops::get_report::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-        media: ops::get_report::Media::from_index(media),
-    })
+static GET_CATALOG_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "get_catalog",
+    "GET",
+    "/catalog",
+    "GET /catalog",
+    error_schema,
+);
+async fn get_catalog<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_catalog::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::get_catalog::Params {
+            q: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "q", "/query/q")?,
+                "/query/q",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::get_catalog::Response) -> ::honig::Response {
+        let ops::get_catalog::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| params(&i),
+        call: |a, p, (), c| Box::pin(a.get_catalog(p, c)),
+        encode: |r, _| Ok(to_response(&r)),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn get_report_encode(
-    resp: &ops::get_report::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::get_report::Response::Ok(body) => {
-                let mut r = ::honig::__private::new_response(200);
-                match &**body {
-                    ops::get_report::OkBody::Json(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/json",
-                            ::honig::__private::json_encode(b)?,
-                        );
-                    }
-                    ops::get_report::OkBody::HalJson(b) => {
-                        ::honig::Message::set_body(
-                            &mut r,
-                            "application/hal+json",
-                            ::honig::__private::json_encode(b)?,
-                        );
-                    }
-                }
-                r
-            }
-            ops::get_report::Response::NotFound => ::honig::__private::new_response(404),
-        },
-    )
+static GET_CATALOG_PARAMS_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "get_catalog_params",
+    "GET",
+    "/catalog/params",
+    "GET /catalog/params",
+    error_schema,
+);
+async fn get_catalog_params<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_catalog_params::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::get_catalog_params::Params {
+            q: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "q", "/query/q")?,
+                "/query/q",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::get_catalog_params::Response) -> ::honig::Response {
+        let ops::get_catalog_params::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| params(&i),
+        call: |a, p, (), c| Box::pin(a.get_catalog_params(p, c)),
+        encode: |r, _| Ok(to_response(&r)),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
 static PING_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "ping",
@@ -269,17 +386,17 @@ async fn ping<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::ping::Response) -> ::honig::Response {
+        let ops::ping::Response::Default { status } = resp;
+        ::honig::__private::new_response(status.as_u16())
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::ping::Params {}),
         call: |a, p, (), c| Box::pin(a.ping(p, c)),
-        encode: |r, _| Ok(ping_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn ping_encode(resp: &ops::ping::Response) -> ::honig::Response {
-    let ops::ping::Response::Default { status } = resp;
-    ::honig::__private::new_response(status.as_u16())
 }
 static ARCHIVE_OP: ::honig::__private::Op = ::honig::__private::Op {
     error_media: |status| match status {
@@ -303,29 +420,31 @@ async fn archive<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::archive::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::archive::Response::NoContent => {
+                    ::honig::__private::new_response(204)
+                }
+                ops::archive::Response::Conflict(body) => {
+                    ::honig::__private::body_response(
+                        409,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::archive::Params {}),
         call: |a, p, (), c| Box::pin(a.archive(p, c)),
-        encode: |r, _| archive_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn archive_encode(
-    resp: &ops::archive::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::archive::Response::NoContent => ::honig::__private::new_response(204),
-            ops::archive::Response::Conflict(body) => {
-                ::honig::__private::body_response(
-                    409,
-                    "application/json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-        },
-    )
 }
 static UNARCHIVE_OP: ::honig::__private::Op = ::honig::__private::Op {
     error_media: |status| match status {
@@ -349,29 +468,31 @@ async fn unarchive<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::unarchive::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::unarchive::Response::NoContent => {
+                    ::honig::__private::new_response(204)
+                }
+                ops::unarchive::Response::Conflict(body) => {
+                    ::honig::__private::body_response(
+                        409,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::unarchive::Params {}),
         call: |a, p, (), c| Box::pin(a.unarchive(p, c)),
-        encode: |r, _| unarchive_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn unarchive_encode(
-    resp: &ops::unarchive::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::unarchive::Response::NoContent => ::honig::__private::new_response(204),
-            ops::unarchive::Response::Conflict(body) => {
-                ::honig::__private::body_response(
-                    409,
-                    "application/json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-        },
-    )
 }
 static ADD_NOTE_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -392,55 +513,55 @@ async fn add_note<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::add_note::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::add_note::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::add_note::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::add_note::Response::Created { body, x_count, x_tags } = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(201);
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_count,
+                ::honig::__private::Enc::SIMPLE,
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Count", h)?;
+            }
+            if let Some(h) = ::honig::__private::encode_header(
+                &x_tags,
+                ::honig::__private::Enc {
+                    style: ::honig::__private::Style::Simple,
+                    explode: true,
+                    allow_reserved: false,
+                },
+            )? {
+                ::honig::Message::set_header(&mut r, "X-Tags", h)?;
+            }
+            ::honig::Message::set_body(
+                &mut r,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            );
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: add_note_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.add_note(p, c)),
-        encode: |r, _| add_note_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn add_note_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::add_note::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::add_note::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn add_note_encode(
-    resp: &ops::add_note::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::add_note::Response::Created { body, x_count, x_tags } = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(201);
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_count,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Count", h)?;
-        }
-        if let Some(h) = ::honig::__private::encode_header(
-            &x_tags,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Simple,
-                explode: true,
-                allow_reserved: false,
-            },
-        )? {
-            ::honig::Message::set_header(&mut r, "X-Tags", h)?;
-        }
-        ::honig::Message::set_body(
-            &mut r,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        );
-        r
-    })
 }
 static FIND_BOX_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -461,62 +582,62 @@ async fn find_box<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::find_box::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::find_box::Params {
+            width: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "width", "/query/width")?,
+                "/query/width",
+            )?,
+            height: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "height", "/query/height")?,
+                "/query/height",
+            )?,
+            depth: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "depth", "/query/depth")?,
+                "/query/depth",
+            )?,
+            weight: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "weight", "/query/weight")?,
+                "/query/weight",
+            )?,
+            color: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "color", "/query/color")?,
+                "/query/color",
+            )?,
+            shelf: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "shelf", "/query/shelf")?,
+                "/query/shelf",
+            )?,
+            row: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "row", "/query/row")?,
+                "/query/row",
+            )?,
+            bin: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "bin", "/query/bin")?,
+                "/query/bin",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::find_box::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::find_box::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| find_box_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.find_box(p, c)),
-        encode: |r, _| find_box_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn find_box_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::find_box::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::find_box::Params {
-        width: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "width", "/query/width")?,
-            "/query/width",
-        )?,
-        height: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "height", "/query/height")?,
-            "/query/height",
-        )?,
-        depth: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "depth", "/query/depth")?,
-            "/query/depth",
-        )?,
-        weight: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "weight", "/query/weight")?,
-            "/query/weight",
-        )?,
-        color: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "color", "/query/color")?,
-            "/query/color",
-        )?,
-        shelf: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "shelf", "/query/shelf")?,
-            "/query/shelf",
-        )?,
-        row: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "row", "/query/row")?,
-            "/query/row",
-        )?,
-        bin: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "bin", "/query/bin")?,
-            "/query/bin",
-        )?,
-    })
-}
-fn find_box_encode(
-    resp: &ops::find_box::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::find_box::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }

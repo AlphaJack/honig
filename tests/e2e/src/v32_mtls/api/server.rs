@@ -317,11 +317,15 @@ async fn private<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::private::Response) -> ::honig::Response {
+        let ops::private::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::private::Params {}),
         call: |a, p, s, c| Box::pin(a.private(p, s, c)),
-        encode: |r, _| Ok(private_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -338,10 +342,6 @@ async fn private<A: Api>(
         )
         .await
 }
-fn private_encode(resp: &ops::private::Response) -> ::honig::Response {
-    let ops::private::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static TOKEN_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
     ..::honig::__private::Op::new("token", "GET", "/token", "GET /token", error_schema)
@@ -355,11 +355,15 @@ async fn token<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::token::Response) -> ::honig::Response {
+        let ops::token::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::token::Params {}),
         call: |a, p, s, c| Box::pin(a.token(p, s, c)),
-        encode: |r, _| Ok(token_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -376,10 +380,6 @@ async fn token<A: Api>(
         )
         .await
 }
-fn token_encode(resp: &ops::token::Response) -> ::honig::Response {
-    let ops::token::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static KEYED_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_2,
     ..::honig::__private::Op::new("keyed", "GET", "/keyed", "GET /keyed", error_schema)
@@ -393,11 +393,15 @@ async fn keyed<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::keyed::Response) -> ::honig::Response {
+        let ops::keyed::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::keyed::Params {}),
         call: |a, p, s, c| Box::pin(a.keyed(p, s, c)),
-        encode: |r, _| Ok(keyed_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -420,8 +424,4 @@ async fn keyed<A: Api>(
             &steps,
         )
         .await
-}
-fn keyed_encode(resp: &ops::keyed::Response) -> ::honig::Response {
-    let ops::keyed::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

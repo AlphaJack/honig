@@ -383,43 +383,43 @@ async fn create_account<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::create_account::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::create_account::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::create_account::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::create_account::Response::Created(body) => {
+                    ::honig::__private::body_response(
+                        201,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+                ops::create_account::Response::Conflict => {
+                    ::honig::__private::new_response(409)
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_account_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.create_account(p, c)),
-        encode: |r, _| create_account_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn create_account_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_account::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::create_account::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn create_account_encode(
-    resp: &ops::create_account::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::create_account::Response::Created(body) => {
-                ::honig::__private::body_response(
-                    201,
-                    "application/json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-            ops::create_account::Response::Conflict => {
-                ::honig::__private::new_response(409)
-            }
-        },
-    )
 }
 static SIGN_IN_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
@@ -440,11 +440,41 @@ async fn sign_in<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::sign_in::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::sign_in::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::sign_in::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::sign_in::Response::NoContent { set_cookie } => {
+                    let mut r = ::honig::__private::new_response(204);
+                    for h in ::honig::__private::encode_header_lines(&set_cookie)? {
+                        ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
+                    }
+                    r
+                }
+                ops::sign_in::Response::Unauthorized => {
+                    ::honig::__private::new_response(401)
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: sign_in_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.sign_in(p, s, c)),
-        encode: |r, _| sign_in_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -460,34 +490,6 @@ async fn sign_in<A: Api>(
             &steps,
         )
         .await
-}
-fn sign_in_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::sign_in::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::sign_in::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn sign_in_encode(
-    resp: &ops::sign_in::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::sign_in::Response::NoContent { set_cookie } => {
-                let mut r = ::honig::__private::new_response(204);
-                for h in ::honig::__private::encode_header_lines(&set_cookie)? {
-                    ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
-                }
-                r
-            }
-            ops::sign_in::Response::Unauthorized => ::honig::__private::new_response(401),
-        },
-    )
 }
 static SIGN_OUT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
@@ -508,11 +510,23 @@ async fn sign_out<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::sign_out::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::sign_out::Response::NoContent { set_cookie } = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(204);
+            for h in ::honig::__private::encode_header_lines(&set_cookie)? {
+                ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
+            }
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::sign_out::Params {}),
         call: |a, p, s, c| Box::pin(a.sign_out(p, s, c)),
-        encode: |r, _| sign_out_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -528,18 +542,6 @@ async fn sign_out<A: Api>(
             &steps,
         )
         .await
-}
-fn sign_out_encode(
-    resp: &ops::sign_out::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::sign_out::Response::NoContent { set_cookie } = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(204);
-        for h in ::honig::__private::encode_header_lines(&set_cookie)? {
-            ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
-        }
-        r
-    })
 }
 static LIST_DEALS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_2,
@@ -561,11 +563,23 @@ async fn list_deals<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::list_deals::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::list_deals::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_deals::Params {}),
         call: |a, p, s, c| Box::pin(a.list_deals(p, s, c)),
-        encode: |r, _| list_deals_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -590,18 +604,6 @@ async fn list_deals<A: Api>(
         )
         .await
 }
-fn list_deals_encode(
-    resp: &ops::list_deals::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::list_deals::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
-}
 static CHECKOUT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_3,
     produces: &["application/json"],
@@ -622,11 +624,35 @@ async fn checkout<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::checkout::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::checkout::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::checkout::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::checkout::Response::Created(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                201,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: checkout_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.checkout(p, s, c)),
-        encode: |r, _| checkout_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -650,30 +676,6 @@ async fn checkout<A: Api>(
         )
         .await
 }
-fn checkout_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::checkout::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::checkout::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn checkout_encode(
-    resp: &ops::checkout::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::checkout::Response::Created(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            201,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
-}
 static LIST_ORDERS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_4,
     produces: &["application/json"],
@@ -694,11 +696,23 @@ async fn list_orders<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::list_orders::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::list_orders::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_orders::Params {}),
         call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
-        encode: |r, _| list_orders_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -714,18 +728,6 @@ async fn list_orders<A: Api>(
             &steps,
         )
         .await
-}
-fn list_orders_encode(
-    resp: &ops::list_orders::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::list_orders::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static CANCEL_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_5,
@@ -746,11 +748,28 @@ async fn cancel_order<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::cancel_order::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::cancel_order::Params {
+            order_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/orderId",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::cancel_order::Response) -> ::honig::Response {
+        let ops::cancel_order::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| cancel_order_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.cancel_order(p, s, c)),
-        encode: |r, _| Ok(cancel_order_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -766,23 +785,6 @@ async fn cancel_order<A: Api>(
             &steps,
         )
         .await
-}
-fn cancel_order_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::cancel_order::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::cancel_order::Params {
-        order_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/orderId",
-        )?,
-    })
-}
-fn cancel_order_encode(resp: &ops::cancel_order::Response) -> ::honig::Response {
-    let ops::cancel_order::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static SET_GIFT_NOTE_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_5,
@@ -803,11 +805,33 @@ async fn set_gift_note<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::set_gift_note::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["text/plain"],
+        )?;
+        Ok(ops::set_gift_note::Params {
+            order_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/orderId",
+            )?,
+            body: ::honig::__private::text_decode_as(None, &body)?,
+        })
+    }
+    fn to_response(resp: &ops::set_gift_note::Response) -> ::honig::Response {
+        let ops::set_gift_note::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: set_gift_note_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.set_gift_note(p, s, c)),
-        encode: |r, _| Ok(set_gift_note_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -823,26 +847,4 @@ async fn set_gift_note<A: Api>(
             &steps,
         )
         .await
-}
-fn set_gift_note_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::set_gift_note::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["text/plain"],
-    )?;
-    Ok(ops::set_gift_note::Params {
-        order_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/orderId",
-        )?,
-        body: ::honig::__private::text_decode_as(None, &body)?,
-    })
-}
-fn set_gift_note_encode(resp: &ops::set_gift_note::Response) -> ::honig::Response {
-    let ops::set_gift_note::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

@@ -224,28 +224,28 @@ async fn hive_stream<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: ops::hive_stream::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::hive_stream::Response::Ok(body) = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_items(
+                &mut r,
+                "text/event-stream",
+                body,
+                ::honig::Framing::Sse,
+            )?;
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::hive_stream::Params {}),
         call: |a, p, (), c| Box::pin(a.hive_stream(p, c)),
-        encode: |r, _| hive_stream_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn hive_stream_encode(
-    resp: ops::hive_stream::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::hive_stream::Response::Ok(body) = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        ::honig::__private::set_items(
-            &mut r,
-            "text/event-stream",
-            body,
-            ::honig::Framing::Sse,
-        )?;
-        r
-    })
 }
 static HIVE_LINES_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/jsonl"],
@@ -266,28 +266,28 @@ async fn hive_lines<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: ops::hive_lines::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::hive_lines::Response::Ok(body) = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_items(
+                &mut r,
+                "application/jsonl",
+                body,
+                ::honig::Framing::JsonLines,
+            )?;
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::hive_lines::Params {}),
         call: |a, p, (), c| Box::pin(a.hive_lines(p, c)),
-        encode: |r, _| hive_lines_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn hive_lines_encode(
-    resp: ops::hive_lines::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::hive_lines::Response::Ok(body) = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        ::honig::__private::set_items(
-            &mut r,
-            "application/jsonl",
-            body,
-            ::honig::Framing::JsonLines,
-        )?;
-        r
-    })
 }
 static HIVE_UPDATES_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["text/event-stream"],
@@ -308,28 +308,28 @@ async fn hive_updates<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: ops::hive_updates::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::hive_updates::Response::Ok(body) = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_items(
+                &mut r,
+                "text/event-stream",
+                body,
+                ::honig::Framing::Sse,
+            )?;
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::hive_updates::Params {}),
         call: |a, p, (), c| Box::pin(a.hive_updates(p, c)),
-        encode: |r, _| hive_updates_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn hive_updates_encode(
-    resp: ops::hive_updates::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::hive_updates::Response::Ok(body) = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        ::honig::__private::set_items(
-            &mut r,
-            "text/event-stream",
-            body,
-            ::honig::Framing::Sse,
-        )?;
-        r
-    })
 }
 static SUPPORT_STREAM_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["text/event-stream"],
@@ -350,28 +350,28 @@ async fn support_stream<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: ops::support_stream::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::support_stream::Response::Ok(body) = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_items(
+                &mut r,
+                "text/event-stream",
+                body,
+                ::honig::Framing::Sse,
+            )?;
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::support_stream::Params {}),
         call: |a, p, (), c| Box::pin(a.support_stream(p, c)),
-        encode: |r, _| support_stream_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn support_stream_encode(
-    resp: ops::support_stream::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::support_stream::Response::Ok(body) = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        ::honig::__private::set_items(
-            &mut r,
-            "text/event-stream",
-            body,
-            ::honig::Framing::Sse,
-        )?;
-        r
-    })
 }
 static HIVE_BATCH_OP: ::honig::__private::Op = ::honig::__private::Op {
     takes_body: true,
@@ -392,37 +392,37 @@ async fn hive_batch<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::hive_batch::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, stream, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/jsonl"],
+        )?;
+        Ok(ops::hive_batch::Params {
+            body: ::honig::Items::received(&body, &stream, ::honig::Framing::JsonLines)
+                .and_then(|items| {
+                    items
+                        .limited(::honig::__private::Limits {
+                            min: Some(2),
+                            max: Some(3),
+                            unique: true,
+                        })
+                })?,
+        })
+    }
+    fn to_response(resp: &ops::hive_batch::Response) -> ::honig::Response {
+        let ops::hive_batch::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: hive_batch_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.hive_batch(p, c)),
-        encode: |r, _| Ok(hive_batch_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn hive_batch_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::hive_batch::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, stream, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/jsonl"],
-    )?;
-    Ok(ops::hive_batch::Params {
-        body: ::honig::Items::received(&body, &stream, ::honig::Framing::JsonLines)
-            .and_then(|items| {
-                items
-                    .limited(::honig::__private::Limits {
-                        min: Some(2),
-                        max: Some(3),
-                        unique: true,
-                    })
-            })?,
-    })
-}
-fn hive_batch_encode(resp: &ops::hive_batch::Response) -> ::honig::Response {
-    let ops::hive_batch::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static HIVE_TOP_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/jsonl"],
@@ -443,26 +443,26 @@ async fn hive_top<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: ops::hive_top::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::hive_top::Response::Ok(body) = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_items(
+                &mut r,
+                "application/jsonl",
+                body,
+                ::honig::Framing::JsonLines,
+            )?;
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::hive_top::Params {}),
         call: |a, p, (), c| Box::pin(a.hive_top(p, c)),
-        encode: |r, _| hive_top_encode(r),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn hive_top_encode(
-    resp: ops::hive_top::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::hive_top::Response::Ok(body) = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        ::honig::__private::set_items(
-            &mut r,
-            "application/jsonl",
-            body,
-            ::honig::Framing::JsonLines,
-        )?;
-        r
-    })
 }

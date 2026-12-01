@@ -8,7 +8,6 @@ use crate::emit::rust::http::codec::{Decode, Held};
 use crate::emit::rust::http::paths::template;
 use crate::emit::rust::http::shared::Boxing;
 use crate::emit::rust::http::shared::{num, shape, style};
-use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::snake_ident;
 use crate::emit::rust::syntax::{json_tokens, lit};
@@ -181,7 +180,7 @@ pub(crate) fn server_params(
     inputs: &ParamInputs,
     bx: &Boxing,
 ) -> TokenStream {
-    let f = format_ident!("{}_params", snake(&op.name));
+    let f = format_ident!("params");
     let read = [
         (inputs.req, quote!(request: req)),
         (inputs.caps, quote!(caps)),

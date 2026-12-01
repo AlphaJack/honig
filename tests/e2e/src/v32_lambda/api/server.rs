@@ -166,63 +166,63 @@ async fn get_item<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_item::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, query, .. } = *incoming;
+        Ok(ops::get_item::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+            tag: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "tag",
+                    "/query/tag",
+                    ::honig::__private::Style::Form,
+                    ::honig::__private::Shape::Array,
+                    true,
+                )?,
+                "/query/tag",
+            )?,
+            x_trace: ::honig::__private::from_text(
+                ::honig::__private::joined_header(req.headers(), "X-Trace")
+                    .map(::honig::__private::trimmed_header),
+                "/header/X-Trace",
+            )?,
+            session: ::honig::__private::from_text(
+                ::honig::__private::cookie_text(
+                    ::honig::Message::header(req, "cookie").as_deref(),
+                    "session",
+                    "/cookie/session",
+                    ::honig::__private::Style::Form,
+                )?,
+                "/cookie/session",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::get_item::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::get_item::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_item_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_item(p, c)),
-        encode: |r, _| get_item_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_item_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_item::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, query, .. } = *incoming;
-    Ok(ops::get_item::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-        tag: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "tag",
-                "/query/tag",
-                ::honig::__private::Style::Form,
-                ::honig::__private::Shape::Array,
-                true,
-            )?,
-            "/query/tag",
-        )?,
-        x_trace: ::honig::__private::from_text(
-            ::honig::__private::joined_header(req.headers(), "X-Trace")
-                .map(::honig::__private::trimmed_header),
-            "/header/X-Trace",
-        )?,
-        session: ::honig::__private::from_text(
-            ::honig::__private::cookie_text(
-                ::honig::Message::header(req, "cookie").as_deref(),
-                "session",
-                "/cookie/session",
-                ::honig::__private::Style::Form,
-            )?,
-            "/cookie/session",
-        )?,
-    })
-}
-fn get_item_encode(
-    resp: &ops::get_item::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::get_item::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static PUT_BLOB_OP: ::honig::__private::Op = ::honig::__private::Op {
     takes_body: true,
@@ -244,37 +244,37 @@ async fn put_blob<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::put_blob::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, stream, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/octet-stream"],
+        )?;
+        Ok(ops::put_blob::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+            body: ::honig::Blob::received(body, &stream),
+        })
+    }
+    fn to_response(resp: ops::put_blob::Response) -> ::honig::Response {
+        let ops::put_blob::Response::Ok(body) = resp;
+        {
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_blob(&mut r, "application/octet-stream", body);
+            r
+        }
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: put_blob_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.put_blob(p, c)),
-        encode: |r, _| Ok(put_blob_encode(r)),
+        encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn put_blob_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::put_blob::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, stream, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/octet-stream"],
-    )?;
-    Ok(ops::put_blob::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-        body: ::honig::Blob::received(body, &stream),
-    })
-}
-fn put_blob_encode(resp: ops::put_blob::Response) -> ::honig::Response {
-    let ops::put_blob::Response::Ok(body) = resp;
-    {
-        let mut r = ::honig::__private::new_response(200);
-        ::honig::__private::set_blob(&mut r, "application/octet-stream", body);
-        r
-    }
 }

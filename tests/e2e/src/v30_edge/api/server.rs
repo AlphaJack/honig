@@ -341,11 +341,95 @@ async fn list_orders<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::list_orders::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::list_orders::Params {
+            status: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "status",
+                    "/query/status",
+                    ::honig::__private::Style::Form,
+                    ::honig::__private::Shape::Array,
+                    false,
+                )?,
+                "/query/status",
+            )?,
+            created_after: ::honig::__private::from_text(
+                ::honig::__private::query_text(
+                    query,
+                    "createdAfter",
+                    "/query/createdAfter",
+                )?,
+                "/query/createdAfter",
+            )?,
+            limit: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                        query,
+                        "limit",
+                        "/query/limit",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Primitive,
+                        true,
+                    )?
+                    .or_else(|| Some(serde_json::Value::from(20i64))),
+                "/query/limit",
+            )?,
+            sort: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                        query,
+                        "sort",
+                        "/query/sort",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Primitive,
+                        true,
+                    )?
+                    .or_else(|| Some(serde_json::Value::String("newest".to_owned()))),
+                "/query/sort",
+            )?,
+            cursor: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "cursor", "/query/cursor")?,
+                "/query/cursor",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::list_orders::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::list_orders::Response::Ok { body, x_next_cursor } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_next_cursor,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Next-Cursor", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    );
+                    r
+                }
+                ops::list_orders::Response::ClientError { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/problem+json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| list_orders_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
-        encode: |r, _| list_orders_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -374,90 +458,6 @@ async fn list_orders<A: Api>(
         )
         .await
 }
-fn list_orders_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::list_orders::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { query, .. } = *incoming;
-    Ok(ops::list_orders::Params {
-        status: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                query,
-                "status",
-                "/query/status",
-                ::honig::__private::Style::Form,
-                ::honig::__private::Shape::Array,
-                false,
-            )?,
-            "/query/status",
-        )?,
-        created_after: ::honig::__private::from_text(
-            ::honig::__private::query_text(
-                query,
-                "createdAfter",
-                "/query/createdAfter",
-            )?,
-            "/query/createdAfter",
-        )?,
-        limit: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                    query,
-                    "limit",
-                    "/query/limit",
-                    ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Primitive,
-                    true,
-                )?
-                .or_else(|| Some(serde_json::Value::from(20i64))),
-            "/query/limit",
-        )?,
-        sort: ::honig::__private::from_param(
-            ::honig::__private::decode_query(
-                    query,
-                    "sort",
-                    "/query/sort",
-                    ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Primitive,
-                    true,
-                )?
-                .or_else(|| Some(serde_json::Value::String("newest".to_owned()))),
-            "/query/sort",
-        )?,
-        cursor: ::honig::__private::from_text(
-            ::honig::__private::query_text(query, "cursor", "/query/cursor")?,
-            "/query/cursor",
-        )?,
-    })
-}
-fn list_orders_encode(
-    resp: &ops::list_orders::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::list_orders::Response::Ok { body, x_next_cursor } => {
-                let mut r = ::honig::__private::new_response(200);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_next_cursor,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Next-Cursor", h)?;
-                }
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(body)?,
-                );
-                r
-            }
-            ops::list_orders::Response::ClientError { status, body } => {
-                ::honig::__private::body_response(
-                    status.as_u16(),
-                    "application/problem+json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-        },
-    )
-}
 static CREATE_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
@@ -479,11 +479,52 @@ async fn create_order<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::create_order::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::create_order::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::create_order::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::create_order::Response::Created(body) => {
+                    ::honig::__private::body_response(
+                        201,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+                ops::create_order::Response::UnprocessableEntity(body) => {
+                    ::honig::__private::body_response(
+                        422,
+                        "application/problem+json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+                ops::create_order::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/problem+json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_order_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.create_order(p, s, c)),
-        encode: |r, _| create_order_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -514,47 +555,6 @@ async fn create_order<A: Api>(
         )
         .await
 }
-fn create_order_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_order::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::create_order::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn create_order_encode(
-    resp: &ops::create_order::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::create_order::Response::Created(body) => {
-                ::honig::__private::body_response(
-                    201,
-                    "application/json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-            ops::create_order::Response::UnprocessableEntity(body) => {
-                ::honig::__private::body_response(
-                    422,
-                    "application/problem+json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-            ops::create_order::Response::Default { status, body } => {
-                ::honig::__private::body_response(
-                    status.as_u16(),
-                    "application/problem+json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-        },
-    )
-}
 static GET_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
@@ -576,11 +576,61 @@ async fn get_order<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_order::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::get_order::Params {
+            order_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/orderId",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::get_order::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::get_order::Response::Ok { body, x_request_id } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &x_request_id,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "X-Request-Id", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    );
+                    r
+                }
+                ops::get_order::Response::NotFound(body) => {
+                    ::honig::__private::body_response(
+                        404,
+                        "application/problem+json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+                ops::get_order::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/problem+json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+            },
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_order_params(&i),
+        decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.get_order(p, s, c)),
-        encode: |r, _| get_order_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -609,56 +659,6 @@ async fn get_order<A: Api>(
         )
         .await
 }
-fn get_order_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_order::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::get_order::Params {
-        order_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/orderId",
-        )?,
-    })
-}
-fn get_order_encode(
-    resp: &ops::get_order::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    Ok(
-        match resp {
-            ops::get_order::Response::Ok { body, x_request_id } => {
-                let mut r = ::honig::__private::new_response(200);
-                if let Some(h) = ::honig::__private::encode_header(
-                    &x_request_id,
-                    ::honig::__private::Enc::SIMPLE,
-                )? {
-                    ::honig::Message::set_header(&mut r, "X-Request-Id", h)?;
-                }
-                ::honig::Message::set_body(
-                    &mut r,
-                    "application/json",
-                    ::honig::__private::json_encode(body)?,
-                );
-                r
-            }
-            ops::get_order::Response::NotFound(body) => {
-                ::honig::__private::body_response(
-                    404,
-                    "application/problem+json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-            ops::get_order::Response::Default { status, body } => {
-                ::honig::__private::body_response(
-                    status.as_u16(),
-                    "application/problem+json",
-                    ::honig::__private::json_encode(body)?,
-                )
-            }
-        },
-    )
-}
 static UPLOAD_DOCUMENT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -678,11 +678,37 @@ async fn upload_document<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::upload_document::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(ops::upload_document::Params {
+            order_id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/orderId",
+            )?,
+            body: ::honig::__private::multipart_decode(
+                None,
+                ::honig::Message::content_type(req),
+                &body,
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::upload_document::Response) -> ::honig::Response {
+        let ops::upload_document::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: upload_document_params,
+        decode: params,
         call: |a, p, s, c| Box::pin(a.upload_document(p, s, c)),
-        encode: |r, _| Ok(upload_document_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -713,32 +739,6 @@ async fn upload_document<A: Api>(
         )
         .await
 }
-fn upload_document_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::upload_document::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["multipart/form-data"],
-    )?;
-    Ok(ops::upload_document::Params {
-        order_id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/orderId",
-        )?,
-        body: ::honig::__private::multipart_decode(
-            None,
-            ::honig::Message::content_type(req),
-            &body,
-        )?,
-    })
-}
-fn upload_document_encode(resp: &ops::upload_document::Response) -> ::honig::Response {
-    let ops::upload_document::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static COOKIE_FORM_FA_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "cookie_form_fa",
     "GET",
@@ -755,35 +755,35 @@ async fn cookie_form_fa<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::cookie_form_fa::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::cookie_form_fa::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_cookie(
+                    ::honig::Message::header(req, "cookie").as_deref(),
+                    "color",
+                    "/cookie/color",
+                    ::honig::__private::Style::Form,
+                    ::honig::__private::Shape::Array,
+                    false,
+                )?,
+                "/cookie/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::cookie_form_fa::Response) -> ::honig::Response {
+        let ops::cookie_form_fa::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| cookie_form_fa_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.cookie_form_fa(p, c)),
-        encode: |r, _| Ok(cookie_form_fa_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn cookie_form_fa_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::cookie_form_fa::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::cookie_form_fa::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_cookie(
-                ::honig::Message::header(req, "cookie").as_deref(),
-                "color",
-                "/cookie/color",
-                ::honig::__private::Style::Form,
-                ::honig::__private::Shape::Array,
-                false,
-            )?,
-            "/cookie/color",
-        )?,
-    })
-}
-fn cookie_form_fa_encode(resp: &ops::cookie_form_fa::Response) -> ::honig::Response {
-    let ops::cookie_form_fa::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static COOKIE_FORM_FO_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "cookie_form_fo",
@@ -801,33 +801,33 @@ async fn cookie_form_fo<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::cookie_form_fo::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, .. } = *incoming;
+        Ok(ops::cookie_form_fo::Params {
+            color: ::honig::__private::from_param(
+                ::honig::__private::decode_cookie(
+                    ::honig::Message::header(req, "cookie").as_deref(),
+                    "color",
+                    "/cookie/color",
+                    ::honig::__private::Style::Form,
+                    ::honig::__private::Shape::Object,
+                    false,
+                )?,
+                "/cookie/color",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::cookie_form_fo::Response) -> ::honig::Response {
+        let ops::cookie_form_fo::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| cookie_form_fo_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.cookie_form_fo(p, c)),
-        encode: |r, _| Ok(cookie_form_fo_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn cookie_form_fo_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::cookie_form_fo::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, .. } = *incoming;
-    Ok(ops::cookie_form_fo::Params {
-        color: ::honig::__private::from_param(
-            ::honig::__private::decode_cookie(
-                ::honig::Message::header(req, "cookie").as_deref(),
-                "color",
-                "/cookie/color",
-                ::honig::__private::Style::Form,
-                ::honig::__private::Shape::Object,
-                false,
-            )?,
-            "/cookie/color",
-        )?,
-    })
-}
-fn cookie_form_fo_encode(resp: &ops::cookie_form_fo::Response) -> ::honig::Response {
-    let ops::cookie_form_fo::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

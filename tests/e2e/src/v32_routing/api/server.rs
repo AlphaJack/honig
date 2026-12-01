@@ -344,17 +344,17 @@ async fn search_orders<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::search_orders::Response) -> ::honig::Response {
+        let ops::search_orders::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::search_orders::Params {}),
         call: |a, p, (), c| Box::pin(a.search_orders(p, c)),
-        encode: |r, _| Ok(search_orders_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn search_orders_encode(resp: &ops::search_orders::Response) -> ::honig::Response {
-    let ops::search_orders::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static UPDATE_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "update_order",
@@ -372,30 +372,30 @@ async fn update_order<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::update_order::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::update_order::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::update_order::Response) -> ::honig::Response {
+        let ops::update_order::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| update_order_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.update_order(p, c)),
-        encode: |r, _| Ok(update_order_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn update_order_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::update_order::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::update_order::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-    })
-}
-fn update_order_encode(resp: &ops::update_order::Response) -> ::honig::Response {
-    let ops::update_order::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static STATUS_AT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "status_at",
@@ -413,17 +413,17 @@ async fn status_at<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::status_at::Response) -> ::honig::Response {
+        let ops::status_at::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::status_at::Params {}),
         call: |a, p, (), c| Box::pin(a.status_at(p, c)),
-        encode: |r, _| Ok(status_at_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn status_at_encode(resp: &ops::status_at::Response) -> ::honig::Response {
-    let ops::status_at::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static STATUS_BY_KEY_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -444,38 +444,38 @@ async fn status_by_key<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::status_by_key::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::status_by_key::Params {
+            key: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/key",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::status_by_key::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::status_by_key::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| status_by_key_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.status_by_key(p, c)),
-        encode: |r, _| status_by_key_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn status_by_key_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::status_by_key::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::status_by_key::Params {
-        key: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/key",
-        )?,
-    })
-}
-fn status_by_key_encode(
-    resp: &ops::status_by_key::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::status_by_key::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static LATEST_META_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "latest_meta",
@@ -493,17 +493,17 @@ async fn latest_meta<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::latest_meta::Response) -> ::honig::Response {
+        let ops::latest_meta::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::latest_meta::Params {}),
         call: |a, p, (), c| Box::pin(a.latest_meta(p, c)),
-        encode: |r, _| Ok(latest_meta_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn latest_meta_encode(resp: &ops::latest_meta::Response) -> ::honig::Response {
-    let ops::latest_meta::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static FILE_RAW_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -524,38 +524,38 @@ async fn file_raw<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::file_raw::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::file_raw::Params {
+            dir: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/dir",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::file_raw::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::file_raw::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| file_raw_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.file_raw(p, c)),
-        encode: |r, _| file_raw_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn file_raw_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::file_raw::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::file_raw::Params {
-        dir: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/dir",
-        )?,
-    })
-}
-fn file_raw_encode(
-    resp: &ops::file_raw::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::file_raw::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static FILE_EXT_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -576,44 +576,44 @@ async fn file_ext<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::file_ext::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::file_ext::Params {
+            name: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/name",
+            )?,
+            ext: ::honig::__private::path_param(
+                caps,
+                1,
+                ::honig::__private::Style::Simple,
+                "/path/ext",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::file_ext::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::file_ext::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| file_ext_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.file_ext(p, c)),
-        encode: |r, _| file_ext_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn file_ext_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::file_ext::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::file_ext::Params {
-        name: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/name",
-        )?,
-        ext: ::honig::__private::path_param(
-            caps,
-            1,
-            ::honig::__private::Style::Simple,
-            "/path/ext",
-        )?,
-    })
-}
-fn file_ext_encode(
-    resp: &ops::file_ext::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::file_ext::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static MIX_LITERAL_TAIL_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "mix_literal_tail",
@@ -631,30 +631,30 @@ async fn mix_literal_tail<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::mix_literal_tail::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::mix_literal_tail::Params {
+            a: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/a",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::mix_literal_tail::Response) -> ::honig::Response {
+        let ops::mix_literal_tail::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| mix_literal_tail_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.mix_literal_tail(p, c)),
-        encode: |r, _| Ok(mix_literal_tail_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn mix_literal_tail_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::mix_literal_tail::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::mix_literal_tail::Params {
-        a: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/a",
-        )?,
-    })
-}
-fn mix_literal_tail_encode(resp: &ops::mix_literal_tail::Response) -> ::honig::Response {
-    let ops::mix_literal_tail::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static MIX_MIXED_TAIL_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -675,50 +675,50 @@ async fn mix_mixed_tail<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::mix_mixed_tail::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::mix_mixed_tail::Params {
+            a: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/a",
+            )?,
+            b: ::honig::__private::path_param(
+                caps,
+                1,
+                ::honig::__private::Style::Simple,
+                "/path/b",
+            )?,
+            c: ::honig::__private::path_param(
+                caps,
+                2,
+                ::honig::__private::Style::Simple,
+                "/path/c",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::mix_mixed_tail::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::mix_mixed_tail::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| mix_mixed_tail_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.mix_mixed_tail(p, c)),
-        encode: |r, _| mix_mixed_tail_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn mix_mixed_tail_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::mix_mixed_tail::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::mix_mixed_tail::Params {
-        a: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/a",
-        )?,
-        b: ::honig::__private::path_param(
-            caps,
-            1,
-            ::honig::__private::Style::Simple,
-            "/path/b",
-        )?,
-        c: ::honig::__private::path_param(
-            caps,
-            2,
-            ::honig::__private::Style::Simple,
-            "/path/c",
-        )?,
-    })
-}
-fn mix_mixed_tail_encode(
-    resp: &ops::mix_mixed_tail::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::mix_mixed_tail::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static MIX_VAR_TAIL_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "mix_var_tail",
@@ -736,34 +736,34 @@ async fn mix_var_tail<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::mix_var_tail::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::mix_var_tail::Params {
+            a: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/a",
+            )?,
+            c: ::honig::__private::path_param(
+                caps,
+                1,
+                ::honig::__private::Style::Simple,
+                "/path/c",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::mix_var_tail::Response) -> ::honig::Response {
+        let ops::mix_var_tail::Response::Accepted = resp;
+        ::honig::__private::new_response(202)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| mix_var_tail_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.mix_var_tail(p, c)),
-        encode: |r, _| Ok(mix_var_tail_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn mix_var_tail_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::mix_var_tail::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::mix_var_tail::Params {
-        a: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/a",
-        )?,
-        c: ::honig::__private::path_param(
-            caps,
-            1,
-            ::honig::__private::Style::Simple,
-            "/path/c",
-        )?,
-    })
-}
-fn mix_var_tail_encode(resp: &ops::mix_var_tail::Response) -> ::honig::Response {
-    let ops::mix_var_tail::Response::Accepted = resp;
-    ::honig::__private::new_response(202)
 }

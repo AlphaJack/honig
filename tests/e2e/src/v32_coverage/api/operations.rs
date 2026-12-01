@@ -82,6 +82,84 @@ pub mod get_report {
         HalJson(types::GetReportOk),
     }
 }
+pub mod get_catalog {
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/catalog";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub q: Option<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { q: None }
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        ::honig::typestate_builder! {
+            Params => super::Params;
+            required {}
+            optional {
+                q(q): String = "q" => some, None,
+            }
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Listed.
+        NoContent,
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
+    impl Response {
+        pub fn into_result(self) -> Result<(), Box<Self>> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+}
+pub mod get_catalog_params {
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/catalog/params";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub q: Option<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { q: None }
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        ::honig::typestate_builder! {
+            Params => super::Params;
+            required {}
+            optional {
+                q(q): String = "q" => some, None,
+            }
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Listed.
+        NoContent,
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
+    impl Response {
+        pub fn into_result(self) -> Result<(), Box<Self>> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+}
 pub mod ping {
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/ping";
