@@ -140,6 +140,10 @@ components:
       type: object
       required: [new, build, iter]
       properties: {new: {type: boolean}, build: {type: string}, iter: {type: integer}, builder: {type: string}}
+    # Shelves of jars: the inner list has no `type`, so its items are checked on the JSON inside the loop over shelves.
+    Shelves:
+      type: array
+      items: {items: {type: object, required: [sku], properties: {sku: {type: string}}}}
     ImageNote:
       type: object
       required: [kind, url]
