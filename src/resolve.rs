@@ -111,7 +111,7 @@ pub(crate) fn bundle_with(mut root: Value, base: Base<'_>, diags: &mut Diagnosti
             .collect();
         let mut hoist =
             Hoist { layout, base, cache: b.cache, diags: b.diags, names: &mut hoisted_names, existing, new: vec![] };
-        changed |= hoist.run(&mut root, "", "");
+        changed |= hoist.run(&mut root, "", "", "");
         let hoisted = std::mem::take(&mut hoist.new);
         for (kind, name, value) in hoisted {
             if let Some(map) = layout.section_mut(&mut root, kind) {
@@ -658,7 +658,9 @@ struct Hoist<'a> {
 }
 
 impl Hoist<'_> {
-    fn run(&mut self, v: &mut Value, container: &str, key: &str) -> bool {
+    /// Hoists the external refs inside `v`, at `ptr`. The value of an `x-` extension is opaque: a `$ref` inside it is no
+    /// Reference Object, so it is not loaded.
+    fn run(&mut self, v: &mut Value, container: &str, key: &str, ptr: &str) -> bool {
         let mut changed = false;
         match v {
             Value::Object(o) => {
@@ -669,22 +671,22 @@ impl Hoist<'_> {
                     let kind = component_kind(container, key).filter(|k| self.layout.section(k).is_some());
                     *v = match kind {
                         Some(kind) => self
-                            .component(&r, kind)
+                            .component(&r, kind, ptr)
                             .map_or_else(|| json!({}), |name| json!({ "$ref": self.layout.reference(kind, &name) })),
-                        None => fetch(&r, self.base, self.cache, self.diags, "").unwrap_or_else(|| json!({})),
+                        None => fetch(&r, self.base, self.cache, self.diags, ptr).unwrap_or_else(|| json!({})),
                     };
                     return true;
                 }
                 for (k, c) in o.iter_mut() {
-                    if !is_data(key, k) {
-                        changed |= self.run(c, key, k);
+                    if !is_data(key, k) && !k.starts_with("x-") {
+                        changed |= self.run(c, key, k, &crate::json::join(ptr, k));
                     }
                 }
             }
             Value::Array(a) => {
                 // Elements live in the array named `key` (`parameters: [...]`).
-                for c in a {
-                    changed |= self.run(c, key, key);
+                for (i, c) in a.iter_mut().enumerate() {
+                    changed |= self.run(c, key, key, &crate::json::join(ptr, &i.to_string()));
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
@@ -693,14 +695,14 @@ impl Hoist<'_> {
     }
 
     /// Names of the component that contains the target of `r`. It is fetched once.
-    fn component(&mut self, r: &str, kind: &'static str) -> Option<String> {
+    fn component(&mut self, r: &str, kind: &'static str, ptr: &str) -> Option<String> {
         let key = canonical_key(r, self.base);
         if let Some((k, name)) = self.names.get(&key)
             && *k == kind
         {
             return Some(name.clone());
         }
-        let target = fetch(r, self.base, self.cache, self.diags, "")?;
+        let target = fetch(r, self.base, self.cache, self.diags, ptr)?;
         let stem = r
             .rsplit(['/', '#'])
             .find(|t| !t.is_empty())
@@ -970,6 +972,26 @@ mod tests {
         assert_eq!(names("schemas"), ["Order", "Order2", "Order3"]);
         assert_eq!(names("parameters"), ["lang", "lang2", "lang3", "lang4"], "`lang` was in use already");
         assert_eq!(out["components"]["parameters"]["lang"]["name"], "own");
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// A `$ref` inside an `x-` extension is no Reference Object: it is not loaded. A file that does not load is
+    /// reported at the `$ref` that names it.
+    #[test]
+    fn an_extension_ref_is_not_loaded_and_a_missing_file_is_reported_at_its_ref() {
+        let dir = files("extension-ref", &[]);
+        let root = json!({
+            "openapi": "3.0.3",
+            "paths": {"/products": {"get": {
+                "x-examples": {"listed": {"$ref": "./examples/listed.json"}},
+                "parameters": [{"$ref": "./parameters/missing.yaml"}],
+                "responses": {"200": {"description": "ok"}}}}}
+        });
+        let mut d = Diagnostics::default();
+        let out = bundle_with(root, Base::new(Some(&dir)), &mut d);
+        let at: Vec<&str> = d.iter().map(|x| x.pointer.as_str()).collect();
+        assert_eq!(at, ["/paths/~1products/get/parameters/0"], "{d:?}");
+        assert_eq!(out["paths"]["/products"]["get"]["x-examples"]["listed"]["$ref"], "./examples/listed.json");
         std::fs::remove_dir_all(dir).ok();
     }
 
