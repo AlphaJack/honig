@@ -129,8 +129,7 @@ fn the_callback_goes_where_the_request_says() {
 
 // ANCHOR: feed
 /// The feed after the event that a reconnecting client received last. Each event carries its `id`. The client sends it
-/// back as `Last-Event-ID`. `retry` tells clients how long to wait before they reconnect. On a quiet minute a
-/// comment goes out. So proxies keep the connection open.
+/// back as `Last-Event-ID`. `retry` tells clients how long to wait before they reconnect.
 fn feed(
     events: &[(String, types::ProductEvent)],
     last_event_id: Option<&str>,
@@ -138,7 +137,7 @@ fn feed(
 ) -> api::Items<types::ProductEvent> {
     let after = events.iter().position(|(id, _)| Some(id.as_str()) == last_event_id).map_or(0, |i| i + 1);
     let records = events[after..].iter().map(|(id, item)| honig::Sse::with_id(id.clone(), item.clone()));
-    api::Items::from_events(records).retry(retry).heartbeat(Duration::from_secs(60))
+    api::Items::from_events(records).retry(retry)
 }
 // ANCHOR_END: feed
 
