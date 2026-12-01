@@ -37,6 +37,15 @@ fn documented_examples_decode() {
         Vec<types::Pixels>,
     >(&mut bad, "/components/schemas/ImageNote/properties/sizes/default", "[320,640]");
     value::<
+        Option<types::ImageNotePublic>,
+    >(&mut bad, "/components/schemas/ImageNote/properties/public/default", "false");
+    value::<
+        types::ImageNoteEncoding,
+    >(&mut bad, "/components/schemas/ImageNote/properties/encoding/default", "\"png\"");
+    value::<
+        types::ImageNoteSource,
+    >(&mut bad, "/components/schemas/ImageNote/properties/source/default", "\"upload\"");
+    value::<
         types::Pixels,
     >(&mut bad, "/components/schemas/Note/oneOf/1/properties/width/default", "64");
     value::<
@@ -52,6 +61,23 @@ fn documented_examples_decode() {
         &mut bad,
         "/components/schemas/Note/oneOf/1/properties/sizes/default",
         "[320,640]",
+    );
+    value::<
+        Option<types::NoteImageNotePublic>,
+    >(&mut bad, "/components/schemas/Note/oneOf/1/properties/public/default", "false");
+    value::<
+        types::NoteImageNoteEncoding,
+    >(
+        &mut bad,
+        "/components/schemas/Note/oneOf/1/properties/encoding/default",
+        "\"png\"",
+    );
+    value::<
+        types::NoteImageNoteSource,
+    >(
+        &mut bad,
+        "/components/schemas/Note/oneOf/1/properties/source/default",
+        "\"upload\"",
     );
     value::<
         String,
