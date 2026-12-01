@@ -91,6 +91,12 @@ impl TextNote {
         pub sizes: Vec<Pixels>,
         #[optional]
         pub crop: Crop,
+        #[serde(default = "ImageNote::default_public")]
+        pub public: Option<ImageNotePublic>,
+        #[serde(default = "ImageNote::default_encoding")]
+        pub encoding: ImageNoteEncoding,
+        #[serde(default = "ImageNote::default_source")]
+        pub source: ImageNoteSource,
     }
 }
 impl ImageNote {
@@ -103,6 +109,9 @@ impl ImageNote {
             frame: Self::default_frame(),
             sizes: Self::default_sizes(),
             crop: None,
+            public: Self::default_public(),
+            encoding: ImageNoteEncoding {},
+            source: ImageNoteSource {},
         }
     }
 }
@@ -126,6 +135,21 @@ impl ImageNote {
     pub fn default_sizes() -> Vec<Pixels> {
         ::honig::__private::json_decode(None, "[320,640]".as_bytes())
             .expect("generation checked the default")
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn default_public() -> Option<ImageNotePublic> {
+        Some(false)
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_encoding() -> ImageNoteEncoding {
+        ImageNoteEncoding
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_source() -> ImageNoteSource {
+        ImageNoteSource
     }
 }
 pub type Pixels = i64;
@@ -494,6 +518,12 @@ impl NoteTextNoteKind {
         pub sizes: Vec<Pixels>,
         #[optional]
         pub crop: Crop,
+        #[serde(default = "NoteImageNote::default_public")]
+        pub public: Option<NoteImageNotePublic>,
+        #[serde(default = "NoteImageNote::default_encoding")]
+        pub encoding: NoteImageNoteEncoding,
+        #[serde(default = "NoteImageNote::default_source")]
+        pub source: NoteImageNoteSource,
         #[optional]
         pub text: String,
         #[optional]
@@ -510,6 +540,9 @@ impl NoteImageNote {
             frame: Self::default_frame(),
             sizes: Self::default_sizes(),
             crop: None,
+            public: Self::default_public(),
+            encoding: NoteImageNoteEncoding {},
+            source: NoteImageNoteSource {},
             text: None,
             size: None,
         }
@@ -536,6 +569,21 @@ impl NoteImageNote {
         ::honig::__private::json_decode(None, "[320,640]".as_bytes())
             .expect("generation checked the default")
     }
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn default_public() -> Option<NoteImageNotePublic> {
+        Some(false)
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_encoding() -> NoteImageNoteEncoding {
+        NoteImageNoteEncoding
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_source() -> NoteImageNoteSource {
+        NoteImageNoteSource
+    }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct NoteImageNoteKind;
@@ -558,9 +606,25 @@ impl NoteImageNoteFrame {
         Self { color: None, width: None }
     }
 }
+pub type NoteImageNotePublic = bool;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct NoteImageNoteEncoding;
+impl NoteImageNoteEncoding {
+    pub const VALUE: &'static str = "png";
+}
+::honig::const_impls!(NoteImageNoteEncoding, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct NoteImageNoteSource;
+impl NoteImageNoteSource {
+    pub const VALUE: &'static str = "upload";
+}
+::honig::const_impls!(NoteImageNoteSource, VALUE);
 pub use NoteTextNoteKind as TextNoteKind;
 pub use NoteImageNoteKind as ImageNoteKind;
 pub type ImageNoteFrame = NoteImageNoteFrame;
+pub type ImageNotePublic = bool;
+pub use NoteImageNoteEncoding as ImageNoteEncoding;
+pub use NoteImageNoteSource as ImageNoteSource;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CropVariant1 {
     Integer(i64),
@@ -1077,9 +1141,12 @@ pub mod builders {
             frame(frame): types::ImageNoteFrame = "frame" => value, super::ImageNote::default_frame(),
             sizes(sizes): Vec<types::Pixels> = "sizes" => value, super::ImageNote::default_sizes(),
             crop(crop): types::Crop = "crop" => some, None,
+            public(public): Option<types::ImageNotePublic> = "public" => value, super::ImageNote::default_public(),
         }
         fixed {
             kind: types::ImageNoteKind {},
+            encoding: types::ImageNoteEncoding {},
+            source: types::ImageNoteSource {},
         }
     }
     ::honig::typestate_builder! {
@@ -1105,11 +1172,14 @@ pub mod builders {
             frame(frame): types::NoteImageNoteFrame = "frame" => value, super::NoteImageNote::default_frame(),
             sizes(sizes): Vec<types::Pixels> = "sizes" => value, super::NoteImageNote::default_sizes(),
             crop(crop): types::Crop = "crop" => some, None,
+            public(public): Option<types::NoteImageNotePublic> = "public" => value, super::NoteImageNote::default_public(),
             text(text): String = "text" => some, None,
             size(size): i64 = "size" => some, None,
         }
         fixed {
             kind: types::NoteImageNoteKind {},
+            encoding: types::NoteImageNoteEncoding {},
+            source: types::NoteImageNoteSource {},
         }
     }
     ::honig::typestate_builder! {

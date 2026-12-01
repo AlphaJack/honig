@@ -114,6 +114,9 @@ components:
         frame: {type: object, properties: {color: {type: string}, width: {$ref: '#/components/schemas/Pixels'}}, default: {color: white, width: 2}}
         sizes: {type: array, items: {$ref: '#/components/schemas/Pixels'}, default: [320, 640]}
         crop: {$ref: '#/components/schemas/Crop'}
+        public: {anyOf: [{type: boolean}, {type: "null"}], default: false}
+        encoding: {type: string, enum: [png], default: png}
+        source: {const: upload, default: upload}
     Pixels: {type: integer}
     Crop:
       oneOf:
