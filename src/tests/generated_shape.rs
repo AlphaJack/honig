@@ -2422,10 +2422,11 @@ fn a_list_component_with_keywords_is_a_checked_type() {
     assert!(types.contains("#[optional]\n        pub tags: Tags,"), "{types}");
 }
 
-/// A `default` that breaks a keyword of its schema fails generation: a field that the sender leaves out would decode as
-/// a value that no sender could have written, and `{maximum: 100, default: 500}` would write `PageLimit { 0: 500 }`.
+/// A `default` that breaks a keyword of its schema is valid, as JSON Schema only recommends a valid one. It is left
+/// out with a warning: a field that the sender leaves out would decode as a value that no sender could have written,
+/// and `{maximum: 100, default: 500}` would write `PageLimit { 0: 500 }`.
 #[test]
-fn a_default_that_breaks_its_schema_fails_generation() {
+fn a_default_that_breaks_its_schema_is_not_applied() {
     let holder = |property: serde_json::Value| json!({"type": "object", "properties": {"label": property}});
     for (i, property) in [
         json!({"type": "string", "minLength": 4, "default": "bad"}),
@@ -2438,8 +2439,11 @@ fn a_default_that_breaks_its_schema_fails_generation() {
     {
         let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder(property)}}));
         let path = common::write(&format!("default-breaks-{i}"), &doc, &[]);
-        let err = crate::generate::generate(&path, &crate::emit::Options::default()).expect_err("must fail");
-        assert!(err.iter().any(|d| d.pointer == "/components/schemas/Holder/properties/label/default"), "{:#?}", err.0);
+        let generated = crate::generate::generate(&path, &crate::emit::Options::default()).expect("generates");
+        let warned = generated.diagnostics.iter().map(|d| d.pointer.as_str()).collect::<Vec<_>>();
+        assert_eq!(warned, ["/components/schemas/Holder/properties/label/default"]);
+        let types = common::file(&generated.files, "types.rs");
+        assert!(!types.contains("default"), "{types}");
     }
 }
 
