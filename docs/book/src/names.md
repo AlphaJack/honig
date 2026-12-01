@@ -33,7 +33,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 | An inline schema of a property | The parent and the property | The `sku` of `Jar` is `JarSku` |
 | An inline schema of a parameter | The operation and the parameter | The `limit` of `listProducts` is `ListProductsLimit` |
 | An inline request body | The operation and `Body` | `SetGiftNoteBody` |
-| A value of an `enum` | A variant | `created` is `Created` |
+| A value of an `enum` | A variant. A leading sign is a word | `created` is `Created`, `-name` is `MinusName` |
 | A branch of a `oneOf` or `anyOf` | A variant: the name of the branch, or its type | `Product::Jar`, `Price::Integer` |
 | A union that accepts any value | The extra variant `Other` | `Note::Other` |
 | An `if`/`then` on a constant | A variant per constant and `Else` | `Notify::Email`, `Notify::Else` |
