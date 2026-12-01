@@ -113,6 +113,25 @@ pub(crate) fn aliases(space: &Space<'_>, extra: &[(String, Vec<String>)]) -> std
     twins
 }
 
+/// Returns each union variant to box, as the index of the union and of the variant: the largest, while it is far
+/// larger than the next (`clippy::large_enum_variant`). A boxed variant is one pointer wide.
+pub(super) fn boxed_variants(space: &Space<'_>) -> Vec<(usize, usize)> {
+    let mut out = vec![];
+    for (i, def) in space.types.defs.iter().enumerate() {
+        let Kind::Union(u) = &def.kind else { continue };
+        let sizes: Vec<(usize, Option<usize>)> = u
+            .variants
+            .iter()
+            .map(|v| {
+                let size = space.approx_size(&v.ty);
+                (size, (!matches!(v.ty, Ty::Indirect(_))).then_some(size))
+            })
+            .collect();
+        out.extend(super::syntax::box_plan(&sizes).into_iter().enumerate().filter(|(_, b)| *b).map(|(v, _)| (i, v)));
+    }
+    out
+}
+
 /// Returns a better name for the type that its twins alias: the longest ending of two words or more that most twins'
 /// names share. `<Operation>Ok` envelopes that each spell out `usage` alias `OkUsage` and not the name of the first one
 /// built. Bigger groups pick first. A name another type has is skipped for the next ending. When one twin is just those

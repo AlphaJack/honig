@@ -207,19 +207,26 @@ pub(crate) fn unknown_derives<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'
 pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     let kept = kept(api, opts);
     let api = kept.as_ref().unwrap_or(api);
-    // A type that its twins alias gets the name they share. The names change before anything is emitted, so every
-    // file uses the same one.
-    let renamed = {
+    // A type that its twins alias gets the name they share, and the largest variant of a union a box. Both change
+    // before anything is emitted, so every file sees the same type.
+    let (renamed, boxed) = {
         let space = Space::new(&api.types, &opts.rust.libs);
-        types::shared_names(&space, &types::aliases(&space, &opts.rust.derives))
+        (types::shared_names(&space, &types::aliases(&space, &opts.rust.derives)), types::boxed_variants(&space))
     };
     let mut owned = None;
-    let types = if renamed.is_empty() {
+    let types = if renamed.is_empty() && boxed.is_empty() {
         &api.types
     } else {
         let mut t = api.types.clone();
         for (i, name) in renamed {
             t.defs[i].name = name;
+        }
+        for (i, variant) in boxed {
+            if let crate::ir::types::Kind::Union(u) = &mut t.defs[i].kind {
+                let v = &mut u.variants[variant];
+                v.ty =
+                    crate::ir::types::Ty::Indirect(Box::new(std::mem::replace(&mut v.ty, crate::ir::types::Ty::Unit)));
+            }
         }
         owned.insert(t)
     };
