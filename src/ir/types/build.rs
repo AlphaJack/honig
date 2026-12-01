@@ -952,17 +952,16 @@ impl<'a> Builder<'a> {
     /// Returns whether a literal `default` can be written as a value of `t`. (scalars and enums through aliases)
     pub(crate) fn literal_type(&self, t: &Ty) -> bool {
         let t = unalias(&self.defs, t);
+        // A nullable field's default that is not `null` is a literal of the type inside.
+        if let Ty::Option(inner) = t {
+            return self.literal_type(inner);
+        }
         if let Ty::Named(id) = t {
             return match &self.defs[id.0].kind {
-                Kind::StrEnum(_) | Kind::IntEnum(_) => true,
+                Kind::StrEnum(_) | Kind::IntEnum(_) | Kind::Const(_) => true,
                 // A default of a checked type is built without its checks: the test of the examples checks it.
                 Kind::Checked(c) => self.literal_type(&c.base),
-                Kind::Struct(_)
-                | Kind::Union(_)
-                | Kind::Alias(_)
-                | Kind::Newtype(_)
-                | Kind::Const(_)
-                | Kind::Pending => false,
+                Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Pending => false,
             };
         }
         matches!(

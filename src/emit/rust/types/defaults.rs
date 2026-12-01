@@ -67,8 +67,15 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
             let l = Literal::f32_suffixed(n.as_f64()? as f32);
             quote!(#l)
         }
+        (Ty::Option(inner), _) if !v.is_null() => {
+            let inner = literal_expr(space, inner, v, qualify)?;
+            quote!(Some(#inner))
+        }
         (Ty::Named(id), _) => {
             let kind = &space.types.get(*id).kind;
+            if let Kind::Const(value) = kind {
+                return (value == v).then(|| ty(space, t, qualify));
+            }
             if let Kind::Checked(c) = kind {
                 // Built without the checks: the test of the documented examples checks the default. A string checked
                 // by its length alone borrows the literal.
@@ -132,7 +139,9 @@ fn decoded_default(f: &Field) -> bool {
 /// Returns whether `f`'s `default_<field>` can be a `const fn`. A literal is; `to_owned`, an enum's `From` and
 /// decoding are not.
 pub(super) fn const_default(space: &Space<'_>, f: &Field) -> bool {
-    !matches!(space.types.unalias(&f.ty), Ty::String | Ty::Named(_)) && !decoded_default(f)
+    let t = space.types.unalias(&f.ty);
+    let t = if let Ty::Option(inner) = t { space.types.unalias(inner) } else { t };
+    !matches!(t, Ty::String | Ty::Named(_)) && !decoded_default(f)
 }
 
 /// Does `s` take no required argument? Then it has a `Default`. With one it has none: `..Default::default()` would

@@ -7,7 +7,8 @@ use serde_json::json;
 fn const_properties_are_unit_types() {
     // `kind: {const: image}` is required. It is a unit struct and not a `String`.
     let note = types::ImageNote::new("https://x".to_owned());
-    let filled = json!({"kind": "image", "url": "https://x", "width": 64, "frame": {"color": "white", "width": 2}, "sizes": [320, 640]});
+    let filled = json!({"kind": "image", "url": "https://x", "width": 64, "frame": {"color": "white", "width": 2},
+        "sizes": [320, 640], "public": false, "encoding": "png", "source": "upload"});
     assert_eq!(serde_json::to_value(&note).unwrap(), filled);
     assert_eq!(types::ImageNoteKind::VALUE, "image");
     let wrong = json!({"kind": "text", "url": "https://x"});
@@ -48,6 +49,17 @@ fn an_object_or_list_default_fills_the_field() {
     let note: types::ImageNote = serde_json::from_value(json!({"kind": "image", "url": "https://x"})).unwrap();
     assert_eq!((note.frame.color.as_deref(), note.frame.width), (Some("white"), Some(2)));
     assert_eq!(note.sizes, [320, 640]);
+}
+
+/// A default of a nullable union fills the field when the value is missing, and `null` stays `null`. A default of
+/// a one-value `enum` or a `const` fills its field too.
+#[test]
+fn a_nullable_or_one_value_default_fills_the_field() {
+    let note: types::ImageNote = serde_json::from_value(json!({"kind": "image", "url": "https://x"})).unwrap();
+    assert_eq!(note.public, Some(false));
+    assert_eq!((note.encoding, note.source), (types::ImageNoteEncoding, types::ImageNoteSource));
+    let hidden = json!({"kind": "image", "url": "https://x", "public": null});
+    assert_eq!(serde_json::from_value::<types::ImageNote>(hidden).unwrap().public, None);
 }
 
 #[test]
