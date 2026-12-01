@@ -21,6 +21,7 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
     use proc_macro2::Literal;
     let t = space.types.unalias(t);
     Some(match (t, v) {
+        (Ty::String, serde_json::Value::String(x)) if x.is_empty() => quote!(String::new()),
         (Ty::String, serde_json::Value::String(x)) => {
             let x = lit(x);
             quote!(#x.to_owned())

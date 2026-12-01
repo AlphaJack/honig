@@ -245,6 +245,35 @@ impl TryFrom<Vec<ShelvesItem>> for Shelves {
 ::honig::checked_impls!(Shelves, Vec < ShelvesItem >);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct GiftCard {
+        #[serde(default = "GiftCard::default_message")]
+        pub message: String,
+    }
+}
+impl GiftCard {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            message: Self::default_message(),
+        }
+    }
+}
+impl GiftCard {
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_message() -> String {
+        String::new()
+    }
+}
+impl Default for GiftCard {
+    fn default() -> Self {
+        Self {
+            message: Self::default_message(),
+        }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
         pub kind: ImageNoteKind,
         pub url: String,
@@ -1465,6 +1494,14 @@ pub mod builders {
         }
         optional {
             builder(builder_): String = "builder" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        GiftCard => super::GiftCard;
+        required {}
+        optional {
+            message(message): String = "message" => value, super::GiftCard::default_message(),
         }
         fixed {}
     }
