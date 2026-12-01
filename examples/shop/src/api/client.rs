@@ -624,14 +624,11 @@ impl<T> WebhookClient<T> {
     }
 }
 impl<T: ::honig::Transport> WebhookClient<T> {
-    pub async fn create_product_product_created(
+    pub async fn product_created(
         &self,
         url: &str,
-        p: impl ::honig::__private::IntoArg<
-            '_,
-            ops::create_product_product_created::Params,
-        >,
-    ) -> Result<ops::create_product_product_created::Response, ::honig::ClientError> {
+        p: impl ::honig::__private::IntoArg<'_, ops::product_created::Params>,
+    ) -> Result<ops::product_created::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
         let path = url.to_owned();
         let query = Vec::new();
@@ -653,7 +650,7 @@ impl<T: ::honig::Transport> WebhookClient<T> {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(ops::create_product_product_created::Response::NoContent)
+            Ok(ops::product_created::Response::NoContent)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

@@ -2148,7 +2148,7 @@ pub mod new_product {
         }
     }
 }
-pub mod create_product_product_created {
+pub mod product_created {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -2197,7 +2197,7 @@ pub mod create_product_product_created {
         }
     }
 }
-pub mod create_product_product_creation_failed {
+pub mod product_creation_failed {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -2239,7 +2239,7 @@ pub mod create_product_product_creation_failed {
         }
     }
 }
-pub mod create_product_product_discontinued {
+pub mod product_discontinued {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";

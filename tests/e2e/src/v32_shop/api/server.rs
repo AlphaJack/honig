@@ -365,30 +365,28 @@ pub trait Webhooks: Send + Sync + Sized + 'static {
         params: ops::new_product::Params,
         ctx: &WebhookContext<'_>,
     ) -> impl Future<Output = ops::new_product::Result> + Send;
-    fn create_product_product_created(
+    fn product_created(
         &self,
-        params: ops::create_product_product_created::Params,
+        params: ops::product_created::Params,
         ctx: &WebhookContext<'_>,
-    ) -> impl Future<Output = ops::create_product_product_created::Result> + Send;
-    fn create_product_product_creation_failed(
+    ) -> impl Future<Output = ops::product_created::Result> + Send;
+    fn product_creation_failed(
         &self,
-        params: ops::create_product_product_creation_failed::Params,
+        params: ops::product_creation_failed::Params,
         ctx: &WebhookContext<'_>,
-    ) -> impl Future<
-        Output = ops::create_product_product_creation_failed::Result,
-    > + Send;
-    fn create_product_product_discontinued(
+    ) -> impl Future<Output = ops::product_creation_failed::Result> + Send;
+    fn product_discontinued(
         &self,
-        params: ops::create_product_product_discontinued::Params,
+        params: ops::product_discontinued::Params,
         ctx: &WebhookContext<'_>,
-    ) -> impl Future<Output = ops::create_product_product_discontinued::Result> + Send;
+    ) -> impl Future<Output = ops::product_discontinued::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Webhook {
     NewProduct,
-    CreateProductProductCreated,
-    CreateProductProductCreationFailed,
-    CreateProductProductDiscontinued,
+    ProductCreated,
+    ProductCreationFailed,
+    ProductDiscontinued,
 }
 pub struct WebhookRoutes<A> {
     api: std::sync::Arc<A>,
@@ -404,21 +402,17 @@ pub fn webhook<A: Webhooks>(
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WebhookOperation {
     NewProduct,
-    CreateProductProductCreated,
-    CreateProductProductCreationFailed,
-    CreateProductProductDiscontinued,
+    ProductCreated,
+    ProductCreationFailed,
+    ProductDiscontinued,
 }
 impl ::honig::Operation for WebhookOperation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
             Self::NewProduct => &NEW_PRODUCT_OP,
-            Self::CreateProductProductCreated => &CREATE_PRODUCT_PRODUCT_CREATED_OP,
-            Self::CreateProductProductCreationFailed => {
-                &CREATE_PRODUCT_PRODUCT_CREATION_FAILED_OP
-            }
-            Self::CreateProductProductDiscontinued => {
-                &CREATE_PRODUCT_PRODUCT_DISCONTINUED_OP
-            }
+            Self::ProductCreated => &PRODUCT_CREATED_OP,
+            Self::ProductCreationFailed => &PRODUCT_CREATION_FAILED_OP,
+            Self::ProductDiscontinued => &PRODUCT_DISCONTINUED_OP,
         }
     }
 }
@@ -444,21 +438,21 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
             (Webhook::NewProduct, "POST") => {
                 Ok((WebhookOperation::NewProduct, ::honig::__private::Spans::default()))
             }
-            (Webhook::CreateProductProductCreated, "POST") => {
+            (Webhook::ProductCreated, "POST") => {
                 Ok((
-                    WebhookOperation::CreateProductProductCreated,
+                    WebhookOperation::ProductCreated,
                     ::honig::__private::Spans::default(),
                 ))
             }
-            (Webhook::CreateProductProductCreationFailed, "POST") => {
+            (Webhook::ProductCreationFailed, "POST") => {
                 Ok((
-                    WebhookOperation::CreateProductProductCreationFailed,
+                    WebhookOperation::ProductCreationFailed,
                     ::honig::__private::Spans::default(),
                 ))
             }
-            (Webhook::CreateProductProductDiscontinued, "POST") => {
+            (Webhook::ProductDiscontinued, "POST") => {
                 Ok((
-                    WebhookOperation::CreateProductProductDiscontinued,
+                    WebhookOperation::ProductDiscontinued,
                     ::honig::__private::Spans::default(),
                 ))
             }
@@ -511,14 +505,14 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
             };
             match (self.webhook, routed.request.method().as_str()) {
                 (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
-                (Webhook::CreateProductProductCreated, "POST") => {
-                    create_product_product_created(api, routed, call).await
+                (Webhook::ProductCreated, "POST") => {
+                    product_created(api, routed, call).await
                 }
-                (Webhook::CreateProductProductCreationFailed, "POST") => {
-                    create_product_product_creation_failed(api, routed, call).await
+                (Webhook::ProductCreationFailed, "POST") => {
+                    product_creation_failed(api, routed, call).await
                 }
-                (Webhook::CreateProductProductDiscontinued, "POST") => {
-                    create_product_product_discontinued(api, routed, call).await
+                (Webhook::ProductDiscontinued, "POST") => {
+                    product_discontinued(api, routed, call).await
                 }
                 _ => ::honig::__private::new_response(404),
             }
@@ -527,9 +521,9 @@ impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
 }
 static WEBHOOK_METHODS: &[(Webhook, &str)] = &[
     (Webhook::NewProduct, "POST"),
-    (Webhook::CreateProductProductCreated, "POST"),
-    (Webhook::CreateProductProductCreationFailed, "POST"),
-    (Webhook::CreateProductProductDiscontinued, "POST"),
+    (Webhook::ProductCreated, "POST"),
+    (Webhook::ProductCreationFailed, "POST"),
+    (Webhook::ProductDiscontinued, "POST"),
 ];
 static METHODS: &[&[(&str, Operation)]] = &[
     &[
@@ -3283,14 +3277,14 @@ fn new_product_encode(resp: &ops::new_product::Response) -> ::honig::Response {
     let ops::new_product::Response::Ok = resp;
     ::honig::__private::new_response(200)
 }
-static CREATE_PRODUCT_PRODUCT_CREATED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "create_product_product_created",
+static PRODUCT_CREATED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "product_created",
     "POST",
     "productCreated",
     "POST productCreated",
     error_schema,
 );
-async fn create_product_product_created<A: Webhooks>(
+async fn product_created<A: Webhooks>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -3303,21 +3297,21 @@ async fn create_product_product_created<A: Webhooks>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_product_product_created_params,
-        call: |a, p, (), c| Box::pin(a.create_product_product_created(p, c)),
-        encode: |r, _| Ok(create_product_product_created_encode(&r)),
+        decode: product_created_params,
+        call: |a, p, (), c| Box::pin(a.product_created(p, c)),
+        encode: |r, _| Ok(product_created_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn create_product_product_created_params(
+fn product_created_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_product_product_created::Params, ::honig::Reason> {
+) -> Result<ops::product_created::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["application/json"],
     )?;
-    Ok(ops::create_product_product_created::Params {
+    Ok(ops::product_created::Params {
         body: if body.is_empty()
             && ::honig::Message::header(req, "content-type").is_none()
         {
@@ -3327,26 +3321,22 @@ fn create_product_product_created_params(
         },
     })
 }
-fn create_product_product_created_encode(
-    resp: &ops::create_product_product_created::Response,
-) -> ::honig::Response {
+fn product_created_encode(resp: &ops::product_created::Response) -> ::honig::Response {
     match resp {
-        ops::create_product_product_created::Response::Ok => {
-            ::honig::__private::new_response(200)
-        }
-        ops::create_product_product_created::Response::NoContent => {
+        ops::product_created::Response::Ok => ::honig::__private::new_response(200),
+        ops::product_created::Response::NoContent => {
             ::honig::__private::new_response(204)
         }
     }
 }
-static CREATE_PRODUCT_PRODUCT_CREATION_FAILED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "create_product_product_creation_failed",
+static PRODUCT_CREATION_FAILED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "product_creation_failed",
     "POST",
     "productCreationFailed",
     "POST productCreationFailed",
     error_schema,
 );
-async fn create_product_product_creation_failed<A: Webhooks>(
+async fn product_creation_failed<A: Webhooks>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -3359,21 +3349,21 @@ async fn create_product_product_creation_failed<A: Webhooks>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_product_product_creation_failed_params,
-        call: |a, p, (), c| Box::pin(a.create_product_product_creation_failed(p, c)),
-        encode: |r, _| Ok(create_product_product_creation_failed_encode(&r)),
+        decode: product_creation_failed_params,
+        call: |a, p, (), c| Box::pin(a.product_creation_failed(p, c)),
+        encode: |r, _| Ok(product_creation_failed_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn create_product_product_creation_failed_params(
+fn product_creation_failed_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_product_product_creation_failed::Params, ::honig::Reason> {
+) -> Result<ops::product_creation_failed::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["application/json"],
     )?;
-    Ok(ops::create_product_product_creation_failed::Params {
+    Ok(ops::product_creation_failed::Params {
         body: if body.is_empty()
             && ::honig::Message::header(req, "content-type").is_none()
         {
@@ -3383,20 +3373,20 @@ fn create_product_product_creation_failed_params(
         },
     })
 }
-fn create_product_product_creation_failed_encode(
-    resp: &ops::create_product_product_creation_failed::Response,
+fn product_creation_failed_encode(
+    resp: &ops::product_creation_failed::Response,
 ) -> ::honig::Response {
-    let ops::create_product_product_creation_failed::Response::Ok = resp;
+    let ops::product_creation_failed::Response::Ok = resp;
     ::honig::__private::new_response(200)
 }
-static CREATE_PRODUCT_PRODUCT_DISCONTINUED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "create_product_product_discontinued",
+static PRODUCT_DISCONTINUED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "product_discontinued",
     "POST",
     "productDiscontinued",
     "POST productDiscontinued",
     error_schema,
 );
-async fn create_product_product_discontinued<A: Webhooks>(
+async fn product_discontinued<A: Webhooks>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
@@ -3409,21 +3399,21 @@ async fn create_product_product_discontinued<A: Webhooks>(
 ) -> ::honig::Response {
     let steps = ::honig::__private::Steps {
         api,
-        decode: create_product_product_discontinued_params,
-        call: |a, p, (), c| Box::pin(a.create_product_product_discontinued(p, c)),
-        encode: |r, _| Ok(create_product_product_discontinued_encode(&r)),
+        decode: product_discontinued_params,
+        call: |a, p, (), c| Box::pin(a.product_discontinued(p, c)),
+        encode: |r, _| Ok(product_discontinued_encode(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-fn create_product_product_discontinued_params(
+fn product_discontinued_params(
     incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::create_product_product_discontinued::Params, ::honig::Reason> {
+) -> Result<ops::product_discontinued::Params, ::honig::Reason> {
     let ::honig::__private::Incoming { request: req, body, .. } = incoming;
     ::honig::__private::check_media(
         ::honig::Message::content_type(req),
         &["application/json"],
     )?;
-    Ok(ops::create_product_product_discontinued::Params {
+    Ok(ops::product_discontinued::Params {
         body: if body.is_empty()
             && ::honig::Message::header(req, "content-type").is_none()
         {
@@ -3433,9 +3423,9 @@ fn create_product_product_discontinued_params(
         },
     })
 }
-fn create_product_product_discontinued_encode(
-    resp: &ops::create_product_product_discontinued::Response,
+fn product_discontinued_encode(
+    resp: &ops::product_discontinued::Response,
 ) -> ::honig::Response {
-    let ops::create_product_product_discontinued::Response::Ok = resp;
+    let ops::product_discontinued::Response::Ok = resp;
     ::honig::__private::new_response(200)
 }

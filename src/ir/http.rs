@@ -13,6 +13,7 @@ use crate::json;
 use crate::json::pointer;
 use crate::json::{escape_token, join};
 
+mod links;
 mod not_modified;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -380,7 +381,8 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
                     item_ptr: &str,
                     kind: &OpKind,
                     ops: &mut Vec<Operation>,
-                    taken: &mut BTreeSet<String>| {
+                    taken: &mut BTreeSet<String>,
+                    qualified: bool| {
         let Some(item) = resolve_obj(b, item_ptr) else { return };
         let (item, item_ptr) = item;
         let shared = item.get("parameters").cloned();
@@ -394,16 +396,10 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
                 methods.push((k.clone(), join(&join(&item_ptr, "additionalOperations"), k)));
             }
         }
-        // A webhook or callback is named after itself: the method joins only when it has two.
         let one_method = methods.len() == 1;
         for (method, op_ptr) in methods {
             let op = pointer(&b.doc.root, &op_ptr).cloned().unwrap_or_default();
-            let verb = if one_method { String::new() } else { method.to_lowercase() };
-            let fallback = match kind {
-                OpKind::Path => format!("{} {}", method.to_lowercase(), path),
-                OpKind::Webhook { name } => format!("{name} {verb}"),
-                OpKind::Callback { parent, name, .. } => format!("{} {name} {verb}", parent.words().join(" ")),
-            };
+            let fallback = unnamed(kind, path, &method, one_method, qualified);
             let base = Name::new(op.get("operationId").and_then(Value::as_str).unwrap_or(&fallback));
             if taken.contains(&base.key()) && !b.reserved_operations.contains(&base.key()) {
                 b.diags.error(
@@ -434,7 +430,7 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
     if let Some(Value::Object(paths)) = root.get("paths") {
         for (path, _) in paths.iter().filter(|(k, _)| !k.starts_with("x-")) {
             let before = ops.len();
-            add_item(b, path, &join("/paths", path), &OpKind::Path, &mut ops, &mut taken);
+            add_item(b, path, &join("/paths", path), &OpKind::Path, &mut ops, &mut taken, false);
             path_ops.push((join("/paths", path), before..ops.len()));
         }
     }
@@ -442,75 +438,43 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
     if let Some(Value::Object(hooks)) = root.get("webhooks") {
         for (name, _) in hooks.iter().filter(|(k, _)| !k.starts_with("x-")) {
             let kind = OpKind::Webhook { name: name.clone() };
-            add_item(b, "", &join("/webhooks", name), &kind, &mut ops, &mut taken);
+            add_item(b, "", &join("/webhooks", name), &kind, &mut ops, &mut taken, false);
         }
     }
-    for (ptr, kind) in callback_items(b, &root, &ops, path_ops) {
-        add_item(b, "", &ptr, &kind, &mut ops, &mut taken);
+    let callbacks = callback_items(b, &root, &ops, path_ops);
+    let shared = shared_callbacks(callbacks.iter().map(|(_, kind)| kind));
+    for (ptr, kind) in &callbacks {
+        let qualified = matches!(kind, OpKind::Callback { name, .. } if shared.contains(name.as_str()));
+        add_item(b, "", ptr, kind, &mut ops, &mut taken, qualified);
     }
     one_operation_per_hook(b, &ops);
-    links_name_parameters(b, &ops);
+    links::links_name_parameters(b, &ops);
     ops
 }
 
-/// Reports a link that sets a parameter which its target operation does not have: the value would be skipped. A key is
-/// the name of the parameter or `in.name` (`path.id`).
-fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
-    let place = |l: &Location| match l {
-        Location::Path => "path",
-        Location::Query => "query",
-        Location::Header => "header",
-        Location::Cookie => "cookie",
-        Location::QueryString | Location::Part => "",
-    };
-    for op in ops {
-        for resp in &op.responses {
-            let code = match resp.status {
-                Status::Code(c) => c.to_string(),
-                Status::Range(n) => format!("{n}XX"),
-                Status::Default => "default".to_owned(),
-            };
-            for link in &resp.links {
-                let target = ops.iter().find(|t| match &link.target {
-                    LinkTarget::Id(id) => t.operation_id.as_deref() == Some(id.as_str()),
-                    LinkTarget::Pointer(ptr) => t.pointer == *ptr,
-                });
-                let at = join(&join(&join(&join(&op.pointer, "responses"), &code), "links"), &link.name);
-                // A `$response.body#/...` that reaches no property of the body would always be absent.
-                let body = resp.contents.iter().find(|c| c.kind == MediaKind::Json).map(|c| &c.ty);
-                let exprs = link.params.iter().map(|(k, v)| (join(&join(&at, "parameters"), k), v));
-                for (ptr, v) in exprs.chain(link.request_body.iter().map(|v| (join(&at, "requestBody"), v))) {
-                    let text = v.as_str().unwrap_or_default();
-                    for (_, rest) in text.match_indices("$response.body#").map(|(i, _)| text.split_at(i)) {
-                        let pointer = rest.trim_start_matches("$response.body#").split('}').next().unwrap_or_default();
-                        let tokens: Vec<String> = pointer.split('/').skip(1).map(json::unescape_token).collect();
-                        if body.is_some_and(|t| !b.pointer_reaches(t, &tokens)) {
-                            b.diags.warning(
-                                &ptr,
-                                format!("`$response.body#{pointer}` reaches no property of the response body: the value is always absent"),
-                            );
-                        }
-                    }
-                }
-                let Some(target) = target else { continue };
-                for (key, _) in &link.params {
-                    let has = target
-                        .params
-                        .iter()
-                        .any(|p| p.wire == *key || format!("{}.{}", place(&p.location), p.wire) == *key);
-                    if !has {
-                        b.diags.error(
-                            join(&join(&at, "parameters"), key),
-                            format!(
-                                "the link `{}` sets `{key}`, a parameter that its target operation does not have",
-                                link.name
-                            ),
-                        );
-                    }
-                }
-            }
+/// Returns the name of an operation without an `operationId`. A path operation is named after its method and path. A
+/// webhook or callback is named after itself, and its method joins only when it has two. A callback that another
+/// operation declares under the same name (`qualified`) starts with its operation.
+fn unnamed(kind: &OpKind, path: &str, method: &str, one_method: bool, qualified: bool) -> String {
+    let method = method.to_lowercase();
+    let verb = if one_method { "" } else { method.as_str() };
+    match kind {
+        OpKind::Path => format!("{method} {path}"),
+        OpKind::Callback { parent, name, .. } if qualified => format!("{} {name} {verb}", parent.words().join(" ")),
+        OpKind::Webhook { name } | OpKind::Callback { name, .. } => format!("{name} {verb}"),
+    }
+}
+
+/// Returns the names of the callbacks that two or more operations declare. Such a callback is named after its
+/// operation too.
+pub(crate) fn shared_callbacks<'a>(kinds: impl IntoIterator<Item = &'a OpKind>) -> BTreeSet<&'a str> {
+    let mut parents: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for kind in kinds {
+        if let OpKind::Callback { parent, name, .. } = kind {
+            parents.entry(name.as_str()).or_default().insert(parent.key());
         }
     }
+    parents.into_iter().filter(|(_, p)| p.len() > 1).map(|(name, _)| name).collect()
 }
 
 /// Reports a webhook, or a callback of one operation, with the name and the method of an earlier one: a server routes

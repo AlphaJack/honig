@@ -1423,11 +1423,11 @@ impl<T: ::honig::Transport> WebhookClient<T> {
             })
         }
     }
-    pub async fn create_product_on_sold(
+    pub async fn on_sold(
         &self,
         url: &str,
-        p: impl ::honig::__private::IntoArg<'_, ops::create_product_on_sold::Params>,
-    ) -> Result<ops::create_product_on_sold::Response, ::honig::ClientError> {
+        p: impl ::honig::__private::IntoArg<'_, ops::on_sold::Params>,
+    ) -> Result<ops::on_sold::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
         let path = url.to_owned();
         let query = Vec::new();
@@ -1451,7 +1451,7 @@ impl<T: ::honig::Transport> WebhookClient<T> {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(ops::create_product_on_sold::Response::Ok)
+            Ok(ops::on_sold::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -1459,11 +1459,11 @@ impl<T: ::honig::Transport> WebhookClient<T> {
             })
         }
     }
-    pub async fn create_product_shared(
+    pub async fn shared(
         &self,
         url: &str,
-        _p: impl ::honig::__private::IntoArg<'_, ops::create_product_shared::Params>,
-    ) -> Result<ops::create_product_shared::Response, ::honig::ClientError> {
+        _p: impl ::honig::__private::IntoArg<'_, ops::shared::Params>,
+    ) -> Result<ops::shared::Response, ::honig::ClientError> {
         let path = url.to_owned();
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
@@ -1479,7 +1479,7 @@ impl<T: ::honig::Transport> WebhookClient<T> {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(ops::create_product_shared::Response::Ok)
+            Ok(ops::shared::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

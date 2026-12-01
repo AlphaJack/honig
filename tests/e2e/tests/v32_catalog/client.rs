@@ -116,7 +116,7 @@ fn the_link_carries_the_id_of_the_request() {
 // ANCHOR: callback
 /// Where the `productCreated` callback goes: the URL in the `notify` parameter of the request.
 fn created_callback(params: &ops::create_product::Params) -> Option<String> {
-    ops::create_product::callbacks::product_created_url(params, &api::Exchange::default())
+    ops::create_product::callbacks::product_created_url(params)
 }
 // ANCHOR_END: callback
 

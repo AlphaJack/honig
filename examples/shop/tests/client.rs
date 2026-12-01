@@ -256,5 +256,5 @@ fn add_refuses_an_argument_of_the_other_kind() {
 #[test]
 fn the_created_callback_carries_the_product() {
     let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course".to_owned()));
-    assert_eq!(ops::create_product_product_created::Params::new(course.clone()).body, course);
+    assert_eq!(ops::product_created::Params::new(course.clone()).body, course);
 }
