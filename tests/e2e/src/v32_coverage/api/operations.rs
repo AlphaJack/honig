@@ -523,3 +523,8 @@ pub mod find_box {
         }
     }
 }
+pub mod tags {
+    pub mod tags2 {
+        pub use super::super::ping;
+    }
+}

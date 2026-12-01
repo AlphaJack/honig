@@ -37,7 +37,8 @@ paths:
       responses: {"204": {description: Listed.}}
   # `responses` is optional: the operation answers with a status of its choosing.
   /ping:
-    get: {operationId: ping}
+    # A tag named like the module of the tags: its module is `tags2`, not `tags::tags`.
+    get: {operationId: ping, tags: [Tags]}
   # The same inline error schema twice: one type, the other an alias of it, one `From` impl between them.
   /archive:
     post:

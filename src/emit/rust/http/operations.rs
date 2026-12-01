@@ -121,7 +121,8 @@ pub(crate) fn tags_mod(api: &Api) -> Option<TokenStream> {
         let ops: Vec<_> =
             api.http.operations.iter().filter(|o| o.tags.contains(&tag.name)).map(|o| snake_ident(&o.name)).collect();
         let reexport = (!ops.is_empty()).then(|| quote!(pub use #(#up)::*::{#(#ops),*};));
-        let mut inner = BTreeSet::new();
+        // No module takes the name of the module that contains it.
+        let mut inner = crate::ir::names::reserved(&[tag.name.as_str()]);
         let children = api
             .tags
             .iter()
@@ -134,7 +135,7 @@ pub(crate) fn tags_mod(api: &Api) -> Option<TokenStream> {
         quote! { #doc pub mod #name { #reexport #(#children)* } }
     }
     let used = |t: &str| api.http.operations.iter().any(|o| o.tags.iter().any(|x| x == t));
-    let mut taken = BTreeSet::new();
+    let mut taken = crate::ir::names::reserved(&["tags"]);
     let roots: Vec<_> = api
         .tags
         .iter()
