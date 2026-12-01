@@ -2,62 +2,174 @@
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct LimitedFormats {
-        #[optional]
-        pub uuid: LimitedFormatsUuid,
-        #[optional]
-        pub date_time: LimitedFormatsDateTime,
-        #[optional]
-        pub date: LimitedFormatsDate,
-        #[optional]
-        pub ipv4: LimitedFormatsIpv4,
-        #[optional]
-        pub ipv6: LimitedFormatsIpv6,
-        #[optional]
-        pub time: LimitedFormatsTime,
-        #[optional]
-        pub base64url: LimitedFormatsBase64url,
-        #[optional]
-        pub decimal: LimitedFormatsDecimal,
-        #[optional]
-        pub decimal128: LimitedFormatsDecimal128,
-        #[optional]
-        pub char: LimitedFormatsChar,
-        #[optional]
-        pub date_time_local: LimitedFormatsDateTimeLocal,
-        #[optional]
-        pub time_local: LimitedFormatsTimeLocal,
-        #[optional]
-        pub uri: LimitedFormatsUri,
-        #[optional]
-        pub ipv4_cidr: LimitedFormatsIpv4Cidr,
-        #[optional]
-        pub ipv6_cidr: LimitedFormatsIpv6Cidr,
-        #[optional]
-        pub email: LimitedFormatsEmail,
-        #[optional]
-        pub idn_email: LimitedFormatsIdnEmail,
-        #[optional]
-        pub hostname: LimitedFormatsHostname,
-        #[optional]
-        pub idn_hostname: LimitedFormatsIdnHostname,
-        #[optional]
-        pub http_date: LimitedFormatsHttpDate,
-        #[optional]
-        pub duration: LimitedFormatsDuration,
-        #[optional]
-        pub uri_reference: LimitedFormatsUriReference,
-        #[optional]
-        pub iri: LimitedFormatsIri,
-        #[optional]
-        pub iri_reference: LimitedFormatsIriReference,
-        #[optional]
-        pub json_pointer: LimitedFormatsJsonPointer,
-        #[optional]
-        pub relative_json_pointer: LimitedFormatsRelativeJsonPointer,
-        #[optional]
-        pub regex: LimitedFormatsRegex,
-        #[optional]
-        pub uri_template: LimitedFormatsUriTemplate,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub uuid: Option<LimitedFormatsUuid>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub date_time: Option<LimitedFormatsDateTime>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub date: Option<LimitedFormatsDate>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub ipv4: Option<LimitedFormatsIpv4>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub ipv6: Option<LimitedFormatsIpv6>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub time: Option<LimitedFormatsTime>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub base64url: Option<LimitedFormatsBase64url>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub decimal: Option<LimitedFormatsDecimal>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub decimal128: Option<LimitedFormatsDecimal128>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub char: Option<LimitedFormatsChar>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub date_time_local: Option<LimitedFormatsDateTimeLocal>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub time_local: Option<LimitedFormatsTimeLocal>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub uri: Option<LimitedFormatsUri>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub ipv4_cidr: Option<LimitedFormatsIpv4Cidr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub ipv6_cidr: Option<LimitedFormatsIpv6Cidr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub email: Option<LimitedFormatsEmail>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub idn_email: Option<LimitedFormatsIdnEmail>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub hostname: Option<LimitedFormatsHostname>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub idn_hostname: Option<LimitedFormatsIdnHostname>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub http_date: Option<LimitedFormatsHttpDate>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub duration: Option<LimitedFormatsDuration>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub uri_reference: Option<LimitedFormatsUriReference>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub iri: Option<LimitedFormatsIri>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub iri_reference: Option<LimitedFormatsIriReference>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub json_pointer: Option<LimitedFormatsJsonPointer>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub relative_json_pointer: Option<LimitedFormatsRelativeJsonPointer>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub regex: Option<LimitedFormatsRegex>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub uri_template: Option<LimitedFormatsUriTemplate>,
     }
 }
 impl LimitedFormats {
@@ -113,26 +225,66 @@ impl StoreNetwork {
     pub struct Event {
         pub id: ::honig::UuidStr,
         pub at: ::honig::DateTimeStr,
-        #[optional]
-        pub ip4: std::net::Ipv4Addr,
-        #[optional]
-        pub ip6: std::net::Ipv6Addr,
-        #[optional]
-        pub day: ::honig::DateStr,
-        #[optional]
-        pub seen: Vec<::honig::DateTimeStr>,
-        #[optional]
-        pub token: ::honig::Base64Url,
-        #[optional]
-        pub level: i8,
-        #[optional]
-        pub port: EventPort,
-        #[optional]
-        pub amount: EventAmount,
-        #[optional]
-        pub sum: ::honig::Decimal128,
-        #[optional]
-        pub initial: char,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub ip4: Option<std::net::Ipv4Addr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub ip6: Option<std::net::Ipv6Addr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub day: Option<::honig::DateStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub seen: Option<Vec<::honig::DateTimeStr>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub token: Option<::honig::Base64Url>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub level: Option<i8>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub port: Option<EventPort>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub amount: Option<EventAmount>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sum: Option<::honig::Decimal128>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub initial: Option<char>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -151,49 +303,125 @@ impl StoreNetwork {
             deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Present<::honig::__private::formats::Text<::honig::__private::formats::format::Ipv6Cidr>>>"
         )]
         pub net6: Option<::honig::ipnet::Ipv6Net>,
-        #[optional]
-        pub local: ::honig::DateTimeLocalStr,
-        #[optional]
-        pub clock: ::honig::TimeLocalStr,
-        #[optional]
-        pub price: ::honig::DecimalStr,
-        #[optional]
-        pub total: ::honig::Decimal128Str,
-        #[optional]
-        pub opens: ::honig::FullTime,
-        #[optional]
-        pub expires: ::honig::HttpDateStr,
-        #[optional]
-        pub lasts: ::honig::DurationStr,
-        #[optional]
-        pub link: ::honig::UriReferenceStr,
-        #[optional]
-        pub page: ::honig::IriStr,
-        #[optional]
-        pub rel: ::honig::IriReferenceStr,
-        #[optional]
-        pub at_path: ::honig::JsonPointerStr,
-        #[optional]
-        pub up: ::honig::RelativeJsonPointerStr,
-        #[optional]
-        pub filter: ::honig::RegexStr,
-        #[optional]
-        pub search: ::honig::UriTemplateStr,
-        #[optional]
-        pub charge: EventCharge,
-        #[optional]
-        pub payment: EventPayment,
-        #[optional]
-        pub payload: EventPayload,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub local: Option<::honig::DateTimeLocalStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub clock: Option<::honig::TimeLocalStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub price: Option<::honig::DecimalStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<::honig::Decimal128Str>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub opens: Option<::honig::FullTime>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub expires: Option<::honig::HttpDateStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub lasts: Option<::honig::DurationStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub link: Option<::honig::UriReferenceStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub page: Option<::honig::IriStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub rel: Option<::honig::IriReferenceStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub at_path: Option<::honig::JsonPointerStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub up: Option<::honig::RelativeJsonPointerStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub filter: Option<::honig::RegexStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub search: Option<::honig::UriTemplateStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub charge: Option<EventCharge>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub payment: Option<EventPayment>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub payload: Option<EventPayload>,
     }
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Invoice {
-        #[optional]
-        pub total: ::honig::Decimal128,
-        #[optional]
-        pub floor: InvoiceFloor,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<::honig::Decimal128>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub floor: Option<InvoiceFloor>,
     }
 }
 impl Invoice {

@@ -1043,7 +1043,7 @@ fn draft_2019_09_recursive_ref_is_recursive() {
             "properties": {"kids": {"type": "array", "items": {"$recursiveRef": "#"}}}
         }}),
     );
-    assert!(types.contains("#[optional]pubkids:Vec<Self>"), "{types}");
+    assert!(types.contains("pubkids:Option<Vec<Self>>"), "{types}");
     assert!(warnings.is_empty(), "{warnings:#?}");
 }
 
@@ -1074,9 +1074,9 @@ fn draft_2019_09_recursive_ref_follows_the_extending_schema() {
         types.split(&format!("pubstruct{name}{{")).nth(1).and_then(|r| r.split_once('}')).map(|(b, _)| b.to_owned())
     };
     let tree = body("Tree").expect("Tree");
-    assert!(tree.contains("#[optional]pubkids:Vec<Self>"), "{tree}");
+    assert!(tree.contains("pubkids:Option<Vec<Self>>"), "{tree}");
     let labeled = body("LabeledTree").expect("LabeledTree");
-    assert!(labeled.contains("#[optional]pubkids:Vec<Self>"), "an extension's children are extensions: {labeled}");
+    assert!(labeled.contains("pubkids:Option<Vec<Self>>"), "an extension's children are extensions: {labeled}");
     assert!(labeled.contains("publabel:String"), "{labeled}");
     assert!(types.contains("pubtypeForest=Vec<Tree>;"), "no anchor outside: static: {types}");
 }
@@ -1098,7 +1098,7 @@ fn draft_2019_09_a_static_target_stays_a_reference() {
             "Node": {"$id": "https://t.test/node", "type": "object", "properties": {"next": {"$recursiveRef": "#"}}}
         }),
     );
-    assert!(types.contains("pubmeta:Meta") && types.contains("pubnode:Node"), "{types}");
+    assert!(types.contains("pubmeta:Option<Meta>") && types.contains("pubnode:Option<Node>"), "{types}");
 }
 
 /// An extension that has an `allOf` of its own keeps it beside the copy of what it extends.
@@ -1123,7 +1123,7 @@ fn draft_2019_09_recursive_extension_keeps_its_own_all_of() {
     );
     let labeled = types.split("pubstructLabeledTree{").nth(1).and_then(|r| r.split_once('}')).map(|(b, _)| b);
     let labeled = labeled.unwrap_or_else(|| panic!("{types}"));
-    assert!(labeled.contains("pubcolor:String") && labeled.contains("pubkids:Vec<Self>"), "{labeled}");
+    assert!(labeled.contains("pubcolor:Option<String>") && labeled.contains("pubkids:Option<Vec<Self>>"), "{labeled}");
 }
 
 #[test]

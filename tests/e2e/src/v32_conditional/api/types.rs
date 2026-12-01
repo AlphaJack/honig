@@ -550,8 +550,12 @@ impl DeliveryMethodPickup {
     pub struct ShippingUs {
         pub country: ShippingUsCountry,
         pub zip: String,
-        #[optional]
-        pub postcode: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub postcode: Option<String>,
     }
 }
 impl ShippingUs {
@@ -574,8 +578,12 @@ impl ShippingUsCountry {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ShippingElse {
         pub country: String,
-        #[optional]
-        pub zip: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub zip: Option<String>,
         pub postcode: String,
     }
 }

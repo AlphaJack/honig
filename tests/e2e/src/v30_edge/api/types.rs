@@ -21,8 +21,8 @@ pub enum Status {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Customer {
         pub name: CustomerName,
-        #[nullable]
-        pub email: String,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub email: ::honig::Nullable<String>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
@@ -108,32 +108,56 @@ impl Vehicle {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Order {
-        #[optional]
-        pub id: ::honig::UuidStr,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<::honig::UuidStr>,
         pub status: Status,
         pub total: Money,
-        #[nullable]
-        pub customer: Customer,
-        #[nullable]
-        pub notes: String,
-        #[optional]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub customer: ::honig::Nullable<Customer>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub notes: ::honig::Nullable<String>,
         #[serde(rename = "createdAt")]
-        pub created_at: ::honig::DateTimeStr,
-        #[optional]
-        pub labels: std::collections::BTreeMap<String, String>,
-        #[optional]
-        pub payment: OrderPayment,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub created_at: Option<::honig::DateTimeStr>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub labels: Option<std::collections::BTreeMap<String, String>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub payment: Option<OrderPayment>,
         pub vehicle: Vehicle,
-        #[optional]
-        pub discount: OrderDiscount,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub discount: Option<OrderDiscount>,
     }
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderPage {
         pub items: Vec<Order>,
-        #[optional]
-        pub total: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<i64>,
     }
 }
 impl OrderPage {
@@ -150,8 +174,8 @@ impl OrderPage {
         pub type_: String,
         pub title: String,
         pub status: i64,
-        #[nullable]
-        pub detail: String,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub detail: ::honig::Nullable<String>,
     }
 }
 impl Problem {
@@ -477,27 +501,47 @@ pub enum UploadDocumentBodyKind {
     pub struct OrderRequest {
         pub status: Status,
         pub total: Money,
-        #[nullable]
-        pub customer: Customer,
-        #[nullable]
-        pub notes: String,
-        #[optional]
-        pub secret: String,
-        #[optional]
-        pub labels: std::collections::BTreeMap<String, String>,
-        #[optional]
-        pub payment: OrderPayment,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub customer: ::honig::Nullable<Customer>,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub notes: ::honig::Nullable<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub secret: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub labels: Option<std::collections::BTreeMap<String, String>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub payment: Option<OrderPayment>,
         pub vehicle: Vehicle,
-        #[optional]
-        pub discount: OrderDiscount,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub discount: Option<OrderDiscount>,
     }
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderPageRequest {
         pub items: Vec<OrderRequest>,
-        #[optional]
-        pub total: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub total: Option<i64>,
     }
 }
 impl OrderPageRequest {

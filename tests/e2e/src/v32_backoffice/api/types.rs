@@ -83,8 +83,12 @@ pub type PutLabelSku = StockLineSku;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct PutLabelBody {
-        #[optional]
-        pub title: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
         pub image: ::honig::Binary,
     }
 }

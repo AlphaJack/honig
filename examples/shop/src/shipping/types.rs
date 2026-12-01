@@ -3,22 +3,46 @@
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Shipment {
         pub id: i64,
-        #[optional]
-        pub service: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub service: Option<String>,
         pub recipient: String,
-        #[nullable]
-        pub company: String,
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub company: ::honig::Nullable<String>,
         pub parcels: Vec<Parcel>,
-        #[optional]
-        pub labels: Vec<String>,
-        #[optional]
-        pub fee: Fee,
-        #[optional]
-        pub next: Box<Self>,
-        #[optional]
-        pub note: Note,
-        #[optional]
-        pub customs: Customs,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub labels: Option<Vec<String>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub fee: Option<Fee>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub next: Option<Box<Self>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub note: Option<Note>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub customs: Option<Customs>,
     }
 }
 impl Shipment {
@@ -101,8 +125,12 @@ impl ::honig::__private::XmlShape for Shipment {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Parcel {
         pub name: String,
-        #[optional]
-        pub grams: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub grams: Option<i64>,
     }
 }
 impl Parcel {
@@ -131,8 +159,12 @@ impl ::honig::__private::XmlShape for Parcel {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Fee {
-        #[optional]
-        pub currency: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub currency: Option<String>,
         pub amount: String,
     }
 }
@@ -166,8 +198,12 @@ impl ::honig::__private::XmlShape for Fee {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Note {
-        #[optional]
-        pub format: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub format: Option<String>,
         pub text: String,
     }
 }
@@ -203,8 +239,12 @@ impl ::honig::__private::XmlShape for Note {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Customs {
         pub tariff: String,
-        #[optional]
-        pub pieces: i64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub pieces: Option<i64>,
     }
 }
 impl Customs {

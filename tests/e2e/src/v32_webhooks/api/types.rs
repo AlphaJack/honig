@@ -16,8 +16,12 @@ impl Product {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Event {
         pub kind: EventKind,
-        #[optional]
-        pub at: ::honig::DateTimeStr,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub at: Option<::honig::DateTimeStr>,
     }
 }
 impl Event {

@@ -12,7 +12,6 @@
 #![warn(clippy::too_long_first_doc_paragraph)]
 #![warn(clippy::use_self)]
 #![warn(clippy::wildcard_enum_match_arm)]
-#![recursion_limit = "256"]
 pub mod v20_collection_formats {
     pub mod api;
 }
