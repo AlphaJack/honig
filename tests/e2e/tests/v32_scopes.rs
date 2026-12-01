@@ -135,11 +135,11 @@ impl api::Api for Named {
     fn list_orders(
         &self,
         _: ops::list_orders::Params,
-        who: ops::list_orders::Security<Self>,
+        owner: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
         // A secured operation with one scheme gets the value of that scheme itself, not an `Option` or an enum.
-        assert!(!who.is_empty());
+        assert!(!owner.is_empty());
         ok(ops::list_orders::Response::NoContent)
     }
     fn create_order(
