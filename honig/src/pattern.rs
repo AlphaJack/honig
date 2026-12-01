@@ -49,7 +49,8 @@ pub fn pattern_matches_dyn(pattern: &str, s: &str) -> bool {
 
 /// Returns whether `pattern` compiles as an ECMA-262 regular expression. JSON Schema patterns are ECMA-262 with
 /// Unicode semantics (`u`). Some only compile without them, such as `[\-\_]` with escapes that Unicode mode forbids.
-/// They are checked as plain ECMA-262 as most validators do.
+/// They are checked as plain ECMA-262. `generate` refuses any other pattern that only compiles that way, since it reads
+/// another way there.
 pub(crate) fn compiles(pattern: &str) -> bool {
     compile(pattern).is_some()
 }

@@ -869,6 +869,40 @@ fn a_pattern_that_does_not_compile_fails_generation() {
     assert!(crate::generate::generate(&ok, &Options::default()).is_ok());
 }
 
+/// A pattern that only compiles without Unicode mode is checked that way only when both readings agree: a needless
+/// escape of punctuation such as `\_` means the same in both. Any other part that Unicode mode refuses reads another
+/// way without it, so generation stops at the pattern and names that part.
+#[test]
+fn a_pattern_that_reads_another_way_without_unicode_mode_fails_generation() {
+    let refused = [
+        (r"\p{Print}+", r"`\p{Print}` is no property of ECMA-262, and without it `\p` is the letter `p`"),
+        ("[a-zA-Z0-9]{1-20}", "`{1-20}` is no quantifier, and without it `{1-20}` is literal text"),
+        (r"\A(\d+)\z", r"`\A` is no escape of ECMA-262, and without it `\A` is the letter `A`"),
+        (r"\x{60}", r"`\x` is no escape of ECMA-262, and without it `\x` is the letter `x`"),
+    ];
+    let accepted = [r"^[a-z\-]+$", r"^[\w\-\_\:]+$", r"a\-b\@c", r"\p{L}{2,}\x41\u{1F600}\cA"];
+    let schemas: serde_json::Map<String, Value> = refused
+        .iter()
+        .map(|(p, _)| *p)
+        .chain(accepted)
+        .enumerate()
+        .map(|(i, p)| (format!("Code{i}"), json!({"type": "string", "pattern": p})))
+        .collect();
+    let path = common::write("pattern-readings", &common::spec("3.1.0", &json!({}), &json!({"schemas": schemas})), &[]);
+    let Err(d) = crate::generate::generate(&path, &Options::default()) else {
+        panic!("the refused patterns must fail")
+    };
+    let errors: Vec<String> = d.iter().map(|e| format!("{} {}", e.pointer, e.message)).collect();
+    let expected: Vec<String> = refused
+        .iter()
+        .enumerate()
+        .map(|(i, (p, why))| {
+            format!("/components/schemas/Code{i}/pattern pattern `{p}` reads another way without Unicode mode, the only mode that compiles it: {why}")
+        })
+        .collect();
+    assert_eq!(errors, expected);
+}
+
 /// 3.2 section 4.12.5 Style Values: "Combinations not represented in this table are
 /// not permitted."
 #[test]

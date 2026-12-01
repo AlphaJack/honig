@@ -13,10 +13,94 @@ pub(crate) fn errors(root: &Value) -> Vec<(String, String)> {
     out
 }
 
-/// Returns why `pattern` does not compile as generated code compiles it: with `regress`, as ECMA-262 with the `u` flag
-/// or else without it. `None` when it compiles.
+/// Returns why `pattern` cannot be checked as its author meant. Generated code compiles it with `regress` as ECMA-262
+/// with the `u` flag, as JSON Schema asks, or else without it. That fallback is right only when both readings agree:
+/// when all that Unicode mode refuses is an escape of punctuation that needs none, such as `\_` or `\:`. `None` when
+/// the pattern is fine.
 fn pattern_error(pattern: &str) -> Option<String> {
-    regress::Regex::with_flags(pattern, "u").or_else(|_| regress::Regex::new(pattern)).err().map(|e| e.to_string())
+    let unicode = regress::Regex::with_flags(pattern, "u").err()?;
+    if let Err(e) = regress::Regex::new(pattern) {
+        return Some(format!("is not an ECMA-262 regular expression ({e})"));
+    }
+    if regress::Regex::with_flags(&without_needless_escapes(pattern), "u").is_ok() {
+        return None;
+    }
+    let differs = differs(pattern).unwrap_or_else(|| format!("Unicode mode refuses it ({unicode})"));
+    Some(format!("reads another way without Unicode mode, the only mode that compiles it: {differs}"))
+}
+
+/// The longest escape of ECMA-262.
+const LONGEST_ESCAPE: &str = r"\u{10FFFF}";
+
+/// The characters that Unicode mode lets a `\` escape.
+const SYNTAX: &str = r"^$\.*+?()[]{}|/";
+
+/// Returns `pattern` with the `\` dropped before punctuation that it escapes for no reason. Inside a class `\-` stays:
+/// there it keeps `-` from forming a range.
+fn without_needless_escapes(pattern: &str) -> String {
+    let mut out = String::with_capacity(pattern.len());
+    let mut chars = pattern.chars();
+    let mut class = false;
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                let Some(next) = chars.next() else { break };
+                let needless = next.is_ascii_punctuation() && !SYNTAX.contains(next) && !(class && next == '-');
+                if !needless {
+                    out.push(c);
+                }
+                out.push(next);
+                continue;
+            }
+            '[' => class = true,
+            ']' => class = false,
+            _ => {}
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// Returns the first part of `pattern` that Unicode mode refuses and that means another thing without it: an escape
+/// of a letter that is no ECMA-262 escape, a property that ECMA-262 lacks, or a brace that starts no quantifier.
+fn differs(pattern: &str) -> Option<String> {
+    let compiles = |part: &str| regress::Regex::with_flags(part, "u").is_ok();
+    let mut chars = pattern.char_indices();
+    while let Some((i, c)) = chars.next() {
+        match c {
+            '\\' => {
+                let Some((_, next)) = chars.next() else { break };
+                let rest = pattern.get(i..).unwrap_or_default();
+                if matches!(next, 'p' | 'P') && rest.get(2..).is_some_and(|r| r.starts_with('{')) {
+                    let part = rest.find('}').and_then(|end| rest.get(..=end)).unwrap_or(rest);
+                    if !compiles(part) {
+                        return Some(format!(
+                            "`{part}` is no property of ECMA-262, and without it `\\{next}` is the letter `{next}`"
+                        ));
+                    }
+                } else if next.is_ascii_alphanumeric() {
+                    let ends = rest.char_indices().map(|(at, _)| at).chain([rest.len()]);
+                    let lengths = ends.skip(2).take_while(|&at| at <= LONGEST_ESCAPE.len());
+                    if !lengths.filter_map(|at| rest.get(..at)).any(compiles) {
+                        return Some(format!(
+                            "`\\{next}` is no escape of ECMA-262, and without it `\\{next}` is the letter `{next}`"
+                        ));
+                    }
+                }
+            }
+            '{' => {
+                let rest = pattern.get(i..).unwrap_or_default();
+                let part = rest.find('}').and_then(|end| rest.get(..=end)).unwrap_or("{");
+                let bounds = part.trim_start_matches('{').trim_end_matches('}');
+                let (min, max) = bounds.split_once(',').unwrap_or((bounds, ""));
+                if !(crate::text::is_digits(min) && (max.is_empty() || crate::text::is_digits(max))) {
+                    return Some(format!("`{part}` is no quantifier, and without it `{part}` is literal text"));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Pushes an error for each `pattern` and `patternProperties` key of `s` that does not compile: a type that claims a
@@ -27,7 +111,7 @@ fn uncompilable_patterns(s: &crate::walk::Obj, ptr: &str, out: &mut Vec<(String,
     let keys = keys.map(|p| (crate::json::join(&crate::json::join(ptr, "patternProperties"), p), p.as_str()));
     for (at, p) in own.into_iter().chain(keys) {
         if let Some(e) = pattern_error(p) {
-            out.push((at, format!("pattern `{p}` is not an ECMA-262 regular expression ({e})")));
+            out.push((at, format!("pattern `{p}` {e}")));
         }
     }
 }
