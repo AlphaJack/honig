@@ -2,7 +2,7 @@
 
 | OpenAPI 3.1 | OpenAPI 3.2 |
 | --- | --- |
-| array-form `items` (JSON Schema 2019-09 and older) | `prefixItems` |
+| array-form `items` under a `$schema` of JSON Schema 2019-09 or older | `prefixItems` |
 | `dependencies` (JSON Schema draft 7 and older) | `dependentRequired` and `dependentSchemas` |
 | an object where an array is required | an array of its values |
 | `xml.attribute` and `xml.wrapped` | `xml.nodeType`. With both, `attribute` wins |
