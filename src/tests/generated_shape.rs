@@ -213,6 +213,21 @@ fn a_dispatch_chunk_of_one_operation_has_no_match() {
     assert!(!server.contains("matchat{_=>"), "{server}");
 }
 
+/// The error schemas are const `Option`s: `error_schema` returns a const in every arm, also when no arm is `None`.
+#[test]
+fn error_schemas_are_returned_as_consts() {
+    let problem = |id: &str, status: &str| {
+        json!({"get": {"operationId": id, "responses": {"204": {"description": "ok"}, status: {"description": "no",
+            "content": {"application/problem+json": {"schema": {"type": "object", "properties": {"detail": {"type": "string"}}}}}}}}})
+    };
+    let paths = json!({"/a": problem("a", "404"), "/b": problem("b", "409"), "/c": problem("c", "409")});
+    let files =
+        common::generate("error-consts", &common::spec("3.2.0", &paths, &json!({})), &crate::emit::Options::default());
+    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    assert!(server.contains("constERROR_SCHEMA_0:Option<&::honig::ProblemSchema>=Some(&"), "{server}");
+    assert!(!server.contains("Some(&ERROR_SCHEMA"), "{server}");
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {

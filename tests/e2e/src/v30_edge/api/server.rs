@@ -138,22 +138,23 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-const ERROR_SCHEMA_0: ::honig::ProblemSchema = ::honig::ProblemSchema {
-    media: "application/problem+json",
-    fields: &[
-        ("type", ::honig::ProblemMember::Type),
-        ("title", ::honig::ProblemMember::Title),
-        ("status", ::honig::ProblemMember::Status),
-        ("detail", ::honig::ProblemMember::Detail),
-    ],
-    open: true,
-};
-const ERROR_SCHEMA: Option<&::honig::ProblemSchema> = Some(&ERROR_SCHEMA_0);
+const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
+    &::honig::ProblemSchema {
+        media: "application/problem+json",
+        fields: &[
+            ("type", ::honig::ProblemMember::Type),
+            ("title", ::honig::ProblemMember::Title),
+            ("status", ::honig::ProblemMember::Status),
+            ("detail", ::honig::ProblemMember::Detail),
+        ],
+        open: true,
+    },
+);
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
 ) -> Option<&'static ::honig::ProblemSchema> {
-    ERROR_SCHEMA
+    ERROR_SCHEMA_0
 }
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ListOrders), ("POST", Operation::CreateOrder)],

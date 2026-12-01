@@ -237,17 +237,18 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 pub use super::operations::OauthScope;
-const ERROR_SCHEMA_0: ::honig::ProblemSchema = ::honig::ProblemSchema {
-    media: "application/problem+json",
-    fields: &[],
-    open: true,
-};
-const ERROR_SCHEMA: Option<&::honig::ProblemSchema> = Some(&ERROR_SCHEMA_0);
+const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
+    &::honig::ProblemSchema {
+        media: "application/problem+json",
+        fields: &[],
+        open: true,
+    },
+);
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
 ) -> Option<&'static ::honig::ProblemSchema> {
-    ERROR_SCHEMA
+    ERROR_SCHEMA_0
 }
 pub mod webhooks {
     use super::super::operations as ops;
