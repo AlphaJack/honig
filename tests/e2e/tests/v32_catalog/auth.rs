@@ -54,10 +54,10 @@ impl api::Api for Server {
     async fn list_products(
         &self,
         _: ops::list_products::Params,
-        who: ops::list_products::Security<Self>,
+        seller: ops::list_products::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_products::Result {
-        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
+        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(seller.clone()) })
     }
     not_here!(
         create_product,
@@ -103,10 +103,10 @@ impl api::Api for Gated {
     async fn list_products(
         &self,
         _: ops::list_products::Params,
-        who: ops::list_products::Security<Self>,
+        seller: ops::list_products::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_products::Result {
-        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(who.clone()) })
+        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(seller.clone()) })
     }
     not_here!(
         create_product,

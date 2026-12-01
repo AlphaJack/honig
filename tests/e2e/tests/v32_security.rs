@@ -132,7 +132,7 @@ fn expected(requirements: &[&[honig::__private::Requirement]], creds: &Creds) ->
             }
         }
         // The handler of an alternative of several schemes refuses values of two accounts.
-        let account = |v: &String| v.split_once(':').map(|(_, who)| who.to_owned());
+        let account = |v: &String| v.split_once(':').map(|(_, id)| id.to_owned());
         if values.iter().any(|v| account(v) != values.first().and_then(account)) {
             return Outcome::Refused(401);
         }
@@ -243,10 +243,10 @@ impl api::Api for Server {
     async fn me(
         &self,
         _: ops::me::Params,
-        who: ops::me::Security<Self>,
+        sender: ops::me::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::me::Response> {
-        self.record(Seen::Sender(who.clone()));
+        self.record(Seen::Sender(sender.clone()));
         Ok(ops::me::Response::NoContent)
     }
     async fn list_deals(
@@ -259,7 +259,7 @@ impl api::Api for Server {
         let sender: ops::list_deals::Security<Self> = security.clone();
         self.record(match sender {
             ops::list_deals::Security::Anonymous => Seen::Anonymous,
-            ops::list_deals::Security::Bearer(who) => Seen::Sender(who),
+            ops::list_deals::Security::Bearer(sender) => Seen::Sender(sender),
         });
         Ok(ops::list_deals::Response::NoContent)
     }
@@ -269,21 +269,21 @@ impl api::Api for Server {
         security: ops::read::Security<Self>,
         ctx: &api::Context<'_>,
     ) -> Answer<ops::read::Response> {
-        let who = match &security {
-            ops::read::Security::Oauth(who) => who.clone(),
+        let sender = match &security {
+            ops::read::Security::Oauth(account) => account.clone(),
             ops::read::Security::Key(holder) => holder.text(),
         };
-        self.record(Seen::Sender(who));
+        self.record(Seen::Sender(sender));
         *self.presented.lock().unwrap() = api::server::credentials(ctx).iter().map(|c| format!("{c:?}")).collect();
         Ok(ops::read::Response::NoContent)
     }
     async fn write(
         &self,
         _: ops::write::Params,
-        who: ops::write::Security<Self>,
+        sender: ops::write::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::write::Response> {
-        self.record(Seen::Sender(who.clone()));
+        self.record(Seen::Sender(sender.clone()));
         Ok(ops::write::Response::NoContent)
     }
     async fn checkout(
@@ -306,26 +306,26 @@ impl api::Api for Server {
         security: ops::login::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::login::Response> {
-        let (ops::login::Security::Login(who) | ops::login::Security::QueryKey(who)) = &security;
-        self.record(Seen::Sender(who.clone()));
+        let (ops::login::Security::Login(sender) | ops::login::Security::QueryKey(sender)) = &security;
+        self.record(Seen::Sender(sender.clone()));
         Ok(ops::login::Response::NoContent)
     }
     async fn cert(
         &self,
         _: ops::cert::Params,
-        who: ops::cert::Security<Self>,
+        sender: ops::cert::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::cert::Response> {
-        self.record(Seen::Sender(who.clone()));
+        self.record(Seen::Sender(sender.clone()));
         Ok(ops::cert::Response::NoContent)
     }
     async fn oidc(
         &self,
         _: ops::oidc::Params,
-        who: ops::oidc::Security<Self>,
+        sender: ops::oidc::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::oidc::Response> {
-        self.record(Seen::Sender(who.clone()));
+        self.record(Seen::Sender(sender.clone()));
         Ok(ops::oidc::Response::NoContent)
     }
 }
