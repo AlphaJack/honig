@@ -99,6 +99,64 @@ impl<T: ::honig::Transport> Client<T> {
             }
         }
     }
+    pub async fn get_catalog(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::get_catalog::Params>,
+    ) -> Result<ops::get_catalog::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/catalog");
+        let mut query: Vec<String> = Vec::new();
+        ::honig::__private::encode_query(
+            &mut query,
+            "q",
+            &p.q,
+            ::honig::__private::Enc::FORM,
+        )?;
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            Ok(ops::get_catalog::Response::NoContent)
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
+    pub async fn get_catalog_params(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::get_catalog_params::Params>,
+    ) -> Result<ops::get_catalog_params::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/catalog/params");
+        let mut query: Vec<String> = Vec::new();
+        ::honig::__private::encode_query(
+            &mut query,
+            "q",
+            &p.q,
+            ::honig::__private::Enc::FORM,
+        )?;
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            Ok(ops::get_catalog_params::Response::NoContent)
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
     pub async fn ping(
         &self,
         _p: impl ::honig::__private::IntoArg<'_, ops::ping::Params>,

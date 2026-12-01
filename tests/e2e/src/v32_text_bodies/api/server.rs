@@ -165,44 +165,44 @@ async fn add_note<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::add_note::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["text/plain"],
+        )?;
+        Ok(ops::add_note::Params {
+            body: ::honig::__private::text_decode_as(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::add_note::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::add_note::Response::Ok { body, x_count } = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            if let Some(h) = ::honig::__private::encode_json_header(
+                &::honig::__private::to_value(&x_count)?,
+            ) {
+                ::honig::Message::set_header(&mut r, "X-Count", h)?;
+            }
+            ::honig::Message::set_body(
+                &mut r,
+                "text/plain",
+                ::honig::__private::text_encode_as(body)?,
+            );
+            r
+        })
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: add_note_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.add_note(p, c)),
-        encode: |r, _| add_note_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn add_note_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::add_note::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["text/plain"],
-    )?;
-    Ok(ops::add_note::Params {
-        body: ::honig::__private::text_decode_as(None, &body)?,
-    })
-}
-fn add_note_encode(
-    resp: &ops::add_note::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::add_note::Response::Ok { body, x_count } = resp;
-    Ok({
-        let mut r = ::honig::__private::new_response(200);
-        if let Some(h) = ::honig::__private::encode_json_header(
-            &::honig::__private::to_value(&x_count)?,
-        ) {
-            ::honig::Message::set_header(&mut r, "X-Count", h)?;
-        }
-        ::honig::Message::set_body(
-            &mut r,
-            "text/plain",
-            ::honig::__private::text_encode_as(body)?,
-        );
-        r
-    })
 }
 static SET_GRADE_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "set_grade",
@@ -220,27 +220,27 @@ async fn set_grade<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::set_grade::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["text/plain"],
+        )?;
+        Ok(ops::set_grade::Params {
+            body: ::honig::__private::text_decode_as(None, &body)?,
+        })
+    }
+    fn to_response(resp: &ops::set_grade::Response) -> ::honig::Response {
+        let ops::set_grade::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: set_grade_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.set_grade(p, c)),
-        encode: |r, _| Ok(set_grade_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn set_grade_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::set_grade::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["text/plain"],
-    )?;
-    Ok(ops::set_grade::Params {
-        body: ::honig::__private::text_decode_as(None, &body)?,
-    })
-}
-fn set_grade_encode(resp: &ops::set_grade::Response) -> ::honig::Response {
-    let ops::set_grade::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

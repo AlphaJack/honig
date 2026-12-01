@@ -572,17 +572,17 @@ async fn public<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::public::Response) -> ::honig::Response {
+        let ops::public::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::public::Params {}),
         call: |a, p, (), c| Box::pin(a.public(p, c)),
-        encode: |r, _| Ok(public_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn public_encode(resp: &ops::public::Response) -> ::honig::Response {
-    let ops::public::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static ME_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
@@ -597,11 +597,15 @@ async fn me<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::me::Response) -> ::honig::Response {
+        let ops::me::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::me::Params {}),
         call: |a, p, s, c| Box::pin(a.me(p, s, c)),
-        encode: |r, _| Ok(me_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -617,10 +621,6 @@ async fn me<A: Api>(
             &steps,
         )
         .await
-}
-fn me_encode(resp: &ops::me::Response) -> ::honig::Response {
-    let ops::me::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static LIST_DEALS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
@@ -641,11 +641,15 @@ async fn list_deals<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::list_deals::Response) -> ::honig::Response {
+        let ops::list_deals::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_deals::Params {}),
         call: |a, p, s, c| Box::pin(a.list_deals(p, s, c)),
-        encode: |r, _| Ok(list_deals_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -668,10 +672,6 @@ async fn list_deals<A: Api>(
         )
         .await
 }
-fn list_deals_encode(resp: &ops::list_deals::Response) -> ::honig::Response {
-    let ops::list_deals::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static READ_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_2,
     ..::honig::__private::Op::new("read", "GET", "/read", "GET /read", error_schema)
@@ -685,11 +685,15 @@ async fn read<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::read::Response) -> ::honig::Response {
+        let ops::read::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::read::Params {}),
         call: |a, p, s, c| Box::pin(a.read(p, s, c)),
-        encode: |r, _| Ok(read_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -709,10 +713,6 @@ async fn read<A: Api>(
         )
         .await
 }
-fn read_encode(resp: &ops::read::Response) -> ::honig::Response {
-    let ops::read::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static WRITE_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_3,
     ..::honig::__private::Op::new("write", "POST", "/write", "POST /write", error_schema)
@@ -726,11 +726,15 @@ async fn write<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::write::Response) -> ::honig::Response {
+        let ops::write::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::write::Params {}),
         call: |a, p, s, c| Box::pin(a.write(p, s, c)),
-        encode: |r, _| Ok(write_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -746,10 +750,6 @@ async fn write<A: Api>(
             &steps,
         )
         .await
-}
-fn write_encode(resp: &ops::write::Response) -> ::honig::Response {
-    let ops::write::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static CHECKOUT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_4,
@@ -770,11 +770,15 @@ async fn checkout<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::checkout::Response) -> ::honig::Response {
+        let ops::checkout::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::checkout::Params {}),
         call: |a, p, s, c| Box::pin(a.checkout(p, s, c)),
-        encode: |r, _| Ok(checkout_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -798,10 +802,6 @@ async fn checkout<A: Api>(
         )
         .await
 }
-fn checkout_encode(resp: &ops::checkout::Response) -> ::honig::Response {
-    let ops::checkout::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static LOGIN_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_5,
     ..::honig::__private::Op::new("login", "GET", "/login", "GET /login", error_schema)
@@ -815,11 +815,15 @@ async fn login<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::login::Response) -> ::honig::Response {
+        let ops::login::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::login::Params {}),
         call: |a, p, s, c| Box::pin(a.login(p, s, c)),
-        encode: |r, _| Ok(login_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -843,10 +847,6 @@ async fn login<A: Api>(
         )
         .await
 }
-fn login_encode(resp: &ops::login::Response) -> ::honig::Response {
-    let ops::login::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static CERT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_6,
     ..::honig::__private::Op::new("cert", "GET", "/cert", "GET /cert", error_schema)
@@ -860,11 +860,15 @@ async fn cert<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::cert::Response) -> ::honig::Response {
+        let ops::cert::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::cert::Params {}),
         call: |a, p, s, c| Box::pin(a.cert(p, s, c)),
-        encode: |r, _| Ok(cert_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -881,10 +885,6 @@ async fn cert<A: Api>(
         )
         .await
 }
-fn cert_encode(resp: &ops::cert::Response) -> ::honig::Response {
-    let ops::cert::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
-}
 static OIDC_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_7,
     ..::honig::__private::Op::new("oidc", "GET", "/oidc", "GET /oidc", error_schema)
@@ -898,11 +898,15 @@ async fn oidc<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(resp: &ops::oidc::Response) -> ::honig::Response {
+        let ops::oidc::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::oidc::Params {}),
         call: |a, p, s, c| Box::pin(a.oidc(p, s, c)),
-        encode: |r, _| Ok(oidc_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -918,8 +922,4 @@ async fn oidc<A: Api>(
             &steps,
         )
         .await
-}
-fn oidc_encode(resp: &ops::oidc::Response) -> ::honig::Response {
-    let ops::oidc::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }

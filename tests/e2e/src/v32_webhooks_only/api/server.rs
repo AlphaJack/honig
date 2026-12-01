@@ -143,28 +143,28 @@ pub mod webhooks {
             Operation,
         >,
     ) -> ::honig::Response {
+        fn params(
+            incoming: ::honig::__private::Incoming<'_>,
+        ) -> Result<ops::order_shipped::Params, ::honig::Reason> {
+            let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+            ::honig::__private::check_media(
+                ::honig::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(ops::order_shipped::Params {
+                body: ::honig::__private::json_decode(None, &body)?,
+            })
+        }
+        fn to_response(resp: &ops::order_shipped::Response) -> ::honig::Response {
+            let ops::order_shipped::Response::NoContent = resp;
+            ::honig::__private::new_response(204)
+        }
         let steps = ::honig::__private::Steps {
             api,
-            decode: order_shipped_params,
+            decode: params,
             call: |a, p, (), c| Box::pin(a.order_shipped(p, c)),
-            encode: |r, _| Ok(order_shipped_encode(&r)),
+            encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-    }
-    fn order_shipped_params(
-        incoming: ::honig::__private::Incoming<'_>,
-    ) -> Result<ops::order_shipped::Params, ::honig::Reason> {
-        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-        ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::order_shipped::Params {
-            body: ::honig::__private::json_decode(None, &body)?,
-        })
-    }
-    fn order_shipped_encode(resp: &ops::order_shipped::Response) -> ::honig::Response {
-        let ops::order_shipped::Response::NoContent = resp;
-        ::honig::__private::new_response(204)
     }
 }

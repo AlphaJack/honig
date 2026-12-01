@@ -175,25 +175,25 @@ async fn list_products<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::list_products::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::list_products::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_products::Params {}),
         call: |a, p, (), c| Box::pin(a.list_products(p, c)),
-        encode: |r, _| list_products_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn list_products_encode(
-    resp: &ops::list_products::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::list_products::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static TAG_TREE_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -208,25 +208,25 @@ async fn tag_tree<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::tag_tree::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::tag_tree::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::tag_tree::Params {}),
         call: |a, p, (), c| Box::pin(a.tag_tree(p, c)),
-        encode: |r, _| tag_tree_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn tag_tree_encode(
-    resp: &ops::tag_tree::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::tag_tree::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }
 static ANY_PAGE_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
@@ -241,23 +241,23 @@ async fn any_page<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::any_page::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::any_page::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::any_page::Params {}),
         call: |a, p, (), c| Box::pin(a.any_page(p, c)),
-        encode: |r, _| any_page_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn any_page_encode(
-    resp: &ops::any_page::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::any_page::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }

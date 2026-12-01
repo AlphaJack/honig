@@ -13,7 +13,7 @@ pub(crate) use params::*;
 pub(crate) use router::*;
 
 use proc_macro2::TokenStream;
-use quote::{format_ident, quote};
+use quote::quote;
 
 use super::security::Securities;
 use super::shared::{boxing, hook_name, is_path, op_path, op_static, operation_variant};
@@ -373,8 +373,8 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let route_text = if op.path.is_empty() { hook_name(op) } else { op.path.clone() };
     let (method, route, span) = (lit(&op.method), lit(&route_text), lit(&format!("{} {route_text}", op.method)));
     let take = inputs.take;
-    let (params_fn, encode_fn) =
-        (format_ident!("{}_params", snake(&op.name)), format_ident!("{}_encode", snake(&op.name)));
+    // The helpers live in the handler, where no name of another operation reaches them.
+    let (params_fn, encode_fn) = (ident("params"), ident("to_response"));
     // Decoding borrows the request unless it moves the body out; encoding borrows a response that carries nothing.
     let decode = match (empty, inputs.fallible, inputs.body) {
         (true, ..) => quote!(|_| Ok(#m::Params {})),
@@ -426,10 +426,10 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     quote! {
         static #info: ::honig::__private::Op = #op_value;
         async fn #name<A: #tr>(api: &A, routed: ::honig::__private::Routed<'_>, call: ::honig::__private::Call<'_, Option<::honig::Passed<<#routes<A> as ::honig::__private::Operations>::Value>>, #id>) -> ::honig::Response {
+            #params_def
+            #encode_def
             let steps = ::honig::__private::Steps { api, decode: #decode, call: #call, encode: #encode };
             #serve
         }
-        #params_def
-        #encode_def
     }
 }

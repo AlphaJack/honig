@@ -147,35 +147,35 @@ async fn plan<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::plan::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(ops::plan::Params {
+            body: ::honig::__private::json_decode(None, &body)?,
+        })
+    }
+    fn to_response(
+        resp: &ops::plan::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::plan::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: plan_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.plan(p, c)),
-        encode: |r, _| plan_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn plan_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::plan::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["application/json"],
-    )?;
-    Ok(ops::plan::Params {
-        body: ::honig::__private::json_decode(None, &body)?,
-    })
-}
-fn plan_encode(
-    resp: &ops::plan::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::plan::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }

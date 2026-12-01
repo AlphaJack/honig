@@ -6,7 +6,7 @@ use quote::{format_ident, quote};
 use crate::emit::rust::http::codec::{body_bytes, encode_body, encode_contents, fallible_encode};
 use crate::emit::rust::http::shared::{Boxing, VariantShape};
 use crate::emit::rust::http::shared::{code, collapses, num, produces, send_media, status_code, variant_shape};
-use crate::emit::rust::names::{pascal, snake};
+use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
@@ -43,7 +43,7 @@ pub(crate) fn encodes_by_media(space: &Space<'_>, op: &Operation) -> bool {
 
 /// Encodes the implementation's response.
 pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStream, bx: &Boxing) -> TokenStream {
-    let fn_name = format_ident!("{}_encode", snake(&op.name));
+    let fn_name = format_ident!("to_response");
     let (fallible, carries) = (encode_fallible(op), carries_data(op));
     let produces = produces(op);
     // (bindings + types + body, patterns). Variants that bind the same types

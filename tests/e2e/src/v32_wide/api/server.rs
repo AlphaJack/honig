@@ -154,36 +154,36 @@ async fn get_subscription<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_subscription::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, .. } = *incoming;
+        Ok(ops::get_subscription::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::get_subscription::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::get_subscription::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |i| get_subscription_params(&i),
+        decode: |i| params(&i),
         call: |a, p, (), c| Box::pin(a.get_subscription(p, c)),
-        encode: |r, _| get_subscription_encode(&r),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn get_subscription_params(
-    incoming: &::honig::__private::Incoming<'_>,
-) -> Result<ops::get_subscription::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { caps, .. } = *incoming;
-    Ok(ops::get_subscription::Params {
-        id: ::honig::__private::path_param(
-            caps,
-            0,
-            ::honig::__private::Style::Simple,
-            "/path/id",
-        )?,
-    })
-}
-fn get_subscription_encode(
-    resp: &ops::get_subscription::Response,
-) -> Result<::honig::Response, ::honig::ClientError> {
-    let ops::get_subscription::Response::Ok(body) = resp;
-    Ok(
-        ::honig::__private::body_response(
-            200,
-            "application/json",
-            ::honig::__private::json_encode(body)?,
-        ),
-    )
 }

@@ -182,65 +182,65 @@ async fn upload<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::upload::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(ops::upload::Params {
+            image_x_checksum: ::honig::__private::from_param(
+                ::honig::__private::decode_header(
+                    ::honig::__private::part_header(
+                            ::honig::Message::content_type(req),
+                            &body,
+                            "image",
+                            "X-Checksum",
+                        )
+                        .as_deref(),
+                    "/body/image/X-Checksum",
+                    ::honig::__private::Style::Simple,
+                    ::honig::__private::Shape::Primitive,
+                    false,
+                )?,
+                "/body/image/X-Checksum",
+            )?,
+            meta_x_revision: ::honig::__private::from_param(
+                ::honig::__private::decode_header(
+                    ::honig::__private::part_header(
+                            ::honig::Message::content_type(req),
+                            &body,
+                            "meta",
+                            "X-Revision",
+                        )
+                        .as_deref(),
+                    "/body/meta/X-Revision",
+                    ::honig::__private::Style::Simple,
+                    ::honig::__private::Shape::Primitive,
+                    false,
+                )?,
+                "/body/meta/X-Revision",
+            )?,
+            body: ::honig::__private::multipart_decode(
+                None,
+                ::honig::Message::content_type(req),
+                &body,
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::upload::Response) -> ::honig::Response {
+        let ops::upload::Response::Created = resp;
+        ::honig::__private::new_response(201)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: upload_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.upload(p, c)),
-        encode: |r, _| Ok(upload_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn upload_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::upload::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["multipart/form-data"],
-    )?;
-    Ok(ops::upload::Params {
-        image_x_checksum: ::honig::__private::from_param(
-            ::honig::__private::decode_header(
-                ::honig::__private::part_header(
-                        ::honig::Message::content_type(req),
-                        &body,
-                        "image",
-                        "X-Checksum",
-                    )
-                    .as_deref(),
-                "/body/image/X-Checksum",
-                ::honig::__private::Style::Simple,
-                ::honig::__private::Shape::Primitive,
-                false,
-            )?,
-            "/body/image/X-Checksum",
-        )?,
-        meta_x_revision: ::honig::__private::from_param(
-            ::honig::__private::decode_header(
-                ::honig::__private::part_header(
-                        ::honig::Message::content_type(req),
-                        &body,
-                        "meta",
-                        "X-Revision",
-                    )
-                    .as_deref(),
-                "/body/meta/X-Revision",
-                ::honig::__private::Style::Simple,
-                ::honig::__private::Shape::Primitive,
-                false,
-            )?,
-            "/body/meta/X-Revision",
-        )?,
-        body: ::honig::__private::multipart_decode(
-            None,
-            ::honig::Message::content_type(req),
-            &body,
-        )?,
-    })
-}
-fn upload_encode(resp: &ops::upload::Response) -> ::honig::Response {
-    let ops::upload::Response::Created = resp;
-    ::honig::__private::new_response(201)
 }
 static PUT_ICON_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "put_icon",
@@ -258,34 +258,34 @@ async fn put_icon<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::put_icon::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(ops::put_icon::Params {
+            body: ::honig::__private::multipart_decode(
+                None,
+                ::honig::Message::content_type(req),
+                &body,
+            )?,
+            part_types: ::honig::PartTypes::new(),
+        })
+    }
+    fn to_response(resp: &ops::put_icon::Response) -> ::honig::Response {
+        let ops::put_icon::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: put_icon_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.put_icon(p, c)),
-        encode: |r, _| Ok(put_icon_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn put_icon_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::put_icon::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["multipart/form-data"],
-    )?;
-    Ok(ops::put_icon::Params {
-        body: ::honig::__private::multipart_decode(
-            None,
-            ::honig::Message::content_type(req),
-            &body,
-        )?,
-        part_types: ::honig::PartTypes::new(),
-    })
-}
-fn put_icon_encode(resp: &ops::put_icon::Response) -> ::honig::Response {
-    let ops::put_icon::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static UPLOAD_SCAN_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "upload_scan",
@@ -303,33 +303,33 @@ async fn upload_scan<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::upload_scan::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(ops::upload_scan::Params {
+            body: ::honig::__private::multipart_decode(
+                None,
+                ::honig::Message::content_type(req),
+                &body,
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::upload_scan::Response) -> ::honig::Response {
+        let ops::upload_scan::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: upload_scan_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.upload_scan(p, c)),
-        encode: |r, _| Ok(upload_scan_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn upload_scan_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::upload_scan::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["multipart/form-data"],
-    )?;
-    Ok(ops::upload_scan::Params {
-        body: ::honig::__private::multipart_decode(
-            None,
-            ::honig::Message::content_type(req),
-            &body,
-        )?,
-    })
-}
-fn upload_scan_encode(resp: &ops::upload_scan::Response) -> ::honig::Response {
-    let ops::upload_scan::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
 static DEPLOY_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "deploy",
@@ -347,39 +347,39 @@ async fn deploy<A: Api>(
         Operation,
     >,
 ) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::deploy::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(ops::deploy::Params {
+            body: if body.is_empty()
+                && ::honig::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(
+                    ::honig::__private::multipart_decode(
+                        None,
+                        ::honig::Message::content_type(req),
+                        &body,
+                    )?,
+                )
+            },
+        })
+    }
+    fn to_response(resp: &ops::deploy::Response) -> ::honig::Response {
+        let ops::deploy::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
     let steps = ::honig::__private::Steps {
         api,
-        decode: deploy_params,
+        decode: params,
         call: |a, p, (), c| Box::pin(a.deploy(p, c)),
-        encode: |r, _| Ok(deploy_encode(&r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
-}
-fn deploy_params(
-    incoming: ::honig::__private::Incoming<'_>,
-) -> Result<ops::deploy::Params, ::honig::Reason> {
-    let ::honig::__private::Incoming { request: req, body, .. } = incoming;
-    ::honig::__private::check_media(
-        ::honig::Message::content_type(req),
-        &["multipart/form-data"],
-    )?;
-    Ok(ops::deploy::Params {
-        body: if body.is_empty()
-            && ::honig::Message::header(req, "content-type").is_none()
-        {
-            None
-        } else {
-            Some(
-                ::honig::__private::multipart_decode(
-                    None,
-                    ::honig::Message::content_type(req),
-                    &body,
-                )?,
-            )
-        },
-    })
-}
-fn deploy_encode(resp: &ops::deploy::Response) -> ::honig::Response {
-    let ops::deploy::Response::NoContent = resp;
-    ::honig::__private::new_response(204)
 }
