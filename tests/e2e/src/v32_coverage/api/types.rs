@@ -80,6 +80,47 @@ impl TextNote {
 ::honig::checked_impls!(TextNote, TextNoteFields);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct SalesReport {
+        pub store: String,
+        #[optional]
+        pub region: String,
+        #[optional]
+        pub period: String,
+        #[optional]
+        pub currency: String,
+        #[optional]
+        pub top_product: String,
+        #[optional]
+        pub top_seller: String,
+        #[optional]
+        pub notes: String,
+        #[optional]
+        pub author: String,
+        #[optional]
+        pub approved_by: String,
+        #[optional]
+        pub channel: String,
+    }
+}
+impl SalesReport {
+    #[must_use]
+    pub const fn new(store: String) -> Self {
+        Self {
+            store,
+            region: None,
+            period: None,
+            currency: None,
+            top_product: None,
+            top_seller: None,
+            notes: None,
+            author: None,
+            approved_by: None,
+            channel: None,
+        }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImageNote {
         pub kind: ImageNoteKind,
         pub url: String,
@@ -710,6 +751,48 @@ impl PricedOverlapVariant1 {
 pub type OneOfOverlapName = OverlapName;
 pub type OneOfOverlapVariant1 = OverlapVariant1;
 ::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct GetReportOk {
+        #[optional]
+        pub self_link: String,
+        #[optional]
+        pub store_link: String,
+        #[optional]
+        pub region_link: String,
+        #[optional]
+        pub seller_link: String,
+        #[optional]
+        pub product_link: String,
+        #[optional]
+        pub next: String,
+        #[optional]
+        pub prev: String,
+        #[optional]
+        pub first: String,
+        #[optional]
+        pub last: String,
+        #[optional]
+        pub help: String,
+    }
+}
+impl GetReportOk {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            self_link: None,
+            store_link: None,
+            region_link: None,
+            seller_link: None,
+            product_link: None,
+            next: None,
+            prev: None,
+            first: None,
+            last: None,
+            help: None,
+        }
+    }
+}
+::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ArchiveConflict {
         pub code: i64,
@@ -1132,6 +1215,24 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        SalesReport => super::SalesReport;
+        required {
+            store: R0: String = "store",
+        }
+        optional {
+            region(region): String = "region" => some, None,
+            period(period): String = "period" => some, None,
+            currency(currency): String = "currency" => some, None,
+            top_product(top_product): String = "top_product" => some, None,
+            top_seller(top_seller): String = "top_seller" => some, None,
+            notes(notes): String = "notes" => some, None,
+            author(author): String = "author" => some, None,
+            approved_by(approved_by): String = "approved_by" => some, None,
+            channel(channel): String = "channel" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ImageNote => super::ImageNote;
         required {
             url: R0: String = "url",
@@ -1223,6 +1324,23 @@ pub mod builders {
         optional {
             name(name): String = "name" => some, None,
             amount(amount): ::honig::Decimal = "amount" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        GetReportOk => super::GetReportOk;
+        required {}
+        optional {
+            self_link(self_link): String = "self_link" => some, None,
+            store_link(store_link): String = "store_link" => some, None,
+            region_link(region_link): String = "region_link" => some, None,
+            seller_link(seller_link): String = "seller_link" => some, None,
+            product_link(product_link): String = "product_link" => some, None,
+            next(next): String = "next" => some, None,
+            prev(prev): String = "prev" => some, None,
+            first(first): String = "first" => some, None,
+            last(last): String = "last" => some, None,
+            help(help): String = "help" => some, None,
         }
         fixed {}
     }

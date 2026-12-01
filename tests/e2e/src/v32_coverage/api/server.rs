@@ -3,6 +3,11 @@ use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: Rejection) -> ::honig::Response;
+    fn get_report(
+        &self,
+        params: ops::get_report::Params,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::get_report::Result> + Send;
     fn ping(
         &self,
         params: ops::ping::Params,
@@ -31,6 +36,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
+    GetReport,
     Ping,
     Archive,
     Unarchive,
@@ -40,6 +46,7 @@ pub enum Operation {
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
+            Self::GetReport => &GET_REPORT_OP,
             Self::Ping => &PING_OP,
             Self::Archive => &ARCHIVE_OP,
             Self::Unarchive => &UNARCHIVE_OP,
@@ -62,10 +69,11 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::Archive), ("DELETE", Operation::Unarchive)],
     &[("POST", Operation::AddNote)],
     &[("GET", Operation::FindBox)],
+    &[("GET", Operation::GetReport)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("ping", 1), ("boxes", 4), ("notes", 3), ("archive", 2)],
+        &[("ping", 1), ("boxes", 4), ("notes", 3), ("archive", 2), ("reports", 5)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
@@ -74,8 +82,10 @@ static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 3),
+    ::honig::__private::node(&[], &[], 6, ::honig::__private::Node::NONE),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 4),
 ];
-static PATHS: &[&str] = &["/archive", "/boxes", "/notes", "/ping"];
+static PATHS: &[&str] = &["/archive", "/boxes", "/notes", "/ping", "/reports/{s1}"];
 pub struct Routes<A>(std::sync::Arc<A>);
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
@@ -165,12 +175,83 @@ async fn dispatch<A: Api>(
     >,
 ) -> ::honig::Response {
     match op {
+        Operation::GetReport => Box::pin(get_report(api, routed, call)).await,
         Operation::Ping => Box::pin(ping(api, routed, call)).await,
         Operation::Archive => Box::pin(archive(api, routed, call)).await,
         Operation::Unarchive => Box::pin(unarchive(api, routed, call)).await,
         Operation::AddNote => Box::pin(add_note(api, routed, call)).await,
         Operation::FindBox => Box::pin(find_box(api, routed, call)).await,
     }
+}
+static GET_REPORT_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/json", "application/hal+json"],
+    ..::honig::__private::Op::new(
+        "get_report",
+        "GET",
+        "/reports/{id}",
+        "GET /reports/{id}",
+        error_schema,
+    )
+};
+async fn get_report<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| get_report_params(&i),
+        call: |a, p, (), c| Box::pin(a.get_report(p, c)),
+        encode: |r, _| get_report_encode(&r),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+fn get_report_params(
+    incoming: &::honig::__private::Incoming<'_>,
+) -> Result<ops::get_report::Params, ::honig::Reason> {
+    let ::honig::__private::Incoming { caps, media, .. } = *incoming;
+    Ok(ops::get_report::Params {
+        id: ::honig::__private::path_param(
+            caps,
+            0,
+            ::honig::__private::Style::Simple,
+            "/path/id",
+        )?,
+        media: ops::get_report::Media::from_index(media),
+    })
+}
+fn get_report_encode(
+    resp: &ops::get_report::Response,
+) -> Result<::honig::Response, ::honig::ClientError> {
+    Ok(
+        match resp {
+            ops::get_report::Response::Ok(body) => {
+                let mut r = ::honig::__private::new_response(200);
+                match &**body {
+                    ops::get_report::OkBody::Json(b) => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            ::honig::__private::json_encode(b)?,
+                        );
+                    }
+                    ops::get_report::OkBody::HalJson(b) => {
+                        ::honig::Message::set_body(
+                            &mut r,
+                            "application/hal+json",
+                            ::honig::__private::json_encode(b)?,
+                        );
+                    }
+                }
+                r
+            }
+            ops::get_report::Response::NotFound => ::honig::__private::new_response(404),
+        },
+    )
 }
 static PING_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "ping",
