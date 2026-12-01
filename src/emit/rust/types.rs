@@ -1000,12 +1000,22 @@ fn literal_constructor(
         match integer_bound(&given, bound, ty) {
             Within::Every => {}
             Within::No => none = true,
-            Within::Some(b) => {
-                let b = proc_macro2::Literal::i128_unsuffixed(b);
-                tests.push(quote!(value #op #b));
-            }
+            Within::Some(b) => tests.push((op, b)),
         }
     }
+    // Equal bounds allow one value: `value == b`, not `value >= b && value <= b`.
+    if let [(low, a), (high, b)] = tests.as_slice()
+        && (low.to_string(), high.to_string(), a) == (">=".to_owned(), "<=".to_owned(), b)
+    {
+        tests = vec![(quote!(==), *a)];
+    }
+    let tests: Vec<TokenStream> = tests
+        .into_iter()
+        .map(|(op, b)| {
+            let b = proc_macro2::Literal::i128_unsuffixed(b);
+            quote!(value #op #b)
+        })
+        .collect();
     let (arg, body) = match (none, tests.is_empty()) {
         (true, _) => (quote!(_), quote!({ None })),
         (false, true) => (quote!(value), quote!({ Some(Self(value)) })),
@@ -1027,6 +1037,8 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constra
     // Every length is `0` or more: a `u64` compared with `>= 0` is a warning in the crate of the user.
     let tests: Vec<TokenStream> = match (c.min_length.filter(|&m| m > 0), c.max_length) {
         (Some(min), Some(max)) if min == max => vec![quote!(n == #min)],
+        // No length is below `0`: `n <= 0` is a compare that clippy denies.
+        (_, Some(0)) => vec![quote!(n == 0)],
         (min, max) => min.map(|m| quote!(n >= #m)).into_iter().chain(max.map(|m| quote!(n <= #m))).collect(),
     };
     let value = quote!(Some(Self(::std::borrow::Cow::Borrowed(value))));
