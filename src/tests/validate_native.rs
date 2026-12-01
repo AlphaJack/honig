@@ -419,6 +419,19 @@ fn a_cookie_list_without_explode_is_refused_in_v32_and_warned_before() {
     }
 }
 
+/// A `type` that names no type is reported once, with the names that `type` accepts, in each version and place.
+#[test]
+fn an_unknown_type_is_one_message_that_names_the_types() {
+    for version in ["3.0.3", "3.1.1", "3.2.0"] {
+        let d = json!({"openapi": version, "info": {"title": "t", "version": "1"}, "paths": {},
+            "components": {"schemas": {"Jar": {"type": "object", "properties": {"sealed": {"type": "bool"}}}}}});
+        let loaded = crate::load::load_str(&d.to_string());
+        let at: Vec<&str> = loaded.diagnostics.iter().map(|x| x.message.as_str()).collect();
+        let unknown = "unknown type \"bool\": use one of null, boolean, object, array, number, integer, string";
+        assert_eq!(at, [unknown], "{version}");
+    }
+}
+
 #[test]
 fn query_parameter_names_are_case_sensitive_and_header_names_are_not() {
     let doc = |a: &str, b: &str, at: &str| {

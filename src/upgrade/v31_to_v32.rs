@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use crate::diag::Diagnostics;
 use crate::json;
 use crate::json::join;
+use crate::spec::TYPE_NAMES;
 use crate::walk::{self, Obj, Visit};
 
 pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
@@ -154,8 +155,6 @@ impl Visit for Migrate<'_> {
 
 /// Repair invalid shapes that are common in real-world specs with a warning each.
 /// Every document passes through this step whatever its source version.
-const KNOWN_TYPES: &[&str] = &["null", "boolean", "object", "array", "number", "integer", "string"];
-
 fn repair(s: &mut Obj, ptr: &str, diags: &mut Diagnostics) {
     // `nullable` is OpenAPI 3.0 only. In 3.1 and later it is an unknown keyword: `null` is not allowed. Generators
     // that emit 3.1 keep writing it, so the generated type rejecting `null` comes as a surprise.
@@ -183,7 +182,7 @@ fn repair(s: &mut Obj, ptr: &str, diags: &mut Diagnostics) {
         s.entry("format").or_insert_with(|| json!("binary"));
     }
     // An unknown type name such as `type: application/json`.
-    let known = |v: &Value| v.as_str().is_some_and(|t| KNOWN_TYPES.contains(&t));
+    let known = |v: &Value| v.as_str().is_some_and(|t| TYPE_NAMES.contains(&t));
     let bad = match s.get("type") {
         Some(Value::Array(ts)) => ts.iter().any(|t| !known(t)),
         Some(t) => !known(t),
@@ -194,7 +193,7 @@ fn repair(s: &mut Obj, ptr: &str, diags: &mut Diagnostics) {
         let fix = "write the string `\"null\"`, or remove `type` to allow any value";
         diags.error(join(ptr, "type"), format!("`type` has the JSON value `null`: {fix}"));
     } else if bad {
-        diags.error(join(ptr, "type"), format!("unknown type {}: use one of {}", s["type"], KNOWN_TYPES.join(", ")));
+        diags.error(join(ptr, "type"), format!("unknown type {}: use one of {}", s["type"], TYPE_NAMES.join(", ")));
     }
     // Draft-04 positional `items: [A, B]` to `prefixItems`.
     if matches!(s.get("items"), Some(Value::Array(_)))
