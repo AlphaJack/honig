@@ -65,14 +65,16 @@ impl ::honig::Operation for Operation {
 pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
-const ERROR_SCHEMA_0: ::honig::ProblemSchema = ::honig::ProblemSchema {
-    media: "application/problem+json",
-    fields: &[
-        ("detail", ::honig::ProblemMember::Detail),
-        ("object", ::honig::ProblemMember::Const("\"error\"")),
-    ],
-    open: true,
-};
+const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
+    &::honig::ProblemSchema {
+        media: "application/problem+json",
+        fields: &[
+            ("detail", ::honig::ProblemMember::Detail),
+            ("object", ::honig::ProblemMember::Const("\"error\"")),
+        ],
+        open: true,
+    },
+);
 fn error_schema(
     operation: Option<&str>,
     status: u16,
@@ -81,10 +83,10 @@ fn error_schema(
         Some("create_customer") => {
             match status {
                 400..=499 => None,
-                _ => Some(&ERROR_SCHEMA_0),
+                _ => ERROR_SCHEMA_0,
             }
         }
-        _ => Some(&ERROR_SCHEMA_0),
+        _ => ERROR_SCHEMA_0,
     }
 }
 static METHODS: &[&[(&str, Operation)]] = &[

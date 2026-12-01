@@ -3,7 +3,7 @@
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
-use crate::emit::rust::http::shared::{send_media, some_ref};
+use crate::emit::rust::http::shared::send_media;
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::lit;
@@ -154,12 +154,14 @@ pub(crate) fn error_media(op: &crate::ir::http::Operation) -> Option<TokenStream
 pub(crate) fn error_schema_fn(api: &Api, space: &Space<'_>) -> TokenStream {
     let mut schemas: Vec<String> = vec![];
     let mut consts = vec![];
+    // Each schema is a const `Option`, so every arm returns a const: when no arm is `None`, clippy's `unnecessary_wraps`
+    // sees no `Some(..)` to drop from the signature that the server fixes.
     let mut schema_ident = |t: TokenStream| {
         let key = t.to_string();
         let i = schemas.iter().position(|k| *k == key).unwrap_or_else(|| {
             schemas.push(key);
             let n = format_ident!("ERROR_SCHEMA_{}", schemas.len() - 1);
-            consts.push(quote!(const #n: ::honig::ProblemSchema = #t;));
+            consts.push(quote!(const #n: Option<&::honig::ProblemSchema> = Some(&#t);));
             schemas.len() - 1
         });
         format_ident!("ERROR_SCHEMA_{i}")
@@ -193,12 +195,12 @@ pub(crate) fn error_schema_fn(api: &Api, space: &Space<'_>) -> TokenStream {
     // The most common error schema of the description. It is for requests that reach no operation. It is also for a
     // status that an operation declares no error for (one error schema across the API). Never for a status whose
     // declared body cannot be filled: that one gets RFC 9457 and not a schema the description gives elsewhere.
-    let global = uses.iter().max_by_key(|(_, n)| *n).map_or_else(|| quote!(None), |(n, _)| some_ref(n));
+    let global = uses.iter().max_by_key(|(_, n)| *n).map_or_else(|| quote!(None), |(n, _)| quote!(#n));
     // (status match, whether it uses `status`, operation names). Operations with the same match share an arm.
     let mut arms: Vec<(String, TokenStream, bool, Vec<Literal>)> = vec![];
     for (name, by_status) in declared {
         let by_status: Vec<(Status, TokenStream)> =
-            by_status.into_iter().map(|(status, n)| (status, n.map_or_else(|| quote!(None), some_ref))).collect();
+            by_status.into_iter().map(|(status, n)| (status, n.map_or_else(|| quote!(None), |n| quote!(#n)))).collect();
         let (inner, reads) = status_match(&by_status, &global);
         let key = inner.to_string();
         match arms.iter_mut().find(|(k, ..)| *k == key) {
@@ -210,14 +212,11 @@ pub(crate) fn error_schema_fn(api: &Api, space: &Space<'_>) -> TokenStream {
     let fallback = global.to_string();
     arms.retain(|(key, ..)| *key != fallback);
     if arms.is_empty() {
-        // A const and not `Some(..)` in the body. The signature belongs to the server. The `unnecessary_wraps` of
-        // clippy cannot see that.
         return quote! {
             #(#consts)*
-            const ERROR_SCHEMA: Option<&::honig::ProblemSchema> = #global;
 
             const fn error_schema(_operation: Option<&str>, _status: u16) -> Option<&'static ::honig::ProblemSchema> {
-                ERROR_SCHEMA
+                #global
             }
         };
     }

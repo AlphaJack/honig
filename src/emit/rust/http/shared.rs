@@ -419,11 +419,6 @@ pub(crate) fn deprecated_scheme(deprecated: bool) -> Option<TokenStream> {
     deprecated.then(|| quote!(#[deprecated = "the security scheme is deprecated"]))
 }
 
-/// Returns `Some(&name)`.
-pub(crate) fn some_ref(name: impl quote::ToTokens) -> TokenStream {
-    quote!(Some(&#name))
-}
-
 /// Is `op` one of `names`: its `operationId`, or its generated name in snake case?
 pub(crate) fn listed(names: &[String], op: &Operation) -> bool {
     let name = snake(&op.name);
