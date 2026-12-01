@@ -140,7 +140,14 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
     let scope = (!scope.is_empty()).then(|| quote!(pub use super::operations::{#(#scope),*};));
-    let error_schemas = error_schema_fn(api, space);
+    // A description without operations declares no handler and no error of one.
+    let any = !api.http.operations.is_empty();
+    let error_schemas = any.then(|| error_schema_fn(api, space));
+    let future = any.then(|| {
+        quote!(
+            use std::future::Future;
+        )
+    });
     let sec = Securities::new(api);
     let ops = api.http.operations.iter().map(|op| server_op(space, api, &sec, op));
     let webhooks = webhooks(api, allow_unimplemented, filled);
@@ -160,7 +167,7 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     quote! {
         #header
         #ops_import
-        use std::future::Future;
+        #future
 
         pub trait Api: Send + Sync + Sized + 'static {
             #schemes
