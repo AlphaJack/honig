@@ -66,6 +66,15 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
         })
     });
     let parts = chunks.iter().zip(&fs).map(|(ops, f)| {
+        // A chunk of one operation calls it: a `match` of one `_` arm is no choice.
+        if let [op] = ops {
+            let name = snake_ident(&op.name);
+            return quote! {
+                async fn #f<A: Api>(api: &A, _: usize, #sig) -> ::honig::Response {
+                    Box::pin(#name(api, routed, call)).await
+                }
+            };
+        }
         let arms = ops.iter().enumerate().map(|(i, op)| {
             let name = snake_ident(&op.name);
             let at = if i + 1 == ops.len() { quote!(_) } else { num(i).into_token_stream() };
