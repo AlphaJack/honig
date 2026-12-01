@@ -514,7 +514,7 @@ pub mod create_product {
         }
     }
 }
-/// Search the product catalog by sending a query payload with the HTTP QUERY method (new in `OpenAPI` 3.2). QUERY is safe and idempotent like GET, but accepts a request body so you can express richer filters than a URL query string allows.
+/// Search the product catalog by sending a query payload with the HTTP QUERY method (new in OpenAPI 3.2). QUERY is safe and idempotent like GET, but accepts a request body so you can express richer filters than a URL query string allows.
 pub mod query_products {
     use super::super::types;
     pub const METHOD: &str = "QUERY";
@@ -596,7 +596,7 @@ pub mod query_products {
         }
     }
 }
-/// Filter products using a single, structured query string. The `filter` parameter sets `in` to `querystring` (new in `OpenAPI` 3.2), which describes the entire query string as one value via a media type instead of listing each query parameter individually.
+/// Filter products using a single, structured query string. The `filter` parameter sets `in` to `querystring` (new in OpenAPI 3.2), which describes the entire query string as one value via a media type instead of listing each query parameter individually.
 pub mod search_products {
     use super::super::types;
     pub const METHOD: &str = "GET";
@@ -1064,7 +1064,7 @@ pub mod delete_product {
         }
     }
 }
-/// Duplicate an existing product using the `WebDAV-style` COPY method. This demonstrates how `OpenAPI` 3.2 describes custom HTTP methods.
+/// Duplicate an existing product using the WebDAV-style COPY method. This demonstrates how OpenAPI 3.2 describes custom HTTP methods.
 pub mod copy_product {
     use super::super::types;
     pub const METHOD: &str = "COPY";
@@ -1357,7 +1357,7 @@ pub mod upload_image {
         }
     }
 }
-/// Subscribe to a live feed of product changes. The response is an open stream rather than a single document, so each media type uses `itemSchema` (new in `OpenAPI` 3.2) to describe one event at a time. Server-Sent Events (`text/event-stream`), JSON Lines (`application/jsonl`) and JSON Text Sequences (`application/json-seq`) are all offered.
+/// Subscribe to a live feed of product changes. The response is an open stream rather than a single document, so each media type uses `itemSchema` (new in OpenAPI 3.2) to describe one event at a time. Server-Sent Events (`text/event-stream`), JSON Lines (`application/jsonl`) and JSON Text Sequences (`application/json-seq`) are all offered.
 pub mod stream_product_events {
     use super::super::types;
     pub const METHOD: &str = "GET";

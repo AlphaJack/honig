@@ -3350,7 +3350,7 @@ impl From<OneOfOverlapVariant1> for OneOfOverlap {
         Self::Variant1(branch)
     }
 }
-/// `TextNote`
+/// TextNote
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct NoteTextNote(pub(super) NoteTextNoteFields);
@@ -3395,7 +3395,7 @@ impl NoteTextNoteKind {
 }
 ::honig::const_impls!(NoteTextNoteKind, VALUE);
 ::honig::object! {
-    /// `ImageNote`
+    /// ImageNote
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct NoteImageNote {
         pub kind: NoteImageNoteKind,
@@ -4617,7 +4617,7 @@ impl From<CropVariant1> for CropVariants {
     }
 }
 ::honig::object! {
-    /// `TextNote`
+    /// TextNote
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct NoteTextNoteFields {
         #[serde(
