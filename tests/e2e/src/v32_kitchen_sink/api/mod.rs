@@ -28,11 +28,9 @@
     reason = "a spec default builds its checked type as `Type { 0: value }`, which also works through the alias of a twin"
 )]
 #![allow(
-    clippy::disallowed_names,
-    clippy::many_single_char_names,
     clippy::struct_excessive_bools,
     clippy::type_complexity,
-    reason = "the description decides its names, its flags and how deep its maps and lists nest"
+    reason = "the description decides its flags and how deep its maps and lists nest"
 )]
 pub mod operations;
 pub mod types;
