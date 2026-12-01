@@ -3,25 +3,52 @@
 
 use assert_matches::assert_matches;
 use honig::http::{HeaderValue, StatusCode};
-use std::sync::Arc;
+use hyper_util::service::TowerToHyperService;
+use std::convert::Infallible;
+use std::sync::{Arc, Mutex};
+use tower::ServiceExt as _;
 
 use shop::api::{self, operations as ops, types};
 
 use super::{Catalog, honey};
 
 // ANCHOR: hyper
-async fn serve_with_hyper(listener: tokio::net::TcpListener) -> std::io::Result<()> {
-    let service = api::Server::new(Catalog::default()).into_service();
+/// Serves `service` until `shutdown` completes, then lets the open connections finish. `auto` speaks HTTP/1.1 and
+/// HTTP/2 on one port: a proxy or client that sends HTTP/2 needs no second listener. Each request carries the address
+/// of its client, where `honig::peer` finds it.
+async fn serve_with_hyper<S>(
+    listener: tokio::net::TcpListener,
+    service: S,
+    shutdown: impl Future<Output = ()>,
+) -> std::io::Result<()>
+where
+    S: tower::Service<http::Request<hyper::body::Incoming>, Response = api::Response, Error = Infallible>,
+    S: Clone + Send + 'static,
+    S::Future: Send,
+{
+    let builder = hyper_util::server::conn::auto::Builder::new(hyper_util::rt::TokioExecutor::new());
+    let graceful = hyper_util::server::graceful::GracefulShutdown::new();
+    let mut shutdown = std::pin::pin!(shutdown);
     loop {
-        let (stream, _) = listener.accept().await?;
-        let service = hyper_util::service::TowerToHyperService::new(service.clone());
+        let (stream, addr) = tokio::select! {
+            accepted = listener.accept() => accepted?,
+            () = &mut shutdown => break,
+        };
+        let service = service.clone().map_request(move |mut req: http::Request<_>| {
+            req.extensions_mut().insert(addr);
+            req
+        });
         let io = hyper_util::rt::TokioIo::new(stream);
+        let connection = builder.serve_connection_with_upgrades(io, TowerToHyperService::new(service));
+        let connection = graceful.watch(connection.into_owned());
         tokio::spawn(async move {
-            if let Err(error) = hyper::server::conn::http1::Builder::new().serve_connection(io, service).await {
+            if let Err(error) = connection.await {
                 tracing::warn!(%error, "connection failed");
             }
         });
     }
+    graceful.shutdown().await;
+    Ok(())
 }
 // ANCHOR_END: hyper
 
@@ -37,9 +64,63 @@ fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::Cl
 async fn hyper_serves_the_catalog_and_ureq_calls_it() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    tokio::spawn(serve_with_hyper(listener));
+    let service = api::Server::new(Catalog::default()).into_service();
+    tokio::spawn(serve_with_hyper(listener, service, std::future::pending()));
     let listed = tokio::task::spawn_blocking(move || list_products(&base_url)).await.unwrap().unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
+}
+
+/// A server on a free port whose requests record what `honig::peer` returns. `stop` starts its shutdown.
+async fn hyper_server(
+    stop: tokio::sync::oneshot::Receiver<()>,
+) -> (std::net::SocketAddr, Arc<Mutex<Vec<Option<std::net::SocketAddr>>>>, tokio::task::JoinHandle<std::io::Result<()>>)
+{
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let peers = Arc::new(Mutex::new(vec![]));
+    let seen = Arc::clone(&peers);
+    let service = api::Server::new(Catalog::default()).into_service().map_request(move |req: http::Request<_>| {
+        seen.lock().unwrap().push(honig::peer(req.extensions()));
+        req
+    });
+    let shutdown = async move { stop.await.unwrap_or_default() };
+    (addr, peers, tokio::spawn(serve_with_hyper(listener, service, shutdown)))
+}
+
+/// A `GET /v1/products` over HTTP/2 with prior knowledge, as a client that knows the server speaks it sends it.
+async fn list_over_http2(addr: std::net::SocketAddr) -> http::Response<hyper::body::Incoming> {
+    let stream = hyper_util::rt::TokioIo::new(tokio::net::TcpStream::connect(addr).await.unwrap());
+    let (mut sender, connection) =
+        hyper::client::conn::http2::handshake(hyper_util::rt::TokioExecutor::new(), stream).await.unwrap();
+    tokio::spawn(connection);
+    let req = http::Request::get(format!("http://{addr}/v1/products"))
+        .header("x-api-key", "secret")
+        .body(http_body_util::Empty::<bytes::Bytes>::new())
+        .unwrap();
+    sender.send_request(req).await.unwrap()
+}
+
+#[tokio::test]
+async fn hyper_serves_http2_and_keeps_the_client_address() {
+    let (_stop, stop) = tokio::sync::oneshot::channel();
+    let (addr, peers, _server) = hyper_server(stop).await;
+    let resp = list_over_http2(addr).await;
+    assert_eq!((resp.status(), resp.version()), (StatusCode::OK, http::Version::HTTP_2));
+    let peers = peers.lock().unwrap();
+    assert_matches!(peers.as_slice(), [Some(peer)] if peer.ip() == addr.ip() && peer.port() != addr.port());
+}
+
+#[tokio::test]
+async fn a_request_in_flight_at_shutdown_gets_its_answer() {
+    use http_body_util::BodyExt as _;
+    let (stop_tx, stop) = tokio::sync::oneshot::channel();
+    let (addr, _, server) = hyper_server(stop).await;
+    let resp = list_over_http2(addr).await;
+    stop_tx.send(()).unwrap();
+    let body = resp.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(&body[..], b"[]");
+    server.await.unwrap().unwrap();
+    assert!(tokio::net::TcpStream::connect(addr).await.is_err(), "the listener is closed");
 }
 
 // ANCHOR: retry
