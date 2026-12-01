@@ -2492,6 +2492,21 @@ fn request_copies_of_different_roles_keep_their_names() {
     assert!(!types.contains("pub type"), "{types}");
 }
 
+/// A list whose items are a checked type of their own leaves their checks to that type: it neither writes each item
+/// out as JSON nor decodes it a second time.
+#[test]
+fn a_list_of_checked_items_checks_them_once() {
+    let shelves = json!({"type": "array", "items": {"items": {"type": "object", "required": ["sku"], "properties": {"sku": {"type": "string"}}}}});
+    let tags = json!({"type": "array", "items": {"type": "string", "maxLength": 3}, "maxItems": 5});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Shelves": shelves, "Tags": tags}}));
+    let files = common::generate("checked-items-once", &doc, &crate::emit::Options::default());
+    let types = common::file(&files, "types.rs");
+    let shelves = types.split_once("for Shelves {").and_then(|(_, rest)| rest.split_once("checked_impls!")).unwrap().0;
+    assert!(shelves.contains("Ok(Self(value))") && !shelves.contains("to_value"), "{shelves}");
+    let tags = types.split_once("for Tags {").and_then(|(_, rest)| rest.split_once("checked_impls!")).unwrap().0;
+    assert!(!tags.contains("for (index, v)"), "{tags}");
+}
+
 /// One implementation of JSON Schema: the generated types. `generate` judges no example; the generated test decodes
 /// each through its type, which refuses one that breaks its schema.
 #[test]
