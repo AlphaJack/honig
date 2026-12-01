@@ -45,10 +45,9 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     } else {
         quote!(;)
     };
-    let context = context_type(op);
     quote! {
         #doc
-        fn #name(&self, params: #params_ty, #security ctx: &#context<'_>)
+        fn #name(&self, params: #params_ty, #security ctx: &Context<'_>)
             -> impl Future<Output = #response_ty> + Send #body
     }
 }
@@ -57,10 +56,10 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
 /// is the name that your code refers to the generated module by.
 pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
     let (name, m) = (snake_ident(&op.name), op_path(op));
-    let (module, context) = (ident(module), context_type(op));
+    let (module, side) = (ident(module), (!is_path(op)).then(|| quote!(webhooks::)));
     let (security, _) = security_arg(op, &m);
     quote! {
-        async fn #name(&self, params: #m::Params, #security ctx: &#module::#context<'_>) -> #m::Result {
+        async fn #name(&self, params: #m::Params, #security ctx: &#module::#side Context<'_>) -> #m::Result {
             todo!()
         }
     }
@@ -75,20 +74,10 @@ fn security_arg(op: &Operation, m: &TokenStream) -> (Option<TokenStream>, Option
     (Some(quote!(security: #m::Security<Self>,)), Some(quote!(security,)))
 }
 
-/// Returns the context type of `op`: `Context` for a path operation, `WebhookContext` for a webhook or callback.
-fn context_type(op: &Operation) -> proc_macro2::Ident {
-    ident(if is_path(op) { "Context" } else { "WebhookContext" })
-}
-
-/// Returns the server trait of `op`: `Api` for a path operation, `Webhooks` for a webhook or callback.
+/// Returns the server trait of `op` as your code names it below the module: `Api` for a path operation,
+/// `webhooks::Api` for a webhook or callback.
 pub(crate) fn server_trait(op: &Operation) -> &'static str {
-    if is_path(op) { "Api" } else { "Webhooks" }
-}
-
-/// Returns the generated enum of `op`: `Operation` for a path operation, `WebhookOperation` for a webhook or
-/// callback.
-fn operation_type(op: &Operation) -> proc_macro2::Ident {
-    ident(if is_path(op) { "Operation" } else { "WebhookOperation" })
+    if is_path(op) { "Api" } else { "webhooks::Api" }
 }
 
 /// Returns `name`: one variant per operation of `ops`, each to its `::honig::__private::Op`. Then Honig types typed
@@ -140,18 +129,17 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
     let scope = (!scope.is_empty()).then(|| quote!(pub use super::operations::{#(#scope),*};));
-    // A description without operations declares no handler and no error of one.
-    let any = !api.http.operations.is_empty();
-    let error_schemas = any.then(|| error_schema_fn(api, space));
-    let future = any.then(|| {
+    // A description without operations declares no handler and no error of one. The webhook side imports its own.
+    let error_schemas = (!api.http.operations.is_empty()).then(|| error_schema_fn(api, space));
+    let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
+    let future = (!path_ops.is_empty()).then(|| {
         quote!(
             use std::future::Future;
         )
     });
     let sec = Securities::new(api);
-    let ops = api.http.operations.iter().map(|op| server_op(space, api, &sec, op));
-    let webhooks = webhooks(api, allow_unimplemented, filled);
-    let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
+    let ops = path_ops.iter().map(|op| server_op(space, api, &sec, op));
+    let webhooks = webhooks(api, space, &sec, allow_unimplemented, filled);
     let schemes = scheme_types(api, &path_ops);
     let values = scheme_value_enum(api, &path_ops, "SchemeValue", "Api");
     let verify = verify_methods(api, &path_ops, allow_unimplemented);
@@ -163,7 +151,7 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         )
     });
     let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
-    let ops_import = crate::emit::rust::http::shared::ops_import(api);
+    let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
     quote! {
         #header
         #ops_import
@@ -189,26 +177,37 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
 }
 
 /// Returns the `Webhooks` trait and the server of each webhook or callback when the description declares any.
-fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenStream> {
+fn webhooks(
+    api: &Api,
+    space: &Space<'_>,
+    sec: &Securities,
+    allow_unimplemented: bool,
+    filled: bool,
+) -> Option<TokenStream> {
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !is_path(o)).collect();
     (!hooks.is_empty()).then(|| {
     let methods = hooks.iter().map(|op| api_method(op, allow_unimplemented));
     let schemes = scheme_types(api, &hooks);
-    let values = scheme_value_enum(api, &hooks, "WebhookSchemeValue", "Webhooks");
-    let value = value_type(api, &hooks, "WebhookSchemeValue");
-    let error_response = error_response_method(&quote!(WebhookRejection), filled);
+    let values = scheme_value_enum(api, &hooks, "SchemeValue", "Api");
+    let value = value_type(api, &hooks, "SchemeValue");
+    let error_response = error_response_method(&quote!(Rejection), filled);
     let verify = verify_methods(api, &hooks, allow_unimplemented);
-    let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(WebhookSchemeValue));
+    let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(SchemeValue));
     let hook_enum = hook_variants(&hooks);
     let (found, pairs, arms) = hook_arms(&hook_enum);
-    let operations = operation_enum(
-        "WebhookOperation",
-        &hooks,
-        &[("WebhookContext", "Context"), ("WebhookRejection", "Rejection")],
-    );
+    let operations = operation_enum("Operation", &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
     let webhook = webhook_enum(&hook_enum);
+    let ops = hooks.iter().map(|op| server_op(space, api, sec, op));
+    let scopes = scope_imports(api, &hooks);
+    // The webhook side under the names of the main side, in a module that says which side.
     quote! {
-        pub trait Webhooks: Send + Sync + Sized + 'static {
+        pub mod webhooks {
+        use super::super::operations as ops;
+        use super::error_schema;
+        use std::future::Future;
+        #scopes
+
+        pub trait Api: Send + Sync + Sized + 'static {
             #schemes
             #error_response
             #verify
@@ -217,24 +216,24 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
 
         #webhook
 
-        pub struct WebhookRoutes<A> {
+        pub struct Routes<A> {
             api: std::sync::Arc<A>,
             webhook: Webhook,
         }
 
         #[must_use]
-        pub fn webhook<A: Webhooks>(api: std::sync::Arc<A>, webhook: Webhook) -> ::honig::Server<WebhookRoutes<A>> {
-            ::honig::Server::new(WebhookRoutes { api, webhook })
+        pub fn serve<A: Api>(api: std::sync::Arc<A>, webhook: Webhook) -> ::honig::Server<Routes<A>> {
+            ::honig::Server::new(Routes { api, webhook })
         }
 
         #operations
         #values
 
-        impl<A: Webhooks> ::honig::__private::Operations for WebhookRoutes<A> {
+        impl<A: Api> ::honig::__private::Operations for Routes<A> {
             type Value = #value;
-            type Operation = WebhookOperation;
+            type Operation = Operation;
 
-            fn error_response(&self) -> fn(::honig::Rejection<WebhookOperation>) -> ::honig::Response {
+            fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
                 |rejection| A::error_response(rejection)
             }
 
@@ -242,11 +241,11 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
                 &[]
             }
 
-            fn route(&self, method: &str, _: &str) -> Result<(WebhookOperation, ::honig::__private::Spans), ::honig::Reason> {
+            fn route(&self, method: &str, _: &str) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
                 match (self.webhook, method) {
                     #(#found)*
                     (webhook, _) => {
-                        let allowed: Vec<&'static str> = WEBHOOK_METHODS.iter().filter(|(w, _)| *w == webhook).map(|(_, m)| *m).collect();
+                        let allowed: Vec<&'static str> = METHODS.iter().filter(|(w, _)| *w == webhook).map(|(_, m)| *m).collect();
                         Err(if allowed.is_empty() { ::honig::Reason::NotFound } else { ::honig::Reason::MethodNotAllowed(allowed) })
                     }
                 }
@@ -258,7 +257,7 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
 
             #dispatch
 
-            fn call<'r>(&'r self, req: ::honig::Request, call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, WebhookOperation>) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
+            fn call<'r>(&'r self, req: ::honig::Request, call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
                 Box::pin(async move {
                     let api = &*self.api;
                     let mut req = req;
@@ -275,9 +274,20 @@ fn webhooks(api: &Api, allow_unimplemented: bool, filled: bool) -> Option<TokenS
             }
         }
 
-        static WEBHOOK_METHODS: &[(Webhook, &str)] = &[#(#pairs),*];
+        static METHODS: &[(Webhook, &str)] = &[#(#pairs),*];
+
+        #(#ops)*
+        }
     }
     })
+}
+
+/// Returns the `use` of the scope enums that the `verify_` methods of `hooks` name: the webhook module imports them from
+/// the operations module.
+fn scope_imports(api: &Api, hooks: &[&Operation]) -> Option<TokenStream> {
+    let scopes: Vec<_> =
+        used_schemes(api, hooks).into_iter().filter_map(|(s, _)| super::security::scope_enum(api, s)).collect();
+    (!scopes.is_empty()).then(|| quote!(use super::super::operations::{#(#scopes),*};))
 }
 
 /// Returns for each operation of `hooks` and its variant: the arm of `route` that finds it, its `(Webhook, method)` pair
@@ -286,9 +296,7 @@ fn hook_arms(hooks: &[(&Operation, proc_macro2::Ident)]) -> (Vec<TokenStream>, V
     let mut out = (vec![], vec![], vec![]);
     for (op, key) in hooks {
         let (method, v, f) = (lit(&op.method), operation_variant(op), snake_ident(&op.name));
-        out.0.push(
-            quote!((Webhook::#key, #method) => Ok((WebhookOperation::#v, ::honig::__private::Spans::default())),),
-        );
+        out.0.push(quote!((Webhook::#key, #method) => Ok((Operation::#v, ::honig::__private::Spans::default())),));
         out.1.push(quote!((Webhook::#key, #method)));
         out.2.push(quote!((Webhook::#key, #method) => #f(api, routed, call).await,));
     }
@@ -361,7 +369,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let empty = op.params.is_empty() && op.body.is_none() && !crate::emit::rust::http::shared::chooses_media(op);
     let security = sec.of(api, op);
     let op_name = lit(&snake(&op.name));
-    let tr = ident(if is_path(op) { "Api" } else { "Webhooks" });
+    let tr = ident("Api");
     let route_text = if op.path.is_empty() { hook_name(op) } else { op.path.clone() };
     let (method, route, span) = (lit(&op.method), lit(&route_text), lit(&format!("{} {route_text}", op.method)));
     let take = inputs.take;
@@ -402,8 +410,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         let security = security_of(api, op, &m);
         quote!(::honig::__private::serve_signed_in(routed, call.map(#security), &steps).await)
     };
-    let routes = ident(if is_path(op) { "Routes" } else { "WebhookRoutes" });
-    let id = operation_type(op);
+    let (routes, id) = (ident("Routes"), ident("Operation"));
     // Only what differs from `Op::new`.
     let produces: Vec<proc_macro2::Literal> = produces.collect();
     let set: Vec<TokenStream> = (!op.security.is_empty())

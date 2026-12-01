@@ -26,10 +26,10 @@ struct Inbox {
     products: Mutex<Vec<types::ProductRequest>>,
 }
 
-impl api::Webhooks for Inbox {
+impl api::webhooks::Api for Inbox {
     type ApiKey = ();
 
-    fn error_response(rejection: api::WebhookRejection) -> api::Response {
+    fn error_response(rejection: api::webhooks::Rejection) -> api::Response {
         rejection.json(&types::Error::new(rejection.message()))
     }
 
@@ -47,7 +47,7 @@ impl api::Webhooks for Inbox {
         &self,
         params: ops::product_created::Params,
         _: ops::product_created::Security<Self>,
-        _: &api::WebhookContext<'_>,
+        _: &api::webhooks::Context<'_>,
     ) -> ops::product_created::Result {
         // A handler that panicked while it held the lock left the inbox half written: `500`, not a panic.
         let mut products = self
@@ -61,7 +61,8 @@ impl api::Webhooks for Inbox {
 
 /// Serves the callback at whatever URL the router is mounted on.
 fn inbox(inbox: Arc<Inbox>) -> axum::Router {
-    axum::Router::new().fallback_service(api::webhook(inbox, api::Webhook::ProductCreated).into_service())
+    axum::Router::new()
+        .fallback_service(api::webhooks::serve(inbox, api::webhooks::Webhook::ProductCreated).into_service())
 }
 // ANCHOR_END: receive
 

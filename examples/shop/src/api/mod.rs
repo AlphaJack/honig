@@ -22,10 +22,7 @@ pub mod types;
 pub mod client;
 pub use client::{Client, WebhookClient};
 pub mod server;
-pub use server::{
-    Api, Operation, Context, Rejection, RequestEvent, Server, webhook, Webhook, Webhooks,
-    WebhookOperation, WebhookContext, WebhookRejection,
-};
+pub use server::{Api, Operation, Context, Rejection, RequestEvent, Server, webhooks};
 pub use ::honig::{
     ApiError, Blob, Body, BuildError, ClientError, Framing, Granted, InstanceLocation,
     ItemStream, Items, Message, Nullable, Passed, ProblemSchema, Reason, Request,

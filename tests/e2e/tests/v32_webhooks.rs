@@ -13,11 +13,11 @@ struct Receiver {
     events: Mutex<Vec<types::Event>>,
 }
 
-impl api::Webhooks for Receiver {
+impl api::webhooks::Api for Receiver {
     async fn new_product(
         &self,
         p: ops::new_product::Params,
-        _: &api::WebhookContext<'_>,
+        _: &api::webhooks::Context<'_>,
     ) -> Result<ops::new_product::Response, api::ApiError> {
         let gone = p.body.name == "stop";
         self.products.lock().unwrap().push(p.body);
@@ -27,7 +27,7 @@ impl api::Webhooks for Receiver {
     async fn on_event(
         &self,
         p: ops::on_event::Params,
-        _: &api::WebhookContext<'_>,
+        _: &api::webhooks::Context<'_>,
     ) -> Result<ops::on_event::Response, api::ApiError> {
         self.events.lock().unwrap().push(p.body);
         Ok(ops::on_event::Response::NoContent)
@@ -35,15 +35,15 @@ impl api::Webhooks for Receiver {
 }
 
 /// A webhook client whose requests reach `receiver`'s server for `webhook`.
-fn sender(receiver: &Arc<Receiver>, webhook: api::Webhook) -> WebhookClient<impl api::Transport> {
-    let service = api::webhook(Arc::clone(receiver), webhook).into_service();
+fn sender(receiver: &Arc<Receiver>, webhook: api::webhooks::Webhook) -> WebhookClient<impl api::Transport> {
+    let service = api::webhooks::serve(Arc::clone(receiver), webhook).into_service();
     WebhookClient::new(service)
 }
 
 #[test]
 fn a_webhook_reaches_its_receiver_and_its_answer_comes_back() {
     let receiver = Arc::new(Receiver::default());
-    let client = sender(&receiver, api::Webhook::NewProduct);
+    let client = sender(&receiver, api::webhooks::Webhook::NewProduct);
     let honey = types::Product { id: 1, name: "Honey".to_owned() };
     let got = honig::block_on(
         client.new_product("https://hooks.example/products", ops::new_product::Params::new(honey.clone())),
@@ -60,7 +60,7 @@ fn a_webhook_reaches_its_receiver_and_its_answer_comes_back() {
 #[test]
 fn a_callback_reaches_its_receiver() {
     let receiver = Arc::new(Receiver::default());
-    let client = sender(&receiver, api::Webhook::OnEvent);
+    let client = sender(&receiver, api::webhooks::Webhook::OnEvent);
     let event: types::Event = serde_json::from_value(serde_json::json!({"kind": "created"})).unwrap();
     let got = honig::block_on(client.on_event("https://app.example/cb", ops::on_event::Params::new(event.clone())));
     assert_eq!(got.ok(), Some(ops::on_event::Response::NoContent));
@@ -72,7 +72,7 @@ fn a_callback_reaches_its_receiver() {
 #[test]
 fn a_webhook_server_reads_every_request_as_its_own_webhook() {
     let receiver = Arc::new(Receiver::default());
-    let client = sender(&receiver, api::Webhook::OnEvent);
+    let client = sender(&receiver, api::webhooks::Webhook::OnEvent);
     let got = honig::block_on(client.new_product(
         "https://hooks.example/products",
         ops::new_product::Params::new(types::Product { id: 1, name: "Honey".to_owned() }),

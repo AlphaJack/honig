@@ -161,6 +161,23 @@ fn items_without_a_prefix_skip_nothing() {
     assert!(types.contains("items.iter().enumerate()") && !types.contains(".skip(0)"), "{types}");
 }
 
+/// The receiving side of webhooks is the module `webhooks`, with the names of the main side: `api::webhooks::Api`, not
+/// six names with a `Webhook` prefix at the root.
+#[test]
+fn the_webhook_side_is_a_module_with_the_names_of_the_main_side() {
+    let ok = json!({"responses": {"204": {"description": "ok"}}});
+    let mut doc = common::spec("3.2.0", &json!({"/a": {"get": ok}}), &json!({}));
+    doc["webhooks"] = json!({"ping": {"post": ok}});
+    let files = common::generate("webhooks-module", &doc, &crate::emit::Options::default());
+    let root: String = common::file(&files, "mod.rs").split_whitespace().collect();
+    assert!(root.contains("pubuseserver::{Api,Operation,Context,Rejection,RequestEvent,Server,webhooks};"), "{root}");
+    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    for item in ["pubmodwebhooks{", "pubtraitApi:", "pubenumWebhook{", "pubfnserve<A:Api>", "pubtypeContext<'a>"] {
+        assert!(server.matches(item).count() >= 1, "{item} in {server}");
+    }
+    assert!(!server.contains("WebhookContext") && !server.contains("traitWebhooks"), "{server}");
+}
+
 /// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
 #[test]
 fn a_handler_returns_its_operations_result() {

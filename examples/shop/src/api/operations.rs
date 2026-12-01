@@ -731,5 +731,5 @@ pub mod product_created {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Webhooks>::ApiKey;
+    pub type Security<A> = <A as super::super::server::webhooks::Api>::ApiKey;
 }
