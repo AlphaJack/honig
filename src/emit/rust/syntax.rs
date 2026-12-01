@@ -468,59 +468,10 @@ impl syn::visit_mut::VisitMut for OwnName<'_> {
     }
 }
 
-/// Words clippy's `doc_markdown` accepts without backticks (its default list).
-const VALID_IDENTS: &[&str] = &[
-    "KiB",
-    "MiB",
-    "GiB",
-    "TiB",
-    "PiB",
-    "EiB",
-    "DirectX",
-    "ECMAScript",
-    "GPLv2",
-    "GPLv3",
-    "GitHub",
-    "GitLab",
-    "IPv4",
-    "IPv6",
-    "JavaScript",
-    "PostScript",
-    "TypeScript",
-    "WebAssembly",
-    "NaN",
-    "NaNs",
-    "OAuth",
-    "GraphQL",
-    "OCaml",
-    "OpenGL",
-    "OpenSSH",
-    "OpenSSL",
-    "OpenStreetMap",
-    "OpenTelemetry",
-    "OpenType",
-    "WebGL",
-    "WebGPU",
-    "WebRTC",
-    "WebSocket",
-    "WebTransport",
-    "TensorFlow",
-    "TrueType",
-    "iOS",
-    "macOS",
-    "FreeBSD",
-    "NetBSD",
-    "OpenBSD",
-    "TeX",
-    "LaTeX",
-    "BibTeX",
-    "MinGW",
-];
-
-/// Turns spec prose (`CommonMark`) into rustdoc that passes `clippy::doc_markdown` and
-/// the rustdoc lints. Identifiers go in backticks and bare URLs in `<...>`. `[` and
-/// `<` are escaped. Code blocks are marked `text` so that they never run as doctests.
-/// Lazy list continuations are indented.
+/// Turns spec prose (`CommonMark`, maybe with HTML) into rustdoc that passes the rustdoc lints. HTML becomes Markdown,
+/// bare URLs go in `<...>`, and `[` and `<` are escaped. Code blocks are marked `text` so that they never run as
+/// doctests. Lazy list continuations are indented. The words stay as the description wrote them: `file_allow` allows
+/// `clippy::doc_markdown`.
 pub(crate) fn rustdoc(text: &str) -> String {
     let text = &html_to_markdown(text);
     // A link may break across lines, so its brackets are kept wherever the text has one.
@@ -634,7 +585,7 @@ fn list_marker(t: &str) -> Option<usize> {
         .then_some(digits + ". ".len())
 }
 
-/// Returns one line of prose. Code spans are kept. Everything else is made lint-clean.
+/// Returns one line of prose. Code spans are kept. Everything else is escaped for rustdoc.
 fn inline(line: &str, has_links: bool) -> String {
     let line = if line.matches('`').count() % 2 == 1 { line.replace('`', "'") } else { line.to_owned() };
     let mut out = String::new();
@@ -662,13 +613,6 @@ fn prose(seg: &str, has_links: bool) -> String {
 }
 
 fn word(token: &str, has_links: bool) -> String {
-    // The text of a link is prose and its target stays as it is.
-    if has_links && let Some((text, target)) = token.split_once("](") {
-        return match text.rsplit_once('[') {
-            Some((before, text)) => format!("{before}[{}]({target}", word(text, has_links)),
-            None => format!("{}]({target}", word(text, has_links)),
-        };
-    }
     // URLs: bare ones become autolinks. Markdown link targets stay as they are.
     if let Some(start) = token.find("http://").or_else(|| token.find("https://")) {
         let (head, url) = token.split_at(start);
@@ -679,108 +623,12 @@ fn word(token: &str, has_links: bool) -> String {
         let (url, tail) = url.split_at(end);
         return format!("{}<{url}>{}", escape(head, has_links), escape(tail, has_links));
     }
-    // Emphasis and table cells split words as Markdown does.
-    if let Some(at) = token.find(['*', '|']).filter(|_| token.len() > 1) {
-        let (before, rest) = token.split_at(at);
-        let (mark, after) = rest.split_at(1);
-        return format!("{}{mark}{}", word(before, has_links), word(after, has_links));
-    }
-    // Brackets, quotes and emphasis around a word, and the punctuation after it, stay outside its backticks. A closing
-    // parenthesis that the word opened stays inside: `geo.distance()`.
-    let core_start = token.find(|c: char| !"!([\"'".contains(c)).unwrap_or(token.len());
-    let mut core_end = token
-        .char_indices()
-        .rev()
-        .find(|(_, c)| !".,;:!?)]\"'".contains(*c))
-        .map_or(core_start, |(i, c)| i + c.len_utf8());
-    core_end = core_end.max(core_start);
-    while let Some(closing @ (')' | ']')) = token.get(core_end..).and_then(|t| t.chars().next()) {
-        let opening = if closing == ')' { '(' } else { '[' };
-        let inside = token.get(core_start..core_end).unwrap_or("");
-        if inside.matches(opening).count() <= inside.matches(closing).count() {
-            break;
-        }
-        core_end += 1;
-    }
-    let head = token.get(..core_start).unwrap_or("");
-    let core = token.get(core_start..core_end).unwrap_or("");
-    let tail = token.get(core_end..).unwrap_or("");
-    if looks_code(core) {
-        // Quotes around a code word go inside its backticks: clippy reads `'` beside a backtick as a quoted link.
-        if let (Some(head), Some(tail)) = (head.strip_suffix('\''), tail.strip_prefix('\'')) {
-            return format!("{}`'{core}'`{}", escape(head, has_links), escape(tail, has_links));
-        }
-        format!("{}`{core}`{}", escape(head, has_links), escape(tail, has_links))
-    } else {
-        escape(token, has_links)
-    }
+    escape(token, has_links)
 }
 
 fn escape(s: &str, has_links: bool) -> String {
     let s = s.replace('<', "&lt;");
     if has_links { s } else { s.replace('[', "\\[").replace(']', "\\]") }
-}
-
-/// Returns whether clippy's `doc_markdown` wants this word in backticks.
-fn looks_code(w: &str) -> bool {
-    if !w.contains(char::is_alphanumeric) || VALID_IDENTS.contains(&w) {
-        return false;
-    }
-    if w.split(['\'', '[', ']', '\\']).any(clippy_flags) {
-        return true;
-    }
-    if w.contains("::") || w.contains('<') || w.contains('>') {
-        return true;
-    }
-    w.split(['-', '/', '.', '\'']).any(|p| {
-        let p = p.trim_matches('_');
-        if VALID_IDENTS.contains(&p) {
-            return false;
-        }
-        let ident = p.chars().all(|c| c.is_alphanumeric() || c == '_');
-        let underscore = ident && p.contains('_');
-        let s = p.strip_suffix('s').unwrap_or(p);
-        let camel = s.starts_with(|c: char| c.is_uppercase())
-            && s.chars().all(char::is_alphanumeric)
-            && s.chars().filter(|c| c.is_uppercase()).count() > 1
-            && s.chars().any(char::is_lowercase);
-        underscore || camel
-    })
-}
-
-/// Returns whether `clippy::doc_markdown` flags `part`, as its own `check_word` does: it trims what is no letter, digit or
-/// `:` from both ends, keeps a `()` after the word, and flags a `snake_case` word, a path with `::`, a `CamelCase`
-/// word, a call `f()` and a URL with a path. A word with both `_` and `-` is left alone.
-fn clippy_flags(part: &str) -> bool {
-    let edge = |c: char| !c.is_alphanumeric() && c != ':';
-    let start = part.len() - part.trim_start_matches(edge).len();
-    let trimmed = part.trim_matches(edge);
-    let called = part.get(start..start + trimmed.len() + "()".len()).filter(|w| w.ends_with("()"));
-    let mut w = called.unwrap_or(trimmed);
-    if !w.starts_with("::") {
-        w = w.strip_prefix(':').unwrap_or(w);
-    }
-    if !w.ends_with("::") {
-        w = w.strip_suffix(':').unwrap_or(w);
-    }
-    if VALID_IDENTS.contains(&w) || w.chars().all(|c| c == ':') {
-        return false;
-    }
-    let url = w.split_once(":/").is_some_and(|(scheme, _)| {
-        scheme.starts_with(|c: char| c.is_ascii_alphabetic())
-            && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
-    });
-    let underscore = w != "_" && !w.contains("\\_") && w.contains('_');
-    if underscore && w != "-" && w.contains('-') && !url {
-        return false;
-    }
-    let camel = !w.starts_with(|c: char| c.is_ascii_digit() || c.is_ascii_lowercase()) && {
-        let s = w.strip_suffix('s').unwrap_or(w);
-        s.chars().all(char::is_alphanumeric)
-            && s.chars().filter(|c| c.is_uppercase()).count() > 1
-            && s.chars().any(char::is_lowercase)
-    };
-    url || underscore || w.contains("::") || camel || w.ends_with("()")
 }
 
 /// The HTML elements that a description may use, as the Markdown that each opening and closing tag becomes. A block
@@ -994,6 +842,10 @@ pub(crate) fn file_allow(deprecated: bool) -> TokenStream {
             reason = "a spec default builds its checked type as `Type { 0: value }`, which also works through the alias of a twin"
         )]
         #![allow(
+            clippy::doc_markdown,
+            reason = "generated docs are the description's own prose, whose words are not Rust code"
+        )]
+        #![allow(
             clippy::struct_excessive_bools,
             clippy::type_complexity,
             reason = "the description decides its flags and how deep its maps and lists nest"
@@ -1075,53 +927,43 @@ mod tests {
         assert_eq!(super::mentions(&Ty::Vec(Box::new(Ty::String))), (false, false));
     }
 
-    /// A shared impl gets the `cfg` of its uses when they all have it, and none when one does not.
+    /// The words of the description stay as it wrote them, `snake_case` and `CamelCase` too. Only what rustdoc would
+    /// read another way changes: bare URLs, `[`, `<` and code fences.
     #[test]
-    fn prose_becomes_lint_clean_rustdoc() {
-        assert_eq!(rustdoc("Uses OpenAPI and user_id."), "Uses `OpenAPI` and `user_id`.");
+    fn prose_keeps_its_words_and_becomes_lint_clean_rustdoc() {
+        assert_eq!(rustdoc("Uses OpenAPI and user_id."), "Uses OpenAPI and user_id.");
+        assert_eq!(
+            rustdoc("See a::b, geo.distance() and 'CccCampaign'."),
+            "See a::b, geo.distance() and 'CccCampaign'."
+        );
         assert_eq!(rustdoc("See https://example.com/x."), "See <https://example.com/x>.");
         assert_eq!(rustdoc("RFC (https://a.b/c)"), "RFC (<https://a.b/c>)");
         assert_eq!(rustdoc("[docs](https://a.b) and `x_y`"), "[docs](https://a.b) and `x_y`");
-        assert_eq!(rustdoc("a [b] c<d"), "a \\[b\\] `c<d`");
+        assert_eq!(rustdoc("a [b] c<d"), "a \\[b\\] c&lt;d");
         assert_eq!(rustdoc("a < b"), "a &lt; b");
-        assert_eq!(rustdoc("List<String> here"), "`List<String>` here");
         assert_eq!(rustdoc("```\nlet x = 1;\n```"), "```text\nlet x = 1;\n```");
         assert_eq!(rustdoc("```json\n{}\n```"), "```json\n{}\n```");
         assert_eq!(rustdoc("text\n\n    code\n\nmore"), "text\n\n```text\ncode\n```\n\nmore");
         assert_eq!(rustdoc("- item\ncontinued"), "- item\n  continued");
         assert_eq!(rustdoc("12. item\ncontinued"), "12. item\n    continued");
-        assert_eq!(rustdoc("See a::b and c>d."), "See `a::b` and `c>d`.");
         assert_eq!(rustdoc(". no item\nnext"), ". no item\nnext");
-        assert_eq!(rustdoc("GitHub is fine"), "GitHub is fine");
-        assert_eq!(rustdoc("CamelCase's API"), "`CamelCase's` API");
         assert_eq!(rustdoc(">Permitted values: a\nnext"), "\\>Permitted values: a\nnext");
-        assert_eq!(rustdoc("Use 'CccCampaign' here."), "Use `'CccCampaign'` here.");
     }
 
-    /// One doc string per shape that `clippy::doc_markdown` flagged in public descriptions: HTML becomes Markdown, and a
-    /// word glued by `=`, `{}`, `:`, `/`, `*` or `()`, the text of a link, a bold word, an escaped tag, an entity and
-    /// letters beside non-ASCII text get the backticks that clippy asks for.
+    /// HTML in a description becomes Markdown, escaped HTML and entities too, so rustdoc shows it as the author meant
+    /// and not as literal tags.
     #[test]
-    fn spec_prose_of_every_flagged_shape_becomes_lint_clean() {
+    fn html_in_spec_prose_becomes_markdown() {
         let cases = [
             (
                 "<p>See <a href=\"https://a.b/API_ListBuckets.html\">ListBuckets</a>.</p> <p>Next.</p>",
-                "See [`ListBuckets`](https://a.b/API_ListBuckets.html).\n\nNext.",
+                "See [ListBuckets](https://a.b/API_ListBuckets.html).\n\nNext.",
             ),
-            ("<ul><li>one_two</li><li>\n ThreeFour</li></ul>", "- `one_two`\n- `ThreeFour`"),
+            ("<ul><li>one</li><li>\n two</li></ul>", "- one\n- two"),
             ("<pre class='x'>curl -X GET 'https://a.b/c'</pre>", "```text\ncurl -X GET 'https://a.b/c'\n```"),
-            ("Format: projects/{project_id}/datasets", "Format: `projects/{project_id}/datasets`"),
-            ("id=*account_id* and read:tl_articles", "id=*`account_id`* and `read:tl_articles`"),
-            ("Call geo.distance() first.", "Call `geo.distance()` first."),
-            (
-                "[OBError1](#OBError1) and &lt;li&gt;ReadBalances&lt;/li&gt;",
-                "[`OBError1`](#OBError1) and\n- `ReadBalances`",
-            ),
-            ("![bunq_OAuth](https://a.b/c.jpg)", "![`bunq_OAuth`](https://a.b/c.jpg)"),
-            ("* **BANK_STATEMENT**: a statement", "* **`BANK_STATEMENT`**: a statement"),
-            ("| Account| array[[OBAccount6](#OBAccount6)]|", "| Account| array[[`OBAccount6`](#OBAccount6)]|"),
-            ("OAuth\u{8a8d}\u{8a3c} is used", "`OAuth\u{8a8d}\u{8a3c}` is used"),
-            ("SmarTrip&reg; card at fabric:/shop/app1", "`SmarTrip\u{ae}` card at `fabric:/shop/app1`"),
+            ("A <b>bold</b> and <code>coded</code> word", "A **bold** and `coded` word"),
+            ("Lists &lt;li&gt;ReadBalances&lt;/li&gt;", "Lists\n- ReadBalances"),
+            ("SmarTrip&reg; card", "SmarTrip\u{ae} card"),
         ];
         for (prose, doc) in cases {
             assert_eq!(rustdoc(prose), doc, "{prose}");
