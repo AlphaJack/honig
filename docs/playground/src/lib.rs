@@ -25,13 +25,14 @@ pub fn generate(files: &str) -> String {
         Ok(map) => map.into_iter().map(|(k, v)| (k, v.as_str().unwrap_or_default().to_owned())).collect(),
         Err(e) => return json!({ "files": [], "diagnostics": [{ "level": "error", "pointer": "", "message": e.to_string() }] }).to_string(),
     };
-    let (files, diagnostics, operations, types, yours, output) = match generate_files(&files) {
+    let blocking = honig_features(&files).is_some_and(|f| f.contains(&"ureq") && !f.contains(&"reqwest"));
+    let (files, diagnostics, operations, types, yours, output, needed) = match generate_files(&files) {
         Ok((g, output)) => {
             let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
-            let yours = your_code(&g.files, &handlers);
-            (g.files, g.diagnostics, g.operations, g.types, yours, output.display().to_string())
+            let yours = your_code(&g.files, &handlers, blocking);
+            (g.files, g.diagnostics, g.operations, g.types, yours, output.display().to_string(), g.runtime_features)
         }
-        Err(d) => (vec![], d, 0, 0, json!({}), String::new()),
+        Err(d) => (vec![], d, 0, 0, json!({}), String::new(), vec![]),
     };
     let files: Vec<Value> =
         files.into_iter().map(|(name, code)| json!({ "name": name, "items": items(&code), "code": code })).collect();
@@ -42,14 +43,22 @@ pub fn generate(files: &str) -> String {
             |d| json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message }),
         )
         .collect();
-    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output })
+    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "needed": needed })
         .to_string()
+}
+
+/// The features of the `honig` line of `Cargo.toml`, when it has one on a single line.
+fn honig_features(files: &[(String, String)]) -> Option<Vec<&str>> {
+    let (_, settings) = files.iter().find(|(name, _)| name == "Cargo.toml")?;
+    let line = settings.lines().find(|l| l.trim_start().starts_with("honig"))?;
+    let list = line.split_once("features")?.1.split_once('[')?.1.split_once(']')?.0;
+    Some(list.split(',').map(|f| f.trim().trim_matches('"')).filter(|f| !f.is_empty()).collect())
 }
 
 /// Returns the files that a crate writes around the module, in the shape of the book's tutorial: `server.rs`
 /// implements `Api` and serves it, `client.rs` calls an operation once and `main.rs` runs one of them. `server.rs` and
 /// `client.rs` are empty when the module has no such half.
-fn your_code(files: &[(String, String)], handlers: &[(&str, String)]) -> Value {
+fn your_code(files: &[(String, String)], handlers: &[(&str, String)], blocking: bool) -> Value {
     #[expect(clippy::disallowed_methods, reason = "reads the generated files back to build the code around them")]
     let file = |name: &str| files.iter().find(|(n, _)| n == name).and_then(|(_, c)| syn::parse_file(c).ok());
     let (Some(root), Some(ops)) = (file("mod.rs"), file("operations.rs")) else { return json!({}) };
@@ -57,7 +66,7 @@ fn your_code(files: &[(String, String)], handlers: &[(&str, String)]) -> Value {
     let client = file("client.rs");
     let base = client.as_ref().map_or_else(String::new, base_path);
     let server = server.as_ref().map_or_else(String::new, |s| server_code(s, handlers, &root_names(&root), &base));
-    let client = client.as_ref().map_or_else(String::new, |c| client_code(c, &ops, &base));
+    let client = client.as_ref().map_or_else(String::new, |c| client_code(c, &ops, &base, blocking));
     json!({ "main.rs": main_code(!server.is_empty(), !client.is_empty()), "server.rs": server, "client.rs": client })
 }
 
@@ -415,7 +424,7 @@ fn credential_method(client: &syn::File) -> Option<syn::Ident> {
 }
 
 /// Returns `client.rs`: `run` connects and calls the example operation once.
-fn client_code(client: &syn::File, operations: &syn::File, base: &str) -> String {
+fn client_code(client: &syn::File, operations: &syn::File, base: &str, blocking: bool) -> String {
     let Some(example) = Example::of(operations) else { return String::new() };
     let (op, arms) = (&example.op, example.arms());
     let args = example.args.iter().map(|a| quote::quote!(todo!(#a)));
@@ -425,6 +434,8 @@ fn client_code(client: &syn::File, operations: &syn::File, base: &str) -> String
         None => (TokenStream::new(), TokenStream::new(), TokenStream::new()),
     };
     let url = format!("http://{{addr}}{base}");
+    // `ureq` without `reqwest`: a blocking transport. Its future completes in one poll, so the same `async` code runs.
+    let transport = if blocking { quote::quote!(honig::UreqTransport) } else { quote::quote!(honig::ReqwestTransport) };
     let doc = format!(" Calls `{op}`, an example operation: its success prints the body, any other response fails.");
     unparse(syn::parse_quote! {
         use crate::api::{self, operations as ops};
@@ -441,7 +452,7 @@ fn client_code(client: &syn::File, operations: &syn::File, base: &str) -> String
 
         /// Connects to the API at `addr` with the credential `key`.
         fn connect(addr: &str #key_param) -> Result<api::Client, api::ClientError> {
-            let transport = honig::ReqwestTransport::new(format!(#url))?;
+            let transport = #transport::new(format!(#url))?;
             Ok(api::Client::new(transport) #with_key)
         }
 
