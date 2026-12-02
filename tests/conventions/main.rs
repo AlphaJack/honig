@@ -10,6 +10,7 @@ use std::{
 
 mod ascii;
 mod book;
+mod domains;
 mod duplicates;
 mod errors;
 mod expects;
