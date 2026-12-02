@@ -429,7 +429,15 @@ pub fn generate_files(files: &[(String, String)]) -> Result<(generate::Generated
         .ok_or_else(|| refused(crate::error::Error::NoTable(path.to_path_buf())))?;
     let cfg = settings::settings(module, path).map_err(refused)?;
     let opts = options(&cfg, module, &manifest).map_err(refused)?;
-    generate::generate_from(&cfg.spec, &opts, &read).map(|g| (g, cfg.output))
+    let mut generated = generate::generate_from(&cfg.spec, &opts, &read)?;
+    // As `generate` would refuse it: the `honig` dependency lacks a feature, or serde is missing.
+    if let Err(e) = crate::manifest::check_runtime(&manifest, &generated.runtime_features) {
+        generated.diagnostics.error("", e.to_string());
+    }
+    for line in serde_lines(&manifest) {
+        generated.diagnostics.error("", format!("Cargo.toml: generated code needs this dependency. Run:\n\n{line}"));
+    }
+    Ok((generated, cfg.output))
 }
 
 fn module_name(cfg: &settings::Settings) -> String {
