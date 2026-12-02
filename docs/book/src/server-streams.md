@@ -103,10 +103,10 @@ An event stream sends an empty comment after 15 quiet seconds. Many proxies and 
 
 ### A live feed
 
-To send each change when it happens, keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that change the catalog send to it. The handler of the feed subscribes and sends each change with `Items::produce`. When the client leaves, the body is dropped and the loop with it:
+To send each change when it happens, keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that create and delete products send to it. The shop's feed subscribes and sends each change with `Items::produce`. When the client leaves, the body is dropped and the loop with it:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:live-feed}}
+{{#include ../../../examples/shop/src/lib.rs:live-feed}}
 ```
 
 ## Range requests

@@ -1,12 +1,11 @@
 //! The client page of the book on the catalog: the response media type, a conditional request, links, callbacks,
 //! event streams and `into_result`. Each runs against a server in memory that answers as the catalog would.
 
-use honig::http::HeaderValue;
 use std::time::Duration;
 
 use assert_matches::assert_matches;
 
-use super::{api, honey, ops, types};
+use super::{Catalog, api, honey, ops, types};
 
 /// A client of the catalog whose requests `answer` handles in memory.
 fn catalog<F, Fut>(answer: F) -> api::Client<impl api::Transport>
@@ -56,31 +55,43 @@ async fn product_if_changed(
 ) -> Result<Option<ops::get_product::Response>, api::ClientError> {
     let params = ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(id) };
     Ok(match client.get_product(params).await? {
-        ops::get_product::Response::NotModified => None,
+        ops::get_product::Response::NotModified { .. } => None,
         other => Some(other),
     })
 }
 // ANCHOR_END: not-modified
 
+/// A client of the shop itself, which runs in memory.
+fn shop() -> api::Client<impl api::Transport> {
+    api::Client::new(api::Server::new(Catalog::default()).into_service()).with_api_key("secret")
+}
+
+/// Adds a product to the shop of `client` and returns it.
+async fn added(client: &api::Client<impl api::Transport>) -> types::Product {
+    let created = client.create_product(ops::create_product::Params::new(honey())).await.unwrap();
+    let ops::create_product::Response::Created(product) = created else { panic!("not created: {created:?}") };
+    product
+}
+
+/// The shop tags a product with an `ETag`. Honig answers `304` to a request whose `If-None-Match` names it.
 #[tokio::test]
 async fn a_304_says_the_held_copy_is_current() {
-    let client = catalog(|req| {
-        assert_eq!(header(&req, "If-None-Match"), Some(r#""v1""#));
-        let mut not_modified = honig::__private::new_response(304);
-        not_modified.headers_mut().append("etag", HeaderValue::from_static(r#""v1""#));
-        std::future::ready(not_modified)
-    });
-    assert_eq!(product_if_changed(&client, 7, r#""v1""#).await.unwrap(), None);
+    let client = shop();
+    let id = added(&client).await.id();
+    let read = client.get_product(ops::get_product::Params::new(id)).await.unwrap();
+    let ops::get_product::Response::Ok { etag: Some(etag), .. } = read else { panic!("no ETag: {read:?}") };
+    assert_eq!(product_if_changed(&client, id, &etag).await.unwrap(), None);
+    assert!(product_if_changed(&client, id, r#""other""#).await.unwrap().is_some(), "another version");
 }
 
 // ANCHOR: params
-/// At most ten products with `tag`. The builder sets each parameter by its name. Each call borrows `params`, so
-/// the second attempt after a failed connection sends the same value.
-async fn tagged(
+/// At most ten products from `cursor` on. The builder sets each parameter by its name. Each call borrows `params`,
+/// so the second attempt after a failed connection sends the same value.
+async fn page(
     client: &api::Client<impl api::Transport>,
-    tag: &str,
+    cursor: &str,
 ) -> Result<ops::list_products::Response, Box<dyn std::error::Error + Send + Sync>> {
-    let params = ops::list_products::Params::builder().limit(10).tags(vec![tag.to_owned()]).build()?;
+    let params = ops::list_products::Params::builder().limit(10).cursor(cursor).build()?;
     match client.list_products(&params).await {
         Err(api::ClientError::Transport(_)) => Ok(client.list_products(&params).await?),
         other => Ok(other?),
@@ -91,10 +102,10 @@ async fn tagged(
 #[tokio::test]
 async fn the_builder_sets_each_parameter_by_its_name() {
     let client = catalog(|req| {
-        assert_eq!(req.uri().query(), Some("limit=10&tags=acacia"));
+        assert_eq!(req.uri().query(), Some("cursor=5&limit=10"));
         std::future::ready(json(200, &serde_json::json!([])))
     });
-    let listed = tagged(&client, "acacia").await.unwrap();
+    let listed = page(&client, "5").await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
 }
 
@@ -141,38 +152,18 @@ fn feed(
 }
 // ANCHOR_END: feed
 
-// ANCHOR: live-feed
-/// The feed of a running shop. `changes` is the channel that the shop sends each change to. Every request subscribes
-/// and gets the changes from then on. The stream ends when the shop drops the sender.
-fn live_feed(changes: &tokio::sync::broadcast::Sender<types::ProductEvent>) -> api::Items<types::ProductEvent> {
-    use tokio::sync::broadcast::error::RecvError;
-    let mut changes = changes.subscribe();
-    api::Items::produce(|out| async move {
-        loop {
-            match changes.recv().await {
-                Ok(event) => out.send(event).await,
-                // This subscriber was too slow and missed events. It goes on with the next one.
-                Err(RecvError::Lagged(_)) => {}
-                Err(RecvError::Closed) => return,
-            }
-        }
-    })
-}
-// ANCHOR_END: live-feed
-
+/// The shop sends each change to every client of its feed as it happens.
 #[tokio::test]
-async fn the_live_feed_sends_each_change_as_it_happens() {
-    let (changes, _) = tokio::sync::broadcast::channel(8);
-    let items = live_feed(&changes);
-    changes.send(created(0, "Acacia honey")).unwrap();
-    drop(changes);
-    let mut resp = honig::__private::new_response(200);
-    honig::__private::set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
-    let resp = std::sync::Mutex::new(Some(resp));
-    let client = catalog(move |_| {
-        std::future::ready(resp.lock().unwrap().take().unwrap_or_else(|| honig::__private::new_response(204)))
-    });
-    assert_eq!(product_events(&client).await.unwrap(), [created(0, "Acacia honey")]);
+async fn the_shop_sends_each_change_to_its_feed() {
+    let client = shop();
+    let api::Streamed::Ok(stream) = client.stream_product_events().await.unwrap() else { panic!("no feed") };
+    let mut stream = stream.no_reconnect();
+    let product = added(&client).await;
+    client.delete_product(ops::delete_product::Params::new(product.id())).await.unwrap();
+    for event in [types::ProductEventEvent::Created, types::ProductEventEvent::Deleted] {
+        let sent = stream.recv().await.expect("an event").unwrap();
+        assert_eq!(sent, types::ProductEvent { event, product: product.clone() });
+    }
 }
 
 // ANCHOR: server-url

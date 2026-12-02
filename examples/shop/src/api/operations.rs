@@ -53,16 +53,11 @@ pub mod list_products {
         /// Where the page starts. Send the `X-Next` of the previous page
         pub cursor: Option<String>,
         pub limit: Option<types::ListProductsLimit>,
-        pub tags: Option<Vec<String>>,
     }
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self {
-                cursor: None,
-                limit: None,
-                tags: None,
-            }
+            Self { cursor: None, limit: None }
         }
     }
     ::honig::default_from_new!(Params);
@@ -74,7 +69,6 @@ pub mod list_products {
             optional {
                 cursor(cursor): String = "cursor" => some, None,
                 limit(limit): types::ListProductsLimit = "limit" => some, None,
-                tags(tags): Vec<String> = "tags" => some, None,
             }
             fixed {}
         }
@@ -467,34 +461,52 @@ pub mod get_product {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// A product
-        Ok(types::Product),
-        NotModified,
+        Ok {
+            body: types::Product,
+            /// The version of the product. Send it back as `If-None-Match`
+            etag: Option<String>,
+        },
+        NotModified {
+            /// The version of the product. Send it back as `If-None-Match`
+            etag: Option<String>,
+        },
         /// Not found
         NotFound(types::Error),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
-            Self::NotModified => "status 304 (NotModified)",
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::NotModified { .. } => "status 304 (NotModified)",
             Self::NotFound(body) => format_args!("status 404 (NotFound): {}", ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
         #[must_use]
-        pub const fn ok(body: types::Product) -> Self {
-            Self::Ok(body)
+        pub const fn ok(body: types::Product, etag: Option<String>) -> Self {
+            Self::Ok { body, etag }
+        }
+        #[must_use]
+        pub const fn not_modified(etag: Option<String>) -> Self {
+            Self::NotModified { etag }
         }
         #[must_use]
         pub const fn not_found(body: types::Error) -> Self {
             Self::NotFound(body)
         }
     }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Success {
+        pub body: types::Product,
+        pub etag: Option<String>,
+    }
     impl Response {
-        pub fn into_result(self) -> Result<types::Product, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, Box<Self>> {
             match self {
-                Self::Ok(body) => Ok(body),
-                other @ (Self::NotModified | Self::NotFound(..)) => Err(Box::new(other)),
+                Self::Ok { body, etag } => Ok(Success { body, etag }),
+                other @ (Self::NotModified { .. } | Self::NotFound(..)) => {
+                    Err(Box::new(other))
+                }
             }
         }
     }

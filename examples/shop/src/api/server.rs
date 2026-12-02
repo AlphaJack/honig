@@ -567,17 +567,6 @@ async fn list_products<A: Api>(
                 ::honig::__private::query_text(query, "limit", "/query/limit")?,
                 "/query/limit",
             )?,
-            tags: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
-                    query,
-                    "tags",
-                    "/query/tags",
-                    ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
-                    false,
-                )?,
-                "/query/tags",
-            )?,
         })
     }
     fn to_response(
@@ -902,15 +891,30 @@ async fn get_product<A: Api>(
     ) -> Result<::honig::Response, ::honig::ClientError> {
         Ok(
             match resp {
-                ops::get_product::Response::Ok(body) => {
-                    ::honig::__private::body_response(
-                        200,
+                ops::get_product::Response::Ok { body, etag } => {
+                    let mut r = ::honig::__private::new_response(200);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &etag,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                    }
+                    ::honig::Message::set_body(
+                        &mut r,
                         "application/json",
                         ::honig::__private::json_encode(body)?,
-                    )
+                    );
+                    r
                 }
-                ops::get_product::Response::NotModified => {
-                    ::honig::__private::new_response(304)
+                ops::get_product::Response::NotModified { etag } => {
+                    let mut r = ::honig::__private::new_response(304);
+                    if let Some(h) = ::honig::__private::encode_header(
+                        &etag,
+                        ::honig::__private::Enc::SIMPLE,
+                    )? {
+                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                    }
+                    r
                 }
                 ops::get_product::Response::NotFound(body) => {
                     ::honig::__private::body_response(
