@@ -332,11 +332,11 @@ fn accept(op: &Operation) -> Option<String> {
     (!media.is_empty()).then(|| media.join(", "))
 }
 
-/// (response index, item type and per sequential media type: content index, media, framing).
-pub(crate) type StreamTarget<'a> = (usize, &'a Ty, Vec<(usize, &'a str, TokenStream)>);
+/// (response index, item type and per sequential media type: content index, media, its kind, framing).
+pub(crate) type StreamTarget<'a> = (usize, &'a Ty, Vec<(usize, &'a str, MediaKind, TokenStream)>);
 
 /// Returns the success response that a method yields item by item. That is its index, the item
-/// type and per sequential media type (content index, media, framing).
+/// type and per sequential media type (content index, media, its kind, framing).
 /// Every sequential media type must carry the same item type.
 pub(crate) fn stream_target(op: &Operation) -> Option<StreamTarget<'_>> {
     let (ri, r) = op.responses.iter().enumerate().find(|(_, r)| r.is_success())?;
@@ -370,7 +370,7 @@ pub(crate) fn stream_target(op: &Operation) -> Option<StreamTarget<'_>> {
             return None;
         }
         item = Some(t);
-        seq.push((ci, c.media.as_str(), framing));
+        seq.push((ci, c.media.as_str(), c.kind, framing));
     }
     Some((ri, item?, seq))
 }
@@ -389,7 +389,7 @@ pub(crate) fn stream_method(
     let Some((ri, item, seq)) = stream_target(op) else { return blob_stream_method(op, arg, prelude, respond) };
     let Status::Code(status) = op.responses[ri].status else { return None };
     // Each item has the text of its library formats checked before the library parses it, as on the server.
-    let multipart = seq.iter().any(|(_, _, f)| f.to_string().contains("multipart"));
+    let multipart = seq.iter().any(|(_, _, kind, _)| *kind == MediaKind::MultipartMixed);
     let validated =
         crate::emit::rust::syntax::holds(space, item).filter(|_| !multipart).map(|h| quote!(.validated::<#h>()));
     // `minItems`, `maxItems` and `uniqueItems` of the sequence apply to the items as they arrive.
@@ -401,9 +401,9 @@ pub(crate) fn stream_method(
     let item = ty(space, item, true);
     // The response's `Content-Type` picks the framing; the first one otherwise.
     // Media types sharing a framing share a branch.
-    let mut groups: Vec<(String, TokenStream, Vec<Literal>, Generality)> = vec![];
-    for (_, media, f) in &seq {
-        let key = f.to_string();
+    let mut groups: Vec<(MediaKind, TokenStream, Vec<Literal>, Generality)> = vec![];
+    for (_, media, key, f) in &seq {
+        let key = *key;
         match groups.iter_mut().find(|(k, ..)| *k == key) {
             Some((_, _, ms, rank)) => {
                 ms.push(lit(media));
@@ -430,11 +430,11 @@ pub(crate) fn stream_method(
     };
     let ct = (groups.len() > 1).then(|| quote!(let ct = ::honig::Message::content_type(&resp).to_owned();));
     let media = multipart.then(|| quote!(let media = ::honig::Message::content_type(&resp).to_owned();));
-    let all_media = seq.iter().map(|(_, m, _)| lit(m));
+    let all_media = seq.iter().map(|(_, m, ..)| lit(m));
     // An event stream reconnects with the request that it sent. It is kept before the send.
     let again = seq
         .iter()
-        .any(|(_, _, f)| f.to_string().contains("Sse"))
+        .any(|(_, _, kind, _)| *kind == MediaKind::Sse)
         .then(|| quote!(let again = ::honig::__private::resendable(&req);));
     let m = op_path(op);
     let server = server_arg(op, &m);
