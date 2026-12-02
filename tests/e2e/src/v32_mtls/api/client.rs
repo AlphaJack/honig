@@ -26,19 +26,22 @@ impl Client {
         ("basic-auth", "Client::with_basic_auth"),
     ];
     #[must_use]
-    pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
+    pub fn with_bearer(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_query_key(mut self, value: impl Into<String>) -> Self {
+    pub fn with_query_key(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("query_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_basic_auth(mut self, user: &str, password: &str) -> Self {
         self.credentials
-            .insert("basic-auth".to_owned(), Some(format!("{user}:{password}")));
+            .insert(
+                "basic-auth".to_owned(),
+                Some(::honig::Credential::Value(format!("{user}:{password}"))),
+            );
         self
     }
 }
@@ -48,11 +51,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "private",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -72,11 +77,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_1,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_1,
+                Self::WITH,
+                "token",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -96,11 +103,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_2,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_2,
+                Self::WITH,
+                "keyed",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

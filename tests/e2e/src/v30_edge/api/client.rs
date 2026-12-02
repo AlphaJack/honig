@@ -32,17 +32,17 @@ impl Client {
         ("tenant", "Client::with_tenant"),
     ];
     #[must_use]
-    pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
+    pub fn with_bearer(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
+    pub fn with_api_key(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_tenant(mut self, value: impl Into<String>) -> Self {
+    pub fn with_tenant(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("tenant".to_owned(), Some(value.into()));
         self
     }
@@ -108,11 +108,13 @@ impl Client {
             "application/json, application/problem+json",
         )?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "list_orders",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -196,11 +198,13 @@ impl Client {
             ::honig::__private::json_encode(&p.body)?,
         );
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "create_order",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -264,11 +268,13 @@ impl Client {
             "application/json, application/problem+json",
         )?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "get_order",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -356,11 +362,13 @@ impl Client {
         let (ct, bytes) = ::honig::__private::multipart_encode(&p.body, &[])?;
         ::honig::Message::set_body(&mut req, ct, bytes);
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "upload_document",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -395,7 +403,14 @@ impl Client {
             },
         )?;
         ::honig::__private::set_cookies(&mut req, cookies)?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "cookie_form_fa",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -430,7 +445,14 @@ impl Client {
             },
         )?;
         ::honig::__private::set_cookies(&mut req, cookies)?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "cookie_form_fo",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

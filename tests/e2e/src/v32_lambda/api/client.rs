@@ -59,7 +59,14 @@ impl Client {
             ::honig::__private::Enc::FORM,
         )?;
         ::honig::__private::set_cookies(&mut req, cookies)?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "get_item",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -96,7 +103,14 @@ impl Client {
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/octet-stream")?;
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "put_blob",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -136,7 +150,14 @@ impl Client {
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/octet-stream")?;
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "put_blob",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {

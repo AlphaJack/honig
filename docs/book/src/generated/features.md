@@ -16,7 +16,7 @@
 | `ipnet` | ipnet | `ipv4-cidr` and `ipv6-cidr` as `ipnet` networks | Optional: you want these types |
 | `idn` | idna | The formats `email`, `idn-email`, `hostname` and `idn-hostname` | The description calls for it |
 | `regress` | regress | `pattern` and `patternProperties` (ECMA-262) | The description calls for it |
-| `oauth` |  | The `OAuth` 2.0 flows of the client: token grants, device authorization and discovery | The description calls for it |
+| `oauth` |  | The `OAuth` 2.0 flows of the client: token grants, device authorization, discovery and `Refreshing` | The description calls for it |
 | `pkce` | sha2 | `Pkce`, `authorization_url` and `exchange_code`: the OAuth 2.0 authorization code flow. Outside wasm32 `Pkce::new` makes a verifier from OS randomness | The description calls for it |
 | `cookie` | cookie | `Cookie` parameters and API keys | The description calls for it |
 | `multipart` | multer | `multipart/*` bodies and parts | The description calls for it |

@@ -20,6 +20,13 @@ impl<T: Sync + ?Sized> MaybeSync for T {}
 /// A future that is `Send` except on `wasm32`.
 pub type Pending<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
+/// Returns the time since the first call: a clock that never goes back.
+#[cfg(feature = "oauth")]
+pub(crate) fn now() -> Duration {
+    static START: OnceLock<Instant> = OnceLock::new();
+    START.get_or_init(Instant::now).elapsed()
+}
+
 /// Waits `delay` under any executor. One thread for the process wakes each task at its deadline.
 pub(crate) fn sleep(delay: Duration) -> Sleep {
     static IDS: AtomicU64 = AtomicU64::new(0);

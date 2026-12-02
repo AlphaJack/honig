@@ -26,6 +26,13 @@ pub(crate) fn sleep(delay: std::time::Duration) -> impl Future<Output = ()> {
     gloo_timers::future::sleep(delay)
 }
 
+/// Returns the time on the browser's clock.
+#[cfg(feature = "oauth")]
+pub(crate) fn now() -> std::time::Duration {
+    const MS_PER_S: f64 = 1000.0;
+    std::time::Duration::from_secs_f64(js_sys::Date::now() / MS_PER_S)
+}
+
 /// The transports of the browser: `GlooTransport` sends through `fetch`.
 pub mod browser {
     #[cfg(feature = "gloo-net")]

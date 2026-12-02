@@ -29,43 +29,12 @@ impl Client {
     const WITH: &[(&str, &str)] = &[("staff", "Client::with_staff")];
     /// A member of the staff who signed in on the web
     #[must_use]
-    pub fn with_staff(mut self, value: impl Into<String>) -> Self {
+    pub fn with_staff(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("staff".to_owned(), Some(value.into()));
         self
     }
 }
 impl Client {
-    pub async fn device_start_staff(
-        &self,
-        client_id: &str,
-        scopes: &[ops::StaffScope],
-    ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
-        ::honig::__private::device_authorization(
-                &self.transport,
-                "https://shop.example.com/oauth/device",
-                client_id,
-                scopes.iter().copied().map(ops::StaffScope::as_str),
-            )
-            .await
-    }
-    pub async fn device_poll_staff(
-        &mut self,
-        client_id: &str,
-        code: &::honig::DeviceCode,
-    ) -> Result<::honig::DevicePoll, ::honig::ClientError> {
-        let poll = ::honig::__private::device_token(
-                &self.transport,
-                "https://shop.example.com/oauth/token",
-                client_id,
-                &code.device_code,
-            )
-            .await?;
-        if let ::honig::DevicePoll::Ready(token) = &poll {
-            self.credentials
-                .insert("staff".to_owned(), Some(token.access_token.clone()));
-        }
-        Ok(poll)
-    }
     pub async fn import_products(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::import_products::Params>,
@@ -82,11 +51,13 @@ impl Client {
             ::honig::Framing::JsonLines,
         )?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "import_products",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -127,11 +98,13 @@ impl Client {
         )?;
         ::honig::Message::set_body(&mut req, ct, bytes);
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "put_label",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -160,11 +133,13 @@ impl Client {
             ::honig::__private::json_encode(&p.body)?,
         );
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_1,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_1,
+                Self::WITH,
+                "report_stock",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -177,6 +152,43 @@ impl Client {
                 status: head.status,
                 body,
             })
+        }
+    }
+}
+/// The `OAuth2` flows of each scheme. Each function uses only the transport of the client and changes
+/// none of its credentials.
+pub mod oauth {
+    ///The flows of the scheme `staff`.
+    pub mod staff {
+        use super::super::Client;
+        use super::super::ops;
+        /// Starts the device flow: the code that the user enters elsewhere.
+        pub async fn device_start(
+            client: &Client,
+            client_id: &str,
+            scopes: &[ops::StaffScope],
+        ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
+            ::honig::__private::device_authorization(
+                    &client.transport,
+                    "https://shop.example.com/oauth/device",
+                    client_id,
+                    scopes.iter().copied().map(ops::StaffScope::as_str),
+                )
+                .await
+        }
+        /// Asks once whether the user entered the code. A `Ready` token goes to the setter of the scheme.
+        pub async fn device_poll(
+            client: &Client,
+            client_id: &str,
+            code: &::honig::DeviceCode,
+        ) -> Result<::honig::DevicePoll, ::honig::ClientError> {
+            ::honig::__private::device_token(
+                    &client.transport,
+                    "https://shop.example.com/oauth/token",
+                    client_id,
+                    &code.device_code,
+                )
+                .await
         }
     }
 }

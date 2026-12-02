@@ -7,7 +7,7 @@ use quote::{format_ident, quote};
 
 use crate::emit::rust::http::shared::deprecated_scheme;
 use crate::emit::rust::names::snake;
-use crate::emit::rust::syntax::{doc_opt, lit};
+use crate::emit::rust::syntax::{doc_opt, lit, snake_ident};
 use crate::ir::Api;
 use crate::ir::names::Name;
 use crate::ir::security::{SchemeKind, SecurityScheme};
@@ -53,7 +53,7 @@ pub(crate) fn credential_setters(api: &Api) -> Vec<TokenStream> {
                     #dep
                     #[must_use]
                     pub fn #f(mut self, user: &str, password: &str) -> Self {
-                        self.credentials.insert(#n.to_owned(), Some(format!("{user}:{password}")));
+                        self.credentials.insert(#n.to_owned(), Some(::honig::Credential::Value(format!("{user}:{password}"))));
                         self
                     }
                 }
@@ -73,7 +73,7 @@ pub(crate) fn credential_setters(api: &Api) -> Vec<TokenStream> {
                     #doc
                     #dep
                     #[must_use]
-                    pub fn #f(mut self, value: impl Into<String>) -> Self {
+                    pub fn #f(mut self, value: impl Into<::honig::Credential>) -> Self {
                         self.credentials.insert(#n.to_owned(), Some(value.into()));
                         self
                     }
@@ -92,131 +92,154 @@ fn scopes(api: &Api, s: &SecurityScheme) -> (Option<TokenStream>, TokenStream) {
     }
 }
 
-/// Returns `device_start_<scheme>` / `device_poll_<scheme>` for `OAuth2` device flows.
-pub(crate) fn device_methods(api: &Api) -> Vec<TokenStream> {
-    api.schemes.iter().filter_map(|s| {
-        let (device_url, token_url) = s.device.as_ref()?;
-        let snake = snake(&Name::new(&s.name));
-        let (start, poll) = (format_ident!("device_start_{snake}"), format_ident!("device_poll_{snake}"));
-        let (durl, turl, name) = (lit(device_url), lit(token_url), lit(&s.name));
-        let dep = deprecated_scheme(s.deprecated);
-        let (sp, sa) = scopes(api, s);
-        Some(quote! {
-            #dep
-            pub async fn #start(&self, client_id: &str, #sp) -> Result<::honig::DeviceCode, ::honig::ClientError> {
-                ::honig::__private::device_authorization(&self.transport, #durl, client_id, #sa).await
-            }
-
-            #dep
-            pub async fn #poll(&mut self, client_id: &str, code: &::honig::DeviceCode) -> Result<::honig::DevicePoll, ::honig::ClientError> {
-                let poll = ::honig::__private::device_token(&self.transport, #turl, client_id, &code.device_code).await?;
-                if let ::honig::DevicePoll::Ready(token) = &poll {
-                    self.credentials.insert(#name.to_owned(), Some(token.access_token.clone()));
-                }
-                Ok(poll)
-            }
-        })
-    })
-    .collect()
-}
-
-/// Returns password, authorization code (PKCE), implicit, refresh and discovery
-/// helpers for `OAuth2` / `OpenID Connect` schemes by the flows that they declare.
-pub(crate) fn oauth_methods(api: &Api) -> (Vec<TokenStream>, Vec<TokenStream>) {
+/// Returns the flow functions of `s`, each a free function that returns what the server answered and changes no
+/// client: authorization URLs, the token grants, refresh, the device flow and discovery. Empty for a scheme without
+/// flows.
+fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
+    let dep = deprecated_scheme(s.deprecated);
+    let (sp, sa) = scopes(api, s);
     let mut out = vec![];
-    // URL builders need no transport: they go in the unbounded `impl`.
-    let mut urls = vec![];
-    for s in &api.schemes {
-        let snake = snake(&Name::new(&s.name));
-        let name = lit(&s.name);
-        let dep = deprecated_scheme(s.deprecated);
-        let store = quote!(self.credentials.insert(#name.to_owned(), Some(token.access_token.clone())););
-        let (sp, sa) = scopes(api, s);
-        if let Some(url) = &s.password_url {
-            let (f, url) = (format_ident!("authorize_password_{snake}"), lit(url));
-            out.push(quote! {
-                #dep
-                pub async fn #f(&mut self, client_id: &str, client_secret: Option<&str>, username: &str, password: &str, #sp) -> Result<::honig::Token, ::honig::ClientError> {
-                    let token = ::honig::__private::password_grant(&self.transport, #url, username, password, client_id, client_secret, #sa).await?;
-                    #store
-                    Ok(token)
-                }
-            });
-        }
-        if let Some((auth, token_url)) = &s.code {
-            let (u, x) = (format_ident!("authorization_url_{snake}"), format_ident!("exchange_code_{snake}"));
-            let (auth, token_url) = (lit(auth), lit(token_url));
-            urls.push(quote! {
-                #dep
-                #[must_use]
-                pub fn #u(client_id: &str, redirect_uri: &str, #sp state: &str, pkce: &::honig::Pkce) -> String {
-                    ::honig::__private::authorization_url(#auth, client_id, redirect_uri, #sa, state, pkce)
-                }
-            });
-            out.push(quote! {
-                #dep
-                pub async fn #x(&mut self, client_id: &str, client_secret: Option<&str>, code: &str, redirect_uri: &str, pkce: &::honig::Pkce) -> Result<::honig::Token, ::honig::ClientError> {
-                    let token = ::honig::__private::exchange_code(&self.transport, #token_url, code, redirect_uri, client_id, client_secret, pkce).await?;
-                    #store
-                    Ok(token)
-                }
-            });
-        }
-        if let Some(auth) = &s.implicit_url {
-            let (f, auth) = (format_ident!("implicit_url_{snake}"), lit(auth));
-            urls.push(quote! {
-                #dep
-                #[must_use]
-                pub fn #f(client_id: &str, redirect_uri: &str, #sp state: &str) -> String {
-                    ::honig::__private::implicit_url(#auth, client_id, redirect_uri, #sa, state)
-                }
-            });
-        }
-        if let Some(url) = s
-            .refresh_url
-            .as_ref()
-            .filter(|_| s.code.is_some() || s.password_url.is_some() || s.device.is_some() || s.token_url.is_some())
-        {
-            let (f, url) = (format_ident!("refresh_{snake}"), lit(url));
-            out.push(quote! {
-                #dep
-                pub async fn #f(&mut self, client_id: &str, client_secret: Option<&str>, refresh_token: &str) -> Result<::honig::Token, ::honig::ClientError> {
-                    let token = ::honig::__private::refresh_token(&self.transport, #url, refresh_token, client_id, client_secret).await?;
-                    #store
-                    Ok(token)
-                }
-            });
-        }
-        if let Some(url) = &s.discovery_url {
-            let (f, url) = (format_ident!("discover_{snake}"), lit(url));
-            out.push(quote! {
-                #dep
-                pub async fn #f(&self) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
-                    ::honig::__private::discover(&self.transport, #url).await
-                }
-            });
-        }
+    if let Some(url) = &s.token_url {
+        let url = lit(url);
+        out.push(quote! {
+            /// Fetches a token with the client credentials grant. Pass its `access_token` to the setter of the scheme.
+            #dep
+            pub async fn client_credentials(client: &Client, client_id: &str, client_secret: &str, #sp) -> Result<::honig::Token, ::honig::ClientError> {
+                ::honig::__private::client_credentials(&client.transport, #url, client_id, client_secret, #sa).await
+            }
+        });
     }
-    (out, urls)
+    if let Some(url) = &s.password_url {
+        let url = lit(url);
+        out.push(quote! {
+            /// Fetches a token with the password grant. Pass its `access_token` to the setter of the scheme.
+            #dep
+            pub async fn password(client: &Client, client_id: &str, client_secret: Option<&str>, username: &str, password: &str, #sp) -> Result<::honig::Token, ::honig::ClientError> {
+                ::honig::__private::password_grant(&client.transport, #url, username, password, client_id, client_secret, #sa).await
+            }
+        });
+    }
+    if let Some((auth, token_url)) = &s.code {
+        let (auth, token_url) = (lit(auth), lit(token_url));
+        out.push(quote! {
+            /// Returns the page of the authorization code flow to send the user to. It sends nothing.
+            #dep
+            #[must_use]
+            pub fn authorization_url(client_id: &str, redirect_uri: &str, #sp state: &str, pkce: &::honig::Pkce) -> String {
+                ::honig::__private::authorization_url(#auth, client_id, redirect_uri, #sa, state, pkce)
+            }
+
+            /// Exchanges the code that the user came back with for a token. Pass its `access_token` to the setter of
+            /// the scheme.
+            #dep
+            pub async fn exchange_code(client: &Client, client_id: &str, client_secret: Option<&str>, code: &str, redirect_uri: &str, pkce: &::honig::Pkce) -> Result<::honig::Token, ::honig::ClientError> {
+                ::honig::__private::exchange_code(&client.transport, #token_url, code, redirect_uri, client_id, client_secret, pkce).await
+            }
+        });
+    }
+    if let Some(auth) = &s.implicit_url {
+        let auth = lit(auth);
+        out.push(quote! {
+            /// Returns the page of the implicit flow to send the user to. It sends nothing.
+            #dep
+            #[must_use]
+            pub fn implicit_url(client_id: &str, redirect_uri: &str, #sp state: &str) -> String {
+                ::honig::__private::implicit_url(#auth, client_id, redirect_uri, #sa, state)
+            }
+        });
+    }
+    if let Some((device_url, token_url)) = &s.device {
+        let (durl, turl) = (lit(device_url), lit(token_url));
+        out.push(quote! {
+            /// Starts the device flow: the code that the user enters elsewhere.
+            #dep
+            pub async fn device_start(client: &Client, client_id: &str, #sp) -> Result<::honig::DeviceCode, ::honig::ClientError> {
+                ::honig::__private::device_authorization(&client.transport, #durl, client_id, #sa).await
+            }
+
+            /// Asks once whether the user entered the code. A `Ready` token goes to the setter of the scheme.
+            #dep
+            pub async fn device_poll(client: &Client, client_id: &str, code: &::honig::DeviceCode) -> Result<::honig::DevicePoll, ::honig::ClientError> {
+                ::honig::__private::device_token(&client.transport, #turl, client_id, &code.device_code).await
+            }
+        });
+    }
+    let refreshes = s.code.is_some() || s.password_url.is_some() || s.device.is_some() || s.token_url.is_some();
+    if let Some(url) = s.refresh_url.as_ref().filter(|_| refreshes) {
+        let url = lit(url);
+        out.push(quote! {
+            /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
+            #dep
+            pub async fn refresh(client: &Client, client_id: &str, client_secret: Option<&str>, refresh_token: &str) -> Result<::honig::Token, ::honig::ClientError> {
+                ::honig::__private::refresh_token(&client.transport, #url, refresh_token, client_id, client_secret).await
+            }
+        });
+    }
+    if let Some(url) = &s.discovery_url {
+        let url = lit(url);
+        out.push(quote! {
+            /// Fetches the metadata of the authorization server.
+            #dep
+            pub async fn discover(client: &Client) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
+                ::honig::__private::discover(&client.transport, #url).await
+            }
+        });
+    }
+    out
 }
 
-/// Returns `authorize_<scheme>` methods for `OAuth2` client credentials flows.
-pub(crate) fn token_methods(api: &Api) -> Vec<TokenStream> {
-    // OAuth 2.0 client credentials: fetch a token and keep it as the credential.
-    api.schemes.iter().filter_map(|s| {
-        let url = lit(s.token_url.as_deref()?);
-        let name = lit(&s.name);
-        let f = format_ident!("authorize_{}", snake(&Name::new(&s.name)));
-        let dep = deprecated_scheme(s.deprecated);
-        let (sp, sa) = scopes(api, s);
-        Some(quote! {
-            #dep
-            pub async fn #f(mut self, client_id: &str, client_secret: &str, #sp) -> Result<Self, ::honig::ClientError> {
-                let token = ::honig::__private::client_credentials(&self.transport, #url, client_id, client_secret, #sa).await?;
-                self.credentials.insert(#name.to_owned(), Some(token.access_token));
-                Ok(self)
+/// Returns `pub mod oauth`: one module per `OAuth2` or `OpenID Connect` scheme with flows, named after the scheme.
+/// `None` when no scheme declares a flow.
+pub(crate) fn oauth_module(api: &Api) -> Option<TokenStream> {
+    let schemes: Vec<TokenStream> = api
+        .schemes
+        .iter()
+        .filter_map(|s| {
+            let functions = flows(api, s);
+            if functions.is_empty() {
+                return None;
             }
+            let module = snake_ident(&Name::new(&s.name));
+            let doc = lit(&format!("The flows of the scheme `{}`.", s.name));
+            // Every flow but discovery and refresh accepts scopes. Every flow but the URLs sends through a client.
+            let scoped = s.token_url.is_some()
+                || s.password_url.is_some()
+                || s.code.is_some()
+                || s.implicit_url.is_some()
+                || s.device.is_some();
+            let sends = s.token_url.is_some()
+                || s.password_url.is_some()
+                || s.code.is_some()
+                || s.device.is_some()
+                || s.discovery_url.is_some();
+            let ops = crate::emit::rust::http::security::scope_enum(api, s).filter(|_| scoped).map(|_| {
+                quote!(
+                    use super::super::ops;
+                )
+            });
+            let client = sends.then(|| {
+                quote!(
+                    use super::super::Client;
+                )
+            });
+            Some(quote! {
+                #[doc = #doc]
+                pub mod #module {
+                    #client
+                    #ops
+
+                    #(#functions)*
+                }
+            })
         })
+        .collect();
+    (!schemes.is_empty()).then(|| {
+        quote! {
+            /// The `OAuth2` flows of each scheme. Each function uses only the transport of the client and changes
+            /// none of its credentials.
+            pub mod oauth {
+                #(#schemes)*
+            }
+        }
     })
-    .collect()
 }

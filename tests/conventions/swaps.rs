@@ -13,17 +13,16 @@ use syn::visit_mut::VisitMut;
 
 use super::root;
 
-/// The client's credential methods, whose order the generator fixes: `with_<scheme>` and the OAuth flows.
-const FIXED_ORDER: [&str; 9] = [
-    "with_",
-    "authorize_",
-    "authorize_password_",
-    "refresh_",
-    "exchange_code_",
-    "authorization_url_",
-    "implicit_url_",
-    "device_start_",
-    "device_poll_",
+/// The OAuth flow functions, whose argument order the generator fixes. So does the setter `with_<scheme>`.
+const FIXED_ORDER: [&str; 8] = [
+    "client_credentials",
+    "password",
+    "refresh",
+    "exchange_code",
+    "authorization_url",
+    "implicit_url",
+    "device_start",
+    "device_poll",
 ];
 
 /// Aliases that a generated module declares, by name: `Sku` to `String`.
@@ -104,7 +103,9 @@ fn no_description_order_swaps_two_values_of_one_type() {
             let file = syn::parse_file(&text).unwrap();
             found.visit_file(&file);
         }
-        for (name, args) in found.functions.iter().filter(|(n, _)| !FIXED_ORDER.iter().any(|f| n.starts_with(f))) {
+        for (name, args) in
+            found.functions.iter().filter(|(n, _)| !n.starts_with("with_") && !FIXED_ORDER.contains(&n.as_str()))
+        {
             let mut types: Vec<String> = args.iter().map(|t| expanded(t, &found.aliases)).collect();
             types.sort();
             if types.windows(2).any(|w| w.first() == w.get(1)) {

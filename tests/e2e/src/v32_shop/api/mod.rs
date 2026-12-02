@@ -75,15 +75,16 @@
 pub mod operations;
 pub mod types;
 pub mod client;
-pub use client::{Client, WebhookClient};
+pub use client::{Client, WebhookClient, oauth};
 pub mod server;
 pub use server::{Api, Operation, Context, Rejection, Server, webhooks};
 #[cfg(test)]
 mod documented_examples;
 pub use ::honig::{
     ApiError, AuthMetadata, Basic, Binary, Body, BuildError, ClientError,
-    CookieCredential, DateTimeStr, DeviceCode, DevicePoll, EmailStr, Exchange, Framing,
-    Granted, InstanceLocation, ItemStream, Items, Message, Nullable, Passed, Pkce,
-    ProblemSchema, Reason, Request, Response, Secured, ServerUrl, Streamed, Token,
-    Transport, UriReferenceStr, UuidStr, Verified, Violation, send, send_streaming, url,
+    CookieCredential, Credential, DateTimeStr, DeviceCode, DevicePoll, EmailStr,
+    Exchange, Framing, Granted, InstanceLocation, ItemStream, Items, Message, Nullable,
+    Passed, Pkce, ProblemSchema, Reason, Request, Response, Secured, ServerUrl, Streamed,
+    Token, Transport, UriReferenceStr, UuidStr, Verified, Violation, send,
+    send_streaming, url,
 };

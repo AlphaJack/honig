@@ -92,7 +92,8 @@ gloo-timers = { version = "0.4", features = ["futures"] }
 # `GlooTransport`: browser `fetch` and its response body as a `ReadableStream`.
 gloo-net = { version = "0.8", optional = true, default-features = false, features = ["http"] }
 web-sys = { version = "0.3", optional = true, default-features = false, features = ["ReadableStream", "ReadableStreamDefaultReader", "ReadableStreamReadResult"] }
-js-sys = { version = "0.3", optional = true }
+# `Refreshing`: the clock of the browser. gloo-timers depends on it already.
+js-sys = "0.3"
 wasm-bindgen = { version = "0.2", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 
@@ -110,7 +111,7 @@ reqwest-middleware = ["reqwest", "dep:reqwest-middleware"]
 ## `UreqTransport`: blocking client
 ureq = ["client", "dep:ureq"]
 ## `GlooTransport`: browser `fetch` on `wasm32` only
-gloo-net = ["client", "dep:gloo-net", "dep:web-sys", "dep:js-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
+gloo-net = ["client", "dep:gloo-net", "dep:web-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
 ## `Server::into_router` and the address of the client from the `ConnectInfo` of axum
 # `tokio`: `ConnectInfo`. `axum::serve` puts the address of the client there.
 axum = ["server", "dep:axum", "axum/tokio"]
@@ -128,8 +129,8 @@ ipnet = ["dep:ipnet"]
 idn = ["dep:idna", "dep:icu_properties"]
 ## `pattern` and `patternProperties` (ECMA-262)
 regress = ["dep:regress"]
-## The `OAuth` 2.0 flows of the client: token grants, device authorization and discovery
-oauth = ["client", "base64"]
+## The `OAuth` 2.0 flows of the client: token grants, device authorization, discovery and `Refreshing`
+oauth = ["client", "base64", "futures-util/std"]
 ## `Pkce`, `authorization_url` and `exchange_code`: the OAuth 2.0 authorization code flow. Outside wasm32 `Pkce::new` makes a verifier from OS randomness
 pkce = ["oauth", "dep:sha2", "dep:getrandom"]
 ## `Cookie` parameters and API keys
