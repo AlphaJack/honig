@@ -156,6 +156,8 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 .found { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .empty { position: absolute; inset: 0; padding: 24px; color: var(--muted); background: var(--bg); z-index: 5; }
 .empty[hidden] { display: none; }
+#copy-file { position: absolute; top: 8px; right: 20px; z-index: 6; font-size: 12px; padding: 2px 8px; opacity: .85; }
+#copy-file[hidden] { display: none; }
 @media (max-width: 800px) {
   .bar { height: auto; padding: 8px 12px; flex-wrap: wrap; }
   header { grid-template-columns: 1fr auto; }
@@ -197,7 +199,7 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
     <nav class="tabs files" id="yours" aria-label="Your code"></nav>
     <div class="view" id="view">
       <div class="list"><ul id="items"></ul></div>
-      <div class="editor" id="code"><div class="empty" id="empty">Paste an OpenAPI description on the left, Honig will generate rust code from it.</div></div>
+      <div class="editor" id="code"><button id="copy-file" hidden title="Copy this file">Copy</button><div class="empty" id="empty">Paste an OpenAPI description on the left, Honig will generate rust code from it.</div></div>
     </div>
   </section>
 </main>
@@ -347,6 +349,7 @@ function itemsOf(k) {
 
 function show(text, line) {
   $('empty').hidden = text != null;
+  $('copy-file').hidden = text == null;
   if (text == null) $('empty').textContent = 'Nothing here for this description.';
   code.setValue(text ?? '');
   if (line != null) {
@@ -766,6 +769,13 @@ $('copy-all').addEventListener('click', () => {
     () => { $('copy-all').textContent = `Copied ${lines} ${lines === 1 ? 'line' : 'lines'}`; },
     (e) => { console.error('copy', e); $('copy-all').textContent = 'Select and copy below'; showCopy(text); },
   ).finally(() => setTimeout(() => { $('copy-all').textContent = 'Copy all'; }, 2000));
+});
+$('copy-file').addEventListener('click', () => {
+  const button = $('copy-file');
+  copy(code.getValue()).then(
+    () => { button.textContent = 'Copied'; },
+    (e) => { console.error('copy', e); button.textContent = 'Copy refused'; },
+  ).finally(() => setTimeout(() => { button.textContent = 'Copy'; }, 2000));
 });
 $('search').addEventListener('input', () => { selected = null; render(); });
 $('example').addEventListener('change', (e) => {
