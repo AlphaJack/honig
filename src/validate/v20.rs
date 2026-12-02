@@ -12,7 +12,7 @@ use crate::diag::Diagnostics;
 use crate::json;
 use crate::json::{is_data, join, pointer};
 
-const METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch"];
+use crate::spec::SWAGGER_METHODS as METHODS;
 const SCHEMES: &[&str] = &["http", "https", "ws", "wss"];
 const LOCATIONS: &[&str] = &["query", "header", "path", "formData", "body"];
 const PARAM_TYPES: &[&str] = &["string", "number", "integer", "boolean", "array", "file"];

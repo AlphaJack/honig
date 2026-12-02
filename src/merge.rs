@@ -16,7 +16,7 @@ use crate::diag::{Diagnostic, Diagnostics};
 use crate::{resolve, upgrade};
 
 /// The HTTP methods of a path item (3.2 section 4.9).
-const METHODS: [&str; 9] = ["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"];
+use crate::spec::METHODS;
 
 /// Returns the files of `specs` merged into one 3.2 document. `None` when a file does not load.
 pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diagnostics) -> Option<Value> {

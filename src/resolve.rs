@@ -287,7 +287,7 @@ fn security_values(root: &Value) -> Vec<(String, &Value)> {
 
 /// Visits the path items of a map of them at `ptr`.
 fn path_items<'a>(map: Option<&'a Value>, ptr: &str, out: &mut Vec<(String, &'a Value)>) {
-    const METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"];
+    use crate::spec::METHODS;
     for (name, item) in map.and_then(Value::as_object).into_iter().flatten() {
         let item_ptr = crate::json::join(ptr, name);
         let extra = item.get("additionalOperations").and_then(Value::as_object).into_iter().flatten();
