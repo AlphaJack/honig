@@ -15,6 +15,7 @@ use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
 use crate::ir::http::{Content, Link, LinkTarget, Location, OpKind, Operation, Param, Resp, ResponseHeader};
+use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
 use crate::ir::types::{Kind, Ty};
 
@@ -891,18 +892,33 @@ fn either(patterns: &[TokenStream]) -> TokenStream {
     if let [one] = patterns { one.clone() } else { quote!((#(#patterns)|*)) }
 }
 
-/// Returns `Display` and `Error` for `Response`: its status and variant, so that `?` turns it into any error type.
+/// Returns `Display` and `Error` for `Response`: its status and variant, so that `?` turns it into any error type. A
+/// body that decodes from one text media type follows as compact JSON, whole: the server's message stays in the error.
 fn response_error(op: &Operation) -> TokenStream {
     let arms = op.responses.iter().map(|r| {
         let variant = pascal_ident(&r.variant);
-        match status_code(r) {
-            Some(code) => {
+        let shown = matches!(r.contents.as_slice(), [c] if matches!(c.kind, MediaKind::Json | MediaKind::Text | MediaKind::Xml | MediaKind::Form));
+        let body = shown.then(|| quote!(::honig::__private::JsonText(body)));
+        match (status_code(r), body) {
+            (Some(code), None) => {
                 let (pattern, text) = (any_of(r), lit(&format!("status {code} ({})", pascal(&r.variant))));
                 quote!(#pattern => #text,)
             }
-            None => {
+            (Some(code), Some(body)) => {
+                let text = lit(&format!("status {code} ({}): {{}}", pascal(&r.variant)));
+                let pattern = match variant_shape(r) {
+                    VariantShape::Tuple => quote!(Self::#variant(body)),
+                    VariantShape::Unit | VariantShape::Struct => quote!(Self::#variant { body, .. }),
+                };
+                quote!(#pattern => format_args!(#text, #body),)
+            }
+            (None, None) => {
                 let text = lit(&format!("status {{}} ({})", pascal(&r.variant)));
                 quote!(Self::#variant { status, .. } => format_args!(#text, status.as_u16()),)
+            }
+            (None, Some(body)) => {
+                let text = lit(&format!("status {{}} ({}): {{}}", pascal(&r.variant)));
+                quote!(Self::#variant { status, body, .. } => format_args!(#text, status.as_u16(), #body),)
             }
         }
     });

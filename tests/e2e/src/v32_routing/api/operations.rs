@@ -120,7 +120,11 @@ pub mod status_by_key {
         Ok(String),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
@@ -191,7 +195,11 @@ pub mod file_raw {
         Ok(String),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
@@ -231,7 +239,11 @@ pub mod file_ext {
         Ok(String),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
@@ -311,7 +323,11 @@ pub mod mix_mixed_tail {
         Ok(String),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {

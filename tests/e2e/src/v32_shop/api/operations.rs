@@ -559,7 +559,7 @@ pub mod query_products {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
-            Self::Ok { .. } => "status 200 (Ok)",
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
             Self::BadRequest { .. } => "status 400 (BadRequest)",
         }
     );
@@ -634,7 +634,11 @@ pub mod search_products {
         },
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok { .. } => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(
@@ -1110,7 +1114,7 @@ pub mod copy_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
-            Self::Created { .. } => "status 201 (Created)",
+            Self::Created { body,.. } => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
             Self::NotFound(..) => "status 404 (NotFound)",
         }
     );
@@ -1503,7 +1507,7 @@ pub mod upload_photos {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
-            Self::Accepted { .. } => "status 202 (Accepted)",
+            Self::Accepted { body,.. } => format_args!("status 202 (Accepted): {}", ::honig::__private::JsonText(body)),
             Self::BadRequest { .. } => "status 400 (BadRequest)",
             Self::NotFound(..) => "status 404 (NotFound)",
         }
@@ -1611,7 +1615,11 @@ pub mod create_item {
         Created(types::Item),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
+    ::honig::response_error!(
+        Response {
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn created(body: types::Item) -> Self {

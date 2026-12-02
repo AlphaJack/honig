@@ -227,8 +227,8 @@ pub mod get_item {
     );
     ::honig::response_error!(
         Response {
-            Self::Successful { status,.. } => format_args!("status {} (Successful)", status.as_u16()),
-            Self::Default { status,.. } => format_args!("status {} (Default)", status.as_u16()),
+            Self::Successful { status, body,.. } => format_args!("status {} (Successful): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {

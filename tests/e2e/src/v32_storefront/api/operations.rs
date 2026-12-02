@@ -119,7 +119,7 @@ pub mod create_account {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
-            Self::Created(..) => "status 201 (Created)",
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
             Self::Conflict => "status 409 (Conflict)",
         }
     );
@@ -248,7 +248,11 @@ pub mod list_deals {
         Ok(Vec<types::Deal>),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Deal>) -> Self {
@@ -306,7 +310,11 @@ pub mod checkout {
         Created(types::Order),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
+    ::honig::response_error!(
+        Response {
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn created(body: types::Order) -> Self {
@@ -352,7 +360,11 @@ pub mod list_orders {
         Ok(Vec<types::Order>),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Order>) -> Self {

@@ -396,7 +396,7 @@ pub mod list_products {
         Response {
             Self::Ok { .. } => "status 200 (Ok)",
             Self::Successful { status,.. } => format_args!("status {} (Successful)", status.as_u16()),
-            Self::Default { status,.. } => format_args!("status {} (Default)", status.as_u16()),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -599,7 +599,11 @@ pub mod search_products {
         Ok(Vec<types::Product>),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Product>) -> Self {
@@ -725,7 +729,11 @@ pub mod get_product {
         Ok(types::Product),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::Product) -> Self {
