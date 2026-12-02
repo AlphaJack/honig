@@ -4,7 +4,7 @@ security: [{bearer: []}]
 components:
   securitySchemes:
     bearer: {type: http, scheme: Bearer}
-    cookieKey: {type: apiKey, in: cookie, name: SID}
+    cookie_key: {type: apiKey, in: cookie, name: SID}
   schemas:
     Closed:
       type: object
@@ -84,7 +84,7 @@ paths:
   /cookies:
     get:
       operationId: cookies
-      security: [{cookieKey: []}]
+      security: [{cookie_key: []}]
       responses:
         "204":
           description: ok

@@ -536,3 +536,41 @@ fn every_model_field_reaches_the_generated_code_or_is_explained() {
     }
     assert!(problems.is_empty(), "{} fields to look at:\n{}", problems.len(), problems.join("\n"));
 }
+
+/// The key of each kind of security scheme in a fixture: `basic`, `bearer`, `oauth2`, `oidc`, `mtls`, `api_key` in a
+/// header, `query_key` and `cookie_key`.
+fn kind_key(scheme: &Value) -> &'static str {
+    let text = |k: &str| scheme.get(k).and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase();
+    match (text("type").as_str(), text("in").as_str(), text("scheme").as_str()) {
+        ("http", _, "basic") => "basic",
+        ("http", _, "bearer") => "bearer",
+        ("oauth2", ..) => "oauth2",
+        ("openidconnect", ..) => "oidc",
+        ("mutualtls", ..) => "mtls",
+        ("apikey", "header", _) => "api_key",
+        ("apikey", "query", _) => "query_key",
+        ("apikey", "cookie", _) => "cookie_key",
+        _ => "other",
+    }
+}
+
+/// A fixture names each kind of security scheme one way, so its setters are the same in every test: `with_bearer`,
+/// `with_basic`. A second scheme of a kind has a role name (`tenant`). The story fixtures name each scheme by its role.
+#[test]
+fn a_fixture_names_each_kind_of_security_scheme_one_way() {
+    let stories = ["v32/storefront", "v32/backoffice"];
+    // A key with a dash, for its Rust names.
+    let kept = [("v32/mtls", "basic-auth")];
+    let mut wrong = vec![];
+    for (name, doc, ..) in fixtures().iter().filter(|(name, ..)| !stories.contains(&name.as_str())) {
+        let Some(Value::Object(schemes)) = doc.pointer("/components/securitySchemes") else { continue };
+        let kinds: Vec<(&str, &str)> = schemes.iter().map(|(key, s)| (key.as_str(), kind_key(s))).collect();
+        for &(key, kind) in &kinds {
+            let second = kinds.iter().any(|&(k, _)| k == kind);
+            if key != kind && !second && !kept.contains(&(name.as_str(), key)) {
+                wrong.push(format!("{name}: `{key}` should be `{kind}`"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

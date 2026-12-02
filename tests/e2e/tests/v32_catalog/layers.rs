@@ -235,14 +235,14 @@ fn count_by_operation<O: honig::Operation>(
 struct Orders;
 
 impl e2e::v32_scopes::api::Api for Orders {
-    type Pat = ();
+    type Bearer = ();
     /// The one token is `read`, and it grants `orders:read`.
-    async fn verify_pat(
+    async fn verify_bearer(
         &self,
         token: &str,
         _: &e2e::v32_scopes::api::Request,
-    ) -> Result<Option<honig::Granted<(), e2e::v32_scopes::api::server::PatScope>>, api::ApiError> {
-        let scopes = vec![e2e::v32_scopes::api::server::PatScope::OrdersRead];
+    ) -> Result<Option<honig::Granted<(), e2e::v32_scopes::api::server::BearerScope>>, api::ApiError> {
+        let scopes = vec![e2e::v32_scopes::api::server::BearerScope::OrdersRead];
         Ok(bool::from(token.as_bytes().ct_eq(b"read")).then_some(honig::Granted { value: (), scopes }))
     }
 

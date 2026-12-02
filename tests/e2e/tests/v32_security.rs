@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use e2e::v32_security::api::{
     self, operations as ops,
-    server::{OauthScope, OidcScope},
+    server::{Oauth2Scope, OidcScope},
 };
 use honig::Operation as _;
 use proptest::prelude::*;
@@ -92,19 +92,19 @@ fn verdict(scheme: &str, creds: &Creds) -> Verdict {
     };
     match scheme {
         "bearer" => token("b-", &|sub| format!("bearer:{sub}"), false),
-        "oauth" => token("o-", &|_| "oauth:app".to_owned(), true),
+        "oauth2" => token("o-", &|_| "oauth2:app".to_owned(), true),
         "oidc" => token("i-", &|_| "oidc:ann".to_owned(), true),
-        "key" => keyed(creds.key, "k-"),
+        "api_key" => keyed(creds.key, "k-"),
         "query_key" => keyed(creds.query_key, "q-"),
-        "session" => keyed(creds.session, "s-"),
-        "login" => match creds.auth {
-            Auth::Basic("ann:pw") => Verdict::Valid { value: "login:ann".to_owned(), scopes: vec![] },
+        "cookie_key" => keyed(creds.session, "s-"),
+        "basic" => match creds.auth {
+            Auth::Basic("ann:pw") => Verdict::Valid { value: "basic:ann".to_owned(), scopes: vec![] },
             Auth::Basic(_) => Verdict::Refused,
             Auth::None | Auth::Bearer(_) => Verdict::Absent,
         },
         // A mutualTLS scheme has no credential in the request: its method always decides.
-        "cert" if creds.cert == Some("SUCCESS") => Verdict::Valid { value: "cert:client".to_owned(), scopes: vec![] },
-        "cert" => Verdict::Refused,
+        "mtls" if creds.cert == Some("SUCCESS") => Verdict::Valid { value: "mtls:client".to_owned(), scopes: vec![] },
+        "mtls" => Verdict::Refused,
         other => panic!("no scheme {other}"),
     }
 }
@@ -203,37 +203,41 @@ impl Server {
 
 impl api::Api for Server {
     type Bearer = String;
-    type Oauth = String;
+    type Oauth2 = String;
     type Oidc = String;
-    type Key = Holder;
+    type ApiKey = Holder;
     type QueryKey = String;
-    type Session = Holder;
-    type Login = String;
-    type Cert = String;
+    type CookieKey = Holder;
+    type Basic = String;
+    type Mtls = String;
 
     async fn verify_bearer(&self, _: &str, request: &api::Request) -> Answer<Option<String>> {
         Ok(Self::check("bearer", request))
     }
-    async fn verify_oauth(&self, _: &str, request: &api::Request) -> Answer<Option<api::Granted<String, OauthScope>>> {
-        Ok(Self::scopes("oauth", request, OauthScope::from_name))
+    async fn verify_oauth2(
+        &self,
+        _: &str,
+        request: &api::Request,
+    ) -> Answer<Option<api::Granted<String, Oauth2Scope>>> {
+        Ok(Self::scopes("oauth2", request, Oauth2Scope::from_name))
     }
     async fn verify_oidc(&self, _: &str, request: &api::Request) -> Answer<Option<api::Granted<String, OidcScope>>> {
         Ok(Self::scopes("oidc", request, OidcScope::from_name))
     }
-    async fn verify_key(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
-        Ok(Self::check("key", request).as_deref().and_then(Holder::of))
+    async fn verify_api_key(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
+        Ok(Self::check("api_key", request).as_deref().and_then(Holder::of))
     }
     async fn verify_query_key(&self, _: &str, request: &api::Request) -> Answer<Option<String>> {
         Ok(Self::check("query_key", request))
     }
-    async fn verify_session(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
-        Ok(Self::check("session", request).as_deref().and_then(Holder::of))
+    async fn verify_cookie_key(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
+        Ok(Self::check("cookie_key", request).as_deref().and_then(Holder::of))
     }
-    async fn verify_login(&self, _: api::Basic<'_>, request: &api::Request) -> Answer<Option<String>> {
-        Ok(Self::check("login", request))
+    async fn verify_basic(&self, _: api::Basic<'_>, request: &api::Request) -> Answer<Option<String>> {
+        Ok(Self::check("basic", request))
     }
-    async fn verify_cert(&self, request: &api::Request) -> Answer<Option<String>> {
-        Ok(Self::check("cert", request))
+    async fn verify_mtls(&self, request: &api::Request) -> Answer<Option<String>> {
+        Ok(Self::check("mtls", request))
     }
 
     async fn public(&self, _: ops::public::Params, _: &api::Context<'_>) -> Answer<ops::public::Response> {
@@ -270,8 +274,8 @@ impl api::Api for Server {
         ctx: &api::Context<'_>,
     ) -> Answer<ops::read::Response> {
         let sender = match &security {
-            ops::read::Security::Oauth(account) => account.clone(),
-            ops::read::Security::Key(holder) => holder.text(),
+            ops::read::Security::Oauth2(account) => account.clone(),
+            ops::read::Security::ApiKey(holder) => holder.text(),
         };
         self.record(Seen::Sender(sender));
         *self.presented.lock().unwrap() = api::server::credentials(ctx).iter().map(|c| format!("{c:?}")).collect();
@@ -293,7 +297,7 @@ impl api::Api for Server {
         _: &api::Context<'_>,
     ) -> ops::checkout::Result {
         // The key of the app and the session of the shopper must belong to one account.
-        let ops::checkout::Security::KeyAndSession(app, shopper) = &security;
+        let ops::checkout::Security::ApiKeyAndCookieKey(app, shopper) = &security;
         if app.account != shopper.account {
             return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
         }
@@ -306,7 +310,7 @@ impl api::Api for Server {
         security: ops::login::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::login::Response> {
-        let (ops::login::Security::Login(sender) | ops::login::Security::QueryKey(sender)) = &security;
+        let (ops::login::Security::Basic(sender) | ops::login::Security::QueryKey(sender)) = &security;
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::login::Response::NoContent)
     }
@@ -416,16 +420,16 @@ fn each_rule_answers_as_stated() {
         ("GET", "/deals", NONE, Outcome::Ran(Seen::Anonymous)),
         ("GET", "/deals", bearer("b-ann"), sender("bearer:ann")),
         ("GET", "/deals", bearer("forged"), Outcome::Refused(401)),
-        ("GET", "/read", bearer("o-read"), sender("oauth:app")),
+        ("GET", "/read", bearer("o-read"), sender("oauth2:app")),
         ("GET", "/read", bearer("o-write"), Outcome::Refused(403)),
-        ("GET", "/read", Creds { key: Some("k-bob"), ..bearer("o-write") }, sender("key:bob")),
+        ("GET", "/read", Creds { key: Some("k-bob"), ..bearer("o-write") }, sender("api_key:bob")),
         ("POST", "/write", bearer("o-read"), Outcome::Refused(403)),
-        ("POST", "/write", bearer("o-read+write"), sender("oauth:app")),
-        ("POST", "/checkout", Creds { key: Some("k-bob"), session: Some("s-bob"), ..NONE }, sender("key:bob")),
+        ("POST", "/write", bearer("o-read+write"), sender("oauth2:app")),
+        ("POST", "/checkout", Creds { key: Some("k-bob"), session: Some("s-bob"), ..NONE }, sender("api_key:bob")),
         ("POST", "/checkout", Creds { key: Some("forged"), session: Some("s-bob"), ..NONE }, Outcome::Refused(401)),
         ("POST", "/checkout", Creds { key: Some("k-bob"), session: Some("s-eve"), ..NONE }, Outcome::Refused(401)),
         ("POST", "/checkout", Creds { key: Some("k-bob"), ..NONE }, Outcome::Refused(401)),
-        ("GET", "/login", Creds { auth: Auth::Basic("ann:pw"), ..NONE }, sender("login:ann")),
+        ("GET", "/login", Creds { auth: Auth::Basic("ann:pw"), ..NONE }, sender("basic:ann")),
         ("GET", "/login", Creds { auth: Auth::Basic("ann:guess"), ..NONE }, Outcome::Refused(401)),
         (
             "GET",
@@ -434,7 +438,7 @@ fn each_rule_answers_as_stated() {
             sender("query_key:wax"),
         ),
         ("GET", "/cert", NONE, Outcome::Refused(401)),
-        ("GET", "/cert", Creds { cert: Some("SUCCESS"), ..NONE }, sender("cert:client")),
+        ("GET", "/cert", Creds { cert: Some("SUCCESS"), ..NONE }, sender("mtls:client")),
         ("GET", "/oidc", bearer("i-profile"), sender("oidc:ann")),
         ("GET", "/oidc", bearer("i-email"), Outcome::Refused(403)),
     ];
@@ -510,7 +514,7 @@ fn a_handler_gets_only_the_credentials_that_passed() {
         (resp.status().as_u16(), presented)
     };
     let valid_oauth = read(Creds { auth: Auth::Bearer("o-read"), key: Some("forged"), ..NONE });
-    assert_eq!(valid_oauth, (204, vec![r#"Oauth("o-read")"#.to_owned()]));
+    assert_eq!(valid_oauth, (204, vec![r#"Oauth2("o-read")"#.to_owned()]));
     let valid_key = read(Creds { auth: Auth::Bearer("forged"), key: Some("k-bob"), ..NONE });
-    assert_eq!(valid_key, (204, vec![r#"Key("k-bob")"#.to_owned()]));
+    assert_eq!(valid_key, (204, vec![r#"ApiKey("k-bob")"#.to_owned()]));
 }

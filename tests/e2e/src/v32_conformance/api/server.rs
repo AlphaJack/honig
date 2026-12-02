@@ -118,7 +118,7 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         .iter()
         .filter_map(|(scheme, value)| match scheme.name() {
             "bearer" => Some(Credential::Bearer(value.as_str())),
-            "cookieKey" => Some(Credential::CookieKey(value.as_str())),
+            "cookie_key" => Some(Credential::CookieKey(value.as_str())),
             _ => None,
         })
         .collect()
@@ -274,7 +274,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
                     )
                 }
-                "cookieKey" => {
+                "cookie_key" => {
                     Ok(
                         api
                             .verify_cookie_key(credential, request)

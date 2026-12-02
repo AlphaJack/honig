@@ -20,11 +20,11 @@ impl<T> Client<T> {
             credentials: ::honig::__private::Credentials::new(),
         }
     }
-    const WITH: &[(&str, &str)] = &[("pat", "Client::with_pat")];
+    const WITH: &[(&str, &str)] = &[("bearer", "Client::with_bearer")];
     /// A personal access token of a shop owner.
     #[must_use]
-    pub fn with_pat(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("pat".to_owned(), Some(value.into()));
+    pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
 }

@@ -145,10 +145,10 @@ fn each_scheme_hands_the_operation_its_typed_credential() {
             Credential::Basic { user: "u", password: "p:w" },
         ),
         (Scheme::Basic("basic"), Some(("Authorization", "Basic dQ==")), Credential::Basic { user: "u", password: "" }),
-        (Scheme::ApiKey("apiKey", KeyIn::Header, "X-Key"), Some(("X-Key", "k1")), Credential::ApiKey("k1")),
+        (Scheme::ApiKey("api_key", KeyIn::Header, "X-Key"), Some(("X-Key", "k1")), Credential::ApiKey("k1")),
         (Scheme::MutualTls("mtls"), None, Credential::Mtls),
         (Scheme::Bearer("oidc"), Some(("Authorization", "Bearer id")), Credential::Oidc("id")),
-        (Scheme::Bearer("oauth"), Some(("Authorization", "Bearer at")), Credential::Oauth("at")),
+        (Scheme::Bearer("oauth2"), Some(("Authorization", "Bearer at")), Credential::Oauth2("at")),
     ];
     for (scheme, header, want) in cases {
         let mut req = honig::__private::new_request("GET", "/products".to_owned(), vec![]).unwrap();
@@ -206,7 +206,7 @@ type Answer<R> = Result<R, api::ApiError>;
 impl api::Api for Products {
     type Bearer = ();
     type ApiKey = ();
-    type Oauth = ();
+    type Oauth2 = ();
 
     async fn verify_bearer(&self, _: &str, _: &api::Request) -> Answer<Option<()>> {
         Ok(Some(()))
@@ -214,14 +214,14 @@ impl api::Api for Products {
     async fn verify_api_key(&self, _: &str, _: &api::Request) -> Answer<Option<()>> {
         Ok(Some(()))
     }
-    async fn verify_oauth(
+    async fn verify_oauth2(
         &self,
         _: &str,
         _: &api::Request,
-    ) -> Answer<Option<honig::Granted<(), api::server::OauthScope>>> {
+    ) -> Answer<Option<honig::Granted<(), api::server::Oauth2Scope>>> {
         Ok(Some(honig::Granted {
             value: (),
-            scopes: vec![api::server::OauthScope::Read, api::server::OauthScope::Write],
+            scopes: vec![api::server::Oauth2Scope::Read, api::server::Oauth2Scope::Write],
         }))
     }
 
@@ -374,10 +374,10 @@ impl api::Api for Products {
 }
 
 /// A client whose requests reach `products` through the kitchen-sink server.
-#[allow(deprecated, reason = "`oauth` is deprecated in the description on purpose")]
+#[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 fn served(products: &std::sync::Arc<Products>) -> Client<impl api::Transport> {
     let service = api::Server::new(std::sync::Arc::clone(products)).into_service();
-    Client::new(service).with_oauth("t")
+    Client::new(service).with_oauth2("t")
 }
 
 #[test]
@@ -444,7 +444,7 @@ fn each_method_reaches_its_operation() {
 
 /// The wide event of a method that the description adds (`COPY`) records that method and not `OTHER`.
 #[test]
-#[allow(deprecated, reason = "`oauth` is deprecated in the description on purpose")]
+#[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 fn the_event_names_an_additional_method() {
     let events = std::sync::Arc::new(Mutex::new(vec![]));
     let sink = std::sync::Arc::clone(&events);
@@ -454,7 +454,7 @@ fn the_event_names_an_additional_method() {
             resp
         })
         .service(api::Server::new(Products::default()).into_service());
-    let client = Client::new(service).with_oauth("t");
+    let client = Client::new(service).with_oauth2("t");
     let copy = ops::copy_products::Params { x_trace: None };
     assert_eq!(honig::block_on(client.copy_products(copy)).ok(), Some(ops::copy_products::Response::NoContent));
     let events = events.lock().unwrap();

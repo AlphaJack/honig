@@ -5,7 +5,7 @@ pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
     &[
         (
             ::honig::__private::Scheme::ApiKey(
-                "apiKey",
+                "api_key",
                 ::honig::__private::KeyIn::Header,
                 "X-Api-Key",
             ),

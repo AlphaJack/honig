@@ -3,13 +3,13 @@ use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
     type Bearer: Clone + Send + Sync + 'static;
-    type Oauth: Clone + Send + Sync + 'static;
+    type Oauth2: Clone + Send + Sync + 'static;
     type Oidc: Clone + Send + Sync + 'static;
-    type Key: Clone + Send + Sync + 'static;
+    type ApiKey: Clone + Send + Sync + 'static;
     type QueryKey: Clone + Send + Sync + 'static;
-    type Session: Clone + Send + Sync + 'static;
-    type Login: Clone + Send + Sync + 'static;
-    type Cert: Clone + Send + Sync + 'static;
+    type CookieKey: Clone + Send + Sync + 'static;
+    type Basic: Clone + Send + Sync + 'static;
+    type Mtls: Clone + Send + Sync + 'static;
     fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()
     }
@@ -18,13 +18,13 @@ pub trait Api: Send + Sync + Sized + 'static {
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::Bearer>, ::honig::ApiError>> + Send;
-    fn verify_oauth(
+    fn verify_oauth2(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<
         Output = Result<
-            Option<::honig::Granted<Self::Oauth, OauthScope>>,
+            Option<::honig::Granted<Self::Oauth2, Oauth2Scope>>,
             ::honig::ApiError,
         >,
     > + Send;
@@ -38,30 +38,30 @@ pub trait Api: Send + Sync + Sized + 'static {
             ::honig::ApiError,
         >,
     > + Send;
-    fn verify_key(
+    fn verify_api_key(
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::Key>, ::honig::ApiError>> + Send;
+    ) -> impl Future<Output = Result<Option<Self::ApiKey>, ::honig::ApiError>> + Send;
     fn verify_query_key(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::QueryKey>, ::honig::ApiError>> + Send;
-    fn verify_session(
+    fn verify_cookie_key(
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::Session>, ::honig::ApiError>> + Send;
-    fn verify_login(
+    ) -> impl Future<Output = Result<Option<Self::CookieKey>, ::honig::ApiError>> + Send;
+    fn verify_basic(
         &self,
         login: ::honig::Basic<'_>,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::Login>, ::honig::ApiError>> + Send;
-    fn verify_cert(
+    ) -> impl Future<Output = Result<Option<Self::Basic>, ::honig::ApiError>> + Send;
+    fn verify_mtls(
         &self,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::Cert>, ::honig::ApiError>> + Send;
+    ) -> impl Future<Output = Result<Option<Self::Mtls>, ::honig::ApiError>> + Send;
     fn public(
         &self,
         params: ops::public::Params,
@@ -149,13 +149,13 @@ pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
     Bearer(&'a str),
-    Oauth(&'a str),
+    Oauth2(&'a str),
     Oidc(&'a str),
-    Key(&'a str),
+    ApiKey(&'a str),
     QueryKey(&'a str),
-    Session(&'a str),
-    Login { user: &'a str, password: &'a str },
-    Cert,
+    CookieKey(&'a str),
+    Basic { user: &'a str, password: &'a str },
+    Mtls,
 }
 #[must_use]
 pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
@@ -164,46 +164,46 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         .iter()
         .filter_map(|(scheme, value)| match scheme.name() {
             "bearer" => Some(Credential::Bearer(value.as_str())),
-            "oauth" => Some(Credential::Oauth(value.as_str())),
+            "oauth2" => Some(Credential::Oauth2(value.as_str())),
             "oidc" => Some(Credential::Oidc(value.as_str())),
-            "key" => Some(Credential::Key(value.as_str())),
+            "api_key" => Some(Credential::ApiKey(value.as_str())),
             "query_key" => Some(Credential::QueryKey(value.as_str())),
-            "session" => Some(Credential::Session(value.as_str())),
-            "login" => {
+            "cookie_key" => Some(Credential::CookieKey(value.as_str())),
+            "basic" => {
                 let (user, password) = value
                     .split_once(':')
                     .unwrap_or((value.as_str(), ""));
-                Some(Credential::Login {
+                Some(Credential::Basic {
                     user,
                     password,
                 })
             }
-            "cert" => Some(Credential::Cert),
+            "mtls" => Some(Credential::Mtls),
             _ => None,
         })
         .collect()
 }
 pub enum SchemeValue<A: Api> {
     Bearer(A::Bearer),
-    Oauth(A::Oauth),
+    Oauth2(A::Oauth2),
     Oidc(A::Oidc),
-    Key(A::Key),
+    ApiKey(A::ApiKey),
     QueryKey(A::QueryKey),
-    Session(A::Session),
-    Login(A::Login),
-    Cert(A::Cert),
+    CookieKey(A::CookieKey),
+    Basic(A::Basic),
+    Mtls(A::Mtls),
 }
 impl<A: Api> Clone for SchemeValue<A> {
     fn clone(&self) -> Self {
         match self {
             Self::Bearer(v) => Self::Bearer(v.clone()),
-            Self::Oauth(v) => Self::Oauth(v.clone()),
+            Self::Oauth2(v) => Self::Oauth2(v.clone()),
             Self::Oidc(v) => Self::Oidc(v.clone()),
-            Self::Key(v) => Self::Key(v.clone()),
+            Self::ApiKey(v) => Self::ApiKey(v.clone()),
             Self::QueryKey(v) => Self::QueryKey(v.clone()),
-            Self::Session(v) => Self::Session(v.clone()),
-            Self::Login(v) => Self::Login(v.clone()),
-            Self::Cert(v) => Self::Cert(v.clone()),
+            Self::CookieKey(v) => Self::CookieKey(v.clone()),
+            Self::Basic(v) => Self::Basic(v.clone()),
+            Self::Mtls(v) => Self::Mtls(v.clone()),
         }
     }
 }
@@ -212,26 +212,26 @@ impl<A: Api> SchemeValue<A> {
     pub fn bearer(self) -> Option<A::Bearer> {
         match self {
             Self::Bearer(v) => Some(v),
-            Self::Oauth(_)
+            Self::Oauth2(_)
             | Self::Oidc(_)
-            | Self::Key(_)
+            | Self::ApiKey(_)
             | Self::QueryKey(_)
-            | Self::Session(_)
-            | Self::Login(_)
-            | Self::Cert(_) => None,
+            | Self::CookieKey(_)
+            | Self::Basic(_)
+            | Self::Mtls(_) => None,
         }
     }
     #[must_use]
-    pub fn oauth(self) -> Option<A::Oauth> {
+    pub fn oauth2(self) -> Option<A::Oauth2> {
         match self {
-            Self::Oauth(v) => Some(v),
+            Self::Oauth2(v) => Some(v),
             Self::Bearer(_)
             | Self::Oidc(_)
-            | Self::Key(_)
+            | Self::ApiKey(_)
             | Self::QueryKey(_)
-            | Self::Session(_)
-            | Self::Login(_)
-            | Self::Cert(_) => None,
+            | Self::CookieKey(_)
+            | Self::Basic(_)
+            | Self::Mtls(_) => None,
         }
     }
     #[must_use]
@@ -239,25 +239,25 @@ impl<A: Api> SchemeValue<A> {
         match self {
             Self::Oidc(v) => Some(v),
             Self::Bearer(_)
-            | Self::Oauth(_)
-            | Self::Key(_)
+            | Self::Oauth2(_)
+            | Self::ApiKey(_)
             | Self::QueryKey(_)
-            | Self::Session(_)
-            | Self::Login(_)
-            | Self::Cert(_) => None,
+            | Self::CookieKey(_)
+            | Self::Basic(_)
+            | Self::Mtls(_) => None,
         }
     }
     #[must_use]
-    pub fn key(self) -> Option<A::Key> {
+    pub fn api_key(self) -> Option<A::ApiKey> {
         match self {
-            Self::Key(v) => Some(v),
+            Self::ApiKey(v) => Some(v),
             Self::Bearer(_)
-            | Self::Oauth(_)
+            | Self::Oauth2(_)
             | Self::Oidc(_)
             | Self::QueryKey(_)
-            | Self::Session(_)
-            | Self::Login(_)
-            | Self::Cert(_) => None,
+            | Self::CookieKey(_)
+            | Self::Basic(_)
+            | Self::Mtls(_) => None,
         }
     }
     #[must_use]
@@ -265,55 +265,55 @@ impl<A: Api> SchemeValue<A> {
         match self {
             Self::QueryKey(v) => Some(v),
             Self::Bearer(_)
-            | Self::Oauth(_)
+            | Self::Oauth2(_)
             | Self::Oidc(_)
-            | Self::Key(_)
-            | Self::Session(_)
-            | Self::Login(_)
-            | Self::Cert(_) => None,
+            | Self::ApiKey(_)
+            | Self::CookieKey(_)
+            | Self::Basic(_)
+            | Self::Mtls(_) => None,
         }
     }
     #[must_use]
-    pub fn session(self) -> Option<A::Session> {
+    pub fn cookie_key(self) -> Option<A::CookieKey> {
         match self {
-            Self::Session(v) => Some(v),
+            Self::CookieKey(v) => Some(v),
             Self::Bearer(_)
-            | Self::Oauth(_)
+            | Self::Oauth2(_)
             | Self::Oidc(_)
-            | Self::Key(_)
+            | Self::ApiKey(_)
             | Self::QueryKey(_)
-            | Self::Login(_)
-            | Self::Cert(_) => None,
+            | Self::Basic(_)
+            | Self::Mtls(_) => None,
         }
     }
     #[must_use]
-    pub fn login(self) -> Option<A::Login> {
+    pub fn basic(self) -> Option<A::Basic> {
         match self {
-            Self::Login(v) => Some(v),
+            Self::Basic(v) => Some(v),
             Self::Bearer(_)
-            | Self::Oauth(_)
+            | Self::Oauth2(_)
             | Self::Oidc(_)
-            | Self::Key(_)
+            | Self::ApiKey(_)
             | Self::QueryKey(_)
-            | Self::Session(_)
-            | Self::Cert(_) => None,
+            | Self::CookieKey(_)
+            | Self::Mtls(_) => None,
         }
     }
     #[must_use]
-    pub fn cert(self) -> Option<A::Cert> {
+    pub fn mtls(self) -> Option<A::Mtls> {
         match self {
-            Self::Cert(v) => Some(v),
+            Self::Mtls(v) => Some(v),
             Self::Bearer(_)
-            | Self::Oauth(_)
+            | Self::Oauth2(_)
             | Self::Oidc(_)
-            | Self::Key(_)
+            | Self::ApiKey(_)
             | Self::QueryKey(_)
-            | Self::Session(_)
-            | Self::Login(_) => None,
+            | Self::CookieKey(_)
+            | Self::Basic(_) => None,
         }
     }
 }
-pub use super::operations::{OauthScope, OidcScope};
+pub use super::operations::{Oauth2Scope, OidcScope};
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
@@ -432,17 +432,17 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
                     )
                 }
-                "oauth" => {
+                "oauth2" => {
                     Ok(
                         api
-                            .verify_oauth(credential, request)
+                            .verify_oauth2(credential, request)
                             .await?
                             .map(|g| ::honig::Verified {
-                                value: SchemeValue::Oauth(g.value),
+                                value: SchemeValue::Oauth2(g.value),
                                 scopes: g
                                     .scopes
                                     .into_iter()
-                                    .map(OauthScope::as_str)
+                                    .map(Oauth2Scope::as_str)
                                     .collect(),
                             }),
                     )
@@ -462,12 +462,12 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             }),
                     )
                 }
-                "key" => {
+                "api_key" => {
                     Ok(
                         api
-                            .verify_key(credential, request)
+                            .verify_api_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Key(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
                     )
                 }
                 "query_key" => {
@@ -478,28 +478,28 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             .map(|v| ::honig::Verified::new(SchemeValue::QueryKey(v))),
                     )
                 }
-                "session" => {
+                "cookie_key" => {
                     Ok(
                         api
-                            .verify_session(credential, request)
+                            .verify_cookie_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Session(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::CookieKey(v))),
                     )
                 }
-                "login" => {
+                "basic" => {
                     Ok(
                         api
-                            .verify_login(::honig::Basic::of(credential), request)
+                            .verify_basic(::honig::Basic::of(credential), request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Login(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::Basic(v))),
                     )
                 }
-                "cert" => {
+                "mtls" => {
                     Ok(
                         api
-                            .verify_cert(request)
+                            .verify_mtls(request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Cert(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::Mtls(v))),
                     )
                 }
                 _ => Ok(None),
@@ -703,9 +703,11 @@ async fn read<A: Api>(
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
                         0usize => {
-                            Some(ops::read::Security::Oauth(values.next()?.oauth()?))
+                            Some(ops::read::Security::Oauth2(values.next()?.oauth2()?))
                         }
-                        1usize => Some(ops::read::Security::Key(values.next()?.key()?)),
+                        1usize => {
+                            Some(ops::read::Security::ApiKey(values.next()?.api_key()?))
+                        }
                         _ => None,
                     }
                 }),
@@ -743,7 +745,7 @@ async fn write<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => Some(values.next()?.oauth()?),
+                        0usize => Some(values.next()?.oauth2()?),
                         _ => None,
                     }
                 }),
@@ -789,9 +791,9 @@ async fn checkout<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::checkout::Security::KeyAndSession(
-                                    values.next()?.key()?,
-                                    values.next()?.session()?,
+                                ops::checkout::Security::ApiKeyAndCookieKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.cookie_key()?,
                                 ),
                             )
                         }
@@ -833,7 +835,7 @@ async fn login<A: Api>(
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
                         0usize => {
-                            Some(ops::login::Security::Login(values.next()?.login()?))
+                            Some(ops::login::Security::Basic(values.next()?.basic()?))
                         }
                         1usize => {
                             Some(
@@ -877,7 +879,7 @@ async fn cert<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => Some(values.next()?.cert()?),
+                        0usize => Some(values.next()?.mtls()?),
                         _ => None,
                     }
                 }),
