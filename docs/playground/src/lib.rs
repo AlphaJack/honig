@@ -255,7 +255,28 @@ fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet
         }
     };
     Paths::of(server, roots).visit_file_mut(&mut file);
-    unparse(file)
+    space_items(&unparse(file))
+}
+
+/// Puts a blank line between the items of an `impl` block, as rustfmt keeps them. A run of `type` items stays together.
+fn space_items(code: &str) -> String {
+    let mut out = String::new();
+    let mut last = "";
+    let mut inside = false;
+    for line in code.lines() {
+        inside = line.starts_with("impl ") || inside && line != "}";
+        let item = line.strip_prefix("    ").filter(|l| inside && !l.starts_with([' ', '}']));
+        let after = last.trim_start();
+        let lead = after.starts_with("///") || after.starts_with("#[") || after.ends_with('{');
+        let types = after.starts_with("type ") && item.is_some_and(|l| l.starts_with("type "));
+        if item.is_some() && !last.is_empty() && !lead && !types {
+            out.push('\n');
+        }
+        out.push_str(line);
+        out.push('\n');
+        last = line;
+    }
+    out
 }
 
 /// Returns `main.rs`: it declares the modules, and with `serve` as its first argument it serves the API, else it calls
@@ -605,4 +626,50 @@ fn after_keyword(tokens: TokenStream) -> Option<String> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::space_items;
+
+    #[test]
+    fn a_blank_line_parts_the_items_of_an_impl() {
+        let code = "fn serve() {
+    let app = 1;
+    run(app)
+}
+impl Api for MyApi {
+    /// Types.
+    type BasicAuth = ();
+    type BearerAuth = ();
+    /// Checks.
+    async fn verify(&self) {
+        todo!()
+    }
+    fn list(&self) {
+        todo!()
+    }
+}
+";
+        let spaced = "fn serve() {
+    let app = 1;
+    run(app)
+}
+impl Api for MyApi {
+    /// Types.
+    type BasicAuth = ();
+    type BearerAuth = ();
+
+    /// Checks.
+    async fn verify(&self) {
+        todo!()
+    }
+
+    fn list(&self) {
+        todo!()
+    }
+}
+";
+        assert_eq!(space_items(code), spaced);
+    }
 }
