@@ -5,24 +5,18 @@
 )]
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
-    at: &str,
-    text: &str,
-) {
-    if let Err(e) = serde_json::from_str::<T>(text) {
-        mismatches.push(format!("{at}: {e}"));
-    }
-}
-fn param<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
     at: &'static str,
     text: &str,
-) {
-    if let Err(e) = ::honig::__private::from_param::<
-        T,
-    >(serde_json::from_str(text).ok(), at) {
-        mismatches.push(e.to_string());
-    }
+) -> Option<String> {
+    serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
+}
+fn param<T: serde::de::DeserializeOwned>(
+    at: &'static str,
+    text: &str,
+) -> Option<String> {
+    ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at)
+        .err()
+        .map(|e| e.to_string())
 }
 fn wire(
     mismatches: &mut Vec<String>,
@@ -42,65 +36,52 @@ fn wire(
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    value::<
-        types::ProductName,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/name/examples/0",
-        "\"Honey\"",
-    );
-    value::<
-        types::CandleName,
-    >(
-        &mut mismatches,
-        "/components/schemas/Candle/properties/name/examples/0",
-        "\"Honey\"",
-    );
-    value::<
-        types::ProductName,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/name/examples/0",
-        "\"Honey\"",
-    );
-    value::<
-        types::CandleName,
-    >(
-        &mut mismatches,
-        "/components/schemas/Candle/properties/name/examples/0",
-        "\"Honey\"",
-    );
-    param::<
-        types::ListProductsLimit,
-    >(&mut mismatches, "/paths/~1products/get/parameters/0/example", "10");
-    param::<
-        Vec<String>,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/parameters/1/examples/two",
-        "[\"a\",\"b\"]",
-    );
-    param::<
-        std::collections::BTreeMap<String, String>,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/parameters/2/examples/color",
-        "{\"color\":\"red\"}",
-    );
-    param::<
-        i64,
-    >(&mut mismatches, "/paths/~1products/get/parameters/4/examples/small", "1");
-    param::<
-        i64,
-    >(&mut mismatches, "/paths/~1products/get/parameters/4/examples/wire", "3");
-    value::<
-        Vec<types::Product>,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1json/examples/one",
-        "[{\"id\":1,\"name\":\"Honey\",\"kind\":\"jar\"}]",
-    );
-    let got = serde_json::from_str::<Vec<String>>("[\"a\",\"b\"]")
+    let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[
+        (
+            "/components/schemas/Product/properties/name/examples/0",
+            r#""Honey""#,
+            value::<types::ProductName>,
+        ),
+        (
+            "/components/schemas/Candle/properties/name/examples/0",
+            r#""Honey""#,
+            value::<types::CandleName>,
+        ),
+        (
+            "/components/schemas/Product/properties/name/examples/0",
+            r#""Honey""#,
+            value::<types::ProductName>,
+        ),
+        (
+            "/components/schemas/Candle/properties/name/examples/0",
+            r#""Honey""#,
+            value::<types::CandleName>,
+        ),
+        (
+            "/paths/~1products/get/parameters/0/example",
+            "10",
+            param::<types::ListProductsLimit>,
+        ),
+        (
+            "/paths/~1products/get/parameters/1/examples/two",
+            r#"["a","b"]"#,
+            param::<Vec<String>>,
+        ),
+        (
+            "/paths/~1products/get/parameters/2/examples/color",
+            r#"{"color":"red"}"#,
+            param::<std::collections::BTreeMap<String, String>>,
+        ),
+        ("/paths/~1products/get/parameters/4/examples/small", "1", param::<i64>),
+        ("/paths/~1products/get/parameters/4/examples/wire", "3", param::<i64>),
+        (
+            "/paths/~1products/get/responses/200/content/application~1json/examples/one",
+            r#"[{"id":1,"name":"Honey","kind":"jar"}]"#,
+            value::<Vec<types::Product>>,
+        ),
+    ];
+    mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
+    let got = serde_json::from_str::<Vec<String>>(r#"["a","b"]"#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut q = Vec::new();
@@ -125,7 +106,7 @@ fn documented_examples_decode() {
     );
     let got = serde_json::from_str::<
         std::collections::BTreeMap<String, String>,
-    >("{\"color\":\"red\"}")
+    >(r#"{"color":"red"}"#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut q = Vec::new();

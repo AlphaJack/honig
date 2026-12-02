@@ -5,24 +5,18 @@
 )]
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
-    at: &str,
-    text: &str,
-) {
-    if let Err(e) = serde_json::from_str::<T>(text) {
-        mismatches.push(format!("{at}: {e}"));
-    }
-}
-fn param<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
     at: &'static str,
     text: &str,
-) {
-    if let Err(e) = ::honig::__private::from_param::<
-        T,
-    >(serde_json::from_str(text).ok(), at) {
-        mismatches.push(e.to_string());
-    }
+) -> Option<String> {
+    serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
+}
+fn param<T: serde::de::DeserializeOwned>(
+    at: &'static str,
+    text: &str,
+) -> Option<String> {
+    ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at)
+        .err()
+        .map(|e| e.to_string())
 }
 fn wire(
     mismatches: &mut Vec<String>,
@@ -42,104 +36,79 @@ fn wire(
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    param::<
-        Vec<i64>,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/0/examples/Tokens",
-        "[12345678,90099]",
-    );
-    param::<
-        types::ParameterExamplesCookie,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/1/examples/Object",
-        "{\"greeting\":\"Hello%2C%20world!\",\"code\":42}",
-    );
-    param::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/2/examples/Greeting",
-        "\"Hello, world!\"",
-    );
-    param::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/3/examples/Edsger Dijkstra",
-        "\"edijkstra\"",
-    );
-    param::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/3/examples/Diṅnāga",
-        "\"diṅnāga\"",
-    );
-    param::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/3/examples/Al-Khwarizmi",
-        "\"الخوارزمي\u{651}\"",
-    );
-    param::<
-        Vec<String>,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/4/examples/ObjectList",
-        "[\"one thing\",\"another thing\"]",
-    );
-    param::<
-        std::collections::BTreeMap<String, i64>,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/5/examples/Pagination",
-        "{\"page\":4,\"pageSize\":50}",
-    );
-    value::<
-        types::ParameterExamplesCoordinates,
-    >(
-        &mut mismatches,
-        "/paths/~1users~1{username}/get/parameters/6/examples/New York",
-        "{\"lat\":40.6,\"long\":-73.9}",
-    );
-    value::<
-        types::QuerystringFormMetadata,
-    >(
-        &mut mismatches,
-        "/paths/~1querystring~1form/get/parameters/0/examples/spacesAndPluses",
-        "{\"foo\":\"a + b\",\"bar\":true}",
-    );
-    value::<
-        types::QuerystringJsonJson,
-    >(
-        &mut mismatches,
-        "/paths/~1querystring~1json/get/parameters/0/examples/TwoNoFlag",
-        "{\"numbers\":[1,2],\"flag\":null}",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1querystring~1jsonpath/get/parameters/0/examples/Selector",
-        "\"$.a.b[1:1]\"",
-    );
-    value::<
-        types::Product,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1json/examples/gadget",
-        "{\"name\":\"Kettle\",\"productType\":\"Gadget\",\"color\":\"White\",\"material\":\"metal\",\"brand\":\"Lumen\"}",
-    );
-    value::<
-        types::Product,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1json/examples/book",
-        "{\"name\":\"Novel\",\"productType\":\"Book\",\"color\":\"Black\",\"material\":\"paper\",\"brand\":\"Folio\"}",
-    );
+    let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[
+        (
+            "/paths/~1users~1{username}/get/parameters/0/examples/Tokens",
+            "[12345678,90099]",
+            param::<Vec<i64>>,
+        ),
+        (
+            "/paths/~1users~1{username}/get/parameters/1/examples/Object",
+            r#"{"greeting":"Hello%2C%20world!","code":42}"#,
+            param::<types::ParameterExamplesCookie>,
+        ),
+        (
+            "/paths/~1users~1{username}/get/parameters/2/examples/Greeting",
+            r#""Hello, world!""#,
+            param::<String>,
+        ),
+        (
+            "/paths/~1users~1{username}/get/parameters/3/examples/Edsger Dijkstra",
+            r#""edijkstra""#,
+            param::<String>,
+        ),
+        (
+            "/paths/~1users~1{username}/get/parameters/3/examples/Diṅnāga",
+            r#""diṅnāga""#,
+            param::<String>,
+        ),
+        (
+            "/paths/~1users~1{username}/get/parameters/3/examples/Al-Khwarizmi",
+            r#""الخوارزميّ""#,
+            param::<String>,
+        ),
+        (
+            "/paths/~1users~1{username}/get/parameters/4/examples/ObjectList",
+            r#"["one thing","another thing"]"#,
+            param::<Vec<String>>,
+        ),
+        (
+            "/paths/~1users~1{username}/get/parameters/5/examples/Pagination",
+            r#"{"page":4,"pageSize":50}"#,
+            param::<std::collections::BTreeMap<String, i64>>,
+        ),
+        (
+            "/paths/~1users~1{username}/get/parameters/6/examples/New York",
+            r#"{"lat":40.6,"long":-73.9}"#,
+            value::<types::ParameterExamplesCoordinates>,
+        ),
+        (
+            "/paths/~1querystring~1form/get/parameters/0/examples/spacesAndPluses",
+            r#"{"foo":"a + b","bar":true}"#,
+            value::<types::QuerystringFormMetadata>,
+        ),
+        (
+            "/paths/~1querystring~1json/get/parameters/0/examples/TwoNoFlag",
+            r#"{"numbers":[1,2],"flag":null}"#,
+            value::<types::QuerystringJsonJson>,
+        ),
+        (
+            "/paths/~1querystring~1jsonpath/get/parameters/0/examples/Selector",
+            r#""$.a.b[1:1]""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1json/examples/gadget",
+            r#"{"name":"Kettle","productType":"Gadget","color":"White","material":"metal","brand":"Lumen"}"#,
+            value::<types::Product>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1json/examples/book",
+            r#"{"name":"Novel","productType":"Book","color":"Black","material":"paper","brand":"Folio"}"#,
+            value::<types::Product>,
+        ),
+    ];
+    mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
     let got = serde_json::from_str::<Vec<i64>>("[12345678,90099]")
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
@@ -155,7 +124,7 @@ fn documented_examples_decode() {
     );
     let got = serde_json::from_str::<
         types::ParameterExamplesCookie,
-    >("{\"greeting\":\"Hello%2C%20world!\",\"code\":42}")
+    >(r#"{"greeting":"Hello%2C%20world!","code":42}"#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut c = Vec::new();
@@ -178,7 +147,7 @@ fn documented_examples_decode() {
         got,
         "greeting=Hello%2C%20world!; code=42",
     );
-    let got = serde_json::from_str::<String>("\"Hello, world!\"")
+    let got = serde_json::from_str::<String>(r#""Hello, world!""#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut c = Vec::new();
@@ -197,7 +166,7 @@ fn documented_examples_decode() {
         got,
         "greeting=Hello%2C%20world%21",
     );
-    let got = serde_json::from_str::<String>("\"edijkstra\"")
+    let got = serde_json::from_str::<String>(r#""edijkstra""#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             ::honig::__private::encode_path(
@@ -213,7 +182,7 @@ fn documented_examples_decode() {
         got,
         "edijkstra",
     );
-    let got = serde_json::from_str::<String>("\"diṅnāga\"")
+    let got = serde_json::from_str::<String>(r#""diṅnāga""#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             ::honig::__private::encode_path(
@@ -229,7 +198,7 @@ fn documented_examples_decode() {
         got,
         "di%E1%B9%85n%C4%81ga",
     );
-    let got = serde_json::from_str::<String>("\"الخوارزمي\u{651}\"")
+    let got = serde_json::from_str::<String>(r#""الخوارزميّ""#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             ::honig::__private::encode_path(
@@ -245,7 +214,7 @@ fn documented_examples_decode() {
         got,
         "%D8%A7%D9%84%D8%AE%D9%88%D8%A7%D8%B1%D8%B2%D9%85%D9%8A%D9%91",
     );
-    let got = serde_json::from_str::<Vec<String>>("[\"one thing\",\"another thing\"]")
+    let got = serde_json::from_str::<Vec<String>>(r#"["one thing","another thing"]"#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut q = Vec::new();
@@ -266,7 +235,7 @@ fn documented_examples_decode() {
     );
     let got = serde_json::from_str::<
         std::collections::BTreeMap<String, i64>,
-    >("{\"page\":4,\"pageSize\":50}")
+    >(r#"{"page":4,"pageSize":50}"#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut q = Vec::new();

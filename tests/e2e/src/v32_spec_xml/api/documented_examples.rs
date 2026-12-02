@@ -4,29 +4,37 @@
     reason = "which of them the examples need depends on the description"
 )]
 use super::types;
-fn xml<T>(
-    mismatches: &mut Vec<String>,
+type Xml = fn(&str, &str, &str) -> Vec<String>;
+fn xml<T>(at: &str, data: &str, text: &str) -> Vec<String>
+where
+    T: serde::de::DeserializeOwned + serde::Serialize + ::honig::__private::XmlShape
+        + PartialEq + std::fmt::Debug,
+{
+    xml_codec::<
+        T,
+    >(
+        at,
+        data,
+        text,
+        |b| ::honig::__private::xml_decode(None, b),
+        |v| ::honig::__private::xml_encode(v),
+    )
+}
+fn xml_codec<T>(
     at: &str,
     data: &str,
     text: &str,
-    (
-        decode,
-        encode,
-    ): (
-        fn(&[u8]) -> Result<T, ::honig::ClientError>,
-        fn(&T) -> Result<Vec<u8>, ::honig::ClientError>,
-    ),
-)
+    decode: impl Fn(&[u8]) -> Result<T, ::honig::ClientError>,
+    encode: impl Fn(&T) -> Result<Vec<u8>, ::honig::ClientError>,
+) -> Vec<String>
 where
     T: serde::de::DeserializeOwned + PartialEq + std::fmt::Debug,
 {
     let want: T = match serde_json::from_str(data) {
         Ok(v) => v,
-        Err(e) => {
-            mismatches.push(format!("{at}: the dataValue does not fit: {e}"));
-            return;
-        }
+        Err(e) => return vec![format!("{at}: the dataValue does not fit: {e}")],
     };
+    let mut mismatches = vec![];
     let decoded = decode(text.as_bytes());
     if decoded.as_ref().ok() != Some(&want) {
         mismatches.push(format!("{at}: the XML decodes to {decoded:?}, not {want:?}"));
@@ -35,142 +43,83 @@ where
     if back.as_ref().ok() != Some(&want) {
         mismatches.push(format!("{at}: encoded and decoded, it is {back:?}"));
     }
+    mismatches
 }
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    xml::<
-        types::NoXmlObjectOk,
-    >(
-        &mut mismatches,
-        "/paths/~1no-xml-object/get/responses/200/content/application~1xml/examples/products/serializedValue",
-        "{\"products\":\"book, gadget, pen\"}",
-        "<document>\n  <products>book, gadget, pen</products>\n</document>\n",
+    let examples: &[(&str, &str, &str, Xml)] = &[
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1no-xml-object/get/responses/200/content/application~1xml/examples/products/serializedValue",
+            r#"{"products":"book, gadget, pen"}"#,
+            "<document>\n  <products>book, gadget, pen</products>\n</document>\n",
+            xml::<types::NoXmlObjectOk>,
         ),
-    );
-    xml::<
-        types::NoXmlObjectArrayOk,
-    >(
-        &mut mismatches,
-        "/paths/~1no-xml-object~1array/get/responses/200/content/application~1xml/examples/products/serializedValue",
-        "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
-        "<document>\n  <products>book</products>\n  <products>gadget</products>\n  <products>pen</products>\n</document>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1no-xml-object~1array/get/responses/200/content/application~1xml/examples/products/serializedValue",
+            r#"{"products":["book","gadget","pen"]}"#,
+            "<document>\n  <products>book</products>\n  <products>gadget</products>\n  <products>pen</products>\n</document>\n",
+            xml::<types::NoXmlObjectArrayOk>,
         ),
-    );
-    xml::<
-        types::Person,
-    >(
-        &mut mismatches,
-        "/components/requestBodies/Person/content/application~1xml/examples/Person/serializedValue",
-        "{\"id\":123,\"name\":\"example\"}",
-        "<Person id=\"123\">\n  <sample:name xmlns:sample=\"https://example.com/schema/sample\">example</sample:name>\n</Person>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/components/requestBodies/Person/content/application~1xml/examples/Person/serializedValue",
+            r#"{"id":123,"name":"example"}"#,
+            "<Person id=\"123\">\n  <sample:name xmlns:sample=\"https://example.com/schema/sample\">example</sample:name>\n</Person>\n",
+            xml::<types::Person>,
         ),
-    );
-    xml::<
-        types::XmlArrayItemNamesOk,
-    >(
-        &mut mismatches,
-        "/paths/~1arrays~1item-names/get/responses/200/content/application~1xml/examples/products/serializedValue",
-        "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
-        "<document>\n  <product>book</product>\n  <product>gadget</product>\n  <product>pen</product>\n</document>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1arrays~1item-names/get/responses/200/content/application~1xml/examples/products/serializedValue",
+            r#"{"products":["book","gadget","pen"]}"#,
+            "<document>\n  <product>book</product>\n  <product>gadget</product>\n  <product>pen</product>\n</document>\n",
+            xml::<types::XmlArrayItemNamesOk>,
         ),
-    );
-    xml::<
-        types::XmlArrayNameWithoutWrapperOk,
-    >(
-        &mut mismatches,
-        "/paths/~1arrays~1unwrapped-name/get/responses/200/content/application~1xml/examples/products/serializedValue",
-        "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
-        "<document>\n  <product>book</product>\n  <product>gadget</product>\n  <product>pen</product>\n</document>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1arrays~1unwrapped-name/get/responses/200/content/application~1xml/examples/products/serializedValue",
+            r#"{"products":["book","gadget","pen"]}"#,
+            "<document>\n  <product>book</product>\n  <product>gadget</product>\n  <product>pen</product>\n</document>\n",
+            xml::<types::XmlArrayNameWithoutWrapperOk>,
         ),
-    );
-    xml::<
-        types::XmlArrayWrappedOk,
-    >(
-        &mut mismatches,
-        "/paths/~1arrays~1wrapped/get/responses/200/content/application~1xml/examples/products/serializedValue",
-        "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
-        "<document>\n  <products>\n    <products>book</products>\n    <products>gadget</products>\n    <products>pen</products>\n  </products>\n</document>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1arrays~1wrapped/get/responses/200/content/application~1xml/examples/products/serializedValue",
+            r#"{"products":["book","gadget","pen"]}"#,
+            "<document>\n  <products>\n    <products>book</products>\n    <products>gadget</products>\n    <products>pen</products>\n  </products>\n</document>\n",
+            xml::<types::XmlArrayWrappedOk>,
         ),
-    );
-    xml::<
-        types::XmlArrayWrappedItemNamesOk,
-    >(
-        &mut mismatches,
-        "/paths/~1arrays~1wrapped-item-names/get/responses/200/content/application~1xml/examples/products/serializedValue",
-        "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
-        "<document>\n  <products>\n    <product>book</product>\n    <product>gadget</product>\n    <product>pen</product>\n  </products>\n</document>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1arrays~1wrapped-item-names/get/responses/200/content/application~1xml/examples/products/serializedValue",
+            r#"{"products":["book","gadget","pen"]}"#,
+            "<document>\n  <products>\n    <product>book</product>\n    <product>gadget</product>\n    <product>pen</product>\n  </products>\n</document>\n",
+            xml::<types::XmlArrayWrappedItemNamesOk>,
         ),
-    );
-    xml::<
-        types::XmlArrayWrappedRenamedOk,
-    >(
-        &mut mismatches,
-        "/paths/~1arrays~1wrapped-renamed/get/responses/200/content/application~1xml/examples/products/serializedValue",
-        "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
-        "<document>\n  <aliens>\n    <product>book</product>\n    <product>gadget</product>\n    <product>pen</product>\n  </aliens>\n</document>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1arrays~1wrapped-renamed/get/responses/200/content/application~1xml/examples/products/serializedValue",
+            r#"{"products":["book","gadget","pen"]}"#,
+            "<document>\n  <aliens>\n    <product>book</product>\n    <product>gadget</product>\n    <product>pen</product>\n  </aliens>\n</document>\n",
+            xml::<types::XmlArrayWrappedRenamedOk>,
         ),
-    );
-    xml::<
-        types::Documentation,
-    >(
-        &mut mismatches,
-        "/components/responses/AwesomeDocs/content/application~1xml/examples/docs/serializedValue",
-        "{\"content\":\"<html><head><title>Awesome Docs</title></head><body></body><html>\"}",
-        "<Documentation>\n  <![CDATA[<html><head><title>Awesome Docs</title></head><body></body><html>]]>\n</Documentation>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/components/responses/AwesomeDocs/content/application~1xml/examples/docs/serializedValue",
+            r#"{"content":"<html><head><title>Awesome Docs</title></head><body></body><html>"}"#,
+            "<Documentation>\n  <![CDATA[<html><head><title>Awesome Docs</title></head><body></body><html>]]>\n</Documentation>\n",
+            xml::<types::Documentation>,
         ),
-    );
-    xml::<
-        types::XmlWithNullValuesOk,
-    >(
-        &mut mismatches,
-        "/paths/~1product/get/responses/200/content/application~1xml/examples/productWithNulls/serializedValue",
-        "{\"count\":null,\"description\":\"Thing\",\"related\":null}",
-        "<product>\n  <description>Thing</description>\n  <related xsi:nil=\"true\" />\n</product>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1product/get/responses/200/content/application~1xml/examples/productWithNulls/serializedValue",
+            r#"{"count":null,"description":"Thing","related":null}"#,
+            "<product>\n  <description>Thing</description>\n  <related xsi:nil=\"true\" />\n</product>\n",
+            xml::<types::XmlWithNullValuesOk>,
         ),
-    );
-    xml::<
-        types::XmlWithNullValuesOk,
-    >(
-        &mut mismatches,
-        "/paths/~1product/get/responses/200/content/application~1xml/examples/productNoNulls/serializedValue",
-        "{\"count\":42,\"description\":\"Thing\",\"related\":{}}",
-        "<product count=\"42\">\n  <description>Thing</description>\n  <related></related>\n</product>\n",
         (
-            |b| ::honig::__private::xml_decode(None, b),
-            |v| ::honig::__private::xml_encode(v),
+            "/paths/~1product/get/responses/200/content/application~1xml/examples/productNoNulls/serializedValue",
+            r#"{"count":42,"description":"Thing","related":{}}"#,
+            "<product count=\"42\">\n  <description>Thing</description>\n  <related></related>\n</product>\n",
+            xml::<types::XmlWithNullValuesOk>,
         ),
-    );
+    ];
+    mismatches
+        .extend(
+            examples.iter().flat_map(|&(at, data, text, check)| check(at, data, text)),
+        );
     assert!(
         mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
         .join("\n")

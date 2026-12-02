@@ -1,0 +1,116 @@
+//! String literals as raw strings. `proc_macro2` writes every string literal with escapes, so a JSON example reads as
+//! `"{\"id\":7}"`. A raw string, `r#"{"id":7}"#`, reads as the text itself.
+
+/// Returns `code` with each string literal whose text has a `"` or `\` and no control character written as a raw
+/// string, with as few `#` as its text needs. Comments, characters, byte strings and raw strings stay as they are.
+pub(crate) fn raw_strings(code: &str) -> String {
+    let mut out = String::with_capacity(code.len());
+    let mut rest = code;
+    while let Some(at) = rest.find(['/', '\'', '"', 'b', 'r', 'c']) {
+        let (before, from) = rest.split_at(at);
+        out.push_str(before);
+        let len = match from.as_bytes() {
+            [b'/', b'/', ..] => from.find('\n').unwrap_or(from.len()),
+            [b'\'', b'\\', _, tail @ ..] => {
+                tail.iter().position(|b| *b == b'\'').map_or(from.len(), |end| from.len() - tail.len() + end + 1)
+            }
+            [b'\'', ..] => from.char_indices().nth(2).filter(|(_, c)| *c == '\'').map_or(1, |(i, _)| i + 1),
+            [b'"', ..] => quoted(from),
+            [b'b' | b'c', b'"', ..] => 1 + quoted(from.split_at(1).1),
+            [b'r', b'#' | b'"', ..] | [b'b' | b'c', b'r', b'#' | b'"', ..] if !ident_end(before) => raw_len(from),
+            [b'b' | b'r' | b'c', ..] => from.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(from.len()),
+            _ => 1,
+        };
+        let (literal, after) = from.split_at(len);
+        match raw(literal).filter(|_| from.starts_with('"')) {
+            Some(raw) => out.push_str(&raw),
+            None => out.push_str(literal),
+        }
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The base of the digits of a `\u{..}` escape.
+const HEX: u32 = 16;
+
+/// Whether `before` ends inside an identifier, so the next `r` or `b` belongs to it.
+fn ident_end(before: &str) -> bool {
+    before.chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// The length of the escaped literal at the start of `from`, its quotes included.
+fn quoted(from: &str) -> usize {
+    let mut escaped = false;
+    for (i, c) in from.char_indices().skip(1) {
+        match (escaped, c) {
+            (true, _) => escaped = false,
+            (false, '\\') => escaped = true,
+            (false, '"') => return i + 1,
+            (false, _) => {}
+        }
+    }
+    from.len()
+}
+
+/// The length of the raw literal at the start of `from`, its prefix, quotes and `#` included.
+fn raw_len(from: &str) -> usize {
+    let open = from.find('"').unwrap_or(from.len());
+    let (prefix, body) = from.split_at(open);
+    let close = format!("\"{}", "#".repeat(prefix.matches('#').count()));
+    body.get(1..).and_then(|text| text.find(&close)).map_or(from.len(), |end| open + 1 + end + close.len())
+}
+
+/// The raw string of `literal`, an escaped literal. `None` when its text has no `"` or `\`, or has a control
+/// character, or an escape that is no quote, backslash or `\u{..}`.
+fn raw(literal: &str) -> Option<String> {
+    let mut text = String::with_capacity(literal.len());
+    let mut chars = literal.strip_prefix('"')?.strip_suffix('"')?.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            text.push(c);
+            continue;
+        }
+        match chars.next()? {
+            c @ ('"' | '\\' | '\'') => text.push(c),
+            'u' => {
+                let hex: String = chars.by_ref().skip(1).take_while(|c| *c != '}').collect();
+                text.push(char::from_u32(u32::from_str_radix(&hex, HEX).ok()?)?);
+            }
+            _ => return None,
+        }
+    }
+    if !text.contains(['"', '\\']) || text.chars().any(char::is_control) {
+        return None;
+    }
+    let hashes = "#".repeat((0..=text.len()).find(|n| !text.contains(&format!("\"{}", "#".repeat(*n))))?);
+    Some(format!("r{hashes}\"{text}\"{hashes}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::raw_strings;
+
+    #[test]
+    fn json_text_becomes_a_raw_string() {
+        assert_eq!(raw_strings(r#"f("{\"id\":7}")"#), r##"f(r#"{"id":7}"#)"##);
+        assert_eq!(raw_strings(r#"f("C:\\shop")"#), r#"f(r"C:\shop")"#);
+        assert_eq!(raw_strings(r##"f("say \"#1\"")"##), "f(r##\"say \"#1\"\"##)");
+    }
+
+    #[test]
+    fn other_text_stays_as_it_is() {
+        let kept = [
+            r#"f("plain")"#,
+            r#"f("line\n\"quoted\"")"#,
+            r#"// a "comment\" ends here"#,
+            r##"f('"', b"\"", br#"\"#, r"\")"##,
+            r"fn f<'a>(x: &'a str) -> char { '\'' }",
+            "for",
+        ];
+        for code in kept {
+            assert_eq!(raw_strings(code), code);
+        }
+    }
+}

@@ -136,26 +136,52 @@ pub(crate) fn documented_examples<'a>(
     out
 }
 
-/// Returns the generated `xml` check. The XML of an example decodes to its `dataValue`. The value encoded decodes back
-/// to it.
-fn xml_check_fn() -> TokenStream {
+/// Returns the generated `xml` checks. The XML of an example decodes to its `dataValue`. The value encoded decodes back
+/// to it. `xml` decodes a type with its own element, `xml_root` a body with the root element of its description.
+fn xml_check_fn(shaped: bool, rooted: bool) -> TokenStream {
+    let shaped_fn = shaped.then(|| {
+        quote! {
+            type Xml = fn(&str, &str, &str) -> Vec<String>;
+
+            fn xml<T>(at: &str, data: &str, text: &str) -> Vec<String>
+            where
+                T: serde::de::DeserializeOwned + serde::Serialize + ::honig::__private::XmlShape + PartialEq + std::fmt::Debug,
+            {
+                xml_codec::<T>(at, data, text, |b| ::honig::__private::xml_decode(None, b), |v| ::honig::__private::xml_encode(v))
+            }
+        }
+    });
+    let root_fn = rooted.then(|| {
+        quote! {
+            type XmlRoot = fn(&str, &str, &str, &'static ::honig::__private::XmlNode) -> Vec<String>;
+
+            fn xml_root<T>(at: &str, data: &str, text: &str, root: &'static ::honig::__private::XmlNode) -> Vec<String>
+            where
+                T: serde::de::DeserializeOwned + serde::Serialize + PartialEq + std::fmt::Debug,
+            {
+                xml_codec::<T>(at, data, text, |b| ::honig::__private::xml_decode_root(None, b, root), |v| ::honig::__private::xml_encode_root(v, root))
+            }
+        }
+    });
     quote! {
-        fn xml<T>(
-            mismatches: &mut Vec<String>,
+        #shaped_fn
+        #root_fn
+
+        fn xml_codec<T>(
             at: &str,
             data: &str,
             text: &str,
-            (decode, encode): (fn(&[u8]) -> Result<T, ::honig::ClientError>, fn(&T) -> Result<Vec<u8>, ::honig::ClientError>),
-        ) where
+            decode: impl Fn(&[u8]) -> Result<T, ::honig::ClientError>,
+            encode: impl Fn(&T) -> Result<Vec<u8>, ::honig::ClientError>,
+        ) -> Vec<String>
+        where
             T: serde::de::DeserializeOwned + PartialEq + std::fmt::Debug,
         {
             let want: T = match serde_json::from_str(data) {
                 Ok(v) => v,
-                Err(e) => {
-                    mismatches.push(format!("{at}: the dataValue does not fit: {e}"));
-                    return;
-                }
+                Err(e) => return vec![format!("{at}: the dataValue does not fit: {e}")],
             };
+            let mut mismatches = vec![];
             let decoded = decode(text.as_bytes());
             if decoded.as_ref().ok() != Some(&want) {
                 mismatches.push(format!("{at}: the XML decodes to {decoded:?}, not {want:?}"));
@@ -164,78 +190,83 @@ fn xml_check_fn() -> TokenStream {
             if back.as_ref().ok() != Some(&want) {
                 mismatches.push(format!("{at}: encoded and decoded, it is {back:?}"));
             }
+            mismatches
         }
     }
 }
 
-/// Returns every XML media type example with its encoded form: `xml::<Body>(&mut mismatches, at, dataValue, text, codec);`.
-fn xml_checks(api: &Api, space: &Space<'_>) -> Vec<TokenStream> {
-    api.http
-        .operations
-        .iter()
-        .flat_map(Operation::contents)
-        .flat_map(|c| c.serialized.iter().map(move |s| (c, s)))
-        .map(|(c, (at, data, text))| {
-            let (t, at, data, text) = (ty(space, &c.ty, true), lit(at), lit(&data.to_string()), lit(text));
-            let codec = match xml_root(space, c) {
-                Some(root) => quote! {(
-                    |b| ::honig::__private::xml_decode_root(None, b, #root),
-                    |v| ::honig::__private::xml_encode_root(v, #root),
-                )},
-                None => quote!((|b| ::honig::__private::xml_decode(None, b), |v| ::honig::__private::xml_encode(v))),
-            };
-            quote!(xml::<#t>(&mut mismatches, #at, #data, #text, #codec);)
-        })
-        .collect()
+/// Returns every XML media type example as a row of a table: `(at, dataValue, text, xml::<T>)` for a type with its own
+/// element, `(at, dataValue, text, xml_root::<T>, root)` for a body with the root element of its description.
+fn xml_rows(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<TokenStream>) {
+    let (mut shaped, mut rooted) = (vec![], vec![]);
+    let contents = api.http.operations.iter().flat_map(Operation::contents);
+    for (c, (at, data, text)) in contents.flat_map(|c| c.serialized.iter().map(move |s| (c, s))) {
+        let (t, at, data, text) = (ty(space, &c.ty, true), lit(at), lit(&data.to_string()), lit(text));
+        match xml_root(space, c) {
+            Some(root) => rooted.push(quote!((#at, #data, #text, xml_root::<#t>, #root))),
+            None => shaped.push(quote!((#at, #data, #text, xml::<#t>))),
+        }
+    }
+    (shaped, rooted)
 }
 
 /// Returns `documented_examples.rs`: one test that every example in the description (schemas, media types, parameters)
 /// decodes into its generated type. It also tests that every `serializedValue` is what the client sends. `None`
 /// without examples.
 pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {
-    let mut checks = vec![];
+    let mut rows = vec![];
     let (mut uses_value, mut uses_param) = (false, false);
-    let mut push = |at: &str, t: TokenStream, v: &serde_json::Value, param: bool| {
-        // `null` is a placeholder in many descriptions and not a sample of the type.
-        if !v.is_null() {
-            if param {
-                uses_param = true;
-            } else {
-                uses_value = true;
-            }
-            let (at, json) = (lit(at), lit(&v.to_string()));
-            let f = if param { quote!(param) } else { quote!(value) };
-            checks.push(quote!(#f::<#t>(&mut mismatches, #at, #json);));
-        }
-    };
-    for (at, t, v, param) in documented_examples(api, space) {
-        push(at, t, v, param);
+    // `null` is a placeholder in many descriptions and not a sample of the type.
+    for (at, t, v, param) in documented_examples(api, space).into_iter().filter(|(_, _, v, _)| !v.is_null()) {
+        let check = if param {
+            uses_param = true;
+            quote!(param::<#t>)
+        } else {
+            uses_value = true;
+            quote!(value::<#t>)
+        };
+        let (at, json) = (lit(at), lit(&v.to_string()));
+        rows.push(quote!((#at, #json, #check)));
     }
-    let xmls = xml_checks(api, space);
+    let (xmls, rooted) = xml_rows(api, space);
     let wires = wire_checks(api, space);
-    if checks.is_empty() && wires.is_empty() && xmls.is_empty() {
+    if rows.is_empty() && wires.is_empty() && xmls.is_empty() && rooted.is_empty() {
         return None;
     }
     let wire_fn = (!wires.is_empty()).then(wire_fn);
-    let xml_fn = (!xmls.is_empty()).then(xml_check_fn);
+    let xml_fn = (!xmls.is_empty() || !rooted.is_empty()).then(|| xml_check_fn(!xmls.is_empty(), !rooted.is_empty()));
     let value_fn = uses_value.then(|| {
         quote! {
-            fn value<T: serde::de::DeserializeOwned>(mismatches: &mut Vec<String>, at: &str, text: &str) {
-                if let Err(e) = serde_json::from_str::<T>(text) {
-                    mismatches.push(format!("{at}: {e}"));
-                }
+            fn value<T: serde::de::DeserializeOwned>(at: &'static str, text: &str) -> Option<String> {
+                serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
             }
         }
     });
     let param_fn = uses_param.then(|| {
         quote! {
-            fn param<T: serde::de::DeserializeOwned>(mismatches: &mut Vec<String>, at: &'static str, text: &str) {
+            fn param<T: serde::de::DeserializeOwned>(at: &'static str, text: &str) -> Option<String> {
                 // A parameter is decoded as its style coerces it: the documented value is parsed once for that. The
                 // error points to `at`.
-                if let Err(e) = ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at) {
-                    mismatches.push(e.to_string());
-                }
+                ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at).err().map(|e| e.to_string())
             }
+        }
+    });
+    let values = (!rows.is_empty()).then(|| {
+        quote! {
+            let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[#(#rows),*];
+            mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
+        }
+    });
+    let xmls = (!xmls.is_empty()).then(|| {
+        quote! {
+            let examples: &[(&str, &str, &str, Xml)] = &[#(#xmls),*];
+            mismatches.extend(examples.iter().flat_map(|&(at, data, text, check)| check(at, data, text)));
+        }
+    });
+    let rooted = (!rooted.is_empty()).then(|| {
+        quote! {
+            let examples: &[(&str, &str, &str, XmlRoot, &'static ::honig::__private::XmlNode)] = &[#(#rooted),*];
+            mismatches.extend(examples.iter().flat_map(|&(at, data, text, check, root)| check(at, data, text, root)));
         }
     });
     Some(quote! {
@@ -250,9 +281,10 @@ pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {
         #[test]
         fn documented_examples_decode() {
             let mut mismatches = vec![];
-            #(#checks)*
+            #values
             #(#wires)*
-            #(#xmls)*
+            #xmls
+            #rooted
             assert!(mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches.join("\n"));
         }
     })

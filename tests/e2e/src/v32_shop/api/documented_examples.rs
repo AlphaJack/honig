@@ -5,1081 +5,780 @@
 )]
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
-    at: &str,
-    text: &str,
-) {
-    if let Err(e) = serde_json::from_str::<T>(text) {
-        mismatches.push(format!("{at}: {e}"));
-    }
-}
-fn param<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
     at: &'static str,
     text: &str,
-) {
-    if let Err(e) = ::honig::__private::from_param::<
-        T,
-    >(serde_json::from_str(text).ok(), at) {
-        mismatches.push(e.to_string());
-    }
+) -> Option<String> {
+    serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
+}
+fn param<T: serde::de::DeserializeOwned>(
+    at: &'static str,
+    text: &str,
+) -> Option<String> {
+    ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at)
+        .err()
+        .map(|e| e.to_string())
 }
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    value::<
-        i64,
-    >(&mut mismatches, "/components/schemas/User/properties/id/examples/0", "1");
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/User/properties/name/examples/0",
-        "\"Marc\"",
-    );
-    value::<
-        String,
-    >(&mut mismatches, "/components/schemas/User/properties/name/examples/1", "\"Cam\"");
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/User/properties/name/examples/2",
-        "\"Hans\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Token/properties/token/examples/0",
-        "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\"",
-    );
-    value::<
-        i64,
-    >(&mut mismatches, "/components/schemas/Product/properties/id/examples/0", "1");
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/name/examples/0",
-        "\"Acacia honey\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/name/examples/1",
-        "\"Chestnut honey\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/name/examples/2",
-        "\"Linden honey\"",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/description/examples/0",
-        "\"A light honey with a mild taste\"",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/description/examples/1",
-        "\"A dark honey with a strong taste\"",
-    );
-    value::<
-        types::ProductType,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/type/examples/0",
-        "\"honey\"",
-    );
-    value::<
-        types::ProductRating,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/rating/examples/0",
-        "0.68",
-    );
-    value::<
-        ::honig::DateTimeStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/listedAt/examples/0",
-        "\"2024-01-07T00:00:00Z\"",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/image/examples/0",
-        "\"https://cdn.example.com/photos/honey.jpg\"",
-    );
-    value::<
-        Vec<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/tags/examples/0",
-        "[\"raw\",\"organic\",\"in-stock\"]",
-    );
-    value::<
-        ::honig::DateTimeStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/lastUpdated/examples/0",
-        "\"2024-01-15T14:30:00Z\"",
-    );
-    value::<
-        ::honig::url::Url,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/successCallbackUrl/examples/0",
-        "\"https://example.com/webhook\"",
-    );
-    value::<
-        ::honig::url::Url,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/failureCallbackUrl/examples/0",
-        "\"https://example.com/webhook\"",
-    );
-    value::<
-        i64,
-    >(&mut mismatches, "/components/schemas/Variant/properties/id/examples/0", "1");
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/name/examples/0",
-        "\"Large\"",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/description/examples/0",
-        "\"The large jar, for 1 kg of honey.\"",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/length/examples/0",
-        "22.2",
-    );
-    value::<
-        types::VariantType,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/type/examples/0",
-        "\"size\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductQuery/properties/name/examples/0",
-        "\"Acacia honey\"",
-    );
-    value::<
-        Vec<types::ProductQueryTypeItem>,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductQuery/properties/type/examples/0",
-        "[\"honey\",\"subscription\"]",
-    );
-    value::<
-        types::ProductQueryMinRating,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductQuery/properties/minRating/examples/0",
-        "0.5",
-    );
-    value::<
-        types::ProductQuerySort,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductQuery/properties/sort/examples/0",
-        "\"-rating\"",
-    );
-    value::<
-        ::honig::UuidStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductEvent/properties/id/examples/0",
-        "\"123e4567-e89b-12d3-a456-426614174000\"",
-    );
-    value::<
-        types::ProductEventEvent,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductEvent/properties/event/examples/0",
-        "\"created\"",
-    );
-    value::<
-        ::honig::DateTimeStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductEvent/properties/occurredAt/examples/0",
-        "\"2024-01-15T14:30:00Z\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ShopMessage/properties/lang/examples/0",
-        "\"en\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ShopMessage/properties/value/examples/0",
-        "\"A new product has appeared\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/PhotoBatchMeta/properties/photographer/examples/0",
-        "\"Studio North\"",
-    );
-    value::<
-        ::honig::DateTimeStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/PhotoBatchMeta/properties/takenAt/examples/0",
-        "\"2024-01-15T14:30:00Z\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/PhotoBatchMeta/properties/count/examples/0",
-        "12",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageUploadedMessage/properties/message/examples/0",
-        "\"Image uploaded successfully\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageUploadedMessage/properties/imageUrl/examples/0",
-        "\"https://cdn.example.com/images/8f47c132-9d1f-4f83-b5a4-91db5ee757ab.jpg\"",
-    );
-    value::<
-        ::honig::DateTimeStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageUploadedMessage/properties/uploadedAt/examples/0",
-        "\"2024-01-15T14:30:00Z\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageUploadedMessage/properties/fileSize/examples/0",
-        "1048576",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageUploadedMessage/properties/mimeType/examples/0",
-        "\"image/jpeg\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageUploadedMessage/properties/mimeType/examples/1",
-        "\"image/png\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/BadRequestError/properties/type/examples/0",
-        "\"https://example.com/errors/bad-request\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/BadRequestError/properties/title/examples/0",
-        "\"Bad Request\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/BadRequestError/properties/status/examples/0",
-        "400",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/BadRequestError/properties/detail/examples/0",
-        "\"The request was invalid.\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ForbiddenError/properties/type/examples/0",
-        "\"https://example.com/errors/forbidden\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ForbiddenError/properties/title/examples/0",
-        "\"Forbidden\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/ForbiddenError/properties/status/examples/0",
-        "403",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/ForbiddenError/properties/detail/examples/0",
-        "\"You are not authorized to access this resource.\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/NotFoundError/properties/type/examples/0",
-        "\"https://example.com/errors/not-found\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/NotFoundError/properties/title/examples/0",
-        "\"Not Found\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/NotFoundError/properties/status/examples/0",
-        "404",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/NotFoundError/properties/detail/examples/0",
-        "\"The resource you are trying to access does not exist.\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/UnauthorizedError/properties/type/examples/0",
-        "\"https://example.com/errors/not-found\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/UnauthorizedError/properties/title/examples/0",
-        "\"Unauthorized\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/UnauthorizedError/properties/status/examples/0",
-        "401",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/UnauthorizedError/properties/detail/examples/0",
-        "\"You are not authorized to access this resource.\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Conflict/properties/type/examples/0",
-        "\"https://example.com/errors/conflict\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Conflict/properties/title/examples/0",
-        "\"Conflict\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/Conflict/properties/status/examples/0",
-        "409",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Conflict/properties/detail/examples/0",
-        "\"The resource you are trying to access is in conflict.\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/UnprocessableEntity/properties/type/examples/0",
-        "\"https://example.com/errors/unprocessable-entity\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/UnprocessableEntity/properties/title/examples/0",
-        "\"Unprocessable Entity\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/UnprocessableEntity/properties/status/examples/0",
-        "422",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/UnprocessableEntity/properties/detail/examples/0",
-        "\"The request was invalid.\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/TooManyRequestsError/properties/type/examples/0",
-        "\"https://example.com/errors/too-many-requests\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/TooManyRequestsError/properties/title/examples/0",
-        "\"Too Many Requests\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/TooManyRequestsError/properties/status/examples/0",
-        "429",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/TooManyRequestsError/properties/detail/examples/0",
-        "\"Rate limit exceeded. Please try again later.\"",
-    );
-    value::<
-        types::ProductDimensionsWeight,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/dimensions/properties/weight/examples/0",
-        "3.5",
-    );
-    value::<
-        types::ProductDimensionsWidth,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/dimensions/properties/width/examples/0",
-        "40",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/dimensions/properties/height/examples/0",
-        "55",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/dimensions/properties/price/properties/min/examples/0",
-        "130",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/dimensions/properties/price/properties/max/examples/0",
-        "308",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/dimensions/properties/price/properties/average/examples/0",
-        "210",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/materials/items/properties/material/examples/0",
-        "\"glass\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/materials/items/properties/material/examples/1",
-        "\"beeswax\"",
-    );
-    value::<
-        types::ProductMaterialsItemPercentage,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/materials/items/properties/percentage/examples/0",
-        "95.3",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/shipping/properties/deliveryDays/examples/0",
-        "0.319",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/shipping/properties/distance/examples/0",
-        "9376",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/PaginatedResource/properties/meta/properties/limit/examples/0",
-        "10",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/PaginatedResource/properties/meta/properties/offset/examples/0",
-        "0",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/components/schemas/PaginatedResource/properties/meta/properties/total/examples/0",
-        "100",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/PaginatedResource/properties/meta/properties/next/examples/0",
-        "\"/products?limit=10&offset=10\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1json/schema/properties/meta/properties/limit/examples/0",
-        "10",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1json/schema/properties/meta/properties/offset/examples/0",
-        "0",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1json/schema/properties/meta/properties/total/examples/0",
-        "100",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1json/schema/properties/meta/properties/next/examples/0",
-        "\"/products?limit=10&offset=10\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1xml/schema/properties/meta/properties/limit/examples/0",
-        "10",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1xml/schema/properties/meta/properties/offset/examples/0",
-        "0",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1xml/schema/properties/meta/properties/total/examples/0",
-        "100",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/paths/~1products/get/responses/200/content/application~1xml/schema/properties/meta/properties/next/examples/0",
-        "\"/products?limit=10&offset=10\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/query/responses/200/content/application~1json/schema/properties/meta/properties/limit/examples/0",
-        "10",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/query/responses/200/content/application~1json/schema/properties/meta/properties/offset/examples/0",
-        "0",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products/query/responses/200/content/application~1json/schema/properties/meta/properties/total/examples/0",
-        "100",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/paths/~1products/query/responses/200/content/application~1json/schema/properties/meta/properties/next/examples/0",
-        "\"/products?limit=10&offset=10\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products~1search/get/responses/200/content/application~1json/schema/properties/meta/properties/limit/examples/0",
-        "10",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products~1search/get/responses/200/content/application~1json/schema/properties/meta/properties/offset/examples/0",
-        "0",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products~1search/get/responses/200/content/application~1json/schema/properties/meta/properties/total/examples/0",
-        "100",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/paths/~1products~1search/get/responses/200/content/application~1json/schema/properties/meta/properties/next/examples/0",
-        "\"/products?limit=10&offset=10\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1products~1{productId}~1photos/post/responses/202/content/application~1json/schema/properties/accepted/examples/0",
-        "12",
-    );
-    value::<
-        ::honig::UuidStr,
-    >(
-        &mut mismatches,
-        "/paths/~1products~1{productId}~1photos/post/responses/202/content/application~1json/schema/properties/batchId/examples/0",
-        "\"8f47c132-9d1f-4f83-b5a4-91db5ee757ab\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/id/examples/0",
-        "1",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/0",
-        "\"Marc\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/1",
-        "\"Cam\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/2",
-        "\"Hans\"",
-    );
-    value::<
-        i64,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/id/examples/0",
-        "1",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/0",
-        "\"Marc\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/1",
-        "\"Cam\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/2",
-        "\"Hans\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/User/properties/name/examples/0",
-        "\"Marc\"",
-    );
-    value::<
-        String,
-    >(&mut mismatches, "/components/schemas/User/properties/name/examples/1", "\"Cam\"");
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/User/properties/name/examples/2",
-        "\"Hans\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Credentials/properties/password/examples/0",
-        "\"correct-horse\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Credentials/properties/password/examples/1",
-        "\"correct-horse\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Credentials/properties/password/examples/2",
-        "\"qwerty123\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/name/examples/0",
-        "\"Acacia honey\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/name/examples/1",
-        "\"Chestnut honey\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/name/examples/2",
-        "\"Linden honey\"",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/description/examples/0",
-        "\"A light honey with a mild taste\"",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/description/examples/1",
-        "\"A dark honey with a strong taste\"",
-    );
-    value::<
-        types::ProductType,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/type/examples/0",
-        "\"honey\"",
-    );
-    value::<
-        types::ProductRating,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/rating/examples/0",
-        "0.68",
-    );
-    value::<
-        ::honig::DateTimeStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/listedAt/examples/0",
-        "\"2024-01-07T00:00:00Z\"",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/image/examples/0",
-        "\"https://cdn.example.com/photos/honey.jpg\"",
-    );
-    value::<
-        Vec<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/tags/examples/0",
-        "[\"raw\",\"organic\",\"in-stock\"]",
-    );
-    value::<
-        ::honig::url::Url,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/successCallbackUrl/examples/0",
-        "\"https://example.com/webhook\"",
-    );
-    value::<
-        ::honig::url::Url,
-    >(
-        &mut mismatches,
-        "/components/schemas/Product/properties/failureCallbackUrl/examples/0",
-        "\"https://example.com/webhook\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/name/examples/0",
-        "\"Large\"",
-    );
-    value::<
-        Option<String>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/description/examples/0",
-        "\"The large jar, for 1 kg of honey.\"",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/length/examples/0",
-        "22.2",
-    );
-    value::<
-        types::VariantType,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/type/examples/0",
-        "\"size\"",
-    );
-    value::<
-        ::honig::UuidStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductEvent/properties/id/examples/0",
-        "\"123e4567-e89b-12d3-a456-426614174000\"",
-    );
-    value::<
-        types::ProductEventEvent,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductEvent/properties/event/examples/0",
-        "\"created\"",
-    );
-    value::<
-        ::honig::DateTimeStr,
-    >(
-        &mut mismatches,
-        "/components/schemas/ProductEvent/properties/occurredAt/examples/0",
-        "\"2024-01-15T14:30:00Z\"",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/shipping/properties/deliveryDays/examples/0",
-        "0.319",
-    );
-    value::<
-        f32,
-    >(
-        &mut mismatches,
-        "/components/schemas/Variant/properties/shipping/properties/distance/examples/0",
-        "9376",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/0",
-        "\"Marc\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/1",
-        "\"Cam\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/2",
-        "\"Hans\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/password/examples/0",
-        "\"correct-horse\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/password/examples/1",
-        "\"correct-horse\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/password/examples/2",
-        "\"qwerty123\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/0",
-        "\"Marc\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/1",
-        "\"Cam\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/2",
-        "\"Hans\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/password/examples/0",
-        "\"correct-horse\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/password/examples/1",
-        "\"correct-horse\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/password/examples/2",
-        "\"qwerty123\"",
-    );
-    param::<i64>(&mut mismatches, "/components/parameters/limit/schema/default", "10");
-    param::<i64>(&mut mismatches, "/components/parameters/offset/schema/default", "0");
-    value::<
-        types::CreateUserBodyRequest,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/examples/Marc",
-        "{\"name\":\"Marc\",\"email\":\"marc@example.com\",\"password\":\"correct-horse\"}",
-    );
-    value::<
-        types::CreateUserBodyRequest,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/examples/Cam",
-        "{\"name\":\"Cam\",\"email\":\"cam@example.com\",\"password\":\"battery-staple\"}",
-    );
-    value::<
-        types::CreateUserBodyRequest,
-    >(
-        &mut mismatches,
-        "/paths/~1user~1signup/post/requestBody/content/application~1json/examples/Hans",
-        "{\"name\":\"Hans\",\"email\":\"hans@example.com\",\"password\":\"s3cr3t\"}",
-    );
+    let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[
+        ("/components/schemas/User/properties/id/examples/0", "1", value::<i64>),
+        (
+            "/components/schemas/User/properties/name/examples/0",
+            r#""Marc""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/User/properties/name/examples/1",
+            r#""Cam""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/User/properties/name/examples/2",
+            r#""Hans""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Token/properties/token/examples/0",
+            r#""eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c""#,
+            value::<String>,
+        ),
+        ("/components/schemas/Product/properties/id/examples/0", "1", value::<i64>),
+        (
+            "/components/schemas/Product/properties/name/examples/0",
+            r#""Acacia honey""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/name/examples/1",
+            r#""Chestnut honey""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/name/examples/2",
+            r#""Linden honey""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/description/examples/0",
+            r#""A light honey with a mild taste""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/components/schemas/Product/properties/description/examples/1",
+            r#""A dark honey with a strong taste""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/components/schemas/Product/properties/type/examples/0",
+            r#""honey""#,
+            value::<types::ProductType>,
+        ),
+        (
+            "/components/schemas/Product/properties/rating/examples/0",
+            "0.68",
+            value::<types::ProductRating>,
+        ),
+        (
+            "/components/schemas/Product/properties/listedAt/examples/0",
+            r#""2024-01-07T00:00:00Z""#,
+            value::<::honig::DateTimeStr>,
+        ),
+        (
+            "/components/schemas/Product/properties/image/examples/0",
+            r#""https://cdn.example.com/photos/honey.jpg""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/components/schemas/Product/properties/tags/examples/0",
+            r#"["raw","organic","in-stock"]"#,
+            value::<Vec<String>>,
+        ),
+        (
+            "/components/schemas/Product/properties/lastUpdated/examples/0",
+            r#""2024-01-15T14:30:00Z""#,
+            value::<::honig::DateTimeStr>,
+        ),
+        (
+            "/components/schemas/Product/properties/successCallbackUrl/examples/0",
+            r#""https://example.com/webhook""#,
+            value::<::honig::url::Url>,
+        ),
+        (
+            "/components/schemas/Product/properties/failureCallbackUrl/examples/0",
+            r#""https://example.com/webhook""#,
+            value::<::honig::url::Url>,
+        ),
+        ("/components/schemas/Variant/properties/id/examples/0", "1", value::<i64>),
+        (
+            "/components/schemas/Variant/properties/name/examples/0",
+            r#""Large""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Variant/properties/description/examples/0",
+            r#""The large jar, for 1 kg of honey.""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/components/schemas/Variant/properties/length/examples/0",
+            "22.2",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/Variant/properties/type/examples/0",
+            r#""size""#,
+            value::<types::VariantType>,
+        ),
+        (
+            "/components/schemas/ProductQuery/properties/name/examples/0",
+            r#""Acacia honey""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ProductQuery/properties/type/examples/0",
+            r#"["honey","subscription"]"#,
+            value::<Vec<types::ProductQueryTypeItem>>,
+        ),
+        (
+            "/components/schemas/ProductQuery/properties/minRating/examples/0",
+            "0.5",
+            value::<types::ProductQueryMinRating>,
+        ),
+        (
+            "/components/schemas/ProductQuery/properties/sort/examples/0",
+            r#""-rating""#,
+            value::<types::ProductQuerySort>,
+        ),
+        (
+            "/components/schemas/ProductEvent/properties/id/examples/0",
+            r#""123e4567-e89b-12d3-a456-426614174000""#,
+            value::<::honig::UuidStr>,
+        ),
+        (
+            "/components/schemas/ProductEvent/properties/event/examples/0",
+            r#""created""#,
+            value::<types::ProductEventEvent>,
+        ),
+        (
+            "/components/schemas/ProductEvent/properties/occurredAt/examples/0",
+            r#""2024-01-15T14:30:00Z""#,
+            value::<::honig::DateTimeStr>,
+        ),
+        (
+            "/components/schemas/ShopMessage/properties/lang/examples/0",
+            r#""en""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ShopMessage/properties/value/examples/0",
+            r#""A new product has appeared""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/PhotoBatchMeta/properties/photographer/examples/0",
+            r#""Studio North""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/PhotoBatchMeta/properties/takenAt/examples/0",
+            r#""2024-01-15T14:30:00Z""#,
+            value::<::honig::DateTimeStr>,
+        ),
+        (
+            "/components/schemas/PhotoBatchMeta/properties/count/examples/0",
+            "12",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/ImageUploadedMessage/properties/message/examples/0",
+            r#""Image uploaded successfully""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ImageUploadedMessage/properties/imageUrl/examples/0",
+            r#""https://cdn.example.com/images/8f47c132-9d1f-4f83-b5a4-91db5ee757ab.jpg""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ImageUploadedMessage/properties/uploadedAt/examples/0",
+            r#""2024-01-15T14:30:00Z""#,
+            value::<::honig::DateTimeStr>,
+        ),
+        (
+            "/components/schemas/ImageUploadedMessage/properties/fileSize/examples/0",
+            "1048576",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/ImageUploadedMessage/properties/mimeType/examples/0",
+            r#""image/jpeg""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ImageUploadedMessage/properties/mimeType/examples/1",
+            r#""image/png""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/BadRequestError/properties/type/examples/0",
+            r#""https://example.com/errors/bad-request""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/BadRequestError/properties/title/examples/0",
+            r#""Bad Request""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/BadRequestError/properties/status/examples/0",
+            "400",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/BadRequestError/properties/detail/examples/0",
+            r#""The request was invalid.""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ForbiddenError/properties/type/examples/0",
+            r#""https://example.com/errors/forbidden""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ForbiddenError/properties/title/examples/0",
+            r#""Forbidden""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ForbiddenError/properties/status/examples/0",
+            "403",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/ForbiddenError/properties/detail/examples/0",
+            r#""You are not authorized to access this resource.""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/NotFoundError/properties/type/examples/0",
+            r#""https://example.com/errors/not-found""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/NotFoundError/properties/title/examples/0",
+            r#""Not Found""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/NotFoundError/properties/status/examples/0",
+            "404",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/NotFoundError/properties/detail/examples/0",
+            r#""The resource you are trying to access does not exist.""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/UnauthorizedError/properties/type/examples/0",
+            r#""https://example.com/errors/not-found""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/UnauthorizedError/properties/title/examples/0",
+            r#""Unauthorized""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/UnauthorizedError/properties/status/examples/0",
+            "401",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/UnauthorizedError/properties/detail/examples/0",
+            r#""You are not authorized to access this resource.""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Conflict/properties/type/examples/0",
+            r#""https://example.com/errors/conflict""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Conflict/properties/title/examples/0",
+            r#""Conflict""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Conflict/properties/status/examples/0",
+            "409",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/Conflict/properties/detail/examples/0",
+            r#""The resource you are trying to access is in conflict.""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/UnprocessableEntity/properties/type/examples/0",
+            r#""https://example.com/errors/unprocessable-entity""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/UnprocessableEntity/properties/title/examples/0",
+            r#""Unprocessable Entity""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/UnprocessableEntity/properties/status/examples/0",
+            "422",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/UnprocessableEntity/properties/detail/examples/0",
+            r#""The request was invalid.""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/TooManyRequestsError/properties/type/examples/0",
+            r#""https://example.com/errors/too-many-requests""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/TooManyRequestsError/properties/title/examples/0",
+            r#""Too Many Requests""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/TooManyRequestsError/properties/status/examples/0",
+            "429",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/TooManyRequestsError/properties/detail/examples/0",
+            r#""Rate limit exceeded. Please try again later.""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/dimensions/properties/weight/examples/0",
+            "3.5",
+            value::<types::ProductDimensionsWeight>,
+        ),
+        (
+            "/components/schemas/Product/properties/dimensions/properties/width/examples/0",
+            "40",
+            value::<types::ProductDimensionsWidth>,
+        ),
+        (
+            "/components/schemas/Product/properties/dimensions/properties/height/examples/0",
+            "55",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/Product/properties/dimensions/properties/price/properties/min/examples/0",
+            "130",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/Product/properties/dimensions/properties/price/properties/max/examples/0",
+            "308",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/Product/properties/dimensions/properties/price/properties/average/examples/0",
+            "210",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/Product/properties/materials/items/properties/material/examples/0",
+            r#""glass""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/materials/items/properties/material/examples/1",
+            r#""beeswax""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/materials/items/properties/percentage/examples/0",
+            "95.3",
+            value::<types::ProductMaterialsItemPercentage>,
+        ),
+        (
+            "/components/schemas/Variant/properties/shipping/properties/deliveryDays/examples/0",
+            "0.319",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/Variant/properties/shipping/properties/distance/examples/0",
+            "9376",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/PaginatedResource/properties/meta/properties/limit/examples/0",
+            "10",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/PaginatedResource/properties/meta/properties/offset/examples/0",
+            "0",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/PaginatedResource/properties/meta/properties/total/examples/0",
+            "100",
+            value::<i64>,
+        ),
+        (
+            "/components/schemas/PaginatedResource/properties/meta/properties/next/examples/0",
+            r#""/products?limit=10&offset=10""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1json/schema/properties/meta/properties/limit/examples/0",
+            "10",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1json/schema/properties/meta/properties/offset/examples/0",
+            "0",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1json/schema/properties/meta/properties/total/examples/0",
+            "100",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1json/schema/properties/meta/properties/next/examples/0",
+            r#""/products?limit=10&offset=10""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1xml/schema/properties/meta/properties/limit/examples/0",
+            "10",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1xml/schema/properties/meta/properties/offset/examples/0",
+            "0",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1xml/schema/properties/meta/properties/total/examples/0",
+            "100",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/get/responses/200/content/application~1xml/schema/properties/meta/properties/next/examples/0",
+            r#""/products?limit=10&offset=10""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/paths/~1products/query/responses/200/content/application~1json/schema/properties/meta/properties/limit/examples/0",
+            "10",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/query/responses/200/content/application~1json/schema/properties/meta/properties/offset/examples/0",
+            "0",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/query/responses/200/content/application~1json/schema/properties/meta/properties/total/examples/0",
+            "100",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products/query/responses/200/content/application~1json/schema/properties/meta/properties/next/examples/0",
+            r#""/products?limit=10&offset=10""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/paths/~1products~1search/get/responses/200/content/application~1json/schema/properties/meta/properties/limit/examples/0",
+            "10",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products~1search/get/responses/200/content/application~1json/schema/properties/meta/properties/offset/examples/0",
+            "0",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products~1search/get/responses/200/content/application~1json/schema/properties/meta/properties/total/examples/0",
+            "100",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products~1search/get/responses/200/content/application~1json/schema/properties/meta/properties/next/examples/0",
+            r#""/products?limit=10&offset=10""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/paths/~1products~1{productId}~1photos/post/responses/202/content/application~1json/schema/properties/accepted/examples/0",
+            "12",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1products~1{productId}~1photos/post/responses/202/content/application~1json/schema/properties/batchId/examples/0",
+            r#""8f47c132-9d1f-4f83-b5a4-91db5ee757ab""#,
+            value::<::honig::UuidStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/id/examples/0",
+            "1",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/0",
+            r#""Marc""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/1",
+            r#""Cam""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/2",
+            r#""Hans""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/id/examples/0",
+            "1",
+            value::<i64>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/0",
+            r#""Marc""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/1",
+            r#""Cam""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/2",
+            r#""Hans""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/User/properties/name/examples/0",
+            r#""Marc""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/User/properties/name/examples/1",
+            r#""Cam""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/User/properties/name/examples/2",
+            r#""Hans""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Credentials/properties/password/examples/0",
+            r#""correct-horse""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Credentials/properties/password/examples/1",
+            r#""correct-horse""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Credentials/properties/password/examples/2",
+            r#""qwerty123""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/name/examples/0",
+            r#""Acacia honey""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/name/examples/1",
+            r#""Chestnut honey""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/name/examples/2",
+            r#""Linden honey""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Product/properties/description/examples/0",
+            r#""A light honey with a mild taste""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/components/schemas/Product/properties/description/examples/1",
+            r#""A dark honey with a strong taste""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/components/schemas/Product/properties/type/examples/0",
+            r#""honey""#,
+            value::<types::ProductType>,
+        ),
+        (
+            "/components/schemas/Product/properties/rating/examples/0",
+            "0.68",
+            value::<types::ProductRating>,
+        ),
+        (
+            "/components/schemas/Product/properties/listedAt/examples/0",
+            r#""2024-01-07T00:00:00Z""#,
+            value::<::honig::DateTimeStr>,
+        ),
+        (
+            "/components/schemas/Product/properties/image/examples/0",
+            r#""https://cdn.example.com/photos/honey.jpg""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/components/schemas/Product/properties/tags/examples/0",
+            r#"["raw","organic","in-stock"]"#,
+            value::<Vec<String>>,
+        ),
+        (
+            "/components/schemas/Product/properties/successCallbackUrl/examples/0",
+            r#""https://example.com/webhook""#,
+            value::<::honig::url::Url>,
+        ),
+        (
+            "/components/schemas/Product/properties/failureCallbackUrl/examples/0",
+            r#""https://example.com/webhook""#,
+            value::<::honig::url::Url>,
+        ),
+        (
+            "/components/schemas/Variant/properties/name/examples/0",
+            r#""Large""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/Variant/properties/description/examples/0",
+            r#""The large jar, for 1 kg of honey.""#,
+            value::<Option<String>>,
+        ),
+        (
+            "/components/schemas/Variant/properties/length/examples/0",
+            "22.2",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/Variant/properties/type/examples/0",
+            r#""size""#,
+            value::<types::VariantType>,
+        ),
+        (
+            "/components/schemas/ProductEvent/properties/id/examples/0",
+            r#""123e4567-e89b-12d3-a456-426614174000""#,
+            value::<::honig::UuidStr>,
+        ),
+        (
+            "/components/schemas/ProductEvent/properties/event/examples/0",
+            r#""created""#,
+            value::<types::ProductEventEvent>,
+        ),
+        (
+            "/components/schemas/ProductEvent/properties/occurredAt/examples/0",
+            r#""2024-01-15T14:30:00Z""#,
+            value::<::honig::DateTimeStr>,
+        ),
+        (
+            "/components/schemas/Variant/properties/shipping/properties/deliveryDays/examples/0",
+            "0.319",
+            value::<f32>,
+        ),
+        (
+            "/components/schemas/Variant/properties/shipping/properties/distance/examples/0",
+            "9376",
+            value::<f32>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/0",
+            r#""Marc""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/1",
+            r#""Cam""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/name/examples/2",
+            r#""Hans""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/password/examples/0",
+            r#""correct-horse""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/password/examples/1",
+            r#""correct-horse""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/password/examples/2",
+            r#""qwerty123""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/0",
+            r#""Marc""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/1",
+            r#""Cam""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/2",
+            r#""Hans""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/password/examples/0",
+            r#""correct-horse""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/password/examples/1",
+            r#""correct-horse""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/password/examples/2",
+            r#""qwerty123""#,
+            value::<String>,
+        ),
+        ("/components/parameters/limit/schema/default", "10", param::<i64>),
+        ("/components/parameters/offset/schema/default", "0", param::<i64>),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/examples/Marc",
+            r#"{"name":"Marc","email":"marc@example.com","password":"correct-horse"}"#,
+            value::<types::CreateUserBodyRequest>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/examples/Cam",
+            r#"{"name":"Cam","email":"cam@example.com","password":"battery-staple"}"#,
+            value::<types::CreateUserBodyRequest>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/examples/Hans",
+            r#"{"name":"Hans","email":"hans@example.com","password":"s3cr3t"}"#,
+            value::<types::CreateUserBodyRequest>,
+        ),
+    ];
+    mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
     assert!(
         mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
         .join("\n")

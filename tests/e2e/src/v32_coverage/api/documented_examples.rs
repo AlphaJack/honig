@@ -5,156 +5,117 @@
 )]
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
-    at: &str,
-    text: &str,
-) {
-    if let Err(e) = serde_json::from_str::<T>(text) {
-        mismatches.push(format!("{at}: {e}"));
-    }
-}
-fn param<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
     at: &'static str,
     text: &str,
-) {
-    if let Err(e) = ::honig::__private::from_param::<
-        T,
-    >(serde_json::from_str(text).ok(), at) {
-        mismatches.push(e.to_string());
-    }
+) -> Option<String> {
+    serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
+}
+fn param<T: serde::de::DeserializeOwned>(
+    at: &'static str,
+    text: &str,
+) -> Option<String> {
+    ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at)
+        .err()
+        .map(|e| e.to_string())
 }
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/GiftCard/properties/message/default",
-        "\"\"",
-    );
-    value::<
-        types::Pixels,
-    >(&mut mismatches, "/components/schemas/ImageNote/properties/width/default", "64");
-    value::<
-        types::ImageNoteFrame,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageNote/properties/frame/default",
-        "{\"color\":\"white\",\"width\":2}",
-    );
-    value::<
-        Vec<types::Pixels>,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageNote/properties/sizes/default",
-        "[320,640]",
-    );
-    value::<
-        Option<types::ImageNotePublic>,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageNote/properties/public/default",
-        "false",
-    );
-    value::<
-        types::ImageNoteEncoding,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageNote/properties/encoding/default",
-        "\"png\"",
-    );
-    value::<
-        types::ImageNoteSource,
-    >(
-        &mut mismatches,
-        "/components/schemas/ImageNote/properties/source/default",
-        "\"upload\"",
-    );
-    value::<
-        types::Pixels,
-    >(
-        &mut mismatches,
-        "/components/schemas/Note/oneOf/1/properties/width/default",
-        "64",
-    );
-    value::<
-        types::NoteImageNoteFrame,
-    >(
-        &mut mismatches,
-        "/components/schemas/Note/oneOf/1/properties/frame/default",
-        "{\"color\":\"white\",\"width\":2}",
-    );
-    value::<
-        Vec<types::Pixels>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Note/oneOf/1/properties/sizes/default",
-        "[320,640]",
-    );
-    value::<
-        Option<types::NoteImageNotePublic>,
-    >(
-        &mut mismatches,
-        "/components/schemas/Note/oneOf/1/properties/public/default",
-        "false",
-    );
-    value::<
-        types::NoteImageNoteEncoding,
-    >(
-        &mut mismatches,
-        "/components/schemas/Note/oneOf/1/properties/encoding/default",
-        "\"png\"",
-    );
-    value::<
-        types::NoteImageNoteSource,
-    >(
-        &mut mismatches,
-        "/components/schemas/Note/oneOf/1/properties/source/default",
-        "\"upload\"",
-    );
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Note/oneOf/1/properties/text/examples/0",
-        "\"hello\"",
-    );
-    param::<
-        f64,
-    >(&mut mismatches, "/paths/~1catalog/get/parameters/1/schema/default", "4.5");
-    param::<
-        i64,
-    >(&mut mismatches, "/paths/~1notes/post/responses/201/headers/X-Count/example", "3");
-    param::<
-        types::AddNoteCreatedXTags,
-    >(
-        &mut mismatches,
-        "/paths/~1notes/post/responses/201/headers/X-Tags/examples/two",
-        "{\"a\":\"x\",\"b\":\"z\"}",
-    );
-    value::<
-        types::Note,
-    >(
-        &mut mismatches,
-        "/components/requestBodies/NoteBody/content/application~1json/example",
-        "{\"kind\":\"text\",\"text\":\"hi\"}",
-    );
-    value::<
-        types::Note,
-    >(
-        &mut mismatches,
-        "/paths/~1notes/post/responses/201/content/application~1json/examples/ref",
-        "{\"kind\":\"text\",\"text\":\"hi\"}",
-    );
-    value::<
-        types::Note,
-    >(
-        &mut mismatches,
-        "/paths/~1notes/post/responses/201/content/application~1json/examples/file/externalValue",
-        "{\"kind\":\"text\",\"text\":\"file\"}",
-    );
+    let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[
+        (
+            "/components/schemas/GiftCard/properties/message/default",
+            r#""""#,
+            value::<String>,
+        ),
+        (
+            "/components/schemas/ImageNote/properties/width/default",
+            "64",
+            value::<types::Pixels>,
+        ),
+        (
+            "/components/schemas/ImageNote/properties/frame/default",
+            r#"{"color":"white","width":2}"#,
+            value::<types::ImageNoteFrame>,
+        ),
+        (
+            "/components/schemas/ImageNote/properties/sizes/default",
+            "[320,640]",
+            value::<Vec<types::Pixels>>,
+        ),
+        (
+            "/components/schemas/ImageNote/properties/public/default",
+            "false",
+            value::<Option<types::ImageNotePublic>>,
+        ),
+        (
+            "/components/schemas/ImageNote/properties/encoding/default",
+            r#""png""#,
+            value::<types::ImageNoteEncoding>,
+        ),
+        (
+            "/components/schemas/ImageNote/properties/source/default",
+            r#""upload""#,
+            value::<types::ImageNoteSource>,
+        ),
+        (
+            "/components/schemas/Note/oneOf/1/properties/width/default",
+            "64",
+            value::<types::Pixels>,
+        ),
+        (
+            "/components/schemas/Note/oneOf/1/properties/frame/default",
+            r#"{"color":"white","width":2}"#,
+            value::<types::NoteImageNoteFrame>,
+        ),
+        (
+            "/components/schemas/Note/oneOf/1/properties/sizes/default",
+            "[320,640]",
+            value::<Vec<types::Pixels>>,
+        ),
+        (
+            "/components/schemas/Note/oneOf/1/properties/public/default",
+            "false",
+            value::<Option<types::NoteImageNotePublic>>,
+        ),
+        (
+            "/components/schemas/Note/oneOf/1/properties/encoding/default",
+            r#""png""#,
+            value::<types::NoteImageNoteEncoding>,
+        ),
+        (
+            "/components/schemas/Note/oneOf/1/properties/source/default",
+            r#""upload""#,
+            value::<types::NoteImageNoteSource>,
+        ),
+        (
+            "/components/schemas/Note/oneOf/1/properties/text/examples/0",
+            r#""hello""#,
+            value::<String>,
+        ),
+        ("/paths/~1catalog/get/parameters/1/schema/default", "4.5", param::<f64>),
+        ("/paths/~1notes/post/responses/201/headers/X-Count/example", "3", param::<i64>),
+        (
+            "/paths/~1notes/post/responses/201/headers/X-Tags/examples/two",
+            r#"{"a":"x","b":"z"}"#,
+            param::<types::AddNoteCreatedXTags>,
+        ),
+        (
+            "/components/requestBodies/NoteBody/content/application~1json/example",
+            r#"{"kind":"text","text":"hi"}"#,
+            value::<types::Note>,
+        ),
+        (
+            "/paths/~1notes/post/responses/201/content/application~1json/examples/ref",
+            r#"{"kind":"text","text":"hi"}"#,
+            value::<types::Note>,
+        ),
+        (
+            "/paths/~1notes/post/responses/201/content/application~1json/examples/file/externalValue",
+            r#"{"kind":"text","text":"file"}"#,
+            value::<types::Note>,
+        ),
+    ];
+    mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
     assert!(
         mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
         .join("\n")

@@ -5,41 +5,40 @@
 )]
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
-    at: &str,
-    text: &str,
-) {
-    if let Err(e) = serde_json::from_str::<T>(text) {
-        mismatches.push(format!("{at}: {e}"));
-    }
-}
-fn param<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
     at: &'static str,
     text: &str,
-) {
-    if let Err(e) = ::honig::__private::from_param::<
-        T,
-    >(serde_json::from_str(text).ok(), at) {
-        mismatches.push(e.to_string());
-    }
+) -> Option<String> {
+    serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
+}
+fn param<T: serde::de::DeserializeOwned>(
+    at: &'static str,
+    text: &str,
+) -> Option<String> {
+    ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at)
+        .err()
+        .map(|e| e.to_string())
 }
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    value::<
-        String,
-    >(
-        &mut mismatches,
-        "/components/schemas/Problem/properties/type/default",
-        "\"about:blank\"",
-    );
-    param::<
-        types::ListOrdersLimit,
-    >(&mut mismatches, "/paths/~1orders/get/parameters/2/schema/default", "20");
-    param::<
-        types::ListOrdersSort,
-    >(&mut mismatches, "/paths/~1orders/get/parameters/3/schema/default", "\"newest\"");
+    let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[
+        (
+            "/components/schemas/Problem/properties/type/default",
+            r#""about:blank""#,
+            value::<String>,
+        ),
+        (
+            "/paths/~1orders/get/parameters/2/schema/default",
+            "20",
+            param::<types::ListOrdersLimit>,
+        ),
+        (
+            "/paths/~1orders/get/parameters/3/schema/default",
+            r#""newest""#,
+            param::<types::ListOrdersSort>,
+        ),
+    ];
+    mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
     assert!(
         mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
         .join("\n")
