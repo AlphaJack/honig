@@ -16,7 +16,7 @@ const PATH: &str = ":@/";
 /// What a query and a fragment contain besides `PLAIN`.
 const QUERY: &str = ":@/?";
 /// The digits of a percent-encoded octet.
-const PCT_DIGITS: usize = 2;
+pub(crate) const PCT_DIGITS: usize = 2;
 /// The ranges of RFC 3987's `ucschar`.
 const UCSCHAR: [(u32, u32); 17] = [
     (0xA0, 0xD7FF),
