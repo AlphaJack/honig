@@ -32,7 +32,7 @@ An operation layer runs after routing and the credentials, so the request alread
 | The operation | `req.extensions().get::<api::Operation>()` | [Treat operations differently](#treat-operations-differently) |
 | The credentials that the request presented | `api::server::credentials(&req)` | [Credentials in a layer](authentication.md#credentials-in-a-layer) |
 | What your `verify_` methods returned | `req.extensions().get::<api::Passed<api::server::SchemeValue<Catalog>>>()` | [Limit anonymous requests](recipe-anonymous.md) |
-| The wide event, to add a field | `req.extensions_mut().get_mut::<api::RequestEvent>()` | [Observability](observability.md#add-your-own-fields) |
+| A field in the wide event | `tracing::info!(tenant)` | [Observability](observability.md#add-your-own-fields) |
 | The address of the client | `honig::peer(req.extensions())` | [Find the client behind a proxy](recipe-proxy.md) |
 | The body, before the operation decodes it | `honig::read_body(&mut req).await` | [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) |
 

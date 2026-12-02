@@ -32,7 +32,7 @@ A plain x86_64 build of `sonic-rs` uses SSE2, which every x86_64 CPU has. `RUSTF
 
 ## Know the cost of tracing
 
-The span and the log line of the `tracing` feature cost a fixed amount per request. It shows on small requests only.
+The span of each request and the subscriber that records it cost a fixed amount per request. It shows on small requests only.
 
 ## Give each `pattern` a `maxLength`
 

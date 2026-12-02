@@ -4,6 +4,7 @@
 pub mod api;
 /// A client for the book supplier: a second module from `supplier.yaml`.
 pub mod shipping;
+pub mod telemetry;
 
 use honig::http::StatusCode;
 use std::collections::BTreeMap;

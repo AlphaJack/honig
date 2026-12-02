@@ -110,7 +110,7 @@ impl Reason {
         Some(r)
     }
 
-    /// Returns the name of the reason in the wide event's JSON and log line (`not_found`).
+    /// Returns the name of the reason as the request span records it in `error.type` (`not_found`).
     #[must_use]
     pub fn name(&self) -> &'static str {
         match self {

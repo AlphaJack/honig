@@ -1,52 +1,53 @@
 # Observability
 
-The server produces one wide event per request: a single record with the facts of the request. You send it to your logs from a layer.
+Each request runs in one `tracing` span. Your layers, your handler and their logs run inside it. The server records the facts of the request on the span as they become known. A `tracing` layer of yours turns the span into one record when it closes: the wide event of the request.
 
-## The wide event
+## The span
 
-The event contains these fields:
+The span is named `request`. It follows the HTTP server conventions of OpenTelemetry where they have a name:
 
-- the operation and the route
-- the status and the duration
-- the body sizes
-- the security schemes and the scopes
-- the kind of failure, when the request failed
-- `panic`: the message of a handler that panicked
+| Field | Value |
+|---|---|
+| `otel.name` | The method and the path template, such as `GET /products/{productId}` |
+| `http.request.method` | The method. A method that is neither standard nor the operation's own is `_OTHER` |
+| `http.route` | The path template. Absent for a path that no operation matches |
+| `http.response.status_code` | The status |
+| `http.request.body.size`, `http.response.body.size` | The body sizes. A streamed body counts as 0 |
+| `error.type` | Why the server refused the request, such as `invalid` or `unauthorized` |
+| `otel.status_code` | `ERROR` for a `5xx` |
+| `operation` | The `operationId` in snake case |
+| `schemes`, `scopes` | The security schemes that passed and the scopes that the operation requires, separated by spaces |
+| `violations` | How many constraints an `invalid` request broke |
 
-The [tutorial](tutorial-server.md#run-it) shows an event as JSON.
+When a handler panics, the server answers `500` in your error schema. The panic message goes to an error event in the span, not to the response.
 
-When a handler panics, the server answers `500` in your error schema. The panic message goes to the event, not to the response.
+Under `into_router` a path that the description doesn't declare gets a span only with [the server as the fallback](adapters.md#serve-with-axum).
 
-Under `into_router` a path that the description doesn't declare produces an event only with [the server as the fallback](adapters.md#serve-with-axum).
+## Write one record per request
 
-## Send the event to your logs
-
-The server puts the event in the extensions of the response. A layer outside the server picks it up there. The server of the tutorial prints one JSON line per request:
+The shop's layer keeps the fields of the span and of every event inside it, and writes them as one JSON line when the span closes. It keeps every failed or slow request and one in `sample` of the others, since only then does it know the status and the duration:
 
 ```rust
-{{#include ../../../examples/shop/src/main.rs:log}}
+{{#include ../../../examples/shop/src/telemetry.rs:wide-events}}
 ```
 
-`TraceLayer::on_response` of tower-http works in the same way.
+The shop's server installs it once:
+
+```rust
+{{#include ../../../examples/shop/src/main.rs:telemetry}}
+```
+
+The [tutorial](tutorial-server.md#run-it) shows a record.
 
 ## Add your own fields
 
-| Where | Call |
-|---|---|
-| An operation layer | The `api::RequestEvent` in the extensions of the request, then `event.set(key, value)` |
-| A handler | `ctx.event.set(key, value)` |
-
-A key is a `honig::EventKey`. Declare it as a constant. A key with the name of a built-in field then fails to compile:
+A `tracing` event inside the span adds its fields to the record. Write it in a handler or in an operation layer:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:event-field}}
 ```
 
-Add the layer with `operation_layer(tower::util::MapRequestLayer::new(with_tenant))`. It must be an operation layer: a layer outside the server finds no event in the request, because the server creates the event after routing.
-
-## Tracing
-
-With the `tracing` feature each request runs in a span. The span wraps your layers and your handler. It follows the HTTP server conventions of OpenTelemetry: `otel.name`, `http.route` and `http.response.status_code`. Export the spans with `tracing-opentelemetry`.
+Add the layer with `operation_layer(tower::util::MapRequestLayer::new(with_tenant))`. A layer outside the server runs before the span opens, so its events are not in the record.
 
 ## Trace context
 
@@ -55,7 +56,7 @@ The `tracing-opentelemetry` feature connects your services into one trace with W
 - **Server.** The span of a request continues the trace that its `traceparent` header identifies.
 - **Client.** Each request carries the `traceparent` and `tracestate` of the current span. A request that already has a `traceparent` keeps it.
 
-Spans join a trace only after a `tracing-opentelemetry` layer exports them:
+Spans join a trace only after a `tracing-opentelemetry` layer exports them. The same subscriber writes the records:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:trace-context}}

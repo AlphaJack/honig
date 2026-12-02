@@ -1,5 +1,5 @@
-//! The operations of a generated API as the server routes and serves them. The wide event and the steps of serving
-//! both refer to them.
+//! The operations of a generated API as the server routes and serves them. The span of a request and the steps of
+//! serving both refer to them.
 
 use crate::{ProblemSchema, auth::Requirement};
 

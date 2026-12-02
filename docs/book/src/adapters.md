@@ -23,7 +23,7 @@ Depend on the same major version of a library as Honig does. [Cargo features](fe
 {{#include ../../../examples/shop/src/main.rs:server}}
 ```
 
-A path that the description doesn't declare falls through to the fallback of the router, which answers a bare `404` with no wide event. To answer such a path in your error schema, set the server itself as the fallback:
+A path that the description doesn't declare falls through to the fallback of the router, which answers a bare `404` outside the span of a request. To answer such a path in your error schema, set the server itself as the fallback:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:axum-fallback}}

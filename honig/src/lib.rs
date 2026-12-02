@@ -110,9 +110,9 @@ pub use server::auth::{Basic, Granted, Passed, Verified};
 #[cfg(feature = "server")]
 pub use server::conditional::CacheValidators;
 #[cfg(feature = "server")]
-pub use server::event::{ClientAddr, peer};
+pub use server::event::Context;
 #[cfg(feature = "server")]
-pub use server::event::{Context, EventKey, RequestEvent, RequestEventFields};
+pub use server::event::{ClientAddr, peer};
 #[cfg(feature = "server")]
 pub use server::operation::Operation;
 #[cfg(feature = "server")]

@@ -10,7 +10,7 @@
 //!    operation. It refuses with 401 when no requirement is present or a credential is not valid, and with 403 when
 //!    a scope is missing. The alternative that passed goes in the extensions ([`Passed`]).
 //! 4. Operation layers. The layers of [`Server::operation_layer`] run in the order that you add them. The first
-//!    one is the outermost. The extensions contain the generated `Operation`, the `RequestEvent`, the credentials
+//!    one is the outermost. The extensions contain the generated `Operation`, the credentials
 //!    ([`Secured`]) and the [`Passed`] alternative. The body is not consumed yet, so a refused request never
 //!    consumes its body. [`read_body`] buffers it for a layer that needs it. A layer refuses with an `ApiError`.
 //! 5. Body. The server buffers the body up to `max_body_bytes` and refuses a larger one with 413. An operation
@@ -18,8 +18,8 @@
 //! 6. Decoding. The server decodes the parameters and the body and parses each value into its type. It refuses a
 //!    value that does not fit with 400 and a `Content-Type` that the operation does not declare with 415.
 //! 7. Handler. Your method of the `Api` runs with the decoded parameters.
-//! 8. Response. The server encodes the response of the handler and puts the wide event in its extensions. The
-//!    response then passes the layers again, the innermost first.
+//! 8. Response. The server encodes the response of the handler and records its status on the span of the request.
+//!    The response then passes the layers again, the innermost first.
 
 use std::convert::Infallible;
 use std::future::Future;
@@ -31,14 +31,15 @@ use tower_service::Service;
 
 use crate::server::adapter::unread;
 use crate::server::conditional::Conditions;
-use crate::server::operation::{Op, ProblemSchemas};
+use crate::server::event::Event;
+use crate::server::operation::ProblemSchemas;
 use crate::server::range::Ranges;
 use crate::server::route::Spans;
 use crate::server::serve::{Call, Config, challenge, for_method};
 use crate::trace_context::Remote;
 use crate::{
-    ApiError, Body, Passed, Reason, Rejection, Request, RequestEvent, Response, Verified, auth::Requirement,
-    auth::Scheme, server::auth::SatisfiedSecurity,
+    ApiError, Body, Passed, Reason, Rejection, Request, Response, Verified, auth::Requirement, auth::Scheme,
+    server::auth::SatisfiedSecurity,
 };
 
 /// A boxed future the server's services return. It is the one `futures_util` names.
@@ -324,8 +325,7 @@ impl<O: Operations> Service<Request> for Endpoint<O> {
     fn call(&mut self, mut req: Request) -> Self::Future {
         let shared = Arc::clone(&self.shared);
         let extensions = req.extensions_mut();
-        let routed =
-            extensions.get::<O::Operation>().copied().zip(extensions.get::<RequestEvent<O::Operation>>().cloned());
+        let routed = extensions.get::<O::Operation>().copied().zip(extensions.get::<Event>().cloned());
         let matched = extensions.remove::<MatchedOperation>();
         let security = extensions.remove::<Passed<O::Value>>();
         let (satisfied, uri, spans) = match matched {
@@ -340,9 +340,9 @@ impl<O: Operations> Service<Request> for Endpoint<O> {
                 ));
             };
             let call = Call { config: &shared.config, operation, satisfied, security, event: &event, uri, spans };
-            // A handler that panics answers 500 in the error schema: the panic is in the event, not in the body.
+            // A handler that panics answers 500 in the error schema: the panic is an event in the span, not in the body.
             unwound(shared.ops.call(req, call)).await.map_err(|message| {
-                event.panicked(message);
+                event.panicked(&message);
                 ApiError::new(http::StatusCode::INTERNAL_SERVER_ERROR, "the operation panicked")
             })
         })
@@ -438,45 +438,41 @@ where
     }
 }
 
-/// Returns route, check credentials and run the layers and the operation, with the wide event in the extensions.
+/// Returns route, check credentials and run the layers and the operation, in the span of the request.
 async fn respond<O, S>(shared: Arc<Shared<O>>, mut stack: S, head: http::request::Parts, body: Body) -> Response
 where
     O: Operations,
     S: Service<Request, Response = Response>,
     S::Error: Into<ApiError>,
 {
-    let started = std::time::Instant::now();
     let config = &shared.config;
-    let (operation, spans, op, satisfied, method) = {
-        let target = head.uri.path_and_query().map_or("/", http::uri::PathAndQuery::as_str);
-        let (operation, spans) = match shared.ops.route(head.method.as_str(), target) {
-            Ok(routed) => routed,
-            Err(rejection) => return config.unrouted(shared.ops.errors(), &head, rejection),
-        };
-        let op = crate::Operation::op(operation);
-        let method = head.method.clone();
-        let raw_query = head.uri.query().unwrap_or_default();
-        let satisfied =
-            crate::server::auth::check_auth(&head.headers, &crate::params::parse_query(raw_query), op.security);
-        match satisfied {
-            Some(satisfied) => (operation, spans, op, satisfied, method),
-            None => return refused(config, operation, &method, Reason::Unauthorized, head.headers.clone(), started),
-        }
+    let target = head.uri.path_and_query().map_or("/", http::uri::PathAndQuery::as_str);
+    let (operation, spans) = match shared.ops.route(head.method.as_str(), target) {
+        Ok(routed) => routed,
+        Err(rejection) => return config.unrouted(shared.ops.errors(), &head, rejection),
+    };
+    let op = crate::Operation::op(operation);
+    let method = head.method.clone();
+    let event = Event::new(Some(op), &method);
+    Remote::of(&head.headers).adopt(event.span());
+    let raw_query = head.uri.query().unwrap_or_default();
+    let Some(satisfied) =
+        crate::server::auth::check_auth(&head.headers, &crate::params::parse_query(raw_query), op.security)
+    else {
+        return refused(config, operation, &method, &event, Reason::Unauthorized, head.headers.clone());
     };
     // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
     let accept = head.headers.get(http::header::ACCEPT).cloned();
     let uri = head.uri.clone();
     let conditions = Conditions::of(&head);
     let ranges = Ranges::of(&head, op.ranges);
-    let remote = Remote::of(&head.headers);
     let mut req = Request::from_parts(head, body);
     let (passed, alternative) = match authorize(&shared.ops, &req, op.security, &satisfied.auth).await {
         Ok(passed) => passed,
-        Err(reason) => return refused(config, operation, &method, reason, req.headers().clone(), started),
+        Err(reason) => return refused(config, operation, &method, &event, reason, req.headers().clone()),
     };
     let mut satisfied = satisfied;
     satisfied.keep(alternative);
-    let event = RequestEvent::new(Some(operation), method.clone());
     event.security(&satisfied);
     let extensions = req.extensions_mut();
     extensions.remove::<Passed<O::Value>>();
@@ -490,7 +486,7 @@ where
         std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(Into::into)?;
         stack.call(req).await.map_err(Into::into)
     };
-    let mut resp = match traced(op, remote, through).await {
+    let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
         Ok(resp) => ranges.answer(conditions.answer(resp)),
         Err(e) => {
             let reason = Reason::Denied(e);
@@ -504,24 +500,23 @@ where
     };
     // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
     challenge(&mut resp, op.security);
-    event.finish(for_method(&method, resp), started)
+    event.finish(for_method(&method, resp))
 }
 
-/// Returns the answer to a request that its credentials did not let through, with its event in the extensions.
+/// Returns the answer to a request that its credentials did not let through, and records why on its span.
 fn refused<Id: crate::Operation>(
     config: &Config<Id>,
     operation: Id,
     method: &http::Method,
+    event: &Event,
     reason: Reason,
     headers: http::HeaderMap,
-    started: std::time::Instant,
 ) -> Response {
     let op = operation.op();
-    let event = RequestEvent::new(Some(operation), method.clone());
     event.fail(&reason);
     let mut resp = config.reject(op.errors, Some(operation), reason, headers);
     challenge(&mut resp, op.security);
-    event.finish(for_method(method, resp), started)
+    event.finish(for_method(method, resp))
 }
 
 /// Returns who sent the request: the first alternative of `requirements` whose every scheme the `Api` accepts and whose
@@ -597,43 +592,6 @@ fn insufficient_scope(scheme: Scheme, required: &[&str], missing: &[&str]) -> Ap
     let challenge = http::HeaderValue::from_str(&challenge)
         .unwrap_or_else(|_| http::HeaderValue::from_static("Bearer error=\"insufficient_scope\""));
     error.with_header(http::header::WWW_AUTHENTICATE, challenge)
-}
-
-/// Returns one span per request. Its name and attributes follow the HTTP server conventions of OpenTelemetry.
-/// `tracing-opentelemetry` exports it as it is. Your layers, your handler and their logs run inside it.
-#[cfg(feature = "tracing")]
-async fn traced(
-    op: &Op,
-    remote: Remote,
-    run: impl Future<Output = Result<Response, ApiError>>,
-) -> Result<Response, ApiError> {
-    let span = tracing::info_span!(
-        "request",
-        "otel.name" = op.span,
-        "otel.kind" = "server",
-        "http.request.method" = op.method,
-        "http.route" = op.route,
-        "http.response.status_code" = tracing::field::Empty,
-        "otel.status_code" = tracing::field::Empty,
-        operation = op.name,
-    );
-    remote.adopt(&span);
-    let resp = tracing::Instrument::instrument(run, span.clone()).await;
-    let status = resp.as_ref().map_or_else(|e| e.status, http::Response::status).as_u16();
-    span.record("http.response.status_code", status);
-    if status >= http::StatusCode::INTERNAL_SERVER_ERROR.as_u16() {
-        span.record("otel.status_code", "ERROR");
-    }
-    resp
-}
-
-#[cfg(not(feature = "tracing"))]
-async fn traced(
-    _: &Op,
-    _: Remote,
-    run: impl Future<Output = Result<Response, ApiError>>,
-) -> Result<Response, ApiError> {
-    run.await
 }
 
 #[cfg(test)]

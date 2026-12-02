@@ -9,6 +9,8 @@
 use clap::{Parser, Subcommand};
 use shop::Catalog;
 use shop::api::{self, operations as ops, types};
+use shop::telemetry::WideEvents;
+use std::time::Duration;
 
 // ANCHOR: allocator
 #[global_allocator]
@@ -101,28 +103,21 @@ async fn main() -> Result<(), Failure> {
 
 // ANCHOR: server
 async fn serve(addr: &str, catalog: Catalog) -> std::io::Result<()> {
+    tracing::subscriber::set_global_default(telemetry()).map_err(std::io::Error::other)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     println!("serving the catalog on http://{addr}/v1");
-    let app = api::Server::new(catalog).into_router();
-    axum::serve(listener, logged(app)).await
+    axum::serve(listener, api::Server::new(catalog).into_router()).await
 }
 // ANCHOR_END: server
 
-// ANCHOR: log
-/// Adds a layer that prints one JSON line per request: the operation, the status, the duration, the body sizes and
-/// more.
-fn logged(app: axum::Router) -> axum::Router {
-    app.layer(axum::middleware::map_response(log))
+// ANCHOR: telemetry
+/// Prints one JSON line per request: every failed request, every request slower than 100 ms and one in ten others.
+fn telemetry() -> impl tracing::Subscriber {
+    use tracing_subscriber::layer::SubscriberExt as _;
+    let wide_events = WideEvents::new(|line| println!("{line}"), Duration::from_millis(100), 10);
+    tracing_subscriber::registry().with(wide_events)
 }
-
-/// Prints the wide event that the server put in the extensions of the response.
-async fn log(resp: axum::response::Response) -> axum::response::Response {
-    if let Some(event) = resp.extensions().get::<api::RequestEvent>() {
-        println!("{}", event.to_json());
-    }
-    resp
-}
-// ANCHOR_END: log
+// ANCHOR_END: telemetry
 
 // ANCHOR: client
 type Client = api::Client<honig::ReqwestTransport>;
