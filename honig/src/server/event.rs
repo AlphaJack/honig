@@ -43,6 +43,7 @@ impl Event {
             "http.request.body.size" = tracing::field::Empty,
             "http.response.body.size" = tracing::field::Empty,
             "error.type" = tracing::field::Empty,
+            "error.detail" = tracing::field::Empty,
             operation = op.map(|op| op.name),
             schemes = tracing::field::Empty,
             scopes = tracing::field::Empty,
@@ -55,9 +56,15 @@ impl Event {
         &self.0
     }
 
-    /// Records why the request was refused, and how many violations it carries.
+    /// Records why the request was refused: its kind, the body or detail of an `ApiError`, and how many violations
+    /// it carries.
     pub(crate) fn fail(&self, reason: &Reason) {
         self.0.record("error.type", reason.name());
+        if let Reason::Denied(e) | Reason::Handler(e) = reason
+            && let Some(text) = e.text()
+        {
+            self.0.record("error.detail", text);
+        }
         let violations = reason.violations().len();
         if violations > 0 {
             self.0.record("violations", violations);

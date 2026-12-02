@@ -14,6 +14,7 @@ The span is named `request`. It follows the HTTP server conventions of OpenTelem
 | `http.response.status_code` | The status |
 | `http.request.body.size`, `http.response.body.size` | The body sizes. A streamed body counts as 0 |
 | `error.type` | Why the server refused the request, such as `invalid` or `unauthorized` |
+| `error.detail` | The body of an `ApiError` as JSON, or what went wrong when the server made the error itself |
 | `otel.status_code` | `ERROR` for a `5xx` |
 | `operation` | The `operationId` in snake case |
 | `schemes`, `scopes` | The security schemes that passed and the scopes that the operation requires, separated by spaces |

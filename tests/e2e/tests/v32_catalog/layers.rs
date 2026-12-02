@@ -8,7 +8,7 @@ use std::time::Duration;
 use subtle::ConstantTimeEq as _;
 
 use axum::response::IntoResponse;
-use shop::api::{self, operations as ops};
+use shop::api::{self, operations as ops, types};
 use tower::ServiceExt;
 
 use super::Catalog;
@@ -34,7 +34,7 @@ fn rate_limited(limit: u32) -> axum::Router {
             if used.fetch_add(1, Ordering::Relaxed) < limit {
                 return Ok(req);
             }
-            Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "rate limit exceeded")
+            Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, &types::Error::new("rate limit exceeded"))
                 .with_header(header::RETRY_AFTER, HeaderValue::from_static("60")))
         }))
         .into_router()
@@ -62,7 +62,7 @@ fn writes_limited(limit: u32) -> axum::Router {
                 | None => false,
             };
             if limited && used.fetch_add(1, Ordering::Relaxed) >= limit {
-                return Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "too many writes"));
+                return Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, &types::Error::new("too many writes")));
             }
             Ok(req)
         }))
@@ -177,7 +177,11 @@ async fn layers_outside_answer_in_the_error_schema() {
 async fn verify(mut req: api::Request) -> Result<api::Request, api::ApiError> {
     let len = honig::read_body(&mut req).await?.len();
     let ok = req.headers().get("x-signature").is_some_and(|v| v == len.to_string().as_str());
-    if ok { Ok(req) } else { Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "invalid signature")) }
+    if ok {
+        Ok(req)
+    } else {
+        Err(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("invalid signature")))
+    }
 }
 // ANCHOR_END: signed-body
 

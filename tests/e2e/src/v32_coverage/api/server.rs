@@ -119,6 +119,7 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
+impl ::honig::ErrorBody for super::types::ArchiveConflict {}
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::SearchJars)],
     &[("POST", Operation::CreateReceipt)],

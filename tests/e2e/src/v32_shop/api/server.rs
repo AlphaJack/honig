@@ -347,6 +347,13 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
+impl ::honig::ErrorBody for super::types::BadRequestError {}
+impl ::honig::ErrorBody for super::types::ForbiddenError {}
+impl ::honig::ErrorBody for super::types::NotFoundError {}
+impl ::honig::ErrorBody for super::types::UnauthorizedError {}
+impl ::honig::ErrorBody for super::types::Conflict {}
+impl ::honig::ErrorBody for super::types::UnprocessableEntity {}
+impl ::honig::ErrorBody for super::types::TooManyRequestsError {}
 pub mod webhooks {
     use super::super::operations as ops;
     use super::error_schema;

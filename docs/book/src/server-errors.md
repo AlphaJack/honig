@@ -46,7 +46,7 @@ The catalog declares its own `Error` with a `message`:
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request. `with_body` sets a body of your own error type, encoded as JSON. It goes out in the media type that the description declares for the operation and status, the one that `Accept` prefers of several, and `application/json` when it declares none:
+Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the status and the body: a type of an error schema of your description, or `honig::Problem`. The body goes out as JSON, in the media type that the description declares for the operation and status, the one that `Accept` prefers of several, and `application/json` when it declares none. The span of the request records it as `error.detail`:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:with-body}}
@@ -64,7 +64,7 @@ Return `Err(api::ApiError)` to refuse a request. `with_body` sets a body of your
 ```
 
 > [!WARNING]
-> The message of an `ApiError` goes out in the error body. Write a message for the client and send the cause to your log, as the example does.
+> The body of an `ApiError` goes to the client. Write it for the client, and send the cause to the span of the request with `tracing::error!`, as the example does.
 
 ## Change the default problem body
 

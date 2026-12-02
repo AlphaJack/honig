@@ -20,11 +20,12 @@ use super::shared::{boxing, hook_name, is_path, op_path, op_static, operation_va
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, snake_ident};
-use crate::emit::rust::syntax::{ident, lit};
+use crate::emit::rust::syntax::{ident, lit, type_ident};
 use crate::ir::Api;
 use crate::ir::http::{Location, OpKind, Operation, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
+use crate::ir::types::{Kind, Ty, TypeId};
 
 /// Returns one `Api` trait method. With `allow_unimplemented` it has a default that answers 501.
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {
@@ -37,10 +38,7 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     let body = if allow_unimplemented {
         quote!({
             let _ = (params, #unused ctx);
-            std::future::ready(Err(::honig::ApiError::new(
-                ::honig::http::StatusCode::NOT_IMPLEMENTED,
-                "not implemented",
-            )))
+            std::future::ready(Err(::honig::__private::not_implemented()))
         })
     } else {
         quote!(;)
@@ -147,6 +145,7 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         .then(|| operation_enum("Operation", &path_ops, &[("Context", "Context"), ("Rejection", "Rejection")]));
     let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
+    let error_bodies = error_bodies(api, space, opts);
     quote! {
         #header
         #ops_import
@@ -164,11 +163,33 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         #values
         #scope
         #error_schemas
+        #(#error_bodies)*
 
         #webhooks
         #router
         #(#ops)*
     }
+}
+
+/// Returns `impl ErrorBody` for each object or union that the JSON body of an error response declares: a handler
+/// builds an `ApiError` from one of them. A twin is the type that it aliases.
+fn error_bodies(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> Vec<TokenStream> {
+    let twins = crate::emit::rust::types::aliases(space, &opts.rust.derives);
+    let mut ids: Vec<TypeId> = (api.http.operations.iter())
+        .flat_map(|op| op.responses.iter().filter(|r| r.is_error()))
+        .flat_map(|r| r.contents.iter().filter(|c| c.kind == MediaKind::Json))
+        .filter_map(|c| if let Ty::Named(id) = space.types.unalias(&c.ty) { Some(*id) } else { None })
+        .map(|id| twins.get(&id.0).map_or(id, |first| TypeId(*first)))
+        .filter(|id| matches!(space.types.get(*id).kind, Kind::Struct(_) | Kind::Union(_)))
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids.into_iter()
+        .map(|id| {
+            let name = type_ident(&space.types.get(id).name);
+            quote!(impl ::honig::ErrorBody for super::types::#name {})
+        })
+        .collect()
 }
 
 /// Returns the `Webhooks` trait and the server of each webhook or callback when the description declares any.

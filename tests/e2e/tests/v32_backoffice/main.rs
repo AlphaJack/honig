@@ -22,7 +22,9 @@ struct Label {
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, api::ApiError> {
-    mutex.lock().map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the back office is unavailable"))
+    mutex.lock().map_err(|_| {
+        api::ApiError::from(honig::Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "the back office is unavailable"))
+    })
 }
 
 impl api::Api for BackOffice {

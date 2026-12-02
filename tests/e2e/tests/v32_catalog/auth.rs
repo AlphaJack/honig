@@ -17,7 +17,7 @@ macro_rules! not_here {
             _: ops::$operation::Security<Self>,
             _: &api::Context<'_>,
         ) -> ops::$operation::Result {
-            Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not here"))
+            Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, &api::types::Error::new("not here")))
         }
     )*};
 }

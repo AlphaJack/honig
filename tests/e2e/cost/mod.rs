@@ -67,7 +67,10 @@ pub fn manifest() -> Vec<String> {
 }
 
 fn unused<T>() -> std::future::Ready<Result<T, mp::api::ApiError>> {
-    std::future::ready(Err(mp::api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "not in the sweep")))
+    std::future::ready(Err(mp::api::ApiError::from(honig::Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "not in the sweep",
+    ))))
 }
 
 struct Scans;
@@ -220,7 +223,10 @@ impl xml::api::Api for Shipments {
 }
 
 fn not_here<T>() -> std::future::Ready<Result<T, val::api::ApiError>> {
-    std::future::ready(Err(val::api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "not in the sweep")))
+    std::future::ready(Err(val::api::ApiError::from(honig::Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "not in the sweep",
+    ))))
 }
 
 struct Members;

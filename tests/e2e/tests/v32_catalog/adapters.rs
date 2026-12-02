@@ -147,7 +147,11 @@ async fn the_client_retries_until_the_server_answers() {
     let router = api::Server::new(Catalog::default())
         .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
             let fail = failures.fetch_sub(1, std::sync::atomic::Ordering::Relaxed) > 0;
-            if fail { Err(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "starting up")) } else { Ok(req) }
+            if fail {
+                Err(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, &types::Error::new("starting up")))
+            } else {
+                Ok(req)
+            }
         }))
         .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -164,7 +168,10 @@ async fn the_client_sends_a_failed_post_once() {
     let router = api::Server::new(Catalog::default())
         .operation_layer(tower::filter::FilterLayer::new(move |_: api::Request| {
             seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            Err::<api::Request, _>(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "starting up"))
+            Err::<api::Request, _>(api::ApiError::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                &types::Error::new("starting up"),
+            ))
         }))
         .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

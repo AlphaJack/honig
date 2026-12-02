@@ -5,7 +5,7 @@ use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use shop::api::{self, operations as ops};
+use shop::api::{self, operations as ops, types};
 use shop::telemetry::WideEvents;
 
 use super::Catalog;
@@ -116,15 +116,16 @@ fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
     assert!(records[0].get("operation").is_none(), "{records:?}");
 }
 
-/// The event records why the request was refused. A layer's 401 is `unauthorized`.
+/// The event records why the request was refused and the body of the error. A layer's 401 is `unauthorized`.
 #[test]
-fn the_event_holds_the_reason_of_a_refusal() {
+fn the_event_records_the_reason_and_the_body_of_a_refusal() {
     let refusing = tower::filter::FilterLayer::new(|_: api::Request| {
-        Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, "expired session"))
+        Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("expired session")))
     });
     let server = api::Server::new(Catalog::default()).operation_layer(refusing);
     let client = api::Client::new(server.into_service()).with_api_key("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap_err());
     assert_eq!(records[0]["error.type"], "unauthorized");
+    assert_eq!(records[0]["error.detail"], r#"{"message":"expired session"}"#);
     assert_eq!(records[0]["http.response.status_code"], 401);
 }

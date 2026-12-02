@@ -88,6 +88,8 @@ fn error_schema(
         _ => ERROR_SCHEMA_0,
     }
 }
+impl ::honig::ErrorBody for super::types::Refusal {}
+impl ::honig::ErrorBody for super::types::Problem {}
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::GetMode)],
     &[("POST", Operation::CreateCustomer)],

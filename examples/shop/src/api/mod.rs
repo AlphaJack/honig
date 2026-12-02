@@ -39,8 +39,8 @@ pub use server::{Api, Operation, Context, Rejection, Server, webhooks};
 #[cfg(test)]
 mod documented_examples;
 pub use ::honig::{
-    ApiError, Blob, Body, BuildError, ClientError, Credential, Framing, Granted,
-    InstanceLocation, ItemStream, Items, Message, Nullable, Passed, ProblemSchema,
-    Reason, Request, Response, Secured, ServerUrl, Streamed, Transport, UriStr, Verified,
-    Violation, send, send_streaming,
+    ApiError, Blob, Body, BuildError, ClientError, Credential, ErrorBody, Framing,
+    Granted, InstanceLocation, ItemStream, Items, Message, Nullable, Passed,
+    ProblemSchema, Reason, Request, Response, Secured, ServerUrl, Streamed, Transport,
+    UriStr, Verified, Violation, send, send_streaming,
 };

@@ -83,7 +83,10 @@ impl api::Api for Server {
                 etag: Some(format!("\"v{version}\"")),
                 last_modified: Some(LAST_MODIFIED.to_owned()),
             }),
-            Some(Err(_)) => Err(api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned")),
+            Some(Err(_)) => Err(api::ApiError::from(honig::Problem::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "manifest lock poisoned",
+            ))),
             None => Ok(ops::get_manifest::Response::NotFound),
         })
     }
@@ -93,10 +96,9 @@ impl api::Api for Server {
         p: ops::replace_manifest::Params,
         ctx: &api::Context<'_>,
     ) -> Result<ops::replace_manifest::Response, api::ApiError> {
-        let mut manifest = self
-            .manifest
-            .lock()
-            .map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))?;
+        let mut manifest = self.manifest.lock().map_err(|_| {
+            api::ApiError::from(honig::Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))
+        })?;
         let etag = format!("\"v{}\"", manifest.0);
         // 412 unless the client changed the version it received.
         ctx.preconditions(Some(honig::CacheValidators { etag: Some(&etag), last_modified: Some(LAST_MODIFIED) }))?;

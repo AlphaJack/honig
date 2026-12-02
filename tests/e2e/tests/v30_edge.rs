@@ -82,7 +82,7 @@ impl api::Api for Seen {
         if let Ok(mut s) = self.0.lock() {
             *s = Some(p.limit.get());
         }
-        std::future::ready(Err(api::ApiError::new(StatusCode::IM_A_TEAPOT, "seen")))
+        std::future::ready(Err(api::ApiError::from(honig::Problem::new(StatusCode::IM_A_TEAPOT, "seen"))))
     }
     fn create_order(
         &self,
@@ -90,7 +90,7 @@ impl api::Api for Seen {
         _: ops::create_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(StatusCode::IM_A_TEAPOT, "seen")))
+        std::future::ready(Err(api::ApiError::from(honig::Problem::new(StatusCode::IM_A_TEAPOT, "seen"))))
     }
     fn get_order(
         &self,
@@ -98,7 +98,10 @@ impl api::Api for Seen {
         _: ops::get_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::get_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not used by this test")))
+        std::future::ready(Err(api::ApiError::from(honig::Problem::new(
+            StatusCode::NOT_IMPLEMENTED,
+            "not used by this test",
+        ))))
     }
     fn upload_document(
         &self,
@@ -106,7 +109,10 @@ impl api::Api for Seen {
         _: ops::upload_document::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::upload_document::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not used by this test")))
+        std::future::ready(Err(api::ApiError::from(honig::Problem::new(
+            StatusCode::NOT_IMPLEMENTED,
+            "not used by this test",
+        ))))
     }
     fn cookie_form_fa(
         &self,

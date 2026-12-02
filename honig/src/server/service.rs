@@ -289,7 +289,12 @@ impl<Id: crate::Operation> ErrorResponses<Id> {
     /// `error_response` option.
     #[must_use]
     pub fn response(&self, status: http::StatusCode, detail: impl Into<String>) -> Response {
-        self.config.reject(self.schemas, None, Reason::Denied(ApiError::new(status, detail)), http::HeaderMap::new())
+        self.config.reject(
+            self.schemas,
+            None,
+            Reason::Denied(ApiError::detailed(status, detail)),
+            http::HeaderMap::new(),
+        )
     }
 }
 
@@ -334,7 +339,7 @@ impl<O: Operations> Service<Request> for Endpoint<O> {
         };
         Box::pin(async move {
             let Some((operation, event)) = routed else {
-                return Err(ApiError::new(
+                return Err(ApiError::detailed(
                     http::StatusCode::INTERNAL_SERVER_ERROR,
                     "a request that the server did not route",
                 ));
@@ -343,7 +348,7 @@ impl<O: Operations> Service<Request> for Endpoint<O> {
             // A handler that panics answers 500 in the error schema: the panic is an event in the span, not in the body.
             unwound(shared.ops.call(req, call)).await.map_err(|message| {
                 event.panicked(&message);
-                ApiError::new(http::StatusCode::INTERNAL_SERVER_ERROR, "the operation panicked")
+                ApiError::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, "the operation panicked")
             })
         })
     }
@@ -584,7 +589,7 @@ async fn authorize<'r, O: Operations>(
 fn insufficient_scope(scheme: Scheme, required: &[&str], missing: &[&str]) -> ApiError {
     let names: Vec<String> = missing.iter().map(|s| format!("`{s}`")).collect();
     let message = format!("the credentials lack some required scopes: {}", names.join(", "));
-    let error = ApiError::new(http::StatusCode::FORBIDDEN, message);
+    let error = ApiError::detailed(http::StatusCode::FORBIDDEN, message);
     if !matches!(scheme, Scheme::Bearer(_)) {
         return error;
     }
@@ -611,10 +616,10 @@ mod tests {
     #[test]
     fn a_layers_boxed_error_is_503_unless_it_is_an_api_error() {
         let own: Box<dyn std::error::Error + Send + Sync> =
-            Box::new(ApiError::new(http::StatusCode::TOO_MANY_REQUESTS, "slow down"));
+            Box::new(ApiError::detailed(http::StatusCode::TOO_MANY_REQUESTS, "slow down"));
         assert_eq!(ApiError::from(own).status, 429, "a later layer's refusal passes through");
         let elapsed: Box<dyn std::error::Error + Send + Sync> = "request timed out".into();
         let e = ApiError::from(elapsed);
-        assert_eq!((e.status.as_u16(), e.message.as_str()), (503, "request timed out"));
+        assert_eq!((e.status.as_u16(), e.detail.as_deref()), (503, Some("request timed out")));
     }
 }

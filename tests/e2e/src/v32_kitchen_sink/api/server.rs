@@ -249,6 +249,7 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     ERROR_SCHEMA_0
 }
+impl ::honig::ErrorBody for super::types::Error {}
 pub mod webhooks {
     use super::super::operations as ops;
     use super::error_schema;
