@@ -23,7 +23,7 @@ fn with_live_updates() -> axum::Router {
 
 async fn count_products(mut socket: WebSocket, catalog: Arc<Catalog>) {
     while let Some(Ok(Message::Text(_))) = socket.recv().await {
-        let count = catalog.count().unwrap_or(0);
+        let count = catalog.count();
         if socket.send(Message::Text(count.to_string().into())).await.is_err() {
             break;
         }
