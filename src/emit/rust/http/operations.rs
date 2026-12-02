@@ -629,11 +629,14 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     }
     let text = quote!(#(#required)* #(#optional)* #(#fixed)*).to_string();
     let types_import = crate::emit::rust::http::shared::types_import(text.contains("types ::"));
+    let bodies = op.body.iter().flat_map(|b| &b.contents).map(|c| &c.ty);
+    let parses = op.params.iter().map(|p| &p.ty).chain(bodies).any(|t| crate::emit::rust::types::parses(space, t));
+    let plain = (!parses).then(|| quote!(plain));
     Some(quote! {
         pub mod builders {
             #types_import
             ::honig::typestate_builder! {
-                Params => super::Params;
+                #plain Params => super::Params;
                 required { #(#required),* }
                 optional { #(#optional),* }
                 fixed { #(#fixed),* }

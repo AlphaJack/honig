@@ -14,7 +14,7 @@ pub mod get_export {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
             }
@@ -66,7 +66,7 @@ pub mod get_thumbnail {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
             }
@@ -110,7 +110,7 @@ pub mod get_manifest {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
             }
@@ -170,7 +170,7 @@ pub mod replace_manifest {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
                 body(body): R1: Vec<String> = "body",

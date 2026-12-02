@@ -1559,7 +1559,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        EventPayloadContent => super::EventPayloadContent;
+        plain EventPayloadContent => super::EventPayloadContent;
         required {
             n(n): R0: i64 = "n",
         }

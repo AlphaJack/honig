@@ -166,7 +166,7 @@ pub mod create_order {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::OrderRequest = "body",
             }
@@ -529,7 +529,7 @@ pub mod cookie_form_fa {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: Vec<String> = "color",
             }
@@ -569,7 +569,7 @@ pub mod cookie_form_fo {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::CookieFormFoColor = "color",
             }

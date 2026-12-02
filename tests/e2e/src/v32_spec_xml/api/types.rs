@@ -437,7 +437,7 @@ impl ::honig::__private::XmlShape for XmlWithNullValuesOk {
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        Person => super::Person;
+        plain Person => super::Person;
         required {}
         optional {
             id(id): i32 = "id" => some, None,
@@ -446,7 +446,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Documentation => super::Documentation;
+        plain Documentation => super::Documentation;
         required {}
         optional {
             content(content): String = "content" => some, None,
@@ -454,7 +454,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        NoXmlObjectOk => super::NoXmlObjectOk;
+        plain NoXmlObjectOk => super::NoXmlObjectOk;
         required {}
         optional {
             products(products): String = "products" => some, None,
@@ -462,7 +462,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        NoXmlObjectArrayOk => super::NoXmlObjectArrayOk;
+        plain NoXmlObjectArrayOk => super::NoXmlObjectArrayOk;
         required {}
         optional {
             products(products): Vec<String> = "products" => some, None,
@@ -470,7 +470,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        XmlArrayItemNamesOk => super::XmlArrayItemNamesOk;
+        plain XmlArrayItemNamesOk => super::XmlArrayItemNamesOk;
         required {}
         optional {
             products(products): Vec<String> = "products" => some, None,
@@ -478,7 +478,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        XmlArrayNameWithoutWrapperOk => super::XmlArrayNameWithoutWrapperOk;
+        plain XmlArrayNameWithoutWrapperOk => super::XmlArrayNameWithoutWrapperOk;
         required {}
         optional {
             products(products): Vec<String> = "products" => some, None,
@@ -486,7 +486,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        XmlArrayWrappedOk => super::XmlArrayWrappedOk;
+        plain XmlArrayWrappedOk => super::XmlArrayWrappedOk;
         required {}
         optional {
             products(products): Vec<String> = "products" => some, None,
@@ -494,7 +494,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        XmlArrayWrappedItemNamesOk => super::XmlArrayWrappedItemNamesOk;
+        plain XmlArrayWrappedItemNamesOk => super::XmlArrayWrappedItemNamesOk;
         required {}
         optional {
             products(products): Vec<String> = "products" => some, None,
@@ -502,7 +502,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        XmlArrayWrappedRenamedOk => super::XmlArrayWrappedRenamedOk;
+        plain XmlArrayWrappedRenamedOk => super::XmlArrayWrappedRenamedOk;
         required {}
         optional {
             products(products): Vec<String> = "products" => some, None,
@@ -510,7 +510,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ElementsWithAttributesAndTextOkItemObject => super::ElementsWithAttributesAndTextOkItemObject;
+        plain ElementsWithAttributesAndTextOkItemObject => super::ElementsWithAttributesAndTextOkItemObject;
         required {}
         optional {
             kind(kind): String = "kind" => some, None,
@@ -519,7 +519,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        XmlWithNullValuesOk => super::XmlWithNullValuesOk;
+        plain XmlWithNullValuesOk => super::XmlWithNullValuesOk;
         required {
             count(count): R0: Option<f64> = "count",
             description(description): R1: String = "description",

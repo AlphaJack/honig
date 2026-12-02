@@ -273,7 +273,7 @@ impl ::honig::__private::XmlShape for Customs {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        Shipment => super::Shipment;
+        plain Shipment => super::Shipment;
         required {
             id(id): R0: i64 = "id",
             recipient(recipient): R1: String = "recipient",
@@ -291,7 +291,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Parcel => super::Parcel;
+        plain Parcel => super::Parcel;
         required {
             name(name): R0: String = "name",
         }
@@ -301,7 +301,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Fee => super::Fee;
+        plain Fee => super::Fee;
         required {
             amount(amount): R0: String = "amount",
         }
@@ -311,7 +311,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Note => super::Note;
+        plain Note => super::Note;
         required {
             text(text): R0: String = "text",
         }
@@ -321,7 +321,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Customs => super::Customs;
+        plain Customs => super::Customs;
         required {
             tariff(tariff): R0: String = "tariff",
         }

@@ -138,7 +138,7 @@ pub mod get_item {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
             }
@@ -271,7 +271,7 @@ pub mod post_closed {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::Closed = "body",
             }
@@ -311,7 +311,7 @@ pub mod optional_body {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): std::collections::BTreeMap<String, serde_json::Value> = "body" => some, None,
@@ -352,7 +352,7 @@ pub mod post_product {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::Product = "body",
             }
@@ -393,7 +393,7 @@ pub mod upload {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::UploadBody = "body",
             }
@@ -472,7 +472,7 @@ pub mod filter {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 where_(where_): types::Closed = "where" => some, None,

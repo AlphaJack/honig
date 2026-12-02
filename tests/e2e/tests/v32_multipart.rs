@@ -52,7 +52,7 @@ async fn send_icon(
     client: &Client<impl api::Transport>,
     png: Vec<u8>,
 ) -> Result<ops::put_icon::Response, api::ClientError> {
-    let body = types::PutIconBody { name: Some("logo".to_owned()), icon: api::Binary::from(png) };
+    let body: types::PutIconBody = types::PutIconBody::builder().icon(png).name("logo").build();
     client.put_icon(ops::put_icon::Params::new(body)).await
 }
 

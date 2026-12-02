@@ -21,7 +21,7 @@ pub mod get_file {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 path(path): R0: String = "path",
             }

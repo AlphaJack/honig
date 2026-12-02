@@ -55,7 +55,7 @@ impl SubscribeBody {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        Product => super::Product;
+        plain Product => super::Product;
         required {
             id(id): R0: i64 = "id",
             name(name): R1: String = "name",

@@ -8,7 +8,7 @@
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        PutFileOk => super::PutFileOk;
+        plain PutFileOk => super::PutFileOk;
         required {
             bytes(bytes): R0: i64 = "bytes",
             chunks(chunks): R1: i64 = "chunks",

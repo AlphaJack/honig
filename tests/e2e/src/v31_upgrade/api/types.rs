@@ -24,7 +24,7 @@ impl GetFileOk {
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        GetFileOk => super::GetFileOk;
+        plain GetFileOk => super::GetFileOk;
         required {}
         optional {
             path(path): String = "path" => some, None,

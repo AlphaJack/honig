@@ -14,7 +14,7 @@ pub type Arr = Vec<String>;
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        Obj => super::Obj;
+        plain Obj => super::Obj;
         required {
             r(r): R0: i64 = "R",
             g(g): R1: i64 = "G",

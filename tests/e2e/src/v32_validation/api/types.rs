@@ -5285,7 +5285,7 @@ impl TryFrom<serde_json::Value> for NotChecked3 {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        Listing => super::Listing;
+        plain Listing => super::Listing;
         required {
             sku(sku): R0: types::Sku = "sku",
             title(title): R1: types::Title = "title",
@@ -5302,7 +5302,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Stamp => super::Stamp;
+        plain Stamp => super::Stamp;
         required {}
         optional {
             at(at): String = "at" => nullable, ::honig::Nullable::Absent,
@@ -5359,7 +5359,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Ledger => super::Ledger;
+        plain Ledger => super::Ledger;
         required {}
         optional {
             entries(entries): Vec<types::Entry> = "entries" => some, None,
@@ -5376,7 +5376,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        EntryFields => super::EntryFields;
+        plain EntryFields => super::EntryFields;
         required {}
         optional {
             lines(lines): Vec<types::Line> = "lines" => some, None,
@@ -5392,7 +5392,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Refusal => super::Refusal;
+        plain Refusal => super::Refusal;
         required {
             detail(detail): R0: String = "detail",
         }
@@ -5402,7 +5402,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Problem => super::Problem;
+        plain Problem => super::Problem;
         required {
             code(code): R0: types::ProblemCode = "code",
             status(status): R1: i32 = "status",
@@ -5412,7 +5412,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Closed => super::Closed;
+        plain Closed => super::Closed;
         required {
             name(name): R0: String = "name",
         }
@@ -5420,7 +5420,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        NoOptions => super::NoOptions; required {} optional {} fixed {}
+        plain NoOptions => super::NoOptions; required {} optional {} fixed {}
     }
     ::honig::typestate_builder! {
         Badge => super::Badge;
@@ -5433,7 +5433,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Login => super::Login;
+        plain Login => super::Login;
         required {
             user(user): R0: String = "user",
             token(token): R1: String = "token",
@@ -5489,7 +5489,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Settings => super::Settings;
+        plain Settings => super::Settings;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -5548,7 +5548,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TaggedLabel => super::TaggedLabel;
+        plain TaggedLabel => super::TaggedLabel;
         required {}
         optional {
             size(size): i64 = "size" => some, None,
@@ -5559,7 +5559,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        TaggedColour => super::TaggedColour;
+        plain TaggedColour => super::TaggedColour;
         required {}
         optional {
             size(size): i64 = "size" => some, None,
@@ -5570,7 +5570,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ImpliedObject => super::ImpliedObject;
+        plain ImpliedObject => super::ImpliedObject;
         required {
             name(name): R0: String = "name",
         }
@@ -5578,7 +5578,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ReachVariant1 => super::ReachVariant1;
+        plain ReachVariant1 => super::ReachVariant1;
         required {
             email(email): R0: String = "email",
         }
@@ -5588,7 +5588,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ReachVariant2 => super::ReachVariant2;
+        plain ReachVariant2 => super::ReachVariant2;
         required {
             phone(phone): R0: String = "phone",
         }
@@ -5598,7 +5598,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        LooseKindKind => super::LooseKindKind;
+        plain LooseKindKind => super::LooseKindKind;
         required {}
         optional {
             kind(kind): types::ObjectKind = "kind" => some, None,
@@ -5606,7 +5606,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        LooseKindVariant2 => super::LooseKindVariant2;
+        plain LooseKindVariant2 => super::LooseKindVariant2;
         required {
             n(n): R0: i64 = "n",
         }
@@ -5616,7 +5616,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TreeVariant2 => super::TreeVariant2;
+        plain TreeVariant2 => super::TreeVariant2;
         required {
             items(items): R0: Vec<types::Tree> = "items",
             x(x): R1: String = "x",
@@ -5625,7 +5625,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TreeVariant1 => super::TreeVariant1;
+        plain TreeVariant1 => super::TreeVariant1;
         required {
             items(items): R0: Vec<types::Tree> = "items",
             x(x): R1: i64 = "x",
@@ -5634,7 +5634,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        BundleVariant2 => super::BundleVariant2;
+        plain BundleVariant2 => super::BundleVariant2;
         required {}
         optional {
             contents(contents): Box<types::Bundle> = "contents" => some, None,
@@ -5643,7 +5643,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        BundleVariant1 => super::BundleVariant1;
+        plain BundleVariant1 => super::BundleVariant1;
         required {}
         optional {
             contents(contents): Box<types::Bundle> = "contents" => some, None,
@@ -5674,7 +5674,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        MetaObject => super::MetaObject;
+        plain MetaObject => super::MetaObject;
         required {}
         optional {
             count(count): i64 = "count" => some, None,
@@ -5682,7 +5682,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ParcelsItem => super::ParcelsItem;
+        plain ParcelsItem => super::ParcelsItem;
         required {}
         optional {
             fragile(fragile): bool = "fragile" => some, None,
@@ -5729,7 +5729,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        TaggedUnevaluatedPropertiesObject => super::TaggedUnevaluatedPropertiesObject;
+        plain TaggedUnevaluatedPropertiesObject => super::TaggedUnevaluatedPropertiesObject;
         required {}
         optional {}
         fixed {
@@ -5738,7 +5738,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        TaggedUnevaluatedProperties2Object => super::TaggedUnevaluatedProperties2Object;
+        plain TaggedUnevaluatedProperties2Object => super::TaggedUnevaluatedProperties2Object;
         required {}
         optional {}
         fixed {
@@ -5747,7 +5747,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        KindedIfObject => super::KindedIfObject;
+        plain KindedIfObject => super::KindedIfObject;
         required {}
         optional {
             kind(kind): types::KindedIfObjectKind = "kind" => some, None,
@@ -5757,7 +5757,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Not2Object => super::Not2Object;
+        plain Not2Object => super::Not2Object;
         required {}
         optional {
             kind(kind): types::Not2ObjectKind = "kind" => some, None,
@@ -5767,7 +5767,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Not4Object => super::Not4Object;
+        plain Not4Object => super::Not4Object;
         required {}
         optional {}
         fixed {
@@ -5776,7 +5776,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ShipmentInternationalNotObject => super::ShipmentInternationalNotObject;
+        plain ShipmentInternationalNotObject => super::ShipmentInternationalNotObject;
         required {}
         optional {}
         fixed {
@@ -5813,7 +5813,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        KindedProperties => super::KindedProperties;
+        plain KindedProperties => super::KindedProperties;
         required {}
         optional {
             kind(kind): String = "kind" => some, None,
@@ -5822,7 +5822,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TwoElsesProperties => super::TwoElsesProperties;
+        plain TwoElsesProperties => super::TwoElsesProperties;
         required {
             kind(kind): R0: String = "kind",
         }
@@ -5834,7 +5834,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        VoucherProperties => super::VoucherProperties;
+        plain VoucherProperties => super::VoucherProperties;
         required {}
         optional {
             code(code): String = "code" => some, None,
@@ -5843,7 +5843,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentProperties => super::PaymentProperties;
+        plain PaymentProperties => super::PaymentProperties;
         required {}
         optional {
             card(card): String = "card" => some, None,
@@ -5854,7 +5854,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PairProperties => super::PairProperties;
+        plain PairProperties => super::PairProperties;
         required {}
         optional {
             a(a): String = "a" => some, None,
@@ -5865,7 +5865,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProfileProperties => super::ProfileProperties;
+        plain ProfileProperties => super::ProfileProperties;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -5898,7 +5898,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        LabelsProperties => super::LabelsProperties;
+        plain LabelsProperties => super::LabelsProperties;
         required {}
         optional {}
         fixed {

@@ -11,7 +11,7 @@ pub mod search_jars {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 organic(organic): R0: bool = "organic",
                 raw(raw): R1: bool = "raw",
@@ -79,7 +79,7 @@ pub mod create_receipt {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::ReceiptRequest = "body" => some, None,
@@ -126,7 +126,7 @@ pub mod create_tasting {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::TastingRequest = "body" => some, None,
@@ -170,7 +170,7 @@ pub mod move_ {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
             }
@@ -215,7 +215,7 @@ pub mod match_ {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
             }
@@ -341,7 +341,7 @@ pub mod get_report {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: i64 = "id",
             }
@@ -402,7 +402,7 @@ pub mod get_catalog {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 q(q): String = "q" => some, None,
@@ -442,7 +442,7 @@ pub mod get_catalog_params {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 q(q): String = "q" => some, None,
@@ -657,7 +657,7 @@ pub mod add_note {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::Note = "body",
             }
@@ -734,7 +734,7 @@ pub mod find_box {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 width(width): R0: i64 = "width",
                 height(height): R1: i64 = "height",

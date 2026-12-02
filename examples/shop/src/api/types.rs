@@ -395,7 +395,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Course => super::Course;
+        plain Course => super::Course;
         required {
             id(id): R0: i64 = "id",
             name(name): R1: String = "name",
@@ -408,7 +408,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProductEvent => super::ProductEvent;
+        plain ProductEvent => super::ProductEvent;
         required {
             event(event): R0: types::ProductEventEvent = "event",
             product(product): R1: types::Product = "product",
@@ -417,7 +417,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Error => super::Error;
+        plain Error => super::Error;
         required {
             message(message): R0: String = "message",
         }
@@ -438,7 +438,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        CourseRequest => super::CourseRequest;
+        plain CourseRequest => super::CourseRequest;
         required {
             name(name): R0: String = "name",
         }
@@ -450,7 +450,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProductEventRequest => super::ProductEventRequest;
+        plain ProductEventRequest => super::ProductEventRequest;
         required {
             event(event): R0: types::ProductEventEvent = "event",
             product(product): R1: types::ProductRequest = "product",
