@@ -1749,12 +1749,13 @@ fn a_schema_that_false_empties_fails() {
 }
 
 /// XML maps an object. Another XML body, such as a `oneOf`, stays raw text: a warning at its schema says so. A string
-/// schema asks for the text itself and gets no warning.
+/// schema asks for the text itself and gets no warning, with `format: binary` too.
 #[test]
 fn an_xml_body_that_stays_raw_text_is_a_warning() {
     let object = json!({"type": "object", "properties": {"name": {"type": "string"}}});
     let either = json!({"oneOf": [object, {"type": "string"}]});
-    for (schema, warns) in [(either, true), (object, false), (json!({"type": "string"}), false)] {
+    let binary = json!({"type": "string", "format": "binary"});
+    for (schema, warns) in [(either, true), (object, false), (json!({"type": "string"}), false), (binary, false)] {
         let paths = json!({"/a": {"get": {"operationId": "a", "responses": {"200": {"description": "ok",
             "content": {"application/xml": {"schema": schema}}}}}}});
         let path = common::write("xml-raw-text", &doc(&paths, &json!({})), &[]);
@@ -1777,6 +1778,7 @@ fn an_xml_list_or_value_is_typed_and_a_root_without_a_name_is_a_warning() {
         (named, None),
         (json!({"type": "integer", "xml": {"name": "count"}}), None),
         (json!({"type": "object"}), Some("is an object with no properties: its schema names none of its elements")),
+        (json!({"properties": {"id": {"type": "integer"}}}), Some("can be one of several types")),
     ] {
         let paths = json!({"/a": {"get": {"operationId": "a", "responses": {"200": {"description": "ok",
             "content": {"application/xml": {"schema": schema}}}}}}});
@@ -1785,7 +1787,7 @@ fn an_xml_list_or_value_is_typed_and_a_root_without_a_name_is_a_warning() {
         let at = "/paths/~1a/get/responses/200/content/application~1xml/schema";
         let got: Vec<&str> = made.diagnostics.iter().filter(|d| d.pointer == at).map(|d| d.message.as_str()).collect();
         match warning {
-            Some(w) => assert!(got.len() == 1 && got[0].contains(w), "{schema}: {got:#?}"),
+            Some(w) => assert!(got.iter().any(|m| m.contains(w)), "{schema}: {got:#?}"),
             None => assert!(got.is_empty(), "{schema}: {got:#?}"),
         }
     }

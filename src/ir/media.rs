@@ -109,10 +109,10 @@ pub(crate) struct XmlRoot {
 }
 
 /// Returns `ty` when XML maps it: an object, a list of objects or values, or a value. Anything else stays the raw text,
-/// `None`, with a warning unless the schema asks for text or says nothing.
+/// `None`, with a warning unless the schema asks for text or bytes or says nothing.
 pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &str, media: &str) -> Option<Ty> {
     let t = b.unaliased(&ty);
-    let why = if matches!(t, Ty::String | Ty::Any) {
+    let why = if matches!(t, Ty::String | Ty::Any | Ty::Bytes | Ty::Binary) {
         return None;
     } else if b.is_struct(t) || is_value(b, t) || is_list(b, t) {
         return Some(ty);
@@ -120,6 +120,8 @@ pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &str, media: &str) -> Opt
         "is an object with no properties: its schema names none of its elements, so it"
     } else if is_string(b, t) {
         "is a string: it"
+    } else if matches!(t, Ty::Named(id) if matches!(b.defs[id.0].kind, Kind::Union(_))) {
+        "can be one of several types: it"
     } else {
         "is no object, list or value: it"
     };
