@@ -66,25 +66,6 @@ pub(crate) fn wrap(types: &mut TypeSpace, http: &mut Http) {
         for p in &mut op.params {
             p.ty = space.wrap(&p.ty, &p.constraints, &op.name.and(&p.name));
         }
-        let Some(b) = &mut op.body else { continue };
-        let body = op.name.and(&Name::new("Body"));
-        let one = b.contents.len() == 1;
-        for (i, c) in b.contents.iter_mut().enumerate() {
-            let own =
-                if one { b.constraints.clone() } else { b.variant_constraints.get(i).cloned().unwrap_or_default() };
-            let name = if one { body.clone() } else { body.and(&c.variant) };
-            // The items of a body decoded as it arrives are checked one at a time. Its `minItems`, `maxItems` and
-            // `uniqueItems` apply to the items as they arrive (`Content::item_limits`).
-            if c.streams() {
-                if let Ty::Vec(item) = &c.ty {
-                    let item = space.wrap(item, &own.item_constraints(), &name.and(&Name::new("Item")));
-                    c.ty = Ty::Vec(Box::new(item));
-                }
-                continue;
-            }
-            // An optional body is an `Option` of its content: the content type gets the checks.
-            c.ty = space.wrap(&c.ty, &own, &name);
-        }
     }
 }
 
