@@ -47,7 +47,16 @@ pub(crate) fn build(test: &str, doc: &Value, files: &[(&str, &Value)]) -> (crate
 
 /// The generated files of `doc` (written as `test`).
 pub(crate) fn generate(test: &str, doc: &Value, opts: &crate::emit::Options) -> Vec<(String, String)> {
-    crate::generate::generate(&write(test, doc, &[]), opts).expect("generates").files
+    try_generate(test, doc, opts).expect("generates").files
+}
+
+/// Generates `doc` (written as `test`), or the diagnostics that stopped it.
+pub(crate) fn try_generate(
+    test: &str,
+    doc: &Value,
+    opts: &crate::emit::Options,
+) -> Result<crate::generate::Generated, crate::diag::Diagnostics> {
+    crate::generate::generate(&write(test, doc, &[]), opts)
 }
 
 /// One generated file by name.
