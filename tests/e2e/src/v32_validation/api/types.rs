@@ -3084,7 +3084,7 @@ impl TryFrom<f64> for PriceAmount {
 #[serde(transparent)]
 pub struct CustomerName(pub(super) String);
 impl CustomerName {
-    pub const PATTERN: &'static str = "^\\p{Lu}";
+    pub const PATTERN: &'static str = r"^\p{Lu}";
 }
 impl TryFrom<String> for CustomerName {
     type Error = ::honig::BuildError;
@@ -3107,7 +3107,7 @@ impl TryFrom<String> for CustomerName {
                     &::honig::InstanceLocation::Root,
                     {
                         static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^\\p{Lu}",
+                            r"^\p{Lu}",
                         );
                         &RE
                     },

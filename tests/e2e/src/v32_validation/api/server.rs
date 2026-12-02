@@ -70,7 +70,7 @@ const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
         media: "application/problem+json",
         fields: &[
             ("detail", ::honig::ProblemMember::Detail),
-            ("object", ::honig::ProblemMember::Const("\"error\"")),
+            ("object", ::honig::ProblemMember::Const(r#""error""#)),
         ],
         open: true,
     },

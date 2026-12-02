@@ -5,31 +5,27 @@
 )]
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
-    at: &str,
+    at: &'static str,
     text: &str,
-) {
-    if let Err(e) = serde_json::from_str::<T>(text) {
-        mismatches.push(format!("{at}: {e}"));
-    }
+) -> Option<String> {
+    serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
 }
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    value::<
-        types::Course,
-    >(
-        &mut mismatches,
-        "/components/schemas/Course/examples/0",
-        "{\"id\":7,\"kind\":\"course\",\"name\":\"Beekeeping for beginners\",\"seats\":12}",
-    );
-    value::<
-        types::Error,
-    >(
-        &mut mismatches,
-        "/components/schemas/Error/examples/0",
-        "{\"message\":\"no such product\"}",
-    );
+    let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[
+        (
+            "/components/schemas/Course/examples/0",
+            r#"{"id":7,"kind":"course","name":"Beekeeping for beginners","seats":12}"#,
+            value::<types::Course>,
+        ),
+        (
+            "/components/schemas/Error/examples/0",
+            r#"{"message":"no such product"}"#,
+            value::<types::Error>,
+        ),
+    ];
+    mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
     assert!(
         mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
         .join("\n")

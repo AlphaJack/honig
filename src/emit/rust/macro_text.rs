@@ -21,6 +21,7 @@ const INLINE: usize = 80;
 
 /// Returns `file` printed by `prettyplease`, with the body of each Honig macro printed as written: items for
 /// `object!`, one entry per line for the list macros. A macro inside an inline module is printed at its indentation.
+/// A string literal with quotes or backslashes is printed as a raw string.
 pub(crate) fn unparse(mut file: syn::File) -> String {
     let mut bodies = Vec::new();
     mark(&mut file.items, &mut bodies);
@@ -43,7 +44,7 @@ pub(crate) fn unparse(mut file: syn::File) -> String {
         rest = after;
     }
     out.push_str(rest);
-    out
+    super::raw_text::raw_strings(&out)
 }
 
 /// Puts a placeholder item in place of each Honig macro of `items` and their inline modules whose body prints better

@@ -1348,7 +1348,7 @@ fn a_required_const_of_an_error_schema_gets_its_value() {
     let fields = server.split_once("fields:&[").and_then(|(_, rest)| rest.split_once(']')).expect("fields").0;
     assert_eq!(
         fields,
-        r#"("detail",::honig::ProblemMember::Detail),("object",::honig::ProblemMember::Const("\"error\"")),("type",::honig::ProblemMember::Const("\"https://shop.example.com/errors/refused\""))"#,
+        "(\"detail\",::honig::ProblemMember::Detail),(\"object\",::honig::ProblemMember::Const(r#\"\"error\"\"#)),(\"type\",::honig::ProblemMember::Const(r#\"\"https://shop.example.com/errors/refused\"\"#))",
     );
 }
 
