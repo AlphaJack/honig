@@ -3,10 +3,12 @@
 
 use std::time::Duration;
 
+use assert_matches::assert_matches;
+
 use super::{Catalog, api, honey, ops, types};
 
 /// A client of the catalog whose requests `answer` handles in memory.
-fn catalog<F, Fut>(answer: F) -> api::Client<impl api::Transport>
+fn catalog<F, Fut>(answer: F) -> api::Client
 where
     F: Fn(api::Request) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = api::Response> + Send + 'static,
@@ -26,9 +28,7 @@ fn json(status: u16, body: &serde_json::Value) -> api::Response {
 
 // ANCHOR: media
 /// The catalog as CSV from an operation that answers in JSON unless asked otherwise.
-async fn export_as_csv(
-    client: &api::Client<impl api::Transport>,
-) -> Result<ops::export_products::Response, api::ClientError> {
+async fn export_as_csv(client: &api::Client) -> Result<ops::export_products::Response, api::ClientError> {
     let params = ops::export_products::Params { media: ops::export_products::Media::Csv };
     client.export_products(params).await
 }
@@ -44,10 +44,27 @@ async fn the_client_asks_for_the_media_type_it_picks() {
     assert_eq!(export_as_csv(&client).await.unwrap(), ops::export_products::Response::Ok(csv));
 }
 
+/// A shop front that owns its client. The type of the client names no transport.
+struct Storefront {
+    client: api::Client,
+}
+
+#[tokio::test]
+async fn one_struct_owns_clients_of_different_transports() {
+    let in_memory = Storefront {
+        client: catalog(|_| std::future::ready(honig::__private::body_response(200, "text/csv", b"id\n".to_vec()))),
+    };
+    let transport = honig::ReqwestTransport::new("http://127.0.0.1:9").unwrap();
+    let over_http = Storefront { client: api::Client::new(transport).with_api_key("secret") };
+    let csv = ops::export_products::OkBody::Csv("id\n".to_owned());
+    assert_eq!(export_as_csv(&in_memory.client).await.unwrap(), ops::export_products::Response::Ok(csv));
+    assert_matches!(export_as_csv(&over_http.client).await, Err(api::ClientError::Transport(_)));
+}
+
 // ANCHOR: not-modified
 /// The product `id` or `None` when the copy tagged `etag` is still current.
 async fn product_if_changed(
-    client: &api::Client<impl api::Transport>,
+    client: &api::Client,
     id: i64,
     etag: &str,
 ) -> Result<Option<ops::get_product::Response>, api::ClientError> {
@@ -60,12 +77,12 @@ async fn product_if_changed(
 // ANCHOR_END: not-modified
 
 /// A client of the shop itself, which runs in memory.
-fn shop() -> api::Client<impl api::Transport> {
+fn shop() -> api::Client {
     api::Client::new(api::Server::new(Catalog::default()).into_service()).with_api_key("secret")
 }
 
 /// Adds a product to the shop of `client` and returns it.
-async fn added(client: &api::Client<impl api::Transport>) -> types::Product {
+async fn added(client: &api::Client) -> types::Product {
     let created = client.create_product(ops::create_product::Params::new(honey())).await.unwrap();
     let ops::create_product::Response::Created(product) = created else { panic!("not created: {created:?}") };
     product
@@ -86,7 +103,7 @@ async fn a_304_says_the_held_copy_is_current() {
 /// At most ten products from `cursor` on. The builder sets each parameter by its name. Each call borrows `params`,
 /// so the second attempt after a failed connection sends the same value.
 async fn page(
-    client: &api::Client<impl api::Transport>,
+    client: &api::Client,
     cursor: &str,
 ) -> Result<ops::list_products::Response, Box<dyn std::error::Error + Send + Sync>> {
     let params = ops::list_products::Params::builder().limit(10).cursor(cursor).build()?;
@@ -196,9 +213,7 @@ fn created(id: i64, name: &str) -> types::ProductEvent {
 
 // ANCHOR: stream
 /// The product events of one connection, decoded as they arrive.
-async fn product_events(
-    client: &api::Client<impl api::Transport>,
-) -> Result<Vec<types::ProductEvent>, api::ClientError> {
+async fn product_events(client: &api::Client) -> Result<Vec<types::ProductEvent>, api::ClientError> {
     let api::Streamed::Ok(stream) = client.stream_product_events().await? else {
         return Ok(vec![]); // the declared `204`: the feed has ended
     };
@@ -234,10 +249,7 @@ async fn the_feed_sends_its_retry_first_and_each_event_with_its_id() {
 /// Follows the feed. When the connection ends or breaks off the stream waits for the `retry` of the server. Then it
 /// asks again with `Last-Event-ID`. So no event is lost or received twice. It ends when the server answers `204` or
 /// after five failed reconnections in a row.
-async fn follow(
-    client: &api::Client<impl api::Transport>,
-    mut on_event: impl FnMut(types::ProductEvent),
-) -> Result<(), api::ClientError> {
+async fn follow(client: &api::Client, mut on_event: impl FnMut(types::ProductEvent)) -> Result<(), api::ClientError> {
     let api::Streamed::Ok(stream) = client.stream_product_events().await? else {
         return Ok(()); // the declared `204`: the feed has ended
     };
@@ -272,7 +284,7 @@ async fn the_feed_resumes_after_the_last_event_read() {
 
 // ANCHOR: into-ok
 /// Deletes the product `id`. Any answer but the `204` is an `Err`.
-async fn delete(client: &api::Client<impl api::Transport>, id: i64) -> Result<(), api::ClientError> {
+async fn delete(client: &api::Client, id: i64) -> Result<(), api::ClientError> {
     client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()
 }
 // ANCHOR_END: into-ok

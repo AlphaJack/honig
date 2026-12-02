@@ -101,7 +101,7 @@ impl api::Api for BackOffice {
 // ANCHOR: device-flow
 /// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile this polls until
 /// they did.
-async fn sign_in(client: &mut api::Client<impl api::Transport>) -> Result<(), api::ClientError> {
+async fn sign_in(client: &mut api::Client) -> Result<(), api::ClientError> {
     let code = client.device_start_staff("shop-cli", &[ops::StaffScope::CatalogWrite]).await?;
     println!("Open {} and enter {}", code.verification_uri, code.user_code);
     let mut wait = Duration::from_secs(code.interval);
@@ -118,7 +118,7 @@ async fn sign_in(client: &mut api::Client<impl api::Transport>) -> Result<(), ap
 
 // ANCHOR: send-items
 /// Imports the stock of two honeys as one JSON Lines body.
-async fn import(client: &api::Client<impl api::Transport>) -> Result<i32, Box<dyn std::error::Error + Send + Sync>> {
+async fn import(client: &api::Client) -> Result<i32, Box<dyn std::error::Error + Send + Sync>> {
     let lines = vec![
         types::StockLine::builder().sku("ACA-0500").jars(120).build()?,
         types::StockLine::builder().sku("CHE-0250").jars(48).build()?,
@@ -131,11 +131,7 @@ async fn import(client: &api::Client<impl api::Transport>) -> Result<i32, Box<dy
 // ANCHOR: send-form
 /// Sends a title and a label image as one `multipart/form-data` body. Each property of the schema is one part.
 /// The image goes out as `image/png`, the first type that the description lists for it.
-async fn label(
-    client: &api::Client<impl api::Transport>,
-    sku: &str,
-    png: Vec<u8>,
-) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let body = types::PutLabelBody { title: Some("Acacia honey".to_owned()), image: api::Binary::from(png) };
     client.put_label(ops::put_label::Params::new(sku.try_into()?, body)).await?.into_result()?;
     Ok(())
@@ -144,7 +140,7 @@ async fn label(
 
 /// A CLI whose requests reach `office` in memory. The token endpoints of the authorization server answer on the same
 /// transport: the first poll is pending, the second has the token `write`.
-fn cli(office: Arc<BackOffice>) -> api::Client<impl api::Transport> {
+fn cli(office: Arc<BackOffice>) -> api::Client {
     let service = api::Server::new(office).into_service();
     let polls = Arc::new(std::sync::atomic::AtomicU32::new(0));
     let json = |status, body: serde_json::Value| {

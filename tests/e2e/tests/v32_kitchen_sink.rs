@@ -376,7 +376,7 @@ impl api::Api for Products {
 
 /// A client whose requests reach `products` through the kitchen-sink server.
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
-fn served(products: &std::sync::Arc<Products>) -> Client<impl api::Transport> {
+fn served(products: &std::sync::Arc<Products>) -> Client {
     let service = api::Server::new(std::sync::Arc::clone(products)).into_service();
     Client::new(service).with_oauth2("t")
 }

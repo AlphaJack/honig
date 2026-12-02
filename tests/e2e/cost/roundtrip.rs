@@ -59,16 +59,14 @@ pub const TRIPS: [Trip; 9] = [
     trip("form", (1.8, 2.75)),
 ];
 
-type Over = honig::TowerTransport<Router>;
-
 /// The generated clients, each over the generated router under the prefix of its fixture.
 pub struct Head {
-    up: up::api::Client<Over>,
-    mp: mp::api::Client<Over>,
-    dl: dl::api::Client<Over>,
-    sse: sse::api::Client<Over>,
-    xml: xml::api::Client<Over>,
-    val: val::api::Client<Over>,
+    up: up::api::Client,
+    mp: mp::api::Client,
+    dl: dl::api::Client,
+    sse: sse::api::Client,
+    xml: xml::api::Client,
+    val: val::api::Client,
     put_file: up::api::operations::put_file::Params,
     upload_scan: mp::api::operations::upload_scan::Params,
     create_shipment: xml::api::operations::create_shipment::Params,

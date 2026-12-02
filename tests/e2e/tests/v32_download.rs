@@ -114,7 +114,7 @@ fn server() -> impl Fn(api::Request) -> Pending + Send + Sync {
     move |req| service.handle(req)
 }
 
-fn client() -> Client<impl api::Transport> {
+fn client() -> Client {
     Client::new(support::loopback(server()))
 }
 

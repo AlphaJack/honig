@@ -9,11 +9,9 @@ use shop::api::{self, operations as ops, types};
 
 // ANCHOR: client
 // ANCHOR: new-client
-/// The generated client over reqwest.
-type Client = api::Client<honig::ReqwestTransport>;
 
 /// Connects to the catalog at `base_url` with the API key of the staff.
-fn connect(base_url: &str) -> Result<Client, api::ClientError> {
+fn connect(base_url: &str) -> Result<api::Client, api::ClientError> {
     let transport = honig::ReqwestTransport::new(base_url)?;
     Ok(api::Client::new(transport).with_api_key(shop::API_KEY))
 }
@@ -22,7 +20,7 @@ fn connect(base_url: &str) -> Result<Client, api::ClientError> {
 // ANCHOR: calls
 /// Adds `product` and reads it back by the ID that the server gave it. `None` when the server did not add it.
 async fn create_and_read(
-    client: &Client,
+    client: &api::Client,
     product: types::ProductRequest,
 ) -> Result<Option<types::Product>, api::ClientError> {
     let created = client.create_product(ops::create_product::Params::new(product)).await?;
@@ -41,7 +39,7 @@ async fn create_and_read(
 // ANCHOR: pages
 /// Every product of the catalog, read `limit` at a time. `None` when the server refuses a page.
 async fn every_product(
-    client: &Client,
+    client: &api::Client,
     limit: types::ListProductsLimit,
 ) -> Result<Option<Vec<types::Product>>, api::ClientError> {
     let mut params = ops::list_products::Params { limit: Some(limit), ..ops::list_products::Params::new() };

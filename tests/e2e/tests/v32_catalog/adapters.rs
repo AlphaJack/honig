@@ -127,7 +127,7 @@ async fn a_request_in_flight_at_shutdown_gets_its_answer() {
 /// A client that keeps an in-memory HTTP cache and revalidates with `If-None-Match`. It retries transient failures
 /// (a lost connection, 5xx, 429) of idempotent requests with exponential backoff. It is a `reqwest-middleware` stack
 /// sent through `ReqwestMiddlewareTransport`.
-fn retrying(base_url: &str) -> Result<api::Client<honig::ReqwestMiddlewareTransport>, api::ClientError> {
+fn retrying(base_url: &str) -> Result<api::Client, api::ClientError> {
     use http_cache_reqwest::{Cache, CacheMode, HttpCache, HttpCacheOptions, MokaManager};
     let policy = reqwest_retry::policies::ExponentialBackoff::builder().build_with_max_retries(3);
     let cache =
@@ -180,7 +180,7 @@ async fn the_client_sends_a_failed_post_once() {
 
 // ANCHOR: loopback
 /// A client wired straight to the server with no socket.
-fn in_memory_client() -> api::Client<impl api::Transport> {
+fn in_memory_client() -> api::Client {
     let service = api::Server::new(Catalog::default()).into_service();
     api::Client::new(service).with_api_key("secret")
 }
@@ -214,7 +214,7 @@ async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
 
 // ANCHOR: timeout
 /// A client whose requests give up after ten seconds and say which program sends them.
-fn with_timeout(base_url: &str) -> Result<api::Client<honig::ReqwestTransport>, Box<dyn std::error::Error>> {
+fn with_timeout(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {
     let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent("shop-cli").build()?;
     Ok(api::Client::new(honig::ReqwestTransport::with_client(http, base_url)?).with_api_key("secret"))
 }

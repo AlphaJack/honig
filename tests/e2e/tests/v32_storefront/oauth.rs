@@ -12,14 +12,14 @@ const REDIRECT_URI: &str = "https://shop.example.com/signed-in";
 /// Step 1: the page to send the shopper to.
 fn authorization_url(pkce: &honig::Pkce, state: &str) -> String {
     let scopes = [AccountScope::OrdersRead];
-    api::Client::<()>::authorization_url_account(CLIENT_ID, REDIRECT_URI, &scopes, state, pkce)
+    api::Client::authorization_url_account(CLIENT_ID, REDIRECT_URI, &scopes, state, pkce)
 }
 // ANCHOR_END: url
 
 // ANCHOR: code
 /// Step 2: the shopper came back with `code`. The token becomes the credential of the client.
-async fn orders_after_sign_in<T: api::Transport>(
-    client: &mut api::Client<T>,
+async fn orders_after_sign_in(
+    client: &mut api::Client,
     code: &str,
     pkce: &honig::Pkce,
 ) -> Result<(honig::Token, Vec<types::Order>), Box<dyn std::error::Error + Send + Sync>> {
@@ -30,10 +30,7 @@ async fn orders_after_sign_in<T: api::Transport>(
 // ANCHOR_END: code
 
 // ANCHOR: refresh
-async fn renew<T: api::Transport>(
-    client: &mut api::Client<T>,
-    refresh_token: &str,
-) -> Result<honig::Token, api::ClientError> {
+async fn renew(client: &mut api::Client, refresh_token: &str) -> Result<honig::Token, api::ClientError> {
     client.refresh_account(CLIENT_ID, None, refresh_token).await
 }
 // ANCHOR_END: refresh

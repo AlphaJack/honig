@@ -2,21 +2,21 @@
 use super::operations as ops;
 pub const SERVERS: &[::honig::ServerUrl] = &[];
 #[derive(Clone)]
-pub struct Client<T> {
-    pub transport: T,
+pub struct Client {
+    pub(super) transport: ::honig::__private::BoxTransport,
     pub(super) credentials: ::honig::__private::Credentials,
 }
-impl<T: std::fmt::Debug> std::fmt::Debug for Client<T> {
+impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
-impl<T> Client<T> {
-    pub const fn new(transport: T) -> Self {
+impl Client {
+    pub fn new(transport: impl ::honig::Transport) -> Self {
         Self {
-            transport,
+            transport: ::honig::__private::BoxTransport::new(transport),
             credentials: ::honig::__private::Credentials::new(),
         }
     }
@@ -42,7 +42,7 @@ impl<T> Client<T> {
         self
     }
 }
-impl<T: ::honig::Transport> Client<T> {
+impl Client {
     pub async fn open(&self) -> Result<ops::open::Response, ::honig::ClientError> {
         let path = String::from("/public");
         let query = Vec::new();

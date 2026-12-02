@@ -132,7 +132,7 @@ thread_local! {
 }
 
 /// A client whose `Cookie` header goes to the returned slot. Its server records what it decoded in `COOKIE`.
-fn cookie_client() -> (api::Client<impl api::Transport>, std::sync::Arc<Mutex<Option<String>>>) {
+fn cookie_client() -> (api::Client, std::sync::Arc<Mutex<Option<String>>>) {
     let sent = std::sync::Arc::new(Mutex::new(None::<String>));
     let log = std::sync::Arc::clone(&sent);
     let client = api::Client::new(support::loopback(move |req: api::Request| {

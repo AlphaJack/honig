@@ -78,25 +78,25 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         pub const SERVERS: &[::honig::ServerUrl] = &[#(#servers),*];
 
         #[derive(Clone)]
-        pub struct Client<T> {
-            pub transport: T,
+        pub struct Client {
+            pub(super) transport: ::honig::__private::BoxTransport,
             #credentials
         }
 
         #client_debug
 
-        impl<T> Client<T> {
+        impl Client {
             #(#flow_urls)*
 
-            pub const fn new(transport: T) -> Self {
-                Self { transport, #no_credentials }
+            pub fn new(transport: impl ::honig::Transport) -> Self {
+                Self { transport: ::honig::__private::BoxTransport::new(transport), #no_credentials }
             }
 
             #with
             #(#setters)*
         }
 
-        impl<T: ::honig::Transport> Client<T> {
+        impl Client {
             #(#tokens)*
             #(#devices)*
             #(#flows)*
@@ -107,11 +107,11 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     }
 }
 
-/// Returns the `Debug` of a client named `name`: its transport, and not its credentials, which a log line would leak.
+/// Returns the `Debug` of a client named `name`: not its credentials, which a log line would leak.
 fn debug_without_credentials(name: &str) -> TokenStream {
     let (ident, name) = (format_ident!("{name}"), lit(name));
     quote! {
-        impl<T: std::fmt::Debug> std::fmt::Debug for #ident<T> {
+        impl std::fmt::Debug for #ident {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 f.debug_struct(#name).field("transport", &self.transport).finish_non_exhaustive()
             }
@@ -129,23 +129,23 @@ pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> 
     (!hooks.is_empty()).then(|| {
         quote! {
             #[derive(Clone)]
-            pub struct WebhookClient<T> {
-                pub transport: T,
+            pub struct WebhookClient {
+                pub(super) transport: ::honig::__private::BoxTransport,
                 pub(super) credentials: ::honig::__private::Credentials,
             }
 
             #debug
 
-            impl<T> WebhookClient<T> {
-                pub const fn new(transport: T) -> Self {
-                    Self { transport, credentials: ::honig::__private::Credentials::new() }
+            impl WebhookClient {
+                pub fn new(transport: impl ::honig::Transport) -> Self {
+                    Self { transport: ::honig::__private::BoxTransport::new(transport), credentials: ::honig::__private::Credentials::new() }
                 }
 
                 #with
                 #(#setters)*
             }
 
-            impl<T: ::honig::Transport> WebhookClient<T> {
+            impl WebhookClient {
                 #(#hooks)*
             }
         }
@@ -444,13 +444,12 @@ pub(crate) fn stream_method(
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     // An event stream that reconnects keeps a clone of the transport.
-    let owned = again.is_some().then(|| quote!(where T: Clone + 'static));
     // The streamed status returned already: the rest of the body decodes every other.
     let other = other_statuses(&m, &respond(&[status]));
     Some(quote! {
         #doc
         #deprecated
-        pub async fn #f(&self, #server #arg) -> Result<::honig::Streamed<::honig::ItemStream<#item>, #m::Response>, ::honig::ClientError> #owned {
+        pub async fn #f(&self, #server #arg) -> Result<::honig::Streamed<::honig::ItemStream<#item>, #m::Response>, ::honig::ClientError> {
             #prelude
             #again
             let resp = ::honig::send_streaming(&self.transport, req).await?;

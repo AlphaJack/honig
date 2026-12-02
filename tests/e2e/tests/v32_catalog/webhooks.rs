@@ -9,7 +9,7 @@ use super::{api, honey, ops, types};
 // ANCHOR: send
 /// Tells `url` about a new product. `url` is the `notify` parameter of the `createProduct` request.
 async fn notify(
-    sender: &api::WebhookClient<impl api::Transport>,
+    sender: &api::WebhookClient,
     url: &str,
     product: types::ProductRequest,
 ) -> Result<(), api::ClientError> {

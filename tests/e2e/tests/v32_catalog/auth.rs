@@ -241,7 +241,8 @@ fn an_unknown_key_is_refused() {
 /// The `Debug` of a client, as a log line shows it, holds its transport and none of its credentials.
 #[test]
 fn a_client_debug_hides_its_credentials() {
-    let client = api::Client::new("no transport").with_api_key("key-secret");
+    let client =
+        api::Client::new(honig::ReqwestTransport::new("http://127.0.0.1:9").unwrap()).with_api_key("key-secret");
     let shown = format!("{client:?}");
-    assert!(!shown.contains("key-secret") && shown.contains("no transport"), "{shown}");
+    assert!(!shown.contains("key-secret") && shown.contains("ReqwestTransport"), "{shown}");
 }
