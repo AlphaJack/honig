@@ -238,12 +238,17 @@ pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) ->
     let data = o.get("data").and_then(Value::as_str);
     // A declared struct decodes its JSON text straight. Through a `Value` every key and string would be
     // allocated twice.
+    // The error of a declared struct whose JSON text did not decode: it names the field that is wrong, where the
+    // fields of the event would only miss the declared ones.
+    let mut whole = None;
     if !event_shaped
         && declared.is_some()
         && let Some(d) = data.filter(|d| d.trim_start().starts_with('{'))
-        && let Ok(item) = serde_json::from_str::<T>(d)
     {
-        return Ok(item);
+        match serde_json::from_str::<T>(d) {
+            Ok(item) => return Ok(item),
+            Err(e) => whole = Some(e),
+        }
     }
     if !event_shaped
         && declared.is_none()
@@ -265,7 +270,10 @@ pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) ->
             // APIs send. Say so and not which field the fields of the event lacked.
             match data.filter(|d| !event_shaped && serde_json::from_str::<de::IgnoredAny>(d).is_err()) {
                 Some(d) => Err(decode_err(status, block.as_bytes(), format!("the event's data is not JSON: `{d}`"))),
-                None => Err(decode_err(status, block.as_bytes(), e)),
+                None => match whole {
+                    Some(whole) => Err(decode_err(status, block.as_bytes(), whole)),
+                    None => Err(decode_err(status, block.as_bytes(), e)),
+                },
             }
         }
     }
@@ -496,6 +504,20 @@ mod tests {
             String::from_utf8(body).unwrap(),
             "data: {\"tile\":\"a\",\"rows\":1}\n\ndata: {\"tile\":\"b\\nc\",\"rows\":2}\n\n"
         );
+    }
+
+    /// A struct whose JSON has a field of the wrong type gets the error of that field, not of the fields of the event.
+    #[test]
+    fn an_item_with_a_field_of_the_wrong_type_names_the_field() {
+        #[derive(Debug, serde::Deserialize)]
+        #[expect(dead_code, reason = "only decoded")]
+        struct Stock {
+            name: String,
+            stock: u32,
+        }
+        let body = b"data: {\"name\":\"x\",\"stock\":\"two\"}\n\n";
+        let err = sse_decode::<Stock>(Some(200), body).unwrap_err();
+        assert!(err.to_string().contains("expected u32"), "{err}");
     }
 
     #[derive(Debug, PartialEq, serde::Deserialize)]
