@@ -532,9 +532,10 @@ mod tests {
     #[expect(clippy::disallowed_methods, reason = "removes the folder of the test")]
     fn the_hint_names_the_parent_of_a_nested_output() {
         let root = std::env::temp_dir().join(format!("honig-parent-hint-{}", std::process::id()));
-        let cfg = Settings { root: root.clone(), output: "src/api/public".into(), ..Settings::default() };
+        let cfg =
+            Settings { root: root.clone(), output: ["src", "api", "public"].iter().collect(), ..Settings::default() };
         assert_eq!(undeclared(&cfg).as_deref(), Some("hint: add `pub mod public;` to src/api/mod.rs (or src/api.rs)"));
-        crate::disk::write(&root.join("src/api/mod.rs"), "pub mod public;\n").unwrap();
+        crate::disk::write(&root.join("src").join("api").join("mod.rs"), "pub mod public;\n").unwrap();
         assert_eq!(undeclared(&cfg), None);
         let top = Settings { root: root.clone(), output: "src/api".into(), ..Settings::default() };
         assert_eq!(undeclared(&top).as_deref(), Some("hint: add `pub mod api;` to src/lib.rs (or src/main.rs)"));
