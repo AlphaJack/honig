@@ -2,7 +2,7 @@
 //! no docs that only restate a name and no sample domain that leaks from
 //! the own examples of the generator. Fast because it generates every fixture in memory.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// Doc lines that say nothing the item's name does not.
 const BOILERPLATE: &[(&str, &str)] = &[
@@ -28,7 +28,7 @@ const BOILERPLATE: &[(&str, &str)] = &[
 ];
 
 fn fixtures() -> Vec<PathBuf> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+    let root = super::common::fixtures();
     let mut out = vec![];
     for dir in ["v31", "v32", "v30"] {
         for entry in std::fs::read_dir(root.join(dir)).unwrap() {

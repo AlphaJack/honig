@@ -44,7 +44,7 @@ fn first_difference(left: &Value, right: &Value, at: &str) -> String {
 
 #[test]
 fn every_v32_fixture_is_lossless() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("v32");
+    let dir = super::common::fixtures().join("v32");
     let mut n = 0;
     for entry in std::fs::read_dir(&dir).unwrap() {
         let path = entry.unwrap().path();
@@ -58,8 +58,7 @@ fn every_v32_fixture_is_lossless() {
 
 #[test]
 fn kitchen_sink_models_every_32_feature() {
-    let path =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("v32").join("kitchen-sink.yaml");
+    let path = super::common::fixtures().join("v32").join("kitchen-sink.yaml");
     let doc = crate::load::load_path(&path).model.unwrap();
     assert_eq!(doc.self_uri.as_deref(), Some("https://example.com/apis/kitchen-sink.yaml"));
     let products = doc.paths.as_ref().unwrap().get("/products").unwrap();
