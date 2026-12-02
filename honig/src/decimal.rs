@@ -16,8 +16,24 @@ use crate::raw_value::RAW_VALUE as RAW;
 /// discriminator first. It rounds only in the `Other` of a union. That is a value that no branch accepts. It is kept
 /// as a `serde_json::Value`. For arithmetic parse [`Decimal::as_str`] into the decimal type of your choice. Parse
 /// its text back with `parse`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+///
+/// Two values are equal when their numbers are, as `uniqueItems` says: `1.0 == 1`. Each keeps its own text.
+#[derive(Debug, Clone)]
 pub struct Decimal(String);
+
+impl PartialEq for Decimal {
+    fn eq(&self, other: &Self) -> bool {
+        crate::exact::compare(&self.0, &other.0).map_or(self.0 == other.0, std::cmp::Ordering::is_eq)
+    }
+}
+
+impl Eq for Decimal {}
+
+impl std::hash::Hash for Decimal {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        crate::exact::hash(&self.0, state);
+    }
+}
 
 impl Decimal {
     /// Returns the digits as written.
@@ -298,6 +314,17 @@ impl<'de> Deserialize<'de> for Decimal128 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Equal numbers are equal and hash the same whatever their text, so a set agrees with `uniqueItems`.
+    #[test]
+    #[expect(clippy::disallowed_types, reason = "the test is about `Hash`")]
+    fn equal_numbers_are_one_decimal() {
+        let set: std::collections::HashSet<Decimal> =
+            ["1", "1.0", "10e-1", "0.15e1", "1.5", "-0", "0.00"].iter().map(|t| t.parse().unwrap()).collect();
+        assert_eq!(set.len(), 3);
+        assert_eq!("1.0".parse::<Decimal>().unwrap().as_str(), "1.0");
+        assert_ne!("1".parse::<Decimal>().unwrap(), "-1".parse::<Decimal>().unwrap());
+    }
 
     /// Parsing fails with the error that every way of building a value fails with.
     #[test]
