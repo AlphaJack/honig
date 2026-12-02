@@ -868,9 +868,40 @@ fn checked_builder(space: &Space<'_>, name: &proc_macro2::Ident, c: &Checked) ->
     Some((builder(space, name, &fields, s), names_types))
 }
 
+/// Does a setter of type `t` parse its value? A checked type, a format or a decimal parses text, so its builder keeps
+/// the first value that does not parse. A setter of any other type converts with `Into` and cannot fail.
+pub(crate) fn parses(space: &Space<'_>, t: &Ty) -> bool {
+    match space.types.unalias(t) {
+        Ty::Option(x) | Ty::Indirect(x) => parses(space, x),
+        Ty::Named(id) => matches!(space.types.get(*id).kind, Kind::Checked(_)),
+        Ty::Format(_) | Ty::Decimal | Ty::Decimal128 => true,
+        Ty::Bool
+        | Ty::I8
+        | Ty::I16
+        | Ty::I32
+        | Ty::I64
+        | Ty::U8
+        | Ty::U16
+        | Ty::U32
+        | Ty::U64
+        | Ty::F32
+        | Ty::F64
+        | Ty::String
+        | Ty::Bytes
+        | Ty::Binary
+        | Ty::Any
+        | Ty::Unit
+        | Ty::Vec(_)
+        | Ty::Array(..)
+        | Ty::Map(_)
+        | Ty::Tuple(_) => false,
+    }
+}
+
 /// Returns the builder of `name` for the `builders` module: `::honig::typestate_builder!` over the fields of `shape`.
 /// It accepts each property by name; `build` exists once every required one is set. `shape` is the struct that contains
-/// the fields: `name` itself, or the fields of a checked type whose `try_from` then checks the whole value.
+/// the fields: `name` itself, or the fields of a checked type whose `try_from` then checks the whole value. A builder
+/// whose setters cannot fail and whose value has no rule across its fields is `plain`: `build` returns the value.
 fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Ident, s: &Struct) -> TokenStream {
     let setter = |f: &Field| super::syntax::builder_setter(&f.name);
     let required = s.fields.iter().filter(|f| is_arg(space, f)).enumerate().map(|(i, f)| {
@@ -899,9 +930,10 @@ fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Id
     let extra = ident(&super::syntax::extra_field(s));
     let extras = extra_inits(s, &extra).into_iter();
     let outer = (name != shape).then(|| quote!(, try_from super::#name));
+    let plain = (outer.is_none() && !s.fields.iter().any(|f| parses(space, &f.ty))).then(|| quote!(plain));
     quote! {
         ::honig::typestate_builder! {
-            #name => super::#shape #outer;
+            #plain #name => super::#shape #outer;
             required { #(#required),* }
             optional { #(#optional),* }
             fixed { #(#units,)* #(#extras)* }

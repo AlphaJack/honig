@@ -73,7 +73,7 @@ pub mod put_icon {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::PutIconBody = "body",
             }
@@ -116,7 +116,7 @@ pub mod upload_scan {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::UploadScanBody = "body",
             }
@@ -156,7 +156,7 @@ pub mod deploy {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): std::collections::BTreeMap<String, serde_json::Value> = "body" => some, None,

@@ -67,7 +67,7 @@ pub mod submit_form {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::SubmitFormBody = "body",
             }
@@ -163,7 +163,7 @@ pub mod put_blob {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
                 body(body): R1: ::honig::Blob = "body",
@@ -707,7 +707,7 @@ pub mod get_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -767,7 +767,7 @@ pub mod put_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -821,7 +821,7 @@ pub mod delete_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -875,7 +875,7 @@ pub mod options_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -929,7 +929,7 @@ pub mod head_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -983,7 +983,7 @@ pub mod patch_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -1037,7 +1037,7 @@ pub mod trace_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -1094,7 +1094,7 @@ pub mod search {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 q(q): types::SearchQ = "q" => some, None,

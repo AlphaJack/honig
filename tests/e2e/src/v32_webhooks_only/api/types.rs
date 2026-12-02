@@ -20,7 +20,7 @@ impl Shipment {
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        Shipment => super::Shipment;
+        plain Shipment => super::Shipment;
         required {
             order_id(order_id): R0: String = "orderId",
         }

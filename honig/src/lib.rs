@@ -70,7 +70,7 @@ pub use auth::Presented;
 pub use binary::Base64Url;
 pub use binary::Binary;
 pub use builder::BuildError;
-pub use builder_typestate::{Set, Unset, put};
+pub use builder_typestate::{Given, Set, Unset, put};
 pub use bytes::Bytes;
 pub use checks::{InstanceLocation, Violation};
 #[cfg(all(feature = "client", feature = "cookie"))]

@@ -653,7 +653,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        SmsRequest => super::SmsRequest;
+        plain SmsRequest => super::SmsRequest;
         required {
             phone(phone): R0: String = "phone",
         }
@@ -663,7 +663,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Address => super::Address;
+        plain Address => super::Address;
         required {
             street(street): R0: String = "street",
         }
@@ -681,7 +681,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        IfThenSms => super::IfThenSms;
+        plain IfThenSms => super::IfThenSms;
         required {
             phone(phone): R0: String = "phone",
         }
@@ -691,7 +691,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        IfThenElse => super::IfThenElse;
+        plain IfThenElse => super::IfThenElse;
         required {
             type_(type_): R0: String = "type",
         }
@@ -699,7 +699,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ConstOneOfEmail => super::ConstOneOfEmail;
+        plain ConstOneOfEmail => super::ConstOneOfEmail;
         required {
             email(email): R0: String = "email",
         }
@@ -709,7 +709,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        DeliveryPickup => super::DeliveryPickup;
+        plain DeliveryPickup => super::DeliveryPickup;
         required {
             pickup(pickup): R0: bool = "pickup",
             order_id(order_id): R1: String = "orderId",
@@ -718,7 +718,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        DeliveryAddress => super::DeliveryAddress;
+        plain DeliveryAddress => super::DeliveryAddress;
         required {
             street(street): R0: String = "street",
             order_id(order_id): R1: String = "orderId",
@@ -727,7 +727,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        DeliveryMethodPickup => super::DeliveryMethodPickup;
+        plain DeliveryMethodPickup => super::DeliveryMethodPickup;
         required {
             pickup(pickup): R0: bool = "pickup",
         }
@@ -735,7 +735,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ShippingUs => super::ShippingUs;
+        plain ShippingUs => super::ShippingUs;
         required {
             zip(zip): R0: String = "zip",
         }
@@ -747,7 +747,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ShippingElse => super::ShippingElse;
+        plain ShippingElse => super::ShippingElse;
         required {
             country(country): R0: String = "country",
             postcode(postcode): R1: String = "postcode",
@@ -758,7 +758,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ContactEmailOrMail => super::ContactEmailOrMail;
+        plain ContactEmailOrMail => super::ContactEmailOrMail;
         required {
             via(via): R0: types::ContactEmailOrMailVia = "via",
             address(address): R1: String = "address",
@@ -767,7 +767,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ContactSms => super::ContactSms;
+        plain ContactSms => super::ContactSms;
         required {
             phone(phone): R0: String = "phone",
         }
@@ -777,7 +777,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ContactElse => super::ContactElse;
+        plain ContactElse => super::ContactElse;
         required {
             via(via): R0: String = "via",
         }

@@ -4724,7 +4724,7 @@ impl TryFrom<serde_json::Value> for TextNoteIf {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        Box_ => super::Box_;
+        plain Box_ => super::Box_;
         required {
             width(width): R0: i64 = "width",
             height(height): R1: i64 = "height",
@@ -4753,7 +4753,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SalesReport => super::SalesReport;
+        plain SalesReport => super::SalesReport;
         required {
             store(store): R0: String = "store",
         }
@@ -4771,7 +4771,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ProductLaunch => super::ProductLaunch;
+        plain ProductLaunch => super::ProductLaunch;
         required {
             new(new_): R0: bool = "new",
             build(build_): R1: String = "build",
@@ -4783,7 +4783,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        GiftCard => super::GiftCard;
+        plain GiftCard => super::GiftCard;
         required {}
         optional {
             message(message): String = "message" => value, super::GiftCard::default_message(),
@@ -4799,7 +4799,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Stock => super::Stock;
+        plain Stock => super::Stock;
         required {}
         optional {
             jars(jars): i64 = "jars" => some, None,
@@ -4807,7 +4807,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Receipt => super::Receipt;
+        plain Receipt => super::Receipt;
         required {
             number(number): R0: String = "number",
         }
@@ -4826,7 +4826,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Tasting => super::Tasting;
+        plain Tasting => super::Tasting;
         required {}
         optional {
             judges(judges): std::collections::BTreeMap<String, types::TastingJudgesValue> = "judges" => some, None,
@@ -4835,7 +4835,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Listing => super::Listing;
+        plain Listing => super::Listing;
         required {}
         optional {
             preço_por_frasco(preço_por_frasco): f64 = "Preço por Frasco" => some, None,
@@ -4895,7 +4895,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        NoteImageNoteFrame => super::NoteImageNoteFrame;
+        plain NoteImageNoteFrame => super::NoteImageNoteFrame;
         required {}
         optional {
             color(color): String = "color" => some, None,
@@ -4904,7 +4904,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ShelvesItemArrayItem => super::ShelvesItemArrayItem;
+        plain ShelvesItemArrayItem => super::ShelvesItemArrayItem;
         required {
             sku(sku): R0: String = "sku",
         }
@@ -4912,7 +4912,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentCard => super::PaymentCard;
+        plain PaymentCard => super::PaymentCard;
         required {
             card(card): R0: String = "card",
         }
@@ -4920,7 +4920,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentBank => super::PaymentBank;
+        plain PaymentBank => super::PaymentBank;
         required {
             bank(bank): R0: String = "bank",
         }
@@ -4928,7 +4928,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentCash => super::PaymentCash;
+        plain PaymentCash => super::PaymentCash;
         required {
             cash(cash): R0: String = "cash",
         }
@@ -4936,7 +4936,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentVoucher => super::PaymentVoucher;
+        plain PaymentVoucher => super::PaymentVoucher;
         required {
             voucher(voucher): R0: String = "voucher",
         }
@@ -4944,7 +4944,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentGift => super::PaymentGift;
+        plain PaymentGift => super::PaymentGift;
         required {
             gift(gift): R0: String = "gift",
         }
@@ -4952,7 +4952,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentCrypto => super::PaymentCrypto;
+        plain PaymentCrypto => super::PaymentCrypto;
         required {
             crypto(crypto): R0: String = "crypto",
         }
@@ -4960,7 +4960,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentCheque => super::PaymentCheque;
+        plain PaymentCheque => super::PaymentCheque;
         required {
             cheque(cheque): R0: String = "cheque",
         }
@@ -4968,7 +4968,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentWallet => super::PaymentWallet;
+        plain PaymentWallet => super::PaymentWallet;
         required {
             wallet(wallet): R0: String = "wallet",
         }
@@ -4976,7 +4976,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentInvoice => super::PaymentInvoice;
+        plain PaymentInvoice => super::PaymentInvoice;
         required {
             invoice(invoice): R0: String = "invoice",
         }
@@ -4984,7 +4984,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentPoints => super::PaymentPoints;
+        plain PaymentPoints => super::PaymentPoints;
         required {
             points(points): R0: String = "points",
         }
@@ -4992,7 +4992,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentLoan => super::PaymentLoan;
+        plain PaymentLoan => super::PaymentLoan;
         required {
             loan(loan): R0: String = "loan",
         }
@@ -5000,7 +5000,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TastingJudgesValue => super::TastingJudgesValue;
+        plain TastingJudgesValue => super::TastingJudgesValue;
         required {}
         optional {
             signed_at(signed_at): String = "signedAt" => some, None,
@@ -5008,7 +5008,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TastingLot => super::TastingLot;
+        plain TastingLot => super::TastingLot;
         required {}
         optional {
             bottled_at(bottled_at): String = "bottledAt" => some, None,
@@ -5016,7 +5016,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TenderVariant1 => super::TenderVariant1;
+        plain TenderVariant1 => super::TenderVariant1;
         required {
             holder(holder): R0: String = "holder",
         }
@@ -5054,7 +5054,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        CropVariant1Variant2 => super::CropVariant1Variant2;
+        plain CropVariant1Variant2 => super::CropVariant1Variant2;
         required {}
         optional {
             x(x): i64 = "x" => some, None,
@@ -5063,7 +5063,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        OverlapName => super::OverlapName;
+        plain OverlapName => super::OverlapName;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -5071,7 +5071,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        OverlapVariant1 => super::OverlapVariant1;
+        plain OverlapVariant1 => super::OverlapVariant1;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -5089,7 +5089,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        GetReportOk => super::GetReportOk;
+        plain GetReportOk => super::GetReportOk;
         required {}
         optional {
             self_link(self_link): String = "self_link" => some, None,
@@ -5106,7 +5106,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ArchiveConflict => super::ArchiveConflict;
+        plain ArchiveConflict => super::ArchiveConflict;
         required {
             code(code): R0: i64 = "code",
             message(message): R1: String = "message",
@@ -5115,7 +5115,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        AddNoteCreatedXTags => super::AddNoteCreatedXTags;
+        plain AddNoteCreatedXTags => super::AddNoteCreatedXTags;
         required {}
         optional {
             a(a): String = "a" => some, None,
@@ -5144,7 +5144,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ShelvesItemItems => super::ShelvesItemItems;
+        plain ShelvesItemItems => super::ShelvesItemItems;
         required {
             sku(sku): R0: String = "sku",
         }
@@ -5154,7 +5154,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        SealAllOf0 => super::SealAllOf0;
+        plain SealAllOf0 => super::SealAllOf0;
         required {}
         optional {
             batch(batch): String = "batch" => some, None,
@@ -5164,10 +5164,10 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ReceiptRequest => super::ReceiptRequest; required {} optional {} fixed {}
+        plain ReceiptRequest => super::ReceiptRequest; required {} optional {} fixed {}
     }
     ::honig::typestate_builder! {
-        TastingRequest => super::TastingRequest;
+        plain TastingRequest => super::TastingRequest;
         required {}
         optional {
             judges(judges): std::collections::BTreeMap<String, types::TastingJudgesValueRequest> = "judges" => some, None,
@@ -5176,13 +5176,16 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TastingJudgesValueRequest => super::TastingJudgesValueRequest;
+        plain TastingJudgesValueRequest => super::TastingJudgesValueRequest;
         required {}
         optional {}
         fixed {}
     }
     ::honig::typestate_builder! {
-        TastingLotRequest => super::TastingLotRequest; required {} optional {} fixed {}
+        plain TastingLotRequest => super::TastingLotRequest;
+        required {}
+        optional {}
+        fixed {}
     }
     ::honig::typestate_builder! {
         TextNoteProperties => super::TextNoteProperties;
@@ -5197,7 +5200,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SealProperties => super::SealProperties;
+        plain SealProperties => super::SealProperties;
         required {}
         optional {
             batch(batch): types::SealBatch = "batch" => some, None,
@@ -5205,7 +5208,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PageProperties => super::PageProperties;
+        plain PageProperties => super::PageProperties;
         required {}
         optional {
             next(next): String = "next" => some, None,

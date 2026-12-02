@@ -23,7 +23,7 @@ pub mod get_item {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
             }
@@ -72,7 +72,7 @@ pub mod put_blob {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
                 body(body): R1: ::honig::Blob = "body",

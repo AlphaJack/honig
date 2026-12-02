@@ -16,7 +16,7 @@ pub mod matrix_fs {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Str = "color",
             }
@@ -56,7 +56,7 @@ pub mod matrix_fa {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -96,7 +96,7 @@ pub mod matrix_fo {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -136,7 +136,7 @@ pub mod matrix_ta {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -176,7 +176,7 @@ pub mod matrix_to {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -216,7 +216,7 @@ pub mod label_fs {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Str = "color",
             }
@@ -256,7 +256,7 @@ pub mod label_fa {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -296,7 +296,7 @@ pub mod label_fo {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -336,7 +336,7 @@ pub mod label_ta {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -376,7 +376,7 @@ pub mod label_to {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -416,7 +416,7 @@ pub mod simple_fa {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -456,7 +456,7 @@ pub mod simple_fo {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -496,7 +496,7 @@ pub mod simple_ta {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -536,7 +536,7 @@ pub mod simple_to {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -576,7 +576,7 @@ pub mod form_fa {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -616,7 +616,7 @@ pub mod form_fo {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -656,7 +656,7 @@ pub mod form_ta {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -696,7 +696,7 @@ pub mod form_to {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -736,7 +736,7 @@ pub mod space_fa {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -776,7 +776,7 @@ pub mod space_fo {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -816,7 +816,7 @@ pub mod pipe_fa {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -856,7 +856,7 @@ pub mod pipe_fo {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -896,7 +896,7 @@ pub mod deep_o {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -936,7 +936,7 @@ pub mod header_fa {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -976,7 +976,7 @@ pub mod header_fo {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -1016,7 +1016,7 @@ pub mod header_ta {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -1056,7 +1056,7 @@ pub mod header_to {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }
@@ -1096,7 +1096,7 @@ pub mod cookie_ta {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Arr = "color",
             }
@@ -1136,7 +1136,7 @@ pub mod cookie_to {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 color(color): R0: types::Obj = "color",
             }

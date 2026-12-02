@@ -626,7 +626,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Sepa => super::Sepa;
+        plain Sepa => super::Sepa;
         required {
             iban(iban): R0: String = "iban",
         }
@@ -634,7 +634,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Car => super::Car;
+        plain Car => super::Car;
         required {
             kind(kind): R0: String = "kind",
             seats(seats): R1: i64 = "seats",
@@ -643,7 +643,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Van => super::Van;
+        plain Van => super::Van;
         required {
             kind(kind): R0: String = "kind",
             cargo_litres(cargo_litres): R1: i64 = "cargoLitres",
@@ -670,7 +670,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        OrderPage => super::OrderPage;
+        plain OrderPage => super::OrderPage;
         required {
             items(items): R0: Vec<types::Order> = "items",
         }
@@ -680,7 +680,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Problem => super::Problem;
+        plain Problem => super::Problem;
         required {
             title(title): R0: String = "title",
             status(status): R1: i64 = "status",
@@ -692,7 +692,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UploadDocumentBody => super::UploadDocumentBody;
+        plain UploadDocumentBody => super::UploadDocumentBody;
         required {
             file(file): R0: ::honig::Binary = "file",
             kind(kind): R1: types::UploadDocumentBodyKind = "kind",
@@ -701,7 +701,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        CookieFormFoColor => super::CookieFormFoColor;
+        plain CookieFormFoColor => super::CookieFormFoColor;
         required {
             r(r): R0: i64 = "R",
             g(g): R1: i64 = "G",
@@ -728,7 +728,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        OrderPageRequest => super::OrderPageRequest;
+        plain OrderPageRequest => super::OrderPageRequest;
         required {
             items(items): R0: Vec<types::OrderRequest> = "items",
         }

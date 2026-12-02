@@ -923,7 +923,7 @@ impl Subscription {
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        Subscription => super::Subscription;
+        plain Subscription => super::Subscription;
         required {}
         optional {
             feature_001(feature_001): String = "feature_001" => some, None,

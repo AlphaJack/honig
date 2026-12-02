@@ -41,7 +41,7 @@ pub mod update_order {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 id(id): R0: String = "id",
             }
@@ -106,7 +106,7 @@ pub mod status_by_key {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 key(key): R0: String = "key",
             }
@@ -177,7 +177,7 @@ pub mod file_raw {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 dir(dir): R0: String = "dir",
             }
@@ -216,7 +216,7 @@ pub mod file_ext {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 name(name): R0: String = "name",
                 ext(ext): R1: String = "ext",
@@ -261,7 +261,7 @@ pub mod mix_literal_tail {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 a(a): R0: String = "a",
             }
@@ -295,7 +295,7 @@ pub mod mix_mixed_tail {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 a(a): R0: String = "a",
                 b(b): R1: String = "b",
@@ -336,7 +336,7 @@ pub mod mix_var_tail {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 a(a): R0: String = "a",
                 c(c): R1: String = "c",
