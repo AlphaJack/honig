@@ -791,8 +791,7 @@ pub(crate) fn literal_default(s: &Value) -> Option<Value> {
 
 /// Returns a media type whose content is bytes and not text. It is not `text/*`, JSON or XML.
 pub(crate) fn binary_media(media: &str) -> bool {
-    let m = media.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-    !(m.starts_with("text/") || m.ends_with("json") || m.ends_with("xml") || m.ends_with("+yaml"))
+    crate::ir::media::MediaKind::of(media) == crate::ir::media::MediaKind::Bytes
 }
 
 /// Returns `{type: string, contentMediaType: <json>, contentSchema: S}`: S carried as JSON text.

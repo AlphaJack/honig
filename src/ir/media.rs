@@ -51,7 +51,8 @@ impl MediaKind {
             _ if m.starts_with("multipart/") => Self::MultipartMixed,
             _ if m == "application/json" || m.ends_with("+json") || m.ends_with("/json") => Self::Json,
             _ if m.ends_with("/xml") || m.ends_with("+xml") => Self::Xml,
-            _ if m.starts_with("text/") => Self::Text,
+            // YAML is text, as `+yaml` (RFC 9512) says.
+            _ if m.starts_with("text/") || m.ends_with("/yaml") || m.ends_with("+yaml") => Self::Text,
             _ => Self::Bytes,
         }
     }
@@ -224,6 +225,17 @@ fn pascal(n: &Name) -> String {
 #[cfg(test)]
 mod tests {
     use super::MediaKind;
+
+    /// A string property and a body agree on which media types are bytes.
+    #[test]
+    fn a_property_and_a_body_agree_on_bytes() {
+        for (media, bytes) in
+            [("application/vnd.x+yaml", false), ("application/notjson", true), ("image/png", true), ("text/csv", false)]
+        {
+            assert_eq!(MediaKind::of(media) == MediaKind::Bytes, bytes, "{media}");
+            assert_eq!(crate::ir::types::binary_media(media), bytes, "{media}");
+        }
+    }
 
     /// The sequential JSON of the media-type registry with the `+json-seq` suffix of RFC 8091.
     #[test]
