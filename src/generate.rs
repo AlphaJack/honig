@@ -155,6 +155,9 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     for key in rust::unknown_derives(api, opts) {
         diagnostics.error("", format!("`derives` names `{key}`, which is no generated type: check the name"));
     }
+    for key in rust::underivable(api, opts) {
+        diagnostics.warning("", format!("`derives` names `{key}`, an alias or a checked type, which takes no derive"));
+    }
     if diagnostics.refused() {
         return Err(diagnostics);
     }

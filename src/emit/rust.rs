@@ -201,6 +201,17 @@ pub(crate) fn unknown_derives<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'
     keys.filter(|key| *key != "*" && !known.contains(*key)).collect()
 }
 
+/// Returns the keys of `derives` that name an alias or a checked type: neither declares a type that a derive could go
+/// on.
+pub(crate) fn underivable<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a str> {
+    let plain = |key: &str| {
+        api.types.defs.iter().any(|d| {
+            matches!(d.kind, crate::ir::types::Kind::Alias(_) | crate::ir::types::Kind::Checked(_)) && names::type_name(&d.name) == key
+        })
+    };
+    opts.rust.derives.iter().map(|(key, _)| key.as_str()).filter(|key| plain(key)).collect()
+}
+
 pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     let kept = kept(api, opts);
     let api = kept.as_ref().unwrap_or(api);
