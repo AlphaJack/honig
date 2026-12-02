@@ -445,10 +445,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn ping(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::ping::Params>,
-    ) -> Result<ops::ping::Response, ::honig::ClientError> {
+    pub async fn ping(&self) -> Result<ops::ping::Response, ::honig::ClientError> {
         let path = String::from("/ping");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -470,10 +467,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn archive(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::archive::Params>,
-    ) -> Result<ops::archive::Response, ::honig::ClientError> {
+    pub async fn archive(&self) -> Result<ops::archive::Response, ::honig::ClientError> {
         let path = String::from("/archive");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
@@ -501,7 +495,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn unarchive(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::unarchive::Params>,
     ) -> Result<ops::unarchive::Response, ::honig::ClientError> {
         let path = String::from("/archive");
         let query = Vec::new();

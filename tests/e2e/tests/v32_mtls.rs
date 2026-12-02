@@ -212,12 +212,12 @@ fn recorder(seen: &Seen) -> impl api::Transport {
 fn typed_setters_put_each_credential_where_its_scheme_says() {
     let seen = Seen::default();
     let client = Client::new(recorder(&seen)).with_query_key("k1").with_basic_auth("ann", "pw").with_bearer("t0k");
-    honig::block_on(client.keyed(ops::keyed::Params {})).unwrap();
+    honig::block_on(client.keyed()).unwrap();
     let req = seen.lock().unwrap().take().expect("sent");
     assert!(req.uri().to_string().ends_with("?key=k1"), "{}", req.uri().to_string());
     // `ann:pw` in base64.
     assert_eq!(req.headers().get("authorization").and_then(|v| v.to_str().ok()), Some("Basic YW5uOnB3"));
-    honig::block_on(client.token(ops::token::Params {})).unwrap();
+    honig::block_on(client.token()).unwrap();
     let req = seen.lock().unwrap().take().expect("sent");
     assert_eq!(req.headers().get("authorization").and_then(|v| v.to_str().ok()), Some("Bearer t0k"));
 }

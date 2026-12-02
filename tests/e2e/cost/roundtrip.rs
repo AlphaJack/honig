@@ -207,11 +207,11 @@ pub async fn head(c: &Head, trip: &str) -> Result<Seen, String> {
                 return Err("precondition failed".to_owned());
             }
         },
-        "sse" => match c.sse.hive_stream(sse::api::operations::hive_stream::Params {}).await.map_err(failed)? {
+        "sse" => match c.sse.hive_stream().await.map_err(failed)? {
             honig::Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
             honig::Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
-        "jsonl" => match c.sse.hive_lines(sse::api::operations::hive_lines::Params {}).await.map_err(failed)? {
+        "jsonl" => match c.sse.hive_lines().await.map_err(failed)? {
             honig::Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
             honig::Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },

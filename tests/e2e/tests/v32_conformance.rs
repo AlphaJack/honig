@@ -189,7 +189,7 @@ fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
     assert_eq!(lines, ["a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT", "b=2"]);
     let client =
         Client::new(support::loopback(|req| api::Server::new(Server).into_service().handle(req))).with_cookie_key("s");
-    let resp = honig::block_on(client.cookies(ops::cookies::Params::default())).expect("204");
+    let resp = honig::block_on(client.cookies()).expect("204");
     let ops::cookies::Response::NoContent { set_cookie } = resp;
     let cookies = set_cookie.expect("cookies");
     assert_eq!(cookies.cookies().map(<[String]>::len), Some(2), "the comma inside `Expires` does not split a cookie");
@@ -273,6 +273,6 @@ fn the_client_reads_a_status_range_with_its_actual_status() {
 #[test]
 fn into_result_of_a_status_range_keeps_the_status() {
     let client = Client::new(api::Server::new(Server).into_service());
-    let got = honig::block_on(client.ping(ops::ping::Params::default())).map(ops::ping::Response::into_result);
+    let got = honig::block_on(client.ping()).map(ops::ping::Response::into_result);
     assert_eq!(got.ok(), Some(Ok(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted })));
 }

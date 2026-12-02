@@ -407,7 +407,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn streaming_multipart(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::streaming_multipart::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<::honig::Binary>,
@@ -456,7 +455,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn streaming_byte_ranges(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::streaming_byte_ranges::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<::honig::Binary>,
@@ -533,7 +531,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn collection_with_links(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::collection_with_links::Params>,
     ) -> Result<ops::collection_with_links::Response, ::honig::ClientError> {
         let path = String::from("/collection");
         let query = Vec::new();
@@ -574,7 +571,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn standalone_json_linkset(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::standalone_json_linkset::Params>,
     ) -> Result<ops::standalone_json_linkset::Response, ::honig::ClientError> {
         let path = String::from("/collection/linkset-json");
         let query = Vec::new();
@@ -605,7 +601,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn linkset_body(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::linkset_body::Params>,
     ) -> Result<ops::linkset_body::Response, ::honig::ClientError> {
         let path = String::from("/collection/linkset");
         let query = Vec::new();
@@ -639,7 +634,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn media_type_json(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::media_type_json::Params>,
     ) -> Result<ops::media_type_json::Response, ::honig::ClientError> {
         let path = String::from("/products");
         let query = Vec::new();

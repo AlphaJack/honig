@@ -74,10 +74,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn admin(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::admin::Params>,
-    ) -> Result<ops::admin::Response, ::honig::ClientError> {
+    pub async fn admin(&self) -> Result<ops::admin::Response, ::honig::ClientError> {
         let path = String::from("/admin");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;

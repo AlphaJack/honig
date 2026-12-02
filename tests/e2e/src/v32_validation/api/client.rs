@@ -25,7 +25,6 @@ impl<T> Client<T> {
 impl<T: ::honig::Transport> Client<T> {
     pub async fn get_mode(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::get_mode::Params>,
     ) -> Result<ops::get_mode::Response, ::honig::ClientError> {
         let path = String::from("/mode");
         let query = Vec::new();

@@ -287,7 +287,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn list_keys(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::list_keys::Params>,
     ) -> Result<ops::list_keys::Response, ::honig::ClientError> {
         let path = String::from("/keys");
         let query = Vec::new();

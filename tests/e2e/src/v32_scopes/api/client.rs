@@ -31,7 +31,6 @@ impl<T> Client<T> {
 impl<T: ::honig::Transport> Client<T> {
     pub async fn list_orders(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::list_orders::Params>,
     ) -> Result<ops::list_orders::Response, ::honig::ClientError> {
         let path = String::from("/orders");
         let query = Vec::new();
@@ -58,7 +57,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn create_order(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::create_order::Params>,
     ) -> Result<ops::create_order::Response, ::honig::ClientError> {
         let path = String::from("/orders");
         let query = Vec::new();
@@ -83,10 +81,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn open(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::open::Params>,
-    ) -> Result<ops::open::Response, ::honig::ClientError> {
+    pub async fn open(&self) -> Result<ops::open::Response, ::honig::ClientError> {
         let path = String::from("/public");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;

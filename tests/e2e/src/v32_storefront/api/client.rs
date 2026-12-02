@@ -195,7 +195,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn sign_out(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::sign_out::Params>,
     ) -> Result<ops::sign_out::Response, ::honig::ClientError> {
         let path = String::from("/session");
         let query = Vec::new();
@@ -235,7 +234,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn list_deals(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::list_deals::Params>,
     ) -> Result<ops::list_deals::Response, ::honig::ClientError> {
         let path = String::from("/deals");
         let query = Vec::new();
@@ -305,7 +303,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn list_orders(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::list_orders::Params>,
     ) -> Result<ops::list_orders::Response, ::honig::ClientError> {
         let path = String::from("/orders");
         let query = Vec::new();

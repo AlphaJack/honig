@@ -117,7 +117,7 @@ fn form_data_parameters_arrive_as_a_multipart_body() {
 /// A 2.0 response `schema` becomes the typed body the client decodes.
 #[test]
 fn a_response_schema_is_the_typed_body() {
-    let got = honig::block_on(served(&std::sync::Arc::new(Seen::default())).list_keys(ops::list_keys::Params::new()));
+    let got = honig::block_on(served(&std::sync::Arc::new(Seen::default())).list_keys());
     assert_eq!(got.ok(), Some(ops::list_keys::Response::Ok(keys())));
 }
 
