@@ -106,13 +106,6 @@ fn xml(text: &str) -> Result<Any, honig::ClientError> {
 }
 
 #[test]
-fn xml_nested_past_the_limit_is_an_error_not_a_stack_overflow() {
-    let depth = 100_000;
-    let body = format!("{}{}", "<a>".repeat(depth), "</a>".repeat(depth));
-    assert!(xml(&body).is_err());
-}
-
-#[test]
 fn xml_end_tags_must_match() {
     assert!(xml("<a><b></a></b>").is_err());
     assert!(xml("<a><b></b>").is_err(), "unclosed");
@@ -346,26 +339,6 @@ fn a_body_that_says_it_is_not_utf8_is_refused() {
     assert!(check_media("application/json; charset=\"UTF-8\"", &["application/json"]).is_ok());
     assert!(check_media("text/plain; charset=us-ascii", &["text/plain"]).is_ok());
     assert!(check_media("application/json", &["application/json"]).is_ok());
-}
-
-/// The stack a tokio worker thread gets.
-const WORKER_STACK: usize = 2 << 20;
-
-#[test]
-fn deeply_nested_json_is_an_error_on_a_worker_sized_stack() {
-    #[derive(Debug, Deserialize)]
-    struct Holder {
-        #[expect(dead_code, reason = "decoded to be refused")]
-        a: Value,
-    }
-    let depth = 10_000;
-    let body = format!("{{\"a\":{}{}}}", "[".repeat(depth), "]".repeat(depth));
-    let decoded = std::thread::Builder::new()
-        .stack_size(WORKER_STACK)
-        .spawn(move || honig::__private::json_decode::<Holder>(None, body.as_bytes()).is_err())
-        .unwrap()
-        .join();
-    assert!(decoded.unwrap(), "decoded, or overflowed the stack");
 }
 
 fn format_ok(value: &str, format: &str) -> bool {

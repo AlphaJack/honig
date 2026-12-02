@@ -10,7 +10,7 @@
 
 use std::process::{Command, ExitCode};
 
-use crate::functions::{self, Report};
+use crate::functions::{self, Report, to_f64};
 use crate::results::{self, Results};
 use crate::table::{Column, Table};
 use crate::{Path, Phased, Work};
@@ -351,10 +351,4 @@ fn instructions(program: &str, target: &Target, size: usize) -> Result<Vec<Repor
 /// `k` in `y ~ x^k` between two points.
 fn exponent((x0, y0): (f64, f64), (x1, y1): (f64, f64)) -> f64 {
     (y1 / y0).log(x1 / x0)
-}
-
-/// A count as a float: the counts here are far below 2^52.
-#[expect(clippy::cast_precision_loss, reason = "counts here are far below 2^52, where f64 is exact")]
-fn to_f64(count: u64) -> f64 {
-    count as f64
 }
