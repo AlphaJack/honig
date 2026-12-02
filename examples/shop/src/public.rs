@@ -221,10 +221,13 @@ impl api::Api for Shop {
                 drop(grants);
                 self.issue(granted)
             }
-            "refresh_token" => match lock(&self.grants)?.remove(&presented(&form.refresh_token)) {
-                Some(Grant::Refresh(granted)) => self.issue(granted),
-                _ => token_error("invalid_grant"),
-            },
+            "refresh_token" => {
+                let grant = lock(&self.grants)?.remove(&presented(&form.refresh_token));
+                match grant {
+                    Some(Grant::Refresh(granted)) => self.issue(granted),
+                    _ => token_error("invalid_grant"),
+                }
+            }
             "urn:ietf:params:oauth:grant-type:device_code" => {
                 let mut grants = lock(&self.grants)?;
                 let key = presented(&form.device_code);
