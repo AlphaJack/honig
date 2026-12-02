@@ -455,8 +455,7 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
     }
 }
 
-/// Aliases followed to an XML property's element type: a chain may loop.
-const MAX_ALIAS_HOPS: usize = 16;
+use crate::ir::types::MAX_ALIAS_HOPS;
 
 /// Returns the element type of a property and whether it is a list. This looks through
 /// `Option`, `Box` and aliases.

@@ -289,8 +289,7 @@ fn checked_by_kind(c: &Constraints) -> bool {
         || c.format.is_some()
 }
 
-/// Aliases followed before a value is assumed to need no checks: a chain may loop.
-const MAX_ALIAS_HOPS: usize = 32;
+use crate::ir::types::MAX_ALIAS_HOPS;
 
 /// Does `c` ask something of a value of `t` that `t` does not carry? A named type carries its own keywords. A
 /// `pattern` on a format stays unchecked as on its library type.

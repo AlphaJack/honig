@@ -20,6 +20,8 @@ use serde_json::Value;
 
 use super::names::{Name, unique};
 
+/// `$ref` and alias chains followed before giving up: a chain may loop.
+pub(crate) const MAX_ALIAS_HOPS: usize = 32;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 /// Index of a named type in a `TypeSpace`.
 pub(crate) struct TypeId(pub usize);
@@ -883,13 +885,10 @@ impl TypeSpace {
         build::unalias(&self.defs, ty)
     }
 
-    /// Aliases followed to find whether a type accepts `null`: a chain may loop.
-    const MAX_NULLABLE_HOPS: usize = 32;
-
     /// Returns the type without its `null` when it accepts one. Looks through aliases.
     pub(crate) fn nullable<'a>(&'a self, ty: &'a Ty) -> Option<&'a Ty> {
         let mut cur = ty;
-        for _ in 0..Self::MAX_NULLABLE_HOPS {
+        for _ in 0..MAX_ALIAS_HOPS {
             if let Ty::Option(t) = cur {
                 return Some(t);
             }

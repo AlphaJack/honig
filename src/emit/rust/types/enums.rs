@@ -1,5 +1,6 @@
 //! Enums and unions: the types that contain one of several values.
 
+use crate::ir::types::MAX_ALIAS_HOPS;
 use proc_macro2::TokenStream;
 use quote::quote;
 
@@ -550,7 +551,6 @@ fn kept_scores(
 /// Returns the names that the object type `t` declares, and whether it keeps every other member too (a map of the
 /// rest). `None` for a type that is no struct.
 fn object_members(space: &Space<'_>, t: &Ty, hops: usize) -> Option<(Vec<String>, bool)> {
-    const MAX_HOPS: usize = 32;
     let t = if let Ty::Indirect(i) = t { i.as_ref() } else { t };
     let Ty::Named(id) = space.types.unalias(t) else { return None };
     match &space.types.get(*id).kind {
@@ -558,7 +558,7 @@ fn object_members(space: &Space<'_>, t: &Ty, hops: usize) -> Option<(Vec<String>
             let names = s.fields.iter().map(|f| f.wire.clone()).collect();
             Some((names, s.additional.is_some() || !s.patterns.is_empty()))
         }
-        Kind::Checked(c) if hops < MAX_HOPS => object_members(space, &c.base, hops + 1),
+        Kind::Checked(c) if hops < MAX_ALIAS_HOPS => object_members(space, &c.base, hops + 1),
         Kind::Checked(_)
         | Kind::StrEnum(_)
         | Kind::IntEnum(_)
@@ -629,9 +629,8 @@ pub(super) fn fits(space: &Space<'_>, t: &Ty, v: &TokenStream) -> Option<TokenSt
 /// `Decimal` decodes from a number or a string and bytes decode from an array or a string. Seen through options, boxes,
 /// aliases and newtypes.
 pub(super) fn reads_several_kinds(space: &Space<'_>, t: &Ty, depth: usize) -> bool {
-    const MAX_DEPTH: usize = 32;
     match t {
-        _ if depth > MAX_DEPTH => true,
+        _ if depth > MAX_ALIAS_HOPS => true,
         Ty::Decimal | Ty::Decimal128 | Ty::Bytes => true,
         Ty::Option(x) | Ty::Indirect(x) => reads_several_kinds(space, x, depth + 1),
         Ty::Named(id) => match &space.types.get(*id).kind {
