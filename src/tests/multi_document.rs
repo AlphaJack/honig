@@ -53,7 +53,7 @@ fn implicit_names_in_a_referenced_document_resolve_from_the_entry_document() {
             "schemas": {"Jar": {"type": "string"}}
         }
     });
-    let (api, diags) = common::build("multi-document", &entry, &[("shared.json", &shared)]);
+    let (api, diags) = common::build(&entry, &[("shared.json", &shared)]);
     assert!(diags.is_empty(), "{diags:#?}");
     let list = api
         .http

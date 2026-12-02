@@ -165,9 +165,8 @@ fn push_decode_error(diagnostics: &mut Diagnostics, d: crate::diag::Diagnostic) 
 }
 
 fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics) -> Loaded {
-    let dir = base.dir;
     let value = resolve::bundle_with(value, base, &mut diagnostics);
-    let externals = resolve::read_externals(&value, dir);
+    let externals = resolve::read_externals(&value, base);
     // The upgrade reports what is wrong with the version: this only remembers it.
     let source = upgrade::detect(&value, &mut Diagnostics::default());
     if let Some(version) = source {

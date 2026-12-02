@@ -481,7 +481,7 @@ fn every_model_field_reaches_the_generated_code_or_is_explained() {
                     let mut found = vec![];
                     while let Some((name, doc, opts, dir)) = fixtures.get(next.fetch_add(1, Ordering::Relaxed)) {
                         let kinds = Kinds::of(doc);
-                        let externals = crate::resolve::read_externals(doc, Some(dir));
+                        let externals = crate::resolve::read_externals(doc, crate::resolve::Base::new(Some(dir)));
                         let base = generate(doc, &externals, opts);
                         for (key, paths) in fields(doc, &kinds) {
                             found.push((key.clone(), name.clone()));
