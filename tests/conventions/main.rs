@@ -11,7 +11,6 @@ use std::{
 mod ascii;
 mod bindings;
 mod book;
-mod domains;
 mod duplicates;
 mod errors;
 mod expects;
