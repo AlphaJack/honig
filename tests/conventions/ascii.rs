@@ -39,13 +39,7 @@ fn prose() -> Vec<(String, String)> {
         ["README.md", "CONTRIBUTING.md", "Cargo.toml", "honig/README.md", "honig/Cargo.toml", "clippy.toml"]
             .map(str::to_owned)
             .to_vec();
-    let book = root().join("docs").join("book").join("src");
-    for entry in fs::read_dir(&book).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|e| e == "md") {
-            files.push(path.strip_prefix(root()).unwrap().display().to_string());
-        }
-    }
+    files.extend(super::book::book_pages().into_iter().map(|(file, _)| file));
     files
         .into_iter()
         .map(|file| {
