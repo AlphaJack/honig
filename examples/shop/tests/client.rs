@@ -249,10 +249,3 @@ fn add_refuses_an_argument_of_the_other_kind() {
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("--sku and --raw describe a jar"), "{err}");
 }
-
-/// The `productCreated` callback always carries the product that was created.
-#[test]
-fn the_created_callback_carries_the_product() {
-    let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course".to_owned()));
-    assert_eq!(ops::product_created::Params::new(course.clone()).body, course);
-}

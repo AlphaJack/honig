@@ -140,17 +140,29 @@ fn the_link_carries_the_id_of_the_request() {
 }
 
 // ANCHOR: callback
-/// Where the `productCreated` callback goes: the URL in the `notify` parameter of the request.
-fn created_callback(params: &ops::create_product::Params) -> Option<String> {
-    ops::create_product::callbacks::product_created_url(params)
+/// Where the `exportReady` callback goes: the URL in the `notify` parameter of the request.
+fn ready_callback(params: &ops::create_export::Params) -> Option<String> {
+    ops::create_export::callbacks::export_ready_url(params)
 }
 // ANCHOR_END: callback
 
 #[test]
 fn the_callback_goes_where_the_request_says() {
-    let notify = "https://hooks.example.com/a".parse().ok();
-    let params = ops::create_product::Params { notify, ..ops::create_product::Params::new(honey()) };
-    assert_eq!(created_callback(&params).as_deref(), Some("https://hooks.example.com/a"));
+    let notify = "https://hooks.example.com/a".parse().unwrap();
+    let params = ops::create_export::Params::new(notify);
+    assert_eq!(ready_callback(&params).as_deref(), Some("https://hooks.example.com/a"));
+}
+
+/// The shop answers an export before the file is built, with the ID that `exportReady` carries later.
+#[tokio::test]
+async fn an_export_answers_202_with_its_id() {
+    let client = shop();
+    let params = ops::create_export::Params::new("https://hooks.example.com/a".parse().unwrap());
+    let first = client.create_export(params.clone()).await.unwrap();
+    let second = client.create_export(params).await.unwrap();
+    let ops::create_export::Response::Accepted(first) = first;
+    let ops::create_export::Response::Accepted(second) = second;
+    assert_ne!(first.id, second.id);
 }
 
 // ANCHOR: feed

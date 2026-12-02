@@ -202,26 +202,22 @@ pub mod create_product {
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        /// Where to send the new product
-        pub notify: Option<::honig::UriStr>,
         pub body: types::ProductRequest,
     }
     impl Params {
         #[must_use]
         pub const fn new(body: types::ProductRequest) -> Self {
-            Self { notify: None, body }
+            Self { body }
         }
     }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::ProductRequest = "body",
             }
-            optional {
-                notify(notify): ::honig::UriStr = "notify" => some, None,
-            }
+            optional {}
             fixed {}
         }
     }
@@ -336,9 +332,61 @@ pub mod create_product {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+}
+/// Builds a file of every product. Building takes minutes, so the answer comes before the file.
+pub mod create_export {
+    use super::super::types;
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/exports";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// Where to send `exportReady` when the file is built
+        pub notify: ::honig::UriStr,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(notify: ::honig::UriStr) -> Self {
+            Self { notify }
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            Params => super::Params;
+            required {
+                notify(notify): R0: ::honig::UriStr = "notify",
+            }
+            optional {}
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The export started
+        Accepted(types::ExportStarted),
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(
+        Response {
+            Self::Accepted(body) => format_args!("status 202 (Accepted): {}", ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Response {
+        #[must_use]
+        pub const fn accepted(body: types::ExportStarted) -> Self {
+            Self::Accepted(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::ExportStarted, ::honig::ClientError> {
+            match self {
+                Self::Accepted(body) => Ok(body),
+            }
+        }
+    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
     pub mod callbacks {
         #[must_use]
-        pub fn product_created_url(request: &super::Params) -> Option<String> {
+        pub fn export_ready_url(request: &super::Params) -> Option<String> {
             ::honig::__private::template(
                     &["", ""],
                     vec![
@@ -906,17 +954,17 @@ pub mod report_stock {
     }
     pub type Security<A> = <A as super::super::server::Api>::Warehouse;
 }
-pub mod product_created {
+pub mod export_ready {
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub body: types::ProductRequest,
+        pub body: types::ExportReady,
     }
     impl Params {
         #[must_use]
-        pub const fn new(body: types::ProductRequest) -> Self {
+        pub const fn new(body: types::ExportReady) -> Self {
             Self { body }
         }
     }
@@ -925,7 +973,7 @@ pub mod product_created {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::ProductRequest = "body",
+                body(body): R0: types::ExportReady = "body",
             }
             optional {}
             fixed {}

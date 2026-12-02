@@ -51,13 +51,6 @@ paths:
       security:
         - bearer: [staff]
       # ANCHOR_END: staff
-      parameters:
-        - name: notify
-          in: query
-          description: Where to send the new product
-          schema:
-            type: string
-            format: uri
       requestBody:
         required: true
         content:
@@ -83,9 +76,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      # ANCHOR: callback
+  # ANCHOR: callback
+  /exports:
+    post:
+      operationId: createExport
+      description: Builds a file of every product. Building takes minutes, so the answer comes before the file.
+      security:
+        - bearer: [staff]
+      parameters:
+        - name: notify
+          in: query
+          required: true
+          description: Where to send `exportReady` when the file is built
+          schema:
+            type: string
+            format: uri
+      responses:
+        '202':
+          description: The export started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportStarted'
       callbacks:
-        productCreated:
+        exportReady:
           '{$request.query.notify}':
             post:
               requestBody:
@@ -93,11 +107,11 @@ paths:
                 content:
                   application/json:
                     schema:
-                      $ref: '#/components/schemas/Product'
+                      $ref: '#/components/schemas/ExportReady'
               responses:
                 '204':
                   description: Received
-      # ANCHOR_END: callback
+  # ANCHOR_END: callback
   # ANCHOR: media
   /products/export:
     get:
@@ -433,6 +447,26 @@ components:
           type: integer
           format: int32
           minimum: 0
+    ExportStarted:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: integer
+          format: int64
+    ExportReady:
+      type: object
+      required:
+        - id
+        - download
+      properties:
+        id:
+          type: integer
+          format: int64
+        download:
+          type: string
+          format: uri
     Imported:
       type: object
       required:

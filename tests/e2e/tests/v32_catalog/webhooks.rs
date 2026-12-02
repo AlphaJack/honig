@@ -1,29 +1,24 @@
-//! The callback of the catalog: the shop sends `productCreated` and the server of a partner receives it.
+//! The callback of the catalog: the shop sends `exportReady` and the server of a partner receives it.
 
 use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 use subtle::ConstantTimeEq as _;
 
-use super::{api, honey, ops, types};
+use super::{api, ops, types};
 
 // ANCHOR: send
-/// Tells `url` about a new product. `url` is the `notify` parameter of the `createProduct` request.
-async fn notify(
-    sender: &api::WebhookClient,
-    url: &str,
-    product: types::ProductRequest,
-) -> Result<(), api::ClientError> {
-    let params = ops::product_created::Params::new(product);
-    sender.product_created(url, params).await?;
+/// Tells `url` that the export `ready.id` is built. `url` is the `notify` parameter of the `createExport` request.
+async fn notify(sender: &api::WebhookClient, url: &str, ready: types::ExportReady) -> Result<(), api::ClientError> {
+    sender.export_ready(url, ops::export_ready::Params::new(ready)).await?;
     Ok(())
 }
 // ANCHOR_END: send
 
 // ANCHOR: receive
-/// The server of a partner. It keeps each product that the shop announces.
+/// The server of a partner. It keeps each export that the shop announces, so it never polls for one.
 #[derive(Default)]
 struct Inbox {
-    products: Mutex<Vec<types::ProductRequest>>,
+    exports: Mutex<Vec<types::ExportReady>>,
 }
 
 impl api::webhooks::Api for Inbox {
@@ -43,41 +38,46 @@ impl api::webhooks::Api for Inbox {
         Ok(valid.then(|| api::Granted { value: (), scopes: vec![] }))
     }
 
-    async fn product_created(
+    async fn export_ready(
         &self,
-        params: ops::product_created::Params,
-        _: ops::product_created::Security<Self>,
+        params: ops::export_ready::Params,
+        _: ops::export_ready::Security<Self>,
         _: &api::webhooks::Context<'_>,
-    ) -> ops::product_created::Result {
+    ) -> ops::export_ready::Result {
         // A handler that panicked while it held the lock left the inbox half written: `500`, not a panic.
-        let mut products = self.products.lock().map_err(|_| {
+        let mut exports = self.exports.lock().map_err(|_| {
             api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, &types::Error::new("the inbox lock is poisoned"))
         })?;
-        products.push(params.body);
-        Ok(ops::product_created::Response::NoContent)
+        exports.push(params.body);
+        Ok(ops::export_ready::Response::NoContent)
     }
 }
 
 /// Serves the callback at whatever URL the router is mounted on.
 fn inbox(inbox: Arc<Inbox>) -> axum::Router {
     axum::Router::new()
-        .fallback_service(api::webhooks::serve(inbox, api::webhooks::Webhook::ProductCreated).into_service())
+        .fallback_service(api::webhooks::serve(inbox, api::webhooks::Webhook::ExportReady).into_service())
 }
 // ANCHOR_END: receive
+
+/// The export 7, built at a URL of the shop.
+fn ready() -> types::ExportReady {
+    types::ExportReady { id: 7, download: "https://shop.example.com/exports/7.csv".parse().unwrap() }
+}
 
 #[tokio::test]
 async fn the_callback_reaches_the_inbox_of_the_partner() {
     let received = Arc::new(Inbox::default());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/hooks/products", listener.local_addr().unwrap());
+    let url = format!("http://{}/hooks/exports", listener.local_addr().unwrap());
     let app = inbox(Arc::clone(&received));
     tokio::spawn(async move { axum::serve(listener, app).await });
     let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
     let sender = api::WebhookClient::new(transport).with_bearer("from-the-shop");
-    notify(&sender, &url, honey()).await.unwrap();
-    assert_eq!(*received.products.lock().unwrap(), [honey()]);
+    notify(&sender, &url, ready()).await.unwrap();
+    assert_eq!(*received.exports.lock().unwrap(), [ready()]);
     let stranger = api::WebhookClient::new(honig::ReqwestTransport::new("http://unused.invalid").unwrap());
-    let refused = notify(&stranger.with_bearer("guess"), &url, honey()).await;
+    let refused = notify(&stranger.with_bearer("guess"), &url, ready()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
 }
 
@@ -87,18 +87,18 @@ async fn a_poisoned_inbox_answers_500() {
     let received = Arc::new(Inbox::default());
     let held = Arc::clone(&received);
     std::thread::spawn(move || {
-        let _products = held.products.lock();
+        let _exports = held.exports.lock();
         panic!("a handler panicked while it held the lock");
     })
     .join()
     .unwrap_err();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/hooks/products", listener.local_addr().unwrap());
+    let url = format!("http://{}/hooks/exports", listener.local_addr().unwrap());
     let app = inbox(received);
     tokio::spawn(async move { axum::serve(listener, app).await });
     let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
     let sender = api::WebhookClient::new(transport).with_bearer("from-the-shop");
-    let answer = notify(&sender, &url, honey()).await;
+    let answer = notify(&sender, &url, ready()).await;
     let Err(api::ClientError::UnexpectedStatus { status, body }) = answer else { panic!("{answer:?}") };
     assert_eq!(status, 500);
     assert!(String::from_utf8_lossy(&body).contains("the inbox lock is poisoned"), "the handler answered, not a panic");

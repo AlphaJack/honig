@@ -185,6 +185,25 @@ impl Error {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ExportStarted {
+        pub id: i64,
+    }
+}
+impl ExportStarted {
+    #[must_use]
+    pub fn new(id: impl Into<i64>) -> Self {
+        Self { id: id.into() }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ExportReady {
+        pub id: i64,
+        pub download: ::honig::UriStr,
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Imported {
         pub lines: i32,
     }
@@ -502,6 +521,23 @@ pub mod builders {
         required {
             sku(sku): R0: types::StockLineSku = "sku",
             jars(jars): R1: types::StockLineJars = "jars",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain ExportStarted => super::ExportStarted;
+        required {
+            id(id): R0: i64 = "id",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        ExportReady => super::ExportReady;
+        required {
+            id(id): R0: i64 = "id",
+            download(download): R1: ::honig::UriStr = "download",
         }
         optional {}
         fixed {}
