@@ -98,12 +98,10 @@ fn full_stack() -> axum::Router {
 // ANCHOR_END: stack
 
 async fn get(router: axum::Router, path: &str, bearer: Option<&str>) -> axum::http::Response<axum::body::Body> {
-    let mut req = axum::http::Request::get(path)
-        .header("Authorization", "Bearer secret")
+    let token = bearer.unwrap_or("secret");
+    let req = axum::http::Request::get(path)
+        .header("Authorization", format!("Bearer {token}"))
         .header("Origin", "https://shop.example.com");
-    if let Some(sub) = bearer {
-        req = req.header("Authorization", format!("Bearer {sub}"));
-    }
     router.oneshot(req.body(axum::body::Body::empty()).unwrap()).await.unwrap()
 }
 
@@ -131,7 +129,8 @@ async fn claims_become_who_is_calling() {
     let ann = get(with_claims(), "/api/internal/v1/products", Some("ann")).await;
     assert_eq!(ann.status(), 200);
     assert_eq!(ann.headers()["x-next"], "ann");
-    assert_eq!(get(with_claims(), "/api/internal/v1/products", None).await.status(), 401, "no claims, nobody");
+    let anonymous = axum::http::Request::get("/api/internal/v1/products").body(axum::body::Body::empty()).unwrap();
+    assert_eq!(with_claims().oneshot(anonymous).await.unwrap().status(), 401, "no claims, nobody");
 }
 
 #[tokio::test]
@@ -220,7 +219,7 @@ fn the_client_is_the_last_hop_that_is_no_proxy() {
 #[tokio::test]
 async fn the_server_behind_a_proxy_answers() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
+    let url = format!("http://{}/api/internal/v1/products", listener.local_addr().unwrap());
     tokio::spawn(serve_behind(listener, [127, 0, 0, 1].into()));
     let answer = reqwest::Client::new().get(url).header("Authorization", "Bearer secret").send().await.unwrap();
     assert_eq!(answer.status(), 200);

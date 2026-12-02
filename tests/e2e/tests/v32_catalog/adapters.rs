@@ -63,7 +63,7 @@ fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::Cl
 #[tokio::test]
 async fn hyper_serves_the_catalog_and_ureq_calls_it() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
     let service = api::Server::new(Shop::default()).into_service();
     tokio::spawn(serve_with_hyper(listener, service, std::future::pending()));
     let listed = tokio::task::spawn_blocking(move || list_products(&base_url)).await.unwrap().unwrap();
@@ -93,7 +93,7 @@ async fn list_over_http2(addr: std::net::SocketAddr) -> http::Response<hyper::bo
     let (mut sender, connection) =
         hyper::client::conn::http2::handshake(hyper_util::rt::TokioExecutor::new(), stream).await.unwrap();
     tokio::spawn(connection);
-    let req = http::Request::get(format!("http://{addr}/v1/products"))
+    let req = http::Request::get(format!("http://{addr}/api/internal/v1/products"))
         .header("authorization", "Bearer secret")
         .body(http_body_util::Empty::<bytes::Bytes>::new())
         .unwrap();
@@ -155,7 +155,7 @@ async fn the_client_retries_until_the_server_answers() {
         }))
         .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
     let listed = retrying(&base_url).unwrap().list_products(ops::list_products::Params::new()).await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
@@ -175,7 +175,7 @@ async fn the_client_sends_a_failed_post_once() {
         }))
         .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
     let created = retrying(&base_url).unwrap().create_product(ops::create_product::Params::new(honey())).await.unwrap();
     assert_matches!(
@@ -230,7 +230,7 @@ fn with_timeout(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error
 #[tokio::test]
 async fn a_client_of_your_own_settings_calls_the_server() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
     let router = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, router).await });
     let found = with_timeout(&base_url).unwrap().get_product(ops::get_product::Params::new(0)).await.unwrap();

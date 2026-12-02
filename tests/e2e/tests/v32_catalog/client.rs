@@ -190,7 +190,7 @@ fn described_url() -> Option<String> {
 
 #[test]
 fn the_description_gives_the_url_of_its_server() {
-    assert_eq!(described_url().as_deref(), Some("https://shop.example.com/v1"));
+    assert_eq!(described_url().as_deref(), Some("https://shop.example.com/api/internal/v1"));
 }
 
 /// A `200` with the feed of `events` after `last_event_id`, which asks to reconnect after `retry`.

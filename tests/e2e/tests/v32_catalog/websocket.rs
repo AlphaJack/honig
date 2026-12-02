@@ -36,7 +36,8 @@ async fn the_websocket_route_lives_beside_the_api() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, with_live_updates()).await });
-    let (mut socket, _) = tokio_tungstenite::connect_async(format!("ws://{address}/v1/live")).await.unwrap();
+    let (mut socket, _) =
+        tokio_tungstenite::connect_async(format!("ws://{address}/api/internal/v1/live")).await.unwrap();
     socket.send(tokio_tungstenite::tungstenite::Message::text("count")).await.unwrap();
     let answer = socket.next().await.unwrap().unwrap();
     assert_eq!(answer.into_text().unwrap().as_str(), "0");
