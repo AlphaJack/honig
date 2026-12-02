@@ -17,7 +17,7 @@ pub(crate) fn wrap(types: &mut TypeSpace, http: &mut Http) {
     checked_aliases(types);
     let mut taken = types.name_keys();
     // The shape of a split type gets the names of its fields' wrappers from the type itself: `ProductAttrs`, not
-    // `ProductFieldsAttrs`.
+    // `ProductPropertiesAttrs`.
     let public = split_own_checks(types, &mut taken);
     let mut space = Wrapper { types, taken: &mut taken };
     for i in 0..space.types.defs.len() {
@@ -105,8 +105,8 @@ fn checked_aliases(types: &mut TypeSpace) {
 
 /// Splits each struct or union whose own schema has keywords that no type carries (`if`, `not`, the one match of a
 /// `oneOf`, ...) or that its fields share (`dependentRequired`, `propertyNames`). Its shape moves to a type of its own,
-/// `<Name>Fields` or `<Name>Variants`. Its name becomes a checked type of that shape. So every value of it is checked
-/// once, by its type, and no use of it needs a wrapper.
+/// `<Name>Properties` or `<Name>Variants`. Its name becomes a checked type of that shape. So every value of it is
+/// checked once, by its type, and no use of it needs a wrapper.
 ///
 /// Returns the name of the checked type of each shape, by the index of the shape.
 fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTreeMap<usize, Name> {
@@ -114,7 +114,7 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
     for i in 0..types.defs.len() {
         let def = &types.defs[i];
         let suffix = match &def.kind {
-            Kind::Struct(_) => "Fields",
+            Kind::Struct(_) => "Properties",
             Kind::Union(_) => "Variants",
             Kind::StrEnum(_)
             | Kind::IntEnum(_)

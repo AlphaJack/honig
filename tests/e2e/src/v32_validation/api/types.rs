@@ -556,11 +556,11 @@ impl ::honig::__private::XmlShape for Degenerate {
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Kinded(pub(super) KindedFields);
-::honig::checked_deserialize!(Kinded, KindedFields, once);
+pub struct Kinded(pub(super) KindedProperties);
+::honig::checked_deserialize!(Kinded, KindedProperties, once);
 impl Kinded {
     fn checked(
-        value: KindedFields,
+        value: KindedProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -583,15 +583,15 @@ impl Kinded {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Kinded, KindedFields);
-::honig::checked_impls!(Kinded, KindedFields);
+::honig::checked_json!(Kinded, KindedProperties);
+::honig::checked_impls!(Kinded, KindedProperties);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct TwoElses(pub(super) TwoElsesFields);
-::honig::checked_deserialize!(TwoElses, TwoElsesFields, once);
+pub struct TwoElses(pub(super) TwoElsesProperties);
+::honig::checked_deserialize!(TwoElses, TwoElsesProperties, once);
 impl TwoElses {
     fn checked(
-        value: TwoElsesFields,
+        value: TwoElsesProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -635,8 +635,8 @@ impl TwoElses {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(TwoElses, TwoElsesFields);
-::honig::checked_impls!(TwoElses, TwoElsesFields);
+::honig::checked_json!(TwoElses, TwoElsesProperties);
+::honig::checked_impls!(TwoElses, TwoElsesProperties);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LooseKind {
     Kind(LooseKindKind),
@@ -1409,11 +1409,11 @@ impl ::honig::__private::XmlShape for Loose {
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Voucher(pub(super) VoucherFields);
-::honig::checked_deserialize!(Voucher, VoucherFields, once);
+pub struct Voucher(pub(super) VoucherProperties);
+::honig::checked_deserialize!(Voucher, VoucherProperties, once);
 impl Voucher {
     fn checked(
-        value: VoucherFields,
+        value: VoucherProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -1436,15 +1436,15 @@ impl Voucher {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Voucher, VoucherFields);
-::honig::checked_impls!(Voucher, VoucherFields);
+::honig::checked_json!(Voucher, VoucherProperties);
+::honig::checked_impls!(Voucher, VoucherProperties);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Payment(pub(super) PaymentFields);
-::honig::checked_deserialize!(Payment, PaymentFields);
-impl TryFrom<PaymentFields> for Payment {
+pub struct Payment(pub(super) PaymentProperties);
+::honig::checked_deserialize!(Payment, PaymentProperties);
+impl TryFrom<PaymentProperties> for Payment {
     type Error = ::honig::BuildError;
-    fn try_from(value: PaymentFields) -> Result<Self, ::honig::BuildError> {
+    fn try_from(value: PaymentProperties) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
         {
             let out = &mut violations;
@@ -1466,7 +1466,7 @@ impl TryFrom<PaymentFields> for Payment {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(Payment, PaymentFields);
+::honig::checked_impls!(Payment, PaymentProperties);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Labelled {
@@ -1546,11 +1546,11 @@ impl TryFrom<std::collections::BTreeMap<String, String>> for Labels {
 ::honig::checked_impls!(Labels, std::collections::BTreeMap < String, String >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Pair(pub(super) PairFields);
-::honig::checked_deserialize!(Pair, PairFields);
-impl TryFrom<PairFields> for Pair {
+pub struct Pair(pub(super) PairProperties);
+::honig::checked_deserialize!(Pair, PairProperties);
+impl TryFrom<PairProperties> for Pair {
     type Error = ::honig::BuildError;
-    fn try_from(value: PairFields) -> Result<Self, ::honig::BuildError> {
+    fn try_from(value: PairProperties) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
         {
             let out = &mut violations;
@@ -1569,7 +1569,7 @@ impl TryFrom<PairFields> for Pair {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(Pair, PairFields);
+::honig::checked_impls!(Pair, PairProperties);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -1632,11 +1632,11 @@ impl ::honig::__private::XmlShape for Settings {
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Profile(pub(super) ProfileFields);
-::honig::checked_deserialize!(Profile, ProfileFields);
-impl TryFrom<ProfileFields> for Profile {
+pub struct Profile(pub(super) ProfileProperties);
+::honig::checked_deserialize!(Profile, ProfileProperties);
+impl TryFrom<ProfileProperties> for Profile {
     type Error = ::honig::BuildError;
-    fn try_from(value: ProfileFields) -> Result<Self, ::honig::BuildError> {
+    fn try_from(value: ProfileProperties) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
         {
             let out = &mut violations;
@@ -1700,7 +1700,7 @@ impl TryFrom<ProfileFields> for Profile {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(Profile, ProfileFields);
+::honig::checked_impls!(Profile, ProfileProperties);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Scored {
@@ -2638,11 +2638,13 @@ impl LoginPassword {
 ::honig::checked_str_impls!(LoginPassword);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentInternational(pub(super) ShipmentInternationalFields);
-::honig::checked_deserialize!(ShipmentInternational, ShipmentInternationalFields, once);
+pub struct ShipmentInternational(pub(super) ShipmentInternationalProperties);
+::honig::checked_deserialize!(
+    ShipmentInternational, ShipmentInternationalProperties, once
+);
 impl ShipmentInternational {
     fn checked(
-        value: ShipmentInternationalFields,
+        value: ShipmentInternationalProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -2669,8 +2671,8 @@ impl ShipmentInternational {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ShipmentInternational, ShipmentInternationalFields);
-::honig::checked_impls!(ShipmentInternational, ShipmentInternationalFields);
+::honig::checked_json!(ShipmentInternational, ShipmentInternationalProperties);
+::honig::checked_impls!(ShipmentInternational, ShipmentInternationalProperties);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct ShipmentInternationalKind;
 impl ShipmentInternationalKind {
@@ -2872,11 +2874,11 @@ impl ShipmentInternationalWeight {
 ::honig::checked_num_impls!(ShipmentInternationalWeight, i64);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentInternationalLabels(pub(super) LabelsFields);
-::honig::checked_deserialize!(ShipmentInternationalLabels, LabelsFields);
-impl TryFrom<LabelsFields> for ShipmentInternationalLabels {
+pub struct ShipmentInternationalLabels(pub(super) LabelsProperties);
+::honig::checked_deserialize!(ShipmentInternationalLabels, LabelsProperties);
+impl TryFrom<LabelsProperties> for ShipmentInternationalLabels {
     type Error = ::honig::BuildError;
-    fn try_from(value: LabelsFields) -> Result<Self, ::honig::BuildError> {
+    fn try_from(value: LabelsProperties) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
         {
             let out = &mut violations;
@@ -2918,7 +2920,7 @@ impl TryFrom<LabelsFields> for ShipmentInternationalLabels {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(ShipmentInternationalLabels, LabelsFields);
+::honig::checked_impls!(ShipmentInternationalLabels, LabelsProperties);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct LabelsPattern1(pub(super) ::std::borrow::Cow<'static, str>);
@@ -2933,11 +2935,11 @@ impl LabelsPattern1 {
 ::honig::checked_str_impls!(LabelsPattern1);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentElse(pub(super) ShipmentElseFields);
-::honig::checked_deserialize!(ShipmentElse, ShipmentElseFields, once);
+pub struct ShipmentElse(pub(super) ShipmentElseProperties);
+::honig::checked_deserialize!(ShipmentElse, ShipmentElseProperties, once);
 impl ShipmentElse {
     fn checked(
-        value: ShipmentElseFields,
+        value: ShipmentElseProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -2964,8 +2966,8 @@ impl ShipmentElse {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ShipmentElse, ShipmentElseFields);
-::honig::checked_impls!(ShipmentElse, ShipmentElseFields);
+::honig::checked_json!(ShipmentElse, ShipmentElseProperties);
+::honig::checked_impls!(ShipmentElse, ShipmentElseProperties);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ShipmentElseKind {
     Domestic,
@@ -2983,11 +2985,13 @@ pub type ShipmentElsePriority = ShipmentInternationalPriority;
 pub type ShipmentElseWeight = ShipmentInternationalWeight;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentElseLabels(pub(super) ShipmentElseLabelsFields);
-::honig::checked_deserialize!(ShipmentElseLabels, ShipmentElseLabelsFields);
-impl TryFrom<ShipmentElseLabelsFields> for ShipmentElseLabels {
+pub struct ShipmentElseLabels(pub(super) ShipmentElseLabelsProperties);
+::honig::checked_deserialize!(ShipmentElseLabels, ShipmentElseLabelsProperties);
+impl TryFrom<ShipmentElseLabelsProperties> for ShipmentElseLabels {
     type Error = ::honig::BuildError;
-    fn try_from(value: ShipmentElseLabelsFields) -> Result<Self, ::honig::BuildError> {
+    fn try_from(
+        value: ShipmentElseLabelsProperties,
+    ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
         {
             let out = &mut violations;
@@ -3029,7 +3033,7 @@ impl TryFrom<ShipmentElseLabelsFields> for ShipmentElseLabels {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(ShipmentElseLabels, ShipmentElseLabelsFields);
+::honig::checked_impls!(ShipmentElseLabels, ShipmentElseLabelsProperties);
 pub type ShipmentElseLabelsPattern1 = LabelsPattern1;
 pub type SettingsPattern1 = LabelsPattern1;
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
@@ -4134,7 +4138,7 @@ impl From<ReachVariant2> for ReachVariants {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct KindedFields {
+    pub struct KindedProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4149,16 +4153,16 @@ impl From<ReachVariant2> for ReachVariants {
         pub x: Option<String>,
     }
 }
-impl KindedFields {
+impl KindedProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self { kind: None, x: None }
     }
 }
-impl ::honig::__private::XmlShape for KindedFields {
+impl ::honig::__private::XmlShape for KindedProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "KindedFields",
+            name: "KindedProperties",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4171,7 +4175,7 @@ impl ::honig::__private::XmlShape for KindedFields {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct TwoElsesFields {
+    pub struct TwoElsesProperties {
         pub kind: String,
         #[serde(
             default,
@@ -4193,7 +4197,7 @@ impl ::honig::__private::XmlShape for KindedFields {
         pub z: Option<String>,
     }
 }
-impl TwoElsesFields {
+impl TwoElsesProperties {
     #[must_use]
     pub const fn new(kind: String) -> Self {
         Self {
@@ -4204,10 +4208,10 @@ impl TwoElsesFields {
         }
     }
 }
-impl ::honig::__private::XmlShape for TwoElsesFields {
+impl ::honig::__private::XmlShape for TwoElsesProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "TwoElsesFields",
+            name: "TwoElsesProperties",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4271,7 +4275,7 @@ impl From<ShipmentElse> for ShipmentVariants {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct VoucherFields {
+    pub struct VoucherProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4286,16 +4290,16 @@ impl From<ShipmentElse> for ShipmentVariants {
         pub amount: Option<i64>,
     }
 }
-impl VoucherFields {
+impl VoucherProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self { code: None, amount: None }
     }
 }
-impl ::honig::__private::XmlShape for VoucherFields {
+impl ::honig::__private::XmlShape for VoucherProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "VoucherFields",
+            name: "VoucherProperties",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4308,7 +4312,7 @@ impl ::honig::__private::XmlShape for VoucherFields {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct PaymentFields {
+    pub struct PaymentProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4331,7 +4335,7 @@ impl ::honig::__private::XmlShape for VoucherFields {
         pub note: Option<String>,
     }
 }
-impl PaymentFields {
+impl PaymentProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4342,10 +4346,10 @@ impl PaymentFields {
         }
     }
 }
-impl ::honig::__private::XmlShape for PaymentFields {
+impl ::honig::__private::XmlShape for PaymentProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "PaymentFields",
+            name: "PaymentProperties",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4364,7 +4368,7 @@ impl ::honig::__private::XmlShape for PaymentFields {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct PairFields {
+    pub struct PairProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4381,7 +4385,7 @@ impl ::honig::__private::XmlShape for PaymentFields {
         pub additional_properties: std::collections::BTreeMap<String, String>,
     }
 }
-impl PairFields {
+impl PairProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4391,10 +4395,10 @@ impl PairFields {
         }
     }
 }
-impl ::honig::__private::XmlShape for PairFields {
+impl ::honig::__private::XmlShape for PairProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "PairFields",
+            name: "PairProperties",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4408,7 +4412,7 @@ impl ::honig::__private::XmlShape for PairFields {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct ProfileFields {
+    pub struct ProfileProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4426,7 +4430,7 @@ impl ::honig::__private::XmlShape for PairFields {
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl ProfileFields {
+impl ProfileProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4436,10 +4440,10 @@ impl ProfileFields {
         }
     }
 }
-impl ::honig::__private::XmlShape for ProfileFields {
+impl ::honig::__private::XmlShape for ProfileProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "ProfileFields",
+            name: "ProfileProperties",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4452,7 +4456,7 @@ impl ::honig::__private::XmlShape for ProfileFields {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct ShipmentInternationalFields {
+    pub struct ShipmentInternationalProperties {
         pub kind: ShipmentInternationalKind,
         pub customs: String,
         #[serde(
@@ -4485,7 +4489,7 @@ impl ::honig::__private::XmlShape for ProfileFields {
             deserialize_with = "::honig::__private::not_null"
         )]
         pub meta: Option<ShipmentInternationalMeta>,
-        #[serde(default = "ShipmentInternationalFields::default_label")]
+        #[serde(default = "ShipmentInternationalProperties::default_label")]
         pub label: ShipmentInternationalLabel,
         pub parcels: ShipmentInternationalParcels,
         #[serde(
@@ -4506,7 +4510,7 @@ impl ::honig::__private::XmlShape for ProfileFields {
         pub labels: Option<ShipmentInternationalLabels>,
     }
 }
-impl ShipmentInternationalFields {
+impl ShipmentInternationalProperties {
     #[doc(hidden)]
     #[must_use]
     pub fn default_label() -> ShipmentInternationalLabel {
@@ -4515,10 +4519,10 @@ impl ShipmentInternationalFields {
         }
     }
 }
-impl ::honig::__private::XmlShape for ShipmentInternationalFields {
+impl ::honig::__private::XmlShape for ShipmentInternationalProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "ShipmentInternationalFields",
+            name: "ShipmentInternationalProperties",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4564,14 +4568,14 @@ impl ::honig::__private::XmlShape for ShipmentInternationalFields {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct LabelsFields {
-        #[serde(flatten, deserialize_with = "LabelsFields::read_pattern_1")]
+    pub struct LabelsProperties {
+        #[serde(flatten, deserialize_with = "LabelsProperties::read_pattern_1")]
         pub pattern_1: std::collections::BTreeMap<String, LabelsPattern1>,
-        #[serde(flatten, deserialize_with = "LabelsFields::read_additional_properties")]
+        #[serde(flatten, deserialize_with = "LabelsProperties::read_additional_properties")]
         pub additional_properties: std::collections::BTreeMap<String, String>,
     }
 }
-impl LabelsFields {
+impl LabelsProperties {
     #[doc(hidden)]
     pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
         d: D,
@@ -4585,7 +4589,7 @@ impl LabelsFields {
         ::honig::__private::other_entries(d, &["^x"])
     }
 }
-impl LabelsFields {
+impl LabelsProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4594,10 +4598,10 @@ impl LabelsFields {
         }
     }
 }
-impl ::honig::__private::XmlShape for LabelsFields {
+impl ::honig::__private::XmlShape for LabelsProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "LabelsFields",
+            name: "LabelsProperties",
             namespace: "",
             prefix: "",
             fields: &[],
@@ -4607,7 +4611,7 @@ impl ::honig::__private::XmlShape for LabelsFields {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct ShipmentElseFields {
+    pub struct ShipmentElseProperties {
         pub kind: ShipmentElseKind,
         #[serde(
             default,
@@ -4645,7 +4649,7 @@ impl ::honig::__private::XmlShape for LabelsFields {
             deserialize_with = "::honig::__private::not_null"
         )]
         pub meta: Option<ShipmentElseMeta>,
-        #[serde(default = "ShipmentElseFields::default_label")]
+        #[serde(default = "ShipmentElseProperties::default_label")]
         pub label: ShipmentElseLabel,
         pub parcels: ShipmentElseParcels,
         #[serde(
@@ -4666,7 +4670,7 @@ impl ::honig::__private::XmlShape for LabelsFields {
         pub labels: Option<ShipmentElseLabels>,
     }
 }
-impl ShipmentElseFields {
+impl ShipmentElseProperties {
     #[doc(hidden)]
     #[must_use]
     pub fn default_label() -> ShipmentElseLabel {
@@ -4675,10 +4679,10 @@ impl ShipmentElseFields {
         }
     }
 }
-impl ::honig::__private::XmlShape for ShipmentElseFields {
+impl ::honig::__private::XmlShape for ShipmentElseProperties {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "ShipmentElseFields",
+            name: "ShipmentElseProperties",
             namespace: "",
             prefix: "",
             fields: &[
@@ -4718,7 +4722,7 @@ impl ::honig::__private::XmlShape for ShipmentElseFields {
         &NODE
     }
 }
-pub type ShipmentElseLabelsFields = LabelsFields;
+pub type ShipmentElseLabelsProperties = LabelsProperties;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TaggedUnevaluatedPropertiesVariants {
     Object(TaggedUnevaluatedPropertiesObject),
@@ -5334,7 +5338,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Kinded => super::KindedFields, try_from super::Kinded;
+        Kinded => super::KindedProperties, try_from super::Kinded;
         required {}
         optional {
             kind(kind): String = "kind" => some, None,
@@ -5343,7 +5347,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TwoElses => super::TwoElsesFields, try_from super::TwoElses;
+        TwoElses => super::TwoElsesProperties, try_from super::TwoElses;
         required {
             kind(kind): R0: String = "kind",
         }
@@ -5446,7 +5450,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Voucher => super::VoucherFields, try_from super::Voucher;
+        Voucher => super::VoucherProperties, try_from super::Voucher;
         required {}
         optional {
             code(code): String = "code" => some, None,
@@ -5455,7 +5459,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Payment => super::PaymentFields, try_from super::Payment;
+        Payment => super::PaymentProperties, try_from super::Payment;
         required {}
         optional {
             card(card): String = "card" => some, None,
@@ -5474,7 +5478,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Pair => super::PairFields, try_from super::Pair;
+        Pair => super::PairProperties, try_from super::Pair;
         required {}
         optional {
             a(a): String = "a" => some, None,
@@ -5497,7 +5501,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Profile => super::ProfileFields, try_from super::Profile;
+        Profile => super::ProfileProperties, try_from super::Profile;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -5648,7 +5652,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ShipmentInternational => super::ShipmentInternationalFields, try_from super::ShipmentInternational;
+        ShipmentInternational => super::ShipmentInternationalProperties, try_from super::ShipmentInternational;
         required {
             customs(customs): R0: String = "customs",
             parcels(parcels): R1: types::ShipmentInternationalParcels = "parcels",
@@ -5659,7 +5663,7 @@ pub mod builders {
             options(options): types::NoOptions = "options" => some, None,
             rating(rating): types::ShipmentInternationalRating = "rating" => some, None,
             meta(meta): types::ShipmentInternationalMeta = "meta" => some, None,
-            label(label): types::ShipmentInternationalLabel = "label" => value, super::ShipmentInternationalFields::default_label(),
+            label(label): types::ShipmentInternationalLabel = "label" => value, super::ShipmentInternationalProperties::default_label(),
             scores(scores): types::ShipmentInternationalScores = "scores" => some, None,
             priority(priority): types::ShipmentInternationalPriority = "priority" => nullable, ::honig::Nullable::Absent,
             weight(weight): types::ShipmentInternationalWeight = "weight" => nullable, ::honig::Nullable::Absent,
@@ -5686,7 +5690,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ShipmentInternationalLabels => super::LabelsFields, try_from super::ShipmentInternationalLabels;
+        ShipmentInternationalLabels => super::LabelsProperties, try_from super::ShipmentInternationalLabels;
         required {}
         optional {}
         fixed {
@@ -5695,7 +5699,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ShipmentElse => super::ShipmentElseFields, try_from super::ShipmentElse;
+        ShipmentElse => super::ShipmentElseProperties, try_from super::ShipmentElse;
         required {
             kind(kind): R0: types::ShipmentElseKind = "kind",
             parcels(parcels): R1: types::ShipmentElseParcels = "parcels",
@@ -5707,7 +5711,7 @@ pub mod builders {
             options(options): types::NoOptions = "options" => some, None,
             rating(rating): types::ShipmentElseRating = "rating" => some, None,
             meta(meta): types::ShipmentElseMeta = "meta" => some, None,
-            label(label): types::ShipmentElseLabel = "label" => value, super::ShipmentElseFields::default_label(),
+            label(label): types::ShipmentElseLabel = "label" => value, super::ShipmentElseProperties::default_label(),
             scores(scores): types::ShipmentElseScores = "scores" => some, None,
             priority(priority): types::ShipmentElsePriority = "priority" => nullable, ::honig::Nullable::Absent,
             weight(weight): types::ShipmentElseWeight = "weight" => nullable, ::honig::Nullable::Absent,
@@ -5716,7 +5720,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ShipmentElseLabels => super::ShipmentElseLabelsFields, try_from super::ShipmentElseLabels;
+        ShipmentElseLabels => super::ShipmentElseLabelsProperties, try_from super::ShipmentElseLabels;
         required {}
         optional {}
         fixed {
@@ -5809,7 +5813,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        KindedFields => super::KindedFields;
+        KindedProperties => super::KindedProperties;
         required {}
         optional {
             kind(kind): String = "kind" => some, None,
@@ -5818,7 +5822,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TwoElsesFields => super::TwoElsesFields;
+        TwoElsesProperties => super::TwoElsesProperties;
         required {
             kind(kind): R0: String = "kind",
         }
@@ -5830,7 +5834,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        VoucherFields => super::VoucherFields;
+        VoucherProperties => super::VoucherProperties;
         required {}
         optional {
             code(code): String = "code" => some, None,
@@ -5839,7 +5843,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaymentFields => super::PaymentFields;
+        PaymentProperties => super::PaymentProperties;
         required {}
         optional {
             card(card): String = "card" => some, None,
@@ -5850,7 +5854,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PairFields => super::PairFields;
+        PairProperties => super::PairProperties;
         required {}
         optional {
             a(a): String = "a" => some, None,
@@ -5861,7 +5865,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProfileFields => super::ProfileFields;
+        ProfileProperties => super::ProfileProperties;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -5872,7 +5876,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ShipmentInternationalFields => super::ShipmentInternationalFields;
+        ShipmentInternationalProperties => super::ShipmentInternationalProperties;
         required {
             customs(customs): R0: String = "customs",
             parcels(parcels): R1: types::ShipmentInternationalParcels = "parcels",
@@ -5883,7 +5887,7 @@ pub mod builders {
             options(options): types::NoOptions = "options" => some, None,
             rating(rating): types::ShipmentInternationalRating = "rating" => some, None,
             meta(meta): types::ShipmentInternationalMeta = "meta" => some, None,
-            label(label): types::ShipmentInternationalLabel = "label" => value, super::ShipmentInternationalFields::default_label(),
+            label(label): types::ShipmentInternationalLabel = "label" => value, super::ShipmentInternationalProperties::default_label(),
             scores(scores): types::ShipmentInternationalScores = "scores" => some, None,
             priority(priority): types::ShipmentInternationalPriority = "priority" => nullable, ::honig::Nullable::Absent,
             weight(weight): types::ShipmentInternationalWeight = "weight" => nullable, ::honig::Nullable::Absent,
@@ -5894,7 +5898,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        LabelsFields => super::LabelsFields;
+        LabelsProperties => super::LabelsProperties;
         required {}
         optional {}
         fixed {
@@ -5903,7 +5907,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ShipmentElseFields => super::ShipmentElseFields;
+        ShipmentElseProperties => super::ShipmentElseProperties;
         required {
             kind(kind): R0: types::ShipmentElseKind = "kind",
             parcels(parcels): R1: types::ShipmentElseParcels = "parcels",
@@ -5915,7 +5919,7 @@ pub mod builders {
             options(options): types::NoOptions = "options" => some, None,
             rating(rating): types::ShipmentElseRating = "rating" => some, None,
             meta(meta): types::ShipmentElseMeta = "meta" => some, None,
-            label(label): types::ShipmentElseLabel = "label" => value, super::ShipmentElseFields::default_label(),
+            label(label): types::ShipmentElseLabel = "label" => value, super::ShipmentElseProperties::default_label(),
             scores(scores): types::ShipmentElseScores = "scores" => some, None,
             priority(priority): types::ShipmentElsePriority = "priority" => nullable, ::honig::Nullable::Absent,
             weight(weight): types::ShipmentElseWeight = "weight" => nullable, ::honig::Nullable::Absent,
