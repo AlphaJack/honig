@@ -2,10 +2,75 @@
 
 #[cfg(feature = "cookie")]
 use crate::auth::add_cookie;
-use crate::auth::{Credentials, KeyIn, Requirement, Scheme};
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use crate::auth::{KeyIn, Requirement, Scheme};
 #[cfg(feature = "base64")]
 use crate::base64::base64;
+use crate::transport::{MaybeSend, MaybeSync, Pending};
 use crate::{ClientError, Message, Request, params::pct};
+
+/// Credentials by scheme name. Basic credentials are `user:password`. `None`: a cookie that the browser or a cookie
+/// store sends itself.
+pub type Credentials = BTreeMap<String, Option<Credential>>;
+
+/// The credential of a security scheme: a value, or a source that the client asks before each request.
+///
+/// A `String` or `&str` converts to a value: `client.with_account(token.access_token)`. A source converts with
+/// [`Credential::source`].
+#[derive(Clone)]
+pub enum Credential {
+    /// The value that the client sends with every request.
+    Value(String),
+    /// The source that the client asks for the value before each request that needs it.
+    Source(Arc<dyn TokenSource>),
+}
+
+impl Credential {
+    /// Returns the credential that `source` gives before each request.
+    pub fn source(source: impl TokenSource + 'static) -> Self {
+        Self::Source(Arc::new(source))
+    }
+}
+
+impl std::fmt::Debug for Credential {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Value(_) => "Value(<hidden>)",
+            Self::Source(_) => "Source",
+        })
+    }
+}
+
+impl From<String> for Credential {
+    fn from(value: String) -> Self {
+        Self::Value(value)
+    }
+}
+
+impl From<&str> for Credential {
+    fn from(value: &str) -> Self {
+        Self::Value(value.to_owned())
+    }
+}
+
+impl From<&String> for Credential {
+    fn from(value: &String) -> Self {
+        Self::Value(value.clone())
+    }
+}
+
+/// Gives the credential of a scheme before each request that needs it: a token that it refreshes, or one per
+/// operation.
+pub trait TokenSource: MaybeSend + MaybeSync {
+    /// Returns the credential for a request of `operation`: its `operationId` in snake case.
+    ///
+    /// # Errors
+    /// The request is not sent and its call returns the error.
+    fn token(&self, operation: &'static str) -> Pending<'_, Result<String, ClientError>>;
+}
 
 /// A cookie that the browser or the cookie store of the HTTP client holds and sends itself.
 ///
@@ -50,15 +115,15 @@ impl From<CookieJar> for CookieCredential {
 /// Returns what the client stores for a cookie credential: its value, or `None` when another part sends the cookie.
 #[cfg(feature = "cookie")]
 #[must_use]
-pub fn cookie_value(credential: CookieCredential) -> Option<String> {
+pub fn cookie_value(credential: CookieCredential) -> Option<Credential> {
     match credential {
-        CookieCredential::Value(value) => Some(value),
+        CookieCredential::Value(value) => Some(Credential::Value(value)),
         CookieCredential::Jar => None,
     }
 }
 
 /// Applies the first requirement whose schemes all have credentials. `with` pairs each scheme by name with the client
-/// method that sets its credential.
+/// method that sets its credential. A source gives its credential for `operation`.
 ///
 /// An empty requirement (`{}`) means that credentials are optional. It sends none. So it is the last resort and the
 /// credentials that you configured are sent.
@@ -67,11 +132,13 @@ pub fn cookie_value(credential: CookieCredential) -> Option<String> {
 /// - [`ClientError::MissingCredentials`] when the client has the credentials of no requirement and none is optional: a
 ///   server would answer 401, so the request is not sent.
 /// - A credential that a header or the query cannot carry: it contains a line break or another control character.
-pub fn apply_auth(
+/// - The error of a source.
+pub async fn apply_auth(
     req: &mut Request,
     creds: &Credentials,
     requirements: &[&[Requirement]],
     with: &[(&str, &str)],
+    operation: &'static str,
 ) -> Result<(), ClientError> {
     let Some(alt) = requirements
         .iter()
@@ -92,15 +159,19 @@ pub fn apply_auth(
     };
     for (s, _) in *alt {
         // No credential, or a cookie that the browser or a cookie store sends.
-        let Some(Some(c)) = creds.get(s.name()) else {
+        let Some(Some(credential)) = creds.get(s.name()) else {
             continue;
         };
+        let c = match credential {
+            Credential::Value(value) => Cow::Borrowed(value.as_str()),
+            Credential::Source(source) => Cow::Owned(source.token(operation).await?),
+        };
         match s {
-            Scheme::ApiKey(_, KeyIn::Header, p) => req.set_header(p, c.clone())?,
+            Scheme::ApiKey(_, KeyIn::Header, p) => req.set_header(p, c.into_owned())?,
             Scheme::ApiKey(_, KeyIn::Query, p) => {
                 let target = req.uri().to_string();
                 let sep = if target.contains('?') { '&' } else { '?' };
-                let target = format!("{target}{sep}{}={}", pct(p, false), pct(c, false));
+                let target = format!("{target}{sep}{}={}", pct(p, false), pct(&c, false));
                 *req.uri_mut() = http::Uri::try_from(target).map_err(|e| ClientError::Encode(e.to_string()))?;
             }
             #[cfg(feature = "cookie")]
@@ -129,17 +200,18 @@ mod tests {
     fn missing_credentials_fail_before_the_request_is_sent() {
         let key: &[Requirement] = &[(Scheme::ApiKey("key", KeyIn::Header, "X-Key"), &[])];
         let session: &[Requirement] = &[(Scheme::ApiKey("session", KeyIn::Query, "s"), &[])];
-        let creds =
-            |names: &[&str]| -> Credentials { names.iter().map(|n| ((*n).to_owned(), Some("v".to_owned()))).collect() };
+        let creds = |names: &[&str]| -> Credentials {
+            names.iter().map(|n| ((*n).to_owned(), Some(Credential::from("v")))).collect()
+        };
         let with = &[("key", "Client::with_key"), ("session", "Client::with_session")];
-        let err = apply_auth(&mut request(), &creds(&[]), &[key, session], with).unwrap_err();
+        let applied = |creds: &Credentials, requirements: &[&[Requirement]]| {
+            crate::block_on(apply_auth(&mut request(), creds, requirements, with, "list_products"))
+        };
+        let err = applied(&creds(&[]), &[key, session]).unwrap_err();
         let wanted = "`key` or `session`: call `Client::with_key` or `Client::with_session`";
         assert!(matches!(&err, ClientError::MissingCredentials(w) if w == wanted), "{err}");
-        assert!(apply_auth(&mut request(), &creds(&["session"]), &[key, session], with).is_ok());
-        assert!(
-            apply_auth(&mut request(), &creds(&[]), &[key, &[]], with).is_ok(),
-            "an optional alternative sends none"
-        );
-        assert!(apply_auth(&mut request(), &creds(&[]), &[], with).is_ok(), "no security needs none");
+        assert!(applied(&creds(&["session"]), &[key, session]).is_ok());
+        assert!(applied(&creds(&[]), &[key, &[]]).is_ok(), "an optional alternative sends none");
+        assert!(applied(&creds(&[]), &[]).is_ok(), "no security needs none");
     }
 }

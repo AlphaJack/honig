@@ -3301,7 +3301,7 @@ fn aliases_of_one_type_give_no_positional_new() {
     assert!(!ops.contains("fn new(sku"), "{ops}");
 }
 
-/// Every `OAuth` helper of the client takes the client id first and its secret second: the place of the two does not
+/// Every `OAuth` flow function takes the client, then the client id and its secret: the place of the three does not
 /// change from one flow to the next.
 #[test]
 fn every_oauth_flow_takes_the_client_first() {
@@ -3318,9 +3318,9 @@ fn every_oauth_flow_takes_the_client_first() {
     let client = common::file(&common::generate("oauth-order", &doc, &crate::emit::Options::default()), "client.rs")
         .split_whitespace()
         .collect::<String>();
-    for f in ["authorize_password_app", "exchange_code_app", "refresh_app"] {
+    for f in ["password", "exchange_code", "refresh"] {
         assert!(
-            client.contains(&format!("fn{f}(&mutself,client_id:&str,client_secret:Option<&str>,")),
+            client.contains(&format!("fn{f}(client:&Client,client_id:&str,client_secret:Option<&str>,")),
             "{f}: {client}"
         );
     }

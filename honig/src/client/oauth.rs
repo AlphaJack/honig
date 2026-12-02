@@ -6,7 +6,9 @@ use crate::base64::base64url;
 // `Pkce::new`: wasm32 has no OS randomness without configuration. A browser passes its own verifier.
 #[cfg(all(feature = "pkce", not(target_arch = "wasm32")))]
 mod random;
+mod refreshing;
 use crate::{ClientError, Message, Request, Response, Transport, base64::base64, codec::json_decode, params::pct};
+pub use refreshing::Refreshing;
 
 /// An `OAuth2` access token from a token endpoint. Its `Debug` hides both tokens.
 #[derive(Clone, PartialEq, Eq, serde::Deserialize)]

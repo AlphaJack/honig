@@ -30,27 +30,27 @@ impl Client {
         ("basic", "Client::with_basic"),
     ];
     #[must_use]
-    pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
+    pub fn with_bearer(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_oauth2(mut self, value: impl Into<String>) -> Self {
+    pub fn with_oauth2(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_oidc(mut self, value: impl Into<String>) -> Self {
+    pub fn with_oidc(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("oidc".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
+    pub fn with_api_key(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_query_key(mut self, value: impl Into<String>) -> Self {
+    pub fn with_query_key(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("query_key".to_owned(), Some(value.into()));
         self
     }
@@ -68,59 +68,27 @@ impl Client {
     }
     #[must_use]
     pub fn with_basic(mut self, user: &str, password: &str) -> Self {
-        self.credentials.insert("basic".to_owned(), Some(format!("{user}:{password}")));
+        self.credentials
+            .insert(
+                "basic".to_owned(),
+                Some(::honig::Credential::Value(format!("{user}:{password}"))),
+            );
         self
     }
 }
 impl Client {
-    pub async fn authorize_oauth2(
-        mut self,
-        client_id: &str,
-        client_secret: &str,
-        scopes: &[ops::Oauth2Scope],
-    ) -> Result<Self, ::honig::ClientError> {
-        let token = ::honig::__private::client_credentials(
-                &self.transport,
-                "https://auth.example.com/token",
-                client_id,
-                client_secret,
-                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
-            )
-            .await?;
-        self.credentials.insert("oauth2".to_owned(), Some(token.access_token));
-        Ok(self)
-    }
-    pub async fn refresh_oauth2(
-        &mut self,
-        client_id: &str,
-        client_secret: Option<&str>,
-        refresh_token: &str,
-    ) -> Result<::honig::Token, ::honig::ClientError> {
-        let token = ::honig::__private::refresh_token(
-                &self.transport,
-                "https://auth.example.com/token",
-                refresh_token,
-                client_id,
-                client_secret,
-            )
-            .await?;
-        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
-        Ok(token)
-    }
-    pub async fn discover_oidc(
-        &self,
-    ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
-        ::honig::__private::discover(
-                &self.transport,
-                "https://auth.example.com/.well-known/openid-configuration",
-            )
-            .await
-    }
     pub async fn public(&self) -> Result<ops::public::Response, ::honig::ClientError> {
         let path = String::from("/public");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "public",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -140,11 +108,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "me",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -166,11 +136,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_1,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_1,
+                Self::WITH,
+                "list_deals",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -190,11 +162,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_2,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_2,
+                Self::WITH,
+                "read",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -214,11 +188,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_3,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_3,
+                Self::WITH,
+                "write",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -240,11 +216,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_4,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_4,
+                Self::WITH,
+                "checkout",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -264,11 +242,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_5,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_5,
+                Self::WITH,
+                "login",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -288,11 +268,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_6,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_6,
+                Self::WITH,
+                "cert",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -312,11 +294,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_7,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_7,
+                Self::WITH,
+                "oidc",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -329,6 +313,61 @@ impl Client {
                 status: head.status,
                 body,
             })
+        }
+    }
+}
+/// The `OAuth2` flows of each scheme. Each function uses only the transport of the client and changes
+/// none of its credentials.
+pub mod oauth {
+    ///The flows of the scheme `oauth2`.
+    pub mod oauth2 {
+        use super::super::Client;
+        use super::super::ops;
+        /// Fetches a token with the client credentials grant. Pass its `access_token` to the setter of the scheme.
+        pub async fn client_credentials(
+            client: &Client,
+            client_id: &str,
+            client_secret: &str,
+            scopes: &[ops::Oauth2Scope],
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::client_credentials(
+                    &client.transport,
+                    "https://auth.example.com/token",
+                    client_id,
+                    client_secret,
+                    scopes.iter().copied().map(ops::Oauth2Scope::as_str),
+                )
+                .await
+        }
+        /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
+        pub async fn refresh(
+            client: &Client,
+            client_id: &str,
+            client_secret: Option<&str>,
+            refresh_token: &str,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::refresh_token(
+                    &client.transport,
+                    "https://auth.example.com/token",
+                    refresh_token,
+                    client_id,
+                    client_secret,
+                )
+                .await
+        }
+    }
+    ///The flows of the scheme `oidc`.
+    pub mod oidc {
+        use super::super::Client;
+        /// Fetches the metadata of the authorization server.
+        pub async fn discover(
+            client: &Client,
+        ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
+            ::honig::__private::discover(
+                    &client.transport,
+                    "https://auth.example.com/.well-known/openid-configuration",
+                )
+                .await
         }
     }
 }

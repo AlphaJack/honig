@@ -1,8 +1,6 @@
 //! Security schemes that both halves name and the helpers that they share. The client applies credentials
 //! (`client::auth`). The server checks them (`server::auth`).
 
-use std::collections::BTreeMap;
-
 use crate::{ClientError, Request};
 
 /// One security scheme as declared in `components.securitySchemes`.
@@ -86,10 +84,6 @@ impl Scheme {
         }
     }
 }
-
-/// Credentials by scheme name. Basic credentials are `user:password`. `None`: a cookie that the browser or a cookie
-/// store sends itself.
-pub type Credentials = BTreeMap<String, Option<String>>;
 
 /// One scheme of a security requirement and the scopes that it must grant
 /// (`OAuth2` / `OpenID` scopes or roles for other schemes).

@@ -100,15 +100,15 @@ impl api::Api for BackOffice {
 
 // ANCHOR: device-flow
 /// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile this polls until
-/// they did.
-async fn sign_in(client: &mut api::Client) -> Result<(), api::ClientError> {
-    let code = client.device_start_staff("shop-cli", &[ops::StaffScope::CatalogWrite]).await?;
+/// they did. Returns a client that sends their token.
+async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> {
+    let code = api::oauth::staff::device_start(client, "shop-cli", &[ops::StaffScope::CatalogWrite]).await?;
     println!("Open {} and enter {}", code.verification_uri, code.user_code);
     let mut wait = Duration::from_secs(code.interval);
     loop {
         tokio::time::sleep(wait).await;
-        match client.device_poll_staff("shop-cli", &code).await? {
-            api::DevicePoll::Ready(_) => return Ok(()), // the token is now the credential of the client
+        match api::oauth::staff::device_poll(client, "shop-cli", &code).await? {
+            api::DevicePoll::Ready(token) => return Ok(client.clone().with_staff(token.access_token)),
             api::DevicePoll::Pending => {}
             api::DevicePoll::SlowDown => wait += Duration::from_secs(5),
         }
@@ -172,9 +172,9 @@ fn cli(office: Arc<BackOffice>) -> api::Client {
 #[tokio::test]
 async fn the_staff_signs_in_on_another_device_and_imports_the_stock() {
     let office = Arc::new(BackOffice::default());
-    let mut client = cli(Arc::clone(&office));
-    assert!(import(&client).await.is_err(), "no token yet");
-    sign_in(&mut client).await.unwrap();
+    let anonymous = cli(Arc::clone(&office));
+    assert!(import(&anonymous).await.is_err(), "no token yet");
+    let client = sign_in(&anonymous).await.unwrap();
     assert_eq!(import(&client).await.unwrap(), 2);
     let stock = office.stock.lock().unwrap().clone();
     assert_eq!(stock, BTreeMap::from([("ACA-0500".to_owned(), 120), ("CHE-0250".to_owned(), 48)]));
@@ -183,8 +183,7 @@ async fn the_staff_signs_in_on_another_device_and_imports_the_stock() {
 #[tokio::test]
 async fn a_label_arrives_with_its_title_and_its_media_type() {
     let office = Arc::new(BackOffice::default());
-    let mut client = cli(Arc::clone(&office));
-    sign_in(&mut client).await.unwrap();
+    let client = sign_in(&cli(Arc::clone(&office))).await.unwrap();
     label(&client, "ACA-0500", vec![0x89, b'P', b'N', b'G']).await.unwrap();
     let labels = office.labels.lock().unwrap().clone();
     let expected = Label { title: Some("Acacia honey".to_owned()), media: Some("image/png".to_owned()) };

@@ -59,7 +59,14 @@ impl Client {
             &parts,
         )?;
         ::honig::Message::set_body(&mut req, ct, bytes);
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "upload",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -87,7 +94,14 @@ impl Client {
             &p.part_types.choose(&[("icon", "image/png, image/jpeg")])?,
         )?;
         ::honig::Message::set_body(&mut req, ct, bytes);
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "put_icon",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -116,7 +130,14 @@ impl Client {
             &[("scan", "Content-Transfer-Encoding", "base64".to_owned())],
         )?;
         ::honig::Message::set_body(&mut req, ct, bytes);
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "upload_scan",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -143,7 +164,14 @@ impl Client {
             let (ct, bytes) = ::honig::__private::multipart_encode(body, &[])?;
             ::honig::Message::set_body(&mut req, ct, bytes);
         }
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "deploy",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

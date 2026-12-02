@@ -54,4 +54,4 @@ A scheme called `account` gives these names. Each is the name of the scheme in t
 | An empty alternative | `Security::Anonymous` |
 | The setter of the client | `with_account` |
 | The scopes of the scheme | `AccountScope`, with `orders:read` as `OrdersRead` |
-| The OAuth2 helpers of the client | The step and the scheme, such as `authorization_url_account`, `exchange_code_account` and `refresh_account` |
+| The OAuth2 functions | A module per scheme with a function per step, such as `oauth::account::authorization_url` and `oauth::account::refresh` |

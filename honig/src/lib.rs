@@ -75,8 +75,10 @@ pub use bytes::Bytes;
 pub use checks::{InstanceLocation, Violation};
 #[cfg(all(feature = "client", feature = "cookie"))]
 pub use client::auth::{CookieCredential, CookieJar};
+#[cfg(feature = "client")]
+pub use client::auth::{Credential, TokenSource};
 #[cfg(feature = "oauth")]
-pub use client::oauth::{AuthMetadata, DeviceCode, DevicePoll, Token};
+pub use client::oauth::{AuthMetadata, DeviceCode, DevicePoll, Refreshing, Token};
 #[cfg(feature = "pkce")]
 pub use client::oauth::{NoRandomness, Pkce};
 #[cfg(feature = "client")]
@@ -124,7 +126,7 @@ pub use stream::{Framing, ItemSink, ItemStream, Items, Streamed};
 #[cfg(any(feature = "client", feature = "server"))]
 pub use tower_service::Service;
 pub use transport::browser;
-pub use transport::{MaybeSend, MaybeSync, block_on};
+pub use transport::{MaybeSend, MaybeSync, Pending, block_on};
 #[cfg(feature = "url")]
 pub use url;
 #[cfg(feature = "uuid")]

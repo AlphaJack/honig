@@ -20,23 +20,6 @@ impl std::fmt::Debug for Client {
     }
 }
 impl Client {
-    #[must_use]
-    pub fn authorization_url_account(
-        client_id: &str,
-        redirect_uri: &str,
-        scopes: &[ops::AccountScope],
-        state: &str,
-        pkce: &::honig::Pkce,
-    ) -> String {
-        ::honig::__private::authorization_url(
-            "https://shop.example.com/oauth/authorize",
-            client_id,
-            redirect_uri,
-            scopes.iter().copied().map(ops::AccountScope::as_str),
-            state,
-            pkce,
-        )
-    }
     pub fn new(transport: impl ::honig::Transport) -> Self {
         Self {
             transport: ::honig::__private::BoxTransport::new(transport),
@@ -50,7 +33,7 @@ impl Client {
     ];
     /// The key of an app of the shop, such as its web shop
     #[must_use]
-    pub fn with_app(mut self, value: impl Into<String>) -> Self {
+    pub fn with_app(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("app".to_owned(), Some(value.into()));
         self
     }
@@ -66,50 +49,12 @@ impl Client {
     }
     /// A token of an account with the permissions that the account gave it
     #[must_use]
-    pub fn with_account(mut self, value: impl Into<String>) -> Self {
+    pub fn with_account(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("account".to_owned(), Some(value.into()));
         self
     }
 }
 impl Client {
-    pub async fn exchange_code_account(
-        &mut self,
-        client_id: &str,
-        client_secret: Option<&str>,
-        code: &str,
-        redirect_uri: &str,
-        pkce: &::honig::Pkce,
-    ) -> Result<::honig::Token, ::honig::ClientError> {
-        let token = ::honig::__private::exchange_code(
-                &self.transport,
-                "https://shop.example.com/oauth/token",
-                code,
-                redirect_uri,
-                client_id,
-                client_secret,
-                pkce,
-            )
-            .await?;
-        self.credentials.insert("account".to_owned(), Some(token.access_token.clone()));
-        Ok(token)
-    }
-    pub async fn refresh_account(
-        &mut self,
-        client_id: &str,
-        client_secret: Option<&str>,
-        refresh_token: &str,
-    ) -> Result<::honig::Token, ::honig::ClientError> {
-        let token = ::honig::__private::refresh_token(
-                &self.transport,
-                "https://shop.example.com/oauth/token",
-                refresh_token,
-                client_id,
-                client_secret,
-            )
-            .await?;
-        self.credentials.insert("account".to_owned(), Some(token.access_token.clone()));
-        Ok(token)
-    }
     pub async fn create_account(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::create_account::Params>,
@@ -124,7 +69,14 @@ impl Client {
             "application/json",
             ::honig::__private::json_encode(&p.body)?,
         );
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "create_account",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -159,11 +111,13 @@ impl Client {
             ::honig::__private::json_encode(&p.body)?,
         );
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "sign_in",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -200,11 +154,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("DELETE", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_1,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_1,
+                Self::WITH,
+                "sign_out",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -240,11 +196,13 @@ impl Client {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_2,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_2,
+                Self::WITH,
+                "list_deals",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -278,11 +236,13 @@ impl Client {
             ::honig::__private::json_encode(&p.body)?,
         );
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_3,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_3,
+                Self::WITH,
+                "checkout",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -309,11 +269,13 @@ impl Client {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_4,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_4,
+                Self::WITH,
+                "list_orders",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -348,11 +310,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("DELETE", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_5,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_5,
+                Self::WITH,
+                "cancel_order",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -389,11 +353,13 @@ impl Client {
             ::honig::__private::text_encode_as(p.body)?,
         );
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_5,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_5,
+                Self::WITH,
+                "set_gift_note",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -406,6 +372,70 @@ impl Client {
                 status: head.status,
                 body,
             })
+        }
+    }
+}
+/// The `OAuth2` flows of each scheme. Each function uses only the transport of the client and changes
+/// none of its credentials.
+pub mod oauth {
+    ///The flows of the scheme `account`.
+    pub mod account {
+        use super::super::Client;
+        use super::super::ops;
+        /// Returns the page of the authorization code flow to send the user to. It sends nothing.
+        #[must_use]
+        pub fn authorization_url(
+            client_id: &str,
+            redirect_uri: &str,
+            scopes: &[ops::AccountScope],
+            state: &str,
+            pkce: &::honig::Pkce,
+        ) -> String {
+            ::honig::__private::authorization_url(
+                "https://shop.example.com/oauth/authorize",
+                client_id,
+                redirect_uri,
+                scopes.iter().copied().map(ops::AccountScope::as_str),
+                state,
+                pkce,
+            )
+        }
+        /// Exchanges the code that the user came back with for a token. Pass its `access_token` to the setter of
+        /// the scheme.
+        pub async fn exchange_code(
+            client: &Client,
+            client_id: &str,
+            client_secret: Option<&str>,
+            code: &str,
+            redirect_uri: &str,
+            pkce: &::honig::Pkce,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::exchange_code(
+                    &client.transport,
+                    "https://shop.example.com/oauth/token",
+                    code,
+                    redirect_uri,
+                    client_id,
+                    client_secret,
+                    pkce,
+                )
+                .await
+        }
+        /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
+        pub async fn refresh(
+            client: &Client,
+            client_id: &str,
+            client_secret: Option<&str>,
+            refresh_token: &str,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::refresh_token(
+                    &client.transport,
+                    "https://shop.example.com/oauth/token",
+                    refresh_token,
+                    client_id,
+                    client_secret,
+                )
+                .await
         }
     }
 }
