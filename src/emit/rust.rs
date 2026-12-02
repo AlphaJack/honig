@@ -206,7 +206,8 @@ pub(crate) fn unknown_derives<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'
 pub(crate) fn underivable<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a str> {
     let plain = |key: &str| {
         api.types.defs.iter().any(|d| {
-            matches!(d.kind, crate::ir::types::Kind::Alias(_) | crate::ir::types::Kind::Checked(_)) && names::type_name(&d.name) == key
+            matches!(d.kind, crate::ir::types::Kind::Alias(_) | crate::ir::types::Kind::Checked(_))
+                && names::type_name(&d.name) == key
         })
     };
     opts.rust.derives.iter().map(|(key, _)| key.as_str()).filter(|key| plain(key)).collect()
