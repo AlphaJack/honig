@@ -74,17 +74,13 @@ pub(crate) fn build(doc: &Value, files: &[(&str, &Value)]) -> (crate::ir::Api, V
     (api, messages)
 }
 
-/// The generated files of `doc`.
-pub(crate) fn generate(doc: &Value, opts: &crate::emit::Options) -> Vec<(String, String)> {
-    try_generate(doc, opts).expect("generates").files
-}
-
-/// Generates `doc`, or the diagnostics that stopped it.
-pub(crate) fn try_generate(
+/// Generates `doc` and the extra `files` from memory, or the diagnostics that stopped it.
+pub(crate) fn generate(
     doc: &Value,
+    files: &[(&str, &Value)],
     opts: &crate::emit::Options,
 ) -> Result<crate::generate::Generated, crate::diag::Diagnostics> {
-    let (memory, path) = Memory::new(doc, &[]);
+    let (memory, path) = Memory::new(doc, files);
     crate::generate::generate_from(&[path], opts, &|p| memory.read(p))
 }
 
