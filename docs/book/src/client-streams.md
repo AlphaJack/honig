@@ -40,6 +40,13 @@ The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items 
 
 A binary body is an `api::Blob`, in a response and in a request.
 
+Bytes have two types. A field cannot stream, so only a whole body is a `Blob`:
+
+| The bytes are | Type |
+|---|---|
+| A field (base64 in JSON) or a multipart part | [`Binary`](https://docs.rs/honig/latest/honig/struct.Binary.html), in memory, with a file name and a media type |
+| The whole body | [`Blob`](https://docs.rs/honig/latest/honig/struct.Blob.html), which may stream, with its media type |
+
 ### Download
 
 An operation with a binary response has two methods. Both return the `Response` of the operation, with the `Blob` as the `body` of its variant:
