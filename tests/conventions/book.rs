@@ -35,15 +35,7 @@ fn hand_written(file: &str, text: &str) -> Vec<String> {
 
 #[test]
 fn rust_in_the_book_comes_from_tested_files() {
-    let book = root().join("docs").join("book").join("src");
-    let mut found = vec![];
-    for entry in fs::read_dir(&book).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|e| e == "md") {
-            let file = path.strip_prefix(root()).unwrap().display().to_string();
-            found.extend(hand_written(&file, &fs::read_to_string(&path).unwrap()));
-        }
-    }
+    let found: Vec<String> = book_pages().iter().flat_map(|(file, text)| hand_written(file, text)).collect();
     assert!(
         found.is_empty(),
         "Rust blocks written in the book, not included from a tested file:\n{}",
@@ -78,15 +70,7 @@ fn elsewhere(file: &str, text: &str) -> Vec<String> {
 
 #[test]
 fn rust_in_the_book_calls_the_running_example() {
-    let book = root().join("docs").join("book").join("src");
-    let mut found = vec![];
-    for entry in fs::read_dir(&book).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|e| e == "md") {
-            let file = path.strip_prefix(root()).unwrap().display().to_string();
-            found.extend(elsewhere(&file, &fs::read_to_string(&path).unwrap()));
-        }
-    }
+    let found: Vec<String> = book_pages().iter().flat_map(|(file, text)| elsewhere(file, text)).collect();
     assert!(found.is_empty(), "Rust in the book that is not from the honey shop:\n{}", found.join("\n"));
 }
 
@@ -132,17 +116,25 @@ fn a_second_include_of_an_anchor_is_found() {
 
 /// The text of every page of the book and of the two READMEs that a person writes, by its path from the root.
 fn written_pages() -> Vec<(String, String)> {
+    let mut pages = book_pages();
+    pages.extend([root().join("README.md"), root().join("honig").join("README.md")].map(|p| page(&p)));
+    pages
+}
+
+/// Each page of the book as its path from the workspace and its text.
+pub(super) fn book_pages() -> Vec<(String, String)> {
     let book = root().join("docs").join("book").join("src");
-    let mut pages: Vec<std::path::PathBuf> = fs::read_dir(&book)
+    fs::read_dir(&book)
         .unwrap()
         .map(|e| e.unwrap().path())
         .filter(|p| p.extension().is_some_and(|e| e == "md"))
-        .collect();
-    pages.extend([root().join("README.md"), root().join("honig").join("README.md")]);
-    pages
-        .into_iter()
-        .map(|p| (p.strip_prefix(root()).unwrap().display().to_string(), fs::read_to_string(&p).unwrap()))
+        .map(|p| page(&p))
         .collect()
+}
+
+/// The path of `p` from the workspace and its text.
+fn page(p: &std::path::Path) -> (String, String) {
+    (p.strip_prefix(root()).unwrap().display().to_string(), fs::read_to_string(p).unwrap())
 }
 
 /// The text of `path` from the root.
@@ -290,14 +282,7 @@ fn subtables(file: &str, text: &str) -> Vec<String> {
 /// example has one shape: the header of the module and one line per setting.
 #[test]
 fn settings_examples_have_no_table_below_the_module() {
-    let book = root().join("docs").join("book").join("src");
-    let mut pages: Vec<_> = fs::read_dir(&book).unwrap().map(|e| e.unwrap().path()).collect();
-    pages.extend([root().join("README.md"), root().join("honig").join("README.md")]);
-    let mut found = vec![];
-    for path in pages.iter().filter(|p| p.extension().is_some_and(|e| e == "md")) {
-        let file = path.strip_prefix(root()).unwrap().display().to_string();
-        found.extend(subtables(&file, &fs::read_to_string(path).unwrap()));
-    }
+    let found: Vec<String> = written_pages().iter().flat_map(|(file, text)| subtables(file, text)).collect();
     assert!(found.is_empty(), "write the setting on one line in the module table:\n{}", found.join("\n"));
 }
 
