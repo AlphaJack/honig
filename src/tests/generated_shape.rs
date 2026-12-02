@@ -382,7 +382,7 @@ fn into_result_names_each_value() {
         same.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<String>,"),
         "{same}"
     );
-    assert!(same.contains("pub fn into_result(self) -> Result<Success, Box<Self>>"), "{same}");
+    assert!(same.contains("pub fn into_result(self) -> Result<Success, ::honig::ClientError>"), "{same}");
     let different = ops("tuple-different", json!({"type": "integer"}));
     assert!(
         different.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<i64>,"),

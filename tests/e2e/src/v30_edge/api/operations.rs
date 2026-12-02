@@ -127,10 +127,15 @@ pub mod list_orders {
         pub x_next_cursor: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_next_cursor } => Ok(Success { body, x_next_cursor }),
-                other @ Self::ClientError { .. } => Err(Box::new(other)),
+                other @ Self::ClientError { status, .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: status.as_u16(),
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -266,11 +271,20 @@ pub mod create_order {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<types::Order>, Box<Self>> {
+        pub fn into_result(self) -> Result<Box<types::Order>, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
-                other @ (Self::UnprocessableEntity(..) | Self::Default { .. }) => {
-                    Err(Box::new(other))
+                other @ Self::UnprocessableEntity(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 422u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Default { status, .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: status.as_u16(),
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -414,11 +428,20 @@ pub mod get_order {
         pub x_request_id: String,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
-                other @ (Self::NotFound(..) | Self::Default { .. }) => {
-                    Err(Box::new(other))
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Default { status, .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: status.as_u16(),
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -493,7 +516,7 @@ pub mod upload_document {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -545,7 +568,7 @@ pub mod cookie_form_fa {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -585,7 +608,7 @@ pub mod cookie_form_fo {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }

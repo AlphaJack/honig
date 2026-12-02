@@ -63,7 +63,7 @@ pub mod create_shipment {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Shipment, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Shipment, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
             }

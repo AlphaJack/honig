@@ -147,7 +147,7 @@ fn the_callback_goes_where_the_request_says() {
     assert_eq!(created_callback(&request).as_deref(), Some("https://hooks.example.com/a"));
 }
 
-/// `into_result` gives the success and any other response as an `Err` that `?` turns into any error type.
+/// `into_result` gives the success and any other response as a `ClientError` that keeps the typed response.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error>> {
     let gone = shop(|_| std::future::ready(honig::__private::new_response(204)));
@@ -159,7 +159,8 @@ async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Bo
         std::future::ready(r)
     });
     let err = missing.delete_product(ops::delete_product::Params { product_id: 7 }).await?.into_result().unwrap_err();
-    assert_matches!(*err, ops::delete_product::Response::NotFound(_));
+    assert_matches!(err, api::ClientError::ErrorResponse { status: 404, ref response }
+        if matches!(response.downcast_ref(), Some(ops::delete_product::Response::NotFound(_))));
     assert_eq!(err.to_string(), "status 404 (NotFound)");
     Ok(())
 }

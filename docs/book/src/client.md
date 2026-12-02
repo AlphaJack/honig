@@ -56,7 +56,7 @@ A method accepts `Params` by value or by reference. Pass a reference to keep the
 
 A method returns the `Response` enum of its operation. The [tutorial](tutorial-client.md#call-an-operation) matches on it.
 
-When you only care about the success, `into_result` splits the response: the success becomes the `Ok` value, and every other response becomes an `Err` that `?` turns into any error type. Deleting a product answers `204` or `404`:
+When you only care about the success, `into_result` splits the response: the success becomes the `Ok` value, and every other response becomes an `api::ClientError`, the error of a call. So one `?` covers both. Deleting a product answers `204` or `404`:
 
 ```yaml
 {{#include ../../../examples/shop/openapi.yaml:delete}}
@@ -76,11 +76,15 @@ The `Ok` value is what the operation declares:
 | One success with a body and headers | A `Success` struct with the field `body` and one field per header, such as `etag`. |
 | Several successes or a `2XX` range | The `Response` itself. |
 
-The `Err` value is the whole response in a `Box`, with its typed body.
+The `Err` value is `ClientError::ErrorResponse` with the status and the whole response. `downcast_ref` gives back the typed response and its body:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:into-err}}
+```
 
 ## Handle errors
 
-A call returns `Err(api::ClientError)` when no declared response arrived:
+A call returns `Err(api::ClientError)` when no declared response arrived. `into_result` returns `ErrorResponse` for a declared one that is no success:
 
 {{#include generated/errors.md}}
 

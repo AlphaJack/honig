@@ -30,7 +30,7 @@ pub mod list_products {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::ProductPage, Box<Self>> {
+        pub fn into_result(self) -> Result<types::ProductPage, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -68,7 +68,7 @@ pub mod tag_tree {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::StringTree, Box<Self>> {
+        pub fn into_result(self) -> Result<types::StringTree, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -106,7 +106,7 @@ pub mod any_page {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Page, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Page, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

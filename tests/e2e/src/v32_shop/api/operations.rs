@@ -214,7 +214,7 @@ pub mod get_all_data {
         pub x_cache_control: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok {
                     body,
@@ -406,7 +406,7 @@ pub mod create_product {
         pub x_processing_time: Option<i64>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Created { body, x_request_id, location, x_processing_time } => {
                     Ok(Success {
@@ -416,8 +416,17 @@ pub mod create_product {
                         x_processing_time,
                     })
                 }
-                other @ (Self::BadRequest { .. } | Self::Forbidden(..)) => {
-                    Err(Box::new(other))
+                other @ Self::BadRequest { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 400u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Forbidden(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 403u16,
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -588,10 +597,15 @@ pub mod query_products {
         pub x_request_id: Option<::honig::UuidStr>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
-                other @ Self::BadRequest { .. } => Err(Box::new(other)),
+                other @ Self::BadRequest { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 400u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -654,7 +668,7 @@ pub mod search_products {
         pub x_request_id: Option<::honig::UuidStr>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
             }
@@ -776,7 +790,7 @@ pub mod get_product {
         pub x_cache_control: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_request_id, etag, last_modified, x_cache_control } => {
                     Ok(Success {
@@ -787,8 +801,17 @@ pub mod get_product {
                         x_cache_control,
                     })
                 }
-                other @ (Self::NotModified { .. } | Self::NotFound(..)) => {
-                    Err(Box::new(other))
+                other @ Self::NotModified { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 304u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -934,13 +957,33 @@ pub mod update_product {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<types::Product>, Box<Self>> {
+        pub fn into_result(self) -> Result<Box<types::Product>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
-                other @ (Self::BadRequest { .. }
-                | Self::Forbidden(..)
-                | Self::NotFound(..)
-                | Self::PreconditionFailed) => Err(Box::new(other)),
+                other @ Self::BadRequest { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 400u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Forbidden(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 403u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::PreconditionFailed => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 412u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -1034,10 +1077,15 @@ pub mod delete_product {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
-                other @ Self::NotFound(..) => Err(Box::new(other)),
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -1140,10 +1188,15 @@ pub mod copy_product {
         pub location: Option<::honig::url::Url>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Created { body, location } => Ok(Success { body, location }),
-                other @ Self::NotFound(..) => Err(Box::new(other)),
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -1319,7 +1372,7 @@ pub mod upload_image {
         pub x_cache_control: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_request_id, x_cache_control } => {
                     Ok(Success {
@@ -1328,9 +1381,24 @@ pub mod upload_image {
                         x_cache_control,
                     })
                 }
-                other @ (Self::BadRequest { .. }
-                | Self::Forbidden(..)
-                | Self::NotFound(..)) => Err(Box::new(other)),
+                other @ Self::BadRequest { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 400u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Forbidden(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 403u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -1442,7 +1510,7 @@ pub mod stream_product_events {
         pub x_request_id: Option<::honig::UuidStr>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
             }
@@ -1544,13 +1612,22 @@ pub mod upload_photos {
         pub x_request_id: Option<::honig::UuidStr>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Accepted { body, x_request_id } => {
                     Ok(Success { body, x_request_id })
                 }
-                other @ (Self::BadRequest { .. } | Self::NotFound(..)) => {
-                    Err(Box::new(other))
+                other @ Self::BadRequest { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 400u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -1627,7 +1704,7 @@ pub mod create_item {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Item, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Item, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -1808,7 +1885,7 @@ pub mod create_user {
         pub x_processing_time: Option<i64>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Created { body, x_request_id, location, x_processing_time } => {
                     Ok(Success {
@@ -1818,11 +1895,36 @@ pub mod create_user {
                         x_processing_time,
                     })
                 }
-                other @ (Self::BadRequest { .. }
-                | Self::Unauthorized(..)
-                | Self::Forbidden(..)
-                | Self::Conflict(..)
-                | Self::UnprocessableEntity(..)) => Err(Box::new(other)),
+                other @ Self::BadRequest { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 400u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Unauthorized(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 401u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Forbidden(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 403u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Conflict(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 409u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::UnprocessableEntity(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 422u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -1965,7 +2067,7 @@ pub mod get_token {
         pub x_rate_limit_reset: Option<i64>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Created {
                     body,
@@ -1982,10 +2084,30 @@ pub mod get_token {
                         x_rate_limit_reset,
                     })
                 }
-                other @ (Self::BadRequest { .. }
-                | Self::Unauthorized(..)
-                | Self::Forbidden(..)
-                | Self::TooManyRequests { .. }) => Err(Box::new(other)),
+                other @ Self::BadRequest { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 400u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Unauthorized(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 401u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Forbidden(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 403u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::TooManyRequests { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 429u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -2074,7 +2196,7 @@ pub mod get_me {
         pub x_cache_control: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_request_id, etag, last_modified, x_cache_control } => {
                     Ok(Success {
@@ -2085,8 +2207,17 @@ pub mod get_me {
                         x_cache_control,
                     })
                 }
-                other @ (Self::Unauthorized(..) | Self::Forbidden(..)) => {
-                    Err(Box::new(other))
+                other @ Self::Unauthorized(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 401u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Forbidden(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 403u16,
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -2149,7 +2280,7 @@ pub mod new_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -2198,7 +2329,7 @@ pub mod product_created {
         }
     );
     impl Response {
-        pub fn into_result(self) -> Result<Self, Box<Self>> {
+        pub fn into_result(self) -> Result<Self, ::honig::ClientError> {
             match self {
                 success @ (Self::Ok | Self::NoContent) => Ok(success),
             }
@@ -2240,7 +2371,7 @@ pub mod product_creation_failed {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -2282,7 +2413,7 @@ pub mod product_discontinued {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }

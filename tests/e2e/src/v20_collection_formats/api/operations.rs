@@ -67,7 +67,7 @@ pub mod list_items {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<String>, Box<Self>> {
+        pub fn into_result(self) -> Result<Vec<String>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -107,7 +107,7 @@ pub mod upload {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -148,7 +148,7 @@ pub mod tag {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -191,7 +191,7 @@ pub mod rows {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -229,7 +229,7 @@ pub mod list_keys {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<types::Key>, Box<Self>> {
+        pub fn into_result(self) -> Result<Vec<types::Key>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

@@ -273,6 +273,6 @@ fn the_client_reads_a_status_range_with_its_actual_status() {
 #[test]
 fn into_result_of_a_status_range_keeps_the_status() {
     let client = Client::new(api::Server::new(Server).into_service());
-    let got = honig::block_on(client.ping()).map(ops::ping::Response::into_result);
-    assert_eq!(got.ok(), Some(Ok(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted })));
+    let got = honig::block_on(client.ping()).and_then(ops::ping::Response::into_result);
+    assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted }));
 }

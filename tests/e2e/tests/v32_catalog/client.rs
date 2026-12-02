@@ -3,8 +3,6 @@
 
 use std::time::Duration;
 
-use assert_matches::assert_matches;
-
 use super::{Catalog, api, honey, ops, types};
 
 /// A client of the catalog whose requests `answer` handles in memory.
@@ -274,23 +272,30 @@ async fn the_feed_resumes_after_the_last_event_read() {
 
 // ANCHOR: into-ok
 /// Deletes the product `id`. Any answer but the `204` is an `Err`.
-async fn delete(
-    client: &api::Client<impl api::Transport>,
-    id: i64,
-) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()?;
-    Ok(())
+async fn delete(client: &api::Client<impl api::Transport>, id: i64) -> Result<(), api::ClientError> {
+    client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()
 }
 // ANCHOR_END: into-ok
 
-/// `into_result` gives the success and any other response as an `Err` that `?` turns into any error type.
+/// `into_result` gives the success and any other response as a `ClientError`, the error of a call. The typed response
+/// stays in it.
 #[tokio::test]
-async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error + Send + Sync>>
-{
+async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), api::ClientError> {
     delete(&catalog(|_| std::future::ready(honig::__private::new_response(204))), 7).await?;
     let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"}))));
-    let err = missing.delete_product(ops::delete_product::Params::new(7)).await?.into_result().unwrap_err();
-    assert_matches!(*err, ops::delete_product::Response::NotFound(_));
+    let err = delete(&missing, 7).await.unwrap_err();
     assert_eq!(err.to_string(), r#"status 404 (NotFound): {"message":"gone"}"#);
+    assert_eq!(not_found(&err), Some("gone"));
     Ok(())
 }
+
+// ANCHOR: into-err
+/// Returns the message of the `404` that answered a deletion.
+fn not_found(err: &api::ClientError) -> Option<&str> {
+    let api::ClientError::ErrorResponse { response, .. } = err else { return None };
+    match response.downcast_ref::<ops::delete_product::Response>()? {
+        ops::delete_product::Response::NotFound(error) => Some(&error.message),
+        ops::delete_product::Response::NoContent => None,
+    }
+}
+// ANCHOR_END: into-err

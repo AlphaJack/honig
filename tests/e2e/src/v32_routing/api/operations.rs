@@ -19,7 +19,7 @@ pub mod search_orders {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -57,7 +57,7 @@ pub mod update_order {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -84,7 +84,7 @@ pub mod status_at {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -132,7 +132,7 @@ pub mod status_by_key {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<String, Box<Self>> {
+        pub fn into_result(self) -> Result<String, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -159,7 +159,7 @@ pub mod latest_meta {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -207,7 +207,7 @@ pub mod file_raw {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<String, Box<Self>> {
+        pub fn into_result(self) -> Result<String, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -251,7 +251,7 @@ pub mod file_ext {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<String, Box<Self>> {
+        pub fn into_result(self) -> Result<String, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -289,7 +289,7 @@ pub mod mix_literal_tail {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -335,7 +335,7 @@ pub mod mix_mixed_tail {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<String, Box<Self>> {
+        pub fn into_result(self) -> Result<String, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -369,7 +369,7 @@ pub mod mix_var_tail {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Accepted => "status 202 (Accepted)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Accepted => Ok(()),
             }
