@@ -58,8 +58,7 @@ fn every_v32_fixture_is_lossless() {
 
 #[test]
 fn kitchen_sink_models_every_32_feature() {
-    let path =
-        super::common::fixtures().join("v32").join("kitchen-sink.yaml");
+    let path = super::common::fixtures().join("v32").join("kitchen-sink.yaml");
     let doc = crate::load::load_path(&path).model.unwrap();
     assert_eq!(doc.self_uri.as_deref(), Some("https://example.com/apis/kitchen-sink.yaml"));
     let products = doc.paths.as_ref().unwrap().get("/products").unwrap();
