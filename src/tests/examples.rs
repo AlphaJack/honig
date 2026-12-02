@@ -94,3 +94,15 @@ fn serialized_parameter_examples_are_checked_by_the_generated_test() {
     assert!(tests.contains("fn wire("), "no wire check emitted");
     assert!(tests.contains("\"tags=a,b\""), "documented form not checked");
 }
+
+/// Each example is a row of one table: its JSON text a raw string, its check on one line.
+#[test]
+fn body_examples_are_a_table_of_raw_strings() {
+    let examples = json!({"mug": {"value": {"name": "mug"}}, "cup": {"value": {"name": "cup"}}});
+    let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
+    let files = common::generate("ex-table", &body_spec(&examples), &opts);
+    let tests = common::file(&files, "documented_examples.rs");
+    assert!(tests.contains(r##"r#"{"name":"mug"}"#,"##), "{tests}");
+    assert_eq!(tests.matches("value::<types::AddBody>,").count(), 2, "{tests}");
+    assert!(!tests.contains(r#"\""#), "{tests}");
+}

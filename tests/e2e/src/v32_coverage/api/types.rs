@@ -3040,7 +3040,7 @@ impl ImageNote {
     pub fn default_frame() -> ImageNoteFrame {
         ::honig::__private::json_decode(
                 None,
-                "{\"color\":\"white\",\"width\":2}".as_bytes(),
+                r#"{"color":"white","width":2}"#.as_bytes(),
             )
             .expect("generation checked the default")
     }
@@ -3485,7 +3485,7 @@ impl NoteImageNote {
     pub fn default_frame() -> NoteImageNoteFrame {
         ::honig::__private::json_decode(
                 None,
-                "{\"color\":\"white\",\"width\":2}".as_bytes(),
+                r#"{"color":"white","width":2}"#.as_bytes(),
             )
             .expect("generation checked the default")
     }

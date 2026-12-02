@@ -5,31 +5,27 @@
 )]
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
-    mismatches: &mut Vec<String>,
-    at: &str,
+    at: &'static str,
     text: &str,
-) {
-    if let Err(e) = serde_json::from_str::<T>(text) {
-        mismatches.push(format!("{at}: {e}"));
-    }
+) -> Option<String> {
+    serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
 }
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    value::<
-        types::ShipmentInternationalLabel,
-    >(
-        &mut mismatches,
-        "/components/schemas/Shipment/oneOf/0/properties/label/default",
-        "\"none\"",
-    );
-    value::<
-        types::ShipmentElseLabel,
-    >(
-        &mut mismatches,
-        "/components/schemas/Shipment/oneOf/1/properties/label/default",
-        "\"none\"",
-    );
+    let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[
+        (
+            "/components/schemas/Shipment/oneOf/0/properties/label/default",
+            r#""none""#,
+            value::<types::ShipmentInternationalLabel>,
+        ),
+        (
+            "/components/schemas/Shipment/oneOf/1/properties/label/default",
+            r#""none""#,
+            value::<types::ShipmentElseLabel>,
+        ),
+    ];
+    mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
     assert!(
         mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
         .join("\n")

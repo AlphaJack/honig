@@ -11,6 +11,7 @@ mod http;
 pub(crate) mod macro_text;
 pub(crate) mod names;
 pub(crate) mod needs;
+mod raw_text;
 mod space;
 pub(crate) mod syntax;
 mod types;
