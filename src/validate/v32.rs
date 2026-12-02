@@ -12,7 +12,7 @@ use crate::json::Doc;
 use crate::json::join;
 use crate::version::Version;
 
-use super::FIXED_METHODS;
+use crate::spec::METHODS;
 use crate::spec::{
     Components, Encoding, Entries, Example, Extra, Header, Link, Map, MediaType, OpenApi, Operation, Parameter,
     ParameterLocation, ParameterStyle, PathItem, RefOr, RequestBody, Response, Schema, SecurityRequirement,
@@ -321,7 +321,7 @@ impl V<'_> {
         self.check_ref(item.reference.as_deref(), ptr);
         self.servers(item.servers.as_deref(), &join(ptr, "servers"));
         for (k, _) in item.additional_operations.iter().flatten() {
-            if FIXED_METHODS.contains(&k.to_ascii_lowercase().as_str()) {
+            if METHODS.contains(&k.to_ascii_lowercase().as_str()) {
                 self.diags.error(
                     join(&join(ptr, "additionalOperations"), k),
                     format!("`{k}` must use the fixed `{}` field", k.to_ascii_lowercase()),
@@ -332,7 +332,7 @@ impl V<'_> {
         self.params(shared, &join(ptr, "parameters"));
         self.querystring_rules(shared, &[], &join(ptr, "parameters"));
         for (method, op) in item.operations() {
-            let key = if FIXED_METHODS.contains(&method.to_ascii_lowercase().as_str()) {
+            let key = if METHODS.contains(&method.to_ascii_lowercase().as_str()) {
                 method.to_ascii_lowercase()
             } else {
                 format!("additionalOperations/{}", crate::json::escape_token(method))

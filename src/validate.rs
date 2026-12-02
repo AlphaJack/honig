@@ -153,7 +153,7 @@ fn kind_callback(callback: &Value, ptr: &str, f: &mut KindFn<'_>) {
 fn kind_path_item(item: &Value, ptr: &str, f: &mut KindFn<'_>) {
     f("pathItem", item, ptr);
     kind_servers(item, ptr, f);
-    for m in FIXED_METHODS {
+    for m in METHODS {
         if let Some(op) = item.get(*m) {
             kind_operation(op, &join(ptr, m), f);
         }
@@ -205,6 +205,4 @@ fn walk_values(v: &Value, ptr: &str, f: &mut dyn FnMut(&str, &str, &Value)) {
     }
 }
 
-/// The HTTP methods a Path Item has a field for; others go in `additionalOperations` (3.2).
-pub(crate) const FIXED_METHODS: &[&str] =
-    &["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"];
+use crate::spec::METHODS;

@@ -380,7 +380,7 @@ impl Http {
     }
 }
 
-const FIXED: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"];
+use crate::spec::METHODS;
 
 fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation> {
     let root = b.doc.root.clone();
@@ -397,7 +397,7 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
         let Some(item) = resolve_obj(b, item_ptr) else { return };
         let (item, item_ptr) = item;
         let shared = item.get("parameters").cloned();
-        let mut methods: Vec<(String, String)> = FIXED
+        let mut methods: Vec<(String, String)> = METHODS
             .iter()
             .filter(|m| item.get(**m).is_some())
             .map(|m| (m.to_ascii_uppercase(), join(&item_ptr, m)))
