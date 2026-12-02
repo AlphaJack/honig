@@ -491,14 +491,36 @@ where
     fn poll_piece(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<bytes::Bytes, ClientError>>> {
         let this = self.project();
         let chunk = ready!(this.chunks.poll_next(cx));
-        if let (Some(left), Some(Ok(chunk))) = (this.left.as_mut(), &chunk) {
-            *left = left.saturating_sub(chunk.len() as u64);
-        }
-        Poll::Ready(chunk)
+        Poll::Ready(match this.left.as_mut() {
+            Some(left) => counted(left, chunk),
+            None => chunk,
+        })
     }
 
     fn size(&self) -> Option<u64> {
         self.left
+    }
+}
+
+/// Counts `chunk` against the `left` bytes of a body of a known length. Chunks past the length, or an end before it,
+/// are an error: the receiver must never take a short or a long body for a whole one.
+fn counted(
+    left: &mut u64,
+    chunk: Option<Result<bytes::Bytes, ClientError>>,
+) -> Option<Result<bytes::Bytes, ClientError>> {
+    match chunk {
+        Some(Ok(bytes)) => match left.checked_sub(bytes.len() as u64) {
+            Some(rest) => {
+                *left = rest;
+                Some(Ok(bytes))
+            }
+            None => Some(Err(ClientError::Encode("the chunks are longer than the length of the body".to_owned()))),
+        },
+        None if *left > 0 => {
+            let short = std::mem::take(left);
+            Some(Err(ClientError::Encode(format!("the chunks end {short} bytes short of the length of the body"))))
+        }
+        other => other,
     }
 }
 
@@ -527,10 +549,7 @@ impl BodySource for Ranged {
         }
         let Some(chunks) = this.chunks.as_mut() else { return Poll::Ready(None) };
         let chunk = ready!(chunks.as_mut().poll_next(cx));
-        if let Some(Ok(chunk)) = &chunk {
-            this.left = this.left.saturating_sub(chunk.len() as u64);
-        }
-        Poll::Ready(chunk)
+        Poll::Ready(counted(&mut this.left, chunk))
     }
 
     fn size(&self) -> Option<u64> {
@@ -764,6 +783,15 @@ mod tests {
     #[test]
     fn an_event_with_an_id_has_no_name() {
         assert_eq!(Sse::with_id("7", 1), Sse::Event { id: Some("7".to_owned()), event: None, item: 1 });
+    }
+
+    #[test]
+    fn a_sized_or_ranged_body_of_another_length_fails() {
+        let chunks = || futures_util::stream::iter(["ab", "c"]);
+        assert_eq!(crate::block_on(Blob::sized(3, chunks()).collect()).unwrap(), b"abc");
+        assert!(crate::block_on(Blob::sized(10, chunks()).collect()).is_err(), "short");
+        assert!(crate::block_on(Blob::sized(2, chunks()).collect()).is_err(), "long");
+        assert!(crate::block_on(Blob::ranged(10, move |_, _| chunks()).collect()).is_err(), "a short range");
     }
 
     #[test]
