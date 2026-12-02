@@ -161,8 +161,7 @@ fn a_broken_action_is_reported_and_the_rest_still_apply() {
 
 #[test]
 fn generation_reads_the_description_through_its_overlays() {
-    let dir = std::env::temp_dir().join(format!("honig-overlay-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = super::common::scratch("overlay");
     let spec = dir.join("openapi.yaml");
     std::fs::write(
         &spec,
@@ -188,8 +187,7 @@ fn generation_reads_the_description_through_its_overlays() {
 /// leave the operation public.
 #[test]
 fn an_overlay_action_that_selects_nothing_fails_generation() {
-    let dir = std::env::temp_dir().join(format!("honig-overlay-nothing-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = super::common::scratch("overlay-nothing");
     let spec = dir.join("openapi.yaml");
     std::fs::write(
         &spec,
