@@ -131,12 +131,22 @@ fn kind_operation(op: &Value, ptr: &str, f: &mut KindFn<'_>) {
     for (code, r) in json::members(op, "responses") {
         kind_response(r, &join(&join(ptr, "responses"), code), f);
     }
+    for (name, callback) in json::members(op, "callbacks") {
+        kind_callback(callback, &join(&join(ptr, "callbacks"), name), f);
+    }
     for (i, p) in json::items(op.get("parameters")) {
         let pp = format!("{ptr}/parameters/{i}");
         kind_content(p, &pp, f);
         for (e, ex) in json::members(p, "examples") {
             f("example", ex, &join(&join(&pp, "examples"), e));
         }
+    }
+}
+
+/// A callback maps each expression to a Path Item.
+fn kind_callback(callback: &Value, ptr: &str, f: &mut KindFn<'_>) {
+    for (expression, item) in callback.as_object().into_iter().flatten() {
+        kind_path_item(item, &join(ptr, expression), f);
     }
 }
 
@@ -167,6 +177,9 @@ fn kind_components(c: &Value, f: &mut KindFn<'_>) {
         if let Some(flows) = s.get("flows") {
             f("flows", flows, &join(&p, "flows"));
         }
+    }
+    for (n, callback) in json::members(c, "callbacks") {
+        kind_callback(callback, &join("/components/callbacks", n), f);
     }
     for (n, item) in json::members(c, "pathItems") {
         kind_path_item(item, &join("/components/pathItems", n), f);
