@@ -80,7 +80,7 @@ impl GlooTransport {
 
 /// Returns whether the browser sets the header `name` itself. `fetch` drops or rejects such headers.
 fn forbidden(name: &str) -> bool {
-    const NAMES: [&str; 6] = ["host", "content-length", "cookie", "connection", "keep-alive", "transfer-encoding"];
+    const NAMES: [&str; 5] = ["host", "content-length", "connection", "keep-alive", "transfer-encoding"];
     NAMES.iter().any(|n| name.eq_ignore_ascii_case(n))
 }
 
