@@ -2,9 +2,9 @@
 
 use std::fmt;
 
+/// Client-side error of a generated operation call.
 #[derive(Debug)]
 #[non_exhaustive]
-/// Client-side error of a generated operation call.
 pub enum ClientError {
     /// The request could not be sent or the connection broke off (connection or TLS for example).
     Transport(String),

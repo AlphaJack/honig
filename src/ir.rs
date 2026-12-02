@@ -18,8 +18,8 @@ pub(crate) use http::Http;
 pub(crate) use security::SecurityScheme;
 pub(crate) use types::TypeSpace;
 
-#[derive(Debug, Clone)]
 /// Everything that the emitters need. It does not depend on the shape of the spec.
+#[derive(Debug, Clone)]
 pub(crate) struct Api {
     /// What the description says about itself.
     pub info: Info,

@@ -8,8 +8,8 @@ use crate::ir::names::Name;
 use crate::json;
 use crate::json::escape_token;
 
-#[derive(Debug, Clone)]
 /// A security scheme.
+#[derive(Debug, Clone)]
 pub(crate) struct SecurityScheme {
     /// Key in `components.securitySchemes`.
     pub name: String,
@@ -37,8 +37,8 @@ pub(crate) struct SecurityScheme {
     pub scopes: Vec<(String, String)>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
 /// A security scheme reduced to how credentials travel.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum SchemeKind {
     /// Header / query / cookie API key.
     ApiKey {
@@ -57,8 +57,8 @@ pub(crate) enum SchemeKind {
     MutualTls,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
 /// One scheme of a security requirement with the scopes that it must grant.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Requirement {
     /// Key in `components.securitySchemes`.
     pub scheme: String,

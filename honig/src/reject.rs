@@ -63,7 +63,7 @@ pub(crate) fn allow_header(allow: &[&str]) -> String {
 }
 
 /// Returns the reason phrase of a status or else `Error`.
-fn reason(status: u16) -> &'static str {
+fn reason_phrase(status: u16) -> &'static str {
     crate::status::reason(status).unwrap_or("Error")
 }
 
@@ -167,7 +167,7 @@ impl Reason {
         let status = self.status().as_u16();
         Problem {
             r#type: "about:blank".to_owned(),
-            title: reason(status).to_owned(),
+            title: reason_phrase(status).to_owned(),
             status,
             detail: self.detail(),
             instance: None,
@@ -229,7 +229,7 @@ impl Problem {
         let status = status.as_u16();
         Self {
             r#type: "about:blank".to_owned(),
-            title: reason(status).to_owned(),
+            title: reason_phrase(status).to_owned(),
             status,
             detail: Some(detail.into()),
             instance: None,
@@ -293,7 +293,7 @@ impl Reason {
     /// Returns the reason in the description's own error schema.
     pub fn in_schema(&self, schema: &ProblemSchema) -> Response {
         let status = self.status().as_u16();
-        let detail = self.detail().unwrap_or_else(|| reason(status).to_owned());
+        let detail = self.detail().unwrap_or_else(|| reason_phrase(status).to_owned());
         if schema.fields.is_empty() {
             let mut r = self.head();
             r.set_body(schema.media, detail.into_bytes());
@@ -304,7 +304,7 @@ impl Reason {
         for (name, field) in schema.fields {
             let v = match field {
                 ProblemMember::Status => Value::from(status),
-                ProblemMember::Title => Value::String(reason(status).into()),
+                ProblemMember::Title => Value::String(reason_phrase(status).into()),
                 ProblemMember::Detail => Value::String(detail.clone()),
                 ProblemMember::Type => Value::String("about:blank".into()),
                 ProblemMember::Const(json) => serde_json::from_str(json).unwrap_or_default(),
@@ -505,7 +505,7 @@ impl<Id> Rejection<Id> {
     /// Returns what went wrong: the detail of the reason, or the reason phrase of its status.
     #[must_use]
     pub fn message(&self) -> String {
-        self.reason.detail().unwrap_or_else(|| reason(self.status().as_u16()).to_owned())
+        self.reason.detail().unwrap_or_else(|| reason_phrase(self.status().as_u16()).to_owned())
     }
 
     /// Returns the reason as RFC 9457 problem details. Set `instance` or another member, then send it with

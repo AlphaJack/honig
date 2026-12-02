@@ -2,9 +2,9 @@
 
 pub(crate) mod rust;
 
+/// What to generate whatever the language. Start from [`Options::default`] and set the fields you need.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
-/// What to generate whatever the language. Start from [`Options::default`] and set the fields you need.
 pub struct Options {
     /// Emit the client.
     pub client: bool,

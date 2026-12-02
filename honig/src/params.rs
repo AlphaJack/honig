@@ -12,8 +12,8 @@ pub use encode::*;
 pub use pairs::*;
 pub use percent::*;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Parameter encoding style (`style` in the description).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Style {
     /// `simple`: comma separated.
     Simple,
@@ -46,8 +46,6 @@ impl Style {
         }
     }
 
-    /// Returns the percent-encoded delimiter of `spaceDelimited`, `pipeDelimited` and `tsv` values. `|` is
-    /// percent-encoded like the space (RFC 3986).
     /// Returns what separates the items of an array in a header: a comma, or the character of a delimited style.
     const fn header_separator(self) -> char {
         match self {
@@ -58,6 +56,8 @@ impl Style {
         }
     }
 
+    /// Returns the percent-encoded delimiter of `spaceDelimited`, `pipeDelimited` and `tsv` values. `|` is
+    /// percent-encoded like the space (RFC 3986).
     const fn delimiter(self) -> Option<&'static str> {
         match self {
             Self::SpaceDelimited => Some("%20"),

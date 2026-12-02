@@ -12,6 +12,8 @@ use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, type_ident};
 use crate::ir::types::{EnumValue, JsonKind, Kind, Ty, TypeDef, Union, UnionMode};
 
+/// Adds the enum of the string values of `def`: one variant per value, and a variant for any other value when
+/// `def` is lenient.
 pub(super) fn str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[EnumValue]) {
     if def.lenient {
         return open_str_enum(items, def, values);

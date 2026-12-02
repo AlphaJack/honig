@@ -62,8 +62,8 @@ impl<'a> Presented<'a> {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Where an `apiKey` scheme carries its key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyIn {
     /// In a request header.
     Header,

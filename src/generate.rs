@@ -6,9 +6,9 @@ use crate::diag::Diagnostics;
 use crate::emit::Options;
 use crate::emit::rust::{self, needs};
 
+/// The result of generating a module.
 #[derive(Debug)]
 #[non_exhaustive]
-/// The result of generating a module.
 pub struct Generated {
     /// Files to write as (path relative to the module directory, contents).
     pub files: Vec<(String, String)>,
