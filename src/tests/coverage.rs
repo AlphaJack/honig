@@ -555,14 +555,13 @@ fn kind_key(scheme: &Value) -> &'static str {
 }
 
 /// A fixture names each kind of security scheme one way, so its setters are the same in every test: `with_bearer`,
-/// `with_basic`. A second scheme of a kind has a role name (`tenant`). The story fixtures name each scheme by its role.
+/// `with_basic`. A second scheme of a kind has a role name (`tenant`).
 #[test]
 fn a_fixture_names_each_kind_of_security_scheme_one_way() {
-    let stories = ["v32/storefront", "v32/backoffice"];
     // A key with a dash, for its Rust names.
     let kept = [("v32/mtls", "basic-auth")];
     let mut wrong = vec![];
-    for (name, doc, ..) in fixtures().iter().filter(|(name, ..)| !stories.contains(&name.as_str())) {
+    for (name, doc, ..) in &fixtures() {
         let Some(Value::Object(schemes)) = doc.pointer("/components/securitySchemes") else { continue };
         let kinds: Vec<(&str, &str)> = schemes.iter().map(|(key, s)| (key.as_str(), kind_key(s))).collect();
         for &(key, kind) in &kinds {

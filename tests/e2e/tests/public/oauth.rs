@@ -1,10 +1,10 @@
-//! The authorization code flow with PKCE, against a token endpoint that checks the code, the redirect URI and the
-//! PKCE verifier.
+//! The authorization code flow with PKCE: the client against a token endpoint of the test, then against the token
+//! endpoint of the shop. Both check the code, the redirect URI and the PKCE verifier.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
-use super::{AccountScope, Storefront, api, ops, types};
+use super::{AccountScope, Shop, api, ops, shop, types};
 
 // ANCHOR: url
 const CLIENT_ID: &str = "web-shop";
@@ -73,23 +73,23 @@ fn token_endpoint(challenge: &str, form: &str) -> api::Response {
     }
 }
 
-/// A client of the storefront and what its requests carried.
+/// A client of the shop and what its requests carried.
 struct Recorded {
     client: api::Client,
-    /// The `Authorization` of each storefront request.
+    /// The `Authorization` of each request to the shop.
     bearer: Arc<Mutex<Vec<Option<honig::http::HeaderValue>>>>,
     /// How many refresh grants arrived.
     refreshes: Arc<AtomicU32>,
 }
 
-/// Serves the storefront and its token endpoint. A token request waits a turn of the executor, as a call over the
+/// Serves the shop and a token endpoint with fixed tokens. A token request waits a turn of the executor, as a call over the
 /// network does.
-fn storefront(challenge: String) -> Recorded {
-    let storefront = api::Server::new(Storefront::new()).into_service();
+fn served(challenge: String) -> Recorded {
+    let shop = api::Server::new(shop()).into_service();
     let (bearer, refreshes) = (Arc::new(Mutex::new(vec![])), Arc::new(AtomicU32::new(0)));
     let (seen, refreshed) = (Arc::clone(&bearer), Arc::clone(&refreshes));
     let transport = tower::service_fn(move |req: api::Request| {
-        let answered = if req.uri().path() == "/oauth/token" {
+        let answered = if req.uri().path() == "/api/v1/oauth/token" {
             let form = String::from_utf8_lossy(req.body().bytes()).into_owned();
             if field(&form, "grant_type").as_deref() == Some("refresh_token") {
                 refreshed.fetch_add(1, Ordering::Relaxed);
@@ -97,7 +97,7 @@ fn storefront(challenge: String) -> Recorded {
             Err(token_endpoint(&challenge, &form))
         } else {
             seen.lock().unwrap().push(req.headers().get("authorization").cloned());
-            Ok(storefront.handle(req))
+            Ok(shop.handle(req))
         };
         async move {
             Ok::<_, std::convert::Infallible>(match answered {
@@ -117,11 +117,11 @@ async fn a_shopper_signs_in_with_a_code_and_a_shared_client_sends_the_token() {
     let pkce = honig::Pkce::new().unwrap();
     let url = authorization_url(&pkce, "state-1");
     let (page, query) = url.split_once('?').unwrap();
-    assert_eq!(page, "https://shop.example.com/oauth/authorize");
+    assert_eq!(page, "https://shop.example.com/api/v1/oauth/authorize");
     assert_eq!(field(query, "scope").as_deref(), Some("orders:read"));
     assert_eq!(field(query, "state").as_deref(), Some("state-1"));
     assert_eq!(field(query, "code_challenge_method").as_deref(), Some("S256"));
-    let Recorded { client: anonymous, bearer, .. } = storefront(field(query, "code_challenge").unwrap());
+    let Recorded { client: anonymous, bearer, .. } = served(field(query, "code_challenge").unwrap());
 
     let forged = honig::Pkce::new().unwrap();
     assert!(sign_in(&anonymous, "c-1", &forged).await.is_err(), "another verifier proves nothing");
@@ -134,7 +134,7 @@ async fn a_shopper_signs_in_with_a_code_and_a_shared_client_sends_the_token() {
 #[tokio::test]
 async fn concurrent_requests_after_expiry_share_one_refresh() {
     let pkce = honig::Pkce::new().unwrap();
-    let Recorded { client: anonymous, bearer, refreshes } = storefront(pkce.challenge.clone());
+    let Recorded { client: anonymous, bearer, refreshes } = served(pkce.challenge.clone());
     let token = api::oauth::account::exchange_code(&anonymous, CLIENT_ID, None, "c-1", REDIRECT_URI, &pkce).await;
     let shopper = signed_in(&anonymous, token.unwrap());
     let cancel = || shopper.cancel_order(ops::cancel_order::Params::new(0));
@@ -144,4 +144,44 @@ async fn concurrent_requests_after_expiry_share_one_refresh() {
     assert_eq!(refreshes.load(Ordering::Relaxed), 1);
     let write = Some(honig::http::HeaderValue::from_static("Bearer write"));
     assert_eq!(*bearer.lock().unwrap(), [write.clone(), write]);
+}
+
+/// The request of the authorization page, as the consent page of the shop gets it.
+fn consent_request(url: &str) -> ops::authorize::Params {
+    let (_, query) = url.split_once('?').unwrap();
+    ops::authorize::Params {
+        response_type: field(query, "response_type").unwrap(),
+        client_id: field(query, "client_id").unwrap(),
+        redirect_uri: field(query, "redirect_uri").unwrap(),
+        scope: field(query, "scope"),
+        state: field(query, "state"),
+        code_challenge: field(query, "code_challenge"),
+        code_challenge_method: field(query, "code_challenge_method"),
+    }
+}
+
+#[tokio::test]
+async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once() {
+    let pkce = honig::Pkce::new().unwrap();
+    let shop = Arc::new(Shop::default());
+    let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-1")), "ann").unwrap();
+    let service = api::Server::new(Arc::clone(&shop)).into_service();
+    let transport = tower::service_fn(move |req: api::Request| {
+        let answered = service.handle(req);
+        async move { Ok::<_, std::convert::Infallible>(answered.await) }
+    });
+    let anonymous = api::Client::new(transport);
+
+    let forged = honig::Pkce::new().unwrap();
+    assert!(sign_in(&anonymous, &code, &forged).await.is_err(), "another verifier proves nothing");
+    let shopper = sign_in(&anonymous, &code, &pkce).await.unwrap();
+    assert!(shopper.list_orders().await.unwrap().into_result().unwrap().is_empty());
+    assert!(sign_in(&anonymous, &code, &pkce).await.is_err(), "a code is accepted once");
+
+    let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-2")), "ann").unwrap();
+    let token = api::oauth::account::exchange_code(&anonymous, CLIENT_ID, None, &code, REDIRECT_URI, &pkce).await;
+    let refresh_token = token.unwrap().refresh_token.unwrap();
+    assert!(api::oauth::account::refresh(&anonymous, CLIENT_ID, None, &refresh_token).await.is_ok());
+    let again = api::oauth::account::refresh(&anonymous, CLIENT_ID, None, &refresh_token).await;
+    assert!(again.is_err(), "a refresh token is accepted once");
 }

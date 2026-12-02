@@ -27,18 +27,18 @@ struct Inbox {
 }
 
 impl api::webhooks::Api for Inbox {
-    type ApiKey = ();
+    type Bearer = ();
 
     fn error_response(rejection: api::webhooks::Rejection) -> api::Response {
         rejection.json(&types::Error::new(rejection.message()))
     }
 
     /// The shop signs in with the key that the partner gave it.
-    async fn verify_api_key(
+    async fn verify_bearer(
         &self,
         key: &str,
         _: &api::Request,
-    ) -> Result<Option<api::Granted<(), ops::ApiKeyScope>>, api::ApiError> {
+    ) -> Result<Option<api::Granted<(), ops::BearerScope>>, api::ApiError> {
         let valid = bool::from(key.as_bytes().ct_eq(b"from-the-shop"));
         Ok(valid.then(|| api::Granted { value: (), scopes: vec![] }))
     }
@@ -73,11 +73,11 @@ async fn the_callback_reaches_the_inbox_of_the_partner() {
     let app = inbox(Arc::clone(&received));
     tokio::spawn(async move { axum::serve(listener, app).await });
     let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
-    let sender = api::WebhookClient::new(transport).with_api_key("from-the-shop");
+    let sender = api::WebhookClient::new(transport).with_bearer("from-the-shop");
     notify(&sender, &url, honey()).await.unwrap();
     assert_eq!(*received.products.lock().unwrap(), [honey()]);
     let stranger = api::WebhookClient::new(honig::ReqwestTransport::new("http://unused.invalid").unwrap());
-    let refused = notify(&stranger.with_api_key("guess"), &url, honey()).await;
+    let refused = notify(&stranger.with_bearer("guess"), &url, honey()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
 }
 
@@ -97,7 +97,7 @@ async fn a_poisoned_inbox_answers_500() {
     let app = inbox(received);
     tokio::spawn(async move { axum::serve(listener, app).await });
     let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
-    let sender = api::WebhookClient::new(transport).with_api_key("from-the-shop");
+    let sender = api::WebhookClient::new(transport).with_bearer("from-the-shop");
     let answer = notify(&sender, &url, honey()).await;
     let Err(api::ClientError::UnexpectedStatus { status, body }) = answer else { panic!("{answer:?}") };
     assert_eq!(status, 500);

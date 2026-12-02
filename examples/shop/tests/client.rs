@@ -2,18 +2,18 @@
 
 #![expect(clippy::disallowed_methods, reason = "runs the server of the example")]
 
-use shop::Catalog;
+use shop::Shop;
 // ANCHOR: use
-use shop::api::{self, operations as ops, types};
+use shop::api::internal::{self as api, operations as ops, types};
 // ANCHOR_END: use
 
 // ANCHOR: client
 // ANCHOR: new-client
 
-/// Connects to the catalog at `base_url` with the API key of the staff.
+/// Connects to the internal API at `base_url` with the bearer token of the staff.
 fn connect(base_url: &str) -> Result<api::Client, api::ClientError> {
     let transport = honig::ReqwestTransport::new(base_url)?;
-    Ok(api::Client::new(transport).with_api_key(shop::API_KEY))
+    Ok(api::Client::new(transport).with_bearer(shop::TOKEN))
 }
 // ANCHOR_END: new-client
 
@@ -61,8 +61,8 @@ async fn every_product(
 #[tokio::test]
 async fn the_client_creates_and_reads_a_product_from_the_server() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = connect(&base_url).unwrap();
     let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course".to_owned()));
@@ -76,8 +76,8 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
 #[tokio::test]
 async fn the_csv_export_has_the_id_of_each_product() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = connect(&base_url).unwrap();
     let jar = types::ProductRequest::Jar(types::JarRequest::new("Acacia \"raw\" honey".to_owned()));
@@ -94,8 +94,8 @@ async fn the_csv_export_has_the_id_of_each_product() {
 #[tokio::test]
 async fn the_client_follows_the_cursor_to_the_last_page() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = connect(&base_url).unwrap();
     let names = ["Acacia honey", "Chestnut honey", "Linden honey"];
@@ -121,8 +121,8 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
 #[tokio::test]
 async fn a_deleted_id_is_not_given_again() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = connect(&base_url).unwrap();
     let jar = |name: &str| types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()));
@@ -136,14 +136,14 @@ async fn a_deleted_id_is_not_given_again() {
     assert!(matches!(gone, ops::get_product::Response::NotFound(_)));
 }
 
-/// The server accepts only the shop's key: a request with another one is refused.
+/// The server accepts only the shop's token: a request with another one is refused.
 #[tokio::test]
-async fn a_wrong_key_is_refused() {
+async fn a_wrong_token_is_refused() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let client = api::Client::new(honig::ReqwestTransport::new(base_url).expect("a base URL")).with_api_key("guess");
+    let client = api::Client::new(honig::ReqwestTransport::new(base_url).expect("a base URL")).with_bearer("guess");
     let answer = client.get_product(ops::get_product::Params::new(0)).await;
     assert!(
         matches!(&answer, Err(api::ClientError::UnexpectedStatus { status, .. }) if status.as_u16() == 401),
@@ -156,8 +156,8 @@ async fn a_wrong_key_is_refused() {
 #[tokio::test]
 async fn a_photo_comes_back_as_it_went_up() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let client = connect(&base_url).unwrap();
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
@@ -177,46 +177,46 @@ async fn a_photo_comes_back_as_it_went_up() {
     assert!(matches!(refused, ops::put_product_photo::Response::PreconditionFailed));
 }
 
-/// A partner reads the catalog and cannot add to it.
+/// A service reads the catalog and cannot add to it.
 #[tokio::test]
-async fn a_partner_reads_and_cannot_add() {
+async fn a_service_reads_and_cannot_add() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default()).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let client = api::Client::new(honig::ReqwestTransport::new(base_url).unwrap()).with_api_key(shop::PARTNER_KEY);
+    let client = api::Client::new(honig::ReqwestTransport::new(base_url).unwrap()).with_bearer(shop::SERVICE_TOKEN);
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     let refused = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
-    let ops::create_product::Response::Forbidden(error) = refused else { panic!("a partner added a product") };
+    let ops::create_product::Response::Forbidden(error) = refused else { panic!("a service added a product") };
     assert_eq!(error, types::Error::new("the credentials lack some required scopes: `staff`".to_owned()));
     let missing = client.get_product(ops::get_product::Params::new(0)).await.unwrap();
     let ops::get_product::Response::NotFound(error) = missing else { panic!("the product exists") };
     assert_eq!(error, types::Error::new("no such product".to_owned()));
 }
 
-/// The shop takes the API key of the staff that it is given and no longer the key of the example.
+/// The shop accepts the bearer token of the staff that it is given and no longer the token of the example.
 #[tokio::test]
-async fn the_shop_takes_the_key_it_is_given() {
+async fn the_shop_accepts_the_token_it_is_given() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Catalog::default().with_api_key("s3cret".to_owned())).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let app = api::Server::new(Shop::default().with_token("s3cret".to_owned())).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let get = |key: &'static str| {
-        let client = api::Client::new(honig::ReqwestTransport::new(&base_url).unwrap()).with_api_key(key);
+    let get = |token: &'static str| {
+        let client = api::Client::new(honig::ReqwestTransport::new(&base_url).unwrap()).with_bearer(token);
         async move { client.get_product(ops::get_product::Params::new(0)).await }
     };
     assert!(matches!(get("s3cret").await, Ok(ops::get_product::Response::NotFound(_))));
-    assert!(matches!(get(shop::API_KEY).await, Err(api::ClientError::UnexpectedStatus { .. })));
+    assert!(matches!(get(shop::TOKEN).await, Err(api::ClientError::UnexpectedStatus { .. })));
 }
 
-/// The first line that `serve` prints, with `SHOP_API_KEY` set to `key` or not set.
-fn first_line_of_serve(key: Option<&str>) -> String {
+/// The first line that `serve` prints, with `SHOP_TOKEN` set to `token` or not set.
+fn first_line_of_serve(token: Option<&str>) -> String {
     use std::io::{BufRead, Read};
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_shop"));
-    command.args(["--addr", "127.0.0.1:0", "serve"]).env_remove("SHOP_API_KEY");
+    command.args(["--addr", "127.0.0.1:0", "serve"]).env_remove("SHOP_TOKEN");
     command.stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
-    if let Some(key) = key {
-        command.env("SHOP_API_KEY", key);
+    if let Some(token) = token {
+        command.env("SHOP_TOKEN", token);
     }
     let mut server = command.spawn().unwrap();
     // Open until the server stops: on a closed pipe its next line panics.
@@ -231,11 +231,11 @@ fn first_line_of_serve(key: Option<&str>) -> String {
     line
 }
 
-/// Without `SHOP_API_KEY` the server says the key that it takes. With it the server does not print the key.
+/// Without `SHOP_TOKEN` the server says the token that it accepts. With it the server does not print the token.
 #[test]
-fn serve_prints_the_key_only_when_none_is_set() {
-    assert_eq!(first_line_of_serve(None), "API key is 'secret'\n");
-    assert!(first_line_of_serve(Some("s3cret")).starts_with("serving the catalog on "));
+fn serve_prints_the_token_only_when_none_is_set() {
+    assert_eq!(first_line_of_serve(None), "token is 'secret'\n");
+    assert!(first_line_of_serve(Some("s3cret")).starts_with("serving the honey shop on "));
 }
 
 /// `add` refuses an argument that describes the other kind of product, before it sends anything.

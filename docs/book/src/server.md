@@ -95,17 +95,17 @@ An operation can declare several media types for one response. The server answer
 The catalog exports its products as JSON or as CSV. The two bodies have different Rust types, so the handler matches on `params.media`:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:media}}
+{{#include ../../../examples/shop/internal.yaml:media}}
 ```
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:export}}
+{{#include ../../../examples/shop/src/internal.rs:export}}
 ```
 
 `csv` is a function of the shop that writes one row per product:
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:csv}}
+{{#include ../../../examples/shop/src/internal.rs:csv}}
 ```
 
 ## Conditional requests

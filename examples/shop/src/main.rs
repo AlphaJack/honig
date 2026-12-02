@@ -1,15 +1,18 @@
-//! The server of the catalog and a client for it.
+//! The server of the honey shop and a client for its internal API.
 //!
-//! 1. `cargo run -p shop -- serve` serves the catalog on `http://127.0.0.1:3000/v1`. It prints one wide event per
-//!    request. The API key of the staff is `SHOP_API_KEY` or `--api-key`. Without one the server prints the key that it takes.
+//! 1. `cargo run -p shop -- serve` serves the public API on `http://127.0.0.1:3000/api/v1` and the internal one on
+//!    `http://127.0.0.1:3000/api/internal/v1`. It prints one wide event per request. The bearer token of the staff is
+//!    `SHOP_TOKEN` or `--token`. Without one the server prints the token that it accepts.
 //! 2. In another terminal the other commands call it with the generated client:
 //!    `cargo run -p shop -- add "Acacia honey" --kind jar --sku ACA-0001 --raw`,
 //!    `cargo run -p shop -- list --limit 10` and `cargo run -p shop -- get 0`.
 
 use clap::{Parser, Subcommand};
-use shop::Catalog;
-use shop::api::{self, operations as ops, types};
+use shop::Shop;
+use shop::api::internal::{self as api, operations as ops, types};
+use shop::api::public;
 use shop::telemetry::WideEvents;
+use std::sync::Arc;
 use std::time::Duration;
 
 // ANCHOR: allocator
@@ -17,22 +20,22 @@ use std::time::Duration;
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 // ANCHOR_END: allocator
 
-/// The catalog of a shop: its server and a client for it.
+/// The honey shop: its server and a client for its internal API.
 #[derive(Parser)]
 struct Cli {
     /// The address the server listens on and the client connects to
     #[arg(long, global = true, default_value = "127.0.0.1:3000")]
     addr: String,
-    /// The API key of the staff: the server takes it and the client sends it
-    #[arg(long, global = true, env = "SHOP_API_KEY")]
-    api_key: Option<String>,
+    /// The bearer token of the staff: the server accepts it and the client sends it
+    #[arg(long, global = true, env = "SHOP_TOKEN")]
+    token: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
 
 #[derive(Subcommand)]
 enum Command {
-    /// Serve the catalog and print one wide event per request
+    /// Serve both APIs and print one wide event per request
     Serve,
     /// List the products
     List {
@@ -68,18 +71,18 @@ enum Kind {
 #[tokio::main]
 async fn main() -> Result<(), Failure> {
     let cli = Cli::parse();
-    let key = cli.api_key;
-    let client = connect(&cli.addr, key.as_deref().unwrap_or(shop::API_KEY))?;
+    let token = cli.token;
+    let client = connect(&cli.addr, token.as_deref().unwrap_or(shop::TOKEN))?;
     match cli.command {
         Command::Serve => {
-            let catalog = match key {
-                Some(key) => Catalog::default().with_api_key(key),
+            let shop = match token {
+                Some(token) => Shop::default().with_token(token),
                 None => {
-                    println!("API key is '{}'", shop::API_KEY);
-                    Catalog::default()
+                    println!("token is '{}'", shop::TOKEN);
+                    Shop::default()
                 }
             };
-            serve(&cli.addr, catalog).await?;
+            serve(&cli.addr, shop).await?;
         }
         Command::List { limit } => print(&list(&client, limit).await?)?,
         Command::Add { name, kind, sku, raw, seats } => {
@@ -102,11 +105,19 @@ async fn main() -> Result<(), Failure> {
 }
 
 // ANCHOR: server
-async fn serve(addr: &str, catalog: Catalog) -> std::io::Result<()> {
+async fn serve(addr: &str, shop: Shop) -> std::io::Result<()> {
     tracing::subscriber::set_global_default(telemetry()).map_err(std::io::Error::other)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    println!("serving the catalog on http://{addr}/v1");
-    axum::serve(listener, api::Server::new(catalog).into_router()).await
+    println!("serving the honey shop on http://{addr}");
+    axum::serve(listener, router(shop)).await
+}
+
+/// Both APIs of one shop, each under the path of its description.
+fn router(shop: Shop) -> axum::Router {
+    let shop = Arc::new(shop);
+    axum::Router::new()
+        .nest_service("/api/v1", public::Server::new(Arc::clone(&shop)).into_service())
+        .nest_service("/api/internal/v1", api::Server::new(shop).into_service())
 }
 // ANCHOR_END: server
 
@@ -120,10 +131,10 @@ fn telemetry() -> impl tracing::Subscriber {
 // ANCHOR_END: telemetry
 
 // ANCHOR: client
-/// Connects to the catalog at `addr` with the API key `key`.
-fn connect(addr: &str, key: &str) -> Result<api::Client, api::ClientError> {
-    let transport = honig::ReqwestTransport::new(format!("http://{addr}/v1"))?;
-    Ok(api::Client::new(transport).with_api_key(key))
+/// Connects to the internal API at `addr` with the bearer token `token`.
+fn connect(addr: &str, token: &str) -> Result<api::Client, api::ClientError> {
+    let transport = honig::ReqwestTransport::new(format!("http://{addr}/api/internal/v1"))?;
+    Ok(api::Client::new(transport).with_bearer(token))
 }
 // ANCHOR_END: client
 

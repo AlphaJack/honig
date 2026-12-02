@@ -1,0 +1,544 @@
+# ANCHOR: all
+openapi: 3.2.0
+info:
+  title: Honey shop public API
+  version: 1.0.0
+servers:
+  - url: https://shop.example.com/api/v1
+paths:
+  # ANCHOR: products
+  /products:
+    get:
+      operationId: listProducts
+      security: []
+      responses:
+        '200':
+          description: Every product
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+  /products/{productId}:
+    get:
+      operationId: getProduct
+      security: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: A product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  # ANCHOR_END: products
+  # ANCHOR: oauth-server
+  /oauth/authorize:
+    get:
+      operationId: authorize
+      security: []
+      parameters:
+        - {name: response_type, in: query, required: true, schema: {type: string}}
+        - {name: client_id, in: query, required: true, schema: {type: string}}
+        - {name: redirect_uri, in: query, required: true, schema: {type: string}}
+        - {name: scope, in: query, schema: {type: string}}
+        - {name: state, in: query, schema: {type: string}}
+        - {name: code_challenge, in: query, schema: {type: string}}
+        - {name: code_challenge_method, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: The page where the shopper signs in and grants the app its scopes
+          content:
+            text/html:
+              schema:
+                type: string
+  /oauth/token:
+    post:
+      operationId: token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: A token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          description: The grant is wrong, expired or still pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenError'
+  /oauth/device:
+    post:
+      operationId: authorizeDevice
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - client_id
+              properties:
+                client_id:
+                  type: string
+                scope:
+                  type: string
+      responses:
+        '200':
+          description: The code that the user types on another device
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceCode'
+  # ANCHOR_END: oauth-server
+  # ANCHOR: sign-up
+  /accounts:
+    post:
+      operationId: createAccount
+      # Anyone may create an account.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Account'
+      responses:
+        '201':
+          description: The new account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '409':
+          description: An account has this email already
+  # ANCHOR_END: sign-up
+  # ANCHOR: sign-in
+  /session:
+    post:
+      operationId: signIn
+      # Signing in needs no credential: it is how a shopper gets one.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '204':
+          description: Signed in. The cookie is the session
+          headers:
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+            X-CSRF-Token:
+              description: Send it back in the `X-CSRF-Token` header of each request that changes something
+              required: true
+              schema:
+                type: string
+        '401':
+          description: Wrong email or password
+    delete:
+      operationId: signOut
+      security:
+        - session: []
+          csrf: []
+      responses:
+        '204':
+          description: Signed out. The cookie is cleared
+          headers:
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+  # ANCHOR_END: sign-in
+  # ANCHOR: deals
+  /deals:
+    get:
+      operationId: listDeals
+      # A visitor may browse the deals signed in or not.
+      security:
+        - {}
+        - session: []
+      responses:
+        '200':
+          description: The deals of today
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Deal'
+  # ANCHOR_END: deals
+  # ANCHOR: checkout
+  /checkout:
+    post:
+      operationId: checkout
+      # The session cookie and the CSRF header, together (AND): a form of another site sends the cookie alone.
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Cart'
+      responses:
+        '201':
+          description: The order of the shopper
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+  # ANCHOR_END: checkout
+  # ANCHOR: orders
+  /orders:
+    get:
+      operationId: listOrders
+      # The web shop with its session, or an app with either permission (OR).
+      security:
+        - session: []
+        - account:
+            - orders:read
+        - account:
+            - orders:write
+      responses:
+        '200':
+          description: The orders of the account
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+  /orders/{orderId}:
+    delete:
+      operationId: cancelOrder
+      security:
+        - session: []
+          csrf: []
+        - account:
+            - orders:write
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Cancelled
+  # ANCHOR_END: orders
+  # ANCHOR: gift-note
+  /orders/{orderId}/gift-note:
+    put:
+      operationId: setGiftNote
+      security:
+        - session: []
+          csrf: []
+        - account:
+            - orders:write
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+              maxLength: 40
+      responses:
+        '204':
+          description: Stored
+  # ANCHOR_END: gift-note
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+      description: The session of a shopper who signed in
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: The token that the web shop got at sign-in. A form of another site cannot send it
+    # ANCHOR: oauth
+    account:
+      type: oauth2
+      description: A token of an account with the permissions that the account gave it
+      flows:
+        authorizationCode:
+          authorizationUrl: https://shop.example.com/api/v1/oauth/authorize
+          tokenUrl: https://shop.example.com/api/v1/oauth/token
+          refreshUrl: https://shop.example.com/api/v1/oauth/token
+          scopes:
+            orders:read: See the orders of the account
+            orders:write: Change and cancel the orders of the account
+    # ANCHOR_END: oauth
+  schemas:
+    Product:
+      oneOf:
+        - $ref: '#/components/schemas/Jar'
+        - $ref: '#/components/schemas/Course'
+      discriminator:
+        propertyName: kind
+        mapping:
+          jar: '#/components/schemas/Jar'
+          course: '#/components/schemas/Course'
+    # Each branch fixes its tag, so a value matches exactly one: `oneOf` is satisfied whatever the discriminator says.
+    Jar:
+      type: object
+      required:
+        - id
+        - kind
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Given by the catalog
+        kind:
+          const: jar
+        name:
+          type: string
+        raw:
+          type: boolean
+          description: Not heated and not filtered
+        sku:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{4}$'
+          description: Stock keeping unit
+    Course:
+      type: object
+      required:
+        - id
+        - kind
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Given by the catalog
+        kind:
+          const: course
+        name:
+          type: string
+        seats:
+          type:
+            - integer
+            - "null"
+          format: int32
+          description: The seats that are left. `null` means no limit
+      examples:
+        - id: 7
+          kind: course
+          name: Beekeeping for beginners
+          seats: 12
+    Error:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+      examples:
+        - message: no such product
+    TokenRequest:
+      type: object
+      required:
+        - grant_type
+      properties:
+        grant_type:
+          type: string
+        code:
+          type: string
+        redirect_uri:
+          type: string
+        client_id:
+          type: string
+        code_verifier:
+          type: string
+        refresh_token:
+          type: string
+        device_code:
+          type: string
+    Token:
+      type: object
+      required:
+        - access_token
+        - token_type
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+          format: int64
+        refresh_token:
+          type: string
+    TokenError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: '`invalid_grant`, `authorization_pending` or `slow_down` (RFC 6749 and RFC 8628)'
+    DeviceCode:
+      type: object
+      required:
+        - device_code
+        - user_code
+        - verification_uri
+        - expires_in
+      properties:
+        device_code:
+          type: string
+        user_code:
+          type: string
+        verification_uri:
+          type: string
+        expires_in:
+          type: integer
+          format: int64
+        interval:
+          type: integer
+          format: int64
+    # ANCHOR: account
+    Account:
+      type: object
+      required:
+        - id
+        - email
+        - password
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+    # ANCHOR_END: account
+    Credentials:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          maxLength: 128
+    Deal:
+      type: object
+      required:
+        - name
+        - price
+        - percentOff
+      properties:
+        name:
+          type: string
+        price:
+          type: string
+          format: decimal
+          description: The price of one jar in euros, before the deal
+        percentOff:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 90
+    Cart:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CartItem'
+    CartItem:
+      type: object
+      required:
+        - sku
+        - quantity
+      properties:
+        sku:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{4}$'
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+    Order:
+      type: object
+      required:
+        - id
+        - status
+        - jars
+        - total
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+            - paid
+            - packed
+            - shipped
+            - delivered
+        jars:
+          type: integer
+          format: int32
+          description: How many jars the order has
+        # ANCHOR: total
+        total:
+          type: string
+          format: decimal
+          description: What the shopper paid in euros
+        # ANCHOR_END: total
+# ANCHOR_END: all

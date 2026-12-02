@@ -6,7 +6,7 @@ A shopper signs in on a page of the authorization server, and your app gets a to
 sequenceDiagram
     participant app as Your app
     participant auth as Authorization server
-    participant shop as Storefront
+    participant shop as Shop
     app->>auth: 1. Send the shopper to the authorization URL
     auth-->>app: The shopper comes back with a code
     app->>auth: 2. Exchange the code and the PKCE verifier
@@ -17,10 +17,10 @@ sequenceDiagram
 
 ## Describe it
 
-The [storefront](authentication.md#two-credentials-at-once) of the honey shop declares the flow on its scheme `account`:
+The [public API](authentication.md#two-credentials-at-once) of the honey shop declares the flow on its scheme `account`:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/storefront.yaml:oauth}}
+{{#include ../../../examples/shop/public.yaml:oauth}}
 ```
 
 The module `api::oauth::account` gets one function per step.
@@ -30,7 +30,7 @@ The module `api::oauth::account` gets one function per step.
 Create the pair with `honig::Pkce::new()`. Keep it and your `state` until step 2.
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/oauth.rs:url}}
+{{#include ../../../tests/e2e/tests/public/oauth.rs:url}}
 ```
 
 ## Step 2: exchange the code
@@ -38,7 +38,7 @@ Create the pair with `honig::Pkce::new()`. Keep it and your `state` until step 2
 The shopper comes back to your redirect URI with a `code` and your `state`. Check the `state`, then exchange the code:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/oauth.rs:code}}
+{{#include ../../../tests/e2e/tests/public/oauth.rs:code}}
 ```
 
 `exchange_code` returns the token and changes no client. The client that `sign_in` returns sends it, also from an `Arc` that many tasks share.
@@ -48,7 +48,7 @@ The shopper comes back to your redirect URI with a `code` and your `state`. Chec
 `honig::Refreshing` stores the token and renews it once `expires_in` has passed. Requests that need the token meanwhile wait for one renewal and send the new token:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/oauth.rs:refresh}}
+{{#include ../../../tests/e2e/tests/public/oauth.rs:refresh}}
 ```
 
 ## On the server

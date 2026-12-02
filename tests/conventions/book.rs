@@ -51,14 +51,9 @@ fn rust_in_the_book_comes_from_tested_files() {
     );
 }
 
-/// Where the Rust of the running example is: the shop itself, the tests of its catalog and the tests of the
-/// `storefront` and `backoffice` fixtures.
-const RUNNING_EXAMPLE: [&str; 4] = [
-    "examples/shop/",
-    "tests/e2e/tests/v32_catalog/",
-    "tests/e2e/tests/v32_storefront/",
-    "tests/e2e/tests/v32_backoffice/",
-];
+/// Where the Rust of the running example is: the shop itself and the tests of its two APIs.
+const RUNNING_EXAMPLE: [&str; 4] =
+    ["examples/shop/", "tests/e2e/tests/v32_catalog/", "tests/e2e/tests/public/", "tests/e2e/tests/internal/"];
 
 /// The `file:line: target` of each Rust include in `text` that is not from the running example.
 fn elsewhere(file: &str, text: &str) -> Vec<String> {

@@ -1,6 +1,6 @@
 [package]
 name = "shop"
-description = "A crate of yours with a generated API: the server and a client for the catalog of a shop"
+description = "A crate of yours with two generated APIs: the server of a honey shop and a client for it"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -8,14 +8,21 @@ publish = false
 [lints]
 
 [dependencies]
-honig = { path = "../../honig", version = "=0.0.3", features = ["client", "server", "reqwest", "axum", "regress", "xml", "simd"] }
+honig = { path = "../../honig", version = "=0.0.3", features = ["client", "server", "reqwest", "axum", "regress", "xml", "simd", "base64", "cookie", "idn", "multipart", "oauth", "pkce"] }
 clap = { version = "4", features = ["derive", "env"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# Compares an API key in constant time.
+# Compares a bearer token in constant time.
 subtle = "2"
+# An account stores its password as an Argon2 hash, a session is a random token and a total is a decimal.
+argon2 = "0.6"
+base64 = "0.23"
+getrandom = "0.4"
+rust_decimal = "1"
+# Each credential is stored as its SHA-256.
+sha2 = "0.11"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync"] }
 # A faster allocator than the one of the system.
 mimalloc = "0.1"
@@ -23,10 +30,17 @@ mimalloc = "0.1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 
-# The catalog that the shop serves, with a client for it.
-[package.metadata.honig.api]
-descriptions = ["openapi.yaml"]
+# The API for callers that the shop does not deploy: the web shop and the apps of others.
+[package.metadata.honig.public]
+descriptions = ["public.yaml"]
+output = "src/api/public"
 # Each example of the description becomes a test that decodes it.
+tests = true
+
+# The API for the services and staff tools that the shop deploys.
+[package.metadata.honig.internal]
+descriptions = ["internal.yaml"]
+output = "src/api/internal"
 tests = true
 
 # The shipping provider that the shop calls. Its XML bodies turn on the `xml` feature of the runtime.

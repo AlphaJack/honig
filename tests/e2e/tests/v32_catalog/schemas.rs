@@ -1,10 +1,10 @@
 //! Types: structs built from their required properties and strings that only a valid value can be.
 
-use shop::api::{self, types};
+use shop::api::internal::{self as api, types};
 
 /// `new` and the builder make the same value.
 #[test]
-fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::BuildError> {
+fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::internal::BuildError> {
     // ANCHOR: new
     let honey = types::JarRequest {
         sku: Some("ACA-0042".try_into()?),
@@ -19,7 +19,7 @@ fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::Build
 /// A union is an enum: one variant per branch around the struct of that branch. `into` wraps a branch, and a property
 /// that every branch has reads without a `match`.
 #[test]
-fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::BuildError> {
+fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::internal::BuildError> {
     // ANCHOR: union
     let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").build()?;
     let product: types::ProductRequest = honey.into();
@@ -68,7 +68,7 @@ fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std:
 }
 
 #[test]
-fn try_into_builds_a_checked_field() -> Result<(), shop::api::BuildError> {
+fn try_into_builds_a_checked_field() -> Result<(), shop::api::internal::BuildError> {
     // ANCHOR: try-into
     let honey = types::JarRequest { sku: Some("ACA-0042".try_into()?), ..types::JarRequest::new("Acacia honey") };
     // ANCHOR_END: try-into
@@ -80,7 +80,7 @@ fn try_into_builds_a_checked_field() -> Result<(), shop::api::BuildError> {
 /// `Box<dyn Error>`.
 #[test]
 fn every_way_to_build_a_value_fails_with_build_error() {
-    fn honey(sku: &str) -> Result<types::JarRequest, shop::api::BuildError> {
+    fn honey(sku: &str) -> Result<types::JarRequest, shop::api::internal::BuildError> {
         let sku: types::JarSku = sku.parse()?;
         let checked: types::JarSku = sku.as_str().try_into()?;
         types::JarRequest::builder().name("Acacia honey").sku(checked).build()

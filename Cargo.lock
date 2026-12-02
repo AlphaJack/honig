@@ -746,14 +746,12 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 name = "e2e"
 version = "0.0.0"
 dependencies = [
- "argon2",
  "assert_matches",
  "axum",
  "base64 0.23.1",
  "bench-support",
  "bytes",
  "futures-util",
- "getrandom 0.4.3",
  "honig",
  "http",
  "http-body",
@@ -771,7 +769,6 @@ dependencies = [
  "reqwest-middleware",
  "reqwest-retry",
  "rust-embed",
- "rust_decimal",
  "serde",
  "serde_json",
  "serde_urlencoded",
@@ -2936,13 +2933,18 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 name = "shop"
 version = "0.0.0"
 dependencies = [
+ "argon2",
  "axum",
+ "base64 0.23.1",
  "clap",
+ "getrandom 0.4.3",
  "honig",
  "mimalloc",
  "reqwest",
+ "rust_decimal",
  "serde",
  "serde_json",
+ "sha2",
  "subtle",
  "tokio",
  "tracing",

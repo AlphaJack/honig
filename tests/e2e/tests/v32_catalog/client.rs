@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use assert_matches::assert_matches;
 
-use super::{Catalog, api, honey, ops, types};
+use super::{Shop, api, honey, ops, types};
 
 /// A client of the catalog whose requests `answer` handles in memory.
 fn catalog<F, Fut>(answer: F) -> api::Client
@@ -13,7 +13,7 @@ where
     F: Fn(api::Request) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = api::Response> + Send + 'static,
 {
-    api::Client::new(crate::support::loopback(answer)).with_api_key("secret")
+    api::Client::new(crate::support::loopback(answer)).with_bearer("secret")
 }
 
 /// The value of header `name` in `req`.
@@ -44,18 +44,18 @@ async fn the_client_asks_for_the_media_type_it_picks() {
     assert_eq!(export_as_csv(&client).await.unwrap(), ops::export_products::Response::Ok(csv));
 }
 
-/// A shop front that owns its client. The type of the client names no transport.
-struct Storefront {
+/// A web shop that owns its client. The type of the client names no transport.
+struct WebShop {
     client: api::Client,
 }
 
 #[tokio::test]
 async fn one_struct_owns_clients_of_different_transports() {
-    let in_memory = Storefront {
+    let in_memory = WebShop {
         client: catalog(|_| std::future::ready(honig::__private::body_response(200, "text/csv", b"id\n".to_vec()))),
     };
     let transport = honig::ReqwestTransport::new("http://127.0.0.1:9").unwrap();
-    let over_http = Storefront { client: api::Client::new(transport).with_api_key("secret") };
+    let over_http = WebShop { client: api::Client::new(transport).with_bearer("secret") };
     let csv = ops::export_products::OkBody::Csv("id\n".to_owned());
     assert_eq!(export_as_csv(&in_memory.client).await.unwrap(), ops::export_products::Response::Ok(csv));
     assert_matches!(export_as_csv(&over_http.client).await, Err(api::ClientError::Transport(_)));
@@ -78,7 +78,7 @@ async fn product_if_changed(
 
 /// A client of the shop itself, which runs in memory.
 fn shop() -> api::Client {
-    api::Client::new(api::Server::new(Catalog::default()).into_service()).with_api_key("secret")
+    api::Client::new(api::Server::new(Shop::default()).into_service()).with_bearer("secret")
 }
 
 /// Adds a product to the shop of `client` and returns it.
@@ -190,7 +190,7 @@ fn described_url() -> Option<String> {
 
 #[test]
 fn the_description_gives_the_url_of_its_server() {
-    assert_eq!(described_url().as_deref(), Some("https://shop.example.com/v1"));
+    assert_eq!(described_url().as_deref(), Some("https://shop.example.com/api/internal/v1"));
 }
 
 /// A `200` with the feed of `events` after `last_event_id`, which asks to reconnect after `retry`.

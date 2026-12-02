@@ -8,14 +8,14 @@ A function that calls the authorization server accepts `&api::Client` and sends 
 
 For a client credentials flow, `client_credentials(&client, client_id, secret, scopes)` fetches the token.
 
-In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and the program polls until they did. The staff of the honey shop sign in to their command line tool this way. The scheme `staff` of the back office declares the flow:
+In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and the program polls until they did. The staff of the honey shop sign in to their command line tool this way. The scheme `staff` of the internal API declares the flow:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/backoffice.yaml:device-flow}}
+{{#include ../../../examples/shop/internal.yaml:device-flow}}
 ```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:device-flow}}
+{{#include ../../../tests/e2e/tests/internal/main.rs:device-flow}}
 ```
 
 Once the poll returns `Ready`, the token goes to a client with `with_staff`.

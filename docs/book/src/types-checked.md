@@ -12,7 +12,7 @@ A checked type is a type that only a valid value can have. Honig writes one for 
 The catalog of the [tutorial](tutorial-server.md) has a jar of honey with a SKU:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:jar}}
+{{#include ../../../examples/shop/internal.yaml:jar}}
 ```
 
 `try_from` parses a value into the type. It fails with the first keyword that the value breaks. Decoding does the same:
@@ -59,14 +59,14 @@ In a handler `?` turns a `BuildError` into a `500`: the inputs of a handler are 
 
 `from_static` checks a fixed value once, when the crate builds.
 
-The catalog has no such string. The [storefront](authentication.md#two-credentials-at-once) of the shop has one: the gift note of an order.
+The internal API has no such string. The [public API](authentication.md#two-credentials-at-once) of the shop has one: the gift note of an order.
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/storefront.yaml:gift-note}}
+{{#include ../../../examples/shop/public.yaml:gift-note}}
 ```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:constant}}
+{{#include ../../../tests/e2e/tests/public/main.rs:constant}}
 ```
 
 `GIFT_NOTE` is a checked value, and nothing is parsed at run time. Try a text of more than 40 characters and the crate doesn't build: the compiler reports the `expect` with its message `a gift note`.

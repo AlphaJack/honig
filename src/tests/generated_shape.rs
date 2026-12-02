@@ -2544,11 +2544,11 @@ fn a_property_of_one_reference_has_the_referenced_type() {
         "openapi": "3.0.3", "info": {"title": "T", "version": "1"}, "paths": {},
         "components": {"schemas": {
             "TagKey": {"type": "string", "maxLength": 10},
-            "Seller": {"type": "object", "properties": {"id": {"type": "string"}}},
+            "Account": {"type": "object", "properties": {"id": {"type": "string"}}},
             "Tag": {"type": "object", "properties": {
                 "key": {"allOf": [{"$ref": "#/components/schemas/TagKey"}, {"description": "The key."}]},
-                "seller": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Seller"}]},
-                "buyer": {"$ref": "#/components/schemas/Seller", "nullable": true},
+                "buyer": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Account"}]},
+                "recipient": {"$ref": "#/components/schemas/Account", "nullable": true},
             }},
         }},
     });
@@ -2558,7 +2558,8 @@ fn a_property_of_one_reference_has_the_referenced_type() {
             .collect();
     assert!(types.contains("///Thekey.#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"::honig::__private::not_null\")]pubkey:Option<TagKey>,"), "{types}");
     assert!(
-        types.contains("pubseller:::honig::Nullable<Seller>,") && types.contains("pubbuyer:::honig::Nullable<Seller>,"),
+        types.contains("pubbuyer:::honig::Nullable<Account>,")
+            && types.contains("pubrecipient:::honig::Nullable<Account>,"),
         "{types}"
     );
     assert!(!types.contains("pubtype"), "{types}");

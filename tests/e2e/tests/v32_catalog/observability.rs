@@ -5,15 +5,15 @@ use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use shop::api::{self, operations as ops, types};
+use shop::api::internal::{self as api, operations as ops, types};
 use shop::telemetry::WideEvents;
 
-use super::Catalog;
+use super::Shop;
 use crate::wide_events::recorded;
 
 #[test]
 fn every_request_has_one_wide_event() {
-    let client = api::Client::new(api::Server::new(Catalog::default()).into_service()).with_api_key("secret");
+    let client = api::Client::new(api::Server::new(Shop::default()).into_service()).with_bearer("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap());
     assert_eq!(records.len(), 1, "{records:?}");
     assert_eq!(records[0]["operation"], "get_product");
@@ -32,8 +32,8 @@ fn with_tenant(req: api::Request) -> api::Request {
 
 #[test]
 fn a_layer_adds_a_field_to_the_event() {
-    let server = api::Server::new(Catalog::default()).operation_layer(tower::util::MapRequestLayer::new(with_tenant));
-    let client = api::Client::new(server.into_service()).with_api_key("secret");
+    let server = api::Server::new(Shop::default()).operation_layer(tower::util::MapRequestLayer::new(with_tenant));
+    let client = api::Client::new(server.into_service()).with_bearer("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap());
     assert_eq!(records[0]["tenant"], "none");
 }
@@ -70,7 +70,7 @@ fn a_request_continues_the_callers_trace() {
     use tracing::Instrument as _;
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
-    let service = api::Server::new(Catalog::default())
+    let service = api::Server::new(Shop::default())
         .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
             if let Ok(mut seen) = record.lock() {
                 *seen = Some(trace_id(&tracing::Span::current()));
@@ -83,7 +83,7 @@ fn a_request_continues_the_callers_trace() {
         // Under a root span of its own as a server on another host is. Only the header links the two.
         service.handle(req).instrument(tracing::info_span!(parent: None, "elsewhere"))
     }))
-    .with_api_key("secret");
+    .with_bearer("secret");
     let (sender, _) = recorded(|| {
         let checkout = tracing::info_span!("checkout");
         let sender = trace_id(&checkout);
@@ -97,7 +97,7 @@ fn a_request_continues_the_callers_trace() {
 /// An axum router whose undeclared paths reach the server too. They then get its 404 in the error schema and a wide
 /// event. Leave the fallback out to give those paths to routes of your own.
 fn with_fallback() -> axum::Router {
-    let catalog = Arc::new(Catalog::default());
+    let catalog = Arc::new(Shop::default());
     let server = || api::Server::new(Arc::clone(&catalog));
     server().into_router().fallback_service(server().into_service())
 }
@@ -122,8 +122,8 @@ fn the_event_records_the_reason_and_the_body_of_a_refusal() {
     let refusing = tower::filter::FilterLayer::new(|_: api::Request| {
         Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("expired session")))
     });
-    let server = api::Server::new(Catalog::default()).operation_layer(refusing);
-    let client = api::Client::new(server.into_service()).with_api_key("secret");
+    let server = api::Server::new(Shop::default()).operation_layer(refusing);
+    let client = api::Client::new(server.into_service()).with_bearer("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap_err());
     assert_eq!(records[0]["error.type"], "unauthorized");
     assert_eq!(records[0]["error.detail"], r#"{"message":"expired session"}"#);

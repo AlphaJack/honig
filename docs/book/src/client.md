@@ -14,7 +14,7 @@ Each example below is a function that accepts the client, like the commands of t
 
 - **The transport** sends the requests. [Adapters](adapters.md) lists your choices.
 - **The base URL** is yours to set: a test server, a staging host or the server of the description.
-- **The credentials** have one setter per security scheme of the description, such as `with_api_key` or `with_bearer`. Misspell a scheme and it doesn't compile.
+- **The credentials** have one setter per security scheme of the description, such as `with_bearer` or `with_session`. Misspell a scheme and it doesn't compile.
 
 `api::client::SERVERS` lists the `servers` of the description, and `resolve` fills the variables of a server URL:
 
@@ -24,10 +24,10 @@ Each example below is a function that accepts the client, like the commands of t
 
 ### Cookie sessions
 
-When a browser or a cookie store manages the cookie of a scheme, pass `honig::CookieJar` in place of a value. The client then sends no `Cookie` header of its own. The catalog has no such scheme. The [storefront](authentication.md#two-credentials-at-once) of the shop does: its checkout needs the key of the app and the `session` cookie of the shopper.
+When a browser or a cookie store manages the cookie of a scheme, pass `honig::CookieJar` in place of a value. The client then sends no `Cookie` header of its own. The internal API has no such scheme. The [public API](authentication.md#two-credentials-at-once) of the shop does: its checkout needs the `session` cookie of the shopper and the CSRF token of the session.
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:cookie-jar}}
+{{#include ../../../tests/e2e/tests/public/main.rs:cookie-jar}}
 ```
 
 ## Pass parameters
@@ -59,7 +59,7 @@ A method returns the `Response` enum of its operation. The [tutorial](tutorial-c
 When you only care about the success, `into_result` splits the response: the success becomes the `Ok` value, and every other response becomes an `api::ClientError`, the error of a call. So one `?` covers both. Deleting a product answers `204` or `404`:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:delete}}
+{{#include ../../../examples/shop/internal.yaml:delete}}
 ```
 
 ```rust
@@ -95,7 +95,7 @@ A call returns `Err(api::ClientError)` when no declared response arrived. `into_
 Some operations offer their success response in several media types. Their `Params` has a `media` field. The catalog exports its products as JSON or CSV:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:media}}
+{{#include ../../../examples/shop/internal.yaml:media}}
 ```
 
 ```rust
@@ -109,7 +109,7 @@ The client sends your choice first in `Accept` and the other declared types afte
 To fetch a product only if it changed, the operation must declare an `If-None-Match` header parameter:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:not-modified}}
+{{#include ../../../examples/shop/internal.yaml:not-modified}}
 ```
 
 ```rust
@@ -123,7 +123,7 @@ A `304` arrives as `Response::NotModified` with the validators of the response. 
 A `links` entry of a response becomes a typed struct that fills the parameters of the linked operation. A product links to its deletion:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:links}}
+{{#include ../../../examples/shop/internal.yaml:links}}
 ```
 
 ```rust
