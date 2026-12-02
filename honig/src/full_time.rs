@@ -1,11 +1,9 @@
 //! `format: time`: RFC 3339 `full-time`, with its offset and its leap second.
 
-use crate::http_date::{DAY_HOURS, HOUR_MINUTES, MINUTE_SECONDS};
+use crate::http_date::{CLOCK_FIELDS, DAY_HOURS, HOUR_MINUTES, MINUTE_SECONDS};
 
 /// The last minute of a UTC day: the only one a leap second may end.
 const LAST_MINUTE: i64 = DAY_HOURS * HOUR_MINUTES - 1;
-/// Hour, minute and second.
-const CLOCK_FIELDS: usize = 3;
 /// Minutes in a day.
 const DAY_MINUTES: i64 = DAY_HOURS * HOUR_MINUTES;
 

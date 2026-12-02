@@ -18,7 +18,7 @@ const RFC850_YEARS_AHEAD: i64 = 50;
 /// Digits of a four-digit year.
 pub(crate) const YEAR_DIGITS: usize = 4;
 /// Hour, minute and second.
-const CLOCK_FIELDS: usize = 3;
+pub(crate) const CLOCK_FIELDS: usize = 3;
 /// Day, month, year and clock of IMF-fixdate.
 const IMF_FIELDS: usize = 4;
 /// Day, month and two-digit year of the RFC 850 date.
