@@ -43,12 +43,12 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
 /// Calls `refuse` with why each keyword of `s` beside `type` refuses `default`.
 fn refusals(s: &Obj, default: &Value, refuse: &mut impl FnMut(String)) {
     if let Some(Value::Array(values)) = s.get("enum")
-        && !values.contains(default)
+        && !values.iter().any(|value| super::unsatisfiable::same(value, default))
     {
         refuse("is not one of the `enum` values".to_owned());
     }
     if let Some(constant) = s.get("const")
-        && constant != default
+        && !super::unsatisfiable::same(constant, default)
     {
         refuse(format!("is not the `const` `{constant}`"));
     }
@@ -142,6 +142,8 @@ mod tests {
             assert_eq!(check(&schema, Version::V30), (vec![format!("Warning {message}")], false), "{schema}");
         }
         for schema in [
+            json!({"type": "number", "enum": [1, 2], "default": 1.0}),
+            json!({"const": 1, "default": 1.0}),
             json!({"type": "integer", "minimum": 1, "maximum": 100, "default": 100}),
             json!({"type": "string", "maxLength": 4, "default": "four"}),
             json!({"type": "string", "maximum": 3, "default": "any"}),
