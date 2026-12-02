@@ -1,7 +1,7 @@
 //! the `honig` dependency in the target crate's `Cargo.toml`.
 //!
 //! Generated code needs Honig at exactly the version of the generator (`=x.y.z`) with the features that it
-//! calls. The dependency is yours: `generate` stops and prints the `cargo add` line that fixes it. A crate without
+//! calls. The dependency is yours: `generate` stops and ends its message with the `cargo add` line that fixes it. A crate without
 //! the dependency gets its modules and that line as a hint. `generate --check` stops for it too.
 
 use crate::emit::rust::RUNTIME_VERSION;
@@ -16,7 +16,7 @@ pub(crate) fn check_runtime(manifest: &Manifest, needed: &[&str]) -> Result<(), 
     let needed = in_order(needed);
     let version = format!("={RUNTIME_VERSION}");
     let Some(dep) = manifest.runtime() else {
-        return Err(Error::Runtime(format!("is missing. Run `{}`", add_line(&needed))));
+        return Err(Error::Runtime(format!("is missing. Run:\n\n{}", add_line(&needed))));
     };
     // A path dependency without a version is the Honig at that path: its own version counts.
     let local = dep.req == "*" && dep.local.is_some();
@@ -29,14 +29,14 @@ pub(crate) fn check_runtime(manifest: &Manifest, needed: &[&str]) -> Result<(), 
         let fix = if manifest.inherits(&dep.name) {
             format!("Set `{RUNTIME} = \"{version}\"` in [workspace.dependencies]")
         } else {
-            format!("Run `cargo add {RUNTIME}@{version}`")
+            format!("Run:\n\ncargo add {RUNTIME}@{version}")
         };
         return Err(Error::Runtime(format!("requires `{}`, generated code needs `{version}`. {fix}", dep.req)));
     }
     let missing: Vec<&str> = needed.iter().copied().filter(|f| !dep.features.iter().any(|d| d == f)).collect();
     if !missing.is_empty() {
         return Err(Error::Runtime(format!(
-            "lacks the features that generated code needs. Run `cargo add {RUNTIME} -F {}`",
+            "lacks the features that generated code needs. Run:\n\ncargo add {RUNTIME} -F {}",
             missing.join(",")
         )));
     }
@@ -81,20 +81,20 @@ mod tests {
         assert_eq!(check(&pinned("\"client\", \"simd\""), &["client"]), None, "more features are yours");
         assert_eq!(
             check(&pinned("\"client\""), &["xml", "server", "client"]).unwrap(),
-            "Cargo.toml: the honig dependency lacks the features that generated code needs. Run `cargo add honig -F \
-             server,xml`"
+            "Cargo.toml: the honig dependency lacks the features that generated code needs. Run:\n\ncargo add honig \
+             -F server,xml"
         );
         assert_eq!(
             check("honig = \"0.0.1\"", &[]).unwrap(),
             format!(
-                "Cargo.toml: the honig dependency requires `0.0.1`, generated code needs `={RUNTIME_VERSION}`. Run \
-                 `cargo add honig@={RUNTIME_VERSION}`"
+                "Cargo.toml: the honig dependency requires `0.0.1`, generated code needs `={RUNTIME_VERSION}`. \
+                 Run:\n\ncargo add honig@={RUNTIME_VERSION}"
             )
         );
         assert_eq!(
             check("", &["client", "server"]).unwrap(),
             format!(
-                "Cargo.toml: the honig dependency is missing. Run `cargo add honig@={RUNTIME_VERSION} -F client,server`"
+                "Cargo.toml: the honig dependency is missing. Run:\n\ncargo add honig@={RUNTIME_VERSION} -F client,server"
             )
         );
         assert!(check("honig = { workspace = true }", &[]).unwrap().contains("in [workspace.dependencies]"));
