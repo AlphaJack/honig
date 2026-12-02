@@ -641,8 +641,7 @@ fn a_derives_key_that_names_an_alias_or_a_checked_type_warns() {
 /// `"007"`. `generate` fails and points at the value.
 #[test]
 fn an_enum_value_outside_the_type_fails_generation() {
-    let dir = std::env::temp_dir().join(format!("honig-enum-type-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = common::scratch("enum-type");
     let spec = dir.join("openapi.yaml");
     std::fs::write(
         &spec,
