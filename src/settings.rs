@@ -910,12 +910,12 @@ mod tests {
 
     #[test]
     fn a_derive_must_be_a_path() {
-        for bad in ["\"\"", "\"not a path\"", "\"a::\"", "\"Hash\", 1"] {
+        for invalid in ["\"\"", "\"not a path\"", "\"a::\"", "\"Hash\", 1"] {
             let tables = format!(
-                "[package.metadata.honig.api]\ndescriptions = [\"a.yaml\"]\nderives = {{ Product = [{bad}] }}\n"
+                "[package.metadata.honig.api]\ndescriptions = [\"a.yaml\"]\nderives = {{ Product = [{invalid}] }}\n"
             );
             let err = modules_of(&tables).unwrap_err().to_string();
-            assert!(err.contains("derives") && err.contains("Product"), "{bad}: {err}");
+            assert!(err.contains("derives") && err.contains("Product"), "{invalid}: {err}");
         }
     }
 

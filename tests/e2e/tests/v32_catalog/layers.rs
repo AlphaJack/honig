@@ -177,7 +177,7 @@ async fn layers_outside_answer_in_the_error_schema() {
 async fn verify(mut req: api::Request) -> Result<api::Request, api::ApiError> {
     let len = honig::read_body(&mut req).await?.len();
     let ok = req.headers().get("x-signature").is_some_and(|v| v == len.to_string().as_str());
-    if ok { Ok(req) } else { Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "bad signature")) }
+    if ok { Ok(req) } else { Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "invalid signature")) }
 }
 // ANCHOR_END: signed-body
 

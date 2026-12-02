@@ -836,21 +836,21 @@ fn most_specific_request_media_type_is_tried_first_in_any_order() {
 #[test]
 fn a_pattern_regress_cannot_compile_is_reported() {
     let (_, w) = common::build(
-        "pattern-bad",
+        "pattern-warnings",
         &common::spec(
             "3.1.0",
             &json!({}),
             &json!({"schemas": {
-                "Bad": {"type": "string", "pattern": "[z-a]"},
+                "Reversed": {"type": "string", "pattern": "[z-a]"},
                 "Map": {"type": "object", "patternProperties": {"(unclosed": {"type": "string"}}},
-                "Good": {"type": "string", "pattern": "^\\p{Lu}[a-z]*$"}
+                "Capitalized": {"type": "string", "pattern": "^\\p{Lu}[a-z]*$"}
             }}),
         ),
         &[],
     );
-    assert!(w.iter().any(|m| m.starts_with("/components/schemas/Bad/pattern:") && m.contains("[z-a]")), "{w:#?}");
+    assert!(w.iter().any(|m| m.starts_with("/components/schemas/Reversed/pattern:") && m.contains("[z-a]")), "{w:#?}");
     assert!(w.iter().any(|m| m.contains("/patternProperties/(unclosed:")), "{w:#?}");
-    assert!(!w.iter().any(|m| m.contains("Good")), "a Unicode property escape is valid ECMA-262: {w:#?}");
+    assert!(!w.iter().any(|m| m.contains("Capitalized")), "a Unicode property escape is valid ECMA-262: {w:#?}");
 }
 
 /// A type whose `pattern` does not compile would accept every value: generation refuses the document and points to it.
@@ -859,7 +859,7 @@ fn a_pattern_that_does_not_compile_fails_generation() {
     let doc = |pattern: &str| {
         common::spec("3.1.0", &json!({}), &json!({"schemas": {"Code": {"type": "string", "pattern": pattern}}}))
     };
-    let path = common::write("pattern-refused", &doc("[z-a]"), &[]);
+    let path = common::write("pattern-regress", &doc("[z-a]"), &[]);
     let Err(d) = crate::generate::generate(&path, &Options::default()) else {
         panic!("a pattern that does not compile must fail generation")
     };
@@ -926,12 +926,14 @@ fn a_style_outside_its_locations_is_an_error() {
         ),
         &[],
     );
-    let bad: Vec<&String> = w.iter().filter(|m| m.contains("is not allowed for `in:")).collect();
-    assert_eq!(bad.len(), 2, "{w:#?}");
+    let refused: Vec<&String> = w.iter().filter(|m| m.contains("is not allowed for `in:")).collect();
+    assert_eq!(refused.len(), 2, "{w:#?}");
     assert!(
-        bad.iter().any(|m| m.contains("/parameters/1/style:") && m.contains("\"matrix\"") && m.contains("in: query"))
+        refused
+            .iter()
+            .any(|m| m.contains("/parameters/1/style:") && m.contains("\"matrix\"") && m.contains("in: query"))
     );
-    assert!(bad.iter().any(|m| m.contains("/parameters/2/style:") && m.contains("\"deepObject\"")));
+    assert!(refused.iter().any(|m| m.contains("/parameters/2/style:") && m.contains("\"deepObject\"")));
 }
 
 // Parameter and Header Object `content` (3.2): "the media type ... and the

@@ -96,7 +96,7 @@ fn a_missing_permission_is_403_with_insufficient_scope() {
 
 #[test]
 fn a_token_that_the_api_refuses_is_401_not_403() {
-    assert_eq!(send("POST", "/orders", Some("bad")), 401);
+    assert_eq!(send("POST", "/orders", Some("expired")), 401);
 }
 
 #[test]

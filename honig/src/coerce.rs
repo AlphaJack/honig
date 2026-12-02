@@ -346,8 +346,8 @@ mod tests {
             (read::<i32>("-12").ok(), read::<f64>("1.5e3").ok(), read::<f64>("-0").ok()),
             (Some(-12), Some(1500.0), Some(-0.0))
         );
-        for bad in ["+5", "007", " 5", "5 ", "NaN", "inf", "-infinity", "1.", ".5", "0x10", ""] {
-            assert!(read::<f64>(bad).is_err() && read::<i64>(bad).is_err(), "{bad:?}");
+        for invalid in ["+5", "007", " 5", "5 ", "NaN", "inf", "-infinity", "1.", ".5", "0x10", ""] {
+            assert!(read::<f64>(invalid).is_err() && read::<i64>(invalid).is_err(), "{invalid:?}");
         }
         assert!(read::<f64>("1e400").is_err() && read::<f32>("1e39").is_err(), "past the format's range: infinite");
         assert!(read::<u8>("256").is_err() && read::<i32>("1.5").is_err());

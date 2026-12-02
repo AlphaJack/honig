@@ -56,7 +56,7 @@ mod tests {
 
     #[test]
     fn a_duration_checks_as_rfc_3339_appendix_a_writes_it() {
-        for good in [
+        for valid in [
             "P4Y",
             "PT0S",
             "P0D",
@@ -71,9 +71,9 @@ mod tests {
             "p1d",
             "P1M2D",
         ] {
-            assert!(is_duration(good), "{good}");
+            assert!(is_duration(valid), "{valid}");
         }
-        for bad in [
+        for invalid in [
             "",
             "P",
             "PT",
@@ -94,7 +94,7 @@ mod tests {
             "P1M1Y",
             "P1D ",
         ] {
-            assert!(!is_duration(bad), "{bad}");
+            assert!(!is_duration(invalid), "{invalid}");
         }
     }
 }

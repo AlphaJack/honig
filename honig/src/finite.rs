@@ -195,8 +195,8 @@ mod tests {
     fn a_non_finite_float_anywhere_is_an_error_and_a_finite_one_is_written() {
         let ok = Reading { at: vec![Some(1.5), None], by: [("x".to_owned(), 2.0)].into() };
         assert_eq!(serde_json::to_string(&Finite(&ok)).unwrap(), r#"{"at":[1.5,null],"by":{"x":2.0}}"#);
-        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            let nested = Reading { at: vec![Some(bad)], by: std::collections::BTreeMap::new() };
+        for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let nested = Reading { at: vec![Some(invalid)], by: std::collections::BTreeMap::new() };
             let e = serde_json::to_string(&Finite(&nested)).unwrap_err().to_string();
             assert!(e.contains("is not a JSON number"), "{e}");
         }

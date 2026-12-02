@@ -63,7 +63,7 @@ fn component_names_tag_loops_ref_siblings_and_querystrings() {
         "3.2.0",
         &json!({"/a": {"parameters": [qs("s")], "get": {"parameters": [qs("s")],
             "responses": {"200": {"$ref": "#/components/responses/Ok", "foo": 1, "x-note": 1}}}}}),
-        &json!({"schemas": {"bad name": {"type": "string"}}, "responses": {"Ok": {"description": "ok"}}}),
+        &json!({"schemas": {"two words": {"type": "string"}}, "responses": {"Ok": {"description": "ok"}}}),
     );
     doc["tags"] = json!([{"name": "a", "parent": "b"}, {"name": "b", "parent": "a"}]);
     let out = check("native-rules", &doc);

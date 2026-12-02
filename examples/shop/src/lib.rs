@@ -100,7 +100,7 @@ impl api::Api for Catalog {
     // ANCHOR_END: verify
 
     // ANCHOR: error_response
-    /// A request that the server refuses itself (no route, bad input, a handler `Err`) in the shop's `Error`: the
+    /// A request that the server refuses itself (no route, input that does not decode, a handler `Err`) in the shop's `Error`: the
     /// detail goes in `message`.
     fn error_response(rejection: api::Rejection) -> api::Response {
         rejection.json(&types::Error::new(rejection.message()))

@@ -201,7 +201,7 @@ mod tests {
 
     #[test]
     fn a_date_checks_as_its_grammar_writes_it() {
-        for good in [
+        for valid in [
             "Sun, 06 Nov 1994 08:49:37 GMT",
             "Sunday, 06-Nov-94 08:49:37 GMT",
             "Sun Nov  6 08:49:37 1994",
@@ -209,9 +209,9 @@ mod tests {
             "Thu, 29 Feb 2024 00:00:00 GMT",
             "Sat, 31 Dec 2016 23:59:60 GMT",
         ] {
-            assert!(is_http_date(good), "{good}");
+            assert!(is_http_date(valid), "{valid}");
         }
-        for bad in [
+        for invalid in [
             "",
             "yesterday",
             "Sun, 06 Nov 1994 08:49:37 CET",
@@ -229,7 +229,7 @@ mod tests {
             "Sun, 06 Nov 1994 08:60:00 GMT",
             "1994-11-06T08:49:37Z",
         ] {
-            assert!(!is_http_date(bad), "{bad}");
+            assert!(!is_http_date(invalid), "{invalid}");
         }
     }
 }

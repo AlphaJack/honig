@@ -199,9 +199,9 @@ fn a_server_writes_ids_names_retry_and_comments() {
     ];
     let body = served(Items::events(futures_util::stream::iter(records)));
     assert_eq!(body, "retry: 1500\n\nid: 7\nevent: price\ndata: \"a\"\n\n: one\n: two\n\n");
-    let bad = Sse::Event { id: Some("a\nb".into()), event: None, item: String::new() };
+    let invalid = Sse::Event { id: Some("a\nb".into()), event: None, item: String::new() };
     let mut resp = honig::__private::new_response(200);
-    set_items(&mut resp, SSE, Items::events(futures_util::stream::iter(vec![bad])), Framing::Sse).unwrap();
+    set_items(&mut resp, SSE, Items::events(futures_util::stream::iter(vec![invalid])), Framing::Sse).unwrap();
     assert_matches!(honig::__private::block_on(resp.into_body().collect()), Err(ClientError::Encode(_)));
 }
 

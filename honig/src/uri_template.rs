@@ -91,7 +91,7 @@ mod tests {
 
     #[test]
     fn a_template_is_literals_and_expressions() {
-        for good in [
+        for valid in [
             "http://example.com/dictionary/{term:1}/{term}",
             "http://example.com/dictionary",
             "dictionary/{term:1}/{term}",
@@ -107,9 +107,9 @@ mod tests {
             "%20{x}",
             "",
         ] {
-            assert!(is_uri_template(good), "{good}");
+            assert!(is_uri_template(valid), "{valid}");
         }
-        for bad in [
+        for invalid in [
             "http://example.com/dictionary/{term:1}/{term",
             "{}",
             "{x,}",
@@ -125,7 +125,7 @@ mod tests {
             "{x}}",
             "{x*1}",
         ] {
-            assert!(!is_uri_template(bad), "{bad}");
+            assert!(!is_uri_template(invalid), "{invalid}");
         }
     }
 
