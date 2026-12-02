@@ -38,14 +38,33 @@ pub fn server_url(template: &str, vars: &[ServerVar], values: &[(&str, &str)]) -
     if let Some((name, _)) = values.iter().find(|(n, _)| !vars.iter().any(|(v, ..)| v == n)) {
         return Err(format!("server variable `{name}` is not declared"));
     }
-    let mut url = template.to_owned();
+    let mut chosen = Vec::with_capacity(vars.len());
     for (name, default, allowed) in vars {
         let value = values.iter().find(|(n, _)| n == name).map_or(*default, |(_, v)| *v);
         if !allowed.is_empty() && !allowed.contains(&value) {
             return Err(format!("`{value}` is not an allowed value of server variable `{name}`"));
         }
-        url = url.replace(&format!("{{{name}}}"), value);
+        chosen.push((*name, value));
     }
+    // One pass over the template: a value that contains `{name}` stays as it is.
+    let mut url = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some((before, after)) = rest.split_once('{') {
+        url.push_str(before);
+        let found =
+            after.split_once('}').and_then(|(name, next)| Some((chosen.iter().find(|(n, _)| *n == name)?.1, next)));
+        match found {
+            Some((value, next)) => {
+                url.push_str(value);
+                rest = next;
+            }
+            None => {
+                url.push('{');
+                rest = after;
+            }
+        }
+    }
+    url.push_str(rest);
     Ok(url)
 }
 
@@ -63,6 +82,13 @@ mod tests {
             server_url(URL, VARS, &[("region", "us"), ("port", "8443")]).as_deref(),
             Ok("https://us.api.example:8443/v1")
         );
+    }
+
+    #[test]
+    fn a_value_that_contains_a_variable_is_not_expanded_again() {
+        let vars: &[ServerVar] = &[("region", "eu", &[]), ("port", "443", &[])];
+        let url = server_url("https://{region}:{port}", vars, &[("region", "{port}")]);
+        assert_eq!(url.as_deref(), Ok("https://{port}:443"));
     }
 
     #[test]
