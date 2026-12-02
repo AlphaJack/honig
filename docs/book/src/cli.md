@@ -46,19 +46,23 @@ $ cargo honig init shipping.yaml --module shipping
 | `generate -p shop` | Writes only the modules of the workspace member `shop`. |
 | `generate --check` | Writes nothing. See [`generate --check`](#generate---check). |
 
-`generate` looks after your dependencies too. It stops with code 2 when the `honig` dependency lacks a feature or has another version than the generator. You don't have to work out the fix: the message contains the command.
+`generate` looks after your dependencies too. It stops with code 2 when the `honig` dependency lacks a feature or has another version than the generator. You don't have to work out the fix: the message ends with the command to paste.
 
 ```console
 $ cargo honig generate
-error: Cargo.toml: the honig dependency lacks the features that generated code needs. Run `cargo add honig -F regress`
+error: Cargo.toml: the honig dependency lacks the features that generated code needs. Run:
+
+cargo add honig -F regress
 ```
 
 ```console
 $ cargo honig generate
-error: Cargo.toml: the honig dependency requires `^0.0.2`, generated code needs `=x.y.z`. Run `cargo add honig@=x.y.z`
+error: Cargo.toml: the honig dependency requires `^0.0.2`, generated code needs `=x.y.z`. Run:
+
+cargo add honig@=x.y.z
 ```
 
-After a successful run `generate` prints hints for what your crate still lacks, such as the `pub mod api;` line.
+After a successful run `generate` prints hints for what your crate still lacks, such as the `pub mod api;` line. Missing dependencies come last, as `cargo add` lines to paste.
 
 ### `generate --check`
 
