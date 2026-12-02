@@ -38,7 +38,10 @@ pub(crate) fn is_http_date(text: &str) -> bool {
         return false;
     };
     let Some([h, m, s]) = parts::<CLOCK_FIELDS>(clock, ':').and_then(two_digits) else { return false };
-    (1..=days_in_month(year, month + 1)).contains(&day) && h < DAY_HOURS && m < HOUR_MINUTES && s <= MINUTE_SECONDS
+    days_in_month(year, month + 1).is_some_and(|days| (1..=days).contains(&day))
+        && h < DAY_HOURS
+        && m < HOUR_MINUTES
+        && s <= MINUTE_SECONDS
 }
 
 /// Returns `Sun, 06 Nov 1994 08:49:37 GMT`: day, month, year and clock.
@@ -87,10 +90,13 @@ pub(crate) fn digits(text: &str, len: usize) -> Option<i64> {
     (text.len() == len && text.bytes().all(|b| b.is_ascii_digit())).then(|| text.parse().ok()).flatten()
 }
 
-/// Days in `month` (1 to 12) of `year`.
-fn days_in_month(year: i64, month: i64) -> i64 {
+/// Days in `month` of `year` (proleptic Gregorian). `None` for a month outside 1 to 12.
+pub(crate) fn days_in_month(year: i64, month: i64) -> Option<i64> {
+    if !(1..=YEAR_MONTHS).contains(&month) {
+        return None;
+    }
     let (next_year, next_month) = if month == YEAR_MONTHS { (year + 1, 1) } else { (year, month + 1) };
-    days_from_civil(next_year, next_month, 1) - days_from_civil(year, month, 1)
+    Some(days_from_civil(next_year, next_month, 1) - days_from_civil(year, month, 1))
 }
 
 /// The month names of an HTTP date, January first.

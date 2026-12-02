@@ -1,26 +1,12 @@
 //! RFC 3339 dates and the local forms, and IP addresses, checked by their grammar with no library. A `time` with its
 //! offset is [`crate::full_time`]. JSON Schema 2020-12 section 7.2.1 lets a validator assert `format`.
 
-use crate::http_date::YEAR_DIGITS;
-
-/// Days of each month in a common year.
-const DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
-/// A leap year is a multiple of 4, but not of 100 unless of 400 (proleptic Gregorian).
-const LEAP: (u32, u32, u32) = (4, 100, 400);
+use crate::http_date::{YEAR_DIGITS, days_in_month};
 
 /// Digits of a month, day, hour, minute or second.
 const FIELD_DIGITS: usize = 2;
 /// The last hour, minute and second (`60` is the leap second).
 const LAST: (u32, u32, u32) = (23, 59, 60);
-
-/// Days in `month` (1 to 12) of `year`.
-fn days_in(year: u32, month: u32) -> u32 {
-    let (four, hundred, four_hundred) = LEAP;
-    let leap = year.is_multiple_of(four) && (!year.is_multiple_of(hundred) || year.is_multiple_of(four_hundred));
-    let days = month.checked_sub(1).and_then(|i| DAYS.get(usize::try_from(i).ok()?)).copied().unwrap_or(0);
-    if leap && month == 2 { days + 1 } else { days }
-}
 
 /// Returns `n` ASCII digits at the start of `s` as a number, and the rest.
 fn digits(s: &str, n: usize) -> Option<(u32, &str)> {
@@ -35,7 +21,7 @@ pub(crate) fn is_date(s: &str) -> bool {
         let (y, s) = digits(s, YEAR_DIGITS)?;
         let (m, s) = digits(s.strip_prefix('-')?, FIELD_DIGITS)?;
         let (d, s) = digits(s.strip_prefix('-')?, FIELD_DIGITS)?;
-        Some(s.is_empty() && days_in(y, m) > 0 && (1..=days_in(y, m)).contains(&d))
+        Some(s.is_empty() && (1..=days_in_month(y.into(), m.into())?).contains(&d.into()))
     })();
     parsed == Some(true)
 }
@@ -105,6 +91,7 @@ mod tests {
     #[test]
     fn dates_and_addresses_follow_their_rfcs() {
         assert!(is_date("2020-02-29") && !is_date("2021-02-29") && !is_date("2020-13-01") && !is_date("20-01-01"));
+        assert!(is_date("2000-02-29") && !is_date("1900-02-29") && !is_date("2020-00-10") && !is_date("2020-04-31"));
         assert!(is_date_time("1963-06-19T08:30:06.283185Z") && !is_date_time("1963-06-19 08:30:06Z"));
         assert!(
             is_time_local("12:30:00.5") && !is_time_local("12:30:00Z") && is_date_time_local("2024-06-01t12:30:00")
