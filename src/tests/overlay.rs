@@ -217,7 +217,7 @@ fn an_overlay_action_that_selects_nothing_fails_generation() {
 #[test]
 fn every_own_overlay_is_version_1_2() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let sets = root.join("tests").join("fixtures").join("overlay");
+    let sets = super::common::fixtures().join("overlay");
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&sets)
         .unwrap()
         .flatten()
