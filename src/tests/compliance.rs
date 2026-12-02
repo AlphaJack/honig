@@ -622,6 +622,21 @@ fn a_derives_key_that_names_no_type_fails_generation() {
     crate::generate::generate(&path, &with("*")).expect("every type");
 }
 
+/// A key of `derives` that names an alias or a checked type warns: neither declares a type that takes the derive.
+#[test]
+fn a_derives_key_that_names_an_alias_or_a_checked_type_warns() {
+    let schemas = json!({"Tag": {"type": "string"}, "Sku": {"type": "string", "pattern": "^[A-Z]{3}$"}});
+    let path = common::write("alias-derives", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
+    for key in ["Tag", "Sku"] {
+        let mut opts = Options::default();
+        opts.rust.derives = vec![(key.to_owned(), vec!["std::cmp::Ord".to_owned()])];
+        let made = crate::generate::generate(&path, &opts).expect("generates");
+        let warned =
+            made.diagnostics.iter().any(|d| d.message.contains(&format!("`{key}`, an alias or a checked type")));
+        assert!(warned, "{key}: {:#?}", made.diagnostics);
+    }
+}
+
 /// An unquoted YAML `007` under `type: string` is the number 7: the type falls back to a JSON value and refuses
 /// `"007"`. `generate` fails and points at the value.
 #[test]
