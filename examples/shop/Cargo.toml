@@ -8,12 +8,14 @@ publish = false
 [lints]
 
 [dependencies]
-honig = { path = "../../honig", version = "=0.0.3", features = ["client", "server", "reqwest", "axum", "regress", "xml", "simd", "base64", "cookie", "idn", "multipart", "oauth", "pkce"] }
+honig = { path = "../../honig", version = "=0.0.3", features = ["client", "server", "reqwest", "axum", "regress", "xml", "simd", "base64", "cookie", "idn", "multipart", "oauth", "pkce", "jiff"] }
 clap = { version = "4", features = ["derive", "env"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The feed of order events, from a broadcast channel.
+futures-util = { version = "0.3", default-features = false }
 # Compares a bearer token in constant time.
 subtle = "2"
 # An account stores its password as an Argon2 hash, a session is a random token and a total is a decimal.

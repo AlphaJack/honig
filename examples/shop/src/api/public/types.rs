@@ -286,19 +286,40 @@ impl Account {
         pub password: CredentialsPassword,
     }
 }
-::honig::object! {
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct Deal {
-        pub name: String,
-        /// The price of one jar in euros, before the deal
-        pub price: ::honig::DecimalStr,
-        #[serde(rename = "percentOff")]
-        pub percent_off: DealPercentOff,
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Deal(pub(super) DealProperties);
+::honig::checked_deserialize!(Deal, DealProperties);
+impl TryFrom<DealProperties> for Deal {
+    type Error = ::honig::BuildError;
+    fn try_from(value: DealProperties) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check(
+                out,
+                &::honig::InstanceLocation::Root,
+                value.sale_price.is_none() || value.sale_ends.is_some(),
+                "`saleEnds` is required when `salePrice` is present",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
     }
 }
+::honig::checked_impls!(Deal, DealProperties);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Cart {
+        /// A code that takes a percentage off the total
+        #[serde(rename = "promoCode")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub promo_code: Option<String>,
         pub items: CartItems,
     }
 }
@@ -318,6 +339,43 @@ impl Account {
         pub jars: i32,
         /// What the shopper paid in euros
         pub total: ::honig::DecimalStr,
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum OrderStatus {
+    Paid,
+    Packed,
+    Shipped,
+    Delivered,
+}
+::honig::str_enum_impls!(
+    OrderStatus {
+        Delivered => "delivered",
+        Packed => "packed",
+        Paid => "paid",
+        Shipped => "shipped",
+    }
+);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct OrderStatusChange {
+        #[serde(rename = "orderId")]
+        pub order_id: i64,
+        pub status: OrderStatus,
+        #[serde(
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Text<::honig::__private::formats::format::DateTime>>"
+        )]
+        pub at: ::honig::jiff::Timestamp,
+    }
+}
+impl OrderStatusChange {
+    #[must_use]
+    pub const fn new(
+        order_id: i64,
+        status: OrderStatus,
+        at: ::honig::jiff::Timestamp,
+    ) -> Self {
+        Self { order_id, status, at }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
@@ -495,21 +553,6 @@ impl CartItemQuantity {
     }
 }
 ::honig::checked_num_impls!(CartItemQuantity, i32);
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum OrderStatus {
-    Paid,
-    Packed,
-    Shipped,
-    Delivered,
-}
-::honig::str_enum_impls!(
-    OrderStatus {
-        Delivered => "delivered",
-        Packed => "packed",
-        Paid => "paid",
-        Shipped => "shipped",
-    }
-);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct AuthorizeDeviceBody {
@@ -531,6 +574,21 @@ impl AuthorizeDeviceBody {
         }
     }
 }
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct OrderEventsOkItem {
+        pub data: OrderEventsOkItemData,
+    }
+}
+impl OrderEventsOkItem {
+    #[must_use]
+    pub const fn new(data: OrderEventsOkItemData) -> Self {
+        Self { data }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OrderEventsOkItemData(pub OrderStatusChange);
+::honig::json_text_impls!(OrderEventsOkItemData);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct SetGiftNoteBody(pub(super) ::std::borrow::Cow<'static, str>);
@@ -677,6 +735,31 @@ impl CourseRequest {
         pub password: AccountPassword,
     }
 }
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct DealProperties {
+        pub name: String,
+        /// The price of one jar in euros, before the deal
+        pub price: ::honig::DecimalStr,
+        #[serde(rename = "percentOff")]
+        pub percent_off: DealPercentOff,
+        /// The price of one jar in euros until the sale ends
+        #[serde(rename = "salePrice")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sale_price: Option<::honig::DecimalStr>,
+        #[serde(rename = "saleEnds")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Present<::honig::__private::formats::Text<::honig::__private::formats::format::DateTime>>>"
+        )]
+        pub sale_ends: Option<::honig::jiff::Timestamp>,
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CartItems(pub(super) Vec<CartItem>);
@@ -806,13 +889,16 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Deal => super::Deal;
+        Deal => super::DealProperties, try_from super::Deal;
         required {
             name(name): R0: String = "name",
             price(price): R1: ::honig::DecimalStr = "price",
             percent_off(percent_off): R2: types::DealPercentOff = "percentOff",
         }
-        optional {}
+        optional {
+            sale_price(sale_price): ::honig::DecimalStr = "salePrice" => some, None,
+            sale_ends(sale_ends): ::honig::jiff::Timestamp = "saleEnds" => some, None,
+        }
         fixed {}
     }
     ::honig::typestate_builder! {
@@ -820,7 +906,9 @@ pub mod builders {
         required {
             items(items): R0: types::CartItems = "items",
         }
-        optional {}
+        optional {
+            promo_code(promo_code): String = "promoCode" => some, None,
+        }
         fixed {}
     }
     ::honig::typestate_builder! {
@@ -844,6 +932,16 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        OrderStatusChange => super::OrderStatusChange;
+        required {
+            order_id(order_id): R0: i64 = "orderId",
+            status(status): R1: types::OrderStatus = "status",
+            at(at): R2: ::honig::jiff::Timestamp = "at",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         plain AuthorizeDeviceBody => super::AuthorizeDeviceBody;
         required {
             client_id(client_id): R0: String = "client_id",
@@ -851,6 +949,14 @@ pub mod builders {
         optional {
             scope(scope): String = "scope" => some, None,
         }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain OrderEventsOkItem => super::OrderEventsOkItem;
+        required {
+            data(data): R0: types::OrderEventsOkItemData = "data",
+        }
+        optional {}
         fixed {}
     }
     ::honig::typestate_builder! {
@@ -885,6 +991,19 @@ pub mod builders {
             password(password): R1: types::AccountPassword = "password",
         }
         optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        DealProperties => super::DealProperties;
+        required {
+            name(name): R0: String = "name",
+            price(price): R1: ::honig::DecimalStr = "price",
+            percent_off(percent_off): R2: types::DealPercentOff = "percentOff",
+        }
+        optional {
+            sale_price(sale_price): ::honig::DecimalStr = "salePrice" => some, None,
+            sale_ends(sale_ends): ::honig::jiff::Timestamp = "saleEnds" => some, None,
+        }
         fixed {}
     }
 }
