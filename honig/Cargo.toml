@@ -101,8 +101,8 @@ wasm-bindgen-futures = { version = "0.4", optional = true }
 [features]
 ## The generated client: the `Transport` bound over tower services and `TowerTransport`
 client = ["dep:tower-service"]
-## The generated server: a tower `Service`, routing, conditional requests and the wide event
-server = ["dep:tower-service", "dep:tower-layer"]
+## The generated server: a tower `Service`, routing, conditional requests and a `tracing` span per request
+server = ["dep:tower-service", "dep:tower-layer", "dep:tracing"]
 ## `ReqwestTransport`: async client with streaming bodies
 reqwest = ["client", "dep:reqwest"]
 ## `ReqwestMiddlewareTransport`: retries, tracing and caching from your middleware stack
@@ -114,8 +114,6 @@ gloo-net = ["client", "dep:gloo-net", "dep:web-sys", "dep:js-sys", "dep:wasm-bin
 ## `Server::into_router` and the address of the client from the `ConnectInfo` of axum
 # `tokio`: `ConnectInfo`. `axum::serve` puts the address of the client there.
 axum = ["server", "dep:axum", "axum/tokio"]
-## A span per request with its operation, route and status, in the conventions of OpenTelemetry
-tracing = ["server", "dep:tracing"]
 ## W3C Trace Context: `traceparent` and `tracestate`
 tracing-opentelemetry = ["dep:opentelemetry", "dep:tracing-opentelemetry", "dep:tracing"]
 ## `date-time`, `date`, `date-time-local` and `time-local` as `jiff` types, and `FullTime` in them

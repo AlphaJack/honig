@@ -331,9 +331,9 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
     let server = opts.server.then(|| {
         let mut names = vec![quote!(Api)];
         // Honig's types typed by the generated `Operation`. They shadow Honig's own names that the root
-        // re-exports, so `api::Context` and `api::RequestEvent` are this API's.
+        // re-exports, so `api::Context` is this API's.
         if api.http.operations.iter().any(http::is_path) {
-            names.push(quote!(Operation, Context, Rejection, RequestEvent, Server));
+            names.push(quote!(Operation, Context, Rejection, Server));
         }
         if hooks {
             names.push(quote!(webhooks));

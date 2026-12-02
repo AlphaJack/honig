@@ -19,6 +19,9 @@ subtle = "2"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync"] }
 # A faster allocator than the one of the system.
 mimalloc = "0.1"
+# The wide event of each request, from its span.
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 
 # The catalog that the shop serves, with a client for it.
 [package.metadata.honig.api]

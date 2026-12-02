@@ -36,7 +36,7 @@ pub mod types;
 pub mod client;
 pub use client::Client;
 pub mod server;
-pub use server::{Api, Operation, Context, Rejection, RequestEvent, Server};
+pub use server::{Api, Operation, Context, Rejection, Server};
 pub use ::honig::{
     ApiError, Blob, Body, ClientError, Message, Passed, ProblemSchema, Reason, Request,
     Response, ServerUrl, Transport, Verified, send, send_streaming,

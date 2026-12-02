@@ -40,23 +40,23 @@ pub fn propagate_trace(req: &mut Request) {
 #[cfg(feature = "server")]
 #[derive(Debug, Default)]
 pub(crate) struct Remote(
-    #[cfg(all(feature = "tracing", feature = "tracing-opentelemetry"))] Option<opentelemetry::trace::SpanContext>,
+    #[cfg(all(feature = "server", feature = "tracing-opentelemetry"))] Option<opentelemetry::trace::SpanContext>,
 );
 
 #[cfg(feature = "server")]
 impl Remote {
     /// The span the request's `traceparent` and `tracestate` name.
     #[cfg_attr(
-        not(all(feature = "tracing", feature = "tracing-opentelemetry")),
+        not(all(feature = "server", feature = "tracing-opentelemetry")),
         expect(clippy::missing_const_for_fn, reason = "a no-op here")
     )]
     pub(crate) fn of(headers: &http::HeaderMap) -> Self {
-        #[cfg(all(feature = "tracing", feature = "tracing-opentelemetry"))]
+        #[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
         {
             let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
             Self(text("traceparent").and_then(|p| span_context(p, text("tracestate"))))
         }
-        #[cfg(not(all(feature = "tracing", feature = "tracing-opentelemetry")))]
+        #[cfg(not(all(feature = "server", feature = "tracing-opentelemetry")))]
         {
             let _ = headers;
             Self()
@@ -64,7 +64,7 @@ impl Remote {
     }
 
     /// Makes `span` a child of the span of the sender.
-    #[cfg(feature = "tracing")]
+    #[cfg(feature = "server")]
     #[cfg_attr(not(feature = "tracing-opentelemetry"), expect(clippy::unused_self, reason = "a no-op here"))]
     pub(crate) fn adopt(self, span: &tracing::Span) {
         #[cfg(feature = "tracing-opentelemetry")]
@@ -86,22 +86,22 @@ fn traceparent(sc: &opentelemetry::trace::SpanContext) -> String {
 }
 
 /// Hex digits of a `traceparent`'s version and flags: one byte each.
-#[cfg(all(feature = "tracing", feature = "tracing-opentelemetry"))]
+#[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
 const BYTE_HEX: usize = 2;
 /// Hex digits of a trace id: 16 bytes.
-#[cfg(all(feature = "tracing", feature = "tracing-opentelemetry"))]
+#[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
 const TRACE_ID_HEX: usize = 32;
 /// Hex digits of a parent (span) id: 8 bytes.
-#[cfg(all(feature = "tracing", feature = "tracing-opentelemetry"))]
+#[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
 const SPAN_ID_HEX: usize = 16;
 /// A `traceparent` after its version: trace id, parent id and flags with a `-` before each of the last two.
-#[cfg(all(feature = "tracing", feature = "tracing-opentelemetry"))]
+#[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
 const FIELDS_LEN: usize = TRACE_ID_HEX + 1 + SPAN_ID_HEX + 1 + BYTE_HEX;
 
 /// Returns the span that a `traceparent` names with the `tracestate` next to it. `None` when the `traceparent` is
 /// malformed as W3C Trace Context section 3.2 defines it. A future version may append fields after a `-`. `ff` is no
 /// version.
-#[cfg(all(feature = "tracing", feature = "tracing-opentelemetry"))]
+#[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
 fn span_context(parent: &str, state: Option<&str>) -> Option<opentelemetry::trace::SpanContext> {
     use opentelemetry::trace::{SpanContext, SpanId, TraceFlags, TraceId, TraceState};
     let parent = parent.trim();
@@ -131,10 +131,10 @@ fn span_context(parent: &str, state: Option<&str>) -> Option<opentelemetry::trac
 mod tests {
     use super::*;
 
-    #[cfg(feature = "tracing")]
+    #[cfg(feature = "server")]
     const PARENT: &str = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 
-    #[cfg(feature = "tracing")]
+    #[cfg(feature = "server")]
     #[test]
     fn a_traceparent_reads_back_as_it_was_written() {
         let sc = span_context(PARENT, Some("shop=t61rcWkgMzE")).expect("valid");
@@ -143,7 +143,7 @@ mod tests {
         assert_eq!(sc.trace_state().header(), "shop=t61rcWkgMzE");
     }
 
-    #[cfg(feature = "tracing")]
+    #[cfg(feature = "server")]
     #[test]
     fn a_malformed_traceparent_names_no_span() {
         for invalid in [
@@ -159,7 +159,7 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "tracing")]
+    #[cfg(feature = "server")]
     #[test]
     fn a_later_version_may_append_fields() {
         let later = "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-03-future";

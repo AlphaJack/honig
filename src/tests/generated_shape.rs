@@ -170,7 +170,7 @@ fn the_webhook_side_is_a_module_with_the_names_of_the_main_side() {
     doc["webhooks"] = json!({"ping": {"post": ok}});
     let files = common::generate("webhooks-module", &doc, &crate::emit::Options::default());
     let root: String = common::file(&files, "mod.rs").split_whitespace().collect();
-    assert!(root.contains("pubuseserver::{Api,Operation,Context,Rejection,RequestEvent,Server,webhooks};"), "{root}");
+    assert!(root.contains("pubuseserver::{Api,Operation,Context,Rejection,Server,webhooks};"), "{root}");
     let server: String = common::file(&files, "server.rs").split_whitespace().collect();
     for item in ["pubmodwebhooks{", "pubtraitApi:", "pubenumWebhook{", "pubfnserve<A:Api>", "pubtypeContext<'a>"] {
         assert!(server.matches(item).count() >= 1, "{item} in {server}");

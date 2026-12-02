@@ -1,11 +1,13 @@
 //! Hand-written checks for the `kitchen-sink` fixture.
 
 mod support;
+#[path = "support/wide_events.rs"]
+mod wide_events;
 
 use std::sync::Mutex;
 
 use e2e::v32_kitchen_sink::api::{self, Client, operations as ops, types};
-use honig::http::{Method, StatusCode};
+use honig::http::StatusCode;
 
 #[test]
 #[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
@@ -161,8 +163,7 @@ fn each_scheme_hands_the_operation_its_typed_credential() {
         let requirements: &[&[honig::__private::Requirement]] = &[&[(scheme, &[])]];
         let satisfied = honig::__private::check_auth(req.headers(), &[], requirements)
             .unwrap_or_else(|| panic!("{scheme:?} satisfied"));
-        let event = api::RequestEvent::new(Some(api::Operation::ListProducts), Method::GET);
-        let ctx = api::Context::new(&req, api::Operation::ListProducts, satisfied, &event);
+        let ctx = api::Context::new(&req, api::Operation::ListProducts, satisfied);
         assert_eq!(credentials(&ctx), [want], "{scheme:?}");
     }
 }
@@ -442,24 +443,16 @@ fn each_method_reaches_its_operation() {
     assert_eq!(products.last(), Some(copy));
 }
 
-/// The wide event of a method that the description adds (`COPY`) records that method and not `OTHER`.
+/// The span of a method that the description adds (`COPY`) records that method and not `_OTHER`.
 #[test]
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
-fn the_event_names_an_additional_method() {
-    let events = std::sync::Arc::new(Mutex::new(vec![]));
-    let sink = std::sync::Arc::clone(&events);
-    let service = tower::ServiceBuilder::new()
-        .map_response(move |resp: api::Response| {
-            sink.lock().unwrap().extend(resp.extensions().get::<api::RequestEvent>().map(api::RequestEvent::fields));
-            resp
-        })
-        .service(api::Server::new(Products::default()).into_service());
-    let client = Client::new(service).with_oauth2("t");
+fn the_span_names_an_additional_method() {
+    let client = Client::new(api::Server::new(Products::default()).into_service()).with_oauth2("t");
     let copy = ops::copy_products::Params { x_trace: None };
-    assert_eq!(honig::block_on(client.copy_products(copy)).ok(), Some(ops::copy_products::Response::NoContent));
-    let events = events.lock().unwrap();
-    assert_eq!(events.len(), 1);
-    assert_eq!(events[0]["method"], "COPY");
+    let (answer, records) = wide_events::recorded(|| honig::block_on(client.copy_products(copy)).ok());
+    assert_eq!(answer, Some(ops::copy_products::Response::NoContent));
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["http.request.method"], "COPY");
 }
 
 /// `listProducts` in each media type that `Accept` can choose with its query, cookie and header parameters.

@@ -59,7 +59,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
-pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,

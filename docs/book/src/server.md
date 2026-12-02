@@ -31,7 +31,6 @@ Every handler has `params` with the decoded parameters and body, and `ctx` with 
 
 | Member of `ctx` | What it is | See |
 |---|---|---|
-| `ctx.event` | The wide event of the request. Add fields with `set` | [Observability](observability.md#add-your-own-fields) |
 | `ctx.operation` | The operation as a variant of `api::Operation` | [Names](names.md#operations) |
 | `ctx.request` | The request as received, with its headers and extensions | |
 | `ctx.peer()` | The address of the client | [Find the client behind a proxy](recipe-proxy.md) |

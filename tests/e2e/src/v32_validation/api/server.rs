@@ -64,7 +64,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context<'a> = ::honig::Context<'a, Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
-pub type RequestEvent = ::honig::RequestEvent<Operation>;
 const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
     &::honig::ProblemSchema {
         media: "application/problem+json",

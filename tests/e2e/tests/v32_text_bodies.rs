@@ -2,6 +2,8 @@
 //! build one outside them.
 
 mod support;
+#[path = "support/wide_events.rs"]
+mod wide_events;
 
 use std::future::Future;
 
@@ -44,11 +46,10 @@ fn send(method: &'static str, path: &str, text: &str) -> u16 {
 #[test]
 fn a_handler_that_panics_answers_500() {
     let server = api::Server::new(Notes).into_service();
-    let resp = honig::block_on(server.handle(request("POST", "/notes", "panic")));
+    let (resp, records) = wide_events::recorded(|| honig::block_on(server.handle(request("POST", "/notes", "panic"))));
     assert_eq!(resp.status().as_u16(), 500);
     assert!(!String::from_utf8_lossy(resp.body().bytes()).contains("note store"), "{resp:?}");
-    let event = resp.extensions().get::<api::RequestEvent>().map(api::RequestEvent::fields).expect("an event");
-    assert!(event["panic"].as_str().is_some_and(|m| m.contains("the note store is gone")), "{event:?}");
+    assert!(records[0]["panic"].as_str().is_some_and(|m| m.contains("the note store is gone")), "{records:?}");
     assert_eq!(honig::block_on(server.handle(request("POST", "/notes", "hi"))).status().as_u16(), 200);
 }
 

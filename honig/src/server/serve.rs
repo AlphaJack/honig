@@ -5,12 +5,13 @@
 use std::borrow::Cow;
 use std::future::Future;
 
+use super::event::Event;
 #[cfg(any(test, doc))]
 use super::operation::Op;
 use super::operation::{Operation, ProblemSchemas};
 use crate::{
-    ApiError, Body, Context, Message, Reason, Rejection, Request, RequestEvent, Response, auth::Requirement,
-    auth::Scheme, params::Query, reject::BODY_LIMIT, server::auth::SatisfiedSecurity,
+    ApiError, Body, Context, Message, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme,
+    params::Query, reject::BODY_LIMIT, server::auth::SatisfiedSecurity,
 };
 
 /// What the server does besides routing and your layers: the builder options of [`Server`](crate::Server). `Id` is
@@ -55,21 +56,20 @@ impl<Id: Operation> Config<Id> {
         (self.errors)(Rejection { reason, operation, schema, media, headers })
     }
 
-    /// Returns the response to a request that no operation matches (404 or 405) with its own wide event. An `OPTIONS`
+    /// Returns the response to a request that no operation matches (404 or 405) in a span of its own. An `OPTIONS`
     /// of a path that declares no `options` gets `204` with the methods of the path in `Allow` (RFC 9110 section
     /// 9.3.7).
     pub(crate) fn unrouted(&self, errors: ProblemSchemas, head: &http::request::Parts, reason: Reason) -> Response {
-        let started = std::time::Instant::now();
-        let event = RequestEvent::<Id>::new(None, head.method.clone());
+        let event = Event::new(None, &head.method);
         if let (true, Reason::MethodNotAllowed(allow)) = (head.method == http::Method::OPTIONS, &reason) {
             let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT.as_u16());
             if let Ok(value) = http::HeaderValue::from_str(&crate::reject::allow_header(allow)) {
                 resp.headers_mut().insert(http::header::ALLOW, value);
             }
-            return event.finish(resp, started);
+            return event.finish(resp);
         }
         event.fail(&reason);
-        event.finish(for_method(&head.method, self.reject(errors, None, reason, head.headers.clone())), started)
+        event.finish(for_method(&head.method, self.reject(errors, None, reason, head.headers.clone())))
     }
 }
 
@@ -112,7 +112,7 @@ pub struct Call<'r, C, Id> {
     pub(crate) operation: Id,
     pub(crate) satisfied: SatisfiedSecurity,
     pub(crate) security: C,
-    pub(crate) event: &'r RequestEvent<Id>,
+    pub(crate) event: &'r Event,
     /// The target that was routed and where its path variables are.
     pub(crate) uri: http::Uri,
     pub(crate) spans: crate::server::route::Spans,
@@ -250,7 +250,7 @@ pub async fn serve<C, Id: Operation>(
     event.received(request.body().len());
     let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
     let request: &Request = request;
-    let ctx = Context::new(request, operation, satisfied, event);
+    let ctx = Context::new(request, operation, satisfied);
     let (body, stream) = match taken {
         Some(taken) => {
             let (bytes, stream) = taken.into_parts();

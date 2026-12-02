@@ -77,7 +77,7 @@ pub mod types;
 pub mod client;
 pub use client::{Client, WebhookClient};
 pub mod server;
-pub use server::{Api, Operation, Context, Rejection, RequestEvent, Server, webhooks};
+pub use server::{Api, Operation, Context, Rejection, Server, webhooks};
 #[cfg(test)]
 mod documented_examples;
 pub use ::honig::{
