@@ -194,7 +194,7 @@ fn honey() -> types::Product {
 /// The honey with the id `id`. Its schema is checked whole (`types::Product` wraps `types::ProductProperties`).
 fn lamp_numbered(id: i64) -> Result<types::Product, api::BuildError> {
     // ANCHOR: whole-schema
-    let honey: types::Product = types::Product::builder().id(id).name("Honey").kind(types::ProductKind::Jar).build()?;
+    let honey = types::Product::builder().id(id).name("Honey").kind(types::ProductKind::Jar).build()?;
     let fields: &types::ProductProperties = honey.as_ref();
     // ANCHOR_END: whole-schema
     assert_eq!(fields.name.as_str(), "Honey");
