@@ -8,7 +8,7 @@ use super::codec::xml_root;
 use super::shared::param_enc;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::type_ident;
-use crate::emit::rust::syntax::{lit, mentions, ty};
+use crate::emit::rust::syntax::{lit, ty};
 use crate::ir::Api;
 use crate::ir::http::{Location, Operation, Param};
 use crate::ir::media::MediaKind;
@@ -97,7 +97,7 @@ pub(crate) fn documented_examples<'a>(
         // The own examples of a property decode into the type of its field. Binary
         // properties are left out. Their examples refer to a file and not base64.
         if let Kind::Struct(s) = &def.kind {
-            for f in s.fields.iter().filter(|f| !mentions(&f.ty).1) {
+            for f in s.fields.iter().filter(|f| !binary(&f.ty)) {
                 let t = ty(space, &f.ty, true);
                 for (at, v) in &f.examples {
                     out.push((at, t.clone(), v, false));
@@ -304,4 +304,9 @@ pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {
             assert!(mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches.join("\n"));
         }
     })
+}
+
+/// Whether `t` is or contains `Ty::Binary`.
+fn binary(t: &Ty) -> bool {
+    matches!(t, Ty::Binary) || t.children().iter().any(binary)
 }
