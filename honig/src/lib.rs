@@ -86,7 +86,7 @@ pub use client::transport::{Transport, send, send_streaming};
 #[cfg(feature = "multipart")]
 pub use codec::PartTypes;
 pub use decimal::{Decimal, Decimal128};
-pub use error::{ApiError, ClientError};
+pub use error::{ApiError, ClientError, ErrorBody};
 pub use formatted::Formatted;
 pub use formatted::UuidStr;
 pub use formatted::{DateStr, DateTimeLocalStr, DateTimeStr, Decimal128Str, DecimalStr, DurationStr, HttpDateStr};
@@ -154,6 +154,7 @@ pub mod __private {
     pub use crate::client::transport::*;
     pub use crate::codec::*;
     pub use crate::coerce::*;
+    pub use crate::error::not_implemented;
     pub use crate::exact::is_multiple;
     pub use crate::header::{browser_refuses, header_text};
     pub use crate::json::{JsonText, format_text, to_value};

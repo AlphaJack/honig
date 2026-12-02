@@ -62,7 +62,7 @@ fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, api::ApiError> {
 /// The client gets a fixed message. The cause goes to the log.
 fn internal(cause: impl std::fmt::Display) -> api::ApiError {
     tracing::error!(%cause, "the storefront failed");
-    api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the storefront is unavailable")
+    api::ApiError::from(honig::Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "the storefront is unavailable"))
 }
 
 // ANCHOR: session-token
@@ -90,8 +90,9 @@ fn price(sku: &str) -> Option<Decimal> {
 fn total(cart: &types::Cart) -> Result<honig::DecimalStr, api::ApiError> {
     let mut total = Decimal::ZERO;
     for item in cart.items.as_ref() {
-        let price = price(item.sku.as_str())
-            .ok_or_else(|| api::ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar"))?;
+        let price = price(item.sku.as_str()).ok_or_else(|| {
+            api::ApiError::from(honig::Problem::new(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar"))
+        })?;
         total += price * Decimal::from(item.quantity.get());
     }
     Ok(honig::DecimalStr::try_from(total.to_string())?)
@@ -249,7 +250,10 @@ impl api::Api for Storefront {
         // The key of the app and the session of the shopper must belong to one account.
         let ops::checkout::Security::AppAndSession(app, shopper) = &security;
         if *app != shopper.account {
-            return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
+            return Err(api::ApiError::from(honig::Problem::new(
+                StatusCode::UNAUTHORIZED,
+                "the key and the session are of two accounts",
+            )));
         }
         let jars: i32 = params.body.items.as_ref().iter().map(|item| item.quantity.get()).sum();
         let total = total(&params.body)?;
@@ -443,7 +447,10 @@ fn limit_anonymous(
     tower::filter::FilterLayer::new(move |req: api::Request| {
         let signed_in = req.extensions().get::<api::Passed<api::server::SchemeValue<Storefront>>>().is_some();
         if !signed_in && used.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= limit {
-            return Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, "sign in for more requests"));
+            return Err(api::ApiError::from(honig::Problem::new(
+                StatusCode::TOO_MANY_REQUESTS,
+                "sign in for more requests",
+            )));
         }
         Ok(req)
     })

@@ -149,7 +149,7 @@ impl Reason {
     pub fn detail(&self) -> Option<String> {
         match self {
             Self::NotFound | Self::Unauthorized | Self::MethodNotAllowed(_) => None,
-            Self::Denied(e) | Self::Handler(e) => (!e.message.is_empty()).then(|| e.message.clone()),
+            Self::Denied(e) | Self::Handler(e) => e.text(),
             Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
@@ -223,6 +223,21 @@ impl ProblemError {
 }
 
 impl Problem {
+    /// Returns the problem of `status` with what went wrong: `about:blank`, its reason phrase as the title.
+    #[must_use]
+    pub fn new(status: http::StatusCode, detail: impl Into<String>) -> Self {
+        let status = status.as_u16();
+        Self {
+            r#type: "about:blank".to_owned(),
+            title: reason(status).to_owned(),
+            status,
+            detail: Some(detail.into()),
+            instance: None,
+            errors: vec![],
+            headers: http::HeaderMap::new(),
+        }
+    }
+
     /// Returns the response: the status, the headers and the problem as `application/problem+json`.
     #[must_use]
     pub fn into_response(self) -> Response {
@@ -248,6 +263,18 @@ pub enum ProblemMember {
     Type,
     /// A required `const`: its one value, as JSON text.
     Const(&'static str),
+}
+
+impl crate::ErrorBody for Problem {}
+
+/// The error whose body is the problem, with its status and headers. A status that is no HTTP status is `500`.
+impl From<Problem> for ApiError {
+    fn from(problem: Problem) -> Self {
+        let status = http::StatusCode::from_u16(problem.status).unwrap_or(http::StatusCode::INTERNAL_SERVER_ERROR);
+        let mut error = Self::new(status, &problem);
+        *error.headers = problem.headers;
+        error
+    }
 }
 
 /// The error schema of the description as [`Reason::in_schema`] fills it.
@@ -378,7 +405,7 @@ impl From<Reason> for ApiError {
             | Reason::Unreadable(_)
             | Reason::Invalid(_)
             | Reason::Unauthorized
-            | Reason::Encode(_)) => Self::new(other.status(), other.detail().unwrap_or_default()),
+            | Reason::Encode(_)) => Self::detailed(other.status(), other.detail().unwrap_or_default()),
         }
     }
 }
@@ -397,7 +424,7 @@ impl fmt::Display for Reason {
             Self::Unreadable(why) => write!(f, "unreadable request body: {why}"),
             Self::Invalid(v) => write!(f, "{}: {}", v.instance_location, v.message),
             Self::Unauthorized => f.write_str("no security requirement is satisfied"),
-            Self::Denied(e) | Self::Handler(e) => write!(f, "{}: {}", e.status, e.message),
+            Self::Denied(e) | Self::Handler(e) => e.fmt(f),
         }
     }
 }
@@ -426,7 +453,7 @@ pub struct Rejection<Id = ()> {
 impl<Id> Rejection<Id> {
     /// Returns the response for a refused request. Its body is the first of these that applies:
     ///
-    /// 1. The body that your handler or a layer set with [`ApiError::with_body`].
+    /// 1. The body of the [`ApiError`] that your handler or a layer returned.
     /// 2. The error body of the description, when the server can fill it by the names of its properties
     ///    ([`Rejection::schema`]).
     /// 3. RFC 9457 `problem+json`.
@@ -439,7 +466,7 @@ impl<Id> Rejection<Id> {
     }
 
     /// Returns `body` as the JSON error body of the reason, with its status and headers. A body that your handler or a
-    /// layer set ([`ApiError::with_body`]) goes out instead. A `body` that does not encode gives
+    /// layer returned in its [`ApiError`] goes out instead. A `body` that does not encode gives
     /// [`Rejection::response`].
     pub fn json<T: serde::Serialize + ?Sized>(&self, body: &T) -> Response {
         if let Some(own) = self.own() {
@@ -456,7 +483,7 @@ impl<Id> Rejection<Id> {
     }
 
     /// Returns `text` as the `text/plain` error body of the reason, with its status and headers. A body that your
-    /// handler or a layer set ([`ApiError::with_body`]) goes out instead.
+    /// handler or a layer returned in its [`ApiError`] goes out instead.
     pub fn text(&self, text: impl Into<String>) -> Response {
         if let Some(own) = self.own() {
             return own;
@@ -585,7 +612,7 @@ mod tests {
     #[test]
     fn a_status_without_a_reason_phrase_is_titled_error() {
         let status = http::StatusCode::from_u16(599).unwrap();
-        let problem = Reason::Handler(ApiError::new(status, "upstream")).problem();
+        let problem = Reason::Handler(ApiError::detailed(status, "upstream")).problem();
         assert_eq!(problem.title, "Error");
     }
 
@@ -604,16 +631,17 @@ mod tests {
         assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
         let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
         assert_eq!(body, serde_json::json!({"code": 405, "message": "Method Not Allowed"}));
-        let own = ApiError::new(http::StatusCode::CONFLICT, "taken").with_body("own");
+        let own = ApiError::from(Problem::new(http::StatusCode::CONFLICT, "taken"));
         let resp = rejection(Reason::Handler(own)).json(&serde_json::json!({"code": 409}));
-        assert_eq!(resp.body().bytes(), b"\"own\"", "the handler's own body goes out");
+        let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
+        assert_eq!(body["detail"], "taken", "the handler's own body goes out");
     }
 
     /// The handler's own body goes out in the JSON media type that the description declares for the status: the one
     /// that `Accept` prefers, else the first, else `application/json`.
     #[test]
     fn an_own_body_takes_the_declared_media_type() {
-        let own = || Reason::Handler(ApiError::new(http::StatusCode::CONFLICT, "taken").with_body(&"out of stock"));
+        let own = || Reason::Handler(Problem::new(http::StatusCode::CONFLICT, "out of stock").into());
         let answer = |media: &'static [&'static str], accept: Option<&'static str>| {
             let mut headers = http::HeaderMap::new();
             if let Some(a) = accept {

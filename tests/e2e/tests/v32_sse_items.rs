@@ -54,28 +54,28 @@ impl api::Api for Hives {
         _: ops::hive_stream::Params,
         _: &api::Context<'_>,
     ) -> Result<ops::hive_stream::Response, api::ApiError> {
-        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
+        Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     async fn hive_lines(
         &self,
         _: ops::hive_lines::Params,
         _: &api::Context<'_>,
     ) -> Result<ops::hive_lines::Response, api::ApiError> {
-        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
+        Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     async fn hive_updates(
         &self,
         _: ops::hive_updates::Params,
         _: &api::Context<'_>,
     ) -> Result<ops::hive_updates::Response, api::ApiError> {
-        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
+        Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     async fn support_stream(
         &self,
         _: ops::support_stream::Params,
         _: &api::Context<'_>,
     ) -> Result<ops::support_stream::Response, api::ApiError> {
-        Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, "not reached"))
+        Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     /// Decodes the hive readings of a JSON Lines body one at a time. An item that does not parse, or one past a limit
     /// of the sequence, is an `Err`, and `?` refuses the request.

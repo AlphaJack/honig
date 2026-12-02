@@ -50,10 +50,9 @@ impl api::webhooks::Api for Inbox {
         _: &api::webhooks::Context<'_>,
     ) -> ops::product_created::Result {
         // A handler that panicked while it held the lock left the inbox half written: `500`, not a panic.
-        let mut products = self
-            .products
-            .lock()
-            .map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the inbox lock is poisoned"))?;
+        let mut products = self.products.lock().map_err(|_| {
+            api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, &types::Error::new("the inbox lock is poisoned"))
+        })?;
         products.push(params.body);
         Ok(ops::product_created::Response::NoContent)
     }

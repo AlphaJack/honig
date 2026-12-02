@@ -19,10 +19,9 @@ impl api::Api for Server {
     ) -> Result<ops::put_file::Response, api::ApiError> {
         let mut body = params.body;
         if !body.is_streamed() {
-            return Err(api::ApiError::new(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "the body was buffered before the handler",
-            ));
+            let problem =
+                honig::Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "the body was buffered before the handler");
+            return Err(problem.into());
         }
         let (mut bytes, mut chunks) = (0, 0);
         while let Some(chunk) = body.next().await {

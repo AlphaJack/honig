@@ -40,7 +40,7 @@ pub use server::{Api, Operation, Context, Rejection, Server};
 #[cfg(test)]
 mod documented_examples;
 pub use ::honig::{
-    ApiError, Blob, Body, BuildError, ClientError, Decimal, InstanceLocation, Message,
-    Passed, ProblemSchema, Reason, Request, Response, ServerUrl, Transport, Verified,
-    Violation, send, send_streaming,
+    ApiError, Blob, Body, BuildError, ClientError, Decimal, ErrorBody, InstanceLocation,
+    Message, Passed, ProblemSchema, Reason, Request, Response, ServerUrl, Transport,
+    Verified, Violation, send, send_streaming,
 };
