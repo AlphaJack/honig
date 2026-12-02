@@ -170,7 +170,7 @@ pub(crate) fn capitalize(w: &str) -> String {
 /// Names a target language keeps for itself: no generated name uses one.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Reserved<'a> {
-    /// Names types avoid.
+    /// Names of types that the target writes itself: a plain alias with one of them is the type it aliases.
     pub types: &'a [&'a str],
     /// Names operations avoid.
     pub operations: &'a [&'a str],

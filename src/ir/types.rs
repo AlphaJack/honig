@@ -11,7 +11,7 @@ use build::kind_in;
 pub(crate) use build::{Builder, doc_of, literal_default, text_of, with_external_docs};
 pub(crate) use build::{binary_media, is_annotation_only, string_format};
 
-pub(crate) use cycles::{all_refs, def_types, on_cycle, scc};
+pub(crate) use cycles::{all_refs, def_types, inline, on_cycle, scc};
 use cycles::{direction, map_kind, map_named};
 
 use std::collections::BTreeSet;
@@ -827,6 +827,32 @@ impl TypeSpace {
         }
         self.request_of.clone_from(&request_of);
         request_of
+    }
+    /// Writes each plain alias whose name is in `reserved` as the type it aliases, and keeps no type for it: a schema
+    /// `String: {type: string}` is `String`. Returns that type by `TypeId`, for the references outside the types.
+    pub(crate) fn inline_reserved_aliases(&mut self, reserved: &BTreeSet<String>) -> Vec<Option<Ty>> {
+        let targets: Vec<Option<Ty>> = self
+            .defs
+            .iter()
+            .enumerate()
+            .map(|(i, d)| {
+                let Kind::Alias(t) = &d.kind else { return None };
+                let mut refs = vec![];
+                all_refs(t, &mut refs);
+                (d.rust_type.is_none() && reserved.contains(&d.name.key()) && !refs.contains(&TypeId(i)))
+                    .then(|| t.clone())
+            })
+            .collect();
+        for (d, target) in self.defs.iter_mut().zip(&targets) {
+            if target.is_some() {
+                d.kind = Kind::Pending;
+            }
+            map_kind(&mut d.kind, &|t| inline(t, &targets));
+        }
+        for (t, _) in &mut self.subschemas {
+            inline(t, &targets);
+        }
+        targets
     }
 
     /// Returns the type a request carries for `t`.

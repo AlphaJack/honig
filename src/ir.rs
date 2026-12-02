@@ -103,6 +103,7 @@ pub(crate) fn build_with(
     let mut http = Http::build(&mut b, &schemes);
     security::one_variant_per_scope(&mut b, &schemes, &http::declared(http.operations.iter()).collect::<Vec<_>>());
     let mut types = b.finish();
+    http.inline(&types.inline_reserved_aliases(&names::reserved(reserved.types)));
     http.use_request_types(&types.split_directions(lenient));
     // After the split: each direction's type wraps its own fields.
     checked::wrap(&mut types, &mut http);

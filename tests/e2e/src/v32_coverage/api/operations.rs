@@ -752,18 +752,18 @@ pub mod find_box {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The box.
-        Ok(types::Box2),
+        Ok(types::Box_),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
-        pub const fn ok(body: types::Box2) -> Self {
+        pub const fn ok(body: types::Box_) -> Self {
             Self::Ok(body)
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Box2, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Box_, Box<Self>> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

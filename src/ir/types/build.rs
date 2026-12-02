@@ -103,14 +103,14 @@ pub(super) fn unalias<'t>(defs: &'t [TypeDef], ty: &'t Ty) -> &'t Ty {
 }
 
 impl<'a> Builder<'a> {
-    /// Starts converting `doc`. Nothing gets a name in `reserved`, the own names of the target.
+    /// Starts converting `doc`. No operation gets a name in `reserved`, the own names of the target.
     pub(crate) fn new(doc: &'a Doc, diags: &'a mut Diagnostics, reserved: Reserved<'_>) -> Self {
         Builder {
             doc,
             diags,
             dynamic: crate::schema_ids::dynamic(&doc.root),
             defs: vec![],
-            names: crate::ir::names::reserved(reserved.types),
+            names: BTreeSet::new(),
             components: BTreeSet::new(),
             reserved_operations: crate::ir::names::reserved(reserved.operations),
             by_ptr: BTreeMap::new(),

@@ -6,7 +6,7 @@ use quote::quote;
 
 use super::shared::param_enc;
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::pascal_ident;
+use crate::emit::rust::syntax::type_ident;
 use crate::emit::rust::syntax::{lit, mentions, ty};
 use crate::ir::Api;
 use crate::ir::http::{Location, Operation, Param};
@@ -88,7 +88,7 @@ pub(crate) fn documented_examples<'a>(
     for def in &space.types.defs {
         if matches!(def.kind, Kind::Struct(_) | Kind::StrEnum(_) | Kind::IntEnum(_) | Kind::Union(_) | Kind::Newtype(_))
         {
-            let n = pascal_ident(&def.name);
+            let n = type_ident(&def.name);
             for (at, v) in &def.examples {
                 out.push((at, quote!(types::#n), v, false));
             }

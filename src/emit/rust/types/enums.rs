@@ -8,14 +8,14 @@ use super::super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
 use super::defaults::field_default;
 use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::pascal_ident;
+use crate::emit::rust::syntax::{pascal_ident, type_ident};
 use crate::ir::types::{EnumValue, JsonKind, Kind, Ty, TypeDef, Union, UnionMode};
 
 pub(super) fn str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[EnumValue]) {
     if def.lenient {
         return open_str_enum(items, def, values);
     }
-    let n = pascal_ident(&def.name);
+    let n = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let variants = values.iter().map(|v| {
         let d = doc_opt(v.doc.as_deref());
@@ -41,7 +41,7 @@ pub(super) fn str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[En
 /// Emits the string enum of a lenient client's response: a value that it does not list is `Other`, so a value that
 /// the server added decodes instead of failing the response. Its request copy is closed.
 pub(super) fn open_str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[EnumValue]) {
-    let n = pascal_ident(&def.name);
+    let n = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let variants = values.iter().map(|v| {
         let (d, name) = (doc_opt(v.doc.as_deref()), pascal_ident(&v.name));
@@ -126,7 +126,7 @@ pub(super) fn no_variant(u: &Union) -> TokenStream {
 
 /// `cyclic`: a value of the union can contain another one, so an untagged one keeps its decisions ([`untagged`]).
 pub(super) fn union(items: &mut Vec<TokenStream>, space: &Space<'_>, cyclic: bool, def: &TypeDef, u: &Union) {
-    let n = pascal_ident(&def.name);
+    let n = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let eq = (!u.variants.iter().any(|v| has_float(space, &v.ty))).then(|| quote!(Eq,));
     let variants = u.variants.iter().map(|v| {
