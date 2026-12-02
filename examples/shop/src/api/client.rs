@@ -54,16 +54,6 @@ impl<T: ::honig::Transport> Client<T> {
             &p.limit,
             ::honig::__private::Enc::FORM,
         )?;
-        ::honig::__private::encode_query(
-            &mut query,
-            "tags",
-            &p.tags,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Form,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::__private::apply_auth(
@@ -345,10 +335,60 @@ impl<T: ::honig::Transport> Client<T> {
         match status {
             200 => {
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(ops::get_product::Response::Ok)
+                Ok(ops::get_product::Response::Ok {
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                    etag: ::honig::__private::from_param(
+                            ::honig::__private::decode_header(
+                                    ::honig::__private::joined_header(&head.headers, "ETag")
+                                        .as_deref(),
+                                    "/header/ETag",
+                                    ::honig::__private::Style::Simple,
+                                    ::honig::__private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| ::honig::ClientError::Decode {
+                                    status: Some(status),
+                                    message: e.to_string(),
+                                    body: body.clone(),
+                                    pointer: String::new(),
+                                })?,
+                            "/header/ETag",
+                        )
+                        .map_err(|e| ::honig::ClientError::Decode {
+                            status: Some(status),
+                            message: e.to_string(),
+                            body: body.clone(),
+                            pointer: String::new(),
+                        })?,
+                })
             }
-            304 => Ok(ops::get_product::Response::NotModified),
+            304 => {
+                Ok(ops::get_product::Response::NotModified {
+                    etag: ::honig::__private::from_param(
+                            ::honig::__private::decode_header(
+                                    ::honig::__private::joined_header(&head.headers, "ETag")
+                                        .as_deref(),
+                                    "/header/ETag",
+                                    ::honig::__private::Style::Simple,
+                                    ::honig::__private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| ::honig::ClientError::Decode {
+                                    status: Some(status),
+                                    message: e.to_string(),
+                                    body: body.clone(),
+                                    pointer: String::new(),
+                                })?,
+                            "/header/ETag",
+                        )
+                        .map_err(|e| ::honig::ClientError::Decode {
+                            status: Some(status),
+                            message: e.to_string(),
+                            body: body.clone(),
+                            pointer: String::new(),
+                        })?,
+                })
+            }
             404 => {
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 ::honig::__private::json_decode(Some(status), &body)

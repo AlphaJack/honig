@@ -9,6 +9,7 @@ use honig::http::StatusCode;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use subtle::ConstantTimeEq as _;
+use tokio::sync::broadcast;
 
 use api::{operations as ops, types};
 
@@ -19,11 +20,12 @@ pub const PARTNER_KEY: &str = "partner";
 
 // ANCHOR: catalog
 /// The catalog in memory.
-#[derive(Default)]
 pub struct Catalog {
     api_key: Option<String>,
     products: Mutex<Products>,
     photos: Mutex<BTreeMap<i64, Photo>>,
+    /// Each change to the products. Every client of the feed subscribes to it.
+    changes: broadcast::Sender<types::ProductEvent>,
 }
 
 /// The products by ID. IDs count up from 0 and are never reused.
@@ -44,6 +46,18 @@ struct Photo {
 impl Photo {
     fn etag(&self) -> String {
         format!("\"v{}\"", self.version)
+    }
+}
+
+impl Default for Catalog {
+    fn default() -> Self {
+        Self {
+            api_key: None,
+            products: Mutex::default(),
+            photos: Mutex::default(),
+            // A client of the feed that falls this many changes behind skips the ones it missed.
+            changes: broadcast::channel(64).0,
+        }
     }
 }
 
@@ -74,6 +88,17 @@ impl Catalog {
     fn product(&self, id: i64) -> Option<types::Product> {
         self.products().by_id.get(&id).cloned()
     }
+
+    /// Tells the clients of the feed that `product` was created or deleted. Without a client the change goes nowhere.
+    fn changed(&self, event: types::ProductEventEvent, product: types::Product) {
+        self.changes.send(types::ProductEvent { event, product }).ok();
+    }
+}
+
+/// The `ETag` of the product `id`. A product never changes after it is created, and IDs are never reused, so its ID
+/// names its only version.
+fn etag(id: i64) -> String {
+    format!("\"{id}\"")
 }
 
 impl api::Api for Catalog {
@@ -143,6 +168,8 @@ impl api::Api for Catalog {
         products.next_id += 1;
         let product = types::Product::from_request(params.body, id);
         products.by_id.insert(id, product.clone());
+        drop(products);
+        self.changed(types::ProductEventEvent::Created, product.clone());
         Ok(ops::create_product::Response::Created(product))
     }
     // ANCHOR_END: create-product
@@ -154,8 +181,9 @@ impl api::Api for Catalog {
         _: ops::get_product::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::get_product::Result {
+        // With the `ETag`, Honig answers `304` itself to a client whose `If-None-Match` names it.
         Ok(match self.product(params.product_id) {
-            Some(product) => ops::get_product::Response::Ok(product),
+            Some(body) => ops::get_product::Response::Ok { body, etag: Some(etag(params.product_id)) },
             None => ops::get_product::Response::NotFound(types::Error::new("no such product")),
         })
     }
@@ -167,10 +195,11 @@ impl api::Api for Catalog {
         _: ops::delete_product::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::delete_product::Result {
-        Ok(match self.products().by_id.remove(&params.product_id) {
-            Some(_) => ops::delete_product::Response::NoContent,
-            None => ops::delete_product::Response::NotFound(types::Error::new("no such product")),
-        })
+        let Some(product) = self.products().by_id.remove(&params.product_id) else {
+            return Ok(ops::delete_product::Response::NotFound(types::Error::new("no such product")));
+        };
+        self.changed(types::ProductEventEvent::Deleted, product);
+        Ok(ops::delete_product::Response::NoContent)
     }
 
     // ANCHOR: export
@@ -237,15 +266,29 @@ impl api::Api for Catalog {
     }
     // ANCHOR_END: upload
 
-    /// The shop keeps no history of its changes: the feed has ended.
+    // ANCHOR: live-feed
+    /// Each change from now on. The shop keeps no history, so a client that reconnects gets the changes after it
+    /// reconnected. The body ends when the shop stops, and its loop ends when the client leaves.
     async fn stream_product_events(
         &self,
         _: ops::stream_product_events::Params,
         _: ops::stream_product_events::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::stream_product_events::Result {
-        Ok(ops::stream_product_events::Response::NoContent)
+        use broadcast::error::RecvError;
+        let mut changes = self.changes.subscribe();
+        Ok(ops::stream_product_events::Response::Ok(api::Items::produce(|out| async move {
+            loop {
+                match changes.recv().await {
+                    Ok(event) => out.send(event).await,
+                    // This client was too slow and missed changes. It goes on with the next one.
+                    Err(RecvError::Lagged(_)) => {}
+                    Err(RecvError::Closed) => return,
+                }
+            }
+        })))
     }
+    // ANCHOR_END: live-feed
 }
 
 // ANCHOR: csv
