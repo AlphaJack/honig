@@ -168,11 +168,6 @@ pub(crate) struct Body {
     pub contents: Vec<Content>,
     /// `requestBody.description`.
     pub doc: Option<String>,
-    /// Constraints of the body schema (single media type only).
-    pub constraints: crate::ir::types::Constraints,
-    /// Untyped constraints of each entry of `contents` when there are several.
-    /// They are checked on the value of the variant.
-    pub variant_constraints: Vec<crate::ir::types::Constraints>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -972,16 +967,7 @@ fn body(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Option<Body> {
     if contents.is_empty() {
         return None;
     }
-    // The body's type checks every keyword of its schema where it decodes: the body has no constraints of its own.
-    let constraints = crate::ir::types::Constraints::default();
-    let variant_constraints = vec![];
-    Some(Body {
-        required: json::flag(&rb, "required"),
-        contents,
-        doc: json::string(&rb, "description"),
-        constraints,
-        variant_constraints,
-    })
+    Some(Body { required: json::flag(&rb, "required"), contents, doc: json::string(&rb, "description") })
 }
 
 /// Returns `default`, `2XX` or `404`. Anything else is not a response key.
