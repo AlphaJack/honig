@@ -309,7 +309,6 @@ impl<T: DeserializeOwned> Items<T> {
 /// The status a request body decodes with: there is no response yet.
 const REQUEST: Option<u16> = None;
 
-/// No item is pinned: each is moved out of a list, a decoder or a boxed stream.
 /// What the producer of [`Items::produce`] sends its items to.
 #[derive(Debug)]
 pub struct ItemSink<T>(Arc<Mutex<Option<T>>>);
@@ -366,6 +365,7 @@ impl<T> Stream for Produced<T> {
 
 impl<T> Unpin for Produced<T> {}
 
+/// No item is pinned: each is moved out of a list, a decoder or a boxed stream.
 impl<T> Unpin for Items<T> {}
 
 impl<T> From<Vec<T>> for Items<T> {

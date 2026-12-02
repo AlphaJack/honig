@@ -672,6 +672,7 @@ fn extra_inits(s: &Struct, extra: &proc_macro2::Ident) -> Option<TokenStream> {
     Some(quote!(#(#maps: std::collections::BTreeMap::new(),)* #extra: #other,))
 }
 
+/// Adds the struct of the object type `id` with `attrs`, and the items that go with it.
 fn structure(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, s: &Struct, attrs: &TokenStream) {
     let def = space.types.get(id);
     let name = type_ident(&def.name);

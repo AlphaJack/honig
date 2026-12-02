@@ -101,7 +101,8 @@ pub use ipnet;
 #[cfg(feature = "jiff")]
 pub use jiff;
 pub use links::Exchange;
-/// The string header helpers that generated code calls. Your code uses the `headers()` of `http`.
+/// The header and body helpers of a request and a response that generated code calls. Your code uses the
+/// `headers()` of `http`.
 #[doc(hidden)]
 pub use message::Message;
 pub use message::{Request, Response};

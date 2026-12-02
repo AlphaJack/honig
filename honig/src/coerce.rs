@@ -12,8 +12,8 @@ use crate::raw_value::RAW_VALUE;
 #[derive(Debug)]
 pub struct Coerce(pub Value);
 
-#[derive(Debug)]
 /// Error of the [`Coerce`] deserializer.
+#[derive(Debug)]
 pub struct CoerceError(pub(crate) String);
 
 impl fmt::Display for CoerceError {

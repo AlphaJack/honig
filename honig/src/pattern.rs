@@ -65,25 +65,6 @@ fn is_match(re: Option<&regress::Regex>, s: &str) -> bool {
     re.is_some_and(|re| re.find(s).is_some())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_pattern_matches_anywhere_and_one_that_does_not_compile_matches_nothing() {
-        static RE: Pattern = Pattern::new("^[a-z]+$");
-        assert!(pattern_matches(&RE, "abc") && !pattern_matches(&RE, "ABC"));
-        assert!(pattern_matches_dyn(r"[\-\_]", "_"), "plain ECMA-262 when Unicode mode refuses it");
-        assert!(!pattern_matches_dyn("(", "anything"));
-    }
-
-    #[test]
-    fn a_pattern_compiles_with_or_without_unicode() {
-        assert!(compiles("^[a-z]+$") && compiles(r"[\-\_]"));
-        assert!(!compiles("(a"));
-    }
-}
-
 /// Reads the undeclared names of a struct that `patterns[index]` matches, each value decoded as `T`.
 ///
 /// A name that an earlier pattern matches too is checked here but kept by that pattern's map, so it is written once.
@@ -175,5 +156,24 @@ pub struct Closed;
 impl serde::Serialize for Closed {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         serde::ser::SerializeMap::end(s.serialize_map(Some(0))?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pattern_matches_anywhere_and_one_that_does_not_compile_matches_nothing() {
+        static RE: Pattern = Pattern::new("^[a-z]+$");
+        assert!(pattern_matches(&RE, "abc") && !pattern_matches(&RE, "ABC"));
+        assert!(pattern_matches_dyn(r"[\-\_]", "_"), "plain ECMA-262 when Unicode mode refuses it");
+        assert!(!pattern_matches_dyn("(", "anything"));
+    }
+
+    #[test]
+    fn a_pattern_compiles_with_or_without_unicode() {
+        assert!(compiles("^[a-z]+$") && compiles(r"[\-\_]"));
+        assert!(!compiles("(a"));
     }
 }

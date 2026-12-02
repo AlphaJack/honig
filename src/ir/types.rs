@@ -22,12 +22,12 @@ use super::names::{Name, unique};
 
 /// `$ref` and alias chains followed before giving up: a chain may loop.
 pub(crate) const MAX_ALIAS_HOPS: usize = 32;
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 /// Index of a named type in a `TypeSpace`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct TypeId(pub usize);
 
-#[derive(Debug, Clone, PartialEq)]
 /// A type expression. It is what a value of a schema contains in terms that every target language can spell.
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Ty {
     /// A boolean.
     Bool,
@@ -170,8 +170,8 @@ impl Ty {
     }
 }
 
-#[derive(Debug, Clone)]
 /// A named type.
+#[derive(Debug, Clone)]
 pub(crate) struct TypeDef {
     /// Type name that is unique in the API.
     pub name: Name,
@@ -405,8 +405,8 @@ impl XmlHint {
     }
 }
 
-#[derive(Debug, Clone)]
 /// The shape of a named type.
+#[derive(Debug, Clone)]
 pub(crate) enum Kind {
     /// An object with known properties.
     Struct(Struct),
@@ -430,8 +430,8 @@ pub(crate) enum Kind {
     Pending,
 }
 
-#[derive(Debug, Clone)]
 /// A scalar that accepts only the values its keywords allow.
+#[derive(Debug, Clone)]
 pub(crate) struct Checked {
     /// The type of the value: `String`, an integer, a float or `Decimal`.
     pub base: Ty,
@@ -439,8 +439,8 @@ pub(crate) struct Checked {
     pub constraints: Constraints,
 }
 
-#[derive(Debug, Clone)]
 /// One value of a string enum.
+#[derive(Debug, Clone)]
 pub(crate) struct EnumValue {
     /// Variant name.
     pub name: Name,
@@ -450,8 +450,8 @@ pub(crate) struct EnumValue {
     pub doc: Option<String>,
 }
 
-#[derive(Debug, Clone, Default)]
 /// An object type.
+#[derive(Debug, Clone, Default)]
 pub(crate) struct Struct {
     /// Declared properties in document order.
     pub fields: Vec<Field>,
@@ -469,8 +469,8 @@ pub(crate) struct Struct {
     pub additional_constraints: Box<Constraints>,
 }
 
-#[derive(Debug, Clone)]
 /// One property of a struct.
+#[derive(Debug, Clone)]
 pub(crate) struct Field {
     /// Field name.
     pub name: Name,
@@ -515,8 +515,8 @@ pub(crate) enum Access {
     WriteOnly,
 }
 
-#[derive(Debug, Clone)]
 /// A `oneOf` / `anyOf` type.
+#[derive(Debug, Clone)]
 pub(crate) struct Union {
     /// Variants in document order.
     pub variants: Vec<Variant>,
@@ -532,8 +532,8 @@ pub(crate) struct Union {
     pub exclusive: bool,
 }
 
-#[derive(Debug, Clone)]
 /// One variant of a union.
+#[derive(Debug, Clone)]
 pub(crate) struct Variant {
     /// Variant name.
     pub name: Name,
@@ -546,8 +546,8 @@ pub(crate) struct Variant {
     pub constraints: Constraints,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
 /// How a union picks its variant.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum UnionMode {
     /// Select by the string value of a property.
     Tagged {

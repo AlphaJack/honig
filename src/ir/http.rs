@@ -18,8 +18,8 @@ use crate::json::{escape_token, join};
 mod links;
 mod not_modified;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 /// Parameter location.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Location {
     /// `in: path`.
     Path,
@@ -35,8 +35,8 @@ pub(crate) enum Location {
     Part,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Parameter encoding style.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Style {
     /// `simple`: `a,b`.
     Simple,
@@ -58,8 +58,8 @@ pub(crate) enum Style {
     TabDelimited,
 }
 
-#[derive(Debug, Clone)]
 /// One parameter of an operation.
+#[derive(Debug, Clone)]
 pub(crate) struct Param {
     /// Field name.
     pub name: Name,
@@ -115,8 +115,8 @@ impl ItemLimits {
     }
 }
 
-#[derive(Debug, Clone)]
 /// One media type of a body.
+#[derive(Debug, Clone)]
 pub(crate) struct Content {
     /// The declared media type (may be a range like `image/*`).
     pub media: String,
@@ -161,8 +161,8 @@ impl Content {
     }
 }
 
-#[derive(Debug, Clone)]
 /// A request body.
+#[derive(Debug, Clone)]
 pub(crate) struct Body {
     /// `requestBody.required`.
     pub required: bool,
@@ -172,8 +172,8 @@ pub(crate) struct Body {
     pub doc: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// The status codes a response covers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Status {
     /// One status code.
     Code(u16),
@@ -183,8 +183,8 @@ pub(crate) enum Status {
     Default,
 }
 
-#[derive(Debug, Clone)]
 /// One documented response.
+#[derive(Debug, Clone)]
 pub(crate) struct ResponseHeader {
     /// Field name.
     pub name: Name,
@@ -206,8 +206,8 @@ pub(crate) struct ResponseHeader {
     pub examples: Vec<(String, Value)>,
 }
 
-#[derive(Debug, Clone)]
 /// One documented response.
+#[derive(Debug, Clone)]
 pub(crate) struct Resp {
     /// Which status codes select it.
     pub status: Status,
@@ -248,8 +248,8 @@ impl Resp {
     }
 }
 
-#[derive(Debug, Clone)]
 /// A response link: values for another operation's parameters.
+#[derive(Debug, Clone)]
 pub(crate) struct Link {
     /// Key in the response's `links`.
     pub name: String,
@@ -265,8 +265,8 @@ pub(crate) struct Link {
     pub server: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
 /// How a link refers to its operation.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LinkTarget {
     /// `operationId`.
     Id(String),
@@ -274,8 +274,8 @@ pub(crate) enum LinkTarget {
     Pointer(String),
 }
 
-#[derive(Debug, Clone)]
 /// One operation: a method on a path.
+#[derive(Debug, Clone)]
 #[expect(clippy::struct_field_names, reason = "`operation_id` is the OpenAPI field it stores")]
 pub(crate) struct Operation {
     /// Name that is unique in the API.
@@ -320,8 +320,8 @@ impl Operation {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
 /// Where an operation is declared.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum OpKind {
     /// Under `paths`: the API serves it.
     Path,
@@ -341,8 +341,8 @@ pub(crate) enum OpKind {
     },
 }
 
-#[derive(Debug, Clone)]
 /// The API's HTTP side.
+#[derive(Debug, Clone)]
 pub(crate) struct Http {
     /// Every operation in document order.
     pub operations: Vec<Operation>,
