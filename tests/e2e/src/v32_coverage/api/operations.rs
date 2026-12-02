@@ -33,7 +33,11 @@ pub mod search_jars {
         ),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(
@@ -93,7 +97,11 @@ pub mod create_receipt {
         Created(types::Receipt),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
+    ::honig::response_error!(
+        Response {
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn created(body: types::Receipt) -> Self {
@@ -140,7 +148,11 @@ pub mod create_tasting {
         Created(types::Tasting),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
+    ::honig::response_error!(
+        Response {
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn created(body: types::Tasting) -> Self {
@@ -229,7 +241,11 @@ pub mod match_ {
         Ok(types::Listing),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::Listing) -> Self {
@@ -580,7 +596,7 @@ pub mod archive {
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
-            Self::Conflict(..) => "status 409 (Conflict)",
+            Self::Conflict(body) => format_args!("status 409 (Conflict): {}", ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -622,7 +638,7 @@ pub mod unarchive {
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
-            Self::Conflict(..) => "status 409 (Conflict)",
+            Self::Conflict(body) => format_args!("status 409 (Conflict): {}", ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -681,7 +697,9 @@ pub mod add_note {
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
-        Response { Self::Created { .. } => "status 201 (Created)", }
+        Response {
+            Self::Created { body,.. } => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+        }
     );
     impl Response {
         #[must_use]
@@ -755,7 +773,11 @@ pub mod find_box {
         Ok(types::Box_),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::Box_) -> Self {

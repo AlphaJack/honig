@@ -128,7 +128,7 @@ pub mod get_manifest {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
-            Self::Ok { .. } => "status 200 (Ok)",
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
             Self::NotFound => "status 404 (NotFound)",
         }
     );
