@@ -2419,10 +2419,10 @@ fn a_large_union_variant_is_boxed() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tender": tender}}));
     let files = common::generate(&doc, &crate::emit::Options::default());
     let types: String = common::file(&files, "types.rs").split_whitespace().collect();
-    assert!(types.contains("Variant1(Box<TenderVariant1>),String(String),"), "{types}");
+    assert!(types.contains("Object1(Box<TenderObject1>),String(String),"), "{types}");
     assert!(
         types.contains(
-            "implFrom<TenderVariant1>forTender{fnfrom(branch:TenderVariant1)->Self{Self::Variant1(Box::new(branch))"
+            "implFrom<TenderObject1>forTender{fnfrom(branch:TenderObject1)->Self{Self::Object1(Box::new(branch))"
         ),
         "{types}"
     );
@@ -2808,7 +2808,7 @@ fn a_reorder_of_union_branches_keeps_their_names() {
         items
     };
     let first = items(false);
-    assert!(first.iter().flatten().any(|l| l.contains("Variant4")), "{first:#?}");
+    assert!(first.iter().flatten().any(|l| l.contains("String2")), "{first:#?}");
     assert_eq!(first, items(true));
 }
 
@@ -3058,12 +3058,9 @@ fn union_variants_take_the_names_of_their_branches() {
         "{types}"
     );
     assert!(types.contains("pub enum Size {\n    SOrMOrL(SizeSOrMOrL),"), "{types}");
-    assert!(types.contains("pub enum Grade {\n    Variant2(GradeVariant2),"), "more than three values: {types}");
+    assert!(types.contains("pub enum Grade {\n    String1(GradeString1),"), "more than three values: {types}");
     assert!(types.contains("pub enum Item {\n    Candle(ProductCandle),\n    Jar(ProductJar),"), "{types}");
-    assert!(
-        types.contains("pub enum Pair {\n    ProductCandle(ProductCandle),\n    Variant2(PairVariant2),"),
-        "{types}"
-    );
+    assert!(types.contains("pub enum Pair {\n    ProductCandle(ProductCandle),\n    Object1(PairObject1),"), "{types}");
     assert!(
         types.contains("pub enum NoteVariants {\n    String(String),\n    Other(serde_json::Value),\n}"),
         "{types}"
