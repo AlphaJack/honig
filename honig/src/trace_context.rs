@@ -146,7 +146,7 @@ mod tests {
     #[cfg(feature = "tracing")]
     #[test]
     fn a_malformed_traceparent_names_no_span() {
-        for bad in [
+        for invalid in [
             "",
             "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7",
             "ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
@@ -155,7 +155,7 @@ mod tests {
             "00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01",
             "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-extra",
         ] {
-            assert!(span_context(bad, None).is_none(), "{bad}");
+            assert!(span_context(invalid, None).is_none(), "{invalid}");
         }
     }
 

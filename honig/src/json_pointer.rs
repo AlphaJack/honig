@@ -41,21 +41,21 @@ mod tests {
 
     #[test]
     fn a_pointer_escapes_every_tilde() {
-        for good in ["", "/", "/foo/bar~0/baz~1/%a", "/foo//bar", "/foo/bar/", "/~1.1", "/ ", "/a\u{00e9}"] {
-            assert!(is_json_pointer(good), "{good}");
+        for valid in ["", "/", "/foo/bar~0/baz~1/%a", "/foo//bar", "/foo/bar/", "/~1.1", "/ ", "/a\u{00e9}"] {
+            assert!(is_json_pointer(valid), "{valid}");
         }
-        for bad in ["/foo/bar~", "/~2", "/~-1", "/~~", "#", "#/", "a", "0", "a/a"] {
-            assert!(!is_json_pointer(bad), "{bad}");
+        for invalid in ["/foo/bar~", "/~2", "/~-1", "/~~", "#", "#/", "a", "0", "a/a"] {
+            assert!(!is_json_pointer(invalid), "{invalid}");
         }
     }
 
     #[test]
     fn a_relative_pointer_starts_with_levels_up() {
-        for good in ["1", "0/foo/bar", "2/0/baz/1/zip", "0#", "120/foo/bar", "1+1/a", "0-1#"] {
-            assert!(is_relative_json_pointer(good), "{good}");
+        for valid in ["1", "0/foo/bar", "2/0/baz/1/zip", "0#", "120/foo/bar", "1+1/a", "0-1#"] {
+            assert!(is_relative_json_pointer(valid), "{valid}");
         }
-        for bad in ["/foo/bar", "-1/foo/bar", "+1/foo/bar", "0##", "01/a", "01#", "", "1+/a", "a"] {
-            assert!(!is_relative_json_pointer(bad), "{bad}");
+        for invalid in ["/foo/bar", "-1/foo/bar", "+1/foo/bar", "0##", "01/a", "01#", "", "1+/a", "a"] {
+            assert!(!is_relative_json_pointer(invalid), "{invalid}");
         }
     }
 }

@@ -85,7 +85,7 @@ fn full_stack() -> axum::Router {
         .operation_layer(tower::filter::FilterLayer::new(|req: api::Request| {
             let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<Gated>>>();
             let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
-            if keys.any(|who| who == "mallory") {
+            if keys.any(|key| key == "mallory") {
                 return Err(api::ApiError::new(StatusCode::FORBIDDEN, "blocked"));
             }
             Ok(req)

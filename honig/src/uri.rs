@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn a_uri_reference_is_a_uri_or_a_relative_reference() {
-        for good in [
+        for valid in [
             "http://foo.bar/?baz=qux#quux",
             "//foo.bar/?baz=qux#quux",
             "/abc",
@@ -150,9 +150,9 @@ mod tests {
             "http://user:pass@host:80/p%20q",
             "urn:oasis:names:specification:docbook:dtd:xml:4.1.2",
         ] {
-            assert!(is_reference(good, Chars::Uri, false), "{good}");
+            assert!(is_reference(valid, Chars::Uri, false), "{valid}");
         }
-        for bad in [
+        for invalid in [
             "\\\\WINDOWS\\fileshare",
             "abc\\def",
             "#frag\\ment",
@@ -166,7 +166,7 @@ mod tests {
             "http://\u{00e9}.example/",
             "#a#b",
         ] {
-            assert!(!is_reference(bad, Chars::Uri, false), "{bad}");
+            assert!(!is_reference(invalid, Chars::Uri, false), "{invalid}");
         }
     }
 

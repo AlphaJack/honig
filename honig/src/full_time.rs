@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn a_time_has_an_offset_and_a_leap_second_only_at_the_end_of_a_utc_day() {
-        for good in [
+        for valid in [
             "08:30:06Z",
             "08:30:06.283185Z",
             "08:30:06+01:00",
@@ -178,9 +178,9 @@ mod tests {
             "23:59:60+00:00",
             "00:00:00-00:00",
         ] {
-            assert!(is_full_time(good), "{good}");
+            assert!(is_full_time(valid), "{valid}");
         }
-        for bad in [
+        for invalid in [
             "08:30:06",
             "8:30:06Z",
             "08:30Z",
@@ -197,7 +197,7 @@ mod tests {
             "\u{09e8}8:30:06Z",
             "",
         ] {
-            assert!(!is_full_time(bad), "{bad}");
+            assert!(!is_full_time(invalid), "{invalid}");
         }
     }
 

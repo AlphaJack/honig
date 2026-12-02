@@ -534,12 +534,12 @@ mod tests {
 
     #[test]
     fn a_body_that_does_not_decode_lists_one_violation() {
-        let r = undecoded("/sku", "`bad` does not match `^[A-Z]{3}$` at line 1 column 42");
-        assert_eq!(r.to_string(), "/body/sku: `bad` does not match `^[A-Z]{3}$`");
+        let r = undecoded("/sku", "`ab` does not match `^[A-Z]{3}$` at line 1 column 42");
+        assert_eq!(r.to_string(), "/body/sku: `ab` does not match `^[A-Z]{3}$`");
         let body: Value = serde_json::from_slice(r.problem().into_response().body().bytes()).unwrap();
         assert_eq!(
             body["errors"],
-            serde_json::json!([{"detail": "`bad` does not match `^[A-Z]{3}$`", "pointer": "#/sku"}])
+            serde_json::json!([{"detail": "`ab` does not match `^[A-Z]{3}$`", "pointer": "#/sku"}])
         );
     }
 
