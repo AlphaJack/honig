@@ -124,10 +124,12 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     let add = format!("cargo add honig@={version} -F {}", SHOP.join(","));
     let (code, _, err) = in_crate(&dir, &["generate", "--check"]);
     assert_eq!(code, Some(2));
-    assert!(err.contains(&format!("is missing. Run `{add}`")), "{err}");
+    assert!(err.ends_with(&format!("is missing. Run:\n\n{add}\n")), "{err}");
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(0), "{err}");
-    assert!(err.contains(&format!("hint: run `{add}`\nhint: run `cargo add serde -F derive`")), "{err}");
+    // The dependencies come last as bare commands: the block pastes into a shell.
+    let paste = format!("Run:\n\n{add}\ncargo add serde -F derive\ncargo add serde_json\n");
+    assert!(err.ends_with(&paste), "{err}");
     assert!(dir.join("src").join("api").join("mod.rs").is_file(), "generate wrote no module");
     std::fs::remove_dir_all(dir.join("src").join("api")).unwrap();
     add_runtime(&dir, SHOP);
@@ -349,7 +351,10 @@ fn generate_reports_errors_warnings_and_hints_and_never_edits_the_manifest() {
     // A feature that the code needs is missing: nothing is written, and the error says the line that adds it.
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(2), "{err}");
-    assert!(err.contains("lacks the features that generated code needs. Run `cargo add honig -F server`"), "{err}");
+    assert!(
+        err.ends_with("lacks the features that generated code needs. Run:\n\ncargo add honig -F server\n"),
+        "{err}"
+    );
     assert!(!dir.join("src").join("api").exists(), "a module was written");
     std::fs::write(dir.join("Cargo.toml"), manifest.replace("[\"client\"]", "[\"client\", \"server\"]")).unwrap();
     let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
@@ -357,13 +362,8 @@ fn generate_reports_errors_warnings_and_hints_and_never_edits_the_manifest() {
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(0), "{err}");
     assert_eq!(std::fs::read_to_string(dir.join("Cargo.toml")).unwrap(), manifest, "generate edited Cargo.toml");
-    for line in [
-        "no operation has operationId `elsewhere`",
-        "hint: run `cargo add serde -F derive`",
-        "hint: run `cargo add serde_json`",
-    ] {
-        assert!(err.contains(line), "{line} missing from:\n{err}");
-    }
+    assert!(err.contains("no operation has operationId `elsewhere`"), "{err}");
+    assert!(err.ends_with("Run:\n\ncargo add serde -F derive\ncargo add serde_json\n"), "{err}");
     assert!(!err.contains("pub mod api"), "src/lib.rs declares the module:\n{err}");
 
     let (code, out, err) = in_crate(&dir, &["generate", "--quiet"]);

@@ -342,14 +342,9 @@ fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<E
 }
 
 /// Tells the user what is still missing in their crate. `runtime` lists the `honig` features that the modules need.
+/// The missing dependencies come last as bare `cargo add` lines, so the block pastes into a shell.
 fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
     let deps = settings::Manifest::load(manifest).unwrap_or_default();
-    if deps.runtime().is_none() {
-        eprintln!("hint: run `{}`", crate::manifest::add_line(runtime));
-    }
-    for line in serde_lines(&deps) {
-        eprintln!("hint: run `{line}`");
-    }
     for cfg in cfgs {
         let module = module_name(cfg);
         let declared = ["lib.rs", "main.rs"]
@@ -359,6 +354,11 @@ fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
         if !declared {
             eprintln!("hint: add `pub mod {module};` to src/lib.rs (or src/main.rs)");
         }
+    }
+    let runtime = deps.runtime().is_none().then(|| crate::manifest::add_line(runtime));
+    let lines: Vec<String> = runtime.into_iter().chain(serde_lines(&deps).into_iter().map(String::from)).collect();
+    if !lines.is_empty() {
+        eprintln!("hint: generated code needs these dependencies. Run:\n\n{}", lines.join("\n"));
     }
 }
 
