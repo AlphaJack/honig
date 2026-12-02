@@ -1191,7 +1191,10 @@ fn a_body_of_your_own_type_is_left_to_it() {
     };
     // `Note` is a checked type: decoding it, whatever the media type, checks its `not`.
     let (types, _) = generate("shape-own-body-generated", None);
-    assert!(types.contains("pub struct Note(pub(super) NoteFields);") && types.contains("matches `not`"), "{types}");
+    assert!(
+        types.contains("pub struct Note(pub(super) NoteProperties);") && types.contains("matches `not`"),
+        "{types}"
+    );
     let (types, _) = generate("shape-own-body-yours", Some("crate::Note"));
     assert!(!types.contains("matches `not`"), "{types}");
 }
@@ -3374,7 +3377,7 @@ fn a_merged_struct_stores_the_names_that_a_member_pattern_judges() {
         &crate::emit::Options::default(),
     );
     let types: String = common::file(&files, "types.rs").split_whitespace().collect();
-    let fields = types.split_once("pubstructScoresFields{").map(|(_, rest)| rest).unwrap_or_default();
+    let fields = types.split_once("pubstructScoresProperties{").map(|(_, rest)| rest).unwrap_or_default();
     let fields = fields.split_once('}').map(|(f, _)| f).unwrap_or_default();
     assert!(fields.contains("additional_properties:std::collections::BTreeMap<String,serde_json::Value>"), "{fields}");
 }
@@ -3501,4 +3504,24 @@ fn a_component_named_like_a_standard_type() {
     assert!(types.contains("pubstructResult_(") && types.contains("pubcode:Option<Result_>,"), "{types}");
     assert!(types.contains("String(String),"), "{types}");
     assert!(!types.contains("pubtype") && !types.contains("String2"), "{types}");
+}
+
+/// A struct with a rule about the whole value keeps its name as the checked type. Its plain struct is named after the
+/// properties that it holds.
+#[test]
+fn the_plain_struct_of_a_checked_struct_is_named_after_its_properties() {
+    let doc = json!({
+        "openapi": "3.2.0", "info": {"title": "T", "version": "1"}, "paths": {},
+        "components": {"schemas": {
+            "Product": {"type": "object", "dependentRequired": {"discount": ["price"]}, "properties": {
+                "price": {"type": "integer"}, "discount": {"type": "integer"},
+            }},
+        }},
+    });
+    let types: String =
+        common::file(&common::generate("plain-struct", &doc, &crate::emit::Options::default()), "types.rs")
+            .split_whitespace()
+            .collect();
+    assert!(types.contains("pubstructProductProperties{"), "{types}");
+    assert!(!types.contains("ProductFields"), "{types}");
 }

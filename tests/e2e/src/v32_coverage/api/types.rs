@@ -67,11 +67,11 @@ impl From<NoteImageNote> for Note {
 }
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct TextNote(pub(super) TextNoteFields);
-::honig::checked_deserialize!(TextNote, TextNoteFields, once);
+pub struct TextNote(pub(super) TextNoteProperties);
+::honig::checked_deserialize!(TextNote, TextNoteProperties, once);
 impl TextNote {
     fn checked(
-        value: TextNoteFields,
+        value: TextNoteProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -100,8 +100,8 @@ impl TextNote {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(TextNote, TextNoteFields);
-::honig::checked_impls!(TextNote, TextNoteFields);
+::honig::checked_json!(TextNote, TextNoteProperties);
+::honig::checked_impls!(TextNote, TextNoteProperties);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SalesReport {
@@ -310,11 +310,11 @@ impl Default for GiftCard {
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Seal(pub(super) SealFields);
-::honig::checked_deserialize!(Seal, SealFields, once);
+pub struct Seal(pub(super) SealProperties);
+::honig::checked_deserialize!(Seal, SealProperties, once);
 impl Seal {
     fn checked(
-        value: SealFields,
+        value: SealProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -349,8 +349,8 @@ impl Seal {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Seal, SealFields);
-::honig::checked_impls!(Seal, SealFields);
+::honig::checked_json!(Seal, SealProperties);
+::honig::checked_impls!(Seal, SealProperties);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Stock {
@@ -674,11 +674,11 @@ impl Receipt {
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Page(pub(super) PageFields);
-::honig::checked_deserialize!(Page, PageFields, once);
+pub struct Page(pub(super) PageProperties);
+::honig::checked_deserialize!(Page, PageProperties, once);
 impl Page {
     fn checked(
-        value: PageFields,
+        value: PageProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -706,8 +706,8 @@ impl Page {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Page, PageFields);
-::honig::checked_impls!(Page, PageFields);
+::honig::checked_json!(Page, PageProperties);
+::honig::checked_impls!(Page, PageProperties);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum StoreCode {
     S0000,
@@ -3377,11 +3377,11 @@ impl From<OneOfOverlapVariant1> for OneOfOverlap {
 /// TextNote
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NoteTextNote(pub(super) NoteTextNoteFields);
-::honig::checked_deserialize!(NoteTextNote, NoteTextNoteFields, once);
+pub struct NoteTextNote(pub(super) NoteTextNoteProperties);
+::honig::checked_deserialize!(NoteTextNote, NoteTextNoteProperties, once);
 impl NoteTextNote {
     fn checked(
-        value: NoteTextNoteFields,
+        value: NoteTextNoteProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3410,8 +3410,8 @@ impl NoteTextNote {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(NoteTextNote, NoteTextNoteFields);
-::honig::checked_impls!(NoteTextNote, NoteTextNoteFields);
+::honig::checked_json!(NoteTextNote, NoteTextNoteProperties);
+::honig::checked_impls!(NoteTextNote, NoteTextNoteProperties);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct NoteTextNoteKind;
 impl NoteTextNoteKind {
@@ -4410,7 +4410,7 @@ impl TastingLotRequest {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct TextNoteFields {
+    pub struct TextNoteProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4432,7 +4432,7 @@ impl TastingLotRequest {
         pub rgb: Option<TextNoteRgb>,
     }
 }
-impl TextNoteFields {
+impl TextNoteProperties {
     #[must_use]
     pub const fn new(text: String) -> Self {
         Self {
@@ -4446,7 +4446,7 @@ impl TextNoteFields {
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
-    pub struct SealFields {
+    pub struct SealProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4455,7 +4455,7 @@ impl TextNoteFields {
         pub batch: Option<SealBatch>,
     }
 }
-impl SealFields {
+impl SealProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self { batch: None }
@@ -4464,7 +4464,7 @@ impl SealFields {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct PageFields {
+    pub struct PageProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4481,7 +4481,7 @@ impl SealFields {
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl PageFields {
+impl PageProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4559,7 +4559,7 @@ impl From<CropVariant1> for CropVariants {
 ::honig::object! {
     /// TextNote
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct NoteTextNoteFields {
+    pub struct NoteTextNoteProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4587,7 +4587,7 @@ impl From<CropVariant1> for CropVariants {
         pub size: Option<i64>,
     }
 }
-impl NoteTextNoteFields {
+impl NoteTextNoteProperties {
     #[must_use]
     pub const fn new(text: String) -> Self {
         Self {
@@ -4741,7 +4741,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TextNote => super::TextNoteFields, try_from super::TextNote;
+        TextNote => super::TextNoteProperties, try_from super::TextNote;
         required {
             text(text): R0: String = "text",
         }
@@ -4791,7 +4791,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Seal => super::SealFields, try_from super::Seal;
+        Seal => super::SealProperties, try_from super::Seal;
         required {}
         optional {
             batch(batch): types::SealBatch = "batch" => some, None,
@@ -4815,7 +4815,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Page => super::PageFields, try_from super::Page;
+        Page => super::PageProperties, try_from super::Page;
         required {}
         optional {
             next(next): String = "next" => some, None,
@@ -4862,7 +4862,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        NoteTextNote => super::NoteTextNoteFields, try_from super::NoteTextNote;
+        NoteTextNote => super::NoteTextNoteProperties, try_from super::NoteTextNote;
         required {
             text(text): R0: String = "text",
         }
@@ -5185,7 +5185,7 @@ pub mod builders {
         TastingLotRequest => super::TastingLotRequest; required {} optional {} fixed {}
     }
     ::honig::typestate_builder! {
-        TextNoteFields => super::TextNoteFields;
+        TextNoteProperties => super::TextNoteProperties;
         required {
             text(text): R0: String = "text",
         }
@@ -5197,7 +5197,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SealFields => super::SealFields;
+        SealProperties => super::SealProperties;
         required {}
         optional {
             batch(batch): types::SealBatch = "batch" => some, None,
@@ -5205,7 +5205,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PageFields => super::PageFields;
+        PageProperties => super::PageProperties;
         required {}
         optional {
             next(next): String = "next" => some, None,
@@ -5216,7 +5216,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        NoteTextNoteFields => super::NoteTextNoteFields;
+        NoteTextNoteProperties => super::NoteTextNoteProperties;
         required {
             text(text): R0: String = "text",
         }

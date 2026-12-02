@@ -6,11 +6,11 @@
 /// See also: <https://example.com/product>
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Product(pub(super) ProductFields);
-::honig::checked_deserialize!(Product, ProductFields, once);
+pub struct Product(pub(super) ProductProperties);
+::honig::checked_deserialize!(Product, ProductProperties, once);
 impl Product {
     fn checked(
-        value: ProductFields,
+        value: ProductProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -33,15 +33,15 @@ impl Product {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Product, ProductFields);
-::honig::checked_impls!(Product, ProductFields);
+::honig::checked_json!(Product, ProductProperties);
+::honig::checked_impls!(Product, ProductProperties);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Candle(pub(super) CandleFields);
-::honig::checked_deserialize!(Candle, CandleFields, once);
+pub struct Candle(pub(super) CandleProperties);
+::honig::checked_deserialize!(Candle, CandleProperties, once);
 impl Candle {
     fn checked(
-        value: CandleFields,
+        value: CandleProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -64,8 +64,8 @@ impl Candle {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Candle, CandleFields);
-::honig::checked_impls!(Candle, CandleFields);
+::honig::checked_json!(Candle, CandleProperties);
+::honig::checked_impls!(Candle, CandleProperties);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Jar(pub(super) Product);
@@ -114,11 +114,11 @@ impl Jar {
 ::honig::checked_impls!(Jar, Product);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Owner(pub(super) OwnerFields);
-::honig::checked_deserialize!(Owner, OwnerFields, once);
+pub struct Owner(pub(super) OwnerProperties);
+::honig::checked_deserialize!(Owner, OwnerProperties, once);
 impl Owner {
     fn checked(
-        value: OwnerFields,
+        value: OwnerProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -139,8 +139,8 @@ impl Owner {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Owner, OwnerFields);
-::honig::checked_impls!(Owner, OwnerFields);
+::honig::checked_json!(Owner, OwnerProperties);
+::honig::checked_impls!(Owner, OwnerProperties);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Shape(pub(super) ShapeVariants);
@@ -312,11 +312,11 @@ pub enum ProductKind {
 ::honig::str_enum_impls!(ProductKind { Candle => "candle", Jar => "jar" });
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ProductAttrs(pub(super) AttrsFields);
-::honig::checked_deserialize!(ProductAttrs, AttrsFields, once);
+pub struct ProductAttrs(pub(super) AttrsProperties);
+::honig::checked_deserialize!(ProductAttrs, AttrsProperties, once);
 impl ProductAttrs {
     fn checked(
-        value: AttrsFields,
+        value: AttrsProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -392,8 +392,8 @@ impl ProductAttrs {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ProductAttrs, AttrsFields);
-::honig::checked_impls!(ProductAttrs, AttrsFields);
+::honig::checked_json!(ProductAttrs, AttrsProperties);
+::honig::checked_impls!(ProductAttrs, AttrsProperties);
 #[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductWeight(pub(super) f64);
@@ -430,11 +430,11 @@ pub type CandleName = ProductName;
 pub type CandleKind = ProductKind;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct CandleAttrs(pub(super) CandleAttrsFields);
-::honig::checked_deserialize!(CandleAttrs, CandleAttrsFields, once);
+pub struct CandleAttrs(pub(super) CandleAttrsProperties);
+::honig::checked_deserialize!(CandleAttrs, CandleAttrsProperties, once);
 impl CandleAttrs {
     fn checked(
-        value: CandleAttrsFields,
+        value: CandleAttrsProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -510,8 +510,8 @@ impl CandleAttrs {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(CandleAttrs, CandleAttrsFields);
-::honig::checked_impls!(CandleAttrs, CandleAttrsFields);
+::honig::checked_json!(CandleAttrs, CandleAttrsProperties);
+::honig::checked_impls!(CandleAttrs, CandleAttrsProperties);
 pub type CandleWeight = ProductWeight;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -802,11 +802,11 @@ impl JarIfObjectKind {
 /// See also: <https://example.com/product>
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ProductRequest(pub(super) ProductRequestFields);
-::honig::checked_deserialize!(ProductRequest, ProductRequestFields, once);
+pub struct ProductRequest(pub(super) ProductRequestProperties);
+::honig::checked_deserialize!(ProductRequest, ProductRequestProperties, once);
 impl ProductRequest {
     fn checked(
-        value: ProductRequestFields,
+        value: ProductRequestProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -829,15 +829,15 @@ impl ProductRequest {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ProductRequest, ProductRequestFields);
-::honig::checked_impls!(ProductRequest, ProductRequestFields);
+::honig::checked_json!(ProductRequest, ProductRequestProperties);
+::honig::checked_impls!(ProductRequest, ProductRequestProperties);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct CandleRequest(pub(super) CandleRequestFields);
-::honig::checked_deserialize!(CandleRequest, CandleRequestFields, once);
+pub struct CandleRequest(pub(super) CandleRequestProperties);
+::honig::checked_deserialize!(CandleRequest, CandleRequestProperties, once);
 impl CandleRequest {
     fn checked(
-        value: CandleRequestFields,
+        value: CandleRequestProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -860,8 +860,8 @@ impl CandleRequest {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(CandleRequest, CandleRequestFields);
-::honig::checked_impls!(CandleRequest, CandleRequestFields);
+::honig::checked_json!(CandleRequest, CandleRequestProperties);
+::honig::checked_impls!(CandleRequest, CandleRequestProperties);
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct JarRequest(pub(super) ProductRequest);
@@ -1016,7 +1016,7 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
     ///
     /// See also: <https://example.com/product>
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct ProductFields {
+    pub struct ProductProperties {
         pub id: ProductId,
         pub name: ProductName,
         pub kind: ProductKind,
@@ -1057,7 +1057,7 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct CandleFields {
+    pub struct CandleProperties {
         pub id: CandleId,
         pub name: CandleName,
         pub kind: CandleKind,
@@ -1104,7 +1104,7 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct OwnerFields {
+    pub struct OwnerProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -1113,7 +1113,7 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
         pub children: Option<Vec<Owner>>,
     }
 }
-impl OwnerFields {
+impl OwnerProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self { children: None }
@@ -1188,14 +1188,14 @@ impl From<Jar> for ShapeVariants {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct AttrsFields {
-        #[serde(flatten, deserialize_with = "AttrsFields::read_pattern_1")]
+    pub struct AttrsProperties {
+        #[serde(flatten, deserialize_with = "AttrsProperties::read_pattern_1")]
         pub pattern_1: std::collections::BTreeMap<String, String>,
-        #[serde(flatten, deserialize_with = "AttrsFields::read_additional_properties")]
+        #[serde(flatten, deserialize_with = "AttrsProperties::read_additional_properties")]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl AttrsFields {
+impl AttrsProperties {
     #[doc(hidden)]
     pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
         d: D,
@@ -1209,7 +1209,7 @@ impl AttrsFields {
         ::honig::__private::other_entries(d, &["^x_"])
     }
 }
-impl AttrsFields {
+impl AttrsProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -1218,7 +1218,7 @@ impl AttrsFields {
         }
     }
 }
-pub type CandleAttrsFields = AttrsFields;
+pub type CandleAttrsProperties = AttrsProperties;
 ::honig::object! {
     /// Product
     ///
@@ -1226,7 +1226,7 @@ pub type CandleAttrsFields = AttrsFields;
     ///
     /// See also: <https://example.com/product>
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct ProductRequestFields {
+    pub struct ProductRequestProperties {
         pub name: ProductName,
         pub kind: ProductKind,
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
@@ -1273,7 +1273,7 @@ pub type CandleAttrsFields = AttrsFields;
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-    pub struct CandleRequestFields {
+    pub struct CandleRequestProperties {
         pub name: CandleName,
         pub kind: CandleKind,
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
@@ -1583,7 +1583,7 @@ pub struct JarElse(pub(super) serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        Product => super::ProductFields, try_from super::Product;
+        Product => super::ProductProperties, try_from super::Product;
         required {
             id(id): R0: types::ProductId = "id",
             name(name): R1: types::ProductName = "name",
@@ -1600,7 +1600,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Candle => super::CandleFields, try_from super::Candle;
+        Candle => super::CandleProperties, try_from super::Candle;
         required {
             id(id): R0: types::CandleId = "id",
             name(name): R1: types::CandleName = "name",
@@ -1618,7 +1618,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Owner => super::OwnerFields, try_from super::Owner;
+        Owner => super::OwnerProperties, try_from super::Owner;
         required {}
         optional {
             children(children): Vec<types::Owner> = "children" => some, None,
@@ -1635,7 +1635,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ProductAttrs => super::AttrsFields, try_from super::ProductAttrs;
+        ProductAttrs => super::AttrsProperties, try_from super::ProductAttrs;
         required {}
         optional {}
         fixed {
@@ -1644,7 +1644,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        CandleAttrs => super::CandleAttrsFields, try_from super::CandleAttrs;
+        CandleAttrs => super::CandleAttrsProperties, try_from super::CandleAttrs;
         required {}
         optional {}
         fixed {
@@ -1727,7 +1727,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProductRequest => super::ProductRequestFields, try_from super::ProductRequest;
+        ProductRequest => super::ProductRequestProperties, try_from super::ProductRequest;
         required {
             name(name): R0: types::ProductName = "name",
             kind(kind): R1: types::ProductKind = "kind",
@@ -1744,7 +1744,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        CandleRequest => super::CandleRequestFields, try_from super::CandleRequest;
+        CandleRequest => super::CandleRequestProperties, try_from super::CandleRequest;
         required {
             name(name): R0: types::CandleName = "name",
             kind(kind): R1: types::CandleKind = "kind",
@@ -1783,7 +1783,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ProductFields => super::ProductFields;
+        ProductProperties => super::ProductProperties;
         required {
             id(id): R0: types::ProductId = "id",
             name(name): R1: types::ProductName = "name",
@@ -1800,7 +1800,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        CandleFields => super::CandleFields;
+        CandleProperties => super::CandleProperties;
         required {
             id(id): R0: types::CandleId = "id",
             name(name): R1: types::CandleName = "name",
@@ -1818,7 +1818,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        OwnerFields => super::OwnerFields;
+        OwnerProperties => super::OwnerProperties;
         required {}
         optional {
             children(children): Vec<types::Owner> = "children" => some, None,
@@ -1826,7 +1826,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        AttrsFields => super::AttrsFields;
+        AttrsProperties => super::AttrsProperties;
         required {}
         optional {}
         fixed {
@@ -1835,7 +1835,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProductRequestFields => super::ProductRequestFields;
+        ProductRequestProperties => super::ProductRequestProperties;
         required {
             name(name): R0: types::ProductName = "name",
             kind(kind): R1: types::ProductKind = "kind",
@@ -1852,7 +1852,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        CandleRequestFields => super::CandleRequestFields;
+        CandleRequestProperties => super::CandleRequestProperties;
         required {
             name(name): R0: types::CandleName = "name",
             kind(kind): R1: types::CandleKind = "kind",
