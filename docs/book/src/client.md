@@ -32,7 +32,7 @@ When a browser or a cookie store manages the cookie of a scheme, pass `honig::Co
 
 ## Pass parameters
 
-Each method accepts the `Params` struct of its operation. `Params` has one field per parameter and one for the body.
+Each method accepts the `Params` struct of its operation. `Params` has one field per parameter and one for the body. A method of an operation without parameters and without a body accepts nothing: `client.stream_product_events()`.
 
 `Params::new` accepts the required values in this order:
 

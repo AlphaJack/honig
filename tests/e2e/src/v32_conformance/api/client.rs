@@ -43,10 +43,7 @@ impl<T> Client<T> {
     }
 }
 impl<T: ::honig::Transport> Client<T> {
-    pub async fn open(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::open::Params>,
-    ) -> Result<ops::open::Response, ::honig::ClientError> {
+    pub async fn open(&self) -> Result<ops::open::Response, ::honig::ClientError> {
         let path = String::from("/public");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -67,7 +64,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn inherits(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::inherits::Params>,
     ) -> Result<ops::inherits::Response, ::honig::ClientError> {
         let path = String::from("/inherits");
         let query = Vec::new();
@@ -92,10 +88,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn ping(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::ping::Params>,
-    ) -> Result<ops::ping::Response, ::honig::ClientError> {
+    pub async fn ping(&self) -> Result<ops::ping::Response, ::honig::ClientError> {
         let path = String::from("/ping");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -321,10 +314,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn cookies(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::cookies::Params>,
-    ) -> Result<ops::cookies::Response, ::honig::ClientError> {
+    pub async fn cookies(&self) -> Result<ops::cookies::Response, ::honig::ClientError> {
         let path = String::from("/cookies");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;

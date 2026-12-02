@@ -25,7 +25,6 @@ impl<T> Client<T> {
 impl<T: ::honig::Transport> Client<T> {
     pub async fn list_products(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::list_products::Params>,
     ) -> Result<ops::list_products::Response, ::honig::ClientError> {
         let path = String::from("/products");
         let query = Vec::new();
@@ -52,7 +51,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn tag_tree(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::tag_tree::Params>,
     ) -> Result<ops::tag_tree::Response, ::honig::ClientError> {
         let path = String::from("/tags");
         let query = Vec::new();
@@ -79,7 +77,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn any_page(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::any_page::Params>,
     ) -> Result<ops::any_page::Response, ::honig::ClientError> {
         let path = String::from("/any");
         let query = Vec::new();

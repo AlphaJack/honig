@@ -24,7 +24,7 @@ async fn orders_after_sign_in<T: api::Transport>(
     pkce: &honig::Pkce,
 ) -> Result<(honig::Token, Vec<types::Order>), Box<dyn std::error::Error + Send + Sync>> {
     let token = client.exchange_code_account(CLIENT_ID, None, code, REDIRECT_URI, pkce).await?;
-    let orders = client.list_orders(ops::list_orders::Params::new()).await?.into_result()?;
+    let orders = client.list_orders().await?.into_result()?;
     Ok((token, orders))
 }
 // ANCHOR_END: code

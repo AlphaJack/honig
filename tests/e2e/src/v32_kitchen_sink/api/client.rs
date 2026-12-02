@@ -1462,7 +1462,6 @@ impl<T: ::honig::Transport> WebhookClient<T> {
     pub async fn shared(
         &self,
         url: &str,
-        _p: impl ::honig::__private::IntoArg<'_, ops::shared::Params>,
     ) -> Result<ops::shared::Response, ::honig::ClientError> {
         let path = url.to_owned();
         let query = Vec::new();

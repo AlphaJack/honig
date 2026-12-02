@@ -25,7 +25,6 @@ impl<T> Client<T> {
 impl<T: ::honig::Transport> Client<T> {
     pub async fn no_xml_object(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::no_xml_object::Params>,
     ) -> Result<ops::no_xml_object::Response, ::honig::ClientError> {
         let path = String::from("/no-xml-object");
         let query = Vec::new();
@@ -52,7 +51,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn no_xml_object_array(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::no_xml_object_array::Params>,
     ) -> Result<ops::no_xml_object_array::Response, ::honig::ClientError> {
         let path = String::from("/no-xml-object/array");
         let query = Vec::new();
@@ -115,7 +113,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn xml_array_item_names(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::xml_array_item_names::Params>,
     ) -> Result<ops::xml_array_item_names::Response, ::honig::ClientError> {
         let path = String::from("/arrays/item-names");
         let query = Vec::new();
@@ -142,10 +139,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn xml_array_name_without_wrapper(
         &self,
-        _p: impl ::honig::__private::IntoArg<
-            '_,
-            ops::xml_array_name_without_wrapper::Params,
-        >,
     ) -> Result<ops::xml_array_name_without_wrapper::Response, ::honig::ClientError> {
         let path = String::from("/arrays/unwrapped-name");
         let query = Vec::new();
@@ -172,7 +165,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn xml_array_wrapped(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::xml_array_wrapped::Params>,
     ) -> Result<ops::xml_array_wrapped::Response, ::honig::ClientError> {
         let path = String::from("/arrays/wrapped");
         let query = Vec::new();
@@ -199,10 +191,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn xml_array_wrapped_item_names(
         &self,
-        _p: impl ::honig::__private::IntoArg<
-            '_,
-            ops::xml_array_wrapped_item_names::Params,
-        >,
     ) -> Result<ops::xml_array_wrapped_item_names::Response, ::honig::ClientError> {
         let path = String::from("/arrays/wrapped-item-names");
         let query = Vec::new();
@@ -229,7 +217,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn xml_array_wrapped_renamed(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::xml_array_wrapped_renamed::Params>,
     ) -> Result<ops::xml_array_wrapped_renamed::Response, ::honig::ClientError> {
         let path = String::from("/arrays/wrapped-renamed");
         let query = Vec::new();
@@ -256,10 +243,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn elements_with_attributes_and_text(
         &self,
-        _p: impl ::honig::__private::IntoArg<
-            '_,
-            ops::elements_with_attributes_and_text::Params,
-        >,
     ) -> Result<ops::elements_with_attributes_and_text::Response, ::honig::ClientError> {
         let path = String::from("/products");
         let query = Vec::new();
@@ -286,10 +269,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn referenced_element_with_cdata(
         &self,
-        _p: impl ::honig::__private::IntoArg<
-            '_,
-            ops::referenced_element_with_cdata::Params,
-        >,
     ) -> Result<ops::referenced_element_with_cdata::Response, ::honig::ClientError> {
         let path = String::from("/docs");
         let query = Vec::new();
@@ -316,7 +295,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn ordered_elements(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::ordered_elements::Params>,
     ) -> Result<ops::ordered_elements::Response, ::honig::ClientError> {
         let path = String::from("/one-two-three");
         let query = Vec::new();
@@ -343,7 +321,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn ordered_elements_and_text(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::ordered_elements_and_text::Params>,
     ) -> Result<ops::ordered_elements_and_text::Response, ::honig::ClientError> {
         let path = String::from("/report");
         let query = Vec::new();
@@ -370,7 +347,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn xml_with_null_values(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::xml_with_null_values::Params>,
     ) -> Result<ops::xml_with_null_values::Response, ::honig::ClientError> {
         let path = String::from("/product");
         let query = Vec::new();

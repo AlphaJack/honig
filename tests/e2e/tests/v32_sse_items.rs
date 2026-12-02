@@ -116,9 +116,7 @@ fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
         assert!(refused.contains("400") && refused.contains(why), "{refused}");
     }
     let read = honig::block_on(async {
-        let Ok(api::Streamed::Ok(mut items)) = client.hive_top(ops::hive_top::Params {}).await else {
-            panic!("the stream")
-        };
+        let Ok(api::Streamed::Ok(mut items)) = client.hive_top().await else { panic!("the stream") };
         let mut read = vec![];
         while let Some(item) = items.next().await {
             read.push(item.map_err(|e| e.to_string()));

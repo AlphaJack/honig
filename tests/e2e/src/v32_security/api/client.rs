@@ -116,10 +116,7 @@ impl<T: ::honig::Transport> Client<T> {
             )
             .await
     }
-    pub async fn public(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::public::Params>,
-    ) -> Result<ops::public::Response, ::honig::ClientError> {
+    pub async fn public(&self) -> Result<ops::public::Response, ::honig::ClientError> {
         let path = String::from("/public");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -138,10 +135,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn me(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::me::Params>,
-    ) -> Result<ops::me::Response, ::honig::ClientError> {
+    pub async fn me(&self) -> Result<ops::me::Response, ::honig::ClientError> {
         let path = String::from("/me");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -167,7 +161,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn list_deals(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::list_deals::Params>,
     ) -> Result<ops::list_deals::Response, ::honig::ClientError> {
         let path = String::from("/deals");
         let query = Vec::new();
@@ -192,10 +185,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn read(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::read::Params>,
-    ) -> Result<ops::read::Response, ::honig::ClientError> {
+    pub async fn read(&self) -> Result<ops::read::Response, ::honig::ClientError> {
         let path = String::from("/read");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -219,10 +209,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn write(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::write::Params>,
-    ) -> Result<ops::write::Response, ::honig::ClientError> {
+    pub async fn write(&self) -> Result<ops::write::Response, ::honig::ClientError> {
         let path = String::from("/write");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
@@ -248,7 +235,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn checkout(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::checkout::Params>,
     ) -> Result<ops::checkout::Response, ::honig::ClientError> {
         let path = String::from("/checkout");
         let query = Vec::new();
@@ -273,10 +259,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn login(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::login::Params>,
-    ) -> Result<ops::login::Response, ::honig::ClientError> {
+    pub async fn login(&self) -> Result<ops::login::Response, ::honig::ClientError> {
         let path = String::from("/login");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -300,10 +283,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn cert(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::cert::Params>,
-    ) -> Result<ops::cert::Response, ::honig::ClientError> {
+    pub async fn cert(&self) -> Result<ops::cert::Response, ::honig::ClientError> {
         let path = String::from("/cert");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -327,10 +307,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn oidc(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::oidc::Params>,
-    ) -> Result<ops::oidc::Response, ::honig::ClientError> {
+    pub async fn oidc(&self) -> Result<ops::oidc::Response, ::honig::ClientError> {
         let path = String::from("/oidc");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;

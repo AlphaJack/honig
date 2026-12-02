@@ -43,10 +43,7 @@ impl<T> Client<T> {
     }
 }
 impl<T: ::honig::Transport> Client<T> {
-    pub async fn private(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::private::Params>,
-    ) -> Result<ops::private::Response, ::honig::ClientError> {
+    pub async fn private(&self) -> Result<ops::private::Response, ::honig::ClientError> {
         let path = String::from("/private");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -70,10 +67,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn token(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::token::Params>,
-    ) -> Result<ops::token::Response, ::honig::ClientError> {
+    pub async fn token(&self) -> Result<ops::token::Response, ::honig::ClientError> {
         let path = String::from("/token");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
@@ -97,10 +91,7 @@ impl<T: ::honig::Transport> Client<T> {
             })
         }
     }
-    pub async fn keyed(
-        &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::keyed::Params>,
-    ) -> Result<ops::keyed::Response, ::honig::ClientError> {
+    pub async fn keyed(&self) -> Result<ops::keyed::Response, ::honig::ClientError> {
         let path = String::from("/keyed");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;

@@ -697,7 +697,7 @@ fn the_client_reads_only_what_the_format_allows() {
     let streamed = |body: &'static str| {
         let client = api::Client::new(Answer { content_type: "application/jsonl", location: "/", body });
         honig::block_on(async {
-            match client.get_log(ops::get_log::Params {}).await {
+            match client.get_log().await {
                 Ok(honig::Streamed::Ok(items)) => honig::Items::Stream(items).collect().await.is_ok(),
                 _ => false,
             }
