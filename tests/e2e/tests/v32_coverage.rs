@@ -6,7 +6,7 @@ use serde_json::json;
 #[test]
 fn const_properties_are_unit_types() {
     // `kind: {const: image}` is required. It is a unit struct and not a `String`.
-    let note = types::ImageNote::new("https://x".to_owned());
+    let note = types::ImageNote::new("https://x");
     let filled = json!({"kind": "image", "url": "https://x", "width": 64, "frame": {"color": "white", "width": 2},
         "sizes": [320, 640], "public": false, "encoding": "png", "source": "upload"});
     assert_eq!(serde_json::to_value(&note).unwrap(), filled);
@@ -75,8 +75,7 @@ fn nested_one_of_variants_are_pascal_case() {
 /// `null` in its place.
 #[test]
 fn a_value_that_does_not_write_out_does_not_build() {
-    let fields =
-        types::TextNoteProperties { point: Some([f64::NAN, 0.0]), ..types::TextNoteProperties::new("hi".to_owned()) };
+    let fields = types::TextNoteProperties { point: Some([f64::NAN, 0.0]), ..types::TextNoteProperties::new("hi") };
     let err = types::TextNote::try_from(fields).expect_err("NaN is no JSON number");
     assert!(err.to_string().contains("NaN") || err.to_string().contains("finite"), "{err}");
 }

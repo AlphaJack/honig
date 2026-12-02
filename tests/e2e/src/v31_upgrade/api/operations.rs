@@ -11,9 +11,9 @@ pub mod get_file {
     }
     impl Params {
         #[must_use]
-        pub const fn new(path: String) -> Self {
+        pub fn new(path: impl Into<String>) -> Self {
             Self {
-                path,
+                path: path.into(),
                 filter: None,
                 x_trace: None,
             }

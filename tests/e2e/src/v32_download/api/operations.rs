@@ -8,8 +8,8 @@ pub mod get_export {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String) -> Self {
-            Self { id }
+        pub fn new(id: impl Into<String>) -> Self {
+            Self { id: id.into() }
         }
     }
     pub mod builders {
@@ -60,8 +60,8 @@ pub mod get_thumbnail {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String) -> Self {
-            Self { id }
+        pub fn new(id: impl Into<String>) -> Self {
+            Self { id: id.into() }
         }
     }
     pub mod builders {
@@ -104,8 +104,8 @@ pub mod get_manifest {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String) -> Self {
-            Self { id }
+        pub fn new(id: impl Into<String>) -> Self {
+            Self { id: id.into() }
         }
     }
     pub mod builders {
@@ -164,8 +164,12 @@ pub mod replace_manifest {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String, body: Vec<String>) -> Self {
-            Self { if_match: None, id, body }
+        pub fn new(id: impl Into<String>, body: Vec<String>) -> Self {
+            Self {
+                if_match: None,
+                id: id.into(),
+                body,
+            }
         }
     }
     pub mod builders {

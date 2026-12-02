@@ -12,9 +12,9 @@ pub mod get_item {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String) -> Self {
+        pub fn new(id: impl Into<String>) -> Self {
             Self {
-                id,
+                id: id.into(),
                 tag: None,
                 x_trace: None,
                 session: None,
@@ -66,8 +66,8 @@ pub mod put_blob {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String, body: ::honig::Blob) -> Self {
-            Self { id, body }
+        pub fn new(id: impl Into<String>, body: ::honig::Blob) -> Self {
+            Self { id: id.into(), body }
         }
     }
     pub mod builders {

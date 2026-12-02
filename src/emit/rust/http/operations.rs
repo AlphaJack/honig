@@ -519,6 +519,12 @@ fn typed_arg(space: &Space<'_>, field: &impl Field) -> TokenStream {
     quote!(#n: #t)
 }
 
+/// Returns an argument of `Params::new`: text accepts anything that converts into it.
+fn new_arg(space: &Space<'_>, p: &Param) -> TokenStream {
+    let (n, t) = (snake_ident(&p.name), p.rust_ty(space));
+    if crate::emit::rust::syntax::is_text(space, &p.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
+}
+
 /// Returns `Params::new(required...)`: the one constructor that every operation gets. Path
 /// parameters come first in URL-template order. Reordering them changes the
 /// URL. So arguments cannot silently swap. Then comes every other parameter that
@@ -529,10 +535,14 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
     let args = new_args(space, op);
     let body = op.body.as_ref().filter(|b| b.required).map(|b| body_ty(space, &b.contents, "Body"));
     let count = args.len() + usize::from(body.is_some());
-    let arg_list = args.iter().map(|p| typed_arg(space, *p));
+    let arg_list = args.iter().map(|p| new_arg(space, p));
     let body_arg = body.as_ref().map(|t| quote!(body: #t));
+    let text = |p: &Param| crate::emit::rust::syntax::is_text(space, &p.ty);
     let inits = op.params.iter().map(|p| {
         let n = snake_ident(&p.name);
+        if is_arg(p) && text(p) {
+            return quote!(#n: #n.into(),);
+        }
         if is_arg(p) {
             return quote!(#n,);
         }
@@ -547,7 +557,10 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
     let many = (count > crate::emit::rust::syntax::MAX_ARGUMENTS)
         .then(|| quote!(#![allow(clippy::too_many_arguments, reason = "one argument per required parameter")]));
     // Every other field starts as `None`: nothing to evaluate at run time.
-    let constness = op.params.iter().filter(|p| !is_arg(p)).all(|p| const_default(space, p)).then(|| quote!(const));
+    // `Into::into` is no `const fn`.
+    let converts = args.iter().any(|p| text(p));
+    let constness =
+        (!converts && op.params.iter().filter(|p| !is_arg(p)).all(|p| const_default(space, p))).then(|| quote!(const));
     let default = (count == 0).then(|| quote!(::honig::default_from_new!(Params);));
     quote! {
         impl Params {

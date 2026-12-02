@@ -156,7 +156,7 @@ impl api::Api for Catalog {
     ) -> ops::get_product::Result {
         Ok(match self.product(params.product_id) {
             Some(product) => ops::get_product::Response::Ok(product),
-            None => ops::get_product::Response::NotFound(types::Error::new("no such product".to_owned())),
+            None => ops::get_product::Response::NotFound(types::Error::new("no such product")),
         })
     }
     // ANCHOR_END: get-product
@@ -169,7 +169,7 @@ impl api::Api for Catalog {
     ) -> ops::delete_product::Result {
         Ok(match self.products().by_id.remove(&params.product_id) {
             Some(_) => ops::delete_product::Response::NoContent,
-            None => ops::delete_product::Response::NotFound(types::Error::new("no such product".to_owned())),
+            None => ops::delete_product::Response::NotFound(types::Error::new("no such product")),
         })
     }
 

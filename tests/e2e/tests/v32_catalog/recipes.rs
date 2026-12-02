@@ -156,7 +156,7 @@ async fn the_full_stack_runs_in_order() {
 // ANCHOR: with-body
 /// A `409` with a body of the catalog's own error type. A handler returns it as `Err(out_of_stock())`.
 fn out_of_stock() -> api::ApiError {
-    let body = types::Error::new("the product is out of stock".to_owned());
+    let body = types::Error::new("the product is out of stock");
     api::ApiError::new(StatusCode::CONFLICT, "out of stock").with_body(&body)
 }
 // ANCHOR_END: with-body
@@ -257,7 +257,7 @@ async fn the_server_answers_its_health_route_and_stops_when_told() {
 fn duplicate_sku() -> ops::create_product::Response {
     ops::create_product::Response::Default {
         status: ops::create_product::DefaultStatus::Conflict,
-        body: types::Error::new("a product has this SKU already".to_owned()),
+        body: types::Error::new("a product has this SKU already"),
     }
 }
 // ANCHOR_END: default-status

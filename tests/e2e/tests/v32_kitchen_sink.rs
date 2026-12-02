@@ -542,7 +542,7 @@ fn query_and_event_stream_operations_round_trip() {
 fn a_blob_goes_to_its_own_server_and_back() {
     let products = std::sync::Arc::new(Products::default());
     let client = served(&products);
-    let sent = ops::put_blob::Params::new("1".to_owned(), api::Blob::from(vec![1, 2, 3]));
+    let sent = ops::put_blob::Params::new("1", api::Blob::from(vec![1, 2, 3]));
     let got = honig::block_on(client.put_blob(ops::put_blob::Server::Regional, sent));
     let want = ops::put_blob::Response::Ok {
         body: vec![1, 2, 3].into(),

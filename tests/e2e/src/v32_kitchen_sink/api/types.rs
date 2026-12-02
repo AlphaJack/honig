@@ -565,8 +565,8 @@ impl SubmitFormBody {
 }
 impl SubmitFormBodyFilter {
     #[must_use]
-    pub const fn new(a: String) -> Self {
-        Self { a, b: None }
+    pub fn new(a: impl Into<String>) -> Self {
+        Self { a: a.into(), b: None }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

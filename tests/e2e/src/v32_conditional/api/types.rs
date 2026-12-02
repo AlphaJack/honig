@@ -17,8 +17,11 @@
 }
 impl SmsRequest {
     #[must_use]
-    pub const fn new(phone: String) -> Self {
-        Self { type_: SmsType {}, phone }
+    pub fn new(phone: impl Into<String>) -> Self {
+        Self {
+            type_: SmsType {},
+            phone: phone.into(),
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -339,8 +342,8 @@ impl From<Address> for DeliveryMethod {
 }
 impl Address {
     #[must_use]
-    pub const fn new(street: String) -> Self {
-        Self { street }
+    pub fn new(street: impl Into<String>) -> Self {
+        Self { street: street.into() }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -468,10 +471,10 @@ pub use EmailType as IfThenEmailType;
 }
 impl IfThenSms {
     #[must_use]
-    pub const fn new(phone: String) -> Self {
+    pub fn new(phone: impl Into<String>) -> Self {
         Self {
             type_: IfThenSmsType {},
-            phone,
+            phone: phone.into(),
         }
     }
 }
@@ -485,8 +488,8 @@ pub use SmsType as IfThenSmsType;
 }
 impl IfThenElse {
     #[must_use]
-    pub const fn new(type_: String) -> Self {
-        Self { type_ }
+    pub fn new(type_: impl Into<String>) -> Self {
+        Self { type_: type_.into() }
     }
 }
 ::honig::object! {
@@ -499,10 +502,10 @@ impl IfThenElse {
 }
 impl ConstOneOfEmail {
     #[must_use]
-    pub const fn new(email: String) -> Self {
+    pub fn new(email: impl Into<String>) -> Self {
         Self {
             type_: ConstOneOfEmailType {},
-            email,
+            email: email.into(),
         }
     }
 }
@@ -520,8 +523,11 @@ pub use SmsType as ConstOneOfSmsType;
 }
 impl DeliveryPickup {
     #[must_use]
-    pub const fn new(pickup: bool, order_id: String) -> Self {
-        Self { pickup, order_id }
+    pub fn new(pickup: bool, order_id: impl Into<String>) -> Self {
+        Self {
+            pickup,
+            order_id: order_id.into(),
+        }
     }
 }
 ::honig::object! {
@@ -560,10 +566,10 @@ impl DeliveryMethodPickup {
 }
 impl ShippingUs {
     #[must_use]
-    pub const fn new(zip: String) -> Self {
+    pub fn new(zip: impl Into<String>) -> Self {
         Self {
             country: ShippingUsCountry {},
-            zip,
+            zip: zip.into(),
             postcode: None,
         }
     }
@@ -596,8 +602,11 @@ impl ShippingUsCountry {
 }
 impl ContactEmailOrMail {
     #[must_use]
-    pub const fn new(via: ContactEmailOrMailVia, address: String) -> Self {
-        Self { via, address }
+    pub fn new(via: ContactEmailOrMailVia, address: impl Into<String>) -> Self {
+        Self {
+            via,
+            address: address.into(),
+        }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -615,10 +624,10 @@ pub enum ContactEmailOrMailVia {
 }
 impl ContactSms {
     #[must_use]
-    pub const fn new(phone: String) -> Self {
+    pub fn new(phone: impl Into<String>) -> Self {
         Self {
             via: ContactSmsVia {},
-            phone,
+            phone: phone.into(),
         }
     }
 }
@@ -636,8 +645,8 @@ impl ContactSmsVia {
 }
 impl ContactElse {
     #[must_use]
-    pub const fn new(via: String) -> Self {
-        Self { via }
+    pub fn new(via: impl Into<String>) -> Self {
+        Self { via: via.into() }
     }
 }
 pub mod builders {

@@ -188,7 +188,7 @@ fn in_memory_client() -> api::Client<impl api::Transport> {
 #[tokio::test]
 async fn a_product_is_created_read_back_and_deleted() {
     let client = in_memory_client();
-    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
+    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"));
     let created = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
     let ops::create_product::Response::Created(created) = created else { panic!("not created: {created:?}") };
     let id = created.id();
