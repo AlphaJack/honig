@@ -84,6 +84,14 @@ static ORDER: XmlNode = XmlNode {
     fields: &[field("id", false, None), field("customer", false, None), field("line", true, Some(|| &LINE))],
 };
 
+/// The lines of an order as a body of their own: a list inside its root element.
+static LINES: XmlNode = XmlNode {
+    name: "lines",
+    namespace: "",
+    prefix: "",
+    fields: &[XmlField { name: "line", item: "line", required: true, ..field("value", true, Some(|| &LINE)) }],
+};
+
 impl XmlShape for Order {
     fn xml() -> &'static XmlNode {
         &ORDER
@@ -290,6 +298,13 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let body = built(runtime::xml_encode(&order(size)));
             (body.len(), on(body, |b| runtime::xml_decode::<Order>(None, b)))
+        },
+    },
+    Path {
+        name: "xml_decode_root",
+        prepare: |size| {
+            let body = built(runtime::xml_encode_root(&order(size).line, &LINES));
+            (body.len(), on(body, |b| runtime::xml_decode_root::<Vec<Line>>(None, b, &LINES)))
         },
     },
     Path {

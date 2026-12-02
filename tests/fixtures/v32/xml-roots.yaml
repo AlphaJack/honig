@@ -1,0 +1,40 @@
+openapi: 3.2.0
+info: {title: XML roots, version: "1"}
+paths:
+  /parcels:
+    get:
+      operationId: listParcels
+      responses:
+        "200":
+          description: The parcels that wait for a label.
+          content:
+            application/xml:
+              schema:
+                type: array
+                xml: {name: parcels, nodeType: element}
+                items: {$ref: '#/components/schemas/Parcel'}
+    put:
+      operationId: labelParcels
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: array
+              xml: {name: labels}
+              items: {type: string, xml: {name: label}}
+      responses:
+        "200":
+          description: How many parcels got a label.
+          content:
+            application/xml:
+              schema: {type: integer, xml: {name: labelled}}
+components:
+  schemas:
+    Parcel:
+      type: object
+      xml: {name: parcel}
+      required: [name]
+      properties:
+        name: {type: string}
+        grams: {type: integer}

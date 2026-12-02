@@ -233,7 +233,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         Location::Path | Location::Header | Location::Cookie | Location::Part => None,
     });
     let method = lit(&op.method);
-    let headers_and_body = client_headers_and_body(op, &m, &bx);
+    let headers_and_body = client_headers_and_body(space, op, &m, &bx);
     let respond = |skip: &[u16]| client_response(space, op, &m, &bx, skip);
     let response = respond(&[]);
     let accept = if chooses {
@@ -559,7 +559,7 @@ fn take_params(op: &Operation) -> TokenStream {
 }
 
 /// Returns headers, cookies and the request body.
-pub(crate) fn client_headers_and_body(op: &Operation, m: &TokenStream, bx: &Boxing) -> TokenStream {
+pub(crate) fn client_headers_and_body(space: &Space<'_>, op: &Operation, m: &TokenStream, bx: &Boxing) -> TokenStream {
     let headers = op.params.iter().filter(|p| p.location == Location::Header).map(|p| {
         let (v, e, wire) = (value_expr(p), param_enc(p), lit(&p.wire));
         quote!(if let Some(h) = ::honig::__private::encode_header(&#v, #e)? { ::honig::Message::set_header(&mut req, #wire, h)?; })
@@ -596,10 +596,15 @@ pub(crate) fn client_headers_and_body(op: &Operation, m: &TokenStream, bx: &Boxi
         let target = quote!(req);
         let (plan, contents) = (&bx.body_enum, &b.contents);
         match (b.required, borrowed) {
-            (true, true) => encode_contents(&target, &quote!(&p.body), contents, &enum_path, plan, has_parts, true),
-            (true, false) => encode_contents(&target, &quote!(p.body), contents, &enum_path, plan, has_parts, false),
+            (true, true) => {
+                encode_contents(space, &target, &quote!(&p.body), contents, (&enum_path, plan), has_parts, true)
+            }
+            (true, false) => {
+                encode_contents(space, &target, &quote!(p.body), contents, (&enum_path, plan), has_parts, false)
+            }
             (false, borrowed) => {
-                let enc = encode_contents(&target, &quote!(body), contents, &enum_path, plan, has_parts, borrowed);
+                let enc =
+                    encode_contents(space, &target, &quote!(body), contents, (&enum_path, plan), has_parts, borrowed);
                 let opt = if borrowed { quote!(&p.body) } else { quote!(p.body) };
                 quote!(if let Some(body) = #opt { #enc })
             }

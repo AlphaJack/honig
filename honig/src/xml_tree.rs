@@ -111,6 +111,21 @@ pub fn xml_encode<T: Serialize + XmlShape>(v: &T) -> Result<Vec<u8>, ClientError
     Ok(encode::body(v, T::xml())?.into_bytes())
 }
 
+/// Encodes an XML body that is a list or a value.
+///
+/// The one field of `root`, `value`, is the items or the text of the root element.
+/// Errors: the value does not encode.
+pub fn xml_encode_root<T: Serialize + ?Sized>(v: &T, root: &'static XmlNode) -> Result<Vec<u8>, ClientError> {
+    Ok(encode::body(&Root { value: v }, root)?.into_bytes())
+}
+
+/// A body that is a list or a value as the one field, `value`, of its root element.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct Root<T> {
+    /// The items or the text.
+    pub(crate) value: T,
+}
+
 /// Returns a form field sent as `application/xml`. In 3.2 "Parsing and Serializing" `extra: {info: abc}` becomes
 /// `extra=<info>abc</info>`. The properties of an object are elements. The field itself gets no element. Its name is
 /// the form key. Any other value is its escaped text.

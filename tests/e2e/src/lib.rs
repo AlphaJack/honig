@@ -114,3 +114,6 @@ pub mod v32_wide {
 pub mod v32_xml {
     pub mod api;
 }
+pub mod v32_xml_roots {
+    pub mod api;
+}

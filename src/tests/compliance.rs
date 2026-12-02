@@ -1764,3 +1764,29 @@ fn an_xml_body_that_stays_raw_text_is_a_warning() {
         assert_eq!(warned, warns, "{schema}: {:#?}", made.diagnostics);
     }
 }
+
+/// XML maps a list and a value too: inside one root element. A root without `xml.name` that is no component gets the
+/// name of the response, with a warning. An object with no properties stays raw text, and the warning says why.
+#[test]
+fn an_xml_list_or_value_is_typed_and_a_root_without_a_name_is_a_warning() {
+    let parcels = json!({"type": "array", "items": {"type": "string", "xml": {"name": "parcel"}}});
+    let named = json!({"type": "array", "xml": {"name": "parcels"}, "items": {"type": "string"}});
+    for (schema, warning) in [
+        (parcels, Some("an XML list has no root name: honig writes `<AOk>`. Set `xml.name` to choose it")),
+        (json!({"type": "integer"}), Some("an XML value has no root name: honig writes `<AOk>`")),
+        (named, None),
+        (json!({"type": "integer", "xml": {"name": "count"}}), None),
+        (json!({"type": "object"}), Some("is an object with no properties: its schema names none of its elements")),
+    ] {
+        let paths = json!({"/a": {"get": {"operationId": "a", "responses": {"200": {"description": "ok",
+            "content": {"application/xml": {"schema": schema}}}}}}});
+        let path = common::write("xml-root", &doc(&paths, &json!({})), &[]);
+        let made = crate::generate::generate(&path, &Options::default()).expect("a valid description generates");
+        let at = "/paths/~1a/get/responses/200/content/application~1xml/schema";
+        let got: Vec<&str> = made.diagnostics.iter().filter(|d| d.pointer == at).map(|d| d.message.as_str()).collect();
+        match warning {
+            Some(w) => assert!(got.len() == 1 && got[0].contains(w), "{schema}: {got:#?}"),
+            None => assert!(got.is_empty(), "{schema}: {got:#?}"),
+        }
+    }
+}
