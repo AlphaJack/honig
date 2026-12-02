@@ -11,7 +11,7 @@ use super::keywords::{MAX_ALIAS_HOPS, regex};
 use crate::ir::types::{Access, Constraints, Kind, Struct, Ty, TypeDef};
 use crate::json;
 use crate::json::join;
-use crate::validate::unsatisfiable::less;
+use crate::validate::unsatisfiable::{less, same};
 
 /// Whether a value decodes as a type.
 #[derive(Debug, PartialEq, Eq)]
@@ -288,18 +288,6 @@ fn kind_keywords(c: &Constraints, v: &Value, at: &str) -> Fit {
             None => Fit::Yes,
         },
         Value::Null | Value::Bool(_) => Fit::Yes,
-    }
-}
-
-/// Are `a` and `b` the same JSON value? Numbers compare by value: `1` is `1.0`.
-fn same(a: &Value, b: &Value) -> bool {
-    match (a, b) {
-        (Value::Number(x), Value::Number(y)) => !less(x, y) && !less(y, x),
-        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y)),
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w)))
-        }
-        _ => a == b,
     }
 }
 

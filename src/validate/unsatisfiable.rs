@@ -93,6 +93,18 @@ pub(crate) fn less(a: &Number, b: &Number) -> bool {
     }
 }
 
+/// Are `a` and `b` the same JSON value? Numbers compare by value: `1` is `1.0`.
+pub(crate) fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => !less(x, y) && !less(y, x),
+        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y)),
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w)))
+        }
+        _ => a == b,
+    }
+}
+
 fn equal(a: &Number, b: &Number) -> bool {
     !less(a, b) && !less(b, a)
 }
