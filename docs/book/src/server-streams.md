@@ -66,7 +66,8 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 |---|---|
 | A list in memory | `Items::List(vec)` |
 | Items as they are produced | `Items::stream` with any `Stream` of items |
-| Server-sent events with their fields | `Items::events` |
+| Items that your code sends one at a time | `Items::produce` |
+| Server-sent events with their fields | `Items::events`, or `Items::produce_events` to send them one at a time |
 
 ## Receive a sequence of items
 
@@ -102,7 +103,7 @@ An event stream sends an empty comment after 15 quiet seconds. Many proxies and 
 
 ### A live feed
 
-To send each change when it happens, keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that change the catalog send to it. The handler of the feed subscribes and returns the stream as `Items::stream`:
+To send each change when it happens, keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that change the catalog send to it. The handler of the feed subscribes and sends each change with `Items::produce`. When the client leaves, the body is dropped and the loop with it:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:live-feed}}
