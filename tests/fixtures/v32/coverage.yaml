@@ -148,6 +148,7 @@ components:
     Hi: {summary: A text note, description: The smallest note, value: {kind: text, text: hi}}
     HiFile: {summary: 'The same, from a file', externalValue: examples/note.json}
   schemas:
+    # Components named like standard types: `Box` is `Box_` and the plain `String` is `String` itself.
     Box:
       type: object
       required: [width, height, depth, weight, color, shelf, row, bin]
@@ -160,6 +161,8 @@ components:
         shelf: {type: integer}
         row: {type: integer}
         bin: {type: integer}
+        label: {$ref: '#/components/schemas/String'}
+    String: {type: string}
     Note:
       type: object
       properties:

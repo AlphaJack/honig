@@ -62,6 +62,16 @@ pub(crate) fn map_named(ty: &mut Ty, request_of: &[Option<TypeId>]) {
     ty.children_mut().iter_mut().for_each(|t| map_named(t, request_of));
 }
 
+/// Replaces each named type that has a type in `targets` with that type.
+pub(crate) fn inline(ty: &mut Ty, targets: &[Option<Ty>]) {
+    if let Ty::Named(id) = ty
+        && let Some(Some(t)) = targets.get(id.0)
+    {
+        *ty = t.clone();
+    }
+    ty.children_mut().iter_mut().for_each(|t| inline(t, targets));
+}
+
 pub(crate) fn all_refs(ty: &Ty, out: &mut Vec<TypeId>) {
     if let Ty::Named(id) = ty {
         out.push(*id);

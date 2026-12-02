@@ -8,7 +8,7 @@ use quote::quote;
 
 use super::defaults::field_default;
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{pascal_ident, snake_ident, ty};
+use crate::emit::rust::syntax::{pascal_ident, snake_ident, ty, type_ident};
 use crate::ir::types::{Field, Kind, Struct, Ty, TypeId};
 
 /// The arguments of a `from_request` beside the request: each name with its type.
@@ -19,7 +19,7 @@ type Args = Vec<(Ident, TokenStream)>;
 pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream> {
     let request = (*space.types.request_of.get(id.0)?)?;
     let def = space.types.get(id);
-    let (n, r) = (pascal_ident(&def.name), pascal_ident(&space.types.get(request).name));
+    let (n, r) = (type_ident(&def.name), type_ident(&space.types.get(request).name));
     // A request with no value to move is taken and dropped.
     let mut request_arg = quote!(request);
     let (args, body) = match &def.kind {
@@ -85,7 +85,7 @@ fn branch_args(space: &Space<'_>, t: &Ty) -> Option<(Ident, Args)> {
     let (Kind::Struct(s), Kind::Struct(req)) = (&space.types.get(*id).kind, &space.types.get(request).kind) else {
         return None;
     };
-    struct_parts(space, s, req).map(|(args, _)| (pascal_ident(&space.types.get(*id).name), args))
+    struct_parts(space, s, req).map(|(args, _)| (type_ident(&space.types.get(*id).name), args))
 }
 
 /// Returns the arguments of `from_request` (the properties that only the response `s` has) and the fields that move

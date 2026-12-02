@@ -355,6 +355,20 @@ impl Http {
         Self { operations: operations(b, schemes) }
     }
 
+    /// Writes each named type that has a type in `targets` as that type.
+    pub(crate) fn inline(&mut self, targets: &[Option<Ty>]) {
+        for op in &mut self.operations {
+            let bodies = op.body.iter_mut().flat_map(|b| b.contents.iter_mut()).map(|c| &mut c.ty);
+            let responses = op
+                .responses
+                .iter_mut()
+                .flat_map(|r| r.contents.iter_mut().map(|c| &mut c.ty).chain(r.headers.iter_mut().map(|h| &mut h.ty)));
+            for t in op.params.iter_mut().map(|p| &mut p.ty).chain(bodies).chain(responses) {
+                crate::ir::types::inline(t, targets);
+            }
+        }
+    }
+
     /// Requests carry the request types of `readOnly` / `writeOnly` schemas. `request_of` maps each type to its
     /// request type if it has one.
     pub(crate) fn use_request_types(&mut self, request_of: &[Option<TypeId>]) {
