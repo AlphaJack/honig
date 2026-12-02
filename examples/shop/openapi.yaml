@@ -306,6 +306,11 @@ components:
             - "null"
           format: int32
           description: The seats that are left. `null` means no limit
+      examples:
+        - id: 7
+          kind: course
+          name: Beekeeping for beginners
+          seats: 12
     # ANCHOR: product-event
     ProductEvent:
       type: object
@@ -328,4 +333,6 @@ components:
       properties:
         message:
           type: string
+      examples:
+        - message: no such product
 # ANCHOR_END: all

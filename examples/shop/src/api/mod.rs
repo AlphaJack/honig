@@ -36,6 +36,8 @@ pub mod client;
 pub use client::{Client, WebhookClient};
 pub mod server;
 pub use server::{Api, Operation, Context, Rejection, RequestEvent, Server, webhooks};
+#[cfg(test)]
+mod documented_examples;
 pub use ::honig::{
     ApiError, Blob, Body, BuildError, ClientError, Framing, Granted, InstanceLocation,
     ItemStream, Items, Message, Nullable, Passed, ProblemSchema, Reason, Request,
