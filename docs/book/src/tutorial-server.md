@@ -122,7 +122,7 @@ We're nearly done. `api::Server::new` wraps your `Api`, and `into_router()` turn
 
 The routes start with `/v1` because that's the path of the `servers` URL in the description.
 
-`logged` is a small function of the example. It adds a layer that prints one line per request. You'll find it in [Observability](observability.md#send-the-event-to-your-logs).
+`telemetry` is a small function of the example. It installs a `tracing` layer that prints one line per request. You'll find it in [Observability](observability.md#write-one-record-per-request).
 
 ## Run it
 
@@ -150,21 +150,22 @@ The server also printed one line for this request. Here it is on several lines:
 
 ```json
 {
-  "duration_us": 964,
-  "error": "invalid",
-  "method": "POST",
+  "duration_us": 786,
+  "error.type": "invalid",
+  "http.request.body.size": 56,
+  "http.request.method": "POST",
+  "http.response.body.size": 61,
+  "http.response.status_code": 400,
+  "http.route": "/products",
   "operation": "create_product",
-  "request_bytes": 56,
-  "response_bytes": 61,
-  "route": "/products",
-  "schemes": [
-    "apiKey"
-  ],
-  "status": 400,
+  "otel.kind": "server",
+  "otel.name": "POST /products",
+  "schemes": "apiKey",
+  "scopes": "staff",
   "violations": 1
 }
 ```
 
-That's a wide event: one record with the facts of the request. [Observability](observability.md) shows what you can do with it.
+That's a wide event: one record with the facts of the request, built from the `tracing` span that Honig opens for it. [Observability](observability.md) shows how the shop prints it.
 
 Next: [use the client](tutorial-client.md) that Honig generated for the same description.

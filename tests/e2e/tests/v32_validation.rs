@@ -7,8 +7,8 @@ use e2e::v32_validation::api::{self, operations as ops, types};
 use honig::http::StatusCode;
 use serde_json::json;
 
-/// A field that the handler adds to the wide event.
-const TENANT: honig::EventKey = honig::EventKey::new("tenant");
+#[path = "support/wide_events.rs"]
+mod wide_events;
 
 struct Customers;
 
@@ -287,9 +287,9 @@ impl api::Api for Recording {
     fn create_customer(
         &self,
         p: ops::create_customer::Params,
-        ctx: &api::Context<'_>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::create_customer::Response, api::ApiError>> + Send {
-        ctx.event.set(TENANT, "acme");
+        tracing::info!(tenant = "acme");
         std::future::ready(Ok(ops::create_customer::Response::Created(Box::new(p.body))))
     }
     fn add_customer(
@@ -318,28 +318,28 @@ impl api::Api for Recording {
 #[test]
 fn one_wide_event_per_request() {
     let service = api::Server::new(Recording).into_service();
-    let mut events = vec![];
-    for body in [
-        json!({"name": "Ann", "tier": "standard"}),
-        json!({"name": "Ann", "tier": "standard", "age": 150, "score": 1.2}),
-    ] {
-        let mut req = honig::__private::new_request("POST", "/customers".to_owned(), vec![]).unwrap();
-        req.headers_mut()
-            .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-        *req.body_mut() = honig::Body::from(serde_json::to_vec(&body).unwrap());
-        let resp = honig::block_on(service.handle(req));
-        events.extend(resp.extensions().get::<api::RequestEvent>().map(api::RequestEvent::fields));
-    }
+    let ((), events) = wide_events::recorded(|| {
+        for body in [
+            json!({"name": "Ann", "tier": "standard"}),
+            json!({"name": "Ann", "tier": "standard", "age": 150, "score": 1.2}),
+        ] {
+            let mut req = honig::__private::new_request("POST", "/customers".to_owned(), vec![]).unwrap();
+            req.headers_mut()
+                .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
+            *req.body_mut() = honig::Body::from(serde_json::to_vec(&body).unwrap());
+            honig::block_on(service.handle(req));
+        }
+    });
     assert_eq!(events.len(), 2);
-    let ok = &events[0];
-    assert_eq!(ok["operation"], "create_customer");
-    assert_eq!(ok["route"], "/customers");
-    assert_eq!(ok["status"], 201);
-    assert_eq!(ok["tenant"], "acme");
-    assert!(ok["duration_us"].is_u64() && ok["request_bytes"].as_u64() > Some(0));
+    let created = &events[0];
+    assert_eq!(created["operation"], "create_customer");
+    assert_eq!(created["http.route"], "/customers");
+    assert_eq!(created["http.response.status_code"], 201);
+    assert_eq!(created["tenant"], "acme");
+    assert!(created["duration_us"].is_u64() && created["http.request.body.size"].as_u64() > Some(0));
     let refused = &events[1];
-    assert_eq!(refused["status"], 400);
-    assert_eq!(refused["error"], "invalid");
+    assert_eq!(refused["http.response.status_code"], 400);
+    assert_eq!(refused["error.type"], "invalid");
     assert_eq!(refused["violations"], 1);
     assert!(refused.get("tenant").is_none(), "the handler must not run");
 }

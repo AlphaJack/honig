@@ -35,7 +35,7 @@ pub mod types;
 pub mod client;
 pub use client::Client;
 pub mod server;
-pub use server::{Api, Operation, Context, Rejection, RequestEvent, Server};
+pub use server::{Api, Operation, Context, Rejection, Server};
 #[cfg(test)]
 mod documented_examples;
 pub use ::honig::{

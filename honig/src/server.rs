@@ -1,5 +1,5 @@
 //! The half of the generated server: the tower `Service`, routing, credential checks, serving an operation,
-//! conditional and range requests and the wide event.
+//! conditional and range requests and the span of each request.
 
 pub(crate) mod adapter;
 pub(crate) mod auth;

@@ -35,7 +35,7 @@ pub mod types;
 pub mod client;
 pub use client::Client;
 pub mod server;
-pub use server::{Api, Operation, Context, Rejection, RequestEvent, Server};
+pub use server::{Api, Operation, Context, Rejection, Server};
 pub use ::honig::{
     ApiError, Base64Url, BuildError, ClientError, DateStr, DateTimeLocalStr, DateTimeStr,
     Decimal, Decimal128, Decimal128Str, DecimalStr, DurationStr, EmailStr, FullTime,

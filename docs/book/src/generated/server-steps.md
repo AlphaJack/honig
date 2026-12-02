@@ -12,7 +12,7 @@ out in the error schema of the description:
    operation. It refuses with 401 when no requirement is present or a credential is not valid, and with 403 when
    a scope is missing. The alternative that passed goes in the extensions (`Passed`).
 4. Operation layers. The layers of `Server::operation_layer` run in the order that you add them. The first
-   one is the outermost. The extensions contain the generated `Operation`, the `RequestEvent`, the credentials
+   one is the outermost. The extensions contain the generated `Operation`, the credentials
    (`Secured`) and the `Passed` alternative. The body is not consumed yet, so a refused request never
    consumes its body. `read_body` buffers it for a layer that needs it. A layer refuses with an `ApiError`.
 5. Body. The server buffers the body up to `max_body_bytes` and refuses a larger one with 413. An operation
@@ -20,5 +20,5 @@ out in the error schema of the description:
 6. Decoding. The server decodes the parameters and the body and parses each value into its type. It refuses a
    value that does not fit with 400 and a `Content-Type` that the operation does not declare with 415.
 7. Handler. Your method of the `Api` runs with the decoded parameters.
-8. Response. The server encodes the response of the handler and puts the wide event in its extensions. The
-   response then passes the layers again, the innermost first.
+8. Response. The server encodes the response of the handler and records its status on the span of the request.
+   The response then passes the layers again, the innermost first.

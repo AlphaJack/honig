@@ -143,13 +143,8 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let schemes = scheme_types(api, &path_ops);
     let values = scheme_value_enum(api, &path_ops, "SchemeValue", "Api");
     let verify = verify_methods(api, &path_ops, allow_unimplemented);
-    let operations = (!path_ops.is_empty()).then(|| {
-        operation_enum(
-            "Operation",
-            &path_ops,
-            &[("Context", "Context"), ("Rejection", "Rejection"), ("RequestEvent", "RequestEvent")],
-        )
-    });
+    let operations = (!path_ops.is_empty())
+        .then(|| operation_enum("Operation", &path_ops, &[("Context", "Context"), ("Rejection", "Rejection")]));
     let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
     quote! {
