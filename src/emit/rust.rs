@@ -114,7 +114,7 @@ pub(crate) struct Trees {
 /// list: then every one stays.
 fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
     use crate::ir::http::OpKind;
-    use crate::ir::types::{Constraints, Kind, TypeId};
+    use crate::ir::types::{Kind, TypeId};
     let names = opts.operations.as_deref()?;
     let keeps = |op: &crate::ir::http::Operation| http::listed(names, op);
     let mut api = api.clone();
@@ -138,10 +138,6 @@ fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
             crate::ir::types::all_refs(t, &mut stack);
         }
         subschemas.extend(op.params.iter().flat_map(|p| p.constraints.subschemas()));
-        if let Some(b) = &op.body {
-            subschemas.extend(b.constraints.subschemas());
-            subschemas.extend(b.variant_constraints.iter().flat_map(Constraints::subschemas));
-        }
     }
     let mut reached = vec![false; api.types.defs.len()];
     let mut seen = vec![false; api.types.subschemas.len()];
