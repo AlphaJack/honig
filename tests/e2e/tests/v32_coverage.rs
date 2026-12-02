@@ -75,7 +75,8 @@ fn nested_one_of_variants_are_pascal_case() {
 /// `null` in its place.
 #[test]
 fn a_value_that_does_not_write_out_does_not_build() {
-    let fields = types::TextNoteFields { point: Some([f64::NAN, 0.0]), ..types::TextNoteFields::new("hi".to_owned()) };
+    let fields =
+        types::TextNoteProperties { point: Some([f64::NAN, 0.0]), ..types::TextNoteProperties::new("hi".to_owned()) };
     let err = types::TextNote::try_from(fields).expect_err("NaN is no JSON number");
     assert!(err.to_string().contains("NaN") || err.to_string().contains("finite"), "{err}");
 }

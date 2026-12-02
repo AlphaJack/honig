@@ -39,7 +39,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 | A branch of a `oneOf` or `anyOf` | A variant: the name of the branch, or its type | `Product::Jar`, `Price::Integer` |
 | A union that accepts any value | The extra variant `Other` | `Note::Other` |
 | An `if`/`then` on a constant | A variant per constant and `Else` | `Notify::Email`, `Notify::Else` |
-| A struct with a rule about the whole value | The checked type keeps the name. Its plain struct gets `Fields` | `Product` and `ProductFields` |
+| A struct with a rule about the whole value | The checked type keeps the name. Its plain struct gets `Properties` | `Product` and `ProductProperties` |
 
 ## Security schemes
 
