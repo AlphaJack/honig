@@ -136,14 +136,14 @@ impl Found<'_> {
                     let outcome = if key == "oneOf" {
                         "and `oneOf` refuses it"
                     } else {
-                        "and on a tie it loses what only one of them declares, unless `keep_unknown_properties = true` \
-                         keeps it"
+                        "and on a tie it loses what only one of them declares"
                     };
+                    let keep = if key == "oneOf" { "" } else { ", or set `keep_unknown_properties = true`" };
                     self.out.push((
                         join(ptr, key),
                         format!(
-                            "a value can match both {a} and {b}, {outcome}: add a required property or a `const` tag \
-                             that tells them apart"
+                            "a value can match both {a} and {b}, {outcome}. Add a required property or a `const` tag \
+                             to tell them apart{keep}."
                         ),
                     ));
                 }
@@ -395,7 +395,12 @@ mod tests {
         let other = json!({"type": "object", "properties": {"b": {"type": "string"}}});
         let tie = warnings(union(other));
         assert_eq!(tie.len(), 1, "`{{\"a\": \"x\", \"b\": \"y\"}}` keeps one of them on a tie");
-        assert!(tie[0].contains("unless `keep_unknown_properties = true` keeps it"), "{tie:?}");
+        assert!(
+            tie[0].ends_with(
+                "Add a required property or a `const` tag to tell them apart, or set `keep_unknown_properties = true`."
+            ),
+            "{tie:?}"
+        );
         let one_of = |b: Value| {
             json!({"openapi": "3.2.0", "components": {"schemas": {"U": {"oneOf": [
                 {"type": "object", "properties": {"a": {"type": "string"}}}, b]}}}})
