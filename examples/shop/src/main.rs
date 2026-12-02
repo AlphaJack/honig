@@ -159,10 +159,10 @@ type Failure = Box<dyn std::error::Error + Send + Sync>;
 /// Returns the product with this ID.
 async fn get(client: &Client, id: i64) -> Result<types::Product, Failure> {
     match client.get_product(ops::get_product::Params::new(id)).await? {
-        ops::get_product::Response::Ok(product) => Ok(product),
+        ops::get_product::Response::Ok { body, .. } => Ok(body),
         ops::get_product::Response::NotFound(error) => Err(error.message.into()),
         // This call sends no `If-None-Match`: the client refuses a `304` to it as an unexpected status.
-        ops::get_product::Response::NotModified => Err("not modified".into()),
+        ops::get_product::Response::NotModified { .. } => Err("not modified".into()),
     }
 }
 // ANCHOR_END: get

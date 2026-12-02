@@ -25,14 +25,6 @@ paths:
             type: integer
             format: int32
             maximum: 100
-        - name: tags
-          in: query
-          style: form
-          explode: false
-          schema:
-            type: array
-            items:
-              type: string
       responses:
         '200':
           description: A page of products
@@ -156,6 +148,11 @@ paths:
       responses:
         '200':
           description: A product
+          headers:
+            ETag:
+              description: The version of the product. Send it back as `If-None-Match`
+              schema:
+                type: string
           content:
             application/json:
               schema:
