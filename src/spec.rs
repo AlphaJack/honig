@@ -181,8 +181,8 @@ impl<'de, T: DeserializeOwned> Deserialize<'de> for RefOr<T> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
 /// A map whose `x-*` keys are extensions: Paths, Responses and Callbacks.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Entries<T> {
     /// Non-extension entries in document order.
     pub entries: Map<T>,

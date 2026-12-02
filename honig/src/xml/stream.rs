@@ -21,12 +21,12 @@ use crate::coerce::CoerceError;
 use std::borrow::Cow;
 
 use crate::xml_tree::name::local;
+use crate::xml_tree::{MAX_DEPTH, Xml, XmlField, XmlNode};
 
 /// Returns the name of an element without its prefix, borrowed from it.
 fn name_of<'n>(start: &'n BytesStart<'_>) -> &'n str {
     start.local_name().into_inner()
 }
-use crate::xml_tree::{MAX_DEPTH, Xml, XmlField, XmlNode};
 
 /// Returns the value of the body or `None` where the stream gives up.
 pub(super) fn decode<T: DeserializeOwned>(text: &str, root: &'static XmlNode) -> Option<T> {

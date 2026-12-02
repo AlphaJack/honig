@@ -482,7 +482,7 @@ fn evaluated_expr(
 }
 
 /// Returns the checks of a value that no keyword needs to look at, or `None`. A type of yours keeps its own invariants
-/// (see `live_types`): the schema where it is used is not checked either. `false` refuses a value that decoded; an
+/// (see `Space::is_external`): the schema where it is used is not checked either. `false` refuses a value that decoded; an
 /// optional one that is absent passes, so `Option` looks inside first.
 fn settled_checks(space: &Space<'_>, t: &Ty, c: &Constraints, path: &TokenStream) -> Option<TokenStream> {
     if space.is_external(t) {
@@ -787,10 +787,6 @@ fn opt_u64(v: Option<u64>) -> TokenStream {
     }
 }
 
-/// Returns the range and `multipleOf` of an integer type, checked exactly. A bound becomes an integer of the type: a
-/// fraction rounds inward. A bound that every value of the type meets is left out. One that no value meets refuses
-/// every value: `maximum: -1` on a `uint8` leaves none. `multipleOf` is exact too, through its decimal text: an
-/// integer is a multiple of `2.5` when it is one of `5`.
 /// Returns the least and the greatest value of integer type `t`. Any type that is no smaller integer is an `i64`.
 pub(super) fn integer_range(t: &Ty) -> (i128, i128) {
     let ranges: [(Ty, i128, i128); 7] = [
@@ -811,6 +807,10 @@ pub(super) fn integer_bound(given: &Number, bound: Bound, t: &Ty) -> Within {
     bound.within(whole_bound(given, bound.rounds_up()), lo, hi)
 }
 
+/// Returns the range and `multipleOf` of an integer type, checked exactly. A bound becomes an integer of the type: a
+/// fraction rounds inward. A bound that every value of the type meets is left out. One that no value meets refuses
+/// every value: `maximum: -1` on a `uint8` leaves none. `multipleOf` is exact too, through its decimal text: an
+/// integer is a multiple of `2.5` when it is one of `5`.
 pub(super) fn integer_checks(t: &Ty, c: &Constraints, value: &TokenStream, path: &TokenStream) -> TokenStream {
     let val = deref(value);
     let (lo, hi) = integer_range(t);

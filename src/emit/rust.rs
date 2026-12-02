@@ -26,8 +26,8 @@ use space::Space;
 /// Version of Honig the generated code needs: always the generator's own.
 pub(crate) const RUNTIME_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Debug, Clone, Default)]
 /// What only Rust output needs. It comes from the `Cargo.toml` of the target crate.
+#[derive(Debug, Clone, Default)]
 pub(crate) struct Options {
     /// Extra derives from the settings as (Rust type name or `*`, derive paths).
     pub derives: Vec<(String, Vec<String>)>,

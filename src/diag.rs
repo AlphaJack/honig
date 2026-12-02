@@ -3,9 +3,9 @@
 
 use std::fmt;
 
+/// Severity of a diagnostic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[non_exhaustive]
-/// Severity of a diagnostic.
 pub enum Level {
     /// Output is still produced, maybe without the affected part.
     Warning,
@@ -13,9 +13,9 @@ pub enum Level {
     Error,
 }
 
+/// One problem found in a document with where it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-/// One problem found in a document with where it is.
 pub struct Diagnostic {
     /// How serious it is.
     pub level: Level,

@@ -1,9 +1,9 @@
 //! `operations.rs`, `client.rs`, `server.rs` and `documented_examples.rs` built
 //! as syntax trees.
 //!
-//! Generated code must stay clean under strict clippy and rustdoc lint sets
-//! without any `allow`. So there are no unused bindings or imports. Owned values
-//! are moved and not cloned. Large variants are boxed.
+//! Generated code must stay clean under strict clippy and rustdoc lint sets. Its only `allow`s are the ones of
+//! `syntax::file_allow` and a few on single items, each with its reason. So there are no unused bindings or imports.
+//! Owned values are moved and not cloned. Large variants are boxed.
 
 mod client;
 mod codec;

@@ -1,7 +1,7 @@
 //! The encoding a media type refers to.
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Encoding of a body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MediaKind {
     /// JSON and `+json` types.
     Json,

@@ -49,8 +49,8 @@ pub(crate) fn init_table(spec: &str, module: &str) -> String {
     format!("[{ROOT}.{module}]\ndescriptions = [\"{spec}\"]\nclient = true\nserver = true\n")
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
 /// The settings of one module.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Settings {
     /// The table as the manifest spells it, for messages: `package.metadata.honig.<module>`.
     pub table: String,

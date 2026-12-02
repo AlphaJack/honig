@@ -40,8 +40,8 @@ fn part_types(c: &Content) -> TokenStream {
 
 /// Statements that put `e` (an owned place, moved or borrowed) into `target` as body `c`.
 /// `parts`: a `parts` list of (property, header, value) is in scope for multipart bodies.
-/// `by_ref`: `e` is already a reference. A body that the client encodes from borrowed parameters is one. That is
-/// only kinds that it borrows and never one that moves into the request.
+/// `by_ref`: `e` is already a reference, as when the client encodes a body from borrowed parameters. Only a kind
+/// that the encoder borrows comes this way: a kind that moves into the request never does.
 pub(crate) fn encode_body(
     space: &Space<'_>,
     target: &TokenStream,
