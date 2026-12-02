@@ -967,11 +967,7 @@ fn body(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Option<Body> {
     if contents.is_empty() {
         return None;
     }
-    Some(Body {
-        required: json::flag(&rb, "required"),
-        contents,
-        doc: json::string(&rb, "description"),
-    })
+    Some(Body { required: json::flag(&rb, "required"), contents, doc: json::string(&rb, "description") })
 }
 
 /// Returns `default`, `2XX` or `404`. Anything else is not a response key.
