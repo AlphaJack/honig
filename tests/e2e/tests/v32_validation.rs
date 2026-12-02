@@ -120,9 +120,8 @@ impl api::Api for Customers {
         _ctx: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::create_customer::Response, api::ApiError>> + Send {
         std::future::ready(if p.body.name.as_str() == "Taken" {
-            let detail = "the name is taken".to_owned();
-            let body = types::Problem { code: types::ProblemCode::Taken, status: 409, detail: detail.clone() };
-            Err(api::ApiError::new(StatusCode::CONFLICT, detail).with_body(&body))
+            let body = types::Problem::new(types::ProblemCode::Taken, 409, "the name is taken");
+            Err(api::ApiError::new(StatusCode::CONFLICT, &body))
         } else {
             Ok(ops::create_customer::Response::Created(Box::new(p.body)))
         })

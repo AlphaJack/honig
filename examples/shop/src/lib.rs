@@ -144,9 +144,9 @@ impl api::Api for Catalog {
         let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
         // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
         let start = match params.cursor {
-            Some(cursor) => {
-                cursor.parse().map_err(|_| api::ApiError::new(StatusCode::BAD_REQUEST, "unknown cursor"))?
-            }
+            Some(cursor) => cursor
+                .parse()
+                .map_err(|_| api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::new("unknown cursor")))?,
             None => 0,
         };
         let products = self.products();

@@ -86,7 +86,7 @@ fn full_stack() -> axum::Router {
             let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<Gated>>>();
             let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
             if keys.any(|key| key == "mallory") {
-                return Err(api::ApiError::new(StatusCode::FORBIDDEN, "blocked"));
+                return Err(api::ApiError::new(StatusCode::FORBIDDEN, &types::Error::new("blocked")));
             }
             Ok(req)
         }))
@@ -156,8 +156,7 @@ async fn the_full_stack_runs_in_order() {
 // ANCHOR: with-body
 /// A `409` with a body of the catalog's own error type. A handler returns it as `Err(out_of_stock())`.
 fn out_of_stock() -> api::ApiError {
-    let body = types::Error::new("the product is out of stock");
-    api::ApiError::new(StatusCode::CONFLICT, "out of stock").with_body(&body)
+    api::ApiError::new(StatusCode::CONFLICT, &types::Error::new("the product is out of stock"))
 }
 // ANCHOR_END: with-body
 
@@ -274,7 +273,7 @@ fn a_default_response_says_its_status() {
 fn stock(report: &str) -> Result<u32, api::ApiError> {
     report.trim().parse().map_err(|cause: std::num::ParseIntError| {
         tracing::error!(%cause, "the report of the warehouse is no number");
-        api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "the stock is unavailable")
+        api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, &types::Error::new("the stock is unavailable"))
     })
 }
 // ANCHOR_END: own-error
@@ -283,7 +282,7 @@ fn stock(report: &str) -> Result<u32, api::ApiError> {
 fn a_failure_of_the_server_keeps_its_cause_from_the_client() {
     assert_eq!(stock(" 12\n"), Ok(12));
     let refused = stock("twelve").unwrap_err();
-    assert_eq!((refused.status.as_u16(), refused.message.as_str()), (500, "the stock is unavailable"));
+    assert_eq!(refused.to_string(), r#"500: {"message":"the stock is unavailable"}"#);
 }
 
 // ANCHOR: storage

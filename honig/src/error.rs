@@ -101,46 +101,55 @@ impl fmt::Display for ClientError {
 
 impl std::error::Error for ClientError {}
 
+/// The body of an error response: a type of an error schema of the description, or [`Problem`](crate::Problem). The
+/// generator implements it for each type that an error response declares, so a text alone is no body:
+///
+/// ```compile_fail
+/// honig::ApiError::new(honig::http::StatusCode::CONFLICT, &"out of stock");
+/// ```
+pub trait ErrorBody: serde::Serialize {}
+
 /// An error returned by a server implementation. Becomes a response through the server's `error_response`.
 ///
-/// With a [body](ApiError::with_body) it is sent as it is, in the media type that the description declares for the
-/// operation and status. Without one the default fills the error schema that the description declares for them.
-/// Otherwise it uses RFC 9457 problem details.
+/// Its body goes out as it is, in the JSON media type that the description declares for the operation and status. An
+/// error that the server made itself, such as a timeout, has none: the default fills the error schema that the
+/// description declares, else RFC 9457 problem details.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ApiError {
     /// HTTP status code of the response.
     pub status: http::StatusCode,
-    /// What went wrong. It is the detail of the error schema when there is no body. It is always the error of the wide
-    /// event.
-    pub message: String,
     /// Headers that the error response carries: `WWW-Authenticate` on a 401 and `Retry-After` on a 429 or 503. Boxed:
     /// an `ApiError` stays small enough to return in a `Result` that clippy does not flag.
     pub headers: Box<http::HeaderMap>,
-    /// The response body as JSON. Its media type is the one that the description declares for the operation and
-    /// status, `application/json` when it declares none.
+    /// The response body as JSON. `None` for an error that the server made itself, or a body that does not encode.
     pub body: Option<bytes::Bytes>,
+    /// What went wrong when the server made the error itself. The default error response says it.
+    pub(crate) detail: Option<String>,
 }
 
 impl ApiError {
-    /// Creates an error with this status and message: `ApiError::new(StatusCode::NOT_FOUND, "no such order")`.
+    /// Creates an error with this status and `body` encoded as JSON:
+    /// `ApiError::new(StatusCode::NOT_FOUND, &types::Error::new("no such order"))`. The body is what the client
+    /// gets, and what the span of the request records. A body that does not encode leaves the error without one.
     #[must_use]
-    pub fn new(status: http::StatusCode, message: impl Into<String>) -> Self {
-        Self { status, message: message.into(), headers: Box::default(), body: None }
+    pub fn new(status: http::StatusCode, body: &impl ErrorBody) -> Self {
+        let body = serde_json::to_vec(&crate::finite::Finite(body)).ok().map(Into::into);
+        Self { status, headers: Box::default(), body, detail: None }
     }
 
-    /// Sets the error's body to `body` encoded as JSON. `body` is your own error type whatever schema it follows. It
-    /// goes out in the JSON media type that the description declares for the operation and status, the one that
-    /// `Accept` prefers of several, and `application/json` when it declares none. A body that does not encode leaves
-    /// the error without one.
-    #[must_use]
-    pub fn with_body<T: serde::Serialize + ?Sized>(mut self, body: &T) -> Self {
-        self.body = serde_json::to_vec(&crate::finite::Finite(body)).ok().map(Into::into);
-        self
+    /// Creates an error that the server made itself, with what went wrong.
+    pub(crate) fn detailed(status: http::StatusCode, detail: impl Into<String>) -> Self {
+        Self { status, headers: Box::default(), body: None, detail: Some(detail.into()) }
     }
 
-    /// Adds one more response header to the error: `ApiError::new(StatusCode::TOO_MANY_REQUESTS, "slow
-    /// down").with_header(header::RETRY_AFTER, HeaderValue::from_static("60"))`.
+    /// Returns the body as text, else what went wrong.
+    pub(crate) fn text(&self) -> Option<String> {
+        self.body.as_ref().map(|b| String::from_utf8_lossy(b).into_owned()).or_else(|| self.detail.clone())
+    }
+
+    /// Adds one more response header to the error: `ApiError::new(StatusCode::TOO_MANY_REQUESTS,
+    /// &problem).with_header(header::RETRY_AFTER, HeaderValue::from_static("60"))`.
     #[must_use]
     pub fn with_header(mut self, name: http::HeaderName, value: http::HeaderValue) -> Self {
         self.headers.append(name, value);
@@ -148,9 +157,18 @@ impl ApiError {
     }
 }
 
+/// Returns the `501` of an operation that the `Api` does not implement yet.
+#[must_use]
+pub fn not_implemented() -> ApiError {
+    ApiError::detailed(http::StatusCode::NOT_IMPLEMENTED, "not implemented")
+}
+
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.status.as_u16(), self.message)
+        match self.text() {
+            Some(text) => write!(f, "{}: {text}", self.status.as_u16()),
+            None => write!(f, "{}", self.status.as_u16()),
+        }
     }
 }
 
@@ -163,7 +181,7 @@ impl From<Box<dyn std::error::Error + Send + Sync>> for ApiError {
     fn from(e: Box<dyn std::error::Error + Send + Sync>) -> Self {
         match e.downcast::<Self>() {
             Ok(own) => *own,
-            Err(other) => Self::new(http::StatusCode::SERVICE_UNAVAILABLE, other.to_string()),
+            Err(other) => Self::detailed(http::StatusCode::SERVICE_UNAVAILABLE, other.to_string()),
         }
     }
 }
@@ -172,7 +190,7 @@ impl From<Box<dyn std::error::Error + Send + Sync>> for ApiError {
 /// came from the server's own data: `500 Internal Server Error`.
 impl From<crate::BuildError> for ApiError {
     fn from(e: crate::BuildError) -> Self {
-        Self::new(http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
+        Self::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
     }
 }
 
@@ -185,7 +203,7 @@ mod tests {
     fn a_value_that_its_schema_refuses_is_a_server_error() {
         let e = ApiError::from(crate::BuildError::value("`x` is not a valid uuid".to_owned()));
         assert_eq!(e.status, http::StatusCode::INTERNAL_SERVER_ERROR);
-        assert_eq!(e.message, "`x` is not a valid uuid");
+        assert_eq!(e.detail.as_deref(), Some("`x` is not a valid uuid"));
     }
 
     #[derive(Debug)]
@@ -230,8 +248,9 @@ mod tests {
     }
 
     #[test]
-    fn an_api_error_shows_its_status_and_message() {
-        let e = ApiError::new(http::StatusCode::CONFLICT, "taken");
-        assert_eq!(e.to_string(), "409: taken");
+    fn an_api_error_shows_its_status_and_body() {
+        let problem = crate::Problem::new(http::StatusCode::CONFLICT, "taken");
+        let e = ApiError::new(http::StatusCode::CONFLICT, &problem);
+        assert_eq!(e.to_string(), r#"409: {"type":"about:blank","title":"Conflict","status":409,"detail":"taken"}"#);
     }
 }

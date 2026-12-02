@@ -298,8 +298,12 @@ impl api::Api for Products {
         _: &api::Context<'_>,
     ) -> Answer<ops::get_product::Response> {
         self.keep(&p);
-        let product =
-            lamp_numbered(p.product_id).map_err(|e| api::ApiError::new(StatusCode::BAD_REQUEST, e.to_string()))?;
+        let product = lamp_numbered(p.product_id).map_err(|e| {
+            api::ApiError::new(
+                StatusCode::BAD_REQUEST,
+                &types::Error { message: Some(e.to_string()), ..types::Error::new() },
+            )
+        })?;
         Ok(ops::get_product::Response::Ok(product))
     }
 

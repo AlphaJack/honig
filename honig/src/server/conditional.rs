@@ -71,7 +71,7 @@ impl<Id> Context<'_, Id> {
 }
 
 fn failed(header: &str) -> ApiError {
-    ApiError::new(http::StatusCode::PRECONDITION_FAILED, format!("precondition failed: {header}"))
+    ApiError::detailed(http::StatusCode::PRECONDITION_FAILED, format!("precondition failed: {header}"))
 }
 
 /// The conditions of a `GET` or `HEAD` that a `304` answers. They are kept while the request goes through the layers.
@@ -343,7 +343,7 @@ mod tests {
             request.set_header(k, *v).unwrap();
         }
         let ctx = Context::new(&request, crate::server::serve::TestOp, SatisfiedSecurity::default());
-        ctx.preconditions(current).err().map(|e| format!("{} {}", e.status.as_u16(), e.message))
+        ctx.preconditions(current).err().map(|e| format!("{} {}", e.status.as_u16(), e.detail.unwrap_or_default()))
     }
 
     #[test]

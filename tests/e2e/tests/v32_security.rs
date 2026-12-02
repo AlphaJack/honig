@@ -299,7 +299,10 @@ impl api::Api for Server {
         // The key of the app and the session of the shopper must belong to one account.
         let ops::checkout::Security::ApiKeyAndCookieKey(app, shopper) = &security;
         if app.account != shopper.account {
-            return Err(api::ApiError::new(StatusCode::UNAUTHORIZED, "the key and the session are of two accounts"));
+            return Err(api::ApiError::from(honig::Problem::new(
+                StatusCode::UNAUTHORIZED,
+                "the key and the session are of two accounts",
+            )));
         }
         self.record(Seen::Sender(app.text()));
         Ok(ops::checkout::Response::NoContent)
