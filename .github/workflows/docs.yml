@@ -1,7 +1,9 @@
 name: Book
 
+# Each run rebuilds the whole site: the latest release at the root, the older ones in `/vX.Y.Z/` and `main` in `/main/`.
 on:
   push:
+    branches: [main]
     tags: ["v*.*.*"]
   workflow_dispatch:
 
@@ -20,42 +22,85 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install mdbook
-        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
-        with:
-          tool: mdbook,mdbook-mermaid
-      # The book shows the version it documents: in its title, and in place of each `x.y.z`.
-      - name: Build the book
-        run: |
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "honig") | .version')
-          sed -i "s/x\.y\.z/$version/g" README.md docs/book/src/*.md
-          mdbook-mermaid install docs/book
-          MDBOOK_BOOK__TITLE="Honig $version" mdbook build docs/book
-      - name: Install wasm-bindgen
+          # Every tag: each release gets its own book.
+          fetch-depth: 0
+      - name: Install mdbook and wasm-bindgen
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           # The version of `wasm-bindgen` in `docs/playground/Cargo.toml`: the bindings must match the module.
-          tool: wasm-bindgen@0.2.130
-      # The playground beside the book, at `/playground/`: the generator as a wasm module, and the page that runs it.
-      - name: Build the playground
+          tool: mdbook,mdbook-mermaid,wasm-bindgen@0.2.130
+      # The latest release at the root, each older one in `/vX.Y.Z/` and `main` in `/main/`. Each book shows its own
+      # version in its title and in place of each `x.y.z`. `main` is the one of the remote, also when a tag started the run.
+      - name: Build the books
         run: |
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "honig") | .version')
+          site=$PWD/target/site base=/honig/
+          tags=$(git tag -l 'v*' --sort=-v:refname)
+          latest=$(echo "$tags" | head -1)
+          entries=('{"name": "main", "path": "main/"}')
+          # The latest release first: `mdbook build` empties its folder, and the others are below it.
+          for ref in $tags origin/main; do
+            name=${ref#origin/} folder=$ref/ version=${ref#v} title="Honig ${ref#v}"
+            [ "$ref" = "$latest" ] && folder=""
+            git worktree add -q --detach "../$name" "$ref"
+            if [ "$name" = main ]; then
+              folder=main/ title="Honig main ($(git rev-parse --short origin/main))"
+              version=$(cargo metadata --no-deps --format-version 1 --manifest-path ../main/Cargo.toml |
+                jq -r '.packages[] | select(.name == "honig") | .version')
+            else
+              entries+=("{\"name\": \"$ref\", \"path\": \"$folder\"}")
+            fi
+            (
+              cd "../$name"
+              sed -i "s/x\.y\.z/$version/g" README.md docs/book/src/*.md
+              mdbook-mermaid install docs/book
+              MDBOOK_BOOK__TITLE="$title" MDBOOK_OUTPUT__HTML__SITE_URL="$base$folder" \
+                MDBOOK_BUILD__BUILD_DIR="$site/$folder" mdbook build docs/book
+            )
+          done
+          (IFS=,; echo "[${entries[*]}]") | jq . > "$site/versions.json"
+          echo "LATEST=$latest" >> "$GITHUB_ENV"
+      # The playground of the latest release beside its book, and the one of `main` with its commit. A release older than
+      # the playground has none. One target folder: the second build reuses what the first compiled.
+      - name: Build the playgrounds
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target/wasm
+        run: |
           rustup target add wasm32-unknown-unknown
-          cargo build --release --target wasm32-unknown-unknown --manifest-path docs/playground/Cargo.toml
-          out=target/book/playground
-          wasm-bindgen --target web --no-typescript --out-dir "$out/pkg" docs/playground/target/wasm32-unknown-unknown/release/honig_playground.wasm
-          mkdir -p "$out/examples"
-          commit=$(git rev-parse --short HEAD)
-          sed -e "s/x\.y\.z/$version/g" -e "s/(local)/($commit)/" -e "s/'local'/'$commit'/" docs/playground/index.html > "$out/index.html"
-          cp docs/playground/worker.js docs/book/src/assets/favicon.svg "$out/"
-          # The two APIs of the book's honey shop, without the markers that the book quotes them by.
-          for api in public internal; do grep -v '# ANCHOR' "examples/shop/$api.yaml" > "$out/examples/$api.yaml"; done
+          for name in "$LATEST" main; do
+            [ -d "../$name/docs/playground" ] || continue
+            cd "../$name"
+            out=$GITHUB_WORKSPACE/target/site/playground label=""
+            version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "honig") | .version')
+            commit=$(git rev-parse --short HEAD)
+            [ "$name" = main ] && out=$GITHUB_WORKSPACE/target/site/main/playground label=" ($commit)"
+            cargo build --release --target wasm32-unknown-unknown --manifest-path docs/playground/Cargo.toml
+            wasm-bindgen --target web --no-typescript --out-dir "$out/pkg" \
+              "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/honig_playground.wasm"
+            mkdir -p "$out/examples"
+            sed -e "s/x\.y\.z/$version/g" -e "s/ (local)/$label/" -e "s/'local'/'$commit'/" docs/playground/index.html \
+              > "$out/index.html"
+            cp docs/playground/worker.js docs/book/src/assets/favicon.svg "$out/"
+            for api in public internal; do grep -v '# ANCHOR' "examples/shop/$api.yaml" > "$out/examples/$api.yaml"; done
+          done
+      # Every page of a book loads the menu with its own version. The playgrounds have a header of their own.
+      - name: Add the version menu
+        run: |
+          site=target/site base=/honig/
+          cp docs/site/versions.js docs/site/versions.css "$site/"
+          jq -r '.[] | "\(.name) \(.path)"' "$site/versions.json" | while read -r name folder; do
+            # The root holds the folders of the other versions: only its own pages.
+            skip=(-path "$site/main" -o -path "$site/v*" -o -path "$site/playground")
+            [ -n "$folder" ] && skip=(-path "$site/main/playground")
+            find "$site/$folder" \( "${skip[@]}" \) -prune -o -name '*.html' -print0 |
+              xargs -0 sed -i -e "s#</head>#<link rel=\"stylesheet\" href=\"${base}versions.css\"></head>#" \
+                -e "s#</body>#<script src=\"${base}versions.js\" data-version=\"$name\"></script></body>#"
+          done
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: target/book
+          path: target/site
 
   deploy:
     needs: build
