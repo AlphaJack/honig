@@ -180,9 +180,6 @@ pub(crate) fn trie_nodes(nodes: &[TrieNode]) -> Vec<TokenStream> {
         .collect()
 }
 
-/// Server URLs a description's variables may expand to before the rest are left out: `enum`s multiply.
-const MAX_SERVER_URLS: usize = 64;
-
 /// Returns the base paths of the API's servers and of every operation's own `servers` (on the operation or its path
 /// item). A merged description keeps each file's servers on its path items. A request under any of these bases is
 /// routed by the rest of its path.
@@ -213,7 +210,6 @@ pub(crate) fn base_paths(servers: &[crate::ir::Server]) -> Vec<String> {
                         chosen
                     })
                 })
-                .take(MAX_SERVER_URLS)
                 .collect();
         }
         for url in choices.iter().map(|chosen| expand(&s.url, chosen)) {
@@ -411,6 +407,16 @@ mod tests {
         );
         assert_eq!(base_paths(&[s]), ["/api/client/v3"]);
         assert_eq!(base_paths(&[server("https://api.example.com/v1/", &[])]), ["/v1"]);
+    }
+
+    #[test]
+    fn every_combination_of_enum_values_is_a_base_path() {
+        let values: &[&str] = &["x", "y", "z"];
+        let s = server(
+            "https://h/{a}{b}{c}{d}/v",
+            &[("a", "x", values), ("b", "x", values), ("c", "x", values), ("d", "x", values)],
+        );
+        assert_eq!(base_paths(&[s]).len(), 81);
     }
 
     #[test]
