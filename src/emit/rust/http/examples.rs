@@ -4,6 +4,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
+use super::codec::xml_root;
 use super::shared::param_enc;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::type_ident;
@@ -139,9 +140,14 @@ pub(crate) fn documented_examples<'a>(
 /// to it.
 fn xml_check_fn() -> TokenStream {
     quote! {
-        fn xml<T>(bad: &mut Vec<String>, at: &str, data: &str, text: &str)
-        where
-            T: serde::de::DeserializeOwned + serde::Serialize + ::honig::__private::XmlShape + PartialEq + std::fmt::Debug,
+        fn xml<T>(
+            bad: &mut Vec<String>,
+            at: &str,
+            data: &str,
+            text: &str,
+            (decode, encode): (fn(&[u8]) -> Result<T, ::honig::ClientError>, fn(&T) -> Result<Vec<u8>, ::honig::ClientError>),
+        ) where
+            T: serde::de::DeserializeOwned + PartialEq + std::fmt::Debug,
         {
             let want: T = match serde_json::from_str(data) {
                 Ok(v) => v,
@@ -150,11 +156,11 @@ fn xml_check_fn() -> TokenStream {
                     return;
                 }
             };
-            let decoded = ::honig::__private::xml_decode::<T>(None, text.as_bytes());
+            let decoded = decode(text.as_bytes());
             if decoded.as_ref().ok() != Some(&want) {
                 bad.push(format!("{at}: the XML decodes to {decoded:?}, not {want:?}"));
             }
-            let back = ::honig::__private::xml_encode(&want).and_then(|b| ::honig::__private::xml_decode::<T>(None, &b));
+            let back = encode(&want).and_then(|b| decode(&b));
             if back.as_ref().ok() != Some(&want) {
                 bad.push(format!("{at}: encoded and decoded, it is {back:?}"));
             }
@@ -162,7 +168,7 @@ fn xml_check_fn() -> TokenStream {
     }
 }
 
-/// Returns every XML media type example with its encoded form: `xml::<Body>(&mut bad, at, dataValue, text);`.
+/// Returns every XML media type example with its encoded form: `xml::<Body>(&mut bad, at, dataValue, text, codec);`.
 fn xml_checks(api: &Api, space: &Space<'_>) -> Vec<TokenStream> {
     api.http
         .operations
@@ -171,7 +177,14 @@ fn xml_checks(api: &Api, space: &Space<'_>) -> Vec<TokenStream> {
         .flat_map(|c| c.serialized.iter().map(move |s| (c, s)))
         .map(|(c, (at, data, text))| {
             let (t, at, data, text) = (ty(space, &c.ty, true), lit(at), lit(&data.to_string()), lit(text));
-            quote!(xml::<#t>(&mut bad, #at, #data, #text);)
+            let codec = match xml_root(space, c) {
+                Some(root) => quote! {(
+                    |b| ::honig::__private::xml_decode_root(None, b, #root),
+                    |v| ::honig::__private::xml_encode_root(v, #root),
+                )},
+                None => quote!((|b| ::honig::__private::xml_decode(None, b), |v| ::honig::__private::xml_encode(v))),
+            };
+            quote!(xml::<#t>(&mut bad, #at, #data, #text, #codec);)
         })
         .collect()
 }

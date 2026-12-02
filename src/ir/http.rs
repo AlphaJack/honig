@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::media::{MediaKind, limits_text, unchecked_keywords, xml_ty};
+use super::media::{MediaKind, XmlRoot, limits_text, unchecked_keywords, xml_root, xml_ty};
 use super::names::{Name, reserved, unique, unique_sorted};
 use super::refs::{MAX_REF_HOPS, resolve_value};
 use super::security::{Requirement, SecurityScheme, requirements};
@@ -124,6 +124,8 @@ pub(crate) struct Content {
     pub kind: MediaKind,
     /// The type of the body (for sequences: a list of items).
     pub ty: Ty,
+    /// The root element of an XML body that is a list or a value.
+    pub xml: Option<XmlRoot>,
     /// Variant name when several media types are declared.
     pub variant: Name,
     /// Multipart / form: `encoding.<property>.contentType` per property.
@@ -1267,6 +1269,7 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &str, hint: &Name) -> Vec<
             doc: json::string(&media_obj, "description"),
             media: media.clone(),
             kind,
+            xml: if kind == MediaKind::Xml { xml_root(b, &ty, schema, &mptr, hint) } else { None },
             ty,
             variant,
             encoding,
