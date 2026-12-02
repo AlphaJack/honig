@@ -273,6 +273,22 @@ impl e2e::v32_scopes::api::Api for Orders {
     ) -> Result<e2e::v32_scopes::api::operations::create_order::Response, api::ApiError> {
         Ok(e2e::v32_scopes::api::operations::create_order::Response::NoContent)
     }
+    async fn list_refunds(
+        &self,
+        _: e2e::v32_scopes::api::operations::list_refunds::Params,
+        _: e2e::v32_scopes::api::operations::list_refunds::Security<Self>,
+        _: &e2e::v32_scopes::api::Context<'_>,
+    ) -> Result<e2e::v32_scopes::api::operations::list_refunds::Response, api::ApiError> {
+        Ok(e2e::v32_scopes::api::operations::list_refunds::Response::NoContent)
+    }
+    async fn create_refund(
+        &self,
+        _: e2e::v32_scopes::api::operations::create_refund::Params,
+        _: e2e::v32_scopes::api::operations::create_refund::Security<Self>,
+        _: &e2e::v32_scopes::api::Context<'_>,
+    ) -> Result<e2e::v32_scopes::api::operations::create_refund::Response, api::ApiError> {
+        Ok(e2e::v32_scopes::api::operations::create_refund::Response::NoContent)
+    }
     async fn open(
         &self,
         _: e2e::v32_scopes::api::operations::open::Params,

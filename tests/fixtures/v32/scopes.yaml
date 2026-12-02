@@ -24,6 +24,23 @@ paths:
       responses:
         "204":
           description: Created.
+  # Dotted and dashed scopes that share a prefix stay apart as Rust names.
+  /refunds:
+    get:
+      operationId: listRefunds
+      security:
+        - bearer: ["refunds.read"]
+        - bearer: ["refunds.read-all"]
+      responses:
+        "204":
+          description: Listed.
+    post:
+      operationId: createRefund
+      security:
+        - bearer: ["refunds"]
+      responses:
+        "204":
+          description: Created.
   /public:
     get:
       operationId: open
