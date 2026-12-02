@@ -142,7 +142,9 @@ fn leading_capital(name: &str) -> bool {
     matches!(
         (chars.next(), chars.next(), chars.next()),
         (Some(first), Some(second), Some(third))
-            if first.is_ascii_uppercase() && second.is_ascii_uppercase() && (third.is_ascii_lowercase() || third.is_ascii_digit())
+            if first.is_ascii_uppercase()
+                && second.is_ascii_uppercase()
+                && (third.is_ascii_lowercase() || third.is_ascii_digit())
     )
 }
 

@@ -246,7 +246,10 @@ pub(crate) fn verify_fn(api: &Api, ops: &[&Operation], reach: &TokenStream, valu
     let value_type = if used_schemes(api, ops).is_empty() { quote!(()) } else { quote!(#values<A>) };
     let signature = |names: TokenStream| {
         quote! {
-            fn verify<'r>(&'r self, #names) -> ::honig::__private::BoxFuture<'r, Result<Option<::honig::Verified<#value_type>>, ::honig::ApiError>>
+            fn verify<'r>(
+                &'r self,
+                #names
+            ) -> ::honig::__private::BoxFuture<'r, Result<Option<::honig::Verified<#value_type>>, ::honig::ApiError>>
         }
     };
     let used = used_schemes(api, ops);

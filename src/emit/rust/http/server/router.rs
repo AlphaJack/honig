@@ -359,7 +359,11 @@ pub(crate) fn router(api: &Api) -> TokenStream {
                 PATHS
             }
 
-            fn route(&self, method: &str, target: &str) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
+            fn route(
+                &self,
+                method: &str,
+                target: &str,
+            ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
                 #route
             }
 
@@ -369,7 +373,11 @@ pub(crate) fn router(api: &Api) -> TokenStream {
 
             #verify
 
-            fn call<'r>(&'r self, req: ::honig::Request, call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
+            fn call<'r>(
+                &'r self,
+                req: ::honig::Request,
+                call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>,
+            ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
                 #call
             }
         }

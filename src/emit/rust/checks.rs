@@ -287,7 +287,11 @@ fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Tok
                     let t = ty(*n);
                     quote! {
                         if #(#rest &&)* let Err(e) = item.decode_ref::<#t>() {
-                            ::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), e.to_string());
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::InstanceLocation::Key(#path, name),
+                                e.to_string(),
+                            );
                         }
                     }
                 }
