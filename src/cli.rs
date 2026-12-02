@@ -529,12 +529,12 @@ mod tests {
 
     /// A nested output is declared in its parent module, not in `src/lib.rs`.
     #[test]
+    #[expect(clippy::disallowed_methods, reason = "removes the folder of the test")]
     fn the_hint_names_the_parent_of_a_nested_output() {
         let root = std::env::temp_dir().join(format!("honig-parent-hint-{}", std::process::id()));
-        std::fs::create_dir_all(root.join("src/api")).unwrap();
         let cfg = Settings { root: root.clone(), output: "src/api/public".into(), ..Settings::default() };
         assert_eq!(undeclared(&cfg).as_deref(), Some("hint: add `pub mod public;` to src/api/mod.rs (or src/api.rs)"));
-        std::fs::write(root.join("src/api/mod.rs"), "pub mod public;\n").unwrap();
+        crate::disk::write(&root.join("src/api/mod.rs"), "pub mod public;\n").unwrap();
         assert_eq!(undeclared(&cfg), None);
         let top = Settings { root: root.clone(), output: "src/api".into(), ..Settings::default() };
         assert_eq!(undeclared(&top).as_deref(), Some("hint: add `pub mod api;` to src/lib.rs (or src/main.rs)"));
