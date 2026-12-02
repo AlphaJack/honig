@@ -14,7 +14,7 @@ use crate::version::Version;
 
 use super::FIXED_METHODS;
 use crate::spec::{
-    Components, Encoding, Entries, Example, Extra, Header, Map, MediaType, OpenApi, Operation, Parameter,
+    Components, Encoding, Entries, Example, Extra, Header, Link, Map, MediaType, OpenApi, Operation, Parameter,
     ParameterLocation, ParameterStyle, PathItem, RefOr, RequestBody, Response, Schema, SecurityRequirement,
     SecurityScheme, SecuritySchemeType, Server, from_value_as,
 };
@@ -273,12 +273,7 @@ impl V<'_> {
             self.ref_or(m, &join("/components/mediaTypes", k), Self::media_type);
         }
         for (k, l) in c.links.iter().flatten() {
-            self.ref_or(l, &join("/components/links", k), |v, l, p| {
-                v.unknown(&l.extra, p);
-                if let Some(id) = &l.operation_id {
-                    v.links.push((id.clone(), p.to_owned()));
-                }
-            });
+            self.ref_or(l, &join("/components/links", k), Self::link);
         }
         for (k, s) in c.security_schemes.iter().flatten() {
             self.ref_or(s, &join("/components/securitySchemes", k), Self::security_scheme);
@@ -630,15 +625,17 @@ impl V<'_> {
         self.headers(r.headers.as_ref(), ptr);
         self.content(r.content.as_ref(), ptr);
         for (k, l) in r.links.iter().flatten() {
-            self.ref_or(l, &join(&join(ptr, "links"), k), |v, l, p| {
-                v.unknown(&l.extra, p);
-                if let Some(id) = &l.operation_id {
-                    v.links.push((id.clone(), p.to_owned()));
-                }
-                if l.operation_id.is_some() && l.operation_ref.is_some() {
-                    v.diags.error(p, "`operationId` and `operationRef` are mutually exclusive");
-                }
-            });
+            self.ref_or(l, &join(&join(ptr, "links"), k), Self::link);
+        }
+    }
+
+    fn link(&mut self, l: &Link, ptr: &str) {
+        self.unknown(&l.extra, ptr);
+        if let Some(id) = &l.operation_id {
+            self.links.push((id.clone(), ptr.to_owned()));
+        }
+        if l.operation_id.is_some() && l.operation_ref.is_some() {
+            self.diags.error(ptr, "`operationId` and `operationRef` are mutually exclusive");
         }
     }
 
