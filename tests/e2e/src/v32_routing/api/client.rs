@@ -36,7 +36,6 @@ impl<T> Client<T> {
 impl<T: ::honig::Transport> Client<T> {
     pub async fn search_orders(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::search_orders::Params>,
     ) -> Result<ops::search_orders::Response, ::honig::ClientError> {
         let path = String::from("/orders/search");
         let query = Vec::new();
@@ -88,7 +87,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn status_at(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::status_at::Params>,
     ) -> Result<ops::status_at::Response, ::honig::ClientError> {
         let path = String::from("/status/@");
         let query = Vec::new();
@@ -145,7 +143,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn latest_meta(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::latest_meta::Params>,
     ) -> Result<ops::latest_meta::Response, ::honig::ClientError> {
         let path = String::from("/files/latest/meta");
         let query = Vec::new();

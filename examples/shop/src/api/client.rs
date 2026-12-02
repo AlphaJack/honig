@@ -243,7 +243,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn stream_product_events(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::stream_product_events::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::ProductEvent>,

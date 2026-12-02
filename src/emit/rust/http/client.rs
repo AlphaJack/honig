@@ -17,7 +17,7 @@ use super::shared::{
 };
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{doc_opt, ident, lit, mentions, ty};
+use crate::emit::rust::syntax::{doc_opt, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
 use crate::ir::http::{Location, Operation, Param, Resp, ResponseHeader, Status};
@@ -214,7 +214,9 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     let chooses = crate::emit::rust::http::shared::chooses_media(op);
-    let p = ident(if op.params.is_empty() && op.body.is_none() && !chooses { "_p" } else { "p" });
+    // An operation without parameters, a body or a media type to choose takes no argument.
+    let arg = (!op.params.is_empty() || op.body.is_some() || chooses)
+        .then(|| quote!(p: impl ::honig::__private::IntoArg<'_, #params_ty>,));
     let security = sec.of(api, op);
     let (url_arg, path) = client_path(op, &m, hook);
     let query_decl = if op.params.iter().any(|p| matches!(p.location, Location::Query | Location::QueryString)) {
@@ -253,7 +255,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             quote!(::honig::Message::set_header(&mut req, "Accept", #a)?;)
         })
     };
-    let take = take_params(op, &p);
+    let take = arg.is_some().then(|| take_params(op));
     let prelude = quote! {
         #take
         #path
@@ -265,14 +267,14 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         ::honig::__private::apply_auth(&mut req, &self.credentials, #security, Self::WITH)?;
         ::honig::__private::propagate_trace(&mut req);
     };
-    let stream = (!hook).then(|| stream_method(space, op, &p, &prelude, &respond)).flatten();
+    let stream = (!hook).then(|| stream_method(space, op, arg.as_ref(), &prelude, &respond)).flatten();
     // A sequence has only the method that streams: one that waits for the whole body never returns on a feed.
     let sequence = stream.is_some() && only_sequence(op);
     let whole = (!sequence).then(|| {
         quote! {
             #doc
             #deprecated
-            pub async fn #name(&self, #url_arg #p: impl ::honig::__private::IntoArg<'_, #params_ty>) -> Result<#response_ty, ::honig::ClientError> {
+            pub async fn #name(&self, #url_arg #arg) -> Result<#response_ty, ::honig::ClientError> {
                 #prelude
                 let resp = ::honig::send(&self.transport, req).await?;
                 #response
@@ -381,11 +383,11 @@ pub(crate) fn stream_target(op: &Operation) -> Option<StreamTarget<'_>> {
 pub(crate) fn stream_method(
     space: &Space<'_>,
     op: &Operation,
-    p: &proc_macro2::Ident,
+    arg: Option<&TokenStream>,
     prelude: &TokenStream,
     respond: &dyn Fn(&[u16]) -> TokenStream,
 ) -> Option<TokenStream> {
-    let Some((ri, item, seq)) = stream_target(op) else { return blob_stream_method(op, p, prelude, respond) };
+    let Some((ri, item, seq)) = stream_target(op) else { return blob_stream_method(op, arg, prelude, respond) };
     let Status::Code(status) = op.responses[ri].status else { return None };
     // Each item has the text of its library formats checked before the library parses it, as on the server.
     let multipart = seq.iter().any(|(_, _, f)| f.to_string().contains("multipart"));
@@ -448,7 +450,7 @@ pub(crate) fn stream_method(
     Some(quote! {
         #doc
         #deprecated
-        pub async fn #f(&self, #server #p: impl ::honig::__private::IntoArg<'_, #m::Params>) -> Result<::honig::Streamed<::honig::ItemStream<#item>, #m::Response>, ::honig::ClientError> #owned {
+        pub async fn #f(&self, #server #arg) -> Result<::honig::Streamed<::honig::ItemStream<#item>, #m::Response>, ::honig::ClientError> #owned {
             #prelude
             #again
             let resp = ::honig::send_streaming(&self.transport, req).await?;
@@ -487,7 +489,7 @@ fn other_statuses(m: &TokenStream, response: &TokenStream) -> TokenStream {
 /// (a `200` and a `206` for a range). Any other status is read whole and decoded as `<op>` decodes it.
 pub(crate) fn blob_stream_method(
     op: &Operation,
-    p: &proc_macro2::Ident,
+    arg: Option<&TokenStream>,
     prelude: &TokenStream,
     respond: &dyn Fn(&[u16]) -> TokenStream,
 ) -> Option<TokenStream> {
@@ -514,7 +516,7 @@ pub(crate) fn blob_stream_method(
     Some(quote! {
         #doc
         #deprecated
-        pub async fn #f(&self, #server #p: impl ::honig::__private::IntoArg<'_, #m::Params>) -> Result<#m::Response, ::honig::ClientError> {
+        pub async fn #f(&self, #server #arg) -> Result<#m::Response, ::honig::ClientError> {
             #prelude
             let resp = ::honig::send_streaming(&self.transport, req).await?;
             let resp = if matches!(resp.status().as_u16(), #(#codes)|*) {
@@ -548,14 +550,12 @@ fn reads_body(op: &Operation) -> bool {
 
 /// Returns the parameters as the method body uses them. They are borrowed when it only borrows them. Otherwise owned
 /// (cloned if lent).
-fn take_params(op: &Operation, p: &proc_macro2::Ident) -> Option<TokenStream> {
-    (p == "p").then(|| {
-        if reads_body(op) {
-            quote!(let p = ::honig::__private::IntoArg::into_arg(p);)
-        } else {
-            quote!(let p = ::honig::__private::IntoArg::into_arg(p).into_owned();)
-        }
-    })
+fn take_params(op: &Operation) -> TokenStream {
+    if reads_body(op) {
+        quote!(let p = ::honig::__private::IntoArg::into_arg(p);)
+    } else {
+        quote!(let p = ::honig::__private::IntoArg::into_arg(p).into_owned();)
+    }
 }
 
 /// Returns headers, cookies and the request body.

@@ -301,10 +301,12 @@ fn main_code(served: bool, called: bool) -> String {
 }
 
 /// The operation that a client calls as an example: the first that needs no parameter, else the first. Its name, the
-/// arguments of its `Params::new`, the first variant of its `Response` and whether that has others.
+/// arguments of its `Params::new`, whether its client method takes `Params`, the first variant of its `Response` and
+/// whether that has others.
 struct Example {
     op: syn::Ident,
     args: Vec<String>,
+    takes_params: bool,
     success: Option<syn::Variant>,
     others: bool,
 }
@@ -347,9 +349,12 @@ impl Example {
             Item::Enum(e) if e.ident == "Response" => Some(e),
             _ => None,
         });
+        // An operation whose `Params` has no field is called without an argument.
+        let takes_params = items.iter().any(|i| matches!(i, Item::Struct(s) if s.ident == "Params" && !s.fields.is_empty()));
         Some(Self {
             op: m.ident.clone(),
             args,
+            takes_params,
             success: response.and_then(|e| e.variants.first().cloned()),
             others: response.is_some_and(|e| e.variants.len() > 1),
         })
@@ -393,6 +398,7 @@ fn client_code(client: &syn::File, operations: &syn::File, base: &str) -> String
     let Some(example) = Example::of(operations) else { return String::new() };
     let (op, arms) = (&example.op, example.arms());
     let args = example.args.iter().map(|a| quote::quote!(todo!(#a)));
+    let params = example.takes_params.then(|| quote::quote!(ops::#op::Params::new(#(#args),*)));
     let (key_arg, key_param, with_key) = match credential_method(client) {
         Some(c) => (quote::quote!(, "secret"), quote::quote!(, key: &str), quote::quote!(.#c(key))),
         None => (TokenStream::new(), TokenStream::new(), TokenStream::new()),
@@ -422,7 +428,7 @@ fn client_code(client: &syn::File, operations: &syn::File, base: &str) -> String
 
         #[doc = #doc]
         async fn #op(client: &Client) -> Result<(), Failure> {
-            match client.#op(ops::#op::Params::new(#(#args),*)).await? {
+            match client.#op(#params).await? {
                 #arms
             }
             Ok(())

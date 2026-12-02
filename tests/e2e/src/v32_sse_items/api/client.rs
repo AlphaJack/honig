@@ -26,7 +26,6 @@ impl<T> Client<T> {
 impl<T: ::honig::Transport> Client<T> {
     pub async fn hive_stream(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::hive_stream::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::HiveEvent>,
@@ -79,7 +78,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn hive_lines(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::hive_lines::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::HiveEvent>,
@@ -131,7 +129,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn hive_updates(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::hive_updates::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::HiveUpdatesOkItem>,
@@ -184,7 +181,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn support_stream(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::support_stream::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<std::collections::BTreeMap<String, serde_json::Value>>,
@@ -266,7 +262,6 @@ impl<T: ::honig::Transport> Client<T> {
     }
     pub async fn hive_top(
         &self,
-        _p: impl ::honig::__private::IntoArg<'_, ops::hive_top::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::HiveEvent>,

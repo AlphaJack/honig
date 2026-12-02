@@ -210,8 +210,7 @@ fn created(id: i64, name: &str) -> types::ProductEvent {
 async fn product_events(
     client: &api::Client<impl api::Transport>,
 ) -> Result<Vec<types::ProductEvent>, api::ClientError> {
-    let params = ops::stream_product_events::Params::new();
-    let api::Streamed::Ok(stream) = client.stream_product_events(params).await? else {
+    let api::Streamed::Ok(stream) = client.stream_product_events().await? else {
         return Ok(vec![]); // the declared `204`: the feed has ended
     };
     let mut stream = stream.no_reconnect();
@@ -235,8 +234,7 @@ async fn the_feed_is_read_to_its_end() {
 async fn the_feed_sends_its_retry_first_and_each_event_with_its_id() {
     let events = [("e1".to_owned(), created(0, "Acacia honey"))];
     let client = catalog(move |_| std::future::ready(events_response(&events, None, Duration::from_secs(7))));
-    let params = ops::stream_product_events::Params::new();
-    let api::Streamed::Ok(mut stream) = client.stream_product_events(params).await.unwrap() else {
+    let api::Streamed::Ok(mut stream) = client.stream_product_events().await.unwrap() else {
         panic!("no feed");
     };
     assert_eq!(stream.recv().await.unwrap().unwrap(), created(0, "Acacia honey"));
@@ -251,8 +249,7 @@ async fn follow(
     client: &api::Client<impl api::Transport>,
     mut on_event: impl FnMut(types::ProductEvent),
 ) -> Result<(), api::ClientError> {
-    let params = ops::stream_product_events::Params::new();
-    let api::Streamed::Ok(stream) = client.stream_product_events(params).await? else {
+    let api::Streamed::Ok(stream) = client.stream_product_events().await? else {
         return Ok(()); // the declared `204`: the feed has ended
     };
     let mut stream = stream.max_retries(5);
