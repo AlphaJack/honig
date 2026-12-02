@@ -135,7 +135,7 @@ impl TextNote {
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub top_seller: Option<String>,
+        pub top_buyer: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -171,7 +171,7 @@ impl SalesReport {
             period: None,
             currency: None,
             top_product: None,
-            top_seller: None,
+            top_buyer: None,
             notes: None,
             author: None,
             approved_by: None,
@@ -4141,7 +4141,7 @@ pub type OneOfOverlapVariant1 = OverlapVariant1;
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub seller_link: Option<String>,
+        pub account_link: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4187,7 +4187,7 @@ impl GetReportOk {
             self_link: None,
             store_link: None,
             region_link: None,
-            seller_link: None,
+            account_link: None,
             product_link: None,
             next: None,
             prev: None,
@@ -4765,7 +4765,7 @@ pub mod builders {
             period(period): String = "period" => some, None,
             currency(currency): String = "currency" => some, None,
             top_product(top_product): String = "top_product" => some, None,
-            top_seller(top_seller): String = "top_seller" => some, None,
+            top_buyer(top_buyer): String = "top_buyer" => some, None,
             notes(notes): String = "notes" => some, None,
             author(author): String = "author" => some, None,
             approved_by(approved_by): String = "approved_by" => some, None,
@@ -5098,7 +5098,7 @@ pub mod builders {
             self_link(self_link): String = "self_link" => some, None,
             store_link(store_link): String = "store_link" => some, None,
             region_link(region_link): String = "region_link" => some, None,
-            seller_link(seller_link): String = "seller_link" => some, None,
+            account_link(account_link): String = "account_link" => some, None,
             product_link(product_link): String = "product_link" => some, None,
             next(next): String = "next" => some, None,
             prev(prev): String = "prev" => some, None,

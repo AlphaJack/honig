@@ -4,15 +4,15 @@ Honig finds the credential in the request and refuses a request without one. You
 
 ## Verify a credential
 
-A scheme called `apiKey` gives your `Api` the method `verify_api_key` and the associated type `ApiKey`. The type is whatever your handlers want to know about the sender. The method returns that value for a valid credential and `None` for an invalid one.
+A scheme called `bearer` gives your `Api` the method `verify_bearer` and the associated type `Bearer`. The type is whatever your handlers want to know about the sender. The method returns that value for a valid credential and `None` for an invalid one.
 
-This shop has several sellers. It stores the seller of each API key by the SHA-256 of the key:
+This shop has several accounts. It stores the account of each token by the SHA-256 of the token:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:sellers}}
+{{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:accounts}}
 ```
 
-Here `ApiKey` is the seller, a `String`. The catalog declares the role `staff` on its scheme, so the method returns the seller in an `api::Granted` with the roles of the key ([Scopes and roles](#scopes-and-roles)). `verify_api_key` looks up the digest of the key. A seller has no role:
+Here `Bearer` is the account, a `String`. The internal API declares the role `staff` on its scheme, so the method returns the account in an `api::Granted` with the roles of the token ([Scopes and roles](#scopes-and-roles)). `verify_bearer` looks up the digest of the token. An account has no role:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:credentials}}
@@ -28,7 +28,7 @@ The argument of the method depends on the scheme:
 
 ## What a handler receives
 
-What your `verify_` method returned arrives in the handler as its `security` argument. Here `list_products` returns only the products of the seller who sent the request:
+What your `verify_` method returned arrives in the handler as its `security` argument. Here `list_products` returns only the products of the account that sent the request:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:per-user}}
@@ -38,27 +38,31 @@ What your `verify_` method returned arrives in the handler as its `security` arg
 
 ### Two credentials at once
 
-An operation can ask for two credentials together. The catalog has one scheme, so this example is the second API of the honey shop: its storefront, where visitors browse and shoppers buy.
+An operation can ask for two credentials together. This example is the public API of the honey shop, where visitors browse and shoppers buy.
 
 <details>
-<summary>The whole <code>storefront.yaml</code></summary>
+<summary>The whole <code>public.yaml</code></summary>
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/storefront.yaml:all}}
+{{#include ../../../examples/shop/public.yaml:all}}
 ```
 
 </details>
 
-Its checkout needs the key of the app and the session of the shopper:
+Its checkout needs the session cookie of the shopper and the CSRF token of that session in a header. A form of another site sends the cookie and never the header:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/storefront.yaml:checkout}}
+{{#include ../../../examples/shop/public.yaml:checkout}}
 ```
 
-The handler gets both values as `Security::AppAndSession(app, shopper)` and compares their accounts:
+The handler gets both values as `Security::SessionAndCsrf(shopper, csrf)` and checks that the header is the token of the session:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:checkout}}
+{{#include ../../../examples/shop/src/public.rs:checkout}}
+```
+
+```rust
+{{#include ../../../examples/shop/src/public.rs:csrf}}
 ```
 
 ## Credentials in a layer
@@ -67,8 +71,8 @@ An [operation layer](layers.md) runs after the server checked the credentials. I
 
 | Call | Returns |
 |---|---|
-| `api::server::credentials(&req)` | What the request presented: one `Credential` variant per scheme, such as `Credential::ApiKey("secret")`. A `match` on it stops compiling when the description adds a scheme. |
-| `req.extensions().get::<api::Passed<api::server::SchemeValue<Catalog>>>()` | What your `verify_` methods returned for the alternative that passed. `SchemeValue` is the generated enum of those values, and `Catalog` is your type that implements `Api`. |
+| `api::server::credentials(&req)` | What the request presented: one `Credential` variant per scheme, such as `Credential::Bearer("secret")`. A `match` on it stops compiling when the description adds a scheme. |
+| `req.extensions().get::<api::Passed<api::server::SchemeValue<Shop>>>()` | What your `verify_` methods returned for the alternative that passed. `SchemeValue` is the generated enum of those values, and `Shop` is your type that implements `Api`. |
 
 [Limit anonymous requests](recipe-anonymous.md) uses the second form.
 
@@ -78,22 +82,22 @@ A scheme with scopes or roles has an enum of its own, such as `ops::AccountScope
 
 The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403`. For a bearer token the answer also has `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`, which RFC 6750 defines. Other schemes get no challenge.
 
-The catalog requires the role `staff` to add a product, as [Write the server](tutorial-server.md#verify-the-api-key) shows. The storefront has scopes too. Its orders need a token of an account with `orders:read` or `orders:write`:
+The internal API requires the role `staff` to add a product, as [Write the server](tutorial-server.md#verify-the-bearer-token) shows. The public API has scopes too. Its orders accept the session of the web shop, or a token of an app with `orders:read` or `orders:write`:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/storefront.yaml:orders}}
+{{#include ../../../examples/shop/public.yaml:orders}}
 ```
 
-The storefront stores the owner and the scopes of each token, by the SHA-256 of the token:
+The shop stores the owner and the scopes of each token, by the SHA-256 of the token:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:accounts}}
+{{#include ../../../examples/shop/src/lib.rs:shop}}
 ```
 
 `verify_account` looks up the digest of the token and returns both:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:scopes}}
+{{#include ../../../examples/shop/src/public.rs:scopes}}
 ```
 
 ## Use the request in `verify_`
@@ -122,14 +126,14 @@ In a client, sign in the transport, where the request is final and includes the 
 
 With `mutualTLS` your TLS terminator verifies the certificate. The `verify_` method has no credential argument and inspects what the terminator reported, such as a header.
 
-The back office of the honey shop lets its warehouse report the stock with a certificate, as the scheme `warehouse`:
+The internal API of the honey shop lets its warehouse report the stock with a certificate, as the scheme `warehouse`:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/backoffice.yaml:stock}}
+{{#include ../../../examples/shop/internal.yaml:stock}}
 ```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:verify-cert}}
+{{#include ../../../examples/shop/src/internal.rs:verify-cert}}
 ```
 
 > [!WARNING]

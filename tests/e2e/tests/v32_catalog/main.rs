@@ -2,6 +2,29 @@
 
 #![cfg(feature = "axum")]
 
+/// The verifiers and the operations of the staff tools and the warehouse, for a server of a test that serves the products only. Each
+/// file that calls it has its own `not_here!`.
+macro_rules! no_back_office {
+    () => {
+        type Staff = ();
+        type Warehouse = ();
+
+        async fn verify_staff(
+            &self,
+            _: &str,
+            _: &api::Request,
+        ) -> Result<Option<api::Granted<(), ops::StaffScope>>, api::ApiError> {
+            Ok(None)
+        }
+
+        async fn verify_warehouse(&self, _: &api::Request) -> Result<Option<()>, api::ApiError> {
+            Ok(None)
+        }
+
+        not_here!(import_products, put_label, report_stock);
+    };
+}
+
 #[path = "../support/mod.rs"]
 mod support;
 #[path = "../support/wide_events.rs"]
@@ -21,8 +44,8 @@ mod uploads;
 mod webhooks;
 mod websocket;
 
-use shop::Catalog;
-use shop::api::{self, operations as ops, types};
+use shop::Shop;
+use shop::api::internal::{self as api, operations as ops, types};
 
 /// Answers a request that the server refuses itself in the catalog's own error body, `Error {message}`. No standard
 /// defines its field, so this fills it: the detail goes in `message`. A body that a handler or layer set itself goes

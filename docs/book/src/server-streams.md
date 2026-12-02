@@ -16,11 +16,11 @@ Build the `Blob` that fits your body:
 The catalog serves the photo of a product in the format of its upload:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:photo-get}}
+{{#include ../../../examples/shop/internal.yaml:photo-get}}
 ```
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:download}}
+{{#include ../../../examples/shop/src/internal.rs:download}}
 ```
 
 `image/*` is a media range with no single type to send, so the blob states its type: set it with `Blob::with_media`. The response goes out with that type when it fits the range and with `application/octet-stream` otherwise. A client gets the type back with `Blob::media`.
@@ -30,25 +30,25 @@ The catalog serves the photo of a product in the format of its upload:
 A binary request body reaches your handler as a `Stream` of its chunks, so the server never buffers a whole upload. This handler wants the photo in memory, so it calls `buffered`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:photo-put}}
+{{#include ../../../examples/shop/internal.yaml:photo-put}}
 ```
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:upload}}
+{{#include ../../../examples/shop/src/internal.rs:upload}}
 ```
 
 The handler checks `If-Match` twice. The first check runs before a byte of the photo arrives, so a client with a stale version uploads nothing. The second runs under the lock, because another upload may have stored a version meanwhile. [Conditional requests](server.md#conditional-requests) explains `ctx.preconditions`.
 
 ## Receive a form with a file
 
-A `multipart/form-data` body is a struct with one field per part. The server decodes every part before your handler runs. A file part is an `api::Binary`: its bytes in memory. The back office of the honey shop stores the label of a jar: an image with a title.
+A `multipart/form-data` body is a struct with one field per part. The server decodes every part before your handler runs. A file part is an `api::Binary`: its bytes in memory. The internal API of the honey shop stores the label of a jar: an image with a title.
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/backoffice.yaml:label}}
+{{#include ../../../examples/shop/internal.yaml:label}}
 ```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:receive-form}}
+{{#include ../../../examples/shop/src/internal.rs:receive-form}}
 ```
 
 [Send a form with a file](client-streams.md#send-a-form-with-a-file) shows the client side.
@@ -73,14 +73,14 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 
 A sequential request body is a `Stream` of its items. The server parses each item into its type as it arrives. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#errors-inside-a-stream).
 
-The back office of the honey shop imports its stock as JSON Lines:
+The internal API of the honey shop imports its stock as JSON Lines:
 
 ```yaml
-{{#include ../../../tests/fixtures/v32/backoffice.yaml:import}}
+{{#include ../../../examples/shop/internal.yaml:import}}
 ```
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:receive-items}}
+{{#include ../../../examples/shop/src/internal.rs:receive-items}}
 ```
 
 [Send a sequence of items](client-streams.md#send-a-sequence-of-items) shows the client side.
@@ -90,7 +90,7 @@ The back office of the honey shop imports its stock as JSON Lines:
 The records of `Items::events` contain the `id` and the event type of each event, and optionally a `retry` and comments. A client that reconnects sends the last `id` back as `Last-Event-ID`, and you resume after it:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:stream}}
+{{#include ../../../examples/shop/internal.yaml:stream}}
 ```
 
 ```rust
@@ -106,7 +106,7 @@ An event stream sends an empty comment after 15 quiet seconds. Many proxies and 
 To send each change when it happens, keep a `tokio::sync::broadcast` channel in your `Api`. The handlers that create and delete products send to it. The shop's feed subscribes and sends each change with `Items::produce`. When the client leaves, the body is dropped and the loop with it:
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:live-feed}}
+{{#include ../../../examples/shop/src/internal.rs:live-feed}}
 ```
 
 ## Range requests

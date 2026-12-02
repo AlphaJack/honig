@@ -74,11 +74,6 @@ quick-xml = { version = "0.42", features = ["serialize"] }
 regex = "1"
 base64 = "0.23"
 serde_urlencoded = "0.7"
-# `tests/v32_storefront`: an account stores its password as an Argon2 hash, a session is a random token and a total is
-# a decimal.
-argon2 = "0.6"
-getrandom = "0.4"
-rust_decimal = "1"
 # `tests/v32_catalog/observability.rs`: spans exported through OpenTelemetry carry a trace across a request.
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }

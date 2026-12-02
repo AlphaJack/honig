@@ -39,7 +39,7 @@ Honig fills an error body only where a standard defines the members: RFC 9457 `a
 The catalog declares its own `Error` with a `message`:
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:error_response}}
+{{#include ../../../examples/shop/src/internal.rs:error_response}}
 ```
 
 `rejection.json(&body)` sends the body as `application/json`. Use a media type that the description declares: a strict client refuses any other.
@@ -70,10 +70,10 @@ Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the sta
 
 `rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Set a member and send it with `into_response()`.
 
-The catalog declares an error body of its own. The [storefront](authentication.md#two-credentials-at-once) of the shop declares none, so this example comes from there. It sets `instance` to the request ID of the client:
+The internal API declares an error body of its own. The [public API](authentication.md#two-credentials-at-once) of the shop declares none, so this example comes from there. It sets `instance` to the request ID of the client:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_storefront/main.rs:problem-instance}}
+{{#include ../../../examples/shop/src/public.rs:problem-instance}}
 ```
 
 ## Make every layer answer in the same format

@@ -15,7 +15,7 @@ Read the stream one item at a time with `recv`. It is also a `Stream` for the co
 The catalog sends each change as a server-sent event:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:stream}}
+{{#include ../../../examples/shop/internal.yaml:stream}}
 ```
 
 ```rust
@@ -65,20 +65,20 @@ A streamed upload can't be sent twice, so [a retry](client-retries.md) doesn't r
 
 ## Send a form with a file
 
-A `multipart/form-data` request body is a struct with one field per part. A file part is an `api::Binary`: its bytes in memory. The back office of the honey shop stores the label of a jar, an image with a title:
+A `multipart/form-data` request body is a struct with one field per part. A file part is an `api::Binary`: its bytes in memory. The internal API of the honey shop stores the label of a jar, an image with a title:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:send-form}}
+{{#include ../../../tests/e2e/tests/internal/main.rs:send-form}}
 ```
 
 Multipart bodies need the `multipart` feature of Honig. [Receive a form with a file](server-streams.md#receive-a-form-with-a-file) shows the server side.
 
 ## Send a sequence of items
 
-A JSON Lines or JSON text sequence request body is an `api::Items`. The back office imports its stock as JSON Lines:
+A JSON Lines or JSON text sequence request body is an `api::Items`. The internal API imports its stock as JSON Lines:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_backoffice/main.rs:send-items}}
+{{#include ../../../tests/e2e/tests/internal/main.rs:send-items}}
 ```
 
 [Send a sequence of items](server-streams.md#send-a-sequence-of-items) lists the constructors of `Items`. [Receive a sequence of items](server-streams.md#receive-a-sequence-of-items) shows the server side.

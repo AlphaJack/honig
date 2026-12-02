@@ -1,0 +1,442 @@
+//! The public API: the products, the accounts and the orders, for the web shop and the apps of others.
+
+use argon2::Argon2;
+use argon2::password_hash::{PasswordHasher as _, PasswordVerifier as _, phc::PasswordHash};
+use base64::Engine as _;
+use honig::http::StatusCode;
+use rust_decimal::Decimal;
+use std::collections::BTreeMap;
+
+use crate::api::internal::operations::StaffScope;
+use crate::api::public::{self as api, operations as ops, operations::AccountScope, types};
+use crate::{Granted, Shop, digest, lock, unavailable};
+
+// ANCHOR: accounts
+/// A shopper who signed in on the web shop.
+#[derive(Clone)]
+pub struct Shopper {
+    pub(crate) session: [u8; 32],
+    /// The CSRF token that the web shop got at sign-in. Only a page of the shop knows it.
+    pub(crate) csrf: [u8; 32],
+}
+
+/// The orders by ID. IDs count up from 0 and are never reused.
+#[derive(Default)]
+pub(crate) struct Orders {
+    next_id: i64,
+    by_id: BTreeMap<i64, types::Order>,
+}
+// ANCHOR_END: accounts
+
+// ANCHOR: stored-account
+pub(crate) struct StoredAccount {
+    email: honig::EmailStr,
+    password_hash: String,
+}
+// ANCHOR_END: stored-account
+
+/// What the token endpoint accepts in exchange for a token.
+pub(crate) enum Grant {
+    /// A code from the consent page, for the redirect URI and the PKCE challenge of its request.
+    Code {
+        client_id: String,
+        redirect_uri: String,
+        challenge: String,
+        granted: Granted<AccountScope>,
+    },
+    Refresh(Granted<AccountScope>),
+    /// A device code of a staff tool. `member` is set once a member of the staff typed its user code.
+    Device {
+        user_code: String,
+        scopes: Vec<StaffScope>,
+        member: Option<String>,
+    },
+}
+
+// ANCHOR: session-token
+/// A random token of 32 bytes.
+fn random_token() -> Result<String, api::ApiError> {
+    let mut bytes = [0_u8; 32];
+    getrandom::fill(&mut bytes).map_err(unavailable)?;
+    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
+}
+
+fn session_cookie(token: &str, max_age: u32) -> api::SetCookie {
+    api::SetCookie::new(format!("session={token}; Max-Age={max_age}; Path=/; HttpOnly; Secure; SameSite=Lax"))
+}
+// ANCHOR_END: session-token
+
+// ANCHOR: prices
+/// The price of one jar in euros.
+fn price(sku: &str) -> Option<Decimal> {
+    match sku.split('-').next()? {
+        "ACA" => Some(Decimal::new(890, 2)),
+        "CHE" => Some(Decimal::new(750, 2)),
+        _ => None,
+    }
+}
+
+fn total(cart: &types::Cart) -> Result<honig::DecimalStr, api::ApiError> {
+    let mut total = Decimal::ZERO;
+    for item in cart.items.as_ref() {
+        let price = price(item.sku.as_str()).ok_or_else(|| {
+            api::ApiError::from(honig::Problem::new(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar"))
+        })?;
+        total += price * Decimal::from(item.quantity.get());
+    }
+    Ok(honig::DecimalStr::try_from(total.to_string())?)
+}
+// ANCHOR_END: prices
+
+/// The page of `/oauth/authorize`. The shopper signs in on it and gives the app the scopes that it asks for.
+const CONSENT_PAGE: &str = "<!doctype html><title>Honey shop</title><p>Sign in to give the app access to your orders.";
+
+impl Shop {
+    /// The code that the consent page gives the app of `request` once `account` signed in and agreed. The token
+    /// endpoint accepts it once, from the same app with the same redirect URI and the verifier of the challenge.
+    pub fn consent(&self, request: &ops::authorize::Params, account: &str) -> Result<String, api::ApiError> {
+        let refused = |message| api::ApiError::from(honig::Problem::new(StatusCode::BAD_REQUEST, message));
+        let challenge = request.code_challenge.clone().ok_or_else(|| refused("PKCE is required"))?;
+        if request.code_challenge_method.as_deref() != Some("S256") {
+            return Err(refused("the challenge method is S256"));
+        }
+        let scopes = request.scope.as_deref().unwrap_or_default().split(' ').map(AccountScope::from_name);
+        let scopes = scopes.collect::<Option<Vec<_>>>().ok_or_else(|| refused("unknown scope"))?;
+        let code = random_token()?;
+        let grant = Grant::Code {
+            client_id: request.client_id.clone(),
+            redirect_uri: request.redirect_uri.clone(),
+            challenge,
+            granted: Granted { value: account.to_owned(), scopes },
+        };
+        lock(&self.grants)?.insert(digest(&code), grant);
+        Ok(code)
+    }
+
+    /// The member of the staff `member` typed `user_code` on the page of the device flow and agreed. `false` when no
+    /// device waits for this code.
+    pub fn approve_device(&self, user_code: &str, member: &str) -> Result<bool, api::ApiError> {
+        let mut grants = lock(&self.grants)?;
+        let device = grants.values_mut().find_map(|grant| match grant {
+            Grant::Device { user_code: code, member, .. } if code == user_code => Some(member),
+            _ => None,
+        });
+        Ok(device.map(|approved| *approved = Some(member.to_owned())).is_some())
+    }
+
+    /// A token and a refresh token for `granted`.
+    fn issue(&self, granted: Granted<AccountScope>) -> ops::token::Result {
+        let (access_token, refresh_token) = (random_token()?, random_token()?);
+        lock(&self.tokens)?.insert(digest(&access_token), granted.clone());
+        lock(&self.grants)?.insert(digest(&refresh_token), Grant::Refresh(granted));
+        Ok(ops::token::Response::Ok(bearer(access_token, Some(refresh_token))))
+    }
+}
+
+/// A bearer token that expires in an hour.
+fn bearer(access_token: String, refresh_token: Option<String>) -> types::Token {
+    types::Token { access_token, token_type: "Bearer".to_owned(), expires_in: Some(3600), refresh_token }
+}
+
+fn token_error(error: &str) -> ops::token::Result {
+    Ok(ops::token::Response::BadRequest(types::TokenError::new(error)))
+}
+
+impl api::Api for Shop {
+    type Session = Shopper;
+    type Csrf = [u8; 32];
+    type Account = String;
+
+    // ANCHOR: problem-instance
+    fn error_response(rejection: api::Rejection) -> api::Response {
+        let mut problem = rejection.problem();
+        problem.instance =
+            rejection.headers.get("x-request-id").and_then(|id| id.to_str().ok()).map(|id| format!("urn:request:{id}"));
+        problem.into_response()
+    }
+    // ANCHOR_END: problem-instance
+
+    // ANCHOR: verify-session
+    async fn verify_session(&self, cookie: &str, _: &api::Request) -> Result<Option<Shopper>, api::ApiError> {
+        Ok(lock(&self.sessions)?.get(&digest(cookie)).cloned())
+    }
+    // ANCHOR_END: verify-session
+
+    /// Any header passes: only the session says which CSRF token is right.
+    async fn verify_csrf(&self, header: &str, _: &api::Request) -> Result<Option<[u8; 32]>, api::ApiError> {
+        Ok(Some(digest(header)))
+    }
+
+    // ANCHOR: scopes
+    async fn verify_account(
+        &self,
+        token: &str,
+        _: &api::Request,
+    ) -> Result<Option<api::Granted<String, AccountScope>>, api::ApiError> {
+        Ok(lock(&self.tokens)?.get(&digest(token)).cloned())
+    }
+    // ANCHOR_END: scopes
+
+    async fn list_products(&self, _: ops::list_products::Params, _: &api::Context<'_>) -> ops::list_products::Result {
+        let products = self.catalog.products().by_id.values().map(public_product).collect::<Result<_, _>>()?;
+        Ok(ops::list_products::Response::Ok(products))
+    }
+
+    async fn get_product(&self, params: ops::get_product::Params, _: &api::Context<'_>) -> ops::get_product::Result {
+        Ok(match self.catalog.product(params.product_id) {
+            Some(product) => ops::get_product::Response::Ok(public_product(&product)?),
+            None => ops::get_product::Response::NotFound(types::Error::new("no such product")),
+        })
+    }
+
+    async fn authorize(&self, params: ops::authorize::Params, _: &api::Context<'_>) -> ops::authorize::Result {
+        if params.response_type != "code" {
+            return Err(api::ApiError::from(honig::Problem::new(StatusCode::BAD_REQUEST, "the response type is code")));
+        }
+        Ok(ops::authorize::Response::Ok(CONSENT_PAGE.to_owned()))
+    }
+
+    // ANCHOR: token-endpoint
+    async fn token(&self, params: ops::token::Params, _: &api::Context<'_>) -> ops::token::Result {
+        let form = params.body;
+        let presented = |value: &Option<String>| digest(value.as_deref().unwrap_or_default());
+        match form.grant_type.as_str() {
+            "authorization_code" => {
+                let mut grants = lock(&self.grants)?;
+                let Some(Grant::Code { client_id, redirect_uri, challenge, .. }) = grants.get(&presented(&form.code))
+                else {
+                    return token_error("invalid_grant");
+                };
+                let verifier = form.code_verifier.as_deref().map(honig::Pkce::from_verifier);
+                let proven = verifier.is_some_and(|pkce| pkce.challenge == *challenge);
+                if !proven
+                    || form.client_id.as_ref() != Some(client_id)
+                    || form.redirect_uri.as_ref() != Some(redirect_uri)
+                {
+                    return token_error("invalid_grant");
+                }
+                let Some(Grant::Code { granted, .. }) = grants.remove(&presented(&form.code)) else {
+                    return token_error("invalid_grant");
+                };
+                drop(grants);
+                self.issue(granted)
+            }
+            "refresh_token" => match lock(&self.grants)?.remove(&presented(&form.refresh_token)) {
+                Some(Grant::Refresh(granted)) => self.issue(granted),
+                _ => token_error("invalid_grant"),
+            },
+            "urn:ietf:params:oauth:grant-type:device_code" => {
+                let mut grants = lock(&self.grants)?;
+                let key = presented(&form.device_code);
+                match grants.get(&key) {
+                    Some(Grant::Device { member: Some(_), .. }) => {}
+                    Some(Grant::Device { member: None, .. }) => return token_error("authorization_pending"),
+                    _ => return token_error("invalid_grant"),
+                }
+                let Some(Grant::Device { scopes, member: Some(member), .. }) = grants.remove(&key) else {
+                    return token_error("invalid_grant");
+                };
+                let access_token = random_token()?;
+                lock(&self.staff)?.insert(digest(&access_token), Granted { value: member, scopes });
+                Ok(ops::token::Response::Ok(bearer(access_token, None)))
+            }
+            _ => token_error("unsupported_grant_type"),
+        }
+    }
+    // ANCHOR_END: token-endpoint
+
+    async fn authorize_device(
+        &self,
+        params: ops::authorize_device::Params,
+        _: &api::Context<'_>,
+    ) -> ops::authorize_device::Result {
+        let scopes = params.body.scope.as_deref().unwrap_or_default().split(' ').map(StaffScope::from_name);
+        let scopes = scopes
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(|| api::ApiError::from(honig::Problem::new(StatusCode::BAD_REQUEST, "unknown scope")))?;
+        let device_code = random_token()?;
+        let user_code = random_token()?.chars().filter(char::is_ascii_alphanumeric).take(8).collect::<String>();
+        let user_code = user_code.to_ascii_uppercase();
+        let grant = Grant::Device { user_code: user_code.clone(), scopes, member: None };
+        lock(&self.grants)?.insert(digest(&device_code), grant);
+        Ok(ops::authorize_device::Response::Ok(types::DeviceCode {
+            device_code,
+            user_code,
+            verification_uri: "https://shop.example.com/device".to_owned(),
+            expires_in: 600,
+            interval: Some(self.poll_interval),
+        }))
+    }
+
+    // ANCHOR: sign-up
+    async fn create_account(
+        &self,
+        params: ops::create_account::Params,
+        _: &api::Context<'_>,
+    ) -> ops::create_account::Result {
+        let types::AccountRequest { email, password } = params.body;
+        if lock(&self.accounts)?.iter().any(|account| account.email == email) {
+            return Ok(ops::create_account::Response::Conflict);
+        }
+        let hashing = tokio::task::spawn_blocking(move || {
+            Argon2::default().hash_password(password.as_str().as_bytes()).map(|hash| hash.to_string())
+        });
+        let password_hash = hashing.await.map_err(unavailable)?.map_err(unavailable)?;
+        let mut accounts = lock(&self.accounts)?;
+        let id = i64::try_from(accounts.len()).unwrap_or(i64::MAX);
+        accounts.push(StoredAccount { email: email.clone(), password_hash });
+        Ok(ops::create_account::Response::Created(types::Account { id, email }))
+    }
+    // ANCHOR_END: sign-up
+
+    // ANCHOR: sign-in
+    async fn sign_in(&self, params: ops::sign_in::Params, _: &api::Context<'_>) -> ops::sign_in::Result {
+        let types::Credentials { email, password } = params.body;
+        let stored = lock(&self.accounts)?.iter().find(|a| a.email == email).map(|a| a.password_hash.clone());
+        let Some(stored) = stored else {
+            return Ok(ops::sign_in::Response::Unauthorized);
+        };
+        let verifying = tokio::task::spawn_blocking(move || {
+            let hash = PasswordHash::new(&stored)?;
+            Argon2::default().verify_password(password.as_str().as_bytes(), &hash)
+        });
+        if verifying.await.map_err(unavailable)?.is_err() {
+            return Ok(ops::sign_in::Response::Unauthorized);
+        }
+        let (token, csrf) = (random_token()?, random_token()?);
+        let shopper = Shopper { session: digest(&token), csrf: digest(&csrf) };
+        lock(&self.sessions)?.insert(shopper.session, shopper);
+        Ok(ops::sign_in::Response::NoContent { set_cookie: session_cookie(&token, 86_400), x_csrf_token: csrf })
+    }
+    // ANCHOR_END: sign-in
+
+    // ANCHOR: sign-out
+    async fn sign_out(
+        &self,
+        _: ops::sign_out::Params,
+        security: ops::sign_out::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> ops::sign_out::Result {
+        let ops::sign_out::Security::SessionAndCsrf(shopper, csrf) = &security;
+        let shopper = same_page(shopper, csrf)?;
+        lock(&self.sessions)?.remove(&shopper.session);
+        Ok(ops::sign_out::Response::NoContent { set_cookie: session_cookie("", 0) })
+    }
+    // ANCHOR_END: sign-out
+
+    // ANCHOR: deals
+    async fn list_deals(
+        &self,
+        _: ops::list_deals::Params,
+        security: ops::list_deals::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> ops::list_deals::Result {
+        let percent_off = match &security {
+            ops::list_deals::Security::Anonymous => 10,
+            ops::list_deals::Security::Session(_) => 15,
+        };
+        let deal = types::Deal::builder().name("Chestnut honey").price("7.50").percent_off(percent_off).build()?;
+        Ok(ops::list_deals::Response::Ok(vec![deal]))
+    }
+    // ANCHOR_END: deals
+
+    // ANCHOR: checkout
+    async fn checkout(
+        &self,
+        params: ops::checkout::Params,
+        security: ops::checkout::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> ops::checkout::Result {
+        let ops::checkout::Security::SessionAndCsrf(shopper, csrf) = &security;
+        same_page(shopper, csrf)?;
+        let jars: i32 = params.body.items.as_ref().iter().map(|item| item.quantity.get()).sum();
+        let total = total(&params.body)?;
+        let mut orders = lock(&self.orders)?;
+        let id = orders.next_id;
+        let order = types::Order::builder().id(id).status(types::OrderStatus::Paid).jars(jars).total(total).build()?;
+        orders.next_id += 1;
+        orders.by_id.insert(id, order.clone());
+        Ok(ops::checkout::Response::Created(order))
+    }
+    // ANCHOR_END: checkout
+
+    async fn list_orders(
+        &self,
+        _: ops::list_orders::Params,
+        _: ops::list_orders::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> ops::list_orders::Result {
+        Ok(ops::list_orders::Response::Ok(lock(&self.orders)?.by_id.values().cloned().collect()))
+    }
+
+    async fn cancel_order(
+        &self,
+        params: ops::cancel_order::Params,
+        security: ops::cancel_order::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> ops::cancel_order::Result {
+        if let ops::cancel_order::Security::SessionAndCsrf(shopper, csrf) = &security {
+            same_page(shopper, csrf)?;
+        }
+        lock(&self.orders)?.by_id.remove(&params.order_id);
+        Ok(ops::cancel_order::Response::NoContent)
+    }
+
+    async fn set_gift_note(
+        &self,
+        _: ops::set_gift_note::Params,
+        security: ops::set_gift_note::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> ops::set_gift_note::Result {
+        if let ops::set_gift_note::Security::SessionAndCsrf(shopper, csrf) = &security {
+            same_page(shopper, csrf)?;
+        }
+        Ok(ops::set_gift_note::Response::NoContent)
+    }
+}
+
+// ANCHOR: csrf
+/// The CSRF header must be the token of the session: a page of another site sends the cookie, never the header.
+fn same_page<'a>(shopper: &'a Shopper, csrf: &[u8; 32]) -> Result<&'a Shopper, api::ApiError> {
+    if shopper.csrf == *csrf {
+        Ok(shopper)
+    } else {
+        Err(api::ApiError::from(honig::Problem::new(
+            StatusCode::FORBIDDEN,
+            "the CSRF token is not the one of the session",
+        )))
+    }
+}
+// ANCHOR_END: csrf
+
+/// A product of the catalog as the public API shows it: both APIs describe the same JSON.
+fn public_product(product: &crate::api::internal::types::Product) -> Result<types::Product, api::ApiError> {
+    let json = serde_json::to_value(product).map_err(unavailable)?;
+    serde_json::from_value(json).map_err(unavailable)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // ANCHOR: deal-price
+    /// What one jar costs with the deal, rounded to the cent.
+    fn deal_price(deal: &types::Deal) -> Result<Decimal, rust_decimal::Error> {
+        let price: Decimal = deal.price.as_str().parse()?;
+        let factor = Decimal::from(100 - deal.percent_off.get()) / Decimal::ONE_HUNDRED;
+        Ok((price * factor).round_dp(2))
+    }
+    // ANCHOR_END: deal-price
+
+    const CART: &str = r#"{"items": [{"sku": "ACA-0500", "quantity": 2}, {"sku": "CHE-0250", "quantity": 1}]}"#;
+
+    #[test]
+    fn a_total_and_a_deal_lose_no_cent() {
+        let cart: types::Cart = serde_json::from_str(CART).unwrap();
+        assert_eq!(total(&cart).unwrap().as_str(), "25.30");
+        let deal = types::Deal::builder().name("Chestnut honey").price("7.50").percent_off(15).build().unwrap();
+        assert_eq!(deal_price(&deal).unwrap().to_string(), "6.38");
+        let refused = serde_json::from_str::<types::Deal>(r#"{"name": "x", "price": "7,50", "percentOff": 10}"#);
+        assert!(refused.is_err(), "a price that is no decimal does not decode");
+    }
+}

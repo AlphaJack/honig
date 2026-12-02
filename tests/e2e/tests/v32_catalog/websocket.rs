@@ -5,23 +5,23 @@ use std::sync::Arc;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use futures_util::{SinkExt, StreamExt};
-use shop::api;
+use shop::api::internal as api;
 
-use super::Catalog;
+use super::Shop;
 
 // ANCHOR: websocket
 /// The API of the catalog and a WebSocket route that the description does not declare. It answers each message with
 /// how many products the catalog contains.
 fn with_live_updates() -> axum::Router {
-    let catalog = Arc::new(Catalog::default());
+    let catalog = Arc::new(Shop::default());
     let live = {
         let catalog = Arc::clone(&catalog);
         move |ws: WebSocketUpgrade| async move { ws.on_upgrade(move |socket| count_products(socket, catalog)) }
     };
-    api::Server::new(catalog).into_router().route("/v1/live", axum::routing::get(live))
+    api::Server::new(catalog).into_router().route("/api/internal/v1/live", axum::routing::get(live))
 }
 
-async fn count_products(mut socket: WebSocket, catalog: Arc<Catalog>) {
+async fn count_products(mut socket: WebSocket, catalog: Arc<Shop>) {
     while let Some(Ok(Message::Text(_))) = socket.recv().await {
         let count = catalog.count();
         if socket.send(Message::Text(count.to_string().into())).await.is_err() {
