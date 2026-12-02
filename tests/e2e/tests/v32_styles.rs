@@ -43,7 +43,7 @@ server!(
     header_fa, header_fo, header_ta, header_to, cookie_ta, cookie_to,
 );
 
-fn client() -> Client<impl api::Transport> {
+fn client() -> Client {
     Client::new(support::loopback(|req: api::Request| {
         let wire = (
             req.uri().to_string(),

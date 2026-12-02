@@ -5,8 +5,8 @@ use std::future::Future;
 
 use tower_service::Service;
 
+use crate::transport::{MaybeSend, MaybeSync, Pending};
 use crate::{Body, ClientError, Request, Response};
-use crate::{transport::MaybeSend, transport::MaybeSync};
 
 /// The error of a tower service.
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
@@ -34,6 +34,62 @@ impl<S> Transport for S where
         + MaybeSync
         + 'static
 {
+}
+
+/// A transport of any type. A generated client stores one, so the type of the client does not name its transport.
+///
+/// Clones share the transport. Each request clones it as [`send`] does, then sends through one boxed future.
+#[derive(Clone)]
+pub struct BoxTransport(std::sync::Arc<dyn Erased>);
+
+impl BoxTransport {
+    /// Returns `transport` behind a box.
+    pub fn new(transport: impl Transport) -> Self {
+        Self(std::sync::Arc::new(transport))
+    }
+}
+
+impl std::fmt::Debug for BoxTransport {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "BoxTransport<{}>", self.0.name())
+    }
+}
+
+/// A [`Transport`] without its type.
+trait Erased: MaybeSend + MaybeSync {
+    /// Sends `req` through a clone of the transport.
+    fn call(&self, req: Request) -> Pending<'static, Result<Response, BoxError>>;
+
+    /// Returns the name of the type of the transport.
+    fn name(&self) -> &'static str;
+}
+
+impl<T: Transport> Erased for T {
+    fn call(&self, req: Request) -> Pending<'static, Result<Response, BoxError>> {
+        let mut service = self.clone();
+        Box::pin(async move {
+            std::future::poll_fn(|cx| service.poll_ready(cx)).await.map_err(Into::into)?;
+            Service::call(&mut service, req).await.map_err(Into::into)
+        })
+    }
+
+    fn name(&self) -> &'static str {
+        std::any::type_name::<T>()
+    }
+}
+
+impl Service<Request> for BoxTransport {
+    type Response = Response;
+    type Error = BoxError;
+    type Future = Pending<'static, Result<Response, BoxError>>;
+
+    fn poll_ready(&mut self, _: &mut std::task::Context<'_>) -> std::task::Poll<Result<(), BoxError>> {
+        std::task::Poll::Ready(Ok(()))
+    }
+
+    fn call(&mut self, req: Request) -> Self::Future {
+        self.0.call(req)
+    }
 }
 
 /// Returns the failure of a service as the client reports it.

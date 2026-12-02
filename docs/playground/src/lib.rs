@@ -417,17 +417,15 @@ fn client_code(client: &syn::File, operations: &syn::File, base: &str) -> String
             #op(&client).await
         }
 
-        /// The client of the API over reqwest.
-        type Client = api::Client<honig::ReqwestTransport>;
 
         /// Connects to the API at `addr` with the credential `key`.
-        fn connect(addr: &str #key_param) -> Result<Client, api::ClientError> {
+        fn connect(addr: &str #key_param) -> Result<api::Client, api::ClientError> {
             let transport = honig::ReqwestTransport::new(format!(#url))?;
             Ok(api::Client::new(transport) #with_key)
         }
 
         #[doc = #doc]
-        async fn #op(client: &Client) -> Result<(), Failure> {
+        async fn #op(client: &api::Client) -> Result<(), Failure> {
             match client.#op(#params).await? {
                 #arms
             }

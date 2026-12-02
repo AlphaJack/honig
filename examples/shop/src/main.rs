@@ -120,17 +120,15 @@ fn telemetry() -> impl tracing::Subscriber {
 // ANCHOR_END: telemetry
 
 // ANCHOR: client
-type Client = api::Client<honig::ReqwestTransport>;
-
 /// Connects to the catalog at `addr` with the API key `key`.
-fn connect(addr: &str, key: &str) -> Result<Client, api::ClientError> {
+fn connect(addr: &str, key: &str) -> Result<api::Client, api::ClientError> {
     let transport = honig::ReqwestTransport::new(format!("http://{addr}/v1"))?;
     Ok(api::Client::new(transport).with_api_key(key))
 }
 // ANCHOR_END: client
 
 /// Returns at most `limit` products.
-async fn list(client: &Client, limit: Option<types::ListProductsLimit>) -> Result<Vec<types::Product>, Failure> {
+async fn list(client: &api::Client, limit: Option<types::ListProductsLimit>) -> Result<Vec<types::Product>, Failure> {
     let params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
     match client.list_products(params).await? {
         ops::list_products::Response::Ok { body, .. } => Ok(body),
@@ -139,7 +137,7 @@ async fn list(client: &Client, limit: Option<types::ListProductsLimit>) -> Resul
 }
 
 /// Adds `product` to the catalog and returns it as the server stored it, with its ID.
-async fn add(client: &Client, product: types::ProductRequest) -> Result<types::Product, Failure> {
+async fn add(client: &api::Client, product: types::ProductRequest) -> Result<types::Product, Failure> {
     match client.create_product(ops::create_product::Params::new(product)).await? {
         ops::create_product::Response::Created(product) => Ok(product),
         ops::create_product::Response::Forbidden(error) => Err(error.message.into()),
@@ -152,7 +150,7 @@ async fn add(client: &Client, product: types::ProductRequest) -> Result<types::P
 type Failure = Box<dyn std::error::Error + Send + Sync>;
 
 /// Returns the product with this ID.
-async fn get(client: &Client, id: i64) -> Result<types::Product, Failure> {
+async fn get(client: &api::Client, id: i64) -> Result<types::Product, Failure> {
     match client.get_product(ops::get_product::Params::new(id)).await? {
         ops::get_product::Response::Ok { body, .. } => Ok(body),
         ops::get_product::Response::NotFound(error) => Err(error.message.into()),

@@ -77,7 +77,7 @@ fn keys() -> Vec<api::types::Key> {
 }
 
 /// A client whose requests reach `seen` through the server.
-fn served(seen: &std::sync::Arc<Seen>) -> api::Client<impl api::Transport> {
+fn served(seen: &std::sync::Arc<Seen>) -> api::Client {
     let service = api::Server::new(std::sync::Arc::clone(seen)).into_service();
     api::Client::new(service)
 }

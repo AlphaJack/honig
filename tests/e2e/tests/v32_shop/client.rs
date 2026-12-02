@@ -9,7 +9,7 @@ use e2e::v32_shop::api::{self, operations as ops, types};
 use futures_util::StreamExt;
 
 /// A client of the shop whose requests `answer` handles in memory.
-fn shop<F, Fut>(answer: F) -> api::Client<impl api::Transport>
+fn shop<F, Fut>(answer: F) -> api::Client
 where
     F: Fn(api::Request) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = api::Response> + Send + 'static,
@@ -23,9 +23,7 @@ fn header<'r>(req: &'r api::Request, name: &str) -> Option<&'r str> {
 }
 
 /// One product as XML from an operation that answers in JSON unless asked otherwise.
-async fn product_as_xml(
-    client: &api::Client<impl api::Transport>,
-) -> Result<ops::get_product::Response, api::ClientError> {
+async fn product_as_xml(client: &api::Client) -> Result<ops::get_product::Response, api::ClientError> {
     let params = ops::get_product::Params { media: ops::get_product::Media::Xml, ..ops::get_product::Params::new(7) };
     client.get_product(params).await
 }
@@ -41,7 +39,7 @@ async fn the_client_asks_for_the_media_type_it_picks() {
 
 /// The product or `None` when the copy tagged `etag` is still current.
 async fn product_if_changed(
-    client: &api::Client<impl api::Transport>,
+    client: &api::Client,
     etag: &str,
 ) -> Result<Option<ops::get_product::Response>, api::ClientError> {
     let params = ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(7) };
@@ -63,7 +61,7 @@ async fn a_304_says_the_held_copy_is_current() {
 }
 
 /// Signs in on another device. The user opens a page and types the code. Meanwhile this polls until they did.
-async fn sign_in(client: &mut api::Client<impl api::Transport>) -> Result<(), api::ClientError> {
+async fn sign_in(client: &mut api::Client) -> Result<(), api::ClientError> {
     let code = client.device_start_oauth2("shop-cli", &[ops::Oauth2Scope::ReadProducts]).await?;
     println!("Open {} and enter {}", code.verification_uri, code.user_code);
     let mut wait = Duration::from_secs(code.interval);
@@ -101,9 +99,7 @@ async fn the_device_flow_polls_until_the_token_is_ready() {
 }
 
 /// Every product event of the feed decoded as they arrive. The feed ends with `data: [DONE]`. That is not an event.
-async fn product_events(
-    client: &api::Client<impl api::Transport>,
-) -> Result<Vec<types::ProductEvent>, api::ClientError> {
+async fn product_events(client: &api::Client) -> Result<Vec<types::ProductEvent>, api::ClientError> {
     let params = ops::stream_product_events::Params::default();
     let api::Streamed::Ok(mut stream) = client.stream_product_events(params).await? else {
         return Ok(vec![]); // another declared status, decoded whole

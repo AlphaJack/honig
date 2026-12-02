@@ -4,7 +4,7 @@
 use e2e::v32_lenient::api::{self, operations as ops, types};
 
 /// A client whose server answers every request with `body`.
-fn client_answering(body: &'static str) -> api::Client<impl api::Transport> {
+fn client_answering(body: &'static str) -> api::Client {
     api::Client::new(tower::service_fn(move |_: api::Request| async move {
         let mut r = honig::__private::new_response(200);
         r.headers_mut().insert("content-type", honig::http::HeaderValue::from_static("application/json"));

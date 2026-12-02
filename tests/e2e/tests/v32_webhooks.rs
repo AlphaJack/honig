@@ -35,7 +35,7 @@ impl api::webhooks::Api for Receiver {
 }
 
 /// A webhook client whose requests reach `receiver`'s server for `webhook`.
-fn sender(receiver: &Arc<Receiver>, webhook: api::webhooks::Webhook) -> WebhookClient<impl api::Transport> {
+fn sender(receiver: &Arc<Receiver>, webhook: api::webhooks::Webhook) -> WebhookClient {
     let service = api::webhooks::serve(Arc::clone(receiver), webhook).into_service();
     WebhookClient::new(service)
 }
