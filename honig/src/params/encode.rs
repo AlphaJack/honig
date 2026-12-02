@@ -119,12 +119,13 @@ fn object_order<T: Serialize + ?Sized>(value: &Value, v: &T) -> Vec<String> {
 pub(crate) use super::keys::{key_order, members};
 
 /// Returns the entries of an object in `order`. RFC 6570 expands an associative array in
-/// its own order. Keys that `order` lacks follow in sorted order.
+/// its own order. Keys that `order` lacks follow in sorted order. A `null` member is undefined (RFC 6570 section 2.3),
+/// so no style writes it.
 pub(crate) fn ordered<'a>(o: &'a Map<String, Value>, order: &[String]) -> Vec<(&'a String, &'a Value)> {
     // One lookup per key: scanning `order` for each would make a map with many entries quadratic.
     let rank: std::collections::BTreeMap<&str, usize> =
         order.iter().enumerate().map(|(i, k)| (k.as_str(), i)).collect();
-    let mut out: Vec<_> = o.iter().collect();
+    let mut out: Vec<_> = o.iter().filter(|(_, v)| !v.is_null()).collect();
     out.sort_by_cached_key(|(k, _)| rank.get(k.as_str()).copied().unwrap_or(usize::MAX));
     out
 }
@@ -326,6 +327,22 @@ mod tests {
     struct Pair {
         b: u8,
         a: u8,
+    }
+
+    /// A `null` member is undefined in every location: no style writes its key.
+    #[test]
+    fn a_null_member_is_left_out_everywhere() {
+        use super::{Enc, Style, encode_cookie, encode_header, encode_path, encode_query};
+        let order = serde_json::json!({"discount": null, "quantity": 1});
+        let form = Enc { style: Style::Form, explode: true, allow_reserved: false };
+        let mut query = vec![];
+        encode_query(&mut query, "line", &order, form).unwrap();
+        assert_eq!(query, ["quantity=1"]);
+        assert_eq!(encode_path("line", &order, Enc::SIMPLE).unwrap(), "quantity,1");
+        assert_eq!(encode_header(&order, Enc::SIMPLE).unwrap().as_deref(), Some("quantity,1"));
+        let mut cookie = vec![];
+        encode_cookie(&mut cookie, "line", &order, form).unwrap();
+        assert_eq!(cookie, ["quantity=1"]);
     }
 
     /// An item that holds the character its style splits on would arrive as several: the encoder refuses it.
