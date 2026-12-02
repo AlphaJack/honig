@@ -7,7 +7,7 @@ pub mod shipping;
 
 use honig::http::StatusCode;
 use std::collections::BTreeMap;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use subtle::ConstantTimeEq as _;
 
 use api::{operations as ops, types};
@@ -47,11 +47,6 @@ impl Photo {
     }
 }
 
-/// The value of `mutex`, or a `500` when a handler panicked while it held it.
-fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, api::ApiError> {
-    mutex.lock().map_err(|_| api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "catalog lock poisoned"))
-}
-
 impl Catalog {
     /// Sets the API key of the staff. Without it the key is [`API_KEY`].
     #[must_use]
@@ -61,17 +56,23 @@ impl Catalog {
     }
 
     /// How many products the catalog has.
-    pub fn count(&self) -> Result<usize, api::ApiError> {
-        Ok(self.products()?.by_id.len())
+    pub fn count(&self) -> usize {
+        self.products().by_id.len()
     }
 
-    fn products(&self) -> Result<MutexGuard<'_, Products>, api::ApiError> {
-        lock(&self.products)
+    /// The products, also after a handler panicked while it held them.
+    fn products(&self) -> MutexGuard<'_, Products> {
+        self.products.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The photos by product ID, also after a handler panicked while it held them.
+    fn photos(&self) -> MutexGuard<'_, BTreeMap<i64, Photo>> {
+        self.photos.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The product with this ID. `None` when it was deleted or never added.
-    fn product(&self, id: i64) -> Result<Option<types::Product>, api::ApiError> {
-        Ok(self.products()?.by_id.get(&id).cloned())
+    fn product(&self, id: i64) -> Option<types::Product> {
+        self.products().by_id.get(&id).cloned()
     }
 }
 
@@ -122,7 +123,7 @@ impl api::Api for Catalog {
             }
             None => 0,
         };
-        let products = self.products()?;
+        let products = self.products();
         let mut rest = products.by_id.range(start..);
         let body = rest.by_ref().take(limit).map(|(_, product)| product.clone()).collect();
         let x_next = rest.next().map(|(id, _)| id.to_string());
@@ -137,7 +138,7 @@ impl api::Api for Catalog {
         _: ops::create_product::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::create_product::Result {
-        let mut products = self.products()?;
+        let mut products = self.products();
         let id = products.next_id;
         products.next_id += 1;
         let product = types::Product::from_request(params.body, id);
@@ -153,7 +154,7 @@ impl api::Api for Catalog {
         _: ops::get_product::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::get_product::Result {
-        Ok(match self.product(params.product_id)? {
+        Ok(match self.product(params.product_id) {
             Some(product) => ops::get_product::Response::Ok(product),
             None => ops::get_product::Response::NotFound(types::Error::new("no such product".to_owned())),
         })
@@ -166,7 +167,7 @@ impl api::Api for Catalog {
         _: ops::delete_product::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::delete_product::Result {
-        Ok(match self.products()?.by_id.remove(&params.product_id) {
+        Ok(match self.products().by_id.remove(&params.product_id) {
             Some(_) => ops::delete_product::Response::NoContent,
             None => ops::delete_product::Response::NotFound(types::Error::new("no such product".to_owned())),
         })
@@ -181,7 +182,7 @@ impl api::Api for Catalog {
         _: &api::Context<'_>,
     ) -> ops::export_products::Result {
         use ops::export_products::{Media, OkBody, Response};
-        let products: Vec<types::Product> = self.products()?.by_id.values().cloned().collect();
+        let products: Vec<types::Product> = self.products().by_id.values().cloned().collect();
         let body = match params.media {
             Media::Json => OkBody::Json(products),
             Media::Csv => OkBody::Csv(csv(&products)),
@@ -198,7 +199,7 @@ impl api::Api for Catalog {
         _: ops::get_product_photo::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::get_product_photo::Result {
-        let photos = lock(&self.photos)?;
+        let photos = self.photos();
         let Some(photo) = photos.get(&params.product_id) else {
             return Ok(ops::get_product_photo::Response::NotFound);
         };
@@ -215,7 +216,7 @@ impl api::Api for Catalog {
         ctx: &api::Context<'_>,
     ) -> ops::put_product_photo::Result {
         let id = params.product_id;
-        if self.product(id)?.is_none() {
+        if self.product(id).is_none() {
             return Ok(ops::put_product_photo::Response::NotFound);
         }
         // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
@@ -223,11 +224,11 @@ impl api::Api for Catalog {
             ctx.preconditions(photos.get(&id).map(Photo::etag).as_deref().map(honig::CacheValidators::etag))
         };
         // Before a byte of the upload arrives: a stale client sends no photo for nothing.
-        check(&*lock(&self.photos)?)?;
+        check(&self.photos())?;
         // Every byte in memory, with the media type of the upload. A chunk past `max_body_bytes` is an `Err`: `?`
         // answers `413`.
         let blob = params.body.buffered().await?;
-        let mut photos = lock(&self.photos)?;
+        let mut photos = self.photos();
         // Again: another upload may have stored a version while this one arrived.
         check(&photos)?;
         let version = photos.get(&id).map_or(1, |photo| photo.version + 1);
@@ -262,3 +263,20 @@ fn csv(products: &[types::Product]) -> String {
     text
 }
 // ANCHOR_END: csv
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A handler that panicked while it held the products leaves them usable: the next call still answers.
+    #[test]
+    fn the_catalog_answers_after_a_panic_that_held_its_products() {
+        let catalog = Catalog::default();
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _held = catalog.products();
+            panic!("a handler panicked");
+        }));
+        assert!(panicked.is_err() && catalog.products.is_poisoned());
+        assert_eq!(catalog.count(), 0);
+    }
+}
