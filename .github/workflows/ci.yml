@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # A draft gets no run: the release PR stays a draft until it is ready, so it does not hold runners.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
   push:
     branches: [main]
@@ -23,6 +25,7 @@ env:
 
 jobs:
   fmt:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -46,6 +49,7 @@ jobs:
         run: cargo +nightly fmt --all --check -- --config error_on_line_overflow=true
 
   clippy:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -71,6 +75,7 @@ jobs:
         run: cargo clippy -p honig --all-targets --all-features --locked -- -D warnings
   # No cycles between modules or items and no calls up to a free function of an ancestor. Layers in order.
   acyclic:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -96,6 +101,7 @@ jobs:
 
   # The API docs and the book.
   docs:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -135,6 +141,7 @@ jobs:
   # Each runtime feature alone and no features. `--workspace` turns on every feature that the e2e crate asks for. So only
   # this job finds a missing `cfg` or a test without the feature that it needs. Three shards split the features.
   features-shard:
+    if: github.event.pull_request.draft != true
     name: features (${{ matrix.partition }})
     runs-on: ubuntu-latest
     strategy:
@@ -175,6 +182,7 @@ jobs:
   # (`regress`), so a check the CLI cannot run still passes there. Its own target directory keeps the unified build's
   # artifacts out. The fuzz and coverage tests do not depend on features: the test job runs them.
   generator:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -202,7 +210,7 @@ jobs:
   # The required check: it fails if a shard failed or did not finish.
   features:
     needs: [features-shard, generator]
-    if: always()
+    if: always() && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Every shard passed
@@ -215,6 +223,7 @@ jobs:
 
   # The oldest Rust the published crates build with: `rust-version` in Cargo.toml.
   msrv:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -234,6 +243,7 @@ jobs:
         run: cargo "+$MSRV" check -p cargo-honig -p honig --all-features --locked
 
   test:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -263,6 +273,7 @@ jobs:
   # `tests/e2e/benches/roundtrip.rs`. Each bench builds in release, so a pull request runs it only when it changes what
   # that bench measures, `Cargo.toml` or `Cargo.lock`.
   benches:
+    if: github.event.pull_request.draft != true
     name: bench (${{ matrix.bench }})
     runs-on: ubuntu-latest
     strategy:
@@ -366,7 +377,7 @@ jobs:
   # The required check: it fails if a bench failed or did not finish.
   bench:
     needs: benches
-    if: always()
+    if: always() && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Every bench passed
@@ -377,6 +388,7 @@ jobs:
           [ "$RESULT" = success ]
 
   deny:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -387,6 +399,7 @@ jobs:
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
 
   workflows:
+    if: github.event.pull_request.draft != true
     name: Check workflows
     runs-on: ubuntu-latest
     env:
