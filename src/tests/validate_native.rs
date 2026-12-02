@@ -33,6 +33,28 @@ fn newer_fields_are_errors_at_their_own_pointer() {
     );
 }
 
+/// A field newer than the document is an error inside a callback too.
+#[test]
+fn a_newer_field_inside_a_callback_is_an_error() {
+    let summary = json!({"200": {"summary": "Seen", "description": "ok"}});
+    let callback = json!({"{$request.body#/url}": {"post": {"responses": summary}}});
+    let doc = common::spec(
+        "3.1.0",
+        &json!({"/x": {"post": {"responses": {"204": {"description": "ok"}}, "callbacks": {"seen": callback}}}}),
+        &json!({"callbacks": {"shared": callback}}),
+    );
+    let out = check("native-callback", &doc);
+    let at: Vec<&str> = out.iter().filter(|m| m.contains("OpenAPI 3.2")).filter_map(|m| m.split(':').next()).collect();
+    assert_eq!(
+        at,
+        [
+            "Error /paths/~1x/post/callbacks/seen/{$request.body#~1url}/post/responses/200/summary",
+            "Error /components/callbacks/shared/{$request.body#~1url}/post/responses/200/summary"
+        ],
+        "{out:#?}"
+    );
+}
+
 /// A local `$ref` that leads nowhere and a security scheme without a field that its type requires are errors.
 #[test]
 fn a_dangling_ref_and_an_incomplete_scheme_are_errors() {
