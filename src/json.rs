@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use honig::__private::pct_decode;
 use serde_json::{Map, Value};
 
 /// A JSON object stored as a value or as its map.
@@ -141,7 +142,7 @@ fn array_index(token: &str) -> Option<usize> {
 /// Percent-decodes `%XX` escapes of a URI fragment (`#/paths/~1a%7Bb%7D`) as Honig decodes paths and queries. A
 /// fragment that does not decode to UTF-8 stays as written: it then refers to nothing, which is an error.
 pub(crate) fn percent_decode(s: &str) -> String {
-    honig::__private::pct_decode(s).unwrap_or_else(|| s.to_owned())
+    pct_decode(s).unwrap_or_else(|| s.to_owned())
 }
 
 /// A bundled document with an index of anchors and `$id`s.

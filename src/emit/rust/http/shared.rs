@@ -1,5 +1,7 @@
 //! What the generated operations, client, server and tests share: names, shapes and body plans.
 
+use honig::__private::{FINAL, reason};
+use honig::http::StatusCode;
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
@@ -127,9 +129,9 @@ pub(crate) fn variant_codes(op: &Operation, r: &Resp) -> Vec<u16> {
     };
     let codes = match r.status {
         Status::Range(n) => n * 100..n * 100 + 100,
-        Status::Code(_) | Status::Default => honig::__private::FINAL,
+        Status::Code(_) | Status::Default => FINAL,
     };
-    codes.filter(|c| honig::__private::reason(*c).is_some() && !taken(*c)).collect()
+    codes.filter(|c| reason(*c).is_some() && !taken(*c)).collect()
 }
 
 /// How a response variant carries its data.
@@ -431,7 +433,7 @@ const ERROR_CLASS: u16 = 4;
 impl Resp {
     /// Is it an error: a code of 400 or more, the `4XX` or `5XX` range, or `default`? `1XX` and `3XX` are neither.
     pub(crate) fn is_error(&self) -> bool {
-        matches!(self.status, Status::Code(c) if c >= honig::http::StatusCode::BAD_REQUEST.as_u16())
+        matches!(self.status, Status::Code(c) if c >= StatusCode::BAD_REQUEST.as_u16())
             || matches!(self.status, Status::Range(r) if r >= ERROR_CLASS)
             || self.status == Status::Default
     }
