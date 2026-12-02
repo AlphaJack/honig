@@ -3473,3 +3473,32 @@ fn a_zero_minimum_length_is_no_test() {
     let any = types(json!({"type": "string", "minLength": 0}));
     assert!(!any.contains("n >= 0") && !any.contains("char_count"), "{any}");
 }
+
+/// A component named like a standard type adds nothing when it is a plain alias: references to it are that type. One
+/// with its own type keeps the name with the keyword escape, and a union variant keeps the plain name.
+#[test]
+fn a_component_named_like_a_standard_type() {
+    let doc = json!({
+        "openapi": "3.2.0", "info": {"title": "T", "version": "1"}, "paths": {},
+        "components": {"schemas": {
+            "String": {"type": "string"},
+            "Vec": {"type": "array", "items": {"$ref": "#/components/schemas/String"}},
+            "Result": {"type": "string", "minLength": 1},
+            "Price": {"oneOf": [{"type": "string"}, {"type": "number"}]},
+            "Product": {"type": "object", "required": ["name"], "properties": {
+                "name": {"$ref": "#/components/schemas/String"},
+                "tags": {"$ref": "#/components/schemas/Vec"},
+                "code": {"$ref": "#/components/schemas/Result"},
+                "price": {"$ref": "#/components/schemas/Price"},
+            }},
+        }},
+    });
+    let types: String =
+        common::file(&common::generate("standard-names", &doc, &crate::emit::Options::default()), "types.rs")
+            .split_whitespace()
+            .collect();
+    assert!(types.contains("pubname:String,") && types.contains("pubtags:Option<Vec<String>>,"), "{types}");
+    assert!(types.contains("pubstructResult_(") && types.contains("pubcode:Option<Result_>,"), "{types}");
+    assert!(types.contains("String(String),"), "{types}");
+    assert!(!types.contains("pubtype") && !types.contains("String2"), "{types}");
+}

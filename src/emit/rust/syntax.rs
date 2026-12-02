@@ -3,7 +3,7 @@
 use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::{ToTokens, format_ident, quote};
 
-use crate::emit::rust::names::{pascal, pascal_with, snake};
+use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::{Space, WORD};
 use crate::ir::names::Name;
 use crate::ir::types::{Format, Ty, TypeId};
@@ -55,6 +55,11 @@ pub(crate) fn pascal_ident(n: &Name) -> Ident {
     ident(&pascal(n))
 }
 
+/// Returns the identifier of a type named `n`: [`type_name`].
+pub(crate) fn type_ident(n: &Name) -> Ident {
+    ident(&type_name(n))
+}
+
 /// Returns `///` lines (as `#[doc]` attributes) from rustdoc-safe text.
 pub(crate) fn docs(d: &str) -> TokenStream {
     let lines = d.lines().map(|l| {
@@ -84,7 +89,7 @@ pub(crate) fn doc_opt(d: Option<&str>) -> TokenStream {
 /// Returns the Rust type of `ty`. Named types get `types::` when `qualify` is set.
 pub(crate) fn ty(space: &Space<'_>, t: &Ty, qualify: bool) -> TokenStream {
     let named = |id: TypeId| {
-        let n = pascal_ident(&space.types.get(id).name);
+        let n = type_ident(&space.types.get(id).name);
         if qualify { quote!(types::#n) } else { quote!(#n) }
     };
     ty_with(space, t, &named)

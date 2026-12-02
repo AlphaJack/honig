@@ -1,8 +1,8 @@
 //! Rust code emission. Output is a module directory (`mod.rs` + submodules)
 //! that lives inside the user's crate.
 //!
-//! A spec type named like a prelude item (`String`, `Result`, `Option`) gets a suffix
-//! (`names::off_prelude`). So it cannot shadow it.
+//! A spec type named like a prelude item (`String`, `Result`, `Option`) gets the keyword escape
+//! (`names::type_name`), or a suffix as a shared response type (`names::off_prelude`). So it cannot shadow it.
 //! Text from the spec only reaches code through `lit()` (string literals) or
 //! sanitized identifiers.
 
@@ -199,7 +199,7 @@ pub(crate) fn unknown_operations<'a>(api: &Api, opts: &'a super::Options) -> Vec
 
 /// Returns the keys of `derives` that name no generated type: a renamed schema would lose its derive without a word.
 pub(crate) fn unknown_derives<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a str> {
-    let known: std::collections::BTreeSet<String> = api.types.defs.iter().map(|d| names::pascal(&d.name)).collect();
+    let known: std::collections::BTreeSet<String> = api.types.defs.iter().map(|d| names::type_name(&d.name)).collect();
     let keys = opts.rust.derives.iter().map(|(key, _)| key.as_str());
     keys.filter(|key| *key != "*" && !known.contains(*key)).collect()
 }

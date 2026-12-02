@@ -5,9 +5,9 @@ use quote::{format_ident, quote};
 
 use super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
 
-use crate::emit::rust::names::{pascal, pascal_with, snake};
+use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{pascal_ident, snake_ident};
+use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::Name;
 use crate::ir::types::{Checked, Field, Format, Kind, Struct, Ty, TypeDef, TypeId};
 
@@ -43,9 +43,9 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
             external(&mut items, def, path);
             continue;
         }
-        let name = pascal_ident(&def.name);
+        let name = type_ident(&def.name);
         if let Some(&first) = aliases.get(&i) {
-            let (doc, first) = (doc_opt(def.doc.as_deref()), pascal_ident(&space.types.defs[first].name));
+            let (doc, first) = (doc_opt(def.doc.as_deref()), type_ident(&space.types.defs[first].name));
             // A unit struct is a value too: `use` brings in both, where `type` brings in only the type.
             if matches!(def.kind, Kind::Const(_)) {
                 items.push(quote! { #doc pub use #first as #name; });
@@ -310,7 +310,7 @@ impl Base {
 
 /// Emits `x-rust-type` as `pub type Name = your::Type;`. Its constraints are yours to keep.
 fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
-    let name = pascal_ident(&def.name);
+    let name = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let ty = super::syntax::path(path);
     items.push(quote! {
@@ -367,7 +367,7 @@ fn extra_derives(def: &TypeDef, derives: &[(String, Vec<String>)]) -> Option<Tok
     };
     let mut paths: Vec<&str> = vec![];
     for (key, list) in derives {
-        if key == "*" || *key == pascal(&def.name) {
+        if key == "*" || *key == type_name(&def.name) {
             for p in list {
                 let last = p.rsplit("::").next().unwrap_or(p);
                 if !builtin.contains(&last) && !paths.contains(&p.as_str()) {
@@ -384,7 +384,7 @@ fn extra_derives(def: &TypeDef, derives: &[(String, Vec<String>)]) -> Option<Tok
 
 /// Returns `impl ::honig::__private::XmlShape`: element names and how each property maps to XML.
 fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
-    let n = pascal_ident(&def.name);
+    let n = type_ident(&def.name);
     let name = lit(def.xml.name.as_deref().unwrap_or(&pascal(&def.name)));
     let namespace = lit(def.xml.namespace.as_deref().unwrap_or(""));
     let prefix = lit(def.xml.prefix.as_deref().unwrap_or(""));
@@ -404,7 +404,7 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
         let child = if let Ty::Named(id) = inner
             && matches!(space.types.get(*id).kind, Kind::Struct(_))
         {
-            let c = pascal_ident(&space.types.get(*id).name);
+            let c = type_ident(&space.types.get(*id).name);
             Some(quote!(child: Some(<#c as ::honig::__private::XmlShape>::xml),))
         } else {
             None
@@ -673,7 +673,7 @@ fn extra_inits(s: &Struct, extra: &proc_macro2::Ident) -> Option<TokenStream> {
 
 fn structure(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, s: &Struct, attrs: &TokenStream) {
     let def = space.types.get(id);
-    let name = pascal_ident(&def.name);
+    let name = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     // `..Default::default()` keeps struct literals compiling when a later
     // description adds an optional field.
@@ -683,7 +683,7 @@ fn structure(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, s: &St
         s.fields.iter().filter_map(|f| field_default(space, f).map(|e| (f, e))).collect();
     let can_default = struct_default(space, s);
     let derive = derives(space, id, can_default && defaults.is_empty());
-    let fields = s.fields.iter().map(|f| field(space, f, &pascal(&def.name)));
+    let fields = s.fields.iter().map(|f| field(space, f, &type_name(&def.name)));
     let extra = ident(&super::syntax::extra_field(s));
     let (held, readers) = pattern_fields(space, s, &name, &extra);
     let additional = s.additional.as_ref().filter(|_| s.patterns.is_empty()).map(|t| {
@@ -863,7 +863,7 @@ fn names_types(_space: &Space<'_>, s: &Struct) -> bool {
 fn checked_builder(space: &Space<'_>, name: &proc_macro2::Ident, c: &Checked) -> Option<(TokenStream, bool)> {
     let Ty::Named(shape) = &c.base else { return None };
     let Kind::Struct(s) = &space.types.get(*shape).kind else { return None };
-    let fields = pascal_ident(&space.types.get(*shape).name);
+    let fields = type_ident(&space.types.get(*shape).name);
     let names_types = names_types(space, s);
     Some((builder(space, name, &fields, s), names_types))
 }
@@ -919,7 +919,7 @@ fn many_arguments(count: usize) -> Option<TokenStream> {
 
 /// Emits a newtype carried as JSON text inside a string.
 fn json_string(items: &mut Vec<TokenStream>, space: &Space<'_>, def: &TypeDef, t: &Ty) {
-    let name = pascal_ident(&def.name);
+    let name = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let eq = (!has_float(space, t)).then(|| quote!(Eq,));
     let t = ty(space, t, false);
@@ -933,7 +933,7 @@ fn json_string(items: &mut Vec<TokenStream>, space: &Space<'_>, def: &TypeDef, t
 
 /// Emits a closed integer enum with one variant per listed value. Any other value fails to parse or decode.
 fn int_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[(Name, i64)]) {
-    let n = pascal_ident(&def.name);
+    let n = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let names: Vec<_> = values.iter().map(|(v, _)| pascal_ident(v)).collect();
     let nums: Vec<_> = values.iter().map(|(_, x)| proc_macro2::Literal::i64_unsuffixed(*x)).collect();
@@ -975,7 +975,7 @@ fn int_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[(Name, i64)])
 
 /// Emits `pub struct Name(pub T);` that is transparent on the wire.
 fn newtype(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, def: &TypeDef, t: &Ty) {
-    let name = pascal_ident(&def.name);
+    let name = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let derive = derives(space, id, false);
     // A library type has its text checked before the library parses it.
@@ -1084,7 +1084,7 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constra
 /// return the first that the value breaks. The impls shared by every checked type of one base are a macro (see
 /// `checked_macros`).
 fn checked_type(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, def: &TypeDef, c: &Checked) {
-    let n = pascal_ident(&def.name);
+    let n = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let path = quote!(&::honig::InstanceLocation::Root);
     let base = ty(space, &c.base, false);
@@ -1155,7 +1155,7 @@ fn checked_type(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, def
     });
     let build = match twin {
         Some(first) => {
-            let first = pascal_ident(&first.name);
+            let first = type_ident(&first.name);
             let json = reads_json(subschemas.as_ref(), &checks).then(|| quote!(, json));
             quote!(::honig::checked_twin!(#n, #first, #base #json);)
         }
@@ -1238,7 +1238,7 @@ fn reads_json(subschemas: Option<&TokenStream>, checks: &TokenStream) -> bool {
 
 /// Returns a `const`. It is a unit struct that encodes to the value and decodes only it.
 fn constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serde_json::Value) {
-    let n = pascal_ident(&def.name);
+    let n = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let (ty, v) = match value {
         serde_json::Value::String(x) => {
@@ -1275,7 +1275,7 @@ fn constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serde_json::Val
 /// Returns a `const` of an object or a list: a unit struct that encodes to the value and decodes only it, as JSON
 /// Schema compares values.
 fn structured_constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serde_json::Value) {
-    let n = pascal_ident(&def.name);
+    let n = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let json = super::syntax::json_tokens(value);
     items.push(quote! {

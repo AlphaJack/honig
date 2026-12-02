@@ -39,8 +39,8 @@ const PRELUDE: &[&str] = &[
     "Debug",
 ];
 
-/// What generated Rust keeps for itself. No type shadows the prelude. No module of an operation gets the name of
-/// one of the own modules of the generated module.
+/// What generated Rust keeps for itself. A plain alias with a prelude name is the type it aliases. No module of an
+/// operation gets the name of one of the own modules of the generated module.
 pub(crate) const RESERVED: Reserved<'static> = Reserved {
     types: PRELUDE,
     operations: &["types", "operations", "client", "server", "documented_examples", "responses", "tags"],
@@ -58,6 +58,14 @@ pub(crate) fn snake(n: &Name) -> String {
 /// Returns `PascalCase` and keyword-safe for types and variants.
 pub(crate) fn pascal(n: &Name) -> String {
     escape(n.words().iter().map(|w| capitalize(w)).collect())
+}
+
+/// Returns the `PascalCase` name of a type: [`pascal`], escaped with `_` when it is a [`PRELUDE`] name. So a schema
+/// named `String` is `String_` and the standard type keeps its name. A variant is no type and keeps [`pascal`]
+/// (`Price::String`).
+pub(crate) fn type_name(n: &Name) -> String {
+    let name = pascal(n);
+    if PRELUDE.contains(&name.as_str()) { name + "_" } else { name }
 }
 
 /// Returns the `PascalCase` name of a helper of `n`: its words, then `suffix`. The keyword escape applies to the
@@ -98,6 +106,8 @@ mod tests {
         assert_eq!(p("2fa"), "N2fa");
         assert_eq!(p(""), "Empty");
         assert_eq!(off_prelude(&Name::new("string"), "Response"), "StringResponse");
+        assert_eq!(type_name(&Name::new("string")), "String_");
+        assert_eq!(type_name(&Name::new("string_list")), "StringList");
     }
 
     /// Letters of any script stay. Characters that no identifier contains split words as `-` does.
