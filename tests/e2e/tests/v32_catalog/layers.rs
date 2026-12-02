@@ -8,15 +8,15 @@ use std::time::Duration;
 use subtle::ConstantTimeEq as _;
 
 use axum::response::IntoResponse;
-use shop::api::{self, operations as ops, types};
+use shop::api::internal::{self as api, operations as ops, types};
 use tower::ServiceExt;
 
-use super::Catalog;
+use super::Shop;
 
 // ANCHOR: inside
 /// Limits that answer in the description's error schema: a `503` once a request lasts too long or too many run.
 fn limited() -> axum::Router {
-    api::Server::new(Catalog::default())
+    api::Server::new(Shop::default())
         .operation_layer(tower::timeout::TimeoutLayer::new(Duration::from_secs(10)))
         .operation_layer(tower::load_shed::LoadShedLayer::new())
         .operation_layer(tower::limit::ConcurrencyLimitLayer::new(64))
@@ -29,7 +29,7 @@ fn limited() -> axum::Router {
 /// an `Arc` because the layer is cloned for every request.
 fn rate_limited(limit: u32) -> axum::Router {
     let used = Arc::new(AtomicU32::new(0));
-    api::Server::new(Catalog::default())
+    api::Server::new(Shop::default())
         .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
             if used.fetch_add(1, Ordering::Relaxed) < limit {
                 return Ok(req);
@@ -42,22 +42,28 @@ fn rate_limited(limit: u32) -> axum::Router {
 // ANCHOR_END: rate-limit
 
 // ANCHOR: per-operation
-/// Writes cost more than queries: only `createProduct`, `deleteProduct` and `putProductPhoto` are limited. The match
+/// Writes cost more than queries: only `createProduct`, `deleteProduct`, `putProductPhoto`, `importProducts` and
+/// `putLabel` are limited. The match
 /// lists every operation, so one added to the description fails to compile here until you decide its limit.
 fn writes_limited(limit: u32) -> axum::Router {
     let used = Arc::new(AtomicU32::new(0));
-    api::Server::new(Catalog::default())
+    api::Server::new(Shop::default())
         .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
             let limited = match req.extensions().get::<api::Operation>() {
                 Some(
-                    api::Operation::CreateProduct | api::Operation::DeleteProduct | api::Operation::PutProductPhoto,
+                    api::Operation::CreateProduct
+                    | api::Operation::DeleteProduct
+                    | api::Operation::PutProductPhoto
+                    | api::Operation::ImportProducts
+                    | api::Operation::PutLabel,
                 ) => true,
                 Some(
                     api::Operation::ListProducts
                     | api::Operation::GetProduct
                     | api::Operation::ExportProducts
                     | api::Operation::StreamProductEvents
-                    | api::Operation::GetProductPhoto,
+                    | api::Operation::GetProductPhoto
+                    | api::Operation::ReportStock,
                 )
                 | None => false,
             };
@@ -74,7 +80,7 @@ fn writes_limited(limit: u32) -> axum::Router {
 /// tower-http layers outside the router. A layer outside that answers on its own renders the error schema of the
 /// description with `errors()`. Here it answers for a path that the description does not declare.
 fn with_cors() -> axum::Router {
-    let server = api::Server::new(Catalog::default());
+    let server = api::Server::new(Shop::default());
     let errors = server.errors();
     server
         .into_router()
@@ -85,7 +91,7 @@ fn with_cors() -> axum::Router {
 
 async fn get(router: axum::Router, path: &str) -> axum::http::Response<axum::body::Body> {
     let req = axum::http::Request::get(path)
-        .header("X-API-Key", "secret")
+        .header("Authorization", "Bearer secret")
         .header("Origin", "https://shop.example.com")
         .body(axum::body::Body::empty())
         .unwrap();
@@ -94,14 +100,14 @@ async fn get(router: axum::Router, path: &str) -> axum::http::Response<axum::bod
 
 #[tokio::test]
 async fn the_limits_let_a_request_through() {
-    assert_eq!(get(limited(), "/v1/products").await.status(), 200);
+    assert_eq!(get(limited(), "/api/internal/v1/products").await.status(), 200);
 }
 
 #[tokio::test]
 async fn the_guard_refuses_past_the_limit() {
     let router = rate_limited(1);
-    assert_eq!(get(router.clone(), "/v1/products").await.status(), 200);
-    let refused = get(router, "/v1/products").await;
+    assert_eq!(get(router.clone(), "/api/internal/v1/products").await.status(), 200);
+    let refused = get(router, "/api/internal/v1/products").await;
     assert_eq!(refused.status(), 429);
     assert_eq!(refused.headers()["retry-after"], "60");
 }
@@ -109,9 +115,9 @@ async fn the_guard_refuses_past_the_limit() {
 #[tokio::test]
 async fn only_the_operation_that_the_guard_names_is_limited() {
     let router = writes_limited(0);
-    assert_eq!(get(router.clone(), "/v1/products").await.status(), 200, "a GET");
-    let post = axum::http::Request::post("/v1/products")
-        .header("X-API-Key", "secret")
+    assert_eq!(get(router.clone(), "/api/internal/v1/products").await.status(), 200, "a GET");
+    let post = axum::http::Request::post("/api/internal/v1/products")
+        .header("Authorization", "Bearer secret")
         .header("Content-Type", "application/json")
         .body(axum::body::Body::from(r#"{"kind":"course","name":"Queen rearing"}"#))
         .unwrap();
@@ -125,18 +131,18 @@ static NAMED: std::sync::Mutex<Vec<Option<api::Operation>>> = std::sync::Mutex::
 struct Named;
 
 impl api::Api for Named {
-    type ApiKey = ();
+    type Bearer = ();
 
     fn error_response(rejection: api::Rejection) -> api::Response {
         NAMED.lock().unwrap().push(rejection.operation);
         super::error_body(rejection)
     }
 
-    async fn verify_api_key(
+    async fn verify_bearer(
         &self,
         _: &str,
         _: &api::Request,
-    ) -> Result<Option<api::Granted<(), ops::ApiKeyScope>>, api::ApiError> {
+    ) -> Result<Option<api::Granted<(), ops::BearerScope>>, api::ApiError> {
         Ok(None)
     }
 
@@ -150,13 +156,14 @@ impl api::Api for Named {
         put_product_photo,
         stream_product_events
     );
+    no_back_office!();
 }
 
 /// A refusal carries its operation as the generated enum, and a request that no operation matches carries none.
 #[tokio::test]
 async fn a_rejection_names_its_operation() {
     let router = api::Server::new(Named).into_service();
-    for path in ["/v1/products/not-a-number", "/v1/nowhere"] {
+    for path in ["/api/internal/v1/products/not-a-number", "/api/internal/v1/nowhere"] {
         let req = honig::__private::new_request("GET", path.to_owned(), vec![]).unwrap();
         router.handle(req).await;
     }
@@ -165,7 +172,7 @@ async fn a_rejection_names_its_operation() {
 
 #[tokio::test]
 async fn layers_outside_answer_in_the_error_schema() {
-    let resp = get(with_cors(), "/v1/elsewhere").await;
+    let resp = get(with_cors(), "/api/internal/v1/elsewhere").await;
     assert_eq!(resp.status(), 404);
     assert!(resp.headers().contains_key("access-control-allow-origin"));
 }
@@ -190,7 +197,7 @@ fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
     use api::operations::create_product;
     let client = |sign: fn(usize) -> String| {
         // ANCHOR: read-body
-        let service = api::Server::new(Catalog::default())
+        let service = api::Server::new(Shop::default())
             .operation_layer(tower::filter::AsyncFilterLayer::new(verify))
             .into_service();
         // ANCHOR_END: read-body
@@ -200,7 +207,7 @@ fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
             req.headers_mut().append("x-signature", HeaderValue::try_from(signature).unwrap());
             service.handle(req)
         }))
-        .with_api_key("secret")
+        .with_bearer("secret")
     };
     let created =
         honig::block_on(client(|n| n.to_string()).create_product(create_product::Params::new(super::honey())));
@@ -286,10 +293,10 @@ async fn a_count_goes_on_after_a_panic() {
     })
     .join()
     .unwrap_err();
-    let catalog = api::Server::new(Catalog::default())
+    let catalog = api::Server::new(Shop::default())
         .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
         .into_router();
-    assert_eq!(get(catalog, "/v1/products").await.status(), 200);
+    assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
     assert_eq!(counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner)["list_products"], 1);
 }
 
@@ -297,13 +304,13 @@ async fn a_count_goes_on_after_a_panic() {
 #[tokio::test]
 async fn one_tower_layer_serves_any_api() {
     let counts = Counts::default();
-    let catalog = api::Server::new(Catalog::default())
+    let catalog = api::Server::new(Shop::default())
         .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
         .into_router();
     let orders = e2e::v32_scopes::api::Server::new(Orders)
         .operation_layer(count_by_operation::<e2e::v32_scopes::api::Operation>(Arc::clone(&counts)))
         .into_service();
-    assert_eq!(get(catalog, "/v1/products").await.status(), 200);
+    assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
     let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::from_static("Bearer read"));
     assert_eq!(orders.handle(req).await.status().as_u16(), 204);

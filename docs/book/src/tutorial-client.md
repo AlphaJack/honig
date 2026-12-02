@@ -13,8 +13,8 @@ The `shop` binary of the example uses that client in its commands. We'll look at
 A client needs two things: a way to send requests and a credential.
 
 - The transport sends the requests. This one needs the `reqwest` feature of `honig`. [Adapters](adapters.md) lists the others.
-- The URL ends in `/v1`, the path of the `servers` URL in the description.
-- `with_api_key` sets the credential. The method exists because the description declares the scheme `apiKey`.
+- The URL ends in `/api/internal/v1`, the path of the `servers` URL in the description.
+- `with_bearer` sets the credential. The method exists because the description declares the scheme `bearer`.
 - `Client` is an alias of the example. It only shortens the signatures.
 
 ## Call an operation
@@ -38,25 +38,25 @@ One thing trips people up at first: `Ok` appears with two meanings. A call retur
 Start the server as in [Write the server](tutorial-server.md#run-it). Then run these commands in another terminal:
 
 ```console
-$ SHOP_API_KEY=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku ACA-0001
+$ SHOP_TOKEN=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku ACA-0001
 {
   "id": 0,
   "kind": "jar",
   "name": "Acacia honey",
   "sku": "ACA-0001"
 }
-$ SHOP_API_KEY=secret cargo run -p shop -- get 0
+$ SHOP_TOKEN=secret cargo run -p shop -- get 0
 {
   "id": 0,
   "kind": "jar",
   "name": "Acacia honey",
   "sku": "ACA-0001"
 }
-$ SHOP_API_KEY=secret cargo run -p shop -- get 7
+$ SHOP_TOKEN=secret cargo run -p shop -- get 7
 Error: "no such product"
-$ SHOP_API_KEY=invalidkey cargo run -p shop -- add "Acacia honey" --kind jar
+$ SHOP_TOKEN=invalid cargo run -p shop -- add "Acacia honey" --kind jar
 Error: "401: Unauthorized"
-$ SHOP_API_KEY=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku acacia
+$ SHOP_TOKEN=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku acacia
 error: invalid value 'acacia' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4}$`
 ```
 
@@ -67,7 +67,7 @@ Let's go through what happened:
 | `add` | The server chose the `id` and returned it with the product. |
 | `get 0` | The server answered the `200` for that `id`. |
 | `get 7` | No product has this `id`. The server answered the declared `404`. |
-| `add` with an invalid key | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant. |
+| `add` with an invalid token | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant. |
 | `add` with an invalid `--sku` | Nothing was sent! The SKU is a [checked type](types-checked.md), so the command line refused it. |
 
 Look at the last row again. The same `pattern` protects the server and the client, and you wrote it once, in the description.

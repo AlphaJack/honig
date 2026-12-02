@@ -1,17 +1,17 @@
 //! A refused request: its body names the pointer and the rule, never the value that it refuses.
 
-use crate::{Catalog, api};
+use crate::{Shop, api};
 
 /// The body of the catalog's answer to a request with the API key of the staff.
 fn answer(method: &str, uri: &str, body: &'static str) -> String {
     let req = honig::http::Request::builder()
         .method(method)
         .uri(uri)
-        .header("x-api-key", "secret")
+        .header("authorization", "Bearer secret")
         .header("content-type", "application/json")
         .body(honig::Body::from(body.as_bytes().to_vec()))
         .unwrap();
-    let resp = honig::block_on(api::Server::new(Catalog::default()).into_service().handle(req));
+    let resp = honig::block_on(api::Server::new(Shop::default()).into_service().handle(req));
     String::from_utf8_lossy(resp.body().bytes()).into_owned()
 }
 
@@ -22,12 +22,12 @@ fn a_refusal_never_repeats_the_refused_value() {
     for (method, uri, body, rule) in [
         (
             "POST",
-            "/v1/products",
+            "/api/internal/v1/products",
             r#"{"kind": "course", "name": "Beekeeping course", "seats": "many-SECRET"}"#,
             "expected i32",
         ),
-        ("GET", "/v1/products?limit=SECRET-9999", "", "is not a number in the range of `int32`"),
-        ("GET", "/v1/products?limit=5000", "", "is greater than the maximum 100"),
+        ("GET", "/api/internal/v1/products?limit=SECRET-9999", "", "is not a number in the range of `int32`"),
+        ("GET", "/api/internal/v1/products?limit=5000", "", "is greater than the maximum 100"),
     ] {
         let refused = answer(method, uri, body);
         assert!(refused.contains(rule), "{refused}");

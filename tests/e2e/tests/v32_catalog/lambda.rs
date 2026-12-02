@@ -5,7 +5,7 @@ use lambda_http::request::LambdaRequest;
 use serde_json::{Value, json};
 use tower::Service;
 
-use super::{Catalog, api};
+use super::{Shop, api};
 
 /// An HTTP API (payload 2.0) event on the `$default` stage: `GET path` with the key of the catalog.
 fn event(path: &str) -> Value {
@@ -14,7 +14,7 @@ fn event(path: &str) -> Value {
         "routeKey": "ANY /{proxy+}",
         "rawPath": path,
         "rawQueryString": "",
-        "headers": {"x-api-key": "secret"},
+        "headers": {"authorization": "Bearer secret"},
         "requestContext": {
             "accountId": "123456789012",
             "apiId": "api",
@@ -33,9 +33,9 @@ fn event(path: &str) -> Value {
 #[test]
 fn the_catalog_answers_through_the_lambda_adapter() {
     // ANCHOR: lambda
-    let mut adapter = lambda_http::Adapter::from(api::Server::new(Catalog::default()).into_router());
+    let mut adapter = lambda_http::Adapter::from(api::Server::new(Shop::default()).into_router());
     // ANCHOR_END: lambda
-    let payload: LambdaRequest = serde_json::from_value(event("/v1/products")).unwrap();
+    let payload: LambdaRequest = serde_json::from_value(event("/api/internal/v1/products")).unwrap();
     let call = lambda_http::LambdaEvent::new(payload, lambda_http::Context::default());
     let resp = serde_json::to_value(honig::block_on(adapter.call(call)).unwrap()).unwrap();
     assert_eq!((&resp["statusCode"], &resp["body"]), (&json!(200), &json!("[]")));

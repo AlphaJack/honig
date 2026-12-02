@@ -1,6 +1,6 @@
 # Write the server
 
-In this tutorial we walk through the catalog of a small honey shop. First the server, then the client. By the end you'll know the whole Honig workflow.
+In this tutorial we walk through the internal API of a small honey shop: the catalog of its products. First the server, then the client. By the end you'll know the whole Honig workflow.
 
 The finished crate is [`examples/shop`](https://github.com/AlphaJack/honig/tree/main/examples/shop). Every snippet on these pages comes from it. Clone the repository so you can run the commands as we go:
 
@@ -11,29 +11,29 @@ cd honig
 
 ## Start from the description
 
-Everything starts in `openapi.yaml`. Ours says three things:
+Everything starts in `internal.yaml`. Ours says three things:
 
 - The catalog has products.
 - A product is a jar of honey or a beekeeping course.
-- Every request needs an API key.
+- Every request needs a bearer token.
 
 <details>
-<summary>The whole <code>openapi.yaml</code></summary>
+<summary>The whole <code>internal.yaml</code></summary>
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:all}}
+{{#include ../../../examples/shop/internal.yaml:all}}
 ```
 
 </details>
 
-`cargo honig generate` turned this file into the module `src/api`. We never edit that module. We write the code around it.
+`cargo honig generate` turned this file into the module `src/api/internal`. The shop also has a public API, `public.yaml` in `src/api/public`. This tutorial needs only the internal one. We never edit that module. We write the code around it.
 
 ## Implement the `Api` trait
 
-The generated module has a trait, `api::Api`, with one method per operation. Your job is to implement it on a type of your own. That type is where your business logic lives. In a real service it would own a database pool. Our `Catalog` keeps things simple and stores the products in memory:
+The generated module has a trait, `Api`, with one method per operation. Your job is to implement it on a type of your own. That type is where your business logic lives. In a real service it would own a database pool. Our `Shop` keeps things simple and stores the products in a `Catalog` in memory:
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:catalog}}
+{{#include ../../../examples/shop/src/internal.rs:catalog}}
 ```
 
 Don't worry about `Photo` yet. It shows up in [Files and streams](server-streams.md).
@@ -44,7 +44,7 @@ One `use` line keeps the paths of the generated module short. You'll see it in e
 {{#include ../../../examples/shop/tests/client.rs:use}}
 ```
 
-So `api` is the generated module, `ops` has one module per operation and `types` has the schemas. Anything else from the library has a `honig::` path, such as `honig::ReqwestTransport`.
+So `api` is the generated module of the internal API, `ops` has one module per operation and `types` has the schemas. Anything else from the library has a `honig::` path, such as `honig::ReqwestTransport`.
 
 The snippets also write `StatusCode` for `honig::http::StatusCode`. Each file imports it once with `use honig::http::StatusCode;`.
 
@@ -53,7 +53,7 @@ The snippets also write `StatusCode` for `honig::http::StatusCode`. Each file im
 Let's write the handler of `getProduct`. It returns one product:
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:get-product}}
+{{#include ../../../examples/shop/src/internal.rs:get-product}}
 ```
 
 Look at what you didn't write: no routing, no parsing of the path, no status codes. Every handler has this same shape:
@@ -63,28 +63,28 @@ Look at what you didn't write: no routing, no parsing of the path, no status cod
 - `ops::get_product::Result` is a `Result` with the `Response` enum of the operation or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
 
-`self.product` is our own lookup method on `Catalog`. Its `?` answers `500` if the lookup fails.
+`self.catalog.product` is our own lookup method on `Catalog`.
 
-### Verify the API key
+### Verify the bearer token
 
-The description declares a security scheme called `apiKey`. So the trait asks you for two more items: the method `verify_api_key` and the type `ApiKey`.
+The description declares a security scheme called `bearer`. So the trait asks you for two more items: the method `verify_bearer` and the type `Bearer`.
 
-The split of work is simple. Honig finds the key in the request. You say what it grants. Only the staff may add products, and `createProduct` says so with a role of the scheme:
+The split of work is simple. Honig finds the token in the request. You say what it grants. Only the staff may add products, and `createProduct` says so with a role of the scheme:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:staff}}
+{{#include ../../../examples/shop/internal.yaml:staff}}
 ```
 
-So the method returns an `api::Granted` with the roles of the key, one `ops::ApiKeyScope` each:
+So the method returns an `api::Granted` with the roles of the token, one `ops::BearerScope` each:
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:verify}}
+{{#include ../../../examples/shop/src/internal.rs:verify}}
 ```
 
-Return `Some` and the request goes through when the key grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. `ApiKey` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`.
+Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`.
 
 > [!TIP]
-> Compare secrets with `ct_eq` of the `subtle` crate, as we do here. It compares in constant time. With `==` the duration of the comparison tells an attacker how many leading bytes of a key are right.
+> Compare secrets with `ct_eq` of the `subtle` crate, as we do here. It compares in constant time. With `==` the duration of the comparison tells an attacker how many leading bytes of a token are right.
 
 [Authentication](authentication.md) covers the other schemes.
 
@@ -93,13 +93,13 @@ Return `Some` and the request goes through when the key grants every role that t
 `create_product` adds a product. The server has already checked the role, so the handler only stores the product:
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:create-product}}
+{{#include ../../../examples/shop/src/internal.rs:create-product}}
 ```
 
 Three things happen here:
 
-- The third argument contains what your `verify_api_key` returned. This handler doesn't need it. [Authentication](authentication.md#what-a-handler-receives) shows a handler that reads it.
-- A partner never reaches the handler. The server answers the `403` that the description declares, with the body that `error_response` below fills.
+- The third argument contains what your `verify_bearer` returned. This handler doesn't need it. [Authentication](authentication.md#what-a-handler-receives) shows a handler that reads it.
+- A service without the role never reaches the handler. The server answers the `403` that the description declares, with the body that `error_response` below fills.
 - `params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. `Product::from_request` moves the request into a product with that `id`. [Types](types.md#request-and-response-types) explains the two types.
 
 ### Fill the error body
@@ -107,37 +107,37 @@ Three things happen here:
 Some requests never reach a handler. An invalid body is one example: the server refuses it on its own. But our catalog declares its own `Error` schema, and Honig can't guess how to fill it. So the trait asks you for one small function:
 
 ```rust
-{{#include ../../../examples/shop/src/lib.rs:error_response}}
+{{#include ../../../examples/shop/src/internal.rs:error_response}}
 ```
 
 Now every refusal goes out in the error format that your description promises. [Errors](server-errors.md) has the details.
 
 ## Serve it
 
-We're nearly done. `api::Server::new` wraps your `Api`, and `into_router()` turns it into an axum `Router`:
+We're nearly done. `api::Server::new` wraps your `Api`, and `into_service()` turns it into a service that axum serves. The shop serves both APIs from one `Shop`:
 
 ```rust
 {{#include ../../../examples/shop/src/main.rs:server}}
 ```
 
-The routes start with `/v1` because that's the path of the `servers` URL in the description.
+Each API serves under the path of the `servers` URL of its description: `/api/v1` and `/api/internal/v1`. `nest_service` gives each API its prefix, so the two routers never share a path.
 
 `telemetry` is a small function of the example. It installs a `tracing` layer that prints one line per request. You'll find it in [Observability](observability.md#write-one-record-per-request).
 
 ## Run it
 
-Time to try it. Start the server. `SHOP_API_KEY` sets the API key that it accepts:
+Time to try it. Start the server. `SHOP_TOKEN` sets the bearer token that it accepts:
 
 ```console
-$ SHOP_API_KEY=secret cargo run -p shop -- serve
-serving the catalog on http://127.0.0.1:3000/v1
+$ SHOP_TOKEN=secret cargo run -p shop -- serve
+serving the honey shop on http://127.0.0.1:3000
 ```
 
-Now send a product with that key. We break the rules on purpose: this SKU doesn't match the `pattern` of the description.
+Now send a product with that token. We break the rules on purpose: this SKU doesn't match the `pattern` of the description.
 
 ```console
-$ curl -X POST http://127.0.0.1:3000/v1/products \
-    -H 'X-API-Key: secret' -H 'Content-Type: application/json' \
+$ curl -X POST http://127.0.0.1:3000/api/internal/v1/products \
+    -H 'Authorization: Bearer secret' -H 'Content-Type: application/json' \
     -d '{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}' \
     -w '\n%{http_code}\n'
 {"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
@@ -160,7 +160,7 @@ The server also printed one line for this request. Here it is on several lines:
   "operation": "create_product",
   "otel.kind": "server",
   "otel.name": "POST /products",
-  "schemes": "apiKey",
+  "schemes": "bearer",
   "scopes": "staff",
   "violations": 1
 }

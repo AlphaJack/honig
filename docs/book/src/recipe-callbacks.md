@@ -15,7 +15,7 @@ sequenceDiagram
 The catalog declares the callback `productCreated` on `createProduct`:
 
 ```yaml
-{{#include ../../../examples/shop/openapi.yaml:callback}}
+{{#include ../../../examples/shop/internal.yaml:callback}}
 ```
 
 ## Find the URL
@@ -46,4 +46,4 @@ Receiving feels just like writing a server. A receiver implements `api::webhooks
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:receive}}
 ```
 
-The `security` of the description applies to the callback too. So the sender sets a key with `with_api_key`, and the receiver verifies it.
+The `security` of the description applies to the callback too. So the sender sets a token with `with_bearer`, and the receiver verifies it.

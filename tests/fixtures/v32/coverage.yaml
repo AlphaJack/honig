@@ -64,7 +64,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/SalesReport'}
             application/hal+json:
-              schema: {type: object, properties: {self_link: {type: string}, store_link: {type: string}, region_link: {type: string}, seller_link: {type: string}, product_link: {type: string}, next: {type: string}, prev: {type: string}, first: {type: string}, last: {type: string}, help: {type: string}}}
+              schema: {type: object, properties: {self_link: {type: string}, store_link: {type: string}, region_link: {type: string}, account_link: {type: string}, product_link: {type: string}, next: {type: string}, prev: {type: string}, first: {type: string}, last: {type: string}, help: {type: string}}}
         "404": {description: No such report.}
   # Named from their paths `get_catalog` and `get_catalog_params`: the helpers of the first are no item of the second.
   /catalog:
@@ -185,7 +185,7 @@ components:
     SalesReport:
       type: object
       required: [store]
-      properties: {store: {type: string}, region: {type: string}, period: {type: string}, currency: {type: string}, top_product: {type: string}, top_seller: {type: string}, notes: {type: string}, author: {type: string}, approved_by: {type: string}, channel: {type: string}}
+      properties: {store: {type: string}, region: {type: string}, period: {type: string}, currency: {type: string}, top_product: {type: string}, top_buyer: {type: string}, notes: {type: string}, author: {type: string}, approved_by: {type: string}, channel: {type: string}}
     # Bounds that allow one value: an empty string and one version number.
     NoNote: {type: string, maxLength: 0}
     SchemaVersion: {type: integer, minimum: 4, maximum: 4}

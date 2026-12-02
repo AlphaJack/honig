@@ -5,11 +5,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use futures_util::StreamExt as _;
 
-use crate::{Catalog, api};
+use crate::{Shop, api};
 
 /// A request of the staff to the catalog.
 fn request(method: &str, uri: &str, if_match: Option<&str>, body: honig::Body) -> honig::Request {
-    let mut req = honig::http::Request::builder().method(method).uri(uri).header("x-api-key", "secret");
+    let mut req = honig::http::Request::builder().method(method).uri(uri).header("authorization", "Bearer secret");
     if let Some(etag) = if_match {
         req = req.header("if-match", etag);
     }
@@ -18,10 +18,10 @@ fn request(method: &str, uri: &str, if_match: Option<&str>, body: honig::Body) -
 
 #[test]
 fn a_stale_upload_is_refused_before_its_body_is_read() {
-    let service = api::Server::new(Catalog::default()).into_service();
+    let service = api::Server::new(Shop::default()).into_service();
     let mut add = request(
         "POST",
-        "/v1/products",
+        "/api/internal/v1/products",
         None,
         honig::Body::from(br#"{"kind": "jar", "name": "Acacia honey"}"#.to_vec()),
     );
@@ -35,7 +35,7 @@ fn a_stale_upload_is_refused_before_its_body_is_read() {
     });
     let mut put = request(
         "PUT",
-        "/v1/products/0/photo",
+        "/api/internal/v1/products/0/photo",
         Some("\"v7\""),
         honig::Body::stream(honig::ByteStream::chunks(chunks, None)),
     );

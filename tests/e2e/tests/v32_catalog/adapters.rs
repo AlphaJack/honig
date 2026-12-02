@@ -8,9 +8,9 @@ use std::convert::Infallible;
 use std::sync::{Arc, Mutex};
 use tower::ServiceExt as _;
 
-use shop::api::{self, operations as ops, types};
+use shop::api::internal::{self as api, operations as ops, types};
 
-use super::{Catalog, honey};
+use super::{Shop, honey};
 
 // ANCHOR: hyper
 /// Serves `service` until `shutdown` completes, then lets the open connections finish. `auto` speaks HTTP/1.1 and
@@ -55,7 +55,7 @@ where
 // ANCHOR: ureq
 /// The blocking client. `block_on` returns once the response is received with no async runtime.
 fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::ClientError> {
-    let client = api::Client::new(honig::UreqTransport::new(base_url)?).with_api_key("secret");
+    let client = api::Client::new(honig::UreqTransport::new(base_url)?).with_bearer("secret");
     honig::block_on(client.list_products(ops::list_products::Params::new()))
 }
 // ANCHOR_END: ureq
@@ -63,8 +63,8 @@ fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::Cl
 #[tokio::test]
 async fn hyper_serves_the_catalog_and_ureq_calls_it() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let service = api::Server::new(Catalog::default()).into_service();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let service = api::Server::new(Shop::default()).into_service();
     tokio::spawn(serve_with_hyper(listener, service, std::future::pending()));
     let listed = tokio::task::spawn_blocking(move || list_products(&base_url)).await.unwrap().unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
@@ -79,7 +79,7 @@ async fn hyper_server(
     let addr = listener.local_addr().unwrap();
     let peers = Arc::new(Mutex::new(vec![]));
     let seen = Arc::clone(&peers);
-    let service = api::Server::new(Catalog::default()).into_service().map_request(move |req: http::Request<_>| {
+    let service = api::Server::new(Shop::default()).into_service().map_request(move |req: http::Request<_>| {
         seen.lock().unwrap().push(honig::peer(req.extensions()));
         req
     });
@@ -93,8 +93,8 @@ async fn list_over_http2(addr: std::net::SocketAddr) -> http::Response<hyper::bo
     let (mut sender, connection) =
         hyper::client::conn::http2::handshake(hyper_util::rt::TokioExecutor::new(), stream).await.unwrap();
     tokio::spawn(connection);
-    let req = http::Request::get(format!("http://{addr}/v1/products"))
-        .header("x-api-key", "secret")
+    let req = http::Request::get(format!("http://{addr}/api/internal/v1/products"))
+        .header("authorization", "Bearer secret")
         .body(http_body_util::Empty::<bytes::Bytes>::new())
         .unwrap();
     sender.send_request(req).await.unwrap()
@@ -137,14 +137,14 @@ fn retrying(base_url: &str) -> Result<api::Client, api::ClientError> {
         .with(honig::IdempotentOnly(reqwest_retry::RetryTransientMiddleware::new_with_policy(policy)))
         .build();
     let transport = honig::ReqwestMiddlewareTransport::with_client(stack, base_url)?;
-    Ok(api::Client::new(transport).with_api_key("secret"))
+    Ok(api::Client::new(transport).with_bearer("secret"))
 }
 // ANCHOR_END: retry
 
 #[tokio::test]
 async fn the_client_retries_until_the_server_answers() {
     let failures = Arc::new(std::sync::atomic::AtomicU32::new(1));
-    let router = api::Server::new(Catalog::default())
+    let router = api::Server::new(Shop::default())
         .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
             let fail = failures.fetch_sub(1, std::sync::atomic::Ordering::Relaxed) > 0;
             if fail {
@@ -155,7 +155,7 @@ async fn the_client_retries_until_the_server_answers() {
         }))
         .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
     let listed = retrying(&base_url).unwrap().list_products(ops::list_products::Params::new()).await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
@@ -165,7 +165,7 @@ async fn the_client_retries_until_the_server_answers() {
 async fn the_client_sends_a_failed_post_once() {
     let calls = Arc::new(std::sync::atomic::AtomicU32::new(0));
     let seen = Arc::clone(&calls);
-    let router = api::Server::new(Catalog::default())
+    let router = api::Server::new(Shop::default())
         .operation_layer(tower::filter::FilterLayer::new(move |_: api::Request| {
             seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             Err::<api::Request, _>(api::ApiError::new(
@@ -175,7 +175,7 @@ async fn the_client_sends_a_failed_post_once() {
         }))
         .into_router();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
     let created = retrying(&base_url).unwrap().create_product(ops::create_product::Params::new(honey())).await.unwrap();
     assert_matches!(
@@ -188,8 +188,8 @@ async fn the_client_sends_a_failed_post_once() {
 // ANCHOR: loopback
 /// A client wired straight to the server with no socket.
 fn in_memory_client() -> api::Client {
-    let service = api::Server::new(Catalog::default()).into_service();
-    api::Client::new(service).with_api_key("secret")
+    let service = api::Server::new(Shop::default()).into_service();
+    api::Client::new(service).with_bearer("secret")
 }
 
 #[tokio::test]
@@ -223,15 +223,15 @@ async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
 /// A client whose requests give up after ten seconds and say which program sends them.
 fn with_timeout(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {
     let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent("shop-cli").build()?;
-    Ok(api::Client::new(honig::ReqwestTransport::with_client(http, base_url)?).with_api_key("secret"))
+    Ok(api::Client::new(honig::ReqwestTransport::with_client(http, base_url)?).with_bearer("secret"))
 }
 // ANCHOR_END: timeout
 
 #[tokio::test]
 async fn a_client_of_your_own_settings_calls_the_server() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let router = api::Server::new(Catalog::default()).into_router();
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+    let router = api::Server::new(Shop::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, router).await });
     let found = with_timeout(&base_url).unwrap().get_product(ops::get_product::Params::new(0)).await.unwrap();
     assert_matches!(found, ops::get_product::Response::NotFound(_));
@@ -251,12 +251,12 @@ fn with_request_id(transport: impl api::Transport) -> impl api::Transport {
 
 #[tokio::test]
 async fn a_transport_of_your_own_wraps_another() {
-    let service = api::Server::new(Catalog::default()).into_service();
+    let service = api::Server::new(Shop::default()).into_service();
     let seen = crate::support::loopback(move |req: api::Request| {
         assert!(req.headers().get("x-request-id").is_some_and(|v| v == "req-1"));
         service.handle(req)
     });
-    let client = api::Client::new(with_request_id(seen)).with_api_key("secret");
+    let client = api::Client::new(with_request_id(seen)).with_bearer("secret");
     let found = client.get_product(ops::get_product::Params::new(0)).await.unwrap();
     assert_matches!(found, ops::get_product::Response::NotFound(_));
 }

@@ -118,6 +118,6 @@ fn example_is_fresh() {
     assert!(stale.is_empty(), "stale files in examples/shop: {stale:?}");
     assert_eq!(run(&["generate", "--check"]), ExitCode::SUCCESS);
     assert_eq!(run(&["generate", "shipping", "--check"]), ExitCode::SUCCESS);
-    assert_eq!(run(&["generate", "api"]), ExitCode::SUCCESS);
+    assert_eq!(run(&["generate", "internal"]), ExitCode::SUCCESS);
     assert_eq!(snapshot(&dir), after, "generating one module keeps the features the other needs");
 }

@@ -1,12 +1,12 @@
 # ANCHOR: all
 openapi: 3.2.0
 info:
-  title: Honey shop
+  title: Honey shop internal API
   version: 1.0.0
 servers:
-  - url: https://shop.example.com/v1
+  - url: https://shop.example.com/api/internal/v1
 security:
-  - apiKey: []
+  - bearer: []
 paths:
   /products:
     get:
@@ -49,7 +49,7 @@ paths:
       operationId: createProduct
       # ANCHOR: staff
       security:
-        - apiKey: [staff]
+        - bearer: [staff]
       # ANCHOR_END: staff
       parameters:
         - name: notify
@@ -72,7 +72,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Product'
         '403':
-          description: The key does not belong to the staff
+          description: The token does not belong to the staff
           content:
             application/json:
               schema:
@@ -239,12 +239,100 @@ paths:
         '412':
           description: The photo changed since the client read it
     # ANCHOR_END: photo-put
+  # ANCHOR: import
+  /products/import:
+    post:
+      operationId: importProducts
+      security:
+        - staff:
+            - catalog:write
+      requestBody:
+        required: true
+        content:
+          application/jsonl:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/StockLine'
+      responses:
+        '200':
+          description: How many lines were imported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Imported'
+  # ANCHOR_END: import
+  # ANCHOR: label
+  /products/{sku}/label:
+    put:
+      operationId: putLabel
+      security:
+        - staff:
+            - catalog:write
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}-[0-9]{4}$'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - image
+              properties:
+                title:
+                  type: string
+                image: {}
+            encoding:
+              image:
+                contentType: image/png, image/jpeg
+      responses:
+        '204':
+          description: Stored
+  # ANCHOR_END: label
+  # ANCHOR: stock
+  /stock:
+    post:
+      operationId: reportStock
+      # The warehouse calls with its client certificate.
+      security:
+        - warehouse: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockLine'
+      responses:
+        '204':
+          description: Recorded
+  # ANCHOR_END: stock
 components:
   securitySchemes:
-    apiKey:
-      type: apiKey
-      in: header
-      name: X-API-Key
+    bearer:
+      type: http
+      scheme: bearer
+      description: The token of a service of the shop or of a member of the staff
+    # ANCHOR: device-flow
+    staff:
+      type: oauth2
+      description: A member of the staff who signed in on the web
+      flows:
+        deviceAuthorization:
+          deviceAuthorizationUrl: https://shop.example.com/api/v1/oauth/device
+          tokenUrl: https://shop.example.com/api/v1/oauth/token
+          scopes:
+            catalog:read: See the catalog and its stock
+            catalog:write: Change the catalog and its stock
+    # ANCHOR_END: device-flow
+    warehouse:
+      type: mutualTLS
+      description: The certificate of the warehouse
   schemas:
     Product:
       oneOf:
@@ -332,4 +420,25 @@ components:
           type: string
       examples:
         - message: no such product
+    StockLine:
+      type: object
+      required:
+        - sku
+        - jars
+      properties:
+        sku:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{4}$'
+        jars:
+          type: integer
+          format: int32
+          minimum: 0
+    Imported:
+      type: object
+      required:
+        - lines
+      properties:
+        lines:
+          type: integer
+          format: int32
 # ANCHOR_END: all

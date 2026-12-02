@@ -6,10 +6,10 @@ use std::time::Duration;
 
 use axum::extract::ConnectInfo;
 
-use shop::api::{self, operations as ops, types};
+use shop::api::internal::{self as api, operations as ops, types};
 use tower::ServiceExt;
 
-use super::Catalog;
+use super::Shop;
 use super::auth::{Claims, Gated};
 
 // ANCHOR: spa
@@ -32,8 +32,8 @@ async fn app(uri: axum::http::Uri) -> axum::response::Response {
 }
 
 fn web_app() -> axum::Router {
-    let api = api::Server::new(Catalog::default()).into_service();
-    axum::Router::new().nest_service("/v1", api).fallback(app)
+    let api = api::Server::new(Shop::default()).into_service();
+    axum::Router::new().nest_service("/api/internal/v1", api).fallback(app)
 }
 // ANCHOR_END: spa
 
@@ -55,7 +55,7 @@ fn with_claims() -> axum::Router {
 /// into a response with `HandleErrorLayer`. `errors()` renders it in the error schema of the description, so a
 /// client decodes it as its typed error.
 fn guarded(max_in_flight: usize) -> axum::Router {
-    let server = api::Server::new(Catalog::default());
+    let server = api::Server::new(Shop::default());
     let errors = server.errors();
     server.into_router().layer(
         tower::ServiceBuilder::new()
@@ -84,7 +84,7 @@ fn full_stack() -> axum::Router {
         // The alternative that passed is in the extensions already: this layer sees who sent the request.
         .operation_layer(tower::filter::FilterLayer::new(|req: api::Request| {
             let passed = req.extensions().get::<api::Passed<api::server::SchemeValue<Gated>>>();
-            let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.api_key()));
+            let mut keys = passed.into_iter().flat_map(|p| p.values.iter().cloned().filter_map(|v| v.bearer()));
             if keys.any(|key| key == "mallory") {
                 return Err(api::ApiError::new(StatusCode::FORBIDDEN, &types::Error::new("blocked")));
             }
@@ -98,11 +98,10 @@ fn full_stack() -> axum::Router {
 // ANCHOR_END: stack
 
 async fn get(router: axum::Router, path: &str, bearer: Option<&str>) -> axum::http::Response<axum::body::Body> {
-    let mut req =
-        axum::http::Request::get(path).header("X-API-Key", "secret").header("Origin", "https://shop.example.com");
-    if let Some(sub) = bearer {
-        req = req.header("Authorization", format!("Bearer {sub}"));
-    }
+    let token = bearer.unwrap_or("secret");
+    let req = axum::http::Request::get(path)
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Origin", "https://shop.example.com");
     router.oneshot(req.body(axum::body::Body::empty()).unwrap()).await.unwrap()
 }
 
@@ -112,10 +111,10 @@ async fn text(resp: axum::http::Response<axum::body::Body>) -> String {
 
 #[tokio::test]
 async fn the_web_app_and_its_api_share_one_port() {
-    let products = get(web_app(), "/v1/products", None).await;
+    let products = get(web_app(), "/api/internal/v1/products", None).await;
     assert_eq!(products.status(), 200);
     assert_eq!(products.headers()["content-type"], "application/json");
-    let unknown = get(web_app(), "/v1/nothing-here", None).await;
+    let unknown = get(web_app(), "/api/internal/v1/nothing-here", None).await;
     assert_eq!(unknown.status(), 404, "an unknown API path is the API's 404, not the app");
     assert!(text(unknown).await.starts_with("{\"message\":"));
     let script = get(web_app(), "/assets/app.js", None).await;
@@ -127,16 +126,17 @@ async fn the_web_app_and_its_api_share_one_port() {
 
 #[tokio::test]
 async fn claims_become_who_is_calling() {
-    let ann = get(with_claims(), "/v1/products", Some("ann")).await;
+    let ann = get(with_claims(), "/api/internal/v1/products", Some("ann")).await;
     assert_eq!(ann.status(), 200);
     assert_eq!(ann.headers()["x-next"], "ann");
-    assert_eq!(get(with_claims(), "/v1/products", None).await.status(), 401, "no claims, nobody");
+    let anonymous = axum::http::Request::get("/api/internal/v1/products").body(axum::body::Body::empty()).unwrap();
+    assert_eq!(with_claims().oneshot(anonymous).await.unwrap().status(), 401, "no claims, nobody");
 }
 
 #[tokio::test]
 async fn errors_of_outer_layers_go_out_in_the_error_schema() {
-    assert_eq!(get(guarded(64), "/v1/products", None).await.status(), 200);
-    let full = get(guarded(0), "/v1/products", None).await;
+    assert_eq!(get(guarded(64), "/api/internal/v1/products", None).await.status(), 200);
+    let full = get(guarded(0), "/api/internal/v1/products", None).await;
     assert_eq!(full.status(), 503);
     let body = text(full).await;
     assert!(body.starts_with("{\"message\":") && body.contains("overloaded"), "{body}");
@@ -144,11 +144,11 @@ async fn errors_of_outer_layers_go_out_in_the_error_schema() {
 
 #[tokio::test]
 async fn the_full_stack_runs_in_order() {
-    let ann = get(full_stack(), "/v1/products", Some("ann")).await;
+    let ann = get(full_stack(), "/api/internal/v1/products", Some("ann")).await;
     assert_eq!(ann.status(), 200);
     assert_eq!(ann.headers()["access-control-allow-origin"], "*");
     assert_eq!(ann.headers()["x-next"], "ann");
-    let mallory = get(full_stack(), "/v1/products", Some("mallory")).await;
+    let mallory = get(full_stack(), "/api/internal/v1/products", Some("mallory")).await;
     assert_eq!(mallory.status(), 403, "the filter sees who sent the request");
     assert!(text(mallory).await.starts_with("{\"message\":"));
 }
@@ -164,7 +164,8 @@ fn out_of_stock() -> api::ApiError {
 async fn an_error_goes_out_with_its_own_body() {
     let refuse = tower::filter::FilterLayer::new(|_: api::Request| Err::<api::Request, _>(out_of_stock()));
     let resp =
-        get(api::Server::new(Catalog::default()).operation_layer(refuse).into_router(), "/v1/products", None).await;
+        get(api::Server::new(Shop::default()).operation_layer(refuse).into_router(), "/api/internal/v1/products", None)
+            .await;
     assert_eq!(resp.status(), 409);
     assert_eq!(resp.headers()["content-type"], "application/json");
     assert_eq!(text(resp).await, r#"{"message":"the product is out of stock"}"#);
@@ -190,7 +191,7 @@ fn client_addr(trusted: &[IpAddr], mut req: axum::extract::Request) -> axum::ext
 /// The API behind the proxy at `proxy`. `into_make_service_with_connect_info` gives each request the address of its
 /// connection.
 async fn serve_behind(listener: tokio::net::TcpListener, proxy: IpAddr) -> std::io::Result<()> {
-    let app = api::Server::new(Catalog::default())
+    let app = api::Server::new(Shop::default())
         .into_router()
         .layer(tower::util::MapRequestLayer::new(move |req| client_addr(&[proxy], req)));
     axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await
@@ -201,7 +202,7 @@ async fn serve_behind(listener: tokio::net::TcpListener, proxy: IpAddr) -> std::
 fn the_client_is_the_last_hop_that_is_no_proxy() {
     let proxy: IpAddr = [10, 0, 0, 1].into();
     let request = |from: [u8; 4], forwarded: &str| {
-        let mut req = axum::http::Request::get("/v1/products")
+        let mut req = axum::http::Request::get("/api/internal/v1/products")
             .header("x-forwarded-for", forwarded)
             .body(axum::body::Body::empty())
             .unwrap();
@@ -218,9 +219,9 @@ fn the_client_is_the_last_hop_that_is_no_proxy() {
 #[tokio::test]
 async fn the_server_behind_a_proxy_answers() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
+    let url = format!("http://{}/api/internal/v1/products", listener.local_addr().unwrap());
     tokio::spawn(serve_behind(listener, [127, 0, 0, 1].into()));
-    let answer = reqwest::Client::new().get(url).header("X-API-Key", "secret").send().await.unwrap();
+    let answer = reqwest::Client::new().get(url).header("Authorization", "Bearer secret").send().await.unwrap();
     assert_eq!(answer.status(), 200);
 }
 
@@ -231,8 +232,7 @@ async fn serve(
     listener: tokio::net::TcpListener,
     stop: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
-    let app =
-        api::Server::new(Catalog::default()).into_router().route("/healthz", axum::routing::get(|| async { "ok" }));
+    let app = api::Server::new(Shop::default()).into_router().route("/healthz", axum::routing::get(|| async { "ok" }));
     axum::serve(listener, app).with_graceful_shutdown(stop).await
 }
 // ANCHOR_END: operate
