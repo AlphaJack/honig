@@ -928,16 +928,22 @@ fn response_error(op: &Operation) -> TokenStream {
 /// A response of an operation and its index among the responses.
 type Numbered<'a> = (usize, &'a Resp);
 
-/// Returns `into_result`: the response as `Ok` when it is the success, else itself, boxed, as `Err`. One success gives what
-/// it carries: nothing, its body, its one header, or `Success` with a field for each. Several successes, or the `2XX` range, give the
-/// response itself. The `Err` is boxed: only a failure pays for it, and a large response would make every `Result` as
-/// large.
+/// Returns `into_result`: the response as `Ok` when it is the success, else a `ClientError::ErrorResponse` with its
+/// status and itself, boxed. One success gives what it carries: nothing, its body, its one header, or `Success` with a
+/// field for each. Several successes, or the `2XX` range, give the response itself.
 fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenStream> {
     let (successes, failures): (Vec<Numbered<'_>>, Vec<Numbered<'_>>) =
         op.responses.iter().enumerate().partition(|(_, r)| r.is_success());
-    let failed = (!failures.is_empty()).then(|| {
-        let patterns = either(&failures.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
-        quote!(other @ #patterns => Err(Box::new(other)),)
+    let failed = failures.iter().map(|(_, r)| {
+        let error =
+            |status| quote!(Err(::honig::ClientError::ErrorResponse { status: #status, response: Box::new(other) }));
+        if let Some(code) = status_code(r) {
+            let (pattern, error) = (any_of(r), error(quote!(#code)));
+            quote!(other @ #pattern => #error,)
+        } else {
+            let (variant, error) = (pascal_ident(&r.variant), error(quote!(status.as_u16())));
+            quote!(other @ Self::#variant { status, .. } => #error,)
+        }
     });
     let (success, arm, item) = match successes[..] {
         [] => return None,
@@ -951,8 +957,8 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
         #item
         impl Response {
 
-            pub fn into_result(self) -> Result<#success, Box<Self>> {
-                match self { #arm #failed }
+            pub fn into_result(self) -> Result<#success, ::honig::ClientError> {
+                match self { #arm #(#failed)* }
             }
         }
     })

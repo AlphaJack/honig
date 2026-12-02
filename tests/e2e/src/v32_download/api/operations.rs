@@ -43,10 +43,15 @@ pub mod get_export {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
+        pub fn into_result(self) -> Result<::honig::Blob, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
-                other @ Self::NotFound => Err(Box::new(other)),
+                other @ Self::NotFound => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -88,7 +93,7 @@ pub mod get_thumbnail {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
+        pub fn into_result(self) -> Result<::honig::Blob, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -139,7 +144,7 @@ pub mod get_manifest {
         pub last_modified: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, etag, last_modified } => {
                     Ok(Success {
@@ -148,7 +153,12 @@ pub mod get_manifest {
                         last_modified,
                     })
                 }
-                other @ Self::NotFound => Err(Box::new(other)),
+                other @ Self::NotFound => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -200,10 +210,15 @@ pub mod replace_manifest {
         }
     );
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
-                other @ Self::PreconditionFailed => Err(Box::new(other)),
+                other @ Self::PreconditionFailed => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 412u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }

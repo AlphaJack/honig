@@ -44,7 +44,7 @@ pub mod put_file {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::PutFileOk, Box<Self>> {
+        pub fn into_result(self) -> Result<types::PutFileOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

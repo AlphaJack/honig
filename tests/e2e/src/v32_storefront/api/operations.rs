@@ -130,10 +130,15 @@ pub mod create_account {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Account, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Account, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
-                other @ Self::Conflict => Err(Box::new(other)),
+                other @ Self::Conflict => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 409u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -184,10 +189,15 @@ pub mod sign_in {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<::honig::SetCookie, Box<Self>> {
+        pub fn into_result(self) -> Result<::honig::SetCookie, ::honig::ClientError> {
             match self {
                 Self::NoContent { set_cookie, .. } => Ok(set_cookie),
-                other @ Self::Unauthorized => Err(Box::new(other)),
+                other @ Self::Unauthorized => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 401u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -221,7 +231,7 @@ pub mod sign_out {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<::honig::SetCookie, Box<Self>> {
+        pub fn into_result(self) -> Result<::honig::SetCookie, ::honig::ClientError> {
             match self {
                 Self::NoContent { set_cookie, .. } => Ok(set_cookie),
             }
@@ -260,7 +270,7 @@ pub mod list_deals {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<types::Deal>, Box<Self>> {
+        pub fn into_result(self) -> Result<Vec<types::Deal>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -322,7 +332,7 @@ pub mod checkout {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Order, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Order, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -372,7 +382,7 @@ pub mod list_orders {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<types::Order>, Box<Self>> {
+        pub fn into_result(self) -> Result<Vec<types::Order>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -411,7 +421,7 @@ pub mod cancel_order {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -454,7 +464,7 @@ pub mod set_gift_note {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }

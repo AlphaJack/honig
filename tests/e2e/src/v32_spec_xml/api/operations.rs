@@ -30,7 +30,7 @@ pub mod no_xml_object {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::NoXmlObjectOk, Box<Self>> {
+        pub fn into_result(self) -> Result<types::NoXmlObjectOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -68,7 +68,9 @@ pub mod no_xml_object_array {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::NoXmlObjectArrayOk, Box<Self>> {
+        pub fn into_result(
+            self,
+        ) -> Result<types::NoXmlObjectArrayOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -109,7 +111,7 @@ pub mod xml_attribute_prefix_and_namespace {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -147,7 +149,9 @@ pub mod xml_array_item_names {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::XmlArrayItemNamesOk, Box<Self>> {
+        pub fn into_result(
+            self,
+        ) -> Result<types::XmlArrayItemNamesOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -187,7 +191,7 @@ pub mod xml_array_name_without_wrapper {
     impl Response {
         pub fn into_result(
             self,
-        ) -> Result<types::XmlArrayNameWithoutWrapperOk, Box<Self>> {
+        ) -> Result<types::XmlArrayNameWithoutWrapperOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -225,7 +229,9 @@ pub mod xml_array_wrapped {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::XmlArrayWrappedOk, Box<Self>> {
+        pub fn into_result(
+            self,
+        ) -> Result<types::XmlArrayWrappedOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -265,7 +271,7 @@ pub mod xml_array_wrapped_item_names {
     impl Response {
         pub fn into_result(
             self,
-        ) -> Result<types::XmlArrayWrappedItemNamesOk, Box<Self>> {
+        ) -> Result<types::XmlArrayWrappedItemNamesOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -303,7 +309,9 @@ pub mod xml_array_wrapped_renamed {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::XmlArrayWrappedRenamedOk, Box<Self>> {
+        pub fn into_result(
+            self,
+        ) -> Result<types::XmlArrayWrappedRenamedOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -340,7 +348,7 @@ pub mod elements_with_attributes_and_text {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<String, Box<Self>> {
+        pub fn into_result(self) -> Result<String, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -378,7 +386,7 @@ pub mod referenced_element_with_cdata {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Documentation, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Documentation, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -415,7 +423,7 @@ pub mod ordered_elements {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<String, Box<Self>> {
+        pub fn into_result(self) -> Result<String, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -452,7 +460,7 @@ pub mod ordered_elements_and_text {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<String, Box<Self>> {
+        pub fn into_result(self) -> Result<String, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -490,7 +498,9 @@ pub mod xml_with_null_values {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::XmlWithNullValuesOk, Box<Self>> {
+        pub fn into_result(
+            self,
+        ) -> Result<types::XmlWithNullValuesOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

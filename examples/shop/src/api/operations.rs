@@ -168,10 +168,15 @@ pub mod list_products {
         pub x_next: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_next } => Ok(Success { body, x_next }),
-                other @ Self::Default { .. } => Err(Box::new(other)),
+                other @ Self::Default { status, .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: status.as_u16(),
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -298,11 +303,20 @@ pub mod create_product {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Product, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Product, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
-                other @ (Self::Forbidden(..) | Self::Default { .. }) => {
-                    Err(Box::new(other))
+                other @ Self::Forbidden(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 403u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::Default { status, .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: status.as_u16(),
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -373,7 +387,7 @@ pub mod export_products {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<OkBody, Box<Self>> {
+        pub fn into_result(self) -> Result<OkBody, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -420,7 +434,7 @@ pub mod stream_product_events {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Self, Box<Self>> {
+        pub fn into_result(self) -> Result<Self, ::honig::ClientError> {
             match self {
                 success @ (Self::Ok(..) | Self::NoContent) => Ok(success),
             }
@@ -501,11 +515,20 @@ pub mod get_product {
         pub etag: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, etag } => Ok(Success { body, etag }),
-                other @ (Self::NotModified { .. } | Self::NotFound(..)) => {
-                    Err(Box::new(other))
+                other @ Self::NotModified { .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 304u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -576,10 +599,15 @@ pub mod delete_product {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
-                other @ Self::NotFound(..) => Err(Box::new(other)),
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -634,10 +662,15 @@ pub mod get_product_photo {
         pub etag: Option<String>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, etag } => Ok(Success { body, etag }),
-                other @ Self::NotFound => Err(Box::new(other)),
+                other @ Self::NotFound => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -693,11 +726,20 @@ pub mod put_product_photo {
         }
     );
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
-                other @ (Self::NotFound | Self::PreconditionFailed) => {
-                    Err(Box::new(other))
+                other @ Self::NotFound => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
+                other @ Self::PreconditionFailed => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 412u16,
+                        response: Box::new(other),
+                    })
                 }
             }
         }
@@ -737,7 +779,7 @@ pub mod product_created {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }

@@ -42,7 +42,7 @@ pub mod plan {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Route, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Route, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

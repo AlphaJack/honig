@@ -55,7 +55,7 @@ pub mod get_event {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Event, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Event, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

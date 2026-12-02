@@ -53,7 +53,7 @@ pub mod get_item {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::GetItemOk, Box<Self>> {
+        pub fn into_result(self) -> Result<types::GetItemOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -99,7 +99,7 @@ pub mod put_blob {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
+        pub fn into_result(self) -> Result<::honig::Blob, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

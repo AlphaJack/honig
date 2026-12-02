@@ -41,7 +41,7 @@ pub mod get_subscription {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Subscription, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Subscription, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
