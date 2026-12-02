@@ -561,7 +561,7 @@ fn a_fixture_names_each_kind_of_security_scheme_one_way() {
     // A key with a dash, for its Rust names.
     let kept = [("v32/mtls", "basic-auth")];
     let mut wrong = vec![];
-    for (name, doc, ..) in fixtures().iter() {
+    for (name, doc, ..) in &fixtures() {
         let Some(Value::Object(schemes)) = doc.pointer("/components/securitySchemes") else { continue };
         let kinds: Vec<(&str, &str)> = schemes.iter().map(|(key, s)| (key.as_str(), kind_key(s))).collect();
         for &(key, kind) in &kinds {

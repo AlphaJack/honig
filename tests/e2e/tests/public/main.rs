@@ -174,12 +174,12 @@ fn limit_anonymous(
 #[test]
 fn anonymous_visitors_are_limited_and_signed_in_ones_are_not() {
     let service = api::Server::new(shop()).operation_layer(limit_anonymous(2)).into_service();
-    let get = |token: Option<&'static str>| {
-        let creds = Creds { token, ..Creds::default() };
+    let get = |session: Option<&'static str>| {
+        let creds = Creds { session, ..Creds::default() };
         honig::block_on(service.handle(request("GET", "/deals", creds, None))).status().as_u16()
     };
     assert_eq!([get(None), get(None), get(None)], [200, 200, 429], "the third anonymous request is over the limit");
-    assert_eq!([get(Some("read")), get(Some("read"))], [200, 200], "a signed-in sender is not counted");
+    assert_eq!([get(Some("s-ann")), get(Some("s-ann"))], [200, 200], "a signed-in sender is not counted");
 }
 
 #[test]
