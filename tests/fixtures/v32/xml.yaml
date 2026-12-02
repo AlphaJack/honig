@@ -51,7 +51,7 @@ components:
       required: [amount]
       properties:
         currency: {type: string, xml: {attribute: true}}
-        amount: {type: string, xml: {nodeType: text}}
+        amount: {type: string, format: decimal, xml: {nodeType: text}}
     Note:
       type: object
       required: [text]
