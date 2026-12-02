@@ -2,6 +2,7 @@
 
 use honig::http::StatusCode;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use subtle::ConstantTimeEq as _;
 use tokio::sync::broadcast;
@@ -16,6 +17,8 @@ pub(crate) struct Catalog {
     photos: Mutex<BTreeMap<i64, Photo>>,
     /// Each change to the products. Every client of the feed subscribes to it.
     changes: broadcast::Sender<types::ProductEvent>,
+    /// The ID of the next export. IDs count up from 0.
+    next_export: AtomicI64,
 }
 
 /// The products by ID. IDs count up from 0 and are never reused.
@@ -46,6 +49,7 @@ impl Default for Catalog {
             photos: Mutex::default(),
             // A client of the feed that falls this many changes behind skips the ones it missed.
             changes: broadcast::channel(64).0,
+            next_export: AtomicI64::new(0),
         }
     }
 }
@@ -139,6 +143,18 @@ impl api::Api for Shop {
         Ok(ops::list_products::Response::Ok { body, x_next })
     }
     // ANCHOR_END: page
+
+    /// Starts an export and answers before the file is built. The worker that builds it sends `exportReady` to the
+    /// `notify` URL with this ID.
+    async fn create_export(
+        &self,
+        _: ops::create_export::Params,
+        _: ops::create_export::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> ops::create_export::Result {
+        let id = self.catalog.next_export.fetch_add(1, Ordering::Relaxed);
+        Ok(ops::create_export::Response::Accepted(types::ExportStarted::new(id)))
+    }
 
     // ANCHOR: create-product
     async fn create_product(

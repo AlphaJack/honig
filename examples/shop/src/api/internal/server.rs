@@ -42,6 +42,13 @@ pub trait Api: Send + Sync + Sized + 'static {
         security: ops::create_product::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_product::Result> + Send;
+    /// Builds a file of every product. Building takes minutes, so the answer comes before the file.
+    fn create_export(
+        &self,
+        params: ops::create_export::Params,
+        security: ops::create_export::Security<Self>,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::create_export::Result> + Send;
     fn export_products(
         &self,
         params: ops::export_products::Params,
@@ -101,6 +108,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 pub enum Operation {
     ListProducts,
     CreateProduct,
+    CreateExport,
     ExportProducts,
     StreamProductEvents,
     GetProduct,
@@ -116,6 +124,7 @@ impl ::honig::Operation for Operation {
         match self {
             Self::ListProducts => &LIST_PRODUCTS_OP,
             Self::CreateProduct => &CREATE_PRODUCT_OP,
+            Self::CreateExport => &CREATE_EXPORT_OP,
             Self::ExportProducts => &EXPORT_PRODUCTS_OP,
             Self::StreamProductEvents => &STREAM_PRODUCT_EVENTS_OP,
             Self::GetProduct => &GET_PRODUCT_OP,
@@ -215,16 +224,16 @@ pub mod webhooks {
                 ::honig::ApiError,
             >,
         > + Send;
-        fn product_created(
+        fn export_ready(
             &self,
-            params: ops::product_created::Params,
-            security: ops::product_created::Security<Self>,
+            params: ops::export_ready::Params,
+            security: ops::export_ready::Security<Self>,
             ctx: &Context<'_>,
-        ) -> impl Future<Output = ops::product_created::Result> + Send;
+        ) -> impl Future<Output = ops::export_ready::Result> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub enum Webhook {
-        ProductCreated,
+        ExportReady,
     }
     pub struct Routes<A> {
         api: std::sync::Arc<A>,
@@ -239,12 +248,12 @@ pub mod webhooks {
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub enum Operation {
-        ProductCreated,
+        ExportReady,
     }
     impl ::honig::Operation for Operation {
         fn op(self) -> &'static ::honig::__private::Op {
             match self {
-                Self::ProductCreated => &PRODUCT_CREATED_OP,
+                Self::ExportReady => &EXPORT_READY_OP,
             }
         }
     }
@@ -285,8 +294,8 @@ pub mod webhooks {
             _: &str,
         ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
             match (self.webhook, method) {
-                (Webhook::ProductCreated, "POST") => {
-                    Ok((Operation::ProductCreated, ::honig::__private::Spans::default()))
+                (Webhook::ExportReady, "POST") => {
+                    Ok((Operation::ExportReady, ::honig::__private::Spans::default()))
                 }
                 (webhook, _) => {
                     let allowed: Vec<&'static str> = METHODS
@@ -360,26 +369,26 @@ pub mod webhooks {
                     query: &query,
                 };
                 match (self.webhook, routed.request.method().as_str()) {
-                    (Webhook::ProductCreated, "POST") => {
-                        product_created(api, routed, call).await
+                    (Webhook::ExportReady, "POST") => {
+                        export_ready(api, routed, call).await
                     }
                     _ => ::honig::__private::new_response(404),
                 }
             })
         }
     }
-    static METHODS: &[(Webhook, &str)] = &[(Webhook::ProductCreated, "POST")];
-    static PRODUCT_CREATED_OP: ::honig::__private::Op = ::honig::__private::Op {
+    static METHODS: &[(Webhook, &str)] = &[(Webhook::ExportReady, "POST")];
+    static EXPORT_READY_OP: ::honig::__private::Op = ::honig::__private::Op {
         security: ops::SECURITY_0,
         ..::honig::__private::Op::new(
-            "product_created",
+            "export_ready",
             "POST",
-            "productCreated",
-            "POST productCreated",
+            "exportReady",
+            "POST exportReady",
             error_schema,
         )
     };
-    async fn product_created<A: Api>(
+    async fn export_ready<A: Api>(
         api: &A,
         routed: ::honig::__private::Routed<'_>,
         call: ::honig::__private::Call<
@@ -392,24 +401,24 @@ pub mod webhooks {
     ) -> ::honig::Response {
         fn params(
             incoming: ::honig::__private::Incoming<'_>,
-        ) -> Result<ops::product_created::Params, ::honig::Reason> {
+        ) -> Result<ops::export_ready::Params, ::honig::Reason> {
             let ::honig::__private::Incoming { request: req, body, .. } = incoming;
             ::honig::__private::check_media(
                 ::honig::Message::content_type(req),
                 &["application/json"],
             )?;
-            Ok(ops::product_created::Params {
+            Ok(ops::export_ready::Params {
                 body: ::honig::__private::json_decode(None, &body)?,
             })
         }
-        fn to_response(resp: &ops::product_created::Response) -> ::honig::Response {
-            let ops::product_created::Response::NoContent = resp;
+        fn to_response(resp: &ops::export_ready::Response) -> ::honig::Response {
+            let ops::export_ready::Response::NoContent = resp;
             ::honig::__private::new_response(204)
         }
         let steps = ::honig::__private::Steps {
             api,
             decode: params,
-            call: |a, p, s, c| Box::pin(a.product_created(p, s, c)),
+            call: |a, p, s, c| Box::pin(a.export_ready(p, s, c)),
             encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve_signed_in(
@@ -430,6 +439,7 @@ pub mod webhooks {
 }
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ListProducts), ("POST", Operation::CreateProduct)],
+    &[("POST", Operation::CreateExport)],
     &[("POST", Operation::ReportStock)],
     &[("GET", Operation::ExportProducts)],
     &[("GET", Operation::StreamProductEvents)],
@@ -440,27 +450,29 @@ static METHODS: &[&[(&str, Operation)]] = &[
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("stock", 2), ("products", 1)],
+        &[("stock", 3), ("exports", 2), ("products", 1)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
     ),
-    ::honig::__private::node(&[("events", 4), ("export", 3), ("import", 5)], &[], 6, 0),
+    ::honig::__private::node(&[("events", 5), ("export", 4), ("import", 6)], &[], 7, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 3),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 4),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 5),
     ::honig::__private::node(
-        &[("label", 8), ("photo", 7)],
+        &[("label", 9), ("photo", 8)],
         &[],
         ::honig::__private::Node::NONE,
-        5,
+        6,
     ),
-    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 6),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 7),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 8),
 ];
 static BASE_PATHS: &[&str] = &["/api/internal/v1"];
 static PATHS: &[&str] = &[
+    "/api/internal/v1/exports",
     "/api/internal/v1/products",
     "/api/internal/v1/products/events",
     "/api/internal/v1/products/export",
@@ -469,6 +481,7 @@ static PATHS: &[&str] = &[
     "/api/internal/v1/products/{s1}/label",
     "/api/internal/v1/products/{s1}/photo",
     "/api/internal/v1/stock",
+    "/exports",
     "/products",
     "/products/events",
     "/products/export",
@@ -625,6 +638,7 @@ async fn dispatch<A: Api>(
     match op {
         Operation::ListProducts => Box::pin(list_products(api, routed, call)).await,
         Operation::CreateProduct => Box::pin(create_product(api, routed, call)).await,
+        Operation::CreateExport => Box::pin(create_export(api, routed, call)).await,
         Operation::ExportProducts => Box::pin(export_products(api, routed, call)).await,
         Operation::StreamProductEvents => {
             Box::pin(stream_product_events(api, routed, call)).await
@@ -753,16 +767,12 @@ async fn create_product<A: Api>(
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
     ) -> Result<ops::create_product::Params, ::honig::Reason> {
-        let ::honig::__private::Incoming { request: req, query, body, .. } = incoming;
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
             ::honig::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::create_product::Params {
-            notify: ::honig::__private::from_text(
-                ::honig::__private::query_text(query, "notify", "/query/notify")?,
-                "/query/notify",
-            )?,
             body: ::honig::__private::json_decode(None, &body)?,
         })
     }
@@ -799,6 +809,70 @@ async fn create_product<A: Api>(
         api,
         decode: params,
         call: |a, p, s, c| Box::pin(a.create_product(p, s, c)),
+        encode: |r, _| to_response(&r),
+    };
+    ::honig::__private::serve_signed_in(
+            routed,
+            call
+                .map(|passed: Option<::honig::Passed<_>>| {
+                    let passed = passed?;
+                    let mut values = passed.values.into_iter();
+                    match passed.alternative {
+                        0usize => Some(values.next()?.bearer()?),
+                        _ => None,
+                    }
+                }),
+            &steps,
+        )
+        .await
+}
+static CREATE_EXPORT_OP: ::honig::__private::Op = ::honig::__private::Op {
+    security: ops::SECURITY_1,
+    produces: &["application/json"],
+    ..::honig::__private::Op::new(
+        "create_export",
+        "POST",
+        "/exports",
+        "POST /exports",
+        error_schema,
+    )
+};
+async fn create_export<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::create_export::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { query, .. } = *incoming;
+        Ok(ops::create_export::Params {
+            notify: ::honig::__private::from_text(
+                ::honig::__private::query_text(query, "notify", "/query/notify")?,
+                "/query/notify",
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::create_export::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::create_export::Response::Accepted(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                202,
+                "application/json",
+                ::honig::__private::json_encode(body)?,
+            ),
+        )
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| params(&i),
+        call: |a, p, s, c| Box::pin(a.create_export(p, s, c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
