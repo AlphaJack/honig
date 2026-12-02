@@ -1,6 +1,6 @@
-//! Overlays: the compliant sets of the Overlay Specification and the worked examples of the 1.2 text (`spec-*`). Each
-//! is in `tests/fixtures/overlay/<set>` as a description, an overlay and the description that it must become. Also the
-//! generator that loads a description through one.
+//! Overlays: the compliant sets of the Overlay Specification as version 1.2.0 and the worked examples of the 1.2 text
+//! (`spec-*`). Each is in `tests/fixtures/overlay/<set>` as a description, an overlay and the description that it must
+//! become. Also the generator that loads a description through one.
 
 use crate::diag::Diagnostics;
 use crate::parse::load_file;
@@ -31,7 +31,7 @@ fn compliant_sets_give_their_output() {
 #[test]
 fn copy_then_remove_moves_a_path_item() {
     let mut doc = json!({"paths": {"/items": {"get": {"summary": "list"}}, "/some-items": {}}});
-    let overlay = json!({"overlay": "1.1.0", "info": {"title": "move", "version": "1"}, "actions": [
+    let overlay = json!({"overlay": "1.2.0", "info": {"title": "move", "version": "1"}, "actions": [
         {"target": "$.paths", "update": {"/new-items": {}}},
         {"target": "$.paths['/new-items']", "copy": "$.paths['/items']"},
         {"target": "$.paths['/items']", "remove": true}
@@ -62,7 +62,7 @@ fn reusable_actions_take_their_reference_target() {
 fn a_target_that_selects_nothing_is_warned() {
     let doc = json!({"paths": {"/items": {"get": {"x-supports-filters": true, "responses": {}}}}});
     let overlay = |target: &str| {
-        json!({"overlay": "1.0.0", "info": {"title": "filters", "version": "1"}, "actions": [
+        json!({"overlay": "1.2.0", "info": {"title": "filters", "version": "1"}, "actions": [
             {"target": target, "update": {"parameters": [{"name": "month", "in": "query", "schema": {"type": "integer"}}]}}
         ]})
     };
@@ -83,9 +83,9 @@ fn an_overlay_needs_actions_an_info_and_targets_from_references() {
     let errors = |overlay: &Value| -> Vec<String> {
         apply(&mut json!({"info": {}}), overlay).iter().map(|x| format!("{} {}", x.pointer, x.message)).collect()
     };
-    let empty = json!({"overlay": "1.1.0", "info": {"title": "t", "version": "1"}, "actions": []});
+    let empty = json!({"overlay": "1.2.0", "info": {"title": "t", "version": "1"}, "actions": []});
     assert_eq!(errors(&empty), ["overlay.yaml#/actions `actions` needs at least one action"]);
-    let no_info = json!({"overlay": "1.0.0", "actions": [{"target": "$.info", "update": {"x": 1}}]});
+    let no_info = json!({"overlay": "1.2.0", "actions": [{"target": "$.info", "update": {"x": 1}}]});
     assert_eq!(
         errors(&no_info),
         [
@@ -210,4 +210,31 @@ fn an_overlay_action_that_selects_nothing_fails_generation() {
         err.0
     );
     std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Every overlay of honig's fixtures, of the book and of these tests is version 1.2.0. The `spec-*` sets keep the
+/// versions of the specification, and `arrays_concatenate_from_1_1_and_take_one_entry_in_1_0` tests the older ones.
+#[test]
+fn every_own_overlay_is_version_1_2() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let sets = root.join("tests").join("fixtures").join("overlay");
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&sets)
+        .unwrap()
+        .flatten()
+        .filter(|e| !e.file_name().to_string_lossy().starts_with("spec-"))
+        .map(|e| e.path().join("overlay.yaml"))
+        .collect();
+    files.extend([root.join("docs").join("book").join("src").join("project.md"), root.join(file!())]);
+    let mut old = vec![];
+    for file in files {
+        for (i, line) in std::fs::read_to_string(&file).unwrap().lines().enumerate() {
+            let version = line.trim_start().strip_prefix("overlay: ").or_else(|| line.split("\"overlay\": ").nth(1));
+            let version = version.map(|v| v.trim_start_matches(['"', '\'']));
+            // A version that is a variable is that of the version test.
+            if version.is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit()) && !v.starts_with("1.2.0")) {
+                old.push(format!("{}:{}: {line}", file.display(), i + 1));
+            }
+        }
+    }
+    assert!(old.is_empty(), "{}", old.join("\n"));
 }
