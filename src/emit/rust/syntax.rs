@@ -86,9 +86,10 @@ pub(crate) fn doc_opt(d: Option<&str>) -> TokenStream {
     d.map(str::trim).filter(|d| !d.is_empty()).map(|d| docs(&rustdoc(d))).unwrap_or_default()
 }
 
-/// Is `t` text that `new` accepts as anything that converts into it, such as a `&str`? A `String` and its aliases are.
-pub(crate) fn is_text(space: &Space<'_>, t: &Ty) -> bool {
-    matches!(space.types.unalias(t), Ty::String)
+/// Does an argument of type `t` accept `impl Into<..>`? Only where every conversion is lossless and a literal
+/// still infers: an integer literal falls back to `i32`, which converts into `i32` and `i64` only.
+pub(crate) fn converts(space: &Space<'_>, t: &Ty) -> bool {
+    matches!(space.types.unalias(t), Ty::String | Ty::I32 | Ty::I64 | Ty::F64 | Ty::Binary)
 }
 
 /// Returns the Rust type of `ty`. Named types get `types::` when `qualify` is set.

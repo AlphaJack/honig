@@ -756,11 +756,11 @@ fn struct_new(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra: &
     let arg = |f: &Field| is_arg(space, f);
     let args = s.fields.iter().filter(|f| arg(f)).map(|f| {
         let (n, t) = (snake_ident(&f.name), field_ty(space, f));
-        if super::syntax::is_text(space, &f.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
+        if super::syntax::converts(space, &f.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
     });
     let inits = s.fields.iter().map(|f| {
         let n = snake_ident(&f.name);
-        if arg(f) && super::syntax::is_text(space, &f.ty) {
+        if arg(f) && super::syntax::converts(space, &f.ty) {
             quote!(#n: #n.into(),)
         } else if arg(f) {
             quote!(#n,)
@@ -781,7 +781,7 @@ fn struct_new(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra: &
     let count = s.fields.iter().filter(|f| arg(f)).count();
     let many = many_arguments(count);
     // `Into::into` is no `const fn`.
-    let converts = s.fields.iter().any(|f| arg(f) && super::syntax::is_text(space, &f.ty));
+    let converts = s.fields.iter().any(|f| arg(f) && super::syntax::converts(space, &f.ty));
     let constness = (!converts
         && s.fields.iter().all(|f| field_default(space, f).is_none() || const_default(space, f)))
     .then(|| quote!(const));

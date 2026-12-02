@@ -712,9 +712,9 @@ pub mod get_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
+        pub fn new(product_id: impl Into<i64>) -> Self {
             Self {
-                product_id,
+                product_id: product_id.into(),
                 if_none_match: None,
                 media: Media::ALL[0],
             }
@@ -876,9 +876,9 @@ pub mod update_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
+        pub fn new(product_id: impl Into<i64>) -> Self {
             Self {
-                product_id,
+                product_id: product_id.into(),
                 if_match: None,
                 body: None,
                 media: Media::ALL[0],
@@ -1042,8 +1042,10 @@ pub mod delete_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -1130,11 +1132,14 @@ pub mod copy_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(
-            product_id: i64,
+        pub fn new(
+            product_id: impl Into<i64>,
             destination: ::honig::UriReferenceStr,
         ) -> Self {
-            Self { product_id, destination }
+            Self {
+                product_id: product_id.into(),
+                destination,
+            }
         }
     }
     pub mod builders {
@@ -1280,9 +1285,9 @@ pub mod upload_image {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
+        pub fn new(product_id: impl Into<i64>) -> Self {
             Self {
-                product_id,
+                product_id: product_id.into(),
                 body: None,
                 media: Media::ALL[0],
             }
@@ -1536,11 +1541,14 @@ pub mod upload_photos {
     }
     impl Params {
         #[must_use]
-        pub const fn new(
-            product_id: i64,
+        pub fn new(
+            product_id: impl Into<i64>,
             body: (types::PhotoBatchMeta, Vec<::honig::Binary>),
         ) -> Self {
-            Self { product_id, body }
+            Self {
+                product_id: product_id.into(),
+                body,
+            }
         }
     }
     pub mod builders {

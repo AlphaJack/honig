@@ -351,8 +351,11 @@ pub mod get_report {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: i64) -> Self {
-            Self { id, media: Media::ALL[0] }
+        pub fn new(id: impl Into<i64>) -> Self {
+            Self {
+                id: id.into(),
+                media: Media::ALL[0],
+            }
         }
     }
     pub mod builders {

@@ -613,8 +613,11 @@ impl TryFrom<i64> for SubmitFormBodyPriority {
 }
 impl PutBlobOkXQuota {
     #[must_use]
-    pub const fn new(limit: i64) -> Self {
-        Self { limit, scope: None }
+    pub fn new(limit: impl Into<i64>) -> Self {
+        Self {
+            limit: limit.into(),
+            scope: None,
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]

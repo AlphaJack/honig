@@ -95,9 +95,9 @@ impl Product {
 }
 impl Jar {
     #[must_use]
-    pub fn new(id: i64, name: impl Into<String>) -> Self {
+    pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
-            id,
+            id: id.into(),
             kind: JarKind {},
             name: name.into(),
             raw: None,
@@ -131,9 +131,9 @@ impl Jar {
 }
 impl Course {
     #[must_use]
-    pub fn new(id: i64, name: impl Into<String>) -> Self {
+    pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
-            id,
+            id: id.into(),
             kind: CourseKind {},
             name: name.into(),
             seats: ::honig::Nullable::Absent,
@@ -191,8 +191,8 @@ impl Error {
 }
 impl Imported {
     #[must_use]
-    pub const fn new(lines: i32) -> Self {
-        Self { lines }
+    pub fn new(lines: impl Into<i32>) -> Self {
+        Self { lines: lines.into() }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
@@ -324,8 +324,11 @@ pub type PutLabelSku = JarSku;
 }
 impl PutLabelBody {
     #[must_use]
-    pub const fn new(image: ::honig::Binary) -> Self {
-        Self { title: None, image }
+    pub fn new(image: impl Into<::honig::Binary>) -> Self {
+        Self {
+            title: None,
+            image: image.into(),
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]

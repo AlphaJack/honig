@@ -254,3 +254,10 @@ fn rejections_use_the_described_error_schema() {
     let v: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
     assert_eq!(v["errors"][0]["pointer"], "#/status", "{v}");
 }
+
+/// `new` accepts any value that converts into an argument without loss: an `i32` into an `i64` field.
+#[test]
+fn new_widens_an_integer() {
+    let seats: i32 = 5;
+    assert_eq!(types::Car::new("van", seats).seats, 5_i64);
+}

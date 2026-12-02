@@ -58,9 +58,9 @@ impl UploadImageXChecksum {
 }
 impl UploadBody {
     #[must_use]
-    pub const fn new(image: ::honig::Binary, meta: UploadBodyMeta) -> Self {
+    pub fn new(image: impl Into<::honig::Binary>, meta: UploadBodyMeta) -> Self {
         Self {
-            image,
+            image: image.into(),
             meta,
             tags: None,
             bundle: None,
@@ -126,8 +126,11 @@ impl UploadBodyBundle {
 }
 impl PutIconBody {
     #[must_use]
-    pub const fn new(icon: ::honig::Binary) -> Self {
-        Self { name: None, icon }
+    pub fn new(icon: impl Into<::honig::Binary>) -> Self {
+        Self {
+            name: None,
+            icon: icon.into(),
+        }
     }
 }
 ::honig::object! {
@@ -144,8 +147,11 @@ impl PutIconBody {
 }
 impl UploadScanBody {
     #[must_use]
-    pub const fn new(scan: ::honig::Binary) -> Self {
-        Self { label: None, scan }
+    pub fn new(scan: impl Into<::honig::Binary>) -> Self {
+        Self {
+            label: None,
+            scan: scan.into(),
+        }
     }
 }
 pub mod builders {

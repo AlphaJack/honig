@@ -259,11 +259,11 @@ impl SchemaVersion {
 }
 impl ProductLaunch {
     #[must_use]
-    pub fn new(new: bool, build: impl Into<String>, iter: i64) -> Self {
+    pub fn new(new: bool, build: impl Into<String>, iter: impl Into<i64>) -> Self {
         Self {
             new,
             build: build.into(),
-            iter,
+            iter: iter.into(),
             builder: None,
         }
     }
@@ -4206,9 +4206,9 @@ impl GetReportOk {
 }
 impl ArchiveConflict {
     #[must_use]
-    pub fn new(code: i64, message: impl Into<String>) -> Self {
+    pub fn new(code: impl Into<i64>, message: impl Into<String>) -> Self {
         Self {
-            code,
+            code: code.into(),
             message: message.into(),
         }
     }
