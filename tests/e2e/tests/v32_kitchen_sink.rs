@@ -616,3 +616,10 @@ async fn a_body_past_the_limit_gets_its_413_over_http1() {
         assert_eq!(sent.map(|r| r.status().as_u16()).map_err(|e| format!("{e:?}")), Ok(413));
     }
 }
+
+/// A binary body accepts the bytes as they are: `new` converts a `Vec<u8>` into the `Blob`.
+#[test]
+fn a_blob_body_accepts_bytes() {
+    let params = e2e::v32_kitchen_sink::api::operations::put_blob::Params::new("1", vec![1, 2, 3]);
+    assert_eq!(params.id, "1");
+}

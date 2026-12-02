@@ -1206,10 +1206,14 @@ impl ::honig::__private::XmlShape for Refusal {
 }
 impl Problem {
     #[must_use]
-    pub fn new(code: ProblemCode, status: i32, detail: impl Into<String>) -> Self {
+    pub fn new(
+        code: ProblemCode,
+        status: impl Into<i32>,
+        detail: impl Into<String>,
+    ) -> Self {
         Self {
             code,
-            status,
+            status: status.into(),
             detail: detail.into(),
         }
     }
@@ -2405,8 +2409,8 @@ impl ObjectKind {
 }
 impl LooseKindVariant2 {
     #[must_use]
-    pub const fn new(n: i64) -> Self {
-        Self { kind: None, n }
+    pub fn new(n: impl Into<i64>) -> Self {
+        Self { kind: None, n: n.into() }
     }
 }
 impl ::honig::__private::XmlShape for LooseKindVariant2 {
@@ -2475,8 +2479,8 @@ impl ::honig::__private::XmlShape for TreeVariant2 {
 }
 impl TreeVariant1 {
     #[must_use]
-    pub const fn new(items: Vec<Tree>, x: i64) -> Self {
-        Self { items, x }
+    pub fn new(items: Vec<Tree>, x: impl Into<i64>) -> Self {
+        Self { items, x: x.into() }
     }
 }
 impl ::honig::__private::XmlShape for TreeVariant1 {

@@ -22,7 +22,7 @@ When a field has a checked type, a format or a decimal, `build` returns a `Resul
 
 ### `new`
 
-Some structs also have `new`. It accepts the required properties. A text property accepts anything that converts into a `String`, such as a `&str`. A property with a `default` starts at that default, and every other optional property starts empty:
+Some structs also have `new`. It accepts the required properties. An argument accepts anything that converts into its type without loss: a `&str` for a `String`, an `i32` for an `i64`, a `Vec<u8>` for bytes. A property with a `default` starts at that default, and every other optional property starts empty:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:new}}

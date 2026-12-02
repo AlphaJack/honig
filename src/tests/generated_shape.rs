@@ -787,7 +787,7 @@ fn a_binary_with_a_client_gets_the_constructors() {
     };
     let files = common::generate(&doc, &opts(true));
     let ops = common::file(&files, "operations.rs");
-    assert!(ops.contains("pub(crate) const fn new(id: i64) -> Self"), "{ops}");
+    assert!(ops.contains("pub(crate) fn new(id: impl Into<i64>) -> Self"), "{ops}");
     assert!(ops.contains("#![allow(\n    dead_code,"), "{ops}");
     assert!(common::file(&files, "mod.rs").contains("pub(crate) use client::Client;"));
     // `types::Order::new` too: a binary may decode every order and build none.
@@ -982,7 +982,7 @@ fn params_new_and_one_name_per_type() {
     );
     let files = common::generate(&doc, &crate::emit::Options::default());
     let ops = common::file(&files, "operations.rs");
-    assert!(ops.contains("pub fn new(org: impl Into<String>, repo: i64) -> Self"), "{ops}");
+    assert!(ops.contains("pub fn new(org: impl Into<String>, repo: impl Into<i64>) -> Self"), "{ops}");
     // A string default is built at run time (`to_owned`). So that `new` cannot be `const`.
     assert!(op_module(ops, "sorted").contains("    pub fn new() -> Self"), "{ops}");
     assert!(!ops.contains("Params as "), "no short aliases: {ops}");
@@ -1015,7 +1015,7 @@ fn structs_have_new_with_their_required_properties() {
     let types = common::file(&common::generate(&doc, &crate::emit::Options::default()), "types.rs").to_owned();
     let flat = types.split_whitespace().collect::<String>();
     // Document order and not `required` order.
-    assert!(flat.contains("pubfnnew(id:i64,name:implInto<String>)->Self"), "{types}");
+    assert!(flat.contains("pubfnnew(id:implInto<i64>,name:implInto<String>)->Self"), "{types}");
     assert!(flat.contains("tag:None,note:::honig::Nullable::Absent,"), "{types}");
     assert!(flat.contains("additional_properties:std::collections::BTreeMap::new()"), "{types}");
     // A spec default is filled by its function: `const` for a number literal.

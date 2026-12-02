@@ -137,7 +137,7 @@ pub fn at(size: usize) -> (Head, Base) {
         sse: sse::api::Client::new(over("/sse")),
         xml: xml::api::Client::new(over("/xml")),
         val: val::api::Client::new(over("/val")),
-        put_file: up::api::operations::put_file::Params::new("a".to_owned(), raw.clone().into()),
+        put_file: up::api::operations::put_file::Params::new("a".to_owned(), raw.clone()),
         upload_scan: mp::api::operations::upload_scan::Params::new(mp::api::types::UploadScanBody {
             label: None,
             scan: raw.clone().into(),

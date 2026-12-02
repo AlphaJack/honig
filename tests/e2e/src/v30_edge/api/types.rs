@@ -54,8 +54,11 @@ impl Sepa {
 }
 impl Car {
     #[must_use]
-    pub fn new(kind: impl Into<String>, seats: i64) -> Self {
-        Self { kind: kind.into(), seats }
+    pub fn new(kind: impl Into<String>, seats: impl Into<i64>) -> Self {
+        Self {
+            kind: kind.into(),
+            seats: seats.into(),
+        }
     }
 }
 ::honig::object! {
@@ -68,10 +71,10 @@ impl Car {
 }
 impl Van {
     #[must_use]
-    pub fn new(kind: impl Into<String>, cargo_litres: i64) -> Self {
+    pub fn new(kind: impl Into<String>, cargo_litres: impl Into<i64>) -> Self {
         Self {
             kind: kind.into(),
-            cargo_litres,
+            cargo_litres: cargo_litres.into(),
         }
     }
 }
@@ -183,11 +186,11 @@ impl OrderPage {
 }
 impl Problem {
     #[must_use]
-    pub fn new(title: impl Into<String>, status: i64) -> Self {
+    pub fn new(title: impl Into<String>, status: impl Into<i64>) -> Self {
         Self {
             type_: Self::default_type_(),
             title: title.into(),
-            status,
+            status: status.into(),
             detail: ::honig::Nullable::Absent,
         }
     }
@@ -476,8 +479,8 @@ impl TryFrom<String> for ListOrdersCursor {
 }
 impl UploadDocumentBody {
     #[must_use]
-    pub const fn new(file: ::honig::Binary, kind: UploadDocumentBodyKind) -> Self {
-        Self { file, kind }
+    pub fn new(file: impl Into<::honig::Binary>, kind: UploadDocumentBodyKind) -> Self {
+        Self { file: file.into(), kind }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

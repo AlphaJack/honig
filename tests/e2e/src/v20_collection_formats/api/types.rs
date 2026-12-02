@@ -43,8 +43,11 @@ impl Owner {
 }
 impl UploadBody {
     #[must_use]
-    pub const fn new(file: ::honig::Binary) -> Self {
-        Self { file, note: None }
+    pub fn new(file: impl Into<::honig::Binary>) -> Self {
+        Self {
+            file: file.into(),
+            note: None,
+        }
     }
 }
 ::honig::object! {

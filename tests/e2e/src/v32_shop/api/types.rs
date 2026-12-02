@@ -218,9 +218,9 @@ impl Item {
 }
 impl Product {
     #[must_use]
-    pub fn new(id: i64, name: impl Into<String>) -> Self {
+    pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
-            id,
+            id: id.into(),
             name: name.into(),
             description: ::honig::Nullable::Absent,
             type_: None,
