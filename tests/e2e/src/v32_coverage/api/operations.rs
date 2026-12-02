@@ -57,7 +57,7 @@ pub mod search_jars {
                 String,
                 std::collections::BTreeMap<String, Vec<i64>>,
             >,
-            Box<Self>,
+            ::honig::ClientError,
         > {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -109,7 +109,7 @@ pub mod create_receipt {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Receipt, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Receipt, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -160,7 +160,7 @@ pub mod create_tasting {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Tasting, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Tasting, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -204,7 +204,7 @@ pub mod move_ {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<::honig::Blob, Box<Self>> {
+        pub fn into_result(self) -> Result<::honig::Blob, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -253,7 +253,7 @@ pub mod match_ {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Listing, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Listing, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -311,7 +311,7 @@ pub mod get_stock {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Stock, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Stock, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -388,10 +388,15 @@ pub mod get_report {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<OkBody>, Box<Self>> {
+        pub fn into_result(self) -> Result<Box<OkBody>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
-                other @ Self::NotFound => Err(Box::new(other)),
+                other @ Self::NotFound => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -435,7 +440,7 @@ pub mod get_catalog {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -474,7 +479,7 @@ pub mod get_catalog_params {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -606,10 +611,15 @@ pub mod archive {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
-                other @ Self::Conflict(..) => Err(Box::new(other)),
+                other @ Self::Conflict(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 409u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -648,10 +658,15 @@ pub mod unarchive {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
-                other @ Self::Conflict(..) => Err(Box::new(other)),
+                other @ Self::Conflict(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 409u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -726,7 +741,7 @@ pub mod add_note {
         pub x_tags: Option<types::AddNoteCreatedXTags>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Created { body, x_count, x_tags } => {
                     Ok(Success { body, x_count, x_tags })
@@ -785,7 +800,7 @@ pub mod find_box {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Box_, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Box_, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

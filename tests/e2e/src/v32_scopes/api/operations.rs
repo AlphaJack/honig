@@ -50,7 +50,7 @@ pub mod list_orders {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -78,7 +78,7 @@ pub mod create_order {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -106,7 +106,7 @@ pub mod open {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }

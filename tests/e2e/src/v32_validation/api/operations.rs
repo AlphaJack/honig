@@ -30,7 +30,7 @@ pub mod get_mode {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::GetModeOk, Box<Self>> {
+        pub fn into_result(self) -> Result<types::GetModeOk, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -132,10 +132,15 @@ pub mod create_customer {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<types::Customer>, Box<Self>> {
+        pub fn into_result(self) -> Result<Box<types::Customer>, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
-                other @ Self::ClientError { .. } => Err(Box::new(other)),
+                other @ Self::ClientError { status, .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: status.as_u16(),
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -186,10 +191,15 @@ pub mod create_shipment {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Created => Ok(()),
-                other @ Self::BadRequest(..) => Err(Box::new(other)),
+                other @ Self::BadRequest(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 400u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -237,7 +247,7 @@ pub mod login {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Login, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Login, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -281,7 +291,7 @@ pub mod add_customer {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Created => Ok(()),
             }
@@ -326,7 +336,7 @@ pub mod add_closed {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Created => Ok(()),
             }
@@ -371,7 +381,7 @@ pub mod add_badge {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Created => Ok(()),
             }

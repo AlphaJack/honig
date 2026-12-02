@@ -52,7 +52,8 @@ pub trait BodySource: MaybeSend + 'static {
                     | ClientError::Decode { .. }
                     | ClientError::UnexpectedMedia { .. }
                     | ClientError::MissingCredentials(_)
-                    | ClientError::UnexpectedStatus { .. }) => BodyError::Unreadable(other.to_string()),
+                    | ClientError::UnexpectedStatus { .. }
+                    | ClientError::ErrorResponse { .. }) => BodyError::Unreadable(other.to_string()),
                 })?;
                 if first.as_ref().map_or(0, bytes::Bytes::len) + out.len() + piece.len() > limit {
                     return Err(BodyError::TooLarge);

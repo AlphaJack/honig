@@ -30,7 +30,7 @@ pub mod list_parcels {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<types::Parcel>, Box<Self>> {
+        pub fn into_result(self) -> Result<Vec<types::Parcel>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -78,7 +78,7 @@ pub mod label_parcels {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<i64, Box<Self>> {
+        pub fn into_result(self) -> Result<i64, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

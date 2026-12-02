@@ -83,7 +83,7 @@ pub mod submit_form {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -204,7 +204,7 @@ pub mod put_blob {
         pub x_quota: types::PutBlobOkXQuota,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, x_size, x_quota } => {
                     Ok(Success { body, x_size, x_quota })
@@ -418,10 +418,15 @@ pub mod list_products {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Self, Box<Self>> {
+        pub fn into_result(self) -> Result<Self, ::honig::ClientError> {
             match self {
                 success @ (Self::Ok { .. } | Self::Successful { .. }) => Ok(success),
-                other @ Self::Default { .. } => Err(Box::new(other)),
+                other @ Self::Default { status, .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: status.as_u16(),
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -524,7 +529,7 @@ pub mod create_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Created => Ok(()),
             }
@@ -611,7 +616,7 @@ pub mod search_products {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<types::Product>, Box<Self>> {
+        pub fn into_result(self) -> Result<Vec<types::Product>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -676,7 +681,7 @@ pub mod copy_products {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -741,7 +746,7 @@ pub mod get_product {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Product, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Product, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -795,7 +800,7 @@ pub mod put_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -849,7 +854,7 @@ pub mod delete_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -903,7 +908,7 @@ pub mod options_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -957,7 +962,7 @@ pub mod head_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -1011,7 +1016,7 @@ pub mod patch_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -1065,7 +1070,7 @@ pub mod trace_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -1130,7 +1135,7 @@ pub mod search {
     impl Response {
         pub fn into_result(
             self,
-        ) -> Result<::honig::Items<types::SearchOkItem>, Box<Self>> {
+        ) -> Result<::honig::Items<types::SearchOkItem>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -1187,7 +1192,7 @@ pub mod new_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -1244,7 +1249,7 @@ pub mod on_sold {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -1287,7 +1292,7 @@ pub mod shared {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
             }

@@ -36,7 +36,7 @@ pub mod open {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -63,7 +63,7 @@ pub mod inherits {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -115,7 +115,7 @@ pub mod ping {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Self, Box<Self>> {
+        pub fn into_result(self) -> Result<Self, ::honig::ClientError> {
             match self {
                 success @ Self::Successful { .. } => Ok(success),
             }
@@ -245,10 +245,15 @@ pub mod get_item {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Self, Box<Self>> {
+        pub fn into_result(self) -> Result<Self, ::honig::ClientError> {
             match self {
                 success @ Self::Successful { .. } => Ok(success),
-                other @ Self::Default { .. } => Err(Box::new(other)),
+                other @ Self::Default { status, .. } => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: status.as_u16(),
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -287,7 +292,7 @@ pub mod post_closed {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -327,7 +332,7 @@ pub mod optional_body {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -368,7 +373,7 @@ pub mod post_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -409,7 +414,7 @@ pub mod upload {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -445,7 +450,9 @@ pub mod cookies {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Option<::honig::SetCookie>, Box<Self>> {
+        pub fn into_result(
+            self,
+        ) -> Result<Option<::honig::SetCookie>, ::honig::ClientError> {
             match self {
                 Self::NoContent { set_cookie, .. } => Ok(set_cookie),
             }
@@ -489,7 +496,7 @@ pub mod filter {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }

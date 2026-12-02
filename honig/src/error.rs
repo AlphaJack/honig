@@ -39,6 +39,13 @@ pub enum ClientError {
         /// Raw response body. Its `Debug` shows it as text.
         body: bytes::Bytes,
     },
+    /// A declared response that is no success of the operation: `into_result` returns it as an error.
+    ErrorResponse {
+        /// HTTP status code.
+        status: u16,
+        /// The operation's `Response`. `downcast_ref::<ops::<operation>::Response>()` reaches it and its body.
+        response: Box<dyn std::error::Error + Send + Sync>,
+    },
     /// The body of a request went past the `max_body_bytes` of a server while it arrived. Only code on the server
     /// side gets this error: a handler that streams the body, or a layer.
     TooLarge(usize),
@@ -85,6 +92,7 @@ impl fmt::Display for ClientError {
                 let text = String::from_utf8_lossy(body.get(..body.len().min(200)).unwrap_or_default());
                 write!(f, "unexpected status {}: {text}", status.as_u16())
             }
+            Self::ErrorResponse { response, .. } => write!(f, "{response}"),
             Self::TooLarge(limit) => write!(f, "body exceeds {limit} bytes"),
             Self::MissingCredentials(wanted) => write!(f, "the operation needs credentials for {wanted}"),
         }

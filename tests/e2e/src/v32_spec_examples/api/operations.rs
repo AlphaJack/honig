@@ -33,7 +33,7 @@ pub mod form_with_xml {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -96,7 +96,7 @@ pub mod parameter_examples {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -137,7 +137,7 @@ pub mod querystring_form {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -178,7 +178,7 @@ pub mod querystring_json {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -219,7 +219,7 @@ pub mod basic_multipart_form {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -270,7 +270,7 @@ pub mod multipart_form_with_encoding_objects {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -311,7 +311,7 @@ pub mod multipart_form_with_multiple_files {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -350,7 +350,7 @@ pub mod ordered_unnamed_multipart {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -399,7 +399,7 @@ pub mod ordered_multipart_with_required_header {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -438,7 +438,7 @@ pub mod nested_multipart_mixed {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -471,7 +471,7 @@ pub mod streaming_multipart {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<::honig::Binary>, Box<Self>> {
+        pub fn into_result(self) -> Result<Vec<::honig::Binary>, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -506,7 +506,7 @@ pub mod streaming_byte_ranges {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<::honig::Binary>, Box<Self>> {
+        pub fn into_result(self) -> Result<Vec<::honig::Binary>, ::honig::ClientError> {
             match self {
                 Self::PartialContent(body) => Ok(body),
             }
@@ -545,7 +545,7 @@ pub mod querystring_jsonpath {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -591,7 +591,7 @@ pub mod collection_with_links {
         pub link: types::CollectionLinks,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, Box<Self>> {
+        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
             match self {
                 Self::Ok { body, link } => Ok(Success { body, link }),
             }
@@ -629,7 +629,9 @@ pub mod standalone_json_linkset {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::CollectionLinks, Box<Self>> {
+        pub fn into_result(
+            self,
+        ) -> Result<types::CollectionLinks, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -663,7 +665,9 @@ pub mod linkset_body {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::CollectionLinks, Box<Self>> {
+        pub fn into_result(
+            self,
+        ) -> Result<types::CollectionLinks, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -701,7 +705,7 @@ pub mod media_type_json {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Product, Box<Self>> {
+        pub fn into_result(self) -> Result<types::Product, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -761,7 +765,7 @@ pub mod log_stream {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<OkBody, Box<Self>> {
+        pub fn into_result(self) -> Result<OkBody, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -822,7 +826,7 @@ pub mod log_excerpt {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<OkBody, Box<Self>> {
+        pub fn into_result(self) -> Result<OkBody, ::honig::ClientError> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -866,7 +870,7 @@ pub mod server_sent_event_streams {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }

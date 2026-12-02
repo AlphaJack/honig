@@ -32,7 +32,7 @@ pub mod subscribe {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Created => Ok(()),
             }
@@ -89,10 +89,15 @@ pub mod new_product {
         Response { Self::Ok => "status 200 (Ok)", Self::Gone => "status 410 (Gone)", }
     );
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::Ok => Ok(()),
-                other @ Self::Gone => Err(Box::new(other)),
+                other @ Self::Gone => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 410u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -130,7 +135,7 @@ pub mod on_event {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), Box<Self>> {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
             }
