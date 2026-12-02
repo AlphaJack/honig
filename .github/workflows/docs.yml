@@ -48,7 +48,8 @@ jobs:
           commit=$(git rev-parse --short HEAD)
           sed -e "s/x\.y\.z/$version/g" -e "s/(local)/($commit)/" -e "s/'local'/'$commit'/" docs/playground/index.html > "$out/index.html"
           cp docs/playground/worker.js docs/book/src/assets/favicon.svg "$out/"
-          cp tests/fixtures/v32/shop.yaml "$out/examples/honey-shop.yaml"
+          # The two APIs of the book's honey shop, without the markers that the book quotes them by.
+          for api in public internal; do grep -v '# ANCHOR' "examples/shop/$api.yaml" > "$out/examples/$api.yaml"; done
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload Pages artifact
