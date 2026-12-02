@@ -119,6 +119,12 @@ fn module_docs(source: &str) -> String {
 fn item_docs(source: &str, item: &str) -> Result<String> {
     let lines: Vec<&str> = source.lines().collect();
     let at = lines.iter().position(|l| l.starts_with(item)).with_context(|| format!("no `{item}`"))?;
+    Ok(docs_before(&lines, at).join("\n") + "\n")
+}
+
+/// The `///` lines over line `at` of `lines`. Attributes (`#[must_use]`, `#[cfg(..)]`) sit between an item and its
+/// docs.
+fn docs_before<'a>(lines: &[&'a str], at: usize) -> Vec<&'a str> {
     let mut docs: Vec<&str> = lines[..at]
         .iter()
         .rev()
@@ -130,7 +136,7 @@ fn item_docs(source: &str, item: &str) -> Result<String> {
         .map_while(|l| doc_text(l, "///"))
         .collect();
     docs.reverse();
-    Ok(docs.join("\n") + "\n")
+    docs
 }
 
 /// One row per variant of the enum that starts with `item`: its name and its rustdoc. Its fields are left out.
@@ -272,22 +278,7 @@ fn methods_page(source: &str, item: &str, block: &str, elsewhere: &[&str]) -> Re
     let find =
         |prefix: &str| lines.iter().position(|l| l.starts_with(prefix)).with_context(|| format!("no `{prefix}`"));
     let (item_at, start) = (find(item)?, find(block)?);
-    // Attributes (`#[must_use]`, `#[cfg(..)]`) sit between an item and its docs.
-    let docs_before = |at: usize| -> Vec<&str> {
-        let mut docs: Vec<&str> = lines[..at]
-            .iter()
-            .rev()
-            // Attributes, also those over several lines (`#[diagnostic::on_unimplemented(` .. `)]`).
-            .skip_while(|l| {
-                doc_text(l, "///").is_none()
-                    && (l.trim_start().starts_with("#[") || l.starts_with("    ") || l.trim() == ")]")
-            })
-            .map_while(|l| doc_text(l, "///"))
-            .collect();
-        docs.reverse();
-        docs
-    };
-    let mut page = docs_before(item_at).join("\n") + "\n";
+    let mut page = docs_before(&lines, item_at).join("\n") + "\n";
     for (i, line) in lines.iter().enumerate().skip(start + 1) {
         if *line == "}" {
             break;
@@ -298,7 +289,7 @@ fn methods_page(source: &str, item: &str, block: &str, elsewhere: &[&str]) -> Re
             if elsewhere.contains(&method) {
                 continue;
             }
-            page.push_str(&format!("\n### `{method}`\n\n{}\n", docs_before(i).join("\n")));
+            page.push_str(&format!("\n### `{method}`\n\n{}\n", docs_before(&lines, i).join("\n")));
         }
     }
     Ok(page)
