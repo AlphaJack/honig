@@ -1029,7 +1029,12 @@ fn check(choices: &[u64], profile: Profile) -> Result<(), String> {
         let rdoc = loaded.doc().ok_or("no doc")?;
         let generated = std::panic::catch_unwind(|| {
             let mut d = crate::diag::Diagnostics::default();
-            let ir = crate::ir::build(&rdoc, &mut d);
+            let ir = crate::generate::build_ir(
+                &rdoc,
+                loaded.source == Some(crate::version::Version::V20),
+                &api.opts,
+                &mut d,
+            );
             let key = format!("{ir:?}");
             let files = if emitted.contains(&key) {
                 Ok(0)

@@ -67,7 +67,9 @@ pub(crate) fn build(doc: &Value, files: &[(&str, &Value)]) -> (crate::ir::Api, V
     let (memory, path) = Memory::new(doc, files);
     let loaded = crate::load::load_paths_with(&[path], &[], &|p| memory.read(p));
     let mut diags = loaded.diagnostics.clone();
-    let api = crate::ir::build(&loaded.doc().expect("loads"), &mut diags);
+    let from_v20 = loaded.source == Some(crate::version::Version::V20);
+    let opts = crate::emit::Options::default();
+    let api = crate::generate::build_ir(&loaded.doc().expect("loads"), from_v20, &opts, &mut diags);
     let messages = diags.iter().map(|d| format!("{}: {}", d.pointer, d.message)).collect();
     (api, messages)
 }

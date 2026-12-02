@@ -409,19 +409,20 @@ fn object_mut<'a>(doc: &'a mut Value, path: &[String]) -> Option<&'a mut Map<Str
 }
 
 /// The generated module of a 3.2 document as one string. `externals` are the files and URLs that its examples name:
-/// loaded once per fixture, since some are URLs and removing a field never adds a new one.
-fn generate(doc: &Value, externals: &crate::json::Externals, opts: &crate::emit::Options) -> String {
+/// loaded once per fixture, since some are URLs and removing a field never adds a new one. `from_v20`: the fixture was
+/// Swagger 2.0.
+fn generate(doc: &Value, externals: &crate::json::Externals, opts: &crate::emit::Options, from_v20: bool) -> String {
     let mut diags = crate::diag::Diagnostics::default();
     let mut d = crate::json::Doc::new(doc.clone());
     d.externals = externals.clone();
-    let api = crate::ir::build(&d, &mut diags);
+    let api = crate::generate::build_ir(&d, from_v20, opts, &mut diags);
     crate::emit::rust::print(crate::emit::rust::trees(&api, opts), opts.rust.binary)
         .map(|files| files.into_iter().map(|(_, t)| t).collect())
         .unwrap_or_default()
 }
 
 /// Every fixture loaded and upgraded to 3.2 with the libraries that it declares.
-fn fixtures() -> Vec<(String, Value, crate::emit::Options, std::path::PathBuf)> {
+fn fixtures() -> Vec<(String, Value, crate::emit::Options, std::path::PathBuf, bool)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
     let mut out = vec![];
     for dir in ["v20", "v31", "v32", "v30"] {
@@ -430,6 +431,7 @@ fn fixtures() -> Vec<(String, Value, crate::emit::Options, std::path::PathBuf)> 
         entries.sort();
         for path in entries.into_iter().filter(|p| p.extension().is_some_and(|e| e == "yaml")) {
             let loaded = crate::load::load_path(&path);
+            let from_v20 = loaded.source == Some(crate::version::Version::V20);
             let Some(doc) = loaded.value else { continue };
             let opts = crate::emit::Options {
                 // The examples test is where examples reach the generated code.
@@ -437,7 +439,7 @@ fn fixtures() -> Vec<(String, Value, crate::emit::Options, std::path::PathBuf)> 
                 ..crate::emit::Options::default()
             };
             let name = format!("{dir}/{}", path.file_stem().unwrap_or_default().to_string_lossy());
-            out.push((name, doc, opts, root.join(dir)));
+            out.push((name, doc, opts, root.join(dir), from_v20));
         }
     }
     out
@@ -479,10 +481,12 @@ fn every_model_field_reaches_the_generated_code_or_is_explained() {
             .map(|_| {
                 scope.spawn(|| {
                     let mut found = vec![];
-                    while let Some((name, doc, opts, dir)) = fixtures.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    while let Some((name, doc, opts, dir, from_v20)) =
+                        fixtures.get(next.fetch_add(1, Ordering::Relaxed))
+                    {
                         let kinds = Kinds::of(doc);
                         let externals = crate::resolve::read_externals(doc, crate::resolve::Base::new(Some(dir)));
-                        let base = generate(doc, &externals, opts);
+                        let base = generate(doc, &externals, opts, *from_v20);
                         for (key, paths) in fields(doc, &kinds) {
                             found.push((key.clone(), name.clone()));
                             if changes.lock().unwrap().contains(&key) {
@@ -494,7 +498,7 @@ fn every_model_field_reaches_the_generated_code_or_is_explained() {
                                     o.remove(&key.1);
                                 }
                             }
-                            if generate(&stripped, &externals, opts) != base {
+                            if generate(&stripped, &externals, opts, *from_v20) != base {
                                 changes.lock().unwrap().insert(key);
                             }
                         }
