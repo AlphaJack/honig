@@ -3,14 +3,29 @@
 use std::path::Path;
 use std::process::Command;
 
+/// The empty folder of the generated crate `name`, under the target folder.
+fn fresh(name: impl AsRef<Path>) -> std::path::PathBuf {
+    let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("gen-tests").join(name);
+    std::fs::remove_dir_all(&out).ok();
+    out
+}
+
+/// `cargo <verb> --quiet` in the crate at `out`, with the target folder that every generated crate shares.
+fn cargo(verb: &str, out: &Path) -> Command {
+    let mut cmd = Command::new(env!("CARGO"));
+    cmd.args([verb, "--quiet"])
+        .current_dir(out)
+        .env("CARGO_TARGET_DIR", Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("gen-tests").join("target"));
+    cmd
+}
+
 /// A binary that serves an API with webhooks and callbacks builds without warnings: it may serve only part of the API,
 /// so its unused webhook and callback items are no dead code.
 #[test]
 #[ignore = "compiles generated crates"]
 fn a_binary_server_builds_without_warnings() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join("binary-server");
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh("binary-server");
     let manifest = "[package]\nname = \"binary-server\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
                     [dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
     let opts = crate::emit::Options {
@@ -27,12 +42,7 @@ fn a_binary_server_builds_without_warnings() {
         .unwrap();
     super::common::use_local_runtime(&out.join("Cargo.toml"));
     std::fs::write(out.join("src").join("main.rs"), "#![deny(warnings)]\nmod api;\nfn main() {}\n").unwrap();
-    let status = Command::new(env!("CARGO"))
-        .args(["check", "--quiet"])
-        .current_dir(&out)
-        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-        .status()
-        .expect("cargo runs");
+    let status = cargo("check", &out).status().expect("cargo runs");
     assert!(status.success(), "a binary server has warnings");
 }
 
@@ -42,9 +52,7 @@ fn a_binary_server_builds_without_warnings() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn an_any_of_tie_keeps_every_member_with_keep_unknown_properties() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join("any-of-tie");
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh("any-of-tie");
     let object = |extra: &str| serde_json::json!({"type": "object", "properties": {"name": {"type": "string"}, extra: {"type": "string"}}});
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
         "components": {"schemas": {"Listing": {"anyOf": [object("color"), object("price")]}}}});
@@ -63,12 +71,7 @@ fn a_tie_encodes_back_whole() {
 }
 "##;
     std::fs::write(out.join("tests").join("tie.rs"), test).unwrap();
-    let ran = Command::new(env!("CARGO"))
-        .args(["test", "--quiet"])
-        .current_dir(&out)
-        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-        .output()
-        .expect("cargo runs");
+    let ran = cargo("test", &out).output().expect("cargo runs");
     assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
 }
 
@@ -77,9 +80,7 @@ fn a_tie_encodes_back_whole() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn keywords_beside_a_checked_type_check_its_value() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join("beside-checked");
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh("beside-checked");
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
         "components": {"schemas": {
             "Sku": {"type": "string", "maxLength": 10},
@@ -105,12 +106,7 @@ fn both_rules_hold() {
 }
 "##;
     std::fs::write(out.join("tests").join("rules.rs"), test).unwrap();
-    let ran = Command::new(env!("CARGO"))
-        .args(["test", "--quiet"])
-        .current_dir(&out)
-        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-        .output()
-        .expect("cargo runs");
+    let ran = cargo("test", &out).output().expect("cargo runs");
     assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
 }
 
@@ -120,9 +116,7 @@ fn both_rules_hold() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn a_one_of_decodes_a_value_as_its_text() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join("one-of-value");
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh("one-of-value");
     let kind = serde_json::json!({"type": "string"});
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
         "components": {"schemas": {
@@ -148,12 +142,7 @@ fn text_and_value_agree() {
 }
 "##;
     std::fs::write(out.join("tests").join("agree.rs"), test).unwrap();
-    let ran = Command::new(env!("CARGO"))
-        .args(["test", "--quiet"])
-        .current_dir(&out)
-        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-        .output()
-        .expect("cargo runs");
+    let ran = cargo("test", &out).output().expect("cargo runs");
     assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
 }
 
@@ -162,9 +151,7 @@ fn text_and_value_agree() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn a_shared_response_goes_out_in_the_chosen_media_type() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join("shared-media");
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh("shared-media");
     let product = serde_json::json!({"$ref": "#/components/schemas/Product"});
     let error = serde_json::json!({"$ref": "#/components/schemas/Error"});
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"},
@@ -216,12 +203,7 @@ fn the_not_found_takes_the_chosen_media_type() {
 }
 "#;
     std::fs::write(out.join("tests").join("media.rs"), test).unwrap();
-    let ran = Command::new(env!("CARGO"))
-        .args(["test", "--quiet"])
-        .current_dir(&out)
-        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-        .output()
-        .expect("cargo runs");
+    let ran = cargo("test", &out).output().expect("cargo runs");
     assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
 }
 
@@ -229,9 +211,7 @@ fn the_not_found_takes_the_chosen_media_type() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn jiff_dates() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join("jiff-dates");
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh("jiff-dates");
     let manifest = r#"[package]
 name = "jiff-dates"
 version = "0.1.0"
@@ -290,12 +270,7 @@ fn a_shift_keeps_every_offset_as_sent() {
 "##,
     )
     .unwrap();
-    let status = Command::new(env!("CARGO"))
-        .args(["test", "--quiet"])
-        .current_dir(&out)
-        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-        .status()
-        .expect("cargo runs");
+    let status = cargo("test", &out).status().expect("cargo runs");
     assert!(status.success(), "the jiff crate does not build or its test fails");
 }
 
@@ -437,9 +412,7 @@ struct Crate<'a> {
 
 /// Generates `krate` with `libs` into a crate named `name` that depends on `lib` too, and runs its test.
 fn build_validated(name: &str, lib: &str, libs: crate::settings::FormatLibs, krate: &Crate<'_>) {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join(name);
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh(name);
     let manifest = format!(
         "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\n\
          serde = {{ version = \"1\", features = [\"derive\"] }}\nserde_json = \"1\"\n{lib}\n\
@@ -462,12 +435,7 @@ fn build_validated(name: &str, lib: &str, libs: crate::settings::FormatLibs, kra
     std::fs::write(out.join("Cargo.toml"), manifest).unwrap();
     super::common::use_local_runtime(&out.join("Cargo.toml"));
     std::fs::write(out.join("src").join("lib.rs"), krate.test).unwrap();
-    let status = Command::new(env!("CARGO"))
-        .args(["test", "--quiet"])
-        .current_dir(&out)
-        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-        .status()
-        .expect("cargo runs");
+    let status = cargo("test", &out).status().expect("cargo runs");
     assert!(status.success(), "{name} does not build or its test fails");
 }
 
@@ -655,9 +623,7 @@ fn the_client_reads_only_what_the_format_allows() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn declared_security_needs_a_verify_method() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join("declared-security");
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh("declared-security");
     std::fs::create_dir_all(&out).unwrap();
     let doc = super::common::spec(
         "3.2.0",
@@ -680,12 +646,7 @@ fn declared_security_needs_a_verify_method() {
              pub fn service() -> impl Sized {{\n    api::Server::new(Shop).into_service()\n}}\n"
         );
         std::fs::write(out.join("src").join("lib.rs"), lib).unwrap();
-        Command::new(env!("CARGO"))
-            .args(["build", "--quiet"])
-            .current_dir(&out)
-            .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-            .output()
-            .expect("cargo runs")
+        cargo("build", &out).output().expect("cargo runs")
     };
     let unchecked = build("");
     let stderr = String::from_utf8_lossy(&unchecked.stderr);
@@ -735,9 +696,7 @@ fn served_subset() -> serde_json::Value {
 #[test]
 #[ignore = "compiles generated crates"]
 fn a_server_for_some_operations_holds_the_types_they_reach() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = root.join("target").join("gen-tests").join("served-subset");
-    std::fs::remove_dir_all(&out).ok();
+    let out = fresh("served-subset");
     std::fs::create_dir_all(&out).unwrap();
     let spec = out.join("openapi.json");
     std::fs::write(&spec, serde_json::to_vec_pretty(&served_subset()).unwrap()).unwrap();
@@ -752,11 +711,6 @@ fn a_server_for_some_operations_holds_the_types_they_reach() {
     let types = std::fs::read_to_string(out.join("src").join("api").join("types.rs")).unwrap();
     assert!(types.contains("pub struct Order"), "the served operation's body");
     assert!(!types.contains("Unused"), "only the operation that the server does not serve reaches `Unused`");
-    let built = Command::new(env!("CARGO"))
-        .args(["build", "--quiet"])
-        .current_dir(&out)
-        .env("CARGO_TARGET_DIR", root.join("target").join("gen-tests").join("target"))
-        .output()
-        .expect("cargo runs");
+    let built = cargo("build", &out).output().expect("cargo runs");
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
 }
