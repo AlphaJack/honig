@@ -4,24 +4,28 @@
     reason = "which of them the examples need depends on the description"
 )]
 use super::types;
-fn value<T: serde::de::DeserializeOwned>(bad: &mut Vec<String>, at: &str, text: &str) {
+fn value<T: serde::de::DeserializeOwned>(
+    mismatches: &mut Vec<String>,
+    at: &str,
+    text: &str,
+) {
     if let Err(e) = serde_json::from_str::<T>(text) {
-        bad.push(format!("{at}: {e}"));
+        mismatches.push(format!("{at}: {e}"));
     }
 }
 fn param<T: serde::de::DeserializeOwned>(
-    bad: &mut Vec<String>,
+    mismatches: &mut Vec<String>,
     at: &'static str,
     text: &str,
 ) {
     if let Err(e) = ::honig::__private::from_param::<
         T,
     >(serde_json::from_str(text).ok(), at) {
-        bad.push(e.to_string());
+        mismatches.push(e.to_string());
     }
 }
 fn wire(
-    bad: &mut Vec<String>,
+    mismatches: &mut Vec<String>,
     at: &str,
     got: Result<String, ::honig::ClientError>,
     want: &str,
@@ -31,108 +35,108 @@ fn wire(
             got,
         ) if got == want
             || ::honig::__private::pct_decode(&got).is_some_and(|g| g == want) => {}
-        Ok(got) => bad.push(format!("{at}: sent `{got}`, documented `{want}`")),
-        Err(e) => bad.push(format!("{at}: {e}")),
+        Ok(got) => mismatches.push(format!("{at}: sent `{got}`, documented `{want}`")),
+        Err(e) => mismatches.push(format!("{at}: {e}")),
     }
 }
 #[test]
 fn documented_examples_decode() {
-    let mut bad = vec![];
+    let mut mismatches = vec![];
     param::<
         Vec<i64>,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/0/examples/Tokens",
         "[12345678,90099]",
     );
     param::<
         types::ParameterExamplesCookie,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/1/examples/Object",
         "{\"greeting\":\"Hello%2C%20world!\",\"code\":42}",
     );
     param::<
         String,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/2/examples/Greeting",
         "\"Hello, world!\"",
     );
     param::<
         String,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/3/examples/Edsger Dijkstra",
         "\"edijkstra\"",
     );
     param::<
         String,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/3/examples/Diṅnāga",
         "\"diṅnāga\"",
     );
     param::<
         String,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/3/examples/Al-Khwarizmi",
         "\"الخوارزمي\u{651}\"",
     );
     param::<
         Vec<String>,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/4/examples/ObjectList",
         "[\"one thing\",\"another thing\"]",
     );
     param::<
         std::collections::BTreeMap<String, i64>,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/5/examples/Pagination",
         "{\"page\":4,\"pageSize\":50}",
     );
     value::<
         types::ParameterExamplesCoordinates,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/6/examples/New York",
         "{\"lat\":40.6,\"long\":-73.9}",
     );
     value::<
         types::QuerystringFormMetadata,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1querystring~1form/get/parameters/0/examples/spacesAndPluses",
         "{\"foo\":\"a + b\",\"bar\":true}",
     );
     value::<
         types::QuerystringJsonJson,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1querystring~1json/get/parameters/0/examples/TwoNoFlag",
         "{\"numbers\":[1,2],\"flag\":null}",
     );
     value::<
         String,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1querystring~1jsonpath/get/parameters/0/examples/Selector",
         "\"$.a.b[1:1]\"",
     );
     value::<
         types::Product,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1products/get/responses/200/content/application~1json/examples/gadget",
         "{\"name\":\"Kettle\",\"productType\":\"Gadget\",\"color\":\"White\",\"material\":\"metal\",\"brand\":\"Lumen\"}",
     );
     value::<
         types::Product,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1products/get/responses/200/content/application~1json/examples/book",
         "{\"name\":\"Novel\",\"productType\":\"Book\",\"color\":\"Black\",\"material\":\"paper\",\"brand\":\"Folio\"}",
     );
@@ -144,7 +148,7 @@ fn documented_examples_decode() {
                 .unwrap_or_default()
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/0/examples/Tokens/serializedValue",
         got,
         "12345678,90099",
@@ -169,7 +173,7 @@ fn documented_examples_decode() {
             c.join("; ")
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/1/examples/Object/serializedValue",
         got,
         "greeting=Hello%2C%20world!; code=42",
@@ -188,7 +192,7 @@ fn documented_examples_decode() {
             c.join("; ")
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/2/examples/Greeting/serializedValue",
         got,
         "greeting=Hello%2C%20world%21",
@@ -204,7 +208,7 @@ fn documented_examples_decode() {
                 .unwrap_or_else(|e| panic!("{e}"))
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/3/examples/Edsger Dijkstra/serializedValue",
         got,
         "edijkstra",
@@ -220,7 +224,7 @@ fn documented_examples_decode() {
                 .unwrap_or_else(|e| panic!("{e}"))
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/3/examples/Diṅnāga/serializedValue",
         got,
         "di%E1%B9%85n%C4%81ga",
@@ -236,7 +240,7 @@ fn documented_examples_decode() {
                 .unwrap_or_else(|e| panic!("{e}"))
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/3/examples/Al-Khwarizmi/serializedValue",
         got,
         "%D8%A7%D9%84%D8%AE%D9%88%D8%A7%D8%B1%D8%B2%D9%85%D9%8A%D9%91",
@@ -255,7 +259,7 @@ fn documented_examples_decode() {
             q.join("&")
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/4/examples/ObjectList/serializedValue",
         got,
         "thing=one%20thing&thing=another%20thing",
@@ -276,12 +280,13 @@ fn documented_examples_decode() {
             q.join("&")
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1users~1{username}/get/parameters/5/examples/Pagination/serializedValue",
         got,
         "page=4&pageSize=50",
     );
     assert!(
-        bad.is_empty(), "examples that do not fit their schema:\n{}", bad.join("\n")
+        mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
+        .join("\n")
     );
 }

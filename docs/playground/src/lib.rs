@@ -221,7 +221,7 @@ fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet
     let docs = [
         " One type per security scheme: what its check finds in a valid credential, such as the caller.",
         " Checks a credential: `Some` lets the request in, `None` answers 401.",
-        " Answers a request that the server refuses itself: no route, bad input, a handler `Err`.",
+        " Answers a request that the server refuses itself: no route, input that does not decode, a handler `Err`.",
         " One method per operation: it returns the operation's response.",
     ];
     let mut groups = api_items(api, handlers);

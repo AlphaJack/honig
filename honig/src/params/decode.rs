@@ -545,9 +545,9 @@ mod tests {
     #[test]
     fn a_scalar_parameter_is_a_json_number() {
         let text = |t: &'static str| Some(std::borrow::Cow::Borrowed(t));
-        for bad in ["NaN", "inf", "-inf", "infinity", "1e999", "+5", " 5 ", "007"] {
-            assert!(super::from_text::<f64>(text(bad), "/q").is_err(), "{bad} as f64");
-            assert!(super::from_text::<i64>(text(bad), "/q").is_err(), "{bad} as i64");
+        for invalid in ["NaN", "inf", "-inf", "infinity", "1e999", "+5", " 5 ", "007"] {
+            assert!(super::from_text::<f64>(text(invalid), "/q").is_err(), "{invalid} as f64");
+            assert!(super::from_text::<i64>(text(invalid), "/q").is_err(), "{invalid} as i64");
         }
         assert_eq!(super::from_text::<i64>(text("5"), "/q").ok(), Some(5));
         assert_eq!(super::from_text::<i64>(text("-5"), "/q").ok(), Some(-5));

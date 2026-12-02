@@ -68,7 +68,7 @@ fn a_callback_reaches_its_receiver() {
 }
 
 /// A server from `server::webhook` serves its one webhook at whatever URL it is mounted on. The body of another
-/// webhook is bad input for it and reaches no method.
+/// webhook does not decode as its body and reaches no method.
 #[test]
 fn a_webhook_server_reads_every_request_as_its_own_webhook() {
     let receiver = Arc::new(Receiver::default());

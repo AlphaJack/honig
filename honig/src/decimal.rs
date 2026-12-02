@@ -341,11 +341,11 @@ mod tests {
     fn text_is_json_number_syntax_only() {
         let from_text: Decimal = serde_json::from_value(serde_json::json!(WIDE)).unwrap();
         assert_eq!(from_text.as_str(), WIDE);
-        for good in ["0", "-0.5", "1E+3", "12.000"] {
-            assert!(good.parse::<Decimal>().is_ok(), "{good}");
+        for valid in ["0", "-0.5", "1E+3", "12.000"] {
+            assert!(valid.parse::<Decimal>().is_ok(), "{valid}");
         }
-        for bad in ["", "abc", "+1", "01", "1.", ".5", "NaN", "inf", "1e", "1.2.3", " 1", "1 "] {
-            assert!(bad.parse::<Decimal>().is_err(), "{bad}");
+        for invalid in ["", "abc", "+1", "01", "1.", ".5", "NaN", "inf", "1e", "1.2.3", " 1", "1 "] {
+            assert!(invalid.parse::<Decimal>().is_err(), "{invalid}");
         }
     }
 

@@ -2435,7 +2435,7 @@ fn a_list_component_with_keywords_is_a_checked_type() {
 fn a_default_that_breaks_its_schema_is_not_applied() {
     let holder = |property: serde_json::Value| json!({"type": "object", "properties": {"label": property}});
     for (i, property) in [
-        json!({"type": "string", "minLength": 4, "default": "bad"}),
+        json!({"type": "string", "minLength": 4, "default": "abc"}),
         json!({"type": "integer", "maximum": 100, "default": 500}),
         json!({"type": "string", "enum": ["a", "b"], "default": "c"}),
         json!({"type": "integer", "default": "five"}),

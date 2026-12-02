@@ -4,29 +4,34 @@
     reason = "which of them the examples need depends on the description"
 )]
 use super::types;
-fn value<T: serde::de::DeserializeOwned>(bad: &mut Vec<String>, at: &str, text: &str) {
+fn value<T: serde::de::DeserializeOwned>(
+    mismatches: &mut Vec<String>,
+    at: &str,
+    text: &str,
+) {
     if let Err(e) = serde_json::from_str::<T>(text) {
-        bad.push(format!("{at}: {e}"));
+        mismatches.push(format!("{at}: {e}"));
     }
 }
 #[test]
 fn documented_examples_decode() {
-    let mut bad = vec![];
+    let mut mismatches = vec![];
     value::<
         types::Course,
     >(
-        &mut bad,
+        &mut mismatches,
         "/components/schemas/Course/examples/0",
         "{\"id\":7,\"kind\":\"course\",\"name\":\"Beekeeping for beginners\",\"seats\":12}",
     );
     value::<
         types::Error,
     >(
-        &mut bad,
+        &mut mismatches,
         "/components/schemas/Error/examples/0",
         "{\"message\":\"no such product\"}",
     );
     assert!(
-        bad.is_empty(), "examples that do not fit their schema:\n{}", bad.join("\n")
+        mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
+        .join("\n")
     );
 }

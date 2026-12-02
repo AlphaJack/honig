@@ -245,7 +245,7 @@ mod tests {
         assert_eq!(http_date("Sunday, 06-Nov-94 08:49:37 GMT"), fixed);
         assert_eq!(http_date("Sun Nov  6 08:49:37 1994"), fixed);
         assert_eq!(http_date("Thu, 01 Jan 1970 00:00:00 GMT"), Some(0));
-        for bad in [
+        for invalid in [
             "",
             "yesterday",
             "Sun, 06 Nov 1994 08:49:37 CET",
@@ -254,7 +254,7 @@ mod tests {
             "Sun Nov 6 08:49:37 99999999999999999",
             "Sun, 06 Nov 1994 -8:49:37 GMT",
         ] {
-            assert_eq!(http_date(bad), None, "{bad}");
+            assert_eq!(http_date(invalid), None, "{invalid}");
         }
     }
 

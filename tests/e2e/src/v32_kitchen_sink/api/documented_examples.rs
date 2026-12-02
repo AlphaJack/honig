@@ -4,24 +4,28 @@
     reason = "which of them the examples need depends on the description"
 )]
 use super::types;
-fn value<T: serde::de::DeserializeOwned>(bad: &mut Vec<String>, at: &str, text: &str) {
+fn value<T: serde::de::DeserializeOwned>(
+    mismatches: &mut Vec<String>,
+    at: &str,
+    text: &str,
+) {
     if let Err(e) = serde_json::from_str::<T>(text) {
-        bad.push(format!("{at}: {e}"));
+        mismatches.push(format!("{at}: {e}"));
     }
 }
 fn param<T: serde::de::DeserializeOwned>(
-    bad: &mut Vec<String>,
+    mismatches: &mut Vec<String>,
     at: &'static str,
     text: &str,
 ) {
     if let Err(e) = ::honig::__private::from_param::<
         T,
     >(serde_json::from_str(text).ok(), at) {
-        bad.push(e.to_string());
+        mismatches.push(e.to_string());
     }
 }
 fn wire(
-    bad: &mut Vec<String>,
+    mismatches: &mut Vec<String>,
     at: &str,
     got: Result<String, ::honig::ClientError>,
     want: &str,
@@ -31,44 +35,68 @@ fn wire(
             got,
         ) if got == want
             || ::honig::__private::pct_decode(&got).is_some_and(|g| g == want) => {}
-        Ok(got) => bad.push(format!("{at}: sent `{got}`, documented `{want}`")),
-        Err(e) => bad.push(format!("{at}: {e}")),
+        Ok(got) => mismatches.push(format!("{at}: sent `{got}`, documented `{want}`")),
+        Err(e) => mismatches.push(format!("{at}: {e}")),
     }
 }
 #[test]
 fn documented_examples_decode() {
-    let mut bad = vec![];
+    let mut mismatches = vec![];
     value::<
         types::ProductName,
-    >(&mut bad, "/components/schemas/Product/properties/name/examples/0", "\"Honey\"");
+    >(
+        &mut mismatches,
+        "/components/schemas/Product/properties/name/examples/0",
+        "\"Honey\"",
+    );
     value::<
         types::CandleName,
-    >(&mut bad, "/components/schemas/Candle/properties/name/examples/0", "\"Honey\"");
+    >(
+        &mut mismatches,
+        "/components/schemas/Candle/properties/name/examples/0",
+        "\"Honey\"",
+    );
     value::<
         types::ProductName,
-    >(&mut bad, "/components/schemas/Product/properties/name/examples/0", "\"Honey\"");
+    >(
+        &mut mismatches,
+        "/components/schemas/Product/properties/name/examples/0",
+        "\"Honey\"",
+    );
     value::<
         types::CandleName,
-    >(&mut bad, "/components/schemas/Candle/properties/name/examples/0", "\"Honey\"");
+    >(
+        &mut mismatches,
+        "/components/schemas/Candle/properties/name/examples/0",
+        "\"Honey\"",
+    );
     param::<
         types::ListProductsLimit,
-    >(&mut bad, "/paths/~1products/get/parameters/0/example", "10");
+    >(&mut mismatches, "/paths/~1products/get/parameters/0/example", "10");
     param::<
         Vec<String>,
-    >(&mut bad, "/paths/~1products/get/parameters/1/examples/two", "[\"a\",\"b\"]");
+    >(
+        &mut mismatches,
+        "/paths/~1products/get/parameters/1/examples/two",
+        "[\"a\",\"b\"]",
+    );
     param::<
         std::collections::BTreeMap<String, String>,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1products/get/parameters/2/examples/color",
         "{\"color\":\"red\"}",
     );
-    param::<i64>(&mut bad, "/paths/~1products/get/parameters/4/examples/small", "1");
-    param::<i64>(&mut bad, "/paths/~1products/get/parameters/4/examples/wire", "3");
+    param::<
+        i64,
+    >(&mut mismatches, "/paths/~1products/get/parameters/4/examples/small", "1");
+    param::<
+        i64,
+    >(&mut mismatches, "/paths/~1products/get/parameters/4/examples/wire", "3");
     value::<
         Vec<types::Product>,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1products/get/responses/200/content/application~1json/examples/one",
         "[{\"id\":1,\"name\":\"Honey\",\"kind\":\"jar\"}]",
     );
@@ -90,7 +118,7 @@ fn documented_examples_decode() {
             q.join("&")
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1products/get/parameters/1/examples/two/serializedValue",
         got,
         "tags=a|b",
@@ -115,7 +143,7 @@ fn documented_examples_decode() {
             q.join("&")
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1products/get/parameters/2/examples/color/serializedValue",
         got,
         "filter[color]=red",
@@ -128,12 +156,13 @@ fn documented_examples_decode() {
                 .unwrap_or_default()
         });
     wire(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1products/get/parameters/4/examples/wire/serializedValue",
         got,
         "3",
     );
     assert!(
-        bad.is_empty(), "examples that do not fit their schema:\n{}", bad.join("\n")
+        mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
+        .join("\n")
     );
 }

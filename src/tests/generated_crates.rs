@@ -453,7 +453,7 @@ fn every_place_checks_its_text() {
     assert!(decodes(OK), "{:?}", serde_json::from_str::<api::types::Validated>(OK).err());
     assert!(decodes(&OK.replace("08:30:06Z\",\"id", "08:30:06.1234567891Z\",\"id")), "more than 9 fraction digits");
     let mut decoded = vec![];
-    for (good, bad) in [
+    for (valid, invalid) in [
         ("\"at\":\"2024-06-19T08:30:06Z\"", "\"at\":\"2024-06-19 08:30:06Z\""),
         ("\"maybe_at\":null", "\"maybe_at\":\"2024-06-19T08:30:06+0100\""),
         ("\"id\":\"01234567-89ab-4def-8123-456789abcdef\"", "\"id\":\"{01234567-89ab-4def-8123-456789abcdef}\""),
@@ -470,9 +470,9 @@ fn every_place_checks_its_text() {
         ("\"by_kind\":\"2024-06-19T08:30:06Z\"", "\"by_kind\":\"2024-06-19 08:30:06Z\""),
         ("\"rec\":[\"2024-06-19\",null]", "\"rec\":[\"20240619\",null]"),
     ] {
-        assert!(OK.contains(good), "{good}");
-        if decodes(&OK.replace(good, bad)) {
-            decoded.push(bad);
+        assert!(OK.contains(valid), "{valid}");
+        if decodes(&OK.replace(valid, invalid)) {
+            decoded.push(invalid);
         }
     }
     assert!(decoded.is_empty(), "decoded: {decoded:?}");

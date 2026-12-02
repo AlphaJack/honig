@@ -111,9 +111,9 @@ mod tests {
     fn the_first_field_that_does_not_convert_is_the_error() {
         let ok = Builder::start(|| Ok(Pair::default())).set("a", 1_i64, |p, v| p.a = v).set("b", 2_i64, |p, v| p.b = v);
         assert_eq!(ok.build(), Ok(Pair { a: 1, b: 2 }));
-        let bad =
+        let overflowing =
             Builder::start(|| Ok(Pair::default())).set("a", 300_i64, |p, v| p.a = v).set("b", -1_i64, |p, v| p.b = v);
-        let err = bad.build().expect_err("300 is past u8");
+        let err = overflowing.build().expect_err("300 is past u8");
         assert_eq!(err.violation().instance_location, "/a");
         assert_eq!(err.to_string(), format!("/a: {}", u8::try_from(300_i64).expect_err("past u8")));
     }

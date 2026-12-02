@@ -5,7 +5,7 @@
 )]
 use super::types;
 fn xml<T>(
-    bad: &mut Vec<String>,
+    mismatches: &mut Vec<String>,
     at: &str,
     data: &str,
     text: &str,
@@ -23,26 +23,26 @@ where
     let want: T = match serde_json::from_str(data) {
         Ok(v) => v,
         Err(e) => {
-            bad.push(format!("{at}: the dataValue does not fit: {e}"));
+            mismatches.push(format!("{at}: the dataValue does not fit: {e}"));
             return;
         }
     };
     let decoded = decode(text.as_bytes());
     if decoded.as_ref().ok() != Some(&want) {
-        bad.push(format!("{at}: the XML decodes to {decoded:?}, not {want:?}"));
+        mismatches.push(format!("{at}: the XML decodes to {decoded:?}, not {want:?}"));
     }
     let back = encode(&want).and_then(|b| decode(&b));
     if back.as_ref().ok() != Some(&want) {
-        bad.push(format!("{at}: encoded and decoded, it is {back:?}"));
+        mismatches.push(format!("{at}: encoded and decoded, it is {back:?}"));
     }
 }
 #[test]
 fn documented_examples_decode() {
-    let mut bad = vec![];
+    let mut mismatches = vec![];
     xml::<
         types::NoXmlObjectOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1no-xml-object/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":\"book, gadget, pen\"}",
         "<document>\n  <products>book, gadget, pen</products>\n</document>\n",
@@ -54,7 +54,7 @@ fn documented_examples_decode() {
     xml::<
         types::NoXmlObjectArrayOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1no-xml-object~1array/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <products>book</products>\n  <products>gadget</products>\n  <products>pen</products>\n</document>\n",
@@ -66,7 +66,7 @@ fn documented_examples_decode() {
     xml::<
         types::Person,
     >(
-        &mut bad,
+        &mut mismatches,
         "/components/requestBodies/Person/content/application~1xml/examples/Person/serializedValue",
         "{\"id\":123,\"name\":\"example\"}",
         "<Person id=\"123\">\n  <sample:name xmlns:sample=\"https://example.com/schema/sample\">example</sample:name>\n</Person>\n",
@@ -78,7 +78,7 @@ fn documented_examples_decode() {
     xml::<
         types::XmlArrayItemNamesOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1arrays~1item-names/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <product>book</product>\n  <product>gadget</product>\n  <product>pen</product>\n</document>\n",
@@ -90,7 +90,7 @@ fn documented_examples_decode() {
     xml::<
         types::XmlArrayNameWithoutWrapperOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1arrays~1unwrapped-name/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <product>book</product>\n  <product>gadget</product>\n  <product>pen</product>\n</document>\n",
@@ -102,7 +102,7 @@ fn documented_examples_decode() {
     xml::<
         types::XmlArrayWrappedOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1arrays~1wrapped/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <products>\n    <products>book</products>\n    <products>gadget</products>\n    <products>pen</products>\n  </products>\n</document>\n",
@@ -114,7 +114,7 @@ fn documented_examples_decode() {
     xml::<
         types::XmlArrayWrappedItemNamesOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1arrays~1wrapped-item-names/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <products>\n    <product>book</product>\n    <product>gadget</product>\n    <product>pen</product>\n  </products>\n</document>\n",
@@ -126,7 +126,7 @@ fn documented_examples_decode() {
     xml::<
         types::XmlArrayWrappedRenamedOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1arrays~1wrapped-renamed/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <aliens>\n    <product>book</product>\n    <product>gadget</product>\n    <product>pen</product>\n  </aliens>\n</document>\n",
@@ -138,7 +138,7 @@ fn documented_examples_decode() {
     xml::<
         types::Documentation,
     >(
-        &mut bad,
+        &mut mismatches,
         "/components/responses/AwesomeDocs/content/application~1xml/examples/docs/serializedValue",
         "{\"content\":\"<html><head><title>Awesome Docs</title></head><body></body><html>\"}",
         "<Documentation>\n  <![CDATA[<html><head><title>Awesome Docs</title></head><body></body><html>]]>\n</Documentation>\n",
@@ -150,7 +150,7 @@ fn documented_examples_decode() {
     xml::<
         types::XmlWithNullValuesOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1product/get/responses/200/content/application~1xml/examples/productWithNulls/serializedValue",
         "{\"count\":null,\"description\":\"Thing\",\"related\":null}",
         "<product>\n  <description>Thing</description>\n  <related xsi:nil=\"true\" />\n</product>\n",
@@ -162,7 +162,7 @@ fn documented_examples_decode() {
     xml::<
         types::XmlWithNullValuesOk,
     >(
-        &mut bad,
+        &mut mismatches,
         "/paths/~1product/get/responses/200/content/application~1xml/examples/productNoNulls/serializedValue",
         "{\"count\":42,\"description\":\"Thing\",\"related\":{}}",
         "<product count=\"42\">\n  <description>Thing</description>\n  <related></related>\n</product>\n",
@@ -172,6 +172,7 @@ fn documented_examples_decode() {
         ),
     );
     assert!(
-        bad.is_empty(), "examples that do not fit their schema:\n{}", bad.join("\n")
+        mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
+        .join("\n")
     );
 }

@@ -558,8 +558,10 @@ mod tests {
         let body = sse_encode(&[e]).unwrap();
         assert_eq!(String::from_utf8_lossy(&body), "data: a\ndata: b\ndata: c\ndata: \ndata: d\n\n");
         assert_eq!(events(&String::from_utf8_lossy(&body))[0].data, "a\nb\nc\n\nd");
-        for bad in [serde_json::json!({"data": "x", "id": "a\rb"}), serde_json::json!({"data": "x", "event": "a\nb"})] {
-            assert_matches!(sse_encode(&[bad]), Err(ClientError::Encode(_)));
+        for invalid in
+            [serde_json::json!({"data": "x", "id": "a\rb"}), serde_json::json!({"data": "x", "event": "a\nb"})]
+        {
+            assert_matches!(sse_encode(&[invalid]), Err(ClientError::Encode(_)));
         }
         assert_matches!(sse_encode(&[serde_json::json!({"data": "x", "id": "a\0"})]), Err(ClientError::Encode(_)));
     }

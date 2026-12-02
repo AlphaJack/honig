@@ -131,7 +131,7 @@ fn names_keep_their_letters() {
 /// its `sku`.
 #[test]
 fn a_list_of_checked_items_still_refuses_a_bad_item() {
-    let good: types::Shelves = serde_json::from_value(json!([[{"sku": "acacia"}], []])).unwrap();
-    assert_eq!(serde_json::to_value(&good).unwrap(), json!([[{"sku": "acacia"}], []]));
+    let shelves: types::Shelves = serde_json::from_value(json!([[{"sku": "acacia"}], []])).unwrap();
+    assert_eq!(serde_json::to_value(&shelves).unwrap(), json!([[{"sku": "acacia"}], []]));
     assert!(serde_json::from_value::<types::Shelves>(json!([[{"sku": "acacia"}], [{}]])).is_err());
 }

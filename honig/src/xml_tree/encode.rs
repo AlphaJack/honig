@@ -1010,9 +1010,9 @@ mod tests {
     #[test]
     fn a_key_that_is_no_xml_name_is_an_error() {
         let bag = |key: &str| Bag { more: [(key.to_owned(), "x".to_owned())].into() };
-        for bad in ["a><admin>true</admin><b", "a b", "1a", "a:b", ""] {
-            assert!(matches!(xml_encode(&bag(bad)), Err(crate::ClientError::Encode(_))), "{bad:?}");
-            assert!(xml_fields(&json!({bad: "x"})).is_err(), "{bad:?}");
+        for invalid in ["a><admin>true</admin><b", "a b", "1a", "a:b", ""] {
+            assert!(matches!(xml_encode(&bag(invalid)), Err(crate::ClientError::Encode(_))), "{invalid:?}");
+            assert!(xml_fields(&json!({invalid: "x"})).is_err(), "{invalid:?}");
         }
         assert!(text(xml_encode(&bag("a-b_1.\u{e9}")).unwrap()).contains("<a-b_1.\u{e9}>x</a-b_1.\u{e9}>"));
     }

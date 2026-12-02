@@ -51,7 +51,7 @@ fn untyped_keywords_report_each_failure() {
     for (body, expected) in [
         (with("insured", json!(true)), "`insurer` is required when `insured` is present"), // dependentRequired
         (with("parcels", json!([{"fragile": false}])), "must contain at least 1 matching item(s), found 0"), // contains
-        (with("labels", json!({"Bad": "x"})), "does not match `^[a-z]+$`"),                // propertyNames
+        (with("labels", json!({"Upper": "x"})), "does not match `^[a-z]+$`"),              // propertyNames
         (with("labels", json!({"xlong": "abcd"})), "at most 3 characters allowed, found 4"), // patternProperties
     ] {
         let r = shipment(&body);
@@ -186,9 +186,9 @@ fn untyped_keywords_of_a_body_enum_are_checked_without_read_only_fields() {
     let body = |v: serde_json::Value| serde_json::to_vec(&v).unwrap();
     let ok = post("/badges", "application/json", body(json!({"label":"gold","holders":["owner","ann"]})));
     assert_eq!(ok.status().as_u16(), 201, "{:?}", violations(&ok));
-    let bad = post("/badges", "application/json", body(json!({"label":"gold","holders":["ann"]})));
-    assert_eq!(bad.status().as_u16(), 400, "{}", String::from_utf8_lossy(bad.body().bytes()));
-    let v = violations(&bad).join("\n");
+    let refused = post("/badges", "application/json", body(json!({"label":"gold","holders":["ann"]})));
+    assert_eq!(refused.status().as_u16(), 400, "{}", String::from_utf8_lossy(refused.body().bytes()));
+    let v = violations(&refused).join("\n");
     assert!(v.contains("#/holders must contain at least 1"), "{v}");
     assert!(!v.contains("#/id"), "a request has no readOnly id: {v}");
 }
@@ -233,8 +233,8 @@ fn an_unlisted_enum_value_is_a_bad_request() {
 }
 
 /// A string with a `pattern` is a type that only `TryFrom` (and decoding) builds.
-/// A bad value is refused where it is made. A request that carries one is a
-/// bad request and not a list of violations.
+/// An invalid value is refused where it is made. A request that carries one is a
+/// `400` and not a list of violations.
 #[test]
 fn pattern_fields_are_checked_types() {
     assert_eq!(types::CustomerName::try_from("Ann").map(types::CustomerName::into_inner), Ok("Ann".to_owned()));
@@ -337,11 +337,11 @@ fn one_wide_event_per_request() {
     assert_eq!(ok["status"], 201);
     assert_eq!(ok["tenant"], "acme");
     assert!(ok["duration_us"].is_u64() && ok["request_bytes"].as_u64() > Some(0));
-    let bad = &events[1];
-    assert_eq!(bad["status"], 400);
-    assert_eq!(bad["error"], "invalid");
-    assert_eq!(bad["violations"], 1);
-    assert!(bad.get("tenant").is_none(), "the handler must not run");
+    let refused = &events[1];
+    assert_eq!(refused["status"], 400);
+    assert_eq!(refused["error"], "invalid");
+    assert_eq!(refused["violations"], 1);
+    assert!(refused.get("tenant").is_none(), "the handler must not run");
 }
 
 #[test]
@@ -352,8 +352,8 @@ fn pattern_properties_type_their_values() {
     let types::ShipmentVariants::Else(s) = s.into_inner() else { panic!("a domestic shipment") };
     let scores = s.as_ref().scores.as_ref().expect("present");
     assert_eq!(scores.as_ref()["speed"], 3);
-    let bad = shipment(&json!({"kind":"domestic","parcels":[{"fragile":true}],"scores":{"Speed":-1}}));
-    assert_eq!(bad.status().as_u16(), 400, "key pattern and value minimum are both checked");
+    let refused = shipment(&json!({"kind":"domestic","parcels":[{"fragile":true}],"scores":{"Speed":-1}}));
+    assert_eq!(refused.status().as_u16(), 400, "key pattern and value minimum are both checked");
 }
 
 #[test]
@@ -364,9 +364,9 @@ fn an_object_that_allows_no_property_accepts_only_the_empty_object() {
 }
 
 #[test]
-fn a_schema_without_type_still_checks_and_a_bad_default_is_not_filled_in() {
+fn a_schema_without_type_still_checks_and_an_invalid_default_is_not_filled_in() {
     let base = json!({"kind":"domestic","parcels":[{"fragile":true}]});
-    assert_eq!(shipment(&base).status().as_u16(), 201, "no `label`: its bad default is not filled in");
+    assert_eq!(shipment(&base).status().as_u16(), 201, "no `label`: its invalid default is not filled in");
     let mut low = base.clone();
     low["rating"] = json!(0);
     assert_eq!(shipment(&low).status().as_u16(), 400, "`minimum: 1` applies to a number without `type`");
@@ -478,13 +478,13 @@ fn an_unfillable_error_schema_falls_back_to_rfc_9457() {
 fn mail_addresses_and_host_names_are_types() {
     let ok = json!({"name": "Ann", "tier": "standard", "email": "ann@example.com", "site": "bücher.example"});
     assert_eq!(send("limit=5", "core", &ok).status().as_u16(), 201);
-    for (field, bad) in [("email", "x"), ("site", "-bad-.example")] {
+    for (field, invalid) in [("email", "x"), ("site", "-shop-.example")] {
         let mut body = ok.clone();
-        body[field] = json!(bad);
+        body[field] = json!(invalid);
         let r = send("limit=5", "core", &body);
         assert_eq!(r.status().as_u16(), 400);
         let text = String::from_utf8_lossy(r.body().bytes());
-        assert!(text.contains("is not a valid") && !text.contains(bad), "{text}");
+        assert!(text.contains("is not a valid") && !text.contains(invalid), "{text}");
     }
     assert!(honig::EmailStr::try_from("x").is_err(), "nor can a handler build one");
 }
@@ -629,7 +629,7 @@ fn integer_keywords_are_exact() {
 }
 
 /// `additionalProperties: false` applies in every media type of a body: a field that the schema does not declare is a
-/// bad request as JSON, as a form and as XML.
+/// `400` as JSON, as a form and as XML.
 #[test]
 fn a_closed_object_refuses_unknown_fields_in_every_media_type() {
     let cases: [(&str, &str, &str); 3] = [
@@ -688,8 +688,8 @@ fn a_property_of_two_all_of_members_meets_both() {
     // A plain struct: no checked type around its fields.
     let built = types::NarrowStamp { at: "12:00".try_into().expect("short") };
     assert_eq!(built, ok);
-    for bad in [r#"{"at":null}"#, r#"{"at":"12:00:00"}"#, "{}"] {
-        assert!(serde_json::from_str::<types::NarrowStamp>(bad).is_err(), "{bad}");
+    for invalid in [r#"{"at":null}"#, r#"{"at":"12:00:00"}"#, "{}"] {
+        assert!(serde_json::from_str::<types::NarrowStamp>(invalid).is_err(), "{invalid}");
     }
 }
 

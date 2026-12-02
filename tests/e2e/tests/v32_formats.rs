@@ -69,7 +69,7 @@ fn a_string_decimal_keeps_its_digits() {
 fn a_format_without_its_library_is_checked_as_text() {
     let e: types::Event = serde_json::from_value(json!({"id": ID, "at": AT})).expect("decodes");
     assert_eq!((e.id.as_str(), e.at.as_str()), (ID, AT));
-    for (field, bad) in [
+    for (field, invalid) in [
         ("id", "{01234567-89ab-4def-8123-456789abcdef}"),
         ("at", "2024-13-45"),
         ("expires", "Sun, 31 Nov 1994 08:49:37 GMT"),
@@ -83,9 +83,9 @@ fn a_format_without_its_library_is_checked_as_text() {
         ("search", "{x"),
     ] {
         let mut event = json!({"id": ID, "at": AT});
-        event[field] = json!(bad);
+        event[field] = json!(invalid);
         let err = serde_json::from_value::<types::Event>(event).expect_err(field).to_string();
-        assert!(err.starts_with("is not a valid ") && !err.contains(bad), "{field}: {err}");
+        assert!(err.starts_with("is not a valid ") && !err.contains(invalid), "{field}: {err}");
     }
 }
 

@@ -105,9 +105,9 @@ pub fn new_request(method: &'static str, path: String, query: Vec<String>) -> Re
         path.push(if i == 0 { '?' } else { '&' });
         path.push_str(&q);
     }
-    let bad = |e: &dyn std::fmt::Display| ClientError::Encode(format!("request target `{path}`: {e}"));
-    let uri = http::Uri::try_from(path.as_str()).map_err(|e| bad(&e))?;
-    let method = http::Method::from_bytes(method.as_bytes()).map_err(|e| bad(&e))?;
+    let encode_error = |e: &dyn std::fmt::Display| ClientError::Encode(format!("request target `{path}`: {e}"));
+    let uri = http::Uri::try_from(path.as_str()).map_err(|e| encode_error(&e))?;
+    let method = http::Method::from_bytes(method.as_bytes()).map_err(|e| encode_error(&e))?;
     let mut req = Request::new(Body::default());
     *req.method_mut() = method;
     *req.uri_mut() = uri;
