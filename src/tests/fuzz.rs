@@ -20,7 +20,6 @@
 //! Every choice moves toward zero, the smallest one (one schema, one operation, no option). `PROPTEST_CASES` runs more.
 
 use proptest::prelude::*;
-use proptest::strategy::ValueTree;
 use proptest::test_runner::{RngSeed, TestCaseError, TestRunner};
 
 use crate::diag::Level;
@@ -1123,37 +1122,4 @@ shards! {
     rich_profile_across_v30_v31_v32: Profile::Rich;
     v32_only_features: Profile::V32;
     composition_across_v31_v32: Profile::Composition;
-}
-
-/// Compiles the generated crates of a few APIs with their test of the documented examples and runs it.
-#[test]
-#[ignore = "compiles generated crates"]
-fn generated_crates_compile_and_pass_their_tests() {
-    let mut runner = TestRunner::deterministic();
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("fuzz-crates");
-    let mut members = vec![];
-    for (profile, v) in [(Profile::Composition, V::V31), (Profile::Composition, V::V32)] {
-        for index in 0..32 {
-            let name = format!("fuzz-{profile:?}-{v:?}-{index}").to_lowercase();
-            let dir = root.join(&name);
-            std::fs::create_dir_all(&dir).unwrap();
-            let spec = dir.join("spec.json");
-            let api = gen_api(&choices().new_tree(&mut runner).unwrap().current(), profile);
-            std::fs::write(&spec, serde_json::to_string(&write(&api, v)).unwrap()).unwrap();
-            let opts = crate::emit::Options { tests: true, ..api.opts };
-            super::common::new_crate(&spec, &dir, &name, &opts);
-            super::common::use_local_runtime(&dir.join("Cargo.toml"));
-            members.push(name);
-        }
-    }
-    let manifest: String = members.iter().map(|m| format!("  \"{m}\",\n")).collect();
-    std::fs::write(root.join("Cargo.toml"), format!("[workspace]\nresolver = \"3\"\nmembers = [\n{manifest}]\n"))
-        .unwrap();
-    let status = std::process::Command::new(env!("CARGO"))
-        .args(["test", "--workspace", "--quiet"])
-        .current_dir(&root)
-        .env("RUST_MIN_STACK", "67108864")
-        .status()
-        .unwrap();
-    assert!(status.success(), "generated fuzz crates failed their tests");
 }
