@@ -131,13 +131,7 @@ impl Client {
     ) -> Result<ops::create_product::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "notify",
-            &p.notify,
-            ::honig::__private::Enc::FORM,
-        )?;
+        let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::Message::set_body(
@@ -183,6 +177,48 @@ impl Client {
                     body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
+        }
+    }
+    /// Builds a file of every product. Building takes minutes, so the answer comes before the file.
+    pub async fn create_export(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::create_export::Params>,
+    ) -> Result<ops::create_export::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/exports");
+        let mut query: Vec<String> = Vec::new();
+        ::honig::__private::encode_query(
+            &mut query,
+            "notify",
+            &p.notify,
+            ::honig::__private::Enc::FORM,
+        )?;
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_1,
+                Self::WITH,
+                "create_export",
+            )
+            .await?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 202 {
+            {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                ::honig::__private::json_decode(Some(status), &body)
+                    .map(ops::create_export::Response::Accepted)
+            }
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
         }
     }
     pub async fn export_products(
@@ -854,11 +890,11 @@ impl WebhookClient {
     }
 }
 impl WebhookClient {
-    pub async fn product_created(
+    pub async fn export_ready(
         &self,
         url: &str,
-        p: impl ::honig::__private::IntoArg<'_, ops::product_created::Params>,
-    ) -> Result<ops::product_created::Response, ::honig::ClientError> {
+        p: impl ::honig::__private::IntoArg<'_, ops::export_ready::Params>,
+    ) -> Result<ops::export_ready::Response, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
         let path = url.to_owned();
         let query = Vec::new();
@@ -873,7 +909,7 @@ impl WebhookClient {
                 &self.credentials,
                 ops::SECURITY_0,
                 Self::WITH,
-                "product_created",
+                "export_ready",
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -882,7 +918,7 @@ impl WebhookClient {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(ops::product_created::Response::NoContent)
+            Ok(ops::export_ready::Response::NoContent)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

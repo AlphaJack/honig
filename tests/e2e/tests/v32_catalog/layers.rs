@@ -42,8 +42,8 @@ fn rate_limited(limit: u32) -> axum::Router {
 // ANCHOR_END: rate-limit
 
 // ANCHOR: per-operation
-/// Writes cost more than queries: only `createProduct`, `deleteProduct`, `putProductPhoto`, `importProducts` and
-/// `putLabel` are limited. The match
+/// Writes cost more than queries: only `createProduct`, `deleteProduct`, `putProductPhoto`, `importProducts`,
+/// `putLabel` and `createExport` are limited. The match
 /// lists every operation, so one added to the description fails to compile here until you decide its limit.
 fn writes_limited(limit: u32) -> axum::Router {
     let used = Arc::new(AtomicU32::new(0));
@@ -55,7 +55,8 @@ fn writes_limited(limit: u32) -> axum::Router {
                     | api::Operation::DeleteProduct
                     | api::Operation::PutProductPhoto
                     | api::Operation::ImportProducts
-                    | api::Operation::PutLabel,
+                    | api::Operation::PutLabel
+                    | api::Operation::CreateExport,
                 ) => true,
                 Some(
                     api::Operation::ListProducts
@@ -151,6 +152,7 @@ impl api::Api for Named {
         create_product,
         get_product,
         export_products,
+        create_export,
         delete_product,
         get_product_photo,
         put_product_photo,

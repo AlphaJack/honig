@@ -6,13 +6,14 @@
 sequenceDiagram
     participant partner as Partner
     participant shop as Shop
-    partner->>shop: createProduct with notify=URL
-    shop-->>partner: 201 Created
-    shop->>partner: productCreated callback to URL
+    partner->>shop: createExport with notify=URL
+    shop-->>partner: 202 Accepted with the export ID
+    Note over shop: builds the file
+    shop->>partner: exportReady callback to URL
     partner-->>shop: 204 No Content
 ```
 
-The catalog declares the callback `productCreated` on `createProduct`:
+An export of the catalog takes minutes, so `createExport` answers `202` before the file exists. Without a callback the partner would poll until the file is built. The catalog declares the callback `exportReady` on `createExport`:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:callback}}
@@ -20,7 +21,7 @@ The catalog declares the callback `productCreated` on `createProduct`:
 
 ## Find the URL
 
-The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when a client adds a product. `product_created_url` returns that URL:
+The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `export_ready_url` returns that URL:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:callback}}
@@ -30,17 +31,17 @@ The function also takes an `api::Exchange` when the expression reads more than t
 
 ## Send it
 
-`WebhookClient` has one method per callback and per webhook. The method is named after the callback: `product_created`. When two operations declare a callback of one name, the operation comes first: `create_product_product_created`. The HTTP method joins the name only when one callback has two. Its first argument is the URL. [Find the URL](#find-the-url) computes it from the first request.
+`WebhookClient` has one method per callback and per webhook. The method is named after the callback: `export_ready`. When two operations declare a callback of one name, the operation comes first: `create_export_export_ready`. The HTTP method joins the name only when one callback has two. Its first argument is the URL. [Find the URL](#find-the-url) computes it from the first request.
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:send}}
 ```
 
-The body is a `ProductRequest`, because a callback is a request and `id` is `readOnly`.
+The body carries the ID that the `202` answered, so the partner knows which export is ready, and the URL to download it from.
 
 ## Receive it
 
-Receiving feels just like writing a server. A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `api::webhooks::serve(receiver, api::webhooks::Webhook::ProductCreated)` returns the server of that one callback. `api::webhooks::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on:
+Receiving feels just like writing a server. A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `api::webhooks::serve(receiver, api::webhooks::Webhook::ExportReady)` returns the server of that one callback. `api::webhooks::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:receive}}
