@@ -154,7 +154,7 @@ pub mod __private {
     pub use crate::coerce::*;
     pub use crate::exact::is_multiple;
     pub use crate::header::{browser_refuses, header_text};
-    pub use crate::json::{format_text, to_value};
+    pub use crate::json::{JsonText, format_text, to_value};
     pub use crate::links::*;
     pub use crate::linkset::*;
     pub use crate::media::*;

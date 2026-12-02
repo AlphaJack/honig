@@ -26,6 +26,19 @@ pub fn format_text<T: Serialize + ?Sized>(v: &T) -> String {
     }
 }
 
+/// Writes a value as compact JSON: the body of a response in the `Display` of its error.
+#[derive(Debug)]
+pub struct JsonText<'a, T: ?Sized>(pub &'a T);
+
+impl<T: Serialize + ?Sized> std::fmt::Display for JsonText<'_, T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match serde_json::to_string(self.0) {
+            Ok(text) => f.write_str(&text),
+            Err(e) => write!(f, "a body that does not encode: {e}"),
+        }
+    }
+}
+
 /// Converts a value to JSON. Failures become [`ClientError::Encode`].
 pub fn to_value<T: Serialize + ?Sized>(v: &T) -> Result<Value, ClientError> {
     serde_json::to_value(crate::finite::Finite(v)).map_err(|e| ClientError::Encode(e.to_string()))

@@ -104,8 +104,8 @@ pub mod list_orders {
     );
     ::honig::response_error!(
         Response {
-            Self::Ok { .. } => "status 200 (Ok)",
-            Self::ClientError { status,.. } => format_args!("status {} (ClientError)", status.as_u16()),
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -246,9 +246,9 @@ pub mod create_order {
     );
     ::honig::response_error!(
         Response {
-            Self::Created(..) => "status 201 (Created)",
-            Self::UnprocessableEntity(..) => "status 422 (UnprocessableEntity)",
-            Self::Default { status,.. } => format_args!("status {} (Default)", status.as_u16()),
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+            Self::UnprocessableEntity(body) => format_args!("status 422 (UnprocessableEntity): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -386,9 +386,9 @@ pub mod get_order {
     );
     ::honig::response_error!(
         Response {
-            Self::Ok { .. } => "status 200 (Ok)",
-            Self::NotFound(..) => "status 404 (NotFound)",
-            Self::Default { status,.. } => format_args!("status {} (Default)", status.as_u16()),
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {

@@ -571,7 +571,11 @@ pub mod collection_with_links {
         Ok { body: Vec<serde_json::Value>, link: types::CollectionLinks },
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok { .. } => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(
@@ -613,7 +617,11 @@ pub mod standalone_json_linkset {
         Ok(types::CollectionLinks),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::CollectionLinks) -> Self {
@@ -681,7 +689,11 @@ pub mod media_type_json {
         Ok(types::Product),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::Product) -> Self {

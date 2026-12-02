@@ -154,8 +154,8 @@ pub mod list_products {
     );
     ::honig::response_error!(
         Response {
-            Self::Ok { .. } => "status 200 (Ok)",
-            Self::Default { status,.. } => format_args!("status {} (Default)", status.as_u16()),
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -284,9 +284,9 @@ pub mod create_product {
     );
     ::honig::response_error!(
         Response {
-            Self::Created(..) => "status 201 (Created)",
-            Self::Forbidden(..) => "status 403 (Forbidden)",
-            Self::Default { status,.. } => format_args!("status {} (Default)", status.as_u16()),
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+            Self::Forbidden(body) => format_args!("status 403 (Forbidden): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -475,9 +475,9 @@ pub mod get_product {
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
-            Self::Ok(..) => "status 200 (Ok)",
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
             Self::NotModified => "status 304 (NotModified)",
-            Self::NotFound(..) => "status 404 (NotFound)",
+            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -554,7 +554,7 @@ pub mod delete_product {
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
-            Self::NotFound(..) => "status 404 (NotFound)",
+            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", ::honig::__private::JsonText(body)),
         }
     );
     impl Response {

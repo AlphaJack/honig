@@ -201,6 +201,17 @@ async fn a_product_is_created_read_back_and_deleted() {
 }
 // ANCHOR_END: loopback
 
+/// The error of `into_result` keeps the body that the server sent: its message reaches the caller through `?`.
+#[tokio::test]
+async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
+    let product = async {
+        let product = in_memory_client().get_product(ops::get_product::Params::new(7)).await?.into_result()?;
+        Ok::<_, Box<dyn std::error::Error>>(product)
+    };
+    let error = product.await.unwrap_err();
+    assert_eq!(error.to_string(), r#"status 404 (NotFound): {"message":"no such product"}"#);
+}
+
 // ANCHOR: timeout
 /// A client whose requests give up after ten seconds and say which program sends them.
 fn with_timeout(base_url: &str) -> Result<api::Client<honig::ReqwestTransport>, Box<dyn std::error::Error>> {

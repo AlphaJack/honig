@@ -18,7 +18,11 @@ pub mod get_mode {
         Ok(types::GetModeOk),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::GetModeOk) -> Self {
@@ -110,8 +114,8 @@ pub mod create_customer {
     );
     ::honig::response_error!(
         Response {
-            Self::Created(..) => "status 201 (Created)",
-            Self::ClientError { status,.. } => format_args!("status {} (ClientError)", status.as_u16()),
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -172,7 +176,7 @@ pub mod create_shipment {
     ::honig::response_error!(
         Response {
             Self::Created => "status 201 (Created)",
-            Self::BadRequest(..) => "status 400 (BadRequest)",
+            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -221,7 +225,11 @@ pub mod login {
         Created(types::Login),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
+    ::honig::response_error!(
+        Response {
+            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn created(body: types::Login) -> Self {
