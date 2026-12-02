@@ -201,18 +201,22 @@ pub(crate) fn base_paths(servers: &[crate::ir::Server]) -> Vec<String> {
     let mut out = BTreeSet::new();
     for s in servers {
         // Variables first: in `{scheme}://{host}{basePath}` only the expanded URL shows where the path starts.
-        let mut expanded = vec![s.url.clone()];
+        let mut choices: Vec<Vec<(&str, &str)>> = vec![vec![]];
         for (name, default, allowed) in &s.variables {
             let values: Vec<&String> = if allowed.is_empty() { vec![default] } else { allowed.iter().collect() };
-            let var = format!("{{{name}}}");
-            let var = var.as_str();
-            expanded = expanded
+            choices = choices
                 .iter()
-                .flat_map(|p| values.iter().map(move |v| if p.contains(var) { p.replace(var, v) } else { p.clone() }))
+                .flat_map(|chosen| {
+                    values.iter().map(move |v| {
+                        let mut chosen = chosen.clone();
+                        chosen.push((name.as_str(), v.as_str()));
+                        chosen
+                    })
+                })
                 .take(MAX_SERVER_URLS)
                 .collect();
         }
-        for url in expanded {
+        for url in choices.iter().map(|chosen| expand(&s.url, chosen)) {
             let path = match url.split_once("://") {
                 Some((_, rest)) => rest.find('/').and_then(|i| rest.get(i..)).unwrap_or(""),
                 None if url.starts_with('/') => url.as_str(),
@@ -227,6 +231,30 @@ pub(crate) fn base_paths(servers: &[crate::ir::Server]) -> Vec<String> {
     let mut out: Vec<String> = out.into_iter().collect();
     out.sort_by_key(|p| std::cmp::Reverse(p.len()));
     out
+}
+
+/// `template` with each `{name}` of `chosen` replaced by its value, in one pass: a value that contains `{name}` stays
+/// as it is.
+fn expand(template: &str, chosen: &[(&str, &str)]) -> String {
+    let mut url = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some((before, after)) = rest.split_once('{') {
+        url.push_str(before);
+        let found =
+            after.split_once('}').and_then(|(name, next)| Some((chosen.iter().find(|(n, _)| *n == name)?.1, next)));
+        match found {
+            Some((value, next)) => {
+                url.push_str(value);
+                rest = next;
+            }
+            None => {
+                url.push('{');
+                rest = after;
+            }
+        }
+    }
+    url.push_str(rest);
+    url
 }
 
 /// Returns the body of `Operations::route`: the operation of the method on the leaf of the path, and where the variables
@@ -383,5 +411,12 @@ mod tests {
         );
         assert_eq!(base_paths(&[s]), ["/api/client/v3"]);
         assert_eq!(base_paths(&[server("https://api.example.com/v1/", &[])]), ["/v1"]);
+    }
+
+    #[test]
+    fn a_value_that_contains_a_variable_is_not_expanded_again() {
+        let s = server("https://h/{a}/{b}", &[("a", "{b}", &[]), ("b", "v1", &[])]);
+        // `/{b}/v1` keeps a brace, so it is no base path. Expanded twice it would be `/v1/v1`.
+        assert_eq!(base_paths(&[s]), Vec::<String>::new());
     }
 }
