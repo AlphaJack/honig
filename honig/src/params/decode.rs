@@ -166,7 +166,14 @@ pub fn decode_query(
                 if keys.len() > MAX_DEPTH {
                     return Err(Reason::invalid(at, format!("is nested deeper than {MAX_DEPTH} levels")));
                 }
-                insert_deep(&mut root, &keys, v);
+                insert_deep(&mut root, &keys, v).map_err(|depth| {
+                    let mut pointer = at.to_owned();
+                    for k in keys.iter().take(depth) {
+                        pointer.push('/');
+                        pointer.push_str(&k.replace('~', "~0").replace('/', "~1"));
+                    }
+                    Reason::invalid(pointer, "is both a value and an object")
+                })?;
             }
             any.then_some(Value::Object(root))
         }
@@ -216,17 +223,21 @@ fn split_one(v: Option<&str>, shape: Shape, sep: char, at: &str) -> Result<Optio
 /// value that the JSON decoder would refuse.
 const MAX_DEPTH: usize = 128;
 
-/// Sets `v` at the path `keys` of `root`. A loop: no input sets the depth of the stack.
-fn insert_deep(root: &mut Map<String, Value>, keys: &[&str], v: &str) {
-    let Some((last, path)) = keys.split_last() else { return };
+/// Sets `v` at the path `keys` of `root`. A loop: no input sets the depth of the stack. `Err` with the depth of the
+/// first key that is both a value and an object, such as `b` in `a[b]=1&a[b][c]=2`.
+fn insert_deep(root: &mut Map<String, Value>, keys: &[&str], v: &str) -> Result<(), usize> {
+    let Some((last, path)) = keys.split_last() else { return Ok(()) };
     let mut node = root;
-    for k in path {
+    for (depth, k) in path.iter().enumerate() {
         node = match node.entry((*k).to_owned()).or_insert_with(|| Value::Object(Map::new())) {
             Value::Object(m) => m,
-            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => return,
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => {
+                return Err(depth + 1);
+            }
         };
     }
     match node.get_mut(*last) {
+        Some(Value::Object(_)) => return Err(keys.len()),
         Some(Value::Array(a)) => a.push(Value::String(v.to_owned())),
         Some(existing) => {
             let prev = existing.take();
@@ -236,6 +247,7 @@ fn insert_deep(root: &mut Map<String, Value>, keys: &[&str], v: &str) {
             node.insert((*last).to_owned(), Value::String(v.to_owned()));
         }
     }
+    Ok(())
 }
 
 /// Returns `allowEmptyValue`: an empty query value is `true` for a flag. It is kept for a
@@ -552,6 +564,16 @@ mod tests {
         assert_eq!(super::from_text::<i64>(text("5"), "/q").ok(), Some(5));
         assert_eq!(super::from_text::<i64>(text("-5"), "/q").ok(), Some(-5));
         assert_eq!(super::from_text::<f64>(text("5.0e0"), "/q").ok(), Some(5.0));
+    }
+
+    #[test]
+    fn a_deep_object_key_that_is_a_value_and_an_object_is_refused() {
+        for query in ["a[b]=1&a[b][c]=2", "a[b][c]=2&a[b]=1"] {
+            let pairs = super::parse_query(query);
+            let decoded = super::decode_query(&pairs, "a", "/query/a", Style::DeepObject, Shape::Object, true);
+            let Err(reason) = decoded else { panic!("{query}: {decoded:?}") };
+            assert!(format!("{reason:?}").contains("/query/a/b"), "{query}: {reason:?}");
+        }
     }
 
     #[test]
