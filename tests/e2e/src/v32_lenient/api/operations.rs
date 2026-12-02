@@ -9,8 +9,8 @@ pub mod get_order {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String) -> Self {
-            Self { id }
+        pub fn new(id: impl Into<String>) -> Self {
+            Self { id: id.into() }
         }
     }
     pub mod builders {

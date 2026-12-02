@@ -78,7 +78,7 @@ fn a_streamed_client_upload_reaches_the_handler_streamed() {
     let server = api::Server::new(Server).into_service();
     let client = Client::new(server);
     let pieces = futures_util::stream::iter(vec![b"ab".to_vec(), b"cd".to_vec()]);
-    let params = ops::put_file::Params::new("a.bin".to_owned(), api::Blob::stream(pieces));
+    let params = ops::put_file::Params::new("a.bin", api::Blob::stream(pieces));
     let resp = honig::block_on(client.put_file(params)).unwrap();
     assert_eq!(resp, ops::put_file::Response::Ok(types::PutFileOk { bytes: 4, chunks: 2 }));
 }

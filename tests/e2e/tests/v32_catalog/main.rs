@@ -33,5 +33,5 @@ pub fn error_body(rejection: api::Rejection) -> api::Response {
 
 /// Acacia honey: the product every recipe creates.
 fn honey() -> types::ProductRequest {
-    types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()))
+    types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"))
 }

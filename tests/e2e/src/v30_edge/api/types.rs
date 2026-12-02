@@ -41,8 +41,8 @@ pub enum Status {
 }
 impl Sepa {
     #[must_use]
-    pub const fn new(iban: String) -> Self {
-        Self { iban }
+    pub fn new(iban: impl Into<String>) -> Self {
+        Self { iban: iban.into() }
     }
 }
 ::honig::object! {
@@ -54,8 +54,8 @@ impl Sepa {
 }
 impl Car {
     #[must_use]
-    pub const fn new(kind: String, seats: i64) -> Self {
-        Self { kind, seats }
+    pub fn new(kind: impl Into<String>, seats: i64) -> Self {
+        Self { kind: kind.into(), seats }
     }
 }
 ::honig::object! {
@@ -68,8 +68,11 @@ impl Car {
 }
 impl Van {
     #[must_use]
-    pub const fn new(kind: String, cargo_litres: i64) -> Self {
-        Self { kind, cargo_litres }
+    pub fn new(kind: impl Into<String>, cargo_litres: i64) -> Self {
+        Self {
+            kind: kind.into(),
+            cargo_litres,
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -180,10 +183,10 @@ impl OrderPage {
 }
 impl Problem {
     #[must_use]
-    pub fn new(title: String, status: i64) -> Self {
+    pub fn new(title: impl Into<String>, status: i64) -> Self {
         Self {
             type_: Self::default_type_(),
-            title,
+            title: title.into(),
             status,
             detail: ::honig::Nullable::Absent,
         }

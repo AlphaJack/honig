@@ -20,9 +20,9 @@
 }
 impl Order {
     #[must_use]
-    pub const fn new(id: String, status: Status) -> Self {
+    pub fn new(id: impl Into<String>, status: Status) -> Self {
         Self {
-            id,
+            id: id.into(),
             status,
             priority: None,
             delivery: None,
@@ -181,9 +181,9 @@ impl TryFrom<i64> for OrderPriority {
 }
 impl OrderRequest {
     #[must_use]
-    pub const fn new(id: String, status: StatusRequest) -> Self {
+    pub fn new(id: impl Into<String>, status: StatusRequest) -> Self {
         Self {
-            id,
+            id: id.into(),
             status,
             priority: None,
             delivery: None,

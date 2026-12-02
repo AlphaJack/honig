@@ -86,6 +86,11 @@ pub(crate) fn doc_opt(d: Option<&str>) -> TokenStream {
     d.map(str::trim).filter(|d| !d.is_empty()).map(|d| docs(&rustdoc(d))).unwrap_or_default()
 }
 
+/// Is `t` text that `new` accepts as anything that converts into it, such as a `&str`? A `String` and its aliases are.
+pub(crate) fn is_text(space: &Space<'_>, t: &Ty) -> bool {
+    matches!(space.types.unalias(t), Ty::String)
+}
+
 /// Returns the Rust type of `ty`. Named types get `types::` when `qualify` is set.
 pub(crate) fn ty(space: &Space<'_>, t: &Ty, qualify: bool) -> TokenStream {
     let named = |id: TypeId| {

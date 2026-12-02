@@ -8,8 +8,8 @@
 }
 impl Product {
     #[must_use]
-    pub const fn new(id: i64, name: String) -> Self {
-        Self { id, name }
+    pub fn new(id: i64, name: impl Into<String>) -> Self {
+        Self { id, name: name.into() }
     }
 }
 ::honig::object! {

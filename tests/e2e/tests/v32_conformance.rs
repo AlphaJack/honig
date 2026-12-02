@@ -243,7 +243,7 @@ fn multipart_parts_get_the_default_content_types_in_schema_order() {
 fn the_client_reads_a_status_range_with_its_actual_status() {
     let service = api::Server::new(Server).into_service();
     let client = Client::new(service).with_bearer("t");
-    let got = honig::block_on(client.get_item(ops::get_item::Params::new("1".to_owned())));
+    let got = honig::block_on(client.get_item(ops::get_item::Params::new("1")));
     assert_eq!(
         got.ok(),
         Some(ops::get_item::Response::Successful {
@@ -259,7 +259,7 @@ fn the_client_reads_a_status_range_with_its_actual_status() {
         std::future::ready(r)
     }))
     .with_bearer("t");
-    let got = honig::block_on(missing.get_item(ops::get_item::Params::new("1".to_owned())));
+    let got = honig::block_on(missing.get_item(ops::get_item::Params::new("1")));
     assert_eq!(
         got.ok(),
         Some(ops::get_item::Response::Default {

@@ -187,10 +187,10 @@ impl TryFrom<Vec<LogEntry>> for Log {
 }
 impl Event {
     #[must_use]
-    pub const fn new(data: String) -> Self {
+    pub fn new(data: impl Into<String>) -> Self {
         Self {
             event: None,
-            data,
+            data: data.into(),
             id: None,
             retry: None,
         }
@@ -665,10 +665,10 @@ impl ServerSentEventStreamsBodyItem {
 }
 impl ServerSentEventStreamsBodyItemEvent {
     #[must_use]
-    pub const fn new(data: String) -> Self {
+    pub fn new(data: impl Into<String>) -> Self {
         Self {
             event: None,
-            data,
+            data: data.into(),
             id: None,
             retry: None,
         }
@@ -707,10 +707,10 @@ pub type ServerSentEventStreamsBodyItemEventRetry = EventRetry;
 }
 impl ServerSentEventStreamsBodyItemVariant1 {
     #[must_use]
-    pub const fn new(data: ServerSentEventStreamsBodyItemVariant1Data) -> Self {
+    pub fn new(data: impl Into<ServerSentEventStreamsBodyItemVariant1Data>) -> Self {
         Self {
             event: None,
-            data,
+            data: data.into(),
             id: None,
             retry: None,
         }

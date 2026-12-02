@@ -47,11 +47,11 @@
 }
 impl Shipment {
     #[must_use]
-    pub const fn new(id: i64, recipient: String, parcels: Vec<Parcel>) -> Self {
+    pub fn new(id: i64, recipient: impl Into<String>, parcels: Vec<Parcel>) -> Self {
         Self {
             id,
             service: None,
-            recipient,
+            recipient: recipient.into(),
             company: ::honig::Nullable::Absent,
             parcels,
             labels: None,
@@ -135,8 +135,11 @@ impl ::honig::__private::XmlShape for Shipment {
 }
 impl Parcel {
     #[must_use]
-    pub const fn new(name: String) -> Self {
-        Self { name, grams: None }
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            grams: None,
+        }
     }
 }
 impl ::honig::__private::XmlShape for Parcel {
@@ -170,8 +173,11 @@ impl ::honig::__private::XmlShape for Parcel {
 }
 impl Fee {
     #[must_use]
-    pub const fn new(amount: String) -> Self {
-        Self { currency: None, amount }
+    pub fn new(amount: impl Into<String>) -> Self {
+        Self {
+            currency: None,
+            amount: amount.into(),
+        }
     }
 }
 impl ::honig::__private::XmlShape for Fee {
@@ -209,8 +215,11 @@ impl ::honig::__private::XmlShape for Fee {
 }
 impl Note {
     #[must_use]
-    pub const fn new(text: String) -> Self {
-        Self { format: None, text }
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            format: None,
+            text: text.into(),
+        }
     }
 }
 impl ::honig::__private::XmlShape for Note {
@@ -249,8 +258,11 @@ impl ::honig::__private::XmlShape for Note {
 }
 impl Customs {
     #[must_use]
-    pub const fn new(tariff: String) -> Self {
-        Self { tariff, pieces: None }
+    pub fn new(tariff: impl Into<String>) -> Self {
+        Self {
+            tariff: tariff.into(),
+            pieces: None,
+        }
     }
 }
 impl ::honig::__private::XmlShape for Customs {

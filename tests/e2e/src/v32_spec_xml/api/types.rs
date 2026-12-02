@@ -390,15 +390,15 @@ impl ::honig::__private::XmlShape for ElementsWithAttributesAndTextOkItemObject 
 }
 impl XmlWithNullValuesOk {
     #[must_use]
-    pub const fn new(
+    pub fn new(
         count: Option<f64>,
-        description: String,
+        description: impl Into<String>,
         related: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     ) -> Self {
         Self {
             count,
             rating: None,
-            description,
+            description: description.into(),
             related,
         }
     }

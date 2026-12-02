@@ -82,8 +82,11 @@ impl UploadBody {
 }
 impl UploadBodyMeta {
     #[must_use]
-    pub const fn new(title: String) -> Self {
-        Self { title, width: None }
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            width: None,
+        }
     }
 }
 ::honig::object! {

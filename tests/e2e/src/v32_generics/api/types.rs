@@ -7,8 +7,8 @@
 }
 impl Product {
     #[must_use]
-    pub const fn new(name: String) -> Self {
-        Self { name }
+    pub fn new(name: impl Into<String>) -> Self {
+        Self { name: name.into() }
     }
 }
 ::honig::object! {
@@ -79,8 +79,11 @@ impl Tree {
 }
 impl StringTree {
     #[must_use]
-    pub const fn new(value: String) -> Self {
-        Self { value, children: None }
+    pub fn new(value: impl Into<String>) -> Self {
+        Self {
+            value: value.into(),
+            children: None,
+        }
     }
 }
 pub mod builders {

@@ -1011,7 +1011,7 @@ fn params_new_and_one_name_per_type() {
     );
     let files = common::generate("shape-new-aliases", &doc, &crate::emit::Options::default());
     let ops = common::file(&files, "operations.rs");
-    assert!(ops.contains("pub const fn new(org: String, repo: i64) -> Self"), "{ops}");
+    assert!(ops.contains("pub fn new(org: impl Into<String>, repo: i64) -> Self"), "{ops}");
     // A string default is built at run time (`to_owned`). So that `new` cannot be `const`.
     assert!(op_module(ops, "sorted").contains("    pub fn new() -> Self"), "{ops}");
     assert!(!ops.contains("Params as "), "no short aliases: {ops}");
@@ -1045,7 +1045,7 @@ fn structs_have_new_with_their_required_properties() {
         .to_owned();
     let flat = types.split_whitespace().collect::<String>();
     // Document order and not `required` order.
-    assert!(flat.contains("pubconstfnnew(id:i64,name:String)->Self"), "{types}");
+    assert!(flat.contains("pubfnnew(id:i64,name:implInto<String>)->Self"), "{types}");
     assert!(flat.contains("tag:None,note:::honig::Nullable::Absent,"), "{types}");
     assert!(flat.contains("additional_properties:std::collections::BTreeMap::new()"), "{types}");
     // A spec default is filled by its function: `const` for a number literal.
@@ -3221,7 +3221,7 @@ fn a_requirement_beside_a_union_reaches_each_branch() {
     );
     let types = common::file(&common::generate("required-beside", &doc, &crate::emit::Options::default()), "types.rs")
         .to_owned();
-    assert!(types.contains("pub const fn new(batch: String) -> Self {"), "{types}");
+    assert!(types.contains("pub fn new(batch: impl Into<String>) -> Self {"), "{types}");
 }
 
 /// A read-only property is absent from requests, so its `default` is not filled in: the field stays optional.

@@ -9,8 +9,8 @@ pub mod matrix_fs {
     }
     impl Params {
         #[must_use]
-        pub const fn new(color: types::Str) -> Self {
-            Self { color }
+        pub fn new(color: impl Into<types::Str>) -> Self {
+            Self { color: color.into() }
         }
     }
     pub mod builders {
@@ -209,8 +209,8 @@ pub mod label_fs {
     }
     impl Params {
         #[must_use]
-        pub const fn new(color: types::Str) -> Self {
-            Self { color }
+        pub fn new(color: impl Into<types::Str>) -> Self {
+            Self { color: color.into() }
         }
     }
     pub mod builders {

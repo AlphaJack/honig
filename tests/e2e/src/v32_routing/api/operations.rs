@@ -35,8 +35,8 @@ pub mod update_order {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String) -> Self {
-            Self { id }
+        pub fn new(id: impl Into<String>) -> Self {
+            Self { id: id.into() }
         }
     }
     pub mod builders {
@@ -100,8 +100,8 @@ pub mod status_by_key {
     }
     impl Params {
         #[must_use]
-        pub const fn new(key: String) -> Self {
-            Self { key }
+        pub fn new(key: impl Into<String>) -> Self {
+            Self { key: key.into() }
         }
     }
     pub mod builders {
@@ -171,8 +171,8 @@ pub mod file_raw {
     }
     impl Params {
         #[must_use]
-        pub const fn new(dir: String) -> Self {
-            Self { dir }
+        pub fn new(dir: impl Into<String>) -> Self {
+            Self { dir: dir.into() }
         }
     }
     pub mod builders {
@@ -255,8 +255,8 @@ pub mod mix_literal_tail {
     }
     impl Params {
         #[must_use]
-        pub const fn new(a: String) -> Self {
-            Self { a }
+        pub fn new(a: impl Into<String>) -> Self {
+            Self { a: a.into() }
         }
     }
     pub mod builders {
