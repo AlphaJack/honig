@@ -50,3 +50,17 @@ fn each_direction_gets_its_own_type() {
         api.types.defs.iter().position(|d| d.name == crate::ir::names::Name::new("Session")).expect("Session");
     assert_eq!(op.responses[0].contents[0].ty, Ty::Named(crate::ir::types::TypeId(response)));
 }
+
+/// `common::build` builds the IR that `generate` builds: an operation named like a module of the generated module
+/// gets another name.
+#[test]
+fn a_test_ir_keeps_the_names_that_generate_reserves() {
+    let doc = common::spec(
+        "3.2.0",
+        &json!({"/types": {"get": {"operationId": "types", "responses": {"204": {"description": "none"}}}}}),
+        &json!({}),
+    );
+    let (api, _) = common::build(&doc, &[]);
+    let name = &api.http.operations[0].name;
+    assert_ne!(*name, crate::ir::names::Name::new("types"), "{name:?}");
+}

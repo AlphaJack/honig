@@ -70,12 +70,6 @@ pub(crate) struct Server {
     pub doc: Option<String>,
 }
 
-/// Builds the IR of a bundled 3.2 document.
-#[cfg(test)]
-pub(crate) fn build(doc: &Doc, diags: &mut Diagnostics) -> Api {
-    build_with(doc, diags, false, false, Reserved::default(), &[], false)
-}
-
 /// Returns the IR of a bundled 3.2 document, built with the options of the generator.
 ///
 /// `lenient`: response types accept an enum value or a property that the description does not list (`client = { strict

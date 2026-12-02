@@ -124,16 +124,26 @@ fn checked(loaded: &crate::load::Loaded) -> Result<Loaded, Diagnostics> {
 /// Builds the types and operations of `loaded`.
 pub fn ir(loaded: &Loaded, opts: &Options) -> Ir {
     let mut diagnostics = Diagnostics::default();
-    let api = crate::ir::build_with(
-        &loaded.doc,
-        &mut diagnostics,
+    let api = build_ir(&loaded.doc, loaded.from_v20, opts, &mut diagnostics);
+    Ir { api, diagnostics }
+}
+
+/// Builds the types and operations of `doc` with the settings of `opts`. `from_v20`: the description was Swagger 2.0.
+pub(crate) fn build_ir(
+    doc: &crate::json::Doc,
+    from_v20: bool,
+    opts: &Options,
+    diagnostics: &mut Diagnostics,
+) -> crate::ir::Api {
+    crate::ir::build_with(
+        doc,
+        diagnostics,
         opts.keep_unknown,
-        loaded.from_v20,
+        from_v20,
         rust::names::RESERVED,
         &opts.rust.crates,
         !opts.strict_client,
-    );
-    Ir { api, diagnostics }
+    )
 }
 
 /// Returns the files of the module of `built` as syntax trees.
