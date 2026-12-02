@@ -56,7 +56,14 @@ impl Client {
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "search_jars",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -91,7 +98,14 @@ impl Client {
                 ::honig::__private::json_encode(body)?,
             );
         }
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "create_receipt",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -126,7 +140,14 @@ impl Client {
                 ::honig::__private::json_encode(body)?,
             );
         }
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "create_tasting",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -162,7 +183,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/zip")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "move_",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -197,7 +225,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/zip")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "move_",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {
@@ -241,7 +276,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "match_",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -276,7 +318,14 @@ impl Client {
                 ops::get_stock::Media::Json2 => "text/json, application/json;q=0.9",
             },
         )?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "get_stock",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -329,7 +378,14 @@ impl Client {
                 }
             },
         )?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "get_report",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -401,7 +457,14 @@ impl Client {
             )?;
         }
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "get_catalog",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -430,7 +493,14 @@ impl Client {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "get_catalog_params",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -449,7 +519,14 @@ impl Client {
         let path = String::from("/ping");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "ping",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -472,7 +549,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "archive",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -500,7 +584,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("DELETE", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "unarchive",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -536,7 +627,14 @@ impl Client {
             "application/json",
             ::honig::__private::json_encode(&p.body)?,
         );
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "add_note",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -659,7 +757,14 @@ impl Client {
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "find_box",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

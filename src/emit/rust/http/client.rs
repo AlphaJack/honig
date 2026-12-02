@@ -15,7 +15,7 @@ use super::shared::{Boxing, VariantShape};
 use super::shared::{
     blob, boxing, code, is_path, op_path, param_enc, server_url, shape, status_code, variant_shape, wrap,
 };
-use crate::emit::rust::names::{pascal_with, snake_with};
+use crate::emit::rust::names::{pascal_with, snake, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
@@ -45,15 +45,12 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let setters = credential_setters(api);
     let with = api.http.operations.iter().any(|op| called(&op)).then(|| setter_table(api, "Client"));
     let servers_doc = servers_doc(api);
-    let tokens = token_methods(api);
-    let devices = device_methods(api);
-    let (flows, flow_urls) = oauth_methods(api);
+    let oauth = oauth_module(api);
     let webhook_client = webhook_client(space, api, &sec);
     let client_debug = debug_without_credentials("Client");
     let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary calls part of the client: its server list and setters may go unused")]));
     // The operations use credentials. The setters and flows write them. Without any operation none are kept.
-    let keeps = api.http.operations.iter().any(|op| called(&op))
-        || [&setters, &tokens, &devices, &flows].iter().any(|methods| !methods.is_empty());
+    let keeps = api.http.operations.iter().any(|op| called(&op)) || !setters.is_empty();
     let (credentials, no_credentials) = if keeps {
         (
             quote! {
@@ -86,8 +83,6 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         #client_debug
 
         impl Client {
-            #(#flow_urls)*
-
             pub fn new(transport: impl ::honig::Transport) -> Self {
                 Self { transport: ::honig::__private::BoxTransport::new(transport), #no_credentials }
             }
@@ -97,11 +92,10 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         }
 
         impl Client {
-            #(#tokens)*
-            #(#devices)*
-            #(#flows)*
             #(#ops)*
         }
+
+        #oauth
 
         #webhook_client
     }
@@ -256,6 +250,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         })
     };
     let take = arg.is_some().then(|| take_params(op));
+    let operation = lit(&snake(&op.name));
     let prelude = quote! {
         #take
         #path
@@ -264,7 +259,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         let mut req = ::honig::__private::new_request(#method, path, query)?;
         #accept
         #headers_and_body
-        ::honig::__private::apply_auth(&mut req, &self.credentials, #security, Self::WITH)?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, #security, Self::WITH, #operation).await?;
         ::honig::__private::propagate_trace(&mut req);
     };
     let stream = (!hook).then(|| stream_method(space, op, arg.as_ref(), &prelude, &respond)).flatten();

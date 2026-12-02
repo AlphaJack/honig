@@ -30,7 +30,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "no_xml_object",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -56,7 +63,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "no_xml_object_array",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -96,7 +110,14 @@ impl Client {
                 ::honig::__private::xml_encode(body)?,
             );
         }
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "xml_attribute_prefix_and_namespace",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -118,7 +139,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "xml_array_item_names",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -144,7 +172,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "xml_array_name_without_wrapper",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -170,7 +205,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "xml_array_wrapped",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -196,7 +238,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "xml_array_wrapped_item_names",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -222,7 +271,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "xml_array_wrapped_renamed",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -248,7 +304,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "elements_with_attributes_and_text",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -274,7 +337,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "referenced_element_with_cdata",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -300,7 +370,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "ordered_elements",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -326,7 +403,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "ordered_elements_and_text",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -352,7 +436,14 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                "xml_with_null_values",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

@@ -23,7 +23,7 @@ The [storefront](authentication.md#two-credentials-at-once) of the honey shop de
 {{#include ../../../tests/fixtures/v32/storefront.yaml:oauth}}
 ```
 
-The client gets one helper per step, named after the scheme.
+The module `api::oauth::account` gets one function per step.
 
 ## Step 1: send the shopper to the authorization server
 
@@ -41,9 +41,11 @@ The shopper comes back to your redirect URI with a `code` and your `state`. Chec
 {{#include ../../../tests/e2e/tests/v32_storefront/oauth.rs:code}}
 ```
 
-`exchange_code_account` stores the token as the credential of the client, so the next call needs no `with_account`.
+`exchange_code` returns the token and changes no client. The client that `sign_in` returns sends it, also from an `Arc` that many tasks share.
 
 ## Refresh the token
+
+`honig::Refreshing` stores the token and renews it once `expires_in` has passed. Requests that need the token meanwhile wait for one renewal and send the new token:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_storefront/oauth.rs:refresh}}
@@ -51,4 +53,4 @@ The shopper comes back to your redirect URI with a `code` and your `state`. Chec
 
 ## On the server
 
-A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. See [Scopes and roles](authentication.md#scopes-and-roles). [OAuth2](client-oauth.md) lists the helpers of the other flows.
+A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. See [Scopes and roles](authentication.md#scopes-and-roles). [OAuth2](client-oauth.md) lists the functions of the other flows.

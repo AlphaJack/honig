@@ -33,11 +33,12 @@
 pub mod operations;
 pub mod types;
 pub mod client;
-pub use client::Client;
+pub use client::{Client, oauth};
 pub mod server;
 pub use server::{Api, Operation, Context, Rejection, Server};
 pub use ::honig::{
-    ApiError, BuildError, ClientError, CookieCredential, DecimalStr, EmailStr, Granted,
-    InstanceLocation, Message, Passed, Pkce, ProblemSchema, Reason, Request, Response,
-    Secured, ServerUrl, SetCookie, Token, Transport, Verified, Violation, send,
+    ApiError, BuildError, ClientError, CookieCredential, Credential, DecimalStr,
+    EmailStr, Granted, InstanceLocation, Message, Passed, Pkce, ProblemSchema, Reason,
+    Request, Response, Secured, ServerUrl, SetCookie, Token, Transport, Verified,
+    Violation, send,
 };

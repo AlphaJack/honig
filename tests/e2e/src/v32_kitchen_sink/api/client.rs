@@ -24,40 +24,6 @@ impl std::fmt::Debug for Client {
     }
 }
 impl Client {
-    #[deprecated = "the security scheme is deprecated"]
-    #[must_use]
-    pub fn authorization_url_oauth2(
-        client_id: &str,
-        redirect_uri: &str,
-        scopes: &[ops::Oauth2Scope],
-        state: &str,
-        pkce: &::honig::Pkce,
-    ) -> String {
-        ::honig::__private::authorization_url(
-            "https://example.com/auth",
-            client_id,
-            redirect_uri,
-            scopes.iter().copied().map(ops::Oauth2Scope::as_str),
-            state,
-            pkce,
-        )
-    }
-    #[deprecated = "the security scheme is deprecated"]
-    #[must_use]
-    pub fn implicit_url_oauth2(
-        client_id: &str,
-        redirect_uri: &str,
-        scopes: &[ops::Oauth2Scope],
-        state: &str,
-    ) -> String {
-        ::honig::__private::implicit_url(
-            "https://example.com/auth",
-            client_id,
-            redirect_uri,
-            scopes.iter().copied().map(ops::Oauth2Scope::as_str),
-            state,
-        )
-    }
     pub fn new(transport: impl ::honig::Transport) -> Self {
         Self {
             transport: ::honig::__private::BoxTransport::new(transport),
@@ -72,166 +38,38 @@ impl Client {
         ("oauth2", "Client::with_oauth2"),
     ];
     #[must_use]
-    pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
+    pub fn with_bearer(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
     pub fn with_basic(mut self, user: &str, password: &str) -> Self {
-        self.credentials.insert("basic".to_owned(), Some(format!("{user}:{password}")));
+        self.credentials
+            .insert(
+                "basic".to_owned(),
+                Some(::honig::Credential::Value(format!("{user}:{password}"))),
+            );
         self
     }
     #[must_use]
-    pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
+    pub fn with_api_key(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_oidc(mut self, value: impl Into<String>) -> Self {
+    pub fn with_oidc(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("oidc".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
-    pub fn with_oauth2(mut self, value: impl Into<String>) -> Self {
+    pub fn with_oauth2(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
 }
 impl Client {
-    #[deprecated = "the security scheme is deprecated"]
-    pub async fn authorize_oauth2(
-        mut self,
-        client_id: &str,
-        client_secret: &str,
-        scopes: &[ops::Oauth2Scope],
-    ) -> Result<Self, ::honig::ClientError> {
-        let token = ::honig::__private::client_credentials(
-                &self.transport,
-                "https://example.com/token",
-                client_id,
-                client_secret,
-                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
-            )
-            .await?;
-        self.credentials.insert("oauth2".to_owned(), Some(token.access_token));
-        Ok(self)
-    }
-    #[deprecated = "the security scheme is deprecated"]
-    pub async fn device_start_oauth2(
-        &self,
-        client_id: &str,
-        scopes: &[ops::Oauth2Scope],
-    ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
-        ::honig::__private::device_authorization(
-                &self.transport,
-                "https://example.com/device",
-                client_id,
-                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
-            )
-            .await
-    }
-    #[deprecated = "the security scheme is deprecated"]
-    pub async fn device_poll_oauth2(
-        &mut self,
-        client_id: &str,
-        code: &::honig::DeviceCode,
-    ) -> Result<::honig::DevicePoll, ::honig::ClientError> {
-        let poll = ::honig::__private::device_token(
-                &self.transport,
-                "https://example.com/token",
-                client_id,
-                &code.device_code,
-            )
-            .await?;
-        if let ::honig::DevicePoll::Ready(token) = &poll {
-            self.credentials
-                .insert("oauth2".to_owned(), Some(token.access_token.clone()));
-        }
-        Ok(poll)
-    }
-    pub async fn discover_oidc(
-        &self,
-    ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
-        ::honig::__private::discover(
-                &self.transport,
-                "https://example.com/.well-known/openid-configuration",
-            )
-            .await
-    }
-    #[deprecated = "the security scheme is deprecated"]
-    pub async fn authorize_password_oauth2(
-        &mut self,
-        client_id: &str,
-        client_secret: Option<&str>,
-        username: &str,
-        password: &str,
-        scopes: &[ops::Oauth2Scope],
-    ) -> Result<::honig::Token, ::honig::ClientError> {
-        let token = ::honig::__private::password_grant(
-                &self.transport,
-                "https://example.com/token",
-                username,
-                password,
-                client_id,
-                client_secret,
-                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
-            )
-            .await?;
-        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
-        Ok(token)
-    }
-    #[deprecated = "the security scheme is deprecated"]
-    pub async fn exchange_code_oauth2(
-        &mut self,
-        client_id: &str,
-        client_secret: Option<&str>,
-        code: &str,
-        redirect_uri: &str,
-        pkce: &::honig::Pkce,
-    ) -> Result<::honig::Token, ::honig::ClientError> {
-        let token = ::honig::__private::exchange_code(
-                &self.transport,
-                "https://example.com/token",
-                code,
-                redirect_uri,
-                client_id,
-                client_secret,
-                pkce,
-            )
-            .await?;
-        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
-        Ok(token)
-    }
-    #[deprecated = "the security scheme is deprecated"]
-    pub async fn refresh_oauth2(
-        &mut self,
-        client_id: &str,
-        client_secret: Option<&str>,
-        refresh_token: &str,
-    ) -> Result<::honig::Token, ::honig::ClientError> {
-        let token = ::honig::__private::refresh_token(
-                &self.transport,
-                "https://example.com/refresh",
-                refresh_token,
-                client_id,
-                client_secret,
-            )
-            .await?;
-        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
-        Ok(token)
-    }
-    #[deprecated = "the security scheme is deprecated"]
-    pub async fn discover_oauth2(
-        &self,
-    ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
-        ::honig::__private::discover(
-                &self.transport,
-                "https://example.com/.well-known/oauth-authorization-server",
-            )
-            .await
-    }
     pub async fn submit_form(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::submit_form::Params>,
@@ -275,11 +113,13 @@ impl Client {
             )?,
         );
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "submit_form",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -320,11 +160,13 @@ impl Client {
         ::honig::Message::set_header(&mut req, "Accept", "application/octet-stream")?;
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "put_blob",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -409,11 +251,13 @@ impl Client {
         ::honig::Message::set_header(&mut req, "Accept", "application/octet-stream")?;
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "put_blob",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {
@@ -564,11 +408,13 @@ impl Client {
         )?;
         ::honig::__private::set_cookies(&mut req, cookies)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "list_products",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -768,11 +614,13 @@ impl Client {
         )?;
         ::honig::__private::set_cookies(&mut req, cookies)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "list_products",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
@@ -907,11 +755,13 @@ impl Client {
             }
         }
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_1,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_1,
+                Self::WITH,
+                "create_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -956,11 +806,13 @@ impl Client {
             );
         }
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "search_products",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -998,11 +850,13 @@ impl Client {
             ::honig::Message::set_header(&mut req, "X-Trace", h)?;
         }
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "copy_products",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1034,11 +888,13 @@ impl Client {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "get_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1073,11 +929,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "put_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1108,11 +966,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("DELETE", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "delete_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1143,11 +1003,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("OPTIONS", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "options_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1178,11 +1040,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("HEAD", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "head_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1213,11 +1077,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PATCH", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "patch_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1248,11 +1114,13 @@ impl Client {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("TRACE", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "trace_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1288,11 +1156,13 @@ impl Client {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "search",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let again = ::honig::__private::resendable(&req);
         let resp = ::honig::send_streaming(&self.transport, req).await?;
@@ -1329,6 +1199,183 @@ impl Client {
         Ok(::honig::Streamed::Whole(other?))
     }
 }
+/// The `OAuth2` flows of each scheme. Each function uses only the transport of the client and changes
+/// none of its credentials.
+pub mod oauth {
+    ///The flows of the scheme `oidc`.
+    pub mod oidc {
+        use super::super::Client;
+        /// Fetches the metadata of the authorization server.
+        pub async fn discover(
+            client: &Client,
+        ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
+            ::honig::__private::discover(
+                    &client.transport,
+                    "https://example.com/.well-known/openid-configuration",
+                )
+                .await
+        }
+    }
+    ///The flows of the scheme `oauth2`.
+    pub mod oauth2 {
+        use super::super::Client;
+        use super::super::ops;
+        /// Fetches a token with the client credentials grant. Pass its `access_token` to the setter of the scheme.
+        #[deprecated = "the security scheme is deprecated"]
+        pub async fn client_credentials(
+            client: &Client,
+            client_id: &str,
+            client_secret: &str,
+            scopes: &[ops::Oauth2Scope],
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::client_credentials(
+                    &client.transport,
+                    "https://example.com/token",
+                    client_id,
+                    client_secret,
+                    scopes.iter().copied().map(ops::Oauth2Scope::as_str),
+                )
+                .await
+        }
+        /// Fetches a token with the password grant. Pass its `access_token` to the setter of the scheme.
+        #[deprecated = "the security scheme is deprecated"]
+        pub async fn password(
+            client: &Client,
+            client_id: &str,
+            client_secret: Option<&str>,
+            username: &str,
+            password: &str,
+            scopes: &[ops::Oauth2Scope],
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::password_grant(
+                    &client.transport,
+                    "https://example.com/token",
+                    username,
+                    password,
+                    client_id,
+                    client_secret,
+                    scopes.iter().copied().map(ops::Oauth2Scope::as_str),
+                )
+                .await
+        }
+        /// Returns the page of the authorization code flow to send the user to. It sends nothing.
+        #[deprecated = "the security scheme is deprecated"]
+        #[must_use]
+        pub fn authorization_url(
+            client_id: &str,
+            redirect_uri: &str,
+            scopes: &[ops::Oauth2Scope],
+            state: &str,
+            pkce: &::honig::Pkce,
+        ) -> String {
+            ::honig::__private::authorization_url(
+                "https://example.com/auth",
+                client_id,
+                redirect_uri,
+                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
+                state,
+                pkce,
+            )
+        }
+        /// Exchanges the code that the user came back with for a token. Pass its `access_token` to the setter of
+        /// the scheme.
+        #[deprecated = "the security scheme is deprecated"]
+        pub async fn exchange_code(
+            client: &Client,
+            client_id: &str,
+            client_secret: Option<&str>,
+            code: &str,
+            redirect_uri: &str,
+            pkce: &::honig::Pkce,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::exchange_code(
+                    &client.transport,
+                    "https://example.com/token",
+                    code,
+                    redirect_uri,
+                    client_id,
+                    client_secret,
+                    pkce,
+                )
+                .await
+        }
+        /// Returns the page of the implicit flow to send the user to. It sends nothing.
+        #[deprecated = "the security scheme is deprecated"]
+        #[must_use]
+        pub fn implicit_url(
+            client_id: &str,
+            redirect_uri: &str,
+            scopes: &[ops::Oauth2Scope],
+            state: &str,
+        ) -> String {
+            ::honig::__private::implicit_url(
+                "https://example.com/auth",
+                client_id,
+                redirect_uri,
+                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
+                state,
+            )
+        }
+        /// Starts the device flow: the code that the user enters elsewhere.
+        #[deprecated = "the security scheme is deprecated"]
+        pub async fn device_start(
+            client: &Client,
+            client_id: &str,
+            scopes: &[ops::Oauth2Scope],
+        ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
+            ::honig::__private::device_authorization(
+                    &client.transport,
+                    "https://example.com/device",
+                    client_id,
+                    scopes.iter().copied().map(ops::Oauth2Scope::as_str),
+                )
+                .await
+        }
+        /// Asks once whether the user entered the code. A `Ready` token goes to the setter of the scheme.
+        #[deprecated = "the security scheme is deprecated"]
+        pub async fn device_poll(
+            client: &Client,
+            client_id: &str,
+            code: &::honig::DeviceCode,
+        ) -> Result<::honig::DevicePoll, ::honig::ClientError> {
+            ::honig::__private::device_token(
+                    &client.transport,
+                    "https://example.com/token",
+                    client_id,
+                    &code.device_code,
+                )
+                .await
+        }
+        /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
+        #[deprecated = "the security scheme is deprecated"]
+        pub async fn refresh(
+            client: &Client,
+            client_id: &str,
+            client_secret: Option<&str>,
+            refresh_token: &str,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::refresh_token(
+                    &client.transport,
+                    "https://example.com/refresh",
+                    refresh_token,
+                    client_id,
+                    client_secret,
+                )
+                .await
+        }
+        /// Fetches the metadata of the authorization server.
+        #[deprecated = "the security scheme is deprecated"]
+        pub async fn discover(
+            client: &Client,
+        ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
+            ::honig::__private::discover(
+                    &client.transport,
+                    "https://example.com/.well-known/oauth-authorization-server",
+                )
+                .await
+        }
+    }
+}
 #[derive(Clone)]
 pub struct WebhookClient {
     pub(super) transport: ::honig::__private::BoxTransport,
@@ -1356,29 +1403,33 @@ impl WebhookClient {
         ("oauth2", "WebhookClient::with_oauth2"),
     ];
     #[must_use]
-    pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
+    pub fn with_bearer(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
     pub fn with_basic(mut self, user: &str, password: &str) -> Self {
-        self.credentials.insert("basic".to_owned(), Some(format!("{user}:{password}")));
+        self.credentials
+            .insert(
+                "basic".to_owned(),
+                Some(::honig::Credential::Value(format!("{user}:{password}"))),
+            );
         self
     }
     #[must_use]
-    pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
+    pub fn with_api_key(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_oidc(mut self, value: impl Into<String>) -> Self {
+    pub fn with_oidc(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("oidc".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
-    pub fn with_oauth2(mut self, value: impl Into<String>) -> Self {
+    pub fn with_oauth2(mut self, value: impl Into<::honig::Credential>) -> Self {
         self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
@@ -1401,11 +1452,13 @@ impl WebhookClient {
             );
         }
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "new_product",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1437,11 +1490,13 @@ impl WebhookClient {
             );
         }
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "on_sold",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -1464,11 +1519,13 @@ impl WebhookClient {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::apply_auth(
-            &mut req,
-            &self.credentials,
-            ops::SECURITY_0,
-            Self::WITH,
-        )?;
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                "shared",
+            )
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

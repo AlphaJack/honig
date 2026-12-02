@@ -61,14 +61,15 @@ async fn a_304_says_the_held_copy_is_current() {
 }
 
 /// Signs in on another device. The user opens a page and types the code. Meanwhile this polls until they did.
-async fn sign_in(client: &mut api::Client) -> Result<(), api::ClientError> {
-    let code = client.device_start_oauth2("shop-cli", &[ops::Oauth2Scope::ReadProducts]).await?;
+/// Returns a client that sends their token.
+async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> {
+    let code = api::oauth::oauth2::device_start(client, "shop-cli", &[ops::Oauth2Scope::ReadProducts]).await?;
     println!("Open {} and enter {}", code.verification_uri, code.user_code);
     let mut wait = Duration::from_secs(code.interval);
     loop {
         tokio::time::sleep(wait).await;
-        match client.device_poll_oauth2("shop-cli", &code).await? {
-            api::DevicePoll::Ready(_) => return Ok(()), // the token is now the client's credential
+        match api::oauth::oauth2::device_poll(client, "shop-cli", &code).await? {
+            api::DevicePoll::Ready(token) => return Ok(client.clone().with_oauth2(token.access_token)),
             api::DevicePoll::Pending => {}
             // RFC 8628 section 3.5: wait five seconds longer from now on.
             api::DevicePoll::SlowDown => wait += Duration::from_secs(5),
@@ -82,7 +83,7 @@ async fn the_device_flow_polls_until_the_token_is_ready() {
     let json = |status, body: serde_json::Value| {
         honig::__private::body_response(status, "application/json", body.to_string().into_bytes())
     };
-    let mut client = shop(move |req| {
+    let client = shop(move |req| {
         std::future::ready(if req.uri().to_string().ends_with("/oauth/device") {
             json(
                 200,
@@ -95,7 +96,7 @@ async fn the_device_flow_polls_until_the_token_is_ready() {
             json(200, serde_json::json!({"access_token": "t", "token_type": "Bearer"}))
         })
     });
-    sign_in(&mut client).await.unwrap();
+    sign_in(&client).await.unwrap();
 }
 
 /// Every product event of the feed decoded as they arrive. The feed ends with `data: [DONE]`. That is not an event.

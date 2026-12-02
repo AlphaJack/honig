@@ -36,7 +36,8 @@ impl Client {
             "application/json",
             ::honig::__private::json_encode(&p.body)?,
         );
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH, "a")
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -64,7 +65,8 @@ impl Client {
             "application/json",
             ::honig::__private::json_encode(&p.body)?,
         );
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH, "b")
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -92,7 +94,8 @@ impl Client {
             "application/json",
             ::honig::__private::json_encode(&p.body)?,
         );
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH)?;
+        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH, "c")
+            .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
