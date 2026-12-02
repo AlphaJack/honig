@@ -346,13 +346,8 @@ fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<E
 fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
     let deps = settings::Manifest::load(manifest).unwrap_or_default();
     for cfg in cfgs {
-        let module = module_name(cfg);
-        let declared = ["lib.rs", "main.rs"]
-            .iter()
-            .filter_map(|r| crate::disk::read(&cfg.root.join("src").join(r)).ok())
-            .any(|t| t.contains(&format!("mod {module};")) || t.contains(&format!("mod {module} ")));
-        if !declared {
-            eprintln!("hint: add `pub mod {module};` to src/lib.rs (or src/main.rs)");
+        if let Some(hint) = undeclared(cfg) {
+            eprintln!("{hint}");
         }
     }
     let runtime = deps.runtime().is_none().then(|| crate::manifest::add_line(runtime));
@@ -360,6 +355,27 @@ fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
     if !lines.is_empty() {
         eprintln!("hint: generated code needs these dependencies. Run:\n\n{}", lines.join("\n"));
     }
+}
+
+/// The hint to declare the module of `cfg` in its parent, when the parent does not. The parent of `src/api` is
+/// `src/lib.rs` or `src/main.rs`, and the parent of `src/api/public` is `src/api/mod.rs` or `src/api.rs`.
+fn undeclared(cfg: &settings::Settings) -> Option<String> {
+    let module = module_name(cfg);
+    let output = cfg.output_path();
+    let dir = output.parent()?;
+    let src = cfg.root.join("src");
+    let parents = if dir == src {
+        [src.join("lib.rs"), src.join("main.rs")]
+    } else {
+        [dir.join(crate::disk::ROOT_FILE), dir.with_extension("rs")]
+    };
+    let declared = parents
+        .iter()
+        .filter_map(|p| crate::disk::read(p).ok())
+        .any(|t| t.contains(&format!("mod {module};")) || t.contains(&format!("mod {module} ")));
+    let shown = |p: &Path| p.strip_prefix(&cfg.root).unwrap_or(p).display().to_string();
+    let [first, second] = &parents;
+    (!declared).then(|| format!("hint: add `pub mod {module};` to {} (or {})", shown(first), shown(second)))
 }
 
 /// Returns the name that the crate refers to the module of `cfg` by: the last part of its `output`.
@@ -508,8 +524,22 @@ pub fn usage() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::serde_lines;
-    use crate::settings::Manifest;
+    use super::{serde_lines, undeclared};
+    use crate::settings::{Manifest, Settings};
+
+    /// A nested output is declared in its parent module, not in `src/lib.rs`.
+    #[test]
+    fn the_hint_names_the_parent_of_a_nested_output() {
+        let root = std::env::temp_dir().join(format!("honig-parent-hint-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("src/api")).unwrap();
+        let cfg = Settings { root: root.clone(), output: "src/api/public".into(), ..Settings::default() };
+        assert_eq!(undeclared(&cfg).as_deref(), Some("hint: add `pub mod public;` to src/api/mod.rs (or src/api.rs)"));
+        std::fs::write(root.join("src/api/mod.rs"), "pub mod public;\n").unwrap();
+        assert_eq!(undeclared(&cfg), None);
+        let top = Settings { root: root.clone(), output: "src/api".into(), ..Settings::default() };
+        assert_eq!(undeclared(&top).as_deref(), Some("hint: add `pub mod api;` to src/lib.rs (or src/main.rs)"));
+        std::fs::remove_dir_all(&root).ok();
+    }
 
     #[test]
     fn init_says_the_cargo_add_lines_of_the_missing_serde_crates() {
