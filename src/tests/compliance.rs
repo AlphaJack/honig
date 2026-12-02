@@ -1794,3 +1794,19 @@ fn an_xml_list_or_value_is_typed_and_a_root_without_a_name_is_a_warning() {
         }
     }
 }
+
+/// A link with both `operationId` and `operationRef` fails generation, in `components.links` as in a response.
+#[test]
+fn a_component_link_with_an_operation_id_and_ref_fails_generation() {
+    let both = json!({"operationId": "a", "operationRef": "#/paths/~1a/get"});
+    let mut d =
+        doc(&json!({"/a": {"get": {"operationId": "a", "responses": {"204": {"description": "ok"}}}}}), &json!({}));
+    d["components"]["links"] = json!({"Both": both});
+    let path = common::write("link-both", &d, &[]);
+    let err = crate::generate::generate(&path, &Options::default()).expect_err("must refuse");
+    assert!(
+        err.iter().any(|d| d.pointer == "/components/links/Both" && d.message.contains("mutually exclusive")),
+        "{:#?}",
+        err.0
+    );
+}
