@@ -137,7 +137,7 @@ pub(crate) fn media_essence(ct: &str) -> &str {
 }
 
 /// Does `text` end with `suffix`, ignoring ASCII case?
-#[cfg(feature = "xml")]
+#[cfg(any(feature = "xml", feature = "multipart"))]
 fn ends_with_ignore_case(text: &str, suffix: &str) -> bool {
     text.len() >= suffix.len() && text.as_bytes()[text.len() - suffix.len()..].eq_ignore_ascii_case(suffix.as_bytes())
 }
@@ -160,8 +160,8 @@ pub fn media_matches(actual: &str, declared: &str) -> bool {
 /// Is this part content type JSON?
 #[cfg(feature = "multipart")]
 pub(crate) fn json_type(ct: &str) -> bool {
-    let m = ct.split(';').next().unwrap_or("").trim();
-    m == "application/json" || m.ends_with("+json") || m.ends_with("/json")
+    let m = media_essence(ct);
+    ends_with_ignore_case(m, "/json") || ends_with_ignore_case(m, "+json")
 }
 
 /// Returns an XML media type (`application/xml`, `text/xml` or `+xml`). Parameters are ignored.
@@ -234,7 +234,7 @@ mod tests {
     #[cfg(feature = "multipart")]
     #[test]
     fn json_types_end_in_json() {
-        for json in ["application/json", "application/problem+json", "text/json; charset=utf-8"] {
+        for json in ["application/json", "application/problem+json", "text/json; charset=utf-8", "Application/JSON"] {
             assert!(super::json_type(json), "{json}");
         }
         assert!(!super::json_type("text/plain"));
