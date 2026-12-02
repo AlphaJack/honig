@@ -41,6 +41,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; bord
 header h1 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
 header h1 img { width: 22px; height: 22px; }
 header h1 span { color: var(--muted); font-weight: 400; font-size: 14px; }
+header .build { color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
 header label { display: flex; align-items: center; gap: 4px; color: var(--muted); cursor: pointer; }
 header .book { color: var(--muted); text-decoration: none; }
 header .book:hover { color: var(--accent); }
@@ -165,6 +166,7 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 <header>
   <h1><img src="favicon.svg" alt="">Honig <span>Playground</span></h1>
   <a href="../" class="book">Book</a>
+  <span class="build" title="The version and the commit this page was built from">x.y.z · local</span>
   <div class="search"><input type="search" id="search" placeholder="Search generated files"></div>
   <div id="stats">Loading generator…</div>
 </header>
@@ -195,13 +197,13 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 
 
 <script type="module">
-// The docs job writes the generator's version over `x.y.z`: a browser fetches the module again after a release only.
-// A local copy keeps the placeholder and fetches it on every load.
-const VERSION = 'x.y.z';
+// The docs job writes the generator's version over `x.y.z` and the commit over `local`: a browser fetches the module
+// again for a new commit only. A local copy keeps the placeholders and fetches it on every load.
+const COMMIT = 'local';
 let worker = null;
 
 function startWorker() {
-  worker = new Worker(`worker.js?v=${/^\d/.test(VERSION) ? VERSION : Date.now()}`, { type: 'module' });
+  worker = new Worker(`worker.js?v=${/^[0-9a-f]+$/.test(COMMIT) ? COMMIT : Date.now()}`, { type: 'module' });
   worker.onmessage = finished;
   // A failure that the worker cannot catch, such as a module that does not load: the run ends with it.
   worker.onerror = (e) => { e.preventDefault(); finished({ data: { unloaded: e.message || 'worker.js or the wasm module did not load', ms: 0 } }); };
