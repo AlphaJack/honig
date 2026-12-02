@@ -45,7 +45,8 @@ jobs:
           out=target/book/playground
           wasm-bindgen --target web --no-typescript --out-dir "$out/pkg" docs/playground/target/wasm32-unknown-unknown/release/honig_playground.wasm
           mkdir -p "$out/examples"
-          sed "s/x\.y\.z/$version/g" docs/playground/index.html > "$out/index.html"
+          commit=$(git rev-parse --short HEAD)
+          sed -e "s/x\.y\.z/$version/g" -e "s/· local/· $commit/" -e "s/'local'/'$commit'/" docs/playground/index.html > "$out/index.html"
           cp docs/playground/worker.js docs/book/src/assets/favicon.svg "$out/"
           cp tests/fixtures/v32/shop.yaml "$out/examples/honey-shop.yaml"
       - name: Configure GitHub Pages
