@@ -524,10 +524,10 @@ fn typed_arg(space: &Space<'_>, field: &impl Field) -> TokenStream {
     quote!(#n: #t)
 }
 
-/// Returns an argument of `Params::new`: text accepts anything that converts into it.
+/// Returns an argument of `Params::new`: it accepts anything that converts into it when [`converts`](crate::emit::rust::syntax::converts).
 fn new_arg(space: &Space<'_>, p: &Param) -> TokenStream {
     let (n, t) = (snake_ident(&p.name), p.rust_ty(space));
-    if crate::emit::rust::syntax::is_text(space, &p.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
+    if crate::emit::rust::syntax::converts(space, &p.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
 }
 
 /// Returns `Params::new(required...)`: the one constructor that every operation gets. Path
@@ -541,11 +541,15 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
     let body = op.body.as_ref().filter(|b| b.required).map(|b| body_ty(space, &b.contents, "Body"));
     let count = args.len() + usize::from(body.is_some());
     let arg_list = args.iter().map(|p| new_arg(space, p));
-    let body_arg = body.as_ref().map(|t| quote!(body: #t));
-    let text = |p: &Param| crate::emit::rust::syntax::is_text(space, &p.ty);
+    let blob = op
+        .body
+        .as_ref()
+        .is_some_and(|b| b.required && matches!(&b.contents[..], [c] if crate::emit::rust::http::shared::blob(c)));
+    let body_arg = body.as_ref().map(|t| if blob { quote!(body: impl Into<#t>) } else { quote!(body: #t) });
+    let into = |p: &Param| crate::emit::rust::syntax::converts(space, &p.ty);
     let inits = op.params.iter().map(|p| {
         let n = snake_ident(&p.name);
-        if is_arg(p) && text(p) {
+        if is_arg(p) && into(p) {
             return quote!(#n: #n.into(),);
         }
         if is_arg(p) {
@@ -553,7 +557,11 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
         }
         param_init(space, p, &n)
     });
-    let body_init = op.body.as_ref().map(|b| if b.required { quote!(body,) } else { quote!(body: None,) });
+    let body_init = op.body.as_ref().map(|b| match (b.required, blob) {
+        (true, true) => quote!(body: body.into(),),
+        (true, false) => quote!(body,),
+        (false, _) => quote!(body: None,),
+    });
     let part_types_init = crate::emit::rust::http::shared::part_types_init(op);
     let media_init = crate::emit::rust::http::shared::media_init(op);
     let all_args = arg_list.chain(body_arg);
@@ -563,7 +571,7 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
         .then(|| quote!(#![allow(clippy::too_many_arguments, reason = "one argument per required parameter")]));
     // Every other field starts as `None`: nothing to evaluate at run time.
     // `Into::into` is no `const fn`.
-    let converts = args.iter().any(|p| text(p));
+    let converts = blob || args.iter().any(|p| into(p));
     let constness =
         (!converts && op.params.iter().filter(|p| !is_arg(p)).all(|p| const_default(space, p))).then(|| quote!(const));
     let default = (count == 0).then(|| quote!(::honig::default_from_new!(Params);));

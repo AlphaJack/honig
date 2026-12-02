@@ -157,8 +157,10 @@ pub mod get_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -782,8 +784,8 @@ pub mod cancel_order {
     }
     impl Params {
         #[must_use]
-        pub const fn new(order_id: i64) -> Self {
-            Self { order_id }
+        pub fn new(order_id: impl Into<i64>) -> Self {
+            Self { order_id: order_id.into() }
         }
     }
     pub mod builders {
@@ -849,8 +851,11 @@ pub mod set_gift_note {
     }
     impl Params {
         #[must_use]
-        pub const fn new(order_id: i64, body: types::SetGiftNoteBody) -> Self {
-            Self { order_id, body }
+        pub fn new(order_id: impl Into<i64>, body: types::SetGiftNoteBody) -> Self {
+            Self {
+                order_id: order_id.into(),
+                body,
+            }
         }
     }
     pub mod builders {

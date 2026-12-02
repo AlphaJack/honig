@@ -157,11 +157,11 @@ pub mod put_blob {
     }
     impl Params {
         #[must_use]
-        pub fn new(id: impl Into<String>, body: ::honig::Blob) -> Self {
+        pub fn new(id: impl Into<String>, body: impl Into<::honig::Blob>) -> Self {
             Self {
                 id: id.into(),
                 legacy: None,
-                body,
+                body: body.into(),
             }
         }
     }
@@ -714,8 +714,10 @@ pub mod get_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -778,8 +780,10 @@ pub mod put_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -832,8 +836,10 @@ pub mod delete_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -886,8 +892,10 @@ pub mod options_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -940,8 +948,10 @@ pub mod head_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -994,8 +1004,10 @@ pub mod patch_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -1048,8 +1060,10 @@ pub mod trace_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {

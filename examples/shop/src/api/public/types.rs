@@ -95,9 +95,9 @@ impl Product {
 }
 impl Jar {
     #[must_use]
-    pub fn new(id: i64, name: impl Into<String>) -> Self {
+    pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
-            id,
+            id: id.into(),
             kind: JarKind {},
             name: name.into(),
             raw: None,
@@ -131,9 +131,9 @@ impl Jar {
 }
 impl Course {
     #[must_use]
-    pub fn new(id: i64, name: impl Into<String>) -> Self {
+    pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
-            id,
+            id: id.into(),
             kind: CourseKind {},
             name: name.into(),
             seats: ::honig::Nullable::Absent,
@@ -370,12 +370,16 @@ pub enum OrderStatus {
 }
 impl OrderStatusChange {
     #[must_use]
-    pub const fn new(
-        order_id: i64,
+    pub fn new(
+        order_id: impl Into<i64>,
         status: OrderStatus,
         at: ::honig::jiff::Timestamp,
     ) -> Self {
-        Self { order_id, status, at }
+        Self {
+            order_id: order_id.into(),
+            status,
+            at,
+        }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]

@@ -70,8 +70,11 @@ pub mod put_blob {
     }
     impl Params {
         #[must_use]
-        pub fn new(id: impl Into<String>, body: ::honig::Blob) -> Self {
-            Self { id: id.into(), body }
+        pub fn new(id: impl Into<String>, body: impl Into<::honig::Blob>) -> Self {
+            Self {
+                id: id.into(),
+                body: body.into(),
+            }
         }
     }
     pub mod builders {

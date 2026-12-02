@@ -467,9 +467,9 @@ pub mod get_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
+        pub fn new(product_id: impl Into<i64>) -> Self {
             Self {
-                product_id,
+                product_id: product_id.into(),
                 if_none_match: None,
             }
         }
@@ -578,8 +578,10 @@ pub mod delete_product {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -636,8 +638,10 @@ pub mod get_product_photo {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64) -> Self {
-            Self { product_id }
+        pub fn new(product_id: impl Into<i64>) -> Self {
+            Self {
+                product_id: product_id.into(),
+            }
         }
     }
     pub mod builders {
@@ -701,11 +705,11 @@ pub mod put_product_photo {
     }
     impl Params {
         #[must_use]
-        pub const fn new(product_id: i64, body: ::honig::Blob) -> Self {
+        pub fn new(product_id: impl Into<i64>, body: impl Into<::honig::Blob>) -> Self {
             Self {
-                product_id,
+                product_id: product_id.into(),
                 if_match: None,
-                body,
+                body: body.into(),
             }
         }
     }

@@ -779,8 +779,8 @@ pub struct ServerSentEventStreamsBodyItemVariant2Data2(
 }
 impl ServerSentEventStreamsBodyItemVariant2Data2Content {
     #[must_use]
-    pub const fn new(foo: i64) -> Self {
-        Self { foo }
+    pub fn new(foo: impl Into<i64>) -> Self {
+        Self { foo: foo.into() }
     }
 }
 pub type ServerSentEventStreamsBodyItemVariant2Retry = EventRetry;
@@ -1029,9 +1029,9 @@ pub struct Not5ObjectData(pub Not5ObjectDataContent);
 }
 impl Not5ObjectDataContent {
     #[must_use]
-    pub const fn new(foo: i64) -> Self {
+    pub fn new(foo: impl Into<i64>) -> Self {
         Self {
-            foo,
+            foo: foo.into(),
             additional_properties: std::collections::BTreeMap::new(),
         }
     }

@@ -632,8 +632,8 @@ pub struct EventPayload(pub EventPayloadContent);
 }
 impl EventPayloadContent {
     #[must_use]
-    pub const fn new(n: i64) -> Self {
-        Self { n }
+    pub fn new(n: impl Into<i64>) -> Self {
+        Self { n: n.into() }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]

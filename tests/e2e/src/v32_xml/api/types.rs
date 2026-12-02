@@ -47,9 +47,13 @@
 }
 impl Shipment {
     #[must_use]
-    pub fn new(id: i64, recipient: impl Into<String>, parcels: Vec<Parcel>) -> Self {
+    pub fn new(
+        id: impl Into<i64>,
+        recipient: impl Into<String>,
+        parcels: Vec<Parcel>,
+    ) -> Self {
         Self {
-            id,
+            id: id.into(),
             service: None,
             recipient: recipient.into(),
             company: ::honig::Nullable::Absent,
