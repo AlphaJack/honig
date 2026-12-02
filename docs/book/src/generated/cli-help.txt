@@ -1,4 +1,4 @@
-cargo honig: Code generator that turns an OpenAPI 3.2 description into a Rust client and server
+cargo honig: Generates a typed Rust client and server from an OpenAPI description
 
 Usage: cargo honig [OPTIONS] <COMMAND>
 

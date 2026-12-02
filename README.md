@@ -6,7 +6,7 @@
 <img src="https://raw.githubusercontent.com/AlphaJack/honig/main/docs/book/src/assets/favicon.svg" alt="a dripping honeycomb cell" width="64" height="64" align="right">
 
 <!-- ANCHOR: lead -->
-Honig is a code generator that turns an OpenAPI 3.2 description into a Rust client and server.
+Honig generates a typed Rust client and server from an OpenAPI description.
 
 You install two crates:
 
