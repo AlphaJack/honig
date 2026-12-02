@@ -2,6 +2,7 @@
 
 pub(crate) mod checked;
 pub(crate) mod dynamic;
+pub(crate) mod encoding;
 pub(crate) mod http;
 pub(crate) mod media;
 pub(crate) mod names;
