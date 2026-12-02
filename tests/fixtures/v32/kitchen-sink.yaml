@@ -25,8 +25,8 @@ externalDocs: {description: Docs, url: https://example.com/docs}
 security:
   - {}
   - bearer: []
-  - oauth: [read, write]
-    apiKey: []
+  - oauth2: [read, write]
+    api_key: []
 paths:
   /forms:
     post:
@@ -156,7 +156,7 @@ paths:
               responses: {'200': {description: ack}}
           x-callback-ext: yes
         shared: {$ref: '#/components/callbacks/Shared'}
-      security: [{oauth: [write]}]
+      security: [{oauth2: [write]}]
       deprecated: false
       externalDocs: {url: https://example.com/create}
       x-internal: false
@@ -335,10 +335,10 @@ components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
     basic: {type: http, scheme: basic, deprecated: true}
-    apiKey: {type: apiKey, name: X-Key, in: header}
+    api_key: {type: apiKey, name: X-Key, in: header}
     mtls: {type: mutualTLS, description: Client cert}
     oidc: {type: openIdConnect, openIdConnectUrl: https://example.com/.well-known/openid-configuration}
-    oauth:
+    oauth2:
       type: oauth2
       deprecated: true
       oauth2MetadataUrl: https://example.com/.well-known/oauth-authorization-server

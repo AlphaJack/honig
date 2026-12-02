@@ -26,10 +26,10 @@ impl<T: std::fmt::Debug> std::fmt::Debug for Client<T> {
 impl<T> Client<T> {
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
-    pub fn authorization_url_oauth(
+    pub fn authorization_url_oauth2(
         client_id: &str,
         redirect_uri: &str,
-        scopes: &[ops::OauthScope],
+        scopes: &[ops::Oauth2Scope],
         state: &str,
         pkce: &::honig::Pkce,
     ) -> String {
@@ -37,24 +37,24 @@ impl<T> Client<T> {
             "https://example.com/auth",
             client_id,
             redirect_uri,
-            scopes.iter().copied().map(ops::OauthScope::as_str),
+            scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             state,
             pkce,
         )
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
-    pub fn implicit_url_oauth(
+    pub fn implicit_url_oauth2(
         client_id: &str,
         redirect_uri: &str,
-        scopes: &[ops::OauthScope],
+        scopes: &[ops::Oauth2Scope],
         state: &str,
     ) -> String {
         ::honig::__private::implicit_url(
             "https://example.com/auth",
             client_id,
             redirect_uri,
-            scopes.iter().copied().map(ops::OauthScope::as_str),
+            scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             state,
         )
     }
@@ -67,9 +67,9 @@ impl<T> Client<T> {
     const WITH: &[(&str, &str)] = &[
         ("bearer", "Client::with_bearer"),
         ("basic", "Client::with_basic"),
-        ("apiKey", "Client::with_api_key"),
+        ("api_key", "Client::with_api_key"),
         ("oidc", "Client::with_oidc"),
-        ("oauth", "Client::with_oauth"),
+        ("oauth2", "Client::with_oauth2"),
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
@@ -84,7 +84,7 @@ impl<T> Client<T> {
     }
     #[must_use]
     pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKey".to_owned(), Some(value.into()));
+        self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -94,46 +94,46 @@ impl<T> Client<T> {
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
-    pub fn with_oauth(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("oauth".to_owned(), Some(value.into()));
+    pub fn with_oauth2(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
 }
 impl<T: ::honig::Transport> Client<T> {
     #[deprecated = "the security scheme is deprecated"]
-    pub async fn authorize_oauth(
+    pub async fn authorize_oauth2(
         mut self,
         client_id: &str,
         client_secret: &str,
-        scopes: &[ops::OauthScope],
+        scopes: &[ops::Oauth2Scope],
     ) -> Result<Self, ::honig::ClientError> {
         let token = ::honig::__private::client_credentials(
                 &self.transport,
                 "https://example.com/token",
                 client_id,
                 client_secret,
-                scopes.iter().copied().map(ops::OauthScope::as_str),
+                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), Some(token.access_token));
+        self.credentials.insert("oauth2".to_owned(), Some(token.access_token));
         Ok(self)
     }
     #[deprecated = "the security scheme is deprecated"]
-    pub async fn device_start_oauth(
+    pub async fn device_start_oauth2(
         &self,
         client_id: &str,
-        scopes: &[ops::OauthScope],
+        scopes: &[ops::Oauth2Scope],
     ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
         ::honig::__private::device_authorization(
                 &self.transport,
                 "https://example.com/device",
                 client_id,
-                scopes.iter().copied().map(ops::OauthScope::as_str),
+                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             )
             .await
     }
     #[deprecated = "the security scheme is deprecated"]
-    pub async fn device_poll_oauth(
+    pub async fn device_poll_oauth2(
         &mut self,
         client_id: &str,
         code: &::honig::DeviceCode,
@@ -147,7 +147,7 @@ impl<T: ::honig::Transport> Client<T> {
             .await?;
         if let ::honig::DevicePoll::Ready(token) = &poll {
             self.credentials
-                .insert("oauth".to_owned(), Some(token.access_token.clone()));
+                .insert("oauth2".to_owned(), Some(token.access_token.clone()));
         }
         Ok(poll)
     }
@@ -161,13 +161,13 @@ impl<T: ::honig::Transport> Client<T> {
             .await
     }
     #[deprecated = "the security scheme is deprecated"]
-    pub async fn authorize_password_oauth(
+    pub async fn authorize_password_oauth2(
         &mut self,
         client_id: &str,
         client_secret: Option<&str>,
         username: &str,
         password: &str,
-        scopes: &[ops::OauthScope],
+        scopes: &[ops::Oauth2Scope],
     ) -> Result<::honig::Token, ::honig::ClientError> {
         let token = ::honig::__private::password_grant(
                 &self.transport,
@@ -176,14 +176,14 @@ impl<T: ::honig::Transport> Client<T> {
                 password,
                 client_id,
                 client_secret,
-                scopes.iter().copied().map(ops::OauthScope::as_str),
+                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), Some(token.access_token.clone()));
+        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     #[deprecated = "the security scheme is deprecated"]
-    pub async fn exchange_code_oauth(
+    pub async fn exchange_code_oauth2(
         &mut self,
         client_id: &str,
         client_secret: Option<&str>,
@@ -201,11 +201,11 @@ impl<T: ::honig::Transport> Client<T> {
                 pkce,
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), Some(token.access_token.clone()));
+        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     #[deprecated = "the security scheme is deprecated"]
-    pub async fn refresh_oauth(
+    pub async fn refresh_oauth2(
         &mut self,
         client_id: &str,
         client_secret: Option<&str>,
@@ -219,11 +219,11 @@ impl<T: ::honig::Transport> Client<T> {
                 client_secret,
             )
             .await?;
-        self.credentials.insert("oauth".to_owned(), Some(token.access_token.clone()));
+        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     #[deprecated = "the security scheme is deprecated"]
-    pub async fn discover_oauth(
+    pub async fn discover_oauth2(
         &self,
     ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
         ::honig::__private::discover(
@@ -1354,9 +1354,9 @@ impl<T> WebhookClient<T> {
     const WITH: &[(&str, &str)] = &[
         ("bearer", "WebhookClient::with_bearer"),
         ("basic", "WebhookClient::with_basic"),
-        ("apiKey", "WebhookClient::with_api_key"),
+        ("api_key", "WebhookClient::with_api_key"),
         ("oidc", "WebhookClient::with_oidc"),
-        ("oauth", "WebhookClient::with_oauth"),
+        ("oauth2", "WebhookClient::with_oauth2"),
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
@@ -1371,7 +1371,7 @@ impl<T> WebhookClient<T> {
     }
     #[must_use]
     pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKey".to_owned(), Some(value.into()));
+        self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -1381,8 +1381,8 @@ impl<T> WebhookClient<T> {
     }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
-    pub fn with_oauth(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("oauth".to_owned(), Some(value.into()));
+    pub fn with_oauth2(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
 }

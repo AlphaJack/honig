@@ -2,7 +2,7 @@ openapi: 3.2.0
 info: {title: Scopes, version: "1"}
 components:
   securitySchemes:
-    pat:
+    bearer:
       type: http
       scheme: bearer
       description: A personal access token of a shop owner.
@@ -12,15 +12,15 @@ paths:
       operationId: listOrders
       # Either permission is enough (OR).
       security:
-        - pat: ["orders:read"]
-        - pat: ["orders:write"]
+        - bearer: ["orders:read"]
+        - bearer: ["orders:write"]
       responses:
         "204":
           description: Listed.
     post:
       operationId: createOrder
       security:
-        - pat: ["orders:write"]
+        - bearer: ["orders:write"]
       responses:
         "204":
           description: Created.

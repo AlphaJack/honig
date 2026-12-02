@@ -4,7 +4,7 @@ use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
     type Bearer: Clone + Send + Sync + 'static;
     type ApiKey: Clone + Send + Sync + 'static;
-    type Oauth: Clone + Send + Sync + 'static;
+    type Oauth2: Clone + Send + Sync + 'static;
     fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()
     }
@@ -18,13 +18,13 @@ pub trait Api: Send + Sync + Sized + 'static {
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::ApiKey>, ::honig::ApiError>> + Send;
-    fn verify_oauth(
+    fn verify_oauth2(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<
         Output = Result<
-            Option<::honig::Granted<Self::Oauth, OauthScope>>,
+            Option<::honig::Granted<Self::Oauth2, Oauth2Scope>>,
             ::honig::ApiError,
         >,
     > + Send;
@@ -173,7 +173,7 @@ pub enum Credential<'a> {
     /// Client cert
     Mtls,
     Oidc(&'a str),
-    Oauth(&'a str),
+    Oauth2(&'a str),
 }
 #[must_use]
 pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
@@ -191,10 +191,10 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
                     password,
                 })
             }
-            "apiKey" => Some(Credential::ApiKey(value.as_str())),
+            "api_key" => Some(Credential::ApiKey(value.as_str())),
             "mtls" => Some(Credential::Mtls),
             "oidc" => Some(Credential::Oidc(value.as_str())),
-            "oauth" => Some(Credential::Oauth(value.as_str())),
+            "oauth2" => Some(Credential::Oauth2(value.as_str())),
             _ => None,
         })
         .collect()
@@ -202,14 +202,14 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
 pub enum SchemeValue<A: Api> {
     Bearer(A::Bearer),
     ApiKey(A::ApiKey),
-    Oauth(A::Oauth),
+    Oauth2(A::Oauth2),
 }
 impl<A: Api> Clone for SchemeValue<A> {
     fn clone(&self) -> Self {
         match self {
             Self::Bearer(v) => Self::Bearer(v.clone()),
             Self::ApiKey(v) => Self::ApiKey(v.clone()),
-            Self::Oauth(v) => Self::Oauth(v.clone()),
+            Self::Oauth2(v) => Self::Oauth2(v.clone()),
         }
     }
 }
@@ -218,25 +218,25 @@ impl<A: Api> SchemeValue<A> {
     pub fn bearer(self) -> Option<A::Bearer> {
         match self {
             Self::Bearer(v) => Some(v),
-            Self::ApiKey(_) | Self::Oauth(_) => None,
+            Self::ApiKey(_) | Self::Oauth2(_) => None,
         }
     }
     #[must_use]
     pub fn api_key(self) -> Option<A::ApiKey> {
         match self {
             Self::ApiKey(v) => Some(v),
-            Self::Bearer(_) | Self::Oauth(_) => None,
+            Self::Bearer(_) | Self::Oauth2(_) => None,
         }
     }
     #[must_use]
-    pub fn oauth(self) -> Option<A::Oauth> {
+    pub fn oauth2(self) -> Option<A::Oauth2> {
         match self {
-            Self::Oauth(v) => Some(v),
+            Self::Oauth2(v) => Some(v),
             Self::Bearer(_) | Self::ApiKey(_) => None,
         }
     }
 }
-pub use super::operations::OauthScope;
+pub use super::operations::Oauth2Scope;
 const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
     &::honig::ProblemSchema {
         media: "application/problem+json",
@@ -254,11 +254,11 @@ pub mod webhooks {
     use super::super::operations as ops;
     use super::error_schema;
     use std::future::Future;
-    use super::super::operations::OauthScope;
+    use super::super::operations::Oauth2Scope;
     pub trait Api: Send + Sync + Sized + 'static {
         type Bearer: Clone + Send + Sync + 'static;
         type ApiKey: Clone + Send + Sync + 'static;
-        type Oauth: Clone + Send + Sync + 'static;
+        type Oauth2: Clone + Send + Sync + 'static;
         fn error_response(rejection: Rejection) -> ::honig::Response {
             rejection.response()
         }
@@ -276,13 +276,13 @@ pub mod webhooks {
         ) -> impl Future<
             Output = Result<Option<Self::ApiKey>, ::honig::ApiError>,
         > + Send;
-        fn verify_oauth(
+        fn verify_oauth2(
             &self,
             credential: &str,
             request: &::honig::Request,
         ) -> impl Future<
             Output = Result<
-                Option<::honig::Granted<Self::Oauth, OauthScope>>,
+                Option<::honig::Granted<Self::Oauth2, Oauth2Scope>>,
                 ::honig::ApiError,
             >,
         > + Send;
@@ -342,14 +342,14 @@ pub mod webhooks {
     pub enum SchemeValue<A: Api> {
         Bearer(A::Bearer),
         ApiKey(A::ApiKey),
-        Oauth(A::Oauth),
+        Oauth2(A::Oauth2),
     }
     impl<A: Api> Clone for SchemeValue<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v) => Self::Bearer(v.clone()),
                 Self::ApiKey(v) => Self::ApiKey(v.clone()),
-                Self::Oauth(v) => Self::Oauth(v.clone()),
+                Self::Oauth2(v) => Self::Oauth2(v.clone()),
             }
         }
     }
@@ -358,20 +358,20 @@ pub mod webhooks {
         pub fn bearer(self) -> Option<A::Bearer> {
             match self {
                 Self::Bearer(v) => Some(v),
-                Self::ApiKey(_) | Self::Oauth(_) => None,
+                Self::ApiKey(_) | Self::Oauth2(_) => None,
             }
         }
         #[must_use]
         pub fn api_key(self) -> Option<A::ApiKey> {
             match self {
                 Self::ApiKey(v) => Some(v),
-                Self::Bearer(_) | Self::Oauth(_) => None,
+                Self::Bearer(_) | Self::Oauth2(_) => None,
             }
         }
         #[must_use]
-        pub fn oauth(self) -> Option<A::Oauth> {
+        pub fn oauth2(self) -> Option<A::Oauth2> {
             match self {
-                Self::Oauth(v) => Some(v),
+                Self::Oauth2(v) => Some(v),
                 Self::Bearer(_) | Self::ApiKey(_) => None,
             }
         }
@@ -441,7 +441,7 @@ pub mod webhooks {
                                 .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
                         )
                     }
-                    "apiKey" => {
+                    "api_key" => {
                         Ok(
                             api
                                 .verify_api_key(credential, request)
@@ -449,17 +449,17 @@ pub mod webhooks {
                                 .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
                         )
                     }
-                    "oauth" => {
+                    "oauth2" => {
                         Ok(
                             api
-                                .verify_oauth(credential, request)
+                                .verify_oauth2(credential, request)
                                 .await?
                                 .map(|g| ::honig::Verified {
-                                    value: SchemeValue::Oauth(g.value),
+                                    value: SchemeValue::Oauth2(g.value),
                                     scopes: g
                                         .scopes
                                         .into_iter()
-                                        .map(OauthScope::as_str)
+                                        .map(Oauth2Scope::as_str)
                                         .collect(),
                                 }),
                         )
@@ -568,8 +568,8 @@ pub mod webhooks {
                             }
                             2usize => {
                                 Some(
-                                    ops::new_product::Security::OauthAndApiKey(
-                                        values.next()?.oauth()?,
+                                    ops::new_product::Security::Oauth2AndApiKey(
+                                        values.next()?.oauth2()?,
                                         values.next()?.api_key()?,
                                     ),
                                 )
@@ -646,8 +646,8 @@ pub mod webhooks {
                             }
                             2usize => {
                                 Some(
-                                    ops::on_sold::Security::OauthAndApiKey(
-                                        values.next()?.oauth()?,
+                                    ops::on_sold::Security::Oauth2AndApiKey(
+                                        values.next()?.oauth2()?,
                                         values.next()?.api_key()?,
                                     ),
                                 )
@@ -706,8 +706,8 @@ pub mod webhooks {
                             }
                             2usize => {
                                 Some(
-                                    ops::shared::Security::OauthAndApiKey(
-                                        values.next()?.oauth()?,
+                                    ops::shared::Security::Oauth2AndApiKey(
+                                        values.next()?.oauth2()?,
                                         values.next()?.api_key()?,
                                     ),
                                 )
@@ -839,7 +839,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
                     )
                 }
-                "apiKey" => {
+                "api_key" => {
                     Ok(
                         api
                             .verify_api_key(credential, request)
@@ -847,17 +847,17 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
                     )
                 }
-                "oauth" => {
+                "oauth2" => {
                     Ok(
                         api
-                            .verify_oauth(credential, request)
+                            .verify_oauth2(credential, request)
                             .await?
                             .map(|g| ::honig::Verified {
-                                value: SchemeValue::Oauth(g.value),
+                                value: SchemeValue::Oauth2(g.value),
                                 scopes: g
                                     .scopes
                                     .into_iter()
-                                    .map(OauthScope::as_str)
+                                    .map(Oauth2Scope::as_str)
                                     .collect(),
                             }),
                     )
@@ -1001,8 +1001,8 @@ async fn submit_form<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::submit_form::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::submit_form::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1107,8 +1107,8 @@ async fn put_blob<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::put_blob::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::put_blob::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1284,8 +1284,8 @@ async fn list_products<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::list_products::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::list_products::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1400,7 +1400,7 @@ async fn create_product<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => Some(values.next()?.oauth()?),
+                        0usize => Some(values.next()?.oauth2()?),
                         _ => None,
                     }
                 }),
@@ -1487,8 +1487,8 @@ async fn search_products<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::search_products::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::search_products::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1559,8 +1559,8 @@ async fn copy_products<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::copy_products::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::copy_products::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1639,8 +1639,8 @@ async fn get_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::get_product::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::get_product::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1710,8 +1710,8 @@ async fn put_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::put_product::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::put_product::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1783,8 +1783,8 @@ async fn delete_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::delete_product::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::delete_product::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1856,8 +1856,8 @@ async fn options_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::options_product::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::options_product::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -1929,8 +1929,8 @@ async fn head_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::head_product::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::head_product::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -2002,8 +2002,8 @@ async fn patch_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::patch_product::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::patch_product::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -2075,8 +2075,8 @@ async fn trace_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::trace_product::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::trace_product::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )
@@ -2154,8 +2154,8 @@ async fn search<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::search::Security::OauthAndApiKey(
-                                    values.next()?.oauth()?,
+                                ops::search::Security::Oauth2AndApiKey(
+                                    values.next()?.oauth2()?,
                                     values.next()?.api_key()?,
                                 ),
                             )

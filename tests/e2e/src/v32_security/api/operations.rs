@@ -10,11 +10,11 @@ pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
 ];
 #[doc(hidden)]
 pub const SECURITY_2: &[&[::honig::__private::Requirement]] = &[
-    &[(::honig::__private::Scheme::Bearer("oauth"), &["read"])],
+    &[(::honig::__private::Scheme::Bearer("oauth2"), &["read"])],
     &[
         (
             ::honig::__private::Scheme::ApiKey(
-                "key",
+                "api_key",
                 ::honig::__private::KeyIn::Header,
                 "X-Key",
             ),
@@ -24,14 +24,14 @@ pub const SECURITY_2: &[&[::honig::__private::Requirement]] = &[
 ];
 #[doc(hidden)]
 pub const SECURITY_3: &[&[::honig::__private::Requirement]] = &[
-    &[(::honig::__private::Scheme::Bearer("oauth"), &["read", "write"])],
+    &[(::honig::__private::Scheme::Bearer("oauth2"), &["read", "write"])],
 ];
 #[doc(hidden)]
 pub const SECURITY_4: &[&[::honig::__private::Requirement]] = &[
     &[
         (
             ::honig::__private::Scheme::ApiKey(
-                "key",
+                "api_key",
                 ::honig::__private::KeyIn::Header,
                 "X-Key",
             ),
@@ -39,7 +39,7 @@ pub const SECURITY_4: &[&[::honig::__private::Requirement]] = &[
         ),
         (
             ::honig::__private::Scheme::ApiKey(
-                "session",
+                "cookie_key",
                 ::honig::__private::KeyIn::Cookie,
                 "session",
             ),
@@ -49,7 +49,7 @@ pub const SECURITY_4: &[&[::honig::__private::Requirement]] = &[
 ];
 #[doc(hidden)]
 pub const SECURITY_5: &[&[::honig::__private::Requirement]] = &[
-    &[(::honig::__private::Scheme::Basic("login"), &[])],
+    &[(::honig::__private::Scheme::Basic("basic"), &[])],
     &[
         (
             ::honig::__private::Scheme::ApiKey(
@@ -63,20 +63,20 @@ pub const SECURITY_5: &[&[::honig::__private::Requirement]] = &[
 ];
 #[doc(hidden)]
 pub const SECURITY_6: &[&[::honig::__private::Requirement]] = &[
-    &[(::honig::__private::Scheme::MutualTls("cert"), &[])],
+    &[(::honig::__private::Scheme::MutualTls("mtls"), &[])],
 ];
 #[doc(hidden)]
 pub const SECURITY_7: &[&[::honig::__private::Requirement]] = &[
     &[(::honig::__private::Scheme::Bearer("oidc"), &["profile"])],
 ];
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum OauthScope {
+pub enum Oauth2Scope {
     /// Read
     Read,
     /// Write
     Write,
 }
-impl OauthScope {
+impl Oauth2Scope {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -233,14 +233,14 @@ pub mod read {
         }
     }
     pub enum Security<A: super::super::server::Api> {
-        Oauth(A::Oauth),
-        Key(A::Key),
+        Oauth2(A::Oauth2),
+        ApiKey(A::ApiKey),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::Oauth(v0) => Self::Oauth(v0.clone()),
-                Self::Key(v0) => Self::Key(v0.clone()),
+                Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
+                Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
             }
         }
     }
@@ -271,7 +271,7 @@ pub mod write {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Oauth;
+    pub type Security<A> = <A as super::super::server::Api>::Oauth2;
 }
 pub mod checkout {
     pub const METHOD: &str = "POST";
@@ -300,13 +300,13 @@ pub mod checkout {
         }
     }
     pub enum Security<A: super::super::server::Api> {
-        KeyAndSession(A::Key, A::Session),
+        ApiKeyAndCookieKey(A::ApiKey, A::CookieKey),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::KeyAndSession(v0, v1) => {
-                    Self::KeyAndSession(v0.clone(), v1.clone())
+                Self::ApiKeyAndCookieKey(v0, v1) => {
+                    Self::ApiKeyAndCookieKey(v0.clone(), v1.clone())
                 }
             }
         }
@@ -339,13 +339,13 @@ pub mod login {
         }
     }
     pub enum Security<A: super::super::server::Api> {
-        Login(A::Login),
+        Basic(A::Basic),
         QueryKey(A::QueryKey),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::Login(v0) => Self::Login(v0.clone()),
+                Self::Basic(v0) => Self::Basic(v0.clone()),
                 Self::QueryKey(v0) => Self::QueryKey(v0.clone()),
             }
         }
@@ -377,7 +377,7 @@ pub mod cert {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Cert;
+    pub type Security<A> = <A as super::super::server::Api>::Mtls;
 }
 pub mod oidc {
     pub const METHOD: &str = "GET";

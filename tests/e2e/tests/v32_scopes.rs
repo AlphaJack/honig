@@ -1,12 +1,12 @@
 //! Roles on a bearer token (3.1+ Security Requirement role names) in the way that a
 //! fine-grained personal access token carries permissions. Requirements are
-//! OR. A token that grants either permission passes. `verify_pat` returns the
-//! permissions of a token as the typed `PatScope`, and the server checks them.
+//! OR. A token that grants either permission passes. `verify_bearer` returns the
+//! permissions of a token as the typed `BearerScope`, and the server checks them.
 
 use honig::http::StatusCode;
 use std::future::Future;
 
-use e2e::v32_scopes::api::{self, operations as ops, server::PatScope};
+use e2e::v32_scopes::api::{self, operations as ops, server::BearerScope};
 
 fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
     std::future::ready(Ok(r))
@@ -15,23 +15,23 @@ fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
 /// Each token is called after what it may do.
 struct Server;
 
-fn scopes_of(token: &str) -> Option<Vec<PatScope>> {
+fn scopes_of(token: &str) -> Option<Vec<BearerScope>> {
     match token {
-        "read" => Some(vec![PatScope::OrdersRead]),
-        "write" => Some(vec![PatScope::OrdersWrite]),
-        "read+write" => Some(vec![PatScope::OrdersRead, PatScope::OrdersWrite]),
+        "read" => Some(vec![BearerScope::OrdersRead]),
+        "write" => Some(vec![BearerScope::OrdersWrite]),
+        "read+write" => Some(vec![BearerScope::OrdersRead, BearerScope::OrdersWrite]),
         "admin" => Some(vec![]),
         _ => None,
     }
 }
 
 impl api::Api for Server {
-    type Pat = String;
-    async fn verify_pat(
+    type Bearer = String;
+    async fn verify_bearer(
         &self,
         token: &str,
         _: &api::Request,
-    ) -> Result<Option<api::Granted<String, PatScope>>, api::ApiError> {
+    ) -> Result<Option<api::Granted<String, BearerScope>>, api::ApiError> {
         Ok(scopes_of(token).map(|scopes| api::Granted { value: "ann".to_owned(), scopes }))
     }
 
@@ -111,24 +111,24 @@ fn an_operation_without_security_needs_no_scope() {
 
 #[test]
 fn scopes_roundtrip_their_names() {
-    for s in [PatScope::OrdersRead, PatScope::OrdersWrite] {
-        assert_eq!(PatScope::from_name(s.as_str()), Some(s));
+    for s in [BearerScope::OrdersRead, BearerScope::OrdersWrite] {
+        assert_eq!(BearerScope::from_name(s.as_str()), Some(s));
     }
-    assert_eq!(PatScope::from_name("orders:admin"), None);
+    assert_eq!(BearerScope::from_name("orders:admin"), None);
 }
 
 /// Says who sent the request: the text of the token, or nobody for `Bearer anon`.
 struct Named;
 
 impl api::Api for Named {
-    type Pat = String;
+    type Bearer = String;
 
-    async fn verify_pat(
+    async fn verify_bearer(
         &self,
         token: &str,
         _: &api::Request,
-    ) -> Result<Option<api::Granted<String, PatScope>>, api::ApiError> {
-        let scopes = vec![PatScope::OrdersRead, PatScope::OrdersWrite];
+    ) -> Result<Option<api::Granted<String, BearerScope>>, api::ApiError> {
+        let scopes = vec![BearerScope::OrdersRead, BearerScope::OrdersWrite];
         Ok((token != "anon").then(|| api::Granted { value: token.to_owned(), scopes }))
     }
 
@@ -163,13 +163,17 @@ fn each_operation_takes_the_caller_its_security_asks_for() {
     assert_eq!(answer(Named, "GET", "/public", None).status(), 204, "a public operation needs nobody");
 }
 
-/// A server whose handler refuses every token it sees: it was revoked after `verify_pat` checked it.
+/// A server whose handler refuses every token it sees: it was revoked after `verify_bearer` checked it.
 struct Revoked;
 
 impl api::Api for Revoked {
-    type Pat = ();
-    async fn verify_pat(&self, _: &str, _: &api::Request) -> Result<Option<api::Granted<(), PatScope>>, api::ApiError> {
-        Ok(Some(api::Granted { value: (), scopes: vec![PatScope::OrdersRead, PatScope::OrdersWrite] }))
+    type Bearer = ();
+    async fn verify_bearer(
+        &self,
+        _: &str,
+        _: &api::Request,
+    ) -> Result<Option<api::Granted<(), BearerScope>>, api::ApiError> {
+        Ok(Some(api::Granted { value: (), scopes: vec![BearerScope::OrdersRead, BearerScope::OrdersWrite] }))
     }
 
     fn list_orders(

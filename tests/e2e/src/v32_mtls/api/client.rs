@@ -22,7 +22,7 @@ impl<T> Client<T> {
     }
     const WITH: &[(&str, &str)] = &[
         ("bearer", "Client::with_bearer"),
-        ("api_key", "Client::with_api_key"),
+        ("query_key", "Client::with_query_key"),
         ("basic-auth", "Client::with_basic_auth"),
     ];
     #[must_use]
@@ -31,8 +31,8 @@ impl<T> Client<T> {
         self
     }
     #[must_use]
-    pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("api_key".to_owned(), Some(value.into()));
+    pub fn with_query_key(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("query_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
