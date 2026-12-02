@@ -1,6 +1,7 @@
 //! JSON documents: the lookups that every pass shares, pointers (RFC 6901) and the index of `$anchor`s and `$id`s
 //! that resolves local refs. It is a leaf and uses no other module of the generator.
 
+use honig::__private::pct_decode;
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
@@ -141,7 +142,7 @@ fn array_index(token: &str) -> Option<usize> {
 /// Percent-decodes `%XX` escapes of a URI fragment (`#/paths/~1a%7Bb%7D`) as Honig decodes paths and queries. A
 /// fragment that does not decode to UTF-8 stays as written: it then refers to nothing, which is an error.
 pub(crate) fn percent_decode(s: &str) -> String {
-    honig::__private::pct_decode(s).unwrap_or_else(|| s.to_owned())
+    pct_decode(s).unwrap_or_else(|| s.to_owned())
 }
 
 /// A bundled document with an index of anchors and `$id`s.

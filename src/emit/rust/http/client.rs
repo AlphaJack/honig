@@ -4,6 +4,7 @@ mod auth;
 
 pub(crate) use auth::*;
 
+use honig::http::StatusCode;
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
@@ -801,7 +802,7 @@ fn not_modified_guard(op: &Operation) -> Option<TokenStream> {
         return None;
     }
     let fields = conditions.iter().map(|p| snake_ident(&p.name));
-    let not_modified = Literal::u16_unsuffixed(honig::http::StatusCode::NOT_MODIFIED.as_u16());
+    let not_modified = Literal::u16_unsuffixed(StatusCode::NOT_MODIFIED.as_u16());
     Some(quote!(if head.status == #not_modified #(&& p.#fields.is_none())* {
         return Err(::honig::ClientError::UnexpectedStatus { status: head.status, body });
     }))

@@ -1,5 +1,6 @@
 //! The error schema of the server: which response renders a rejection and the conversions to it.
 
+use honig::__private::CLASS;
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
@@ -265,7 +266,7 @@ pub(crate) fn status_match(by_status: &[(Status, TokenStream)], otherwise: &Toke
                 add(if covering.is_some() { &mut codes } else { &mut ranges }, n, (c, c));
             }
             Status::Range(d) if !same(Some(fallback), n) => {
-                add(&mut ranges, n, (d * honig::__private::CLASS, (d + 1) * honig::__private::CLASS - 1));
+                add(&mut ranges, n, (d * CLASS, (d + 1) * CLASS - 1));
             }
             Status::Range(_) | Status::Default => {}
         }

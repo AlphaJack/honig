@@ -13,6 +13,7 @@ mod book;
 mod duplicates;
 mod errors;
 mod expects;
+mod imports;
 mod literals;
 mod names;
 mod paths;
