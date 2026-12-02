@@ -5,8 +5,8 @@ use super::common;
 
 use serde_json::{Value, json};
 
-fn generated(test: &str) -> Vec<(String, String)> {
-    common::generate(test, &spec(), &crate::emit::Options::default())
+fn generated() -> Vec<(String, String)> {
+    common::generate(&spec(), &crate::emit::Options::default())
 }
 
 use common::file;
@@ -50,7 +50,7 @@ fn spec() -> Value {
 
 #[test]
 fn info_fields_document_the_module() {
-    let files = generated("docs-info");
+    let files = generated();
     let m = file(&files, "mod.rs");
     assert!(m.contains("Terms of service: <https://example.com/terms>"), "{m}");
     assert!(m.contains("Contact: Product team, products@example.com"), "{m}");
@@ -60,7 +60,7 @@ fn info_fields_document_the_module() {
 
 #[test]
 fn external_docs_document_types_fields_operations_and_tags() {
-    let files = generated("docs-external");
+    let files = generated();
     let types = file(&files, "types.rs");
     assert!(types.contains("See also: <https://example.com/product>"), "type: {types}");
     assert!(types.contains("See also: Naming (<https://example.com/names>)"), "field: {types}");
@@ -90,7 +90,7 @@ fn a_reference_description_overrides_its_target() {
             "responses": {"Ok": {"description": "Fine"}}
         }),
     );
-    let files = common::generate("ref-description", &doc, &crate::emit::Options::default());
+    let files = common::generate(&doc, &crate::emit::Options::default());
     let ops = file(&files, "operations.rs");
     let (a, b) = ops.split_at(ops.find("pub mod get_b").expect("getB is generated"));
     assert!(a.contains("/// Limit for this call") && a.contains("/// Found the a"), "{a}");

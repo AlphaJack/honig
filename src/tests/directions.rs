@@ -35,7 +35,7 @@ fn each_direction_gets_its_own_type() {
             "Session": {"type": "object", "required": ["login"], "properties": {"login": {"$ref": "#/components/schemas/Login"}}},
         }}),
     );
-    let (api, _) = common::build("directions", &doc, &[]);
+    let (api, _) = common::build(&doc, &[]);
     assert_eq!(fields(&api, "Login"), [("user".to_owned(), true), ("token".to_owned(), true)]);
     assert_eq!(fields(&api, "LoginRequest"), [("user".to_owned(), true), ("password".to_owned(), true)]);
     let request = api

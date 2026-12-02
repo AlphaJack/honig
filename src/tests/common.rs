@@ -1,6 +1,7 @@
 //! Descriptions for integration tests built as JSON values and written with
 //! `serde_json`. No description is assembled from strings.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -35,28 +36,54 @@ pub(crate) fn write(test: &str, doc: &Value, files: &[(&str, &Value)]) -> PathBu
     path
 }
 
-/// The IR of `doc` (written as `test`) and its diagnostics as `pointer: message`.
-pub(crate) fn build(test: &str, doc: &Value, files: &[(&str, &Value)]) -> (crate::ir::Api, Vec<String>) {
-    let path = write(test, doc, files);
-    let loaded = crate::load::load_path(&path);
+/// Files that the generator reads from memory, as it reads them from disk.
+pub(crate) struct Memory(BTreeMap<PathBuf, String>);
+
+impl Memory {
+    /// The folder of the files: it exists nowhere, so nothing reads past the map.
+    pub(crate) const DIR: &str = "/memory";
+
+    /// `doc` as `openapi.json` and each extra file as JSON. Returns the files and the path of the description.
+    pub(crate) fn new(doc: &Value, files: &[(&str, &Value)]) -> (Self, PathBuf) {
+        let dir = Path::new(Self::DIR);
+        let mut map: BTreeMap<PathBuf, String> =
+            files.iter().map(|(name, v)| (dir.join(name), v.to_string())).collect();
+        let path = dir.join("openapi.json");
+        map.insert(path.clone(), doc.to_string());
+        (Self(map), path)
+    }
+
+    /// Returns the text of `path`, as `crate::disk::read` would.
+    pub(crate) fn read(&self, path: &Path) -> Result<String, crate::error::Error> {
+        self.0.get(path).cloned().ok_or_else(|| crate::error::Error::Io {
+            path: path.to_path_buf(),
+            source: std::io::Error::new(std::io::ErrorKind::NotFound, "no such file"),
+        })
+    }
+}
+
+/// The IR of `doc` and its diagnostics as `pointer: message`.
+pub(crate) fn build(doc: &Value, files: &[(&str, &Value)]) -> (crate::ir::Api, Vec<String>) {
+    let (memory, path) = Memory::new(doc, files);
+    let loaded = crate::load::load_paths_with(&[path], &[], &|p| memory.read(p));
     let mut diags = loaded.diagnostics.clone();
     let api = crate::ir::build(&loaded.doc().expect("loads"), &mut diags);
     let messages = diags.iter().map(|d| format!("{}: {}", d.pointer, d.message)).collect();
     (api, messages)
 }
 
-/// The generated files of `doc` (written as `test`).
-pub(crate) fn generate(test: &str, doc: &Value, opts: &crate::emit::Options) -> Vec<(String, String)> {
-    try_generate(test, doc, opts).expect("generates").files
+/// The generated files of `doc`.
+pub(crate) fn generate(doc: &Value, opts: &crate::emit::Options) -> Vec<(String, String)> {
+    try_generate(doc, opts).expect("generates").files
 }
 
-/// Generates `doc` (written as `test`), or the diagnostics that stopped it.
+/// Generates `doc`, or the diagnostics that stopped it.
 pub(crate) fn try_generate(
-    test: &str,
     doc: &Value,
     opts: &crate::emit::Options,
 ) -> Result<crate::generate::Generated, crate::diag::Diagnostics> {
-    crate::generate::generate(&write(test, doc, &[]), opts)
+    let (memory, path) = Memory::new(doc, &[]);
+    crate::generate::generate_from(&[path], opts, &|p| memory.read(p))
 }
 
 /// One generated file by name.

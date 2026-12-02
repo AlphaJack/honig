@@ -12,12 +12,12 @@ fn doc(paths: &Value, components: &Value) -> Value {
     common::spec("3.2.0", paths, components)
 }
 
-fn server_of(test: &str, d: &Value) -> String {
-    common::file(&common::generate(test, d, &Options::default()), "server.rs").to_owned()
+fn server_of(d: &Value) -> String {
+    common::file(&common::generate(d, &Options::default()), "server.rs").to_owned()
 }
 
-fn operations_of(test: &str, d: &Value) -> String {
-    common::file(&common::generate(test, d, &Options::default()), "operations.rs").to_owned()
+fn operations_of(d: &Value) -> String {
+    common::file(&common::generate(d, &Options::default()), "operations.rs").to_owned()
 }
 
 /// Generated text with all whitespace and trailing commas removed. So checks
@@ -69,7 +69,7 @@ fn security_scheme_named_by_local_uri_is_enforced() {
     for key in ["#/components/securitySchemes/local", "https://example.com/api#/components/securitySchemes/local"] {
         let mut d = doc(&secured_op(&json!([{key: []}])), &bearer());
         d["$self"] = json!("https://example.com/api");
-        let consts = security_consts(&common::generate("sec-local-uri", &d, &Options::default()));
+        let consts = security_consts(&common::generate(&d, &Options::default()));
         assert_eq!(consts, [r#"&[&[(::honig::__private::Scheme::Bearer("local"),&[])]]"#], "{key}");
     }
 }
@@ -296,7 +296,7 @@ fn a_keyword_that_would_lose_its_meaning_fails_generation() {
     // A 3.1 `nullable` is an unknown keyword, valid and ignored: a warning says that it allows no `null`.
     let mut nullable = schema(json!({"type": "string", "nullable": true}));
     nullable["openapi"] = json!("3.1.0");
-    let made = common::try_generate("nullable-31", &nullable, &Options::default());
+    let made = common::try_generate(&nullable, &Options::default());
     let made = made.expect("a valid description generates");
     assert!(made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/S/nullable"), "{:#?}", made.diagnostics);
 }
@@ -350,7 +350,7 @@ fn anchors_belong_to_their_resource() {
             "properties": {"v": {"$ref": "#x"}}, "$defs": {"X": {"$anchor": "x", "type": t}}})
     };
     let d = doc(&json!({}), &json!({"schemas": {"A": resource("a", "string"), "B": resource("b", "integer")}}));
-    let types = common::file(&common::generate("anchors-own", &d, &Options::default()), "types.rs").to_owned();
+    let types = common::file(&common::generate(&d, &Options::default()), "types.rs").to_owned();
     let field = |name: &str| {
         let (_, rest) = types.split_once(&format!("pub struct {name} {{")).expect(name);
         rest.split_once('}').expect("its end").0.split_whitespace().collect::<String>()
@@ -368,7 +368,7 @@ fn anchors_belong_to_their_resource() {
 fn a_limit_beside_a_type_of_yours_is_checked() {
     let schemas = json!({"schemas": {"Cents": {"type": "integer", "maximum": 100, "x-rust-type": "i64"},
         "Wallet": {"type": "object", "properties": {"cents": {"$ref": "#/components/schemas/Cents"}}}}});
-    let made = common::try_generate("yours-limit", &doc(&json!({}), &schemas), &Options::default());
+    let made = common::try_generate(&doc(&json!({}), &schemas), &Options::default());
     let types = common::file(&made.expect("a valid description generates").files, "types.rs")
         .split_whitespace()
         .collect::<String>();
@@ -484,7 +484,7 @@ fn a_link_pointer_that_reaches_nothing_is_a_warning() {
 #[test]
 fn a_length_on_base64_bytes_is_checked() {
     let d = doc(&json!({}), &json!({"schemas": {"Token": {"type": "string", "format": "byte", "maxLength": 8}}}));
-    let made = common::try_generate("byte-length", &d, &Options::default());
+    let made = common::try_generate(&d, &Options::default());
     let types = common::file(&made.expect("a valid description generates").files, "types.rs").to_owned();
     assert!(types.contains("::honig::__private::check_len("), "{types}");
 }
@@ -495,7 +495,7 @@ fn a_length_on_base64_bytes_is_checked() {
 fn a_schema_that_no_check_enforces_is_a_warning() {
     let generated = |s: Value| {
         let d = doc(&json!({}), &json!({"schemas": {"S": s}}));
-        let made = common::try_generate("unchecked-schema", &d, &Options::default());
+        let made = common::try_generate(&d, &Options::default());
         made.expect("a valid description generates").diagnostics
     };
     let vacuous = generated(json!({"type": "string", "patternProperties": {"^a": {}}}));
@@ -521,7 +521,7 @@ fn a_reorder_of_media_types_changes_no_variant() {
         };
         let paths = json!({"/a": {"post": {"operationId": "a", "requestBody": {"content": content},
             "responses": {"204": {"description": "ok"}}}}});
-        let (api, diags) = common::build(if flip { "media-b" } else { "media-a" }, &doc(&paths, &json!({})), &[]);
+        let (api, diags) = common::build(&doc(&paths, &json!({})), &[]);
         assert!(diags.is_empty(), "{diags:?}");
         let body = api.http.operations[0].body.as_ref().expect("a body");
         let mut out: Vec<(String, String)> =
@@ -750,7 +750,7 @@ fn a_text_body_is_checked_or_warned_about() {
             "responses": {"204": {"description": "ok"}}}}})
     };
     let uuid = doc(&body(json!({"type": "string", "format": "uuid"})), &json!({}));
-    let files = common::generate("text-uuid", &uuid, &Options::default());
+    let files = common::generate(&uuid, &Options::default());
     assert!(common::file(&files, "operations.rs").contains("UuidStr"), "the body is a checked uuid");
     let path = common::write("text-integer", &doc(&body(json!({"type": "integer", "minimum": 5})), &json!({})), &[]);
     let made = crate::generate::generate(&path, &Options::default()).expect("generates");
@@ -772,11 +772,8 @@ fn a_2xx_response_is_a_success() {
             "{status}: {:#?}",
             made.diagnostics
         );
-        let server = common::file(
-            &common::generate(&format!("success-server-{status}"), &doc(&paths, &json!({})), &Options::default()),
-            "server.rs",
-        )
-        .to_owned();
+        let server =
+            common::file(&common::generate(&doc(&paths, &json!({})), &Options::default()), "server.rs").to_owned();
         assert!(server.contains("rejection.response()"), "{status}: the default `error_response`");
     }
 }
@@ -802,7 +799,7 @@ fn a_scheme_reference_to_no_scheme_fails_generation() {
     let components = json!({"securitySchemes": {"local": {"$ref": "#/components/securitySchemes/real"},
         "real": {"type": "http", "scheme": "bearer"}}});
     let d = doc(&secured_op(&json!([{"local": []}])), &components);
-    let consts = security_consts(&common::generate("sec-scheme-ref-real", &d, &Options::default()));
+    let consts = security_consts(&common::generate(&d, &Options::default()));
     assert_eq!(consts.len(), 1);
     assert!(!is_public(&consts[0]), "{}", consts[0]);
 }
@@ -836,7 +833,7 @@ fn most_specific_request_media_type_is_tried_first_in_any_order() {
             }}}),
             &json!({}),
         );
-        let seen = checked_media(&server_of("media-order", &d), &keys);
+        let seen = checked_media(&server_of(&d), &keys);
         let mut sorted = seen.clone();
         sorted.sort_by_key(|m| keys.iter().position(|k| k == m).map(std::cmp::Reverse));
         assert_eq!(seen, sorted, "document order {order:?}");
@@ -849,7 +846,6 @@ fn most_specific_request_media_type_is_tried_first_in_any_order() {
 #[test]
 fn a_pattern_regress_cannot_compile_is_reported() {
     let (_, w) = common::build(
-        "pattern-warnings",
         &common::spec(
             "3.1.0",
             &json!({}),
@@ -922,7 +918,6 @@ fn a_pattern_that_reads_another_way_without_unicode_mode_fails_generation() {
 fn a_style_outside_its_locations_is_an_error() {
     let param = |name: &str, at: &str, style: &str| json!({"name": name, "in": at, "style": style, "schema": {"type": "array", "items": {"type": "string"}}});
     let (_, w) = common::build(
-        "style-location",
         &doc(
             &json!({"/a/{p}": {"get": {
                 "operationId": "a",
@@ -955,7 +950,6 @@ fn a_style_outside_its_locations_is_an_error() {
 #[test]
 fn a_text_plain_response_header_keeps_its_schema() {
     let (api, _) = common::build(
-        "header-text",
         &doc(
             &json!({"/a": {"get": {"operationId": "a", "responses": {"200": {
                 "description": "ok",
@@ -979,7 +973,6 @@ fn a_text_plain_response_header_keeps_its_schema() {
 #[test]
 fn a_content_entry_may_reference_a_reusable_media_type() {
     let (api, w) = common::build(
-        "media-ref",
         &doc(
             &json!({"/a": {"get": {
                 "operationId": "a",
@@ -1008,7 +1001,6 @@ fn a_content_entry_may_reference_a_reusable_media_type() {
 #[test]
 fn a_content_parameter_is_validated_by_its_media_type_schema() {
     let (api, _) = common::build(
-        "param-content",
         &doc(
             &json!({"/a": {"get": {
                 "operationId": "a",
@@ -1202,7 +1194,7 @@ fn linked(params: &Value) -> Value {
 #[test]
 fn every_runtime_expression_form_reaches_a_value_source() {
     for e in EXPRESSIONS {
-        let ops = squash(&operations_of("expr-forms", &linked(&json!({"v": e}))));
+        let ops = squash(&operations_of(&linked(&json!({"v": e}))));
         let init =
             ops.split("Self{v:").nth(1).map(|r| r.split_once("},").map_or(r, |(head, _)| head)).unwrap_or_default();
         assert!(!init.starts_with("None"), "{e} is never evaluated: {init}");
@@ -1219,7 +1211,7 @@ fn every_runtime_expression_form_reaches_a_value_source() {
 
 #[test]
 fn embedded_expressions_in_a_template_are_each_evaluated() {
-    let ops = squash(&operations_of("expr-template", &linked(&json!({"v": "/x/{$request.path.id}?s={$statusCode}"}))));
+    let ops = squash(&operations_of(&linked(&json!({"v": "/x/{$request.path.id}?s={$statusCode}"}))));
     assert!(ops.contains(r#"::honig::__private::template(&["/x/","?s=",""],vec!["#), "{ops}");
     assert!(ops.contains(r#"exchange.eval("$statusCode")"#), "{ops}");
 }
@@ -1239,7 +1231,7 @@ fn callback_url_expression_is_evaluated() {
         }}}),
         &json!({}),
     );
-    let ops = squash(&operations_of("callback-url", &d));
+    let ops = squash(&operations_of(&d));
     assert!(ops.contains("pubmodcallbacks{"), "{ops}");
     assert!(
         ops.contains("pubfnon_event_url(request:&super::Params,exchange:&::honig::Exchange<'_>)->Option<String>"),
@@ -1252,7 +1244,7 @@ fn callback_url_expression_is_evaluated() {
 #[test]
 fn template_splitting_keeps_other_braces_literal() {
     // Through a link: the literal parts appear verbatim.
-    let ops = squash(&operations_of("expr-braces", &linked(&json!({"v": "{a}{$method}{"}))));
+    let ops = squash(&operations_of(&linked(&json!({"v": "{a}{$method}{"}))));
     assert!(ops.contains(r#"::honig::__private::template(&["{a}","{"],vec![exchange.eval("$method")])"#), "{ops}");
 }
 
@@ -1295,8 +1287,8 @@ fn variants_of<'a>(server: &'a str, name: &str) -> Vec<&'a str> {
 /// Each scheme has its own scope enum: a token of one scheme cannot grant a scope of another.
 #[test]
 fn every_scope_and_role_is_a_variant_of_its_schemes_enum() {
-    let server = squash(&server_of("scope-enum", &fine_grained()));
-    let ops = squash(&operations_of("scope-enum", &fine_grained()));
+    let server = squash(&server_of(&fine_grained()));
+    let ops = squash(&operations_of(&fine_grained()));
     let pat = variants_of(&ops, "PatScope");
     let oauth = variants_of(&ops, "OauthScope");
     assert!(pat.iter().any(|v| v.ends_with("IssuesRead")) && pat.iter().any(|v| v.ends_with("IssuesWrite")), "{pat:?}");
@@ -1315,7 +1307,7 @@ fn every_scope_and_role_is_a_variant_of_its_schemes_enum() {
 
 #[test]
 fn or_of_roles_on_one_scheme_keeps_both_alternatives() {
-    let consts = security_consts(&common::generate("scope-or", &fine_grained(), &Options::default()));
+    let consts = security_consts(&common::generate(&fine_grained(), &Options::default()));
     assert!(
         consts.contains(
             &r#"&[&[(::honig::__private::Scheme::Bearer("pat"),&["issues:read"])],&[(::honig::__private::Scheme::Bearer("pat"),&["issues:write"])]]"#
@@ -1327,7 +1319,7 @@ fn or_of_roles_on_one_scheme_keeps_both_alternatives() {
 
 #[test]
 fn no_scopes_means_no_scope_enum() {
-    let server = squash(&server_of("scope-none", &doc(&secured_op(&json!([{"local": []}])), &bearer())));
+    let server = squash(&server_of(&doc(&secured_op(&json!([{"local": []}])), &bearer())));
     assert!(!server.contains("pubenumLocalScope"), "an empty enum would be uninhabited noise");
     assert!(server.contains("Option<Self::Local>"), "a scheme without scopes returns its value alone");
 }
@@ -1357,7 +1349,7 @@ fn a_required_const_of_an_error_schema_gets_its_value() {
             }
         }}}),
     );
-    let server = squash(&server_of("error-const", &d));
+    let server = squash(&server_of(&d));
     let fields = server.split_once("fields:&[").and_then(|(_, rest)| rest.split_once(']')).expect("fields").0;
     assert_eq!(
         fields,
@@ -1404,16 +1396,16 @@ fn an_all_of_that_one_struct_cannot_hold_checks_each_member() {
             "schema": {"$ref": "#/components/schemas/Product"}}}},
         "responses": {"201": {"description": "Created"}}
     }}});
-    let generated = |test: &str, second: Value| {
+    let generated = |second: Value| {
         let schemas = json!({"schemas": {
             "Base": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string", "maxLength": 9}}},
             "Product": {"allOf": [{"$ref": "#/components/schemas/Base"}, second]}
         }});
-        let files = common::generate(test, &doc(&body, &schemas), &Options::default());
+        let files = common::generate(&doc(&body, &schemas), &Options::default());
         [common::file(&files, "types.rs"), common::file(&files, "operations.rs")].concat()
     };
-    let typed = generated("all-of-typed", json!({"type": "object", "properties": {"sku": {"type": "string"}}}));
-    let lossy = generated("all-of-lossy", json!({"type": "object", "properties": {"name": {"maxLength": 5}}}));
+    let typed = generated(json!({"type": "object", "properties": {"sku": {"type": "string"}}}));
+    let lossy = generated(json!({"type": "object", "properties": {"name": {"maxLength": 5}}}));
     assert!(!typed.contains(".decode_ref::<") && lossy.contains(".decode_ref::<"), "{typed}\n{lossy}");
 }
 
@@ -1434,7 +1426,7 @@ fn a_problem_json_error_body_needs_no_error_response() {
         }}}),
         &json!({}),
     );
-    let server = squash(&server_of("error-problem", &d));
+    let server = squash(&server_of(&d));
     assert!(
         server.contains("fnerror_response(rejection:Rejection)->::honig::Response{rejection.response()}"),
         "{server}"
@@ -1447,7 +1439,6 @@ fn a_problem_json_error_body_needs_no_error_response() {
 fn two_schemes_with_one_rust_name_are_an_error() {
     let key = |name: &str| json!({"type": "apiKey", "in": "header", "name": name});
     let (_, w) = common::build(
-        "scheme-collision",
         &doc(&json!({}), &json!({"securitySchemes": {"api-key": key("X-A"), "api_key": key("X-B")}})),
         &[],
     );
@@ -1465,7 +1456,7 @@ fn an_operation_server_without_a_name_is_named_by_its_url() {
     let names = |servers: Value| {
         let paths = json!({"/a": {"get": {"operationId": "a", "servers": servers,
             "responses": {"204": {"description": "ok"}}}}});
-        let (api, w) = common::build("operation-servers", &doc(&paths, &json!({})), &[]);
+        let (api, w) = common::build(&doc(&paths, &json!({})), &[]);
         let names: Vec<Option<String>> = api.http.operations[0].servers.iter().map(|s| s.name.clone()).collect();
         (names, w)
     };
@@ -1488,24 +1479,21 @@ fn each_diagnostic_points_at_its_keyword() {
             "responses": {"204": {"description": "ok"}}}}})
     };
     // A problem of `itemSchema` is at `itemSchema`.
-    let (_, w) = common::build(
-        "item-schema",
-        &doc(&body(json!({"itemSchema": {"$ref": "#/components/schemas/Nope"}})), &json!({})),
-        &[],
-    );
+    let (_, w) =
+        common::build(&doc(&body(json!({"itemSchema": {"$ref": "#/components/schemas/Nope"}})), &json!({})), &[]);
     failed.extend(
         (!(w.iter().any(|m| m.contains("/itemSchema/$ref:")) && w.iter().all(|m| !m.contains("/schema/$ref:"))))
             .then_some("itemSchema"),
     );
     // A boolean `exclusiveMinimum` in 3.1 is converted with a word.
     let exclusive = json!({"schemas": {"N": {"type": "integer", "minimum": 1, "exclusiveMinimum": true}}});
-    let (_, w) = common::build("exclusive-bool", &common::spec("3.1.0", &json!({}), &exclusive), &[]);
+    let (_, w) = common::build(&common::spec("3.1.0", &json!({}), &exclusive), &[]);
     failed.extend(
         (!(w.iter().any(|m| m.starts_with("/components/schemas/N/exclusiveMinimum:")))).then_some("exclusiveMinimum"),
     );
     // A reference of a scheme that no build fetches says so, not that a feature is missing.
     let ftp = json!({"schemas": {"F": {"$ref": "ftp://example.com/f.yaml"}}});
-    let (_, w) = common::build("ftp-ref", &doc(&json!({}), &ftp), &[]);
+    let (_, w) = common::build(&doc(&json!({}), &ftp), &[]);
     failed.extend(
         (!(w.iter().any(|m| m.contains("is not supported")) && w.iter().all(|m| !m.contains("remote-refs"))))
             .then_some("scheme"),
@@ -1514,13 +1502,13 @@ fn each_diagnostic_points_at_its_keyword() {
     let x = "#/components/schemas/A/properties/x";
     let looped =
         json!({"schemas": {"A": {"type": "object", "properties": {"x": {"type": "array", "items": {"$ref": x}}}}}});
-    let (_, w) = common::build("pointer-cycle", &doc(&json!({}), &looped), &[]);
+    let (_, w) = common::build(&doc(&json!({}), &looped), &[]);
     failed.extend((!(w.iter().any(|m| m.contains("refers back to itself")))).then_some("cycle"));
     // An `if` without `type` only answers whether a value matches: no warning, and none at a pointer outside the
     // description.
     let cond = json!({"schemas": {"C": {"oneOf": [{"type": "object"}, {"type": "string"}],
         "if": {"properties": {"a": {"const": 1}}, "minProperties": 0}, "then": {"required": ["b"]}}}});
-    let (_, w) = common::build("if-no-type", &doc(&json!({}), &cond), &[]);
+    let (_, w) = common::build(&doc(&json!({}), &cond), &[]);
     failed.extend((!(w.iter().all(|m| !m.contains("x-honig-not")))).then_some("queued if"));
     assert!(failed.is_empty(), "{failed:?}");
 }
@@ -1533,7 +1521,7 @@ fn every_subschema_is_validated() {
     for key in ["dependentSchemas", "unevaluatedProperties", "unevaluatedItems", "contentSchema"] {
         let sub = if key == "dependentSchemas" { json!({"a": nope}) } else { nope.clone() };
         let schema = json!({"schemas": {"S": {"type": "object", key: sub}}});
-        let (_, w) = common::build("validated-sub", &doc(&json!({}), &schema), &[]);
+        let (_, w) = common::build(&doc(&json!({}), &schema), &[]);
         let at = if key == "dependentSchemas" { format!("/{key}/a/$ref:") } else { format!("/{key}/$ref:") };
         assert!(w.iter().any(|m| m.starts_with("/components/schemas/S") && m.contains(&at)), "{key}: {w:#?}");
     }
@@ -1563,7 +1551,7 @@ fn enum_names_by_position_warn() {
     let schemas =
         |names: Value| json!({"schemas": {"E": {"type": "integer", "enum": [1, 2], "x-enum-varnames": names}}});
     let warned = |names: Value| {
-        let (_, w) = common::build("enum-names", &doc(&json!({}), &schemas(names)), &[]);
+        let (_, w) = common::build(&doc(&json!({}), &schemas(names)), &[]);
         w.iter().any(|m| m.starts_with("/components/schemas/E/x-enum-varnames:"))
     };
     assert!(warned(json!(["One", "Two"])), "a list");

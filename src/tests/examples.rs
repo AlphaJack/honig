@@ -38,8 +38,8 @@ fn param_spec(examples: &Value) -> Value {
 }
 
 /// Examples of the request body and the diagnostics.
-fn body_examples(test: &str, examples: &Value, files: &[(&str, &Value)]) -> (Vec<(String, Value)>, Vec<String>) {
-    let (api, diags) = common::build(test, &body_spec(examples), files);
+fn body_examples(examples: &Value, files: &[(&str, &Value)]) -> (Vec<(String, Value)>, Vec<String>) {
+    let (api, diags) = common::build(&body_spec(examples), files);
     let body = api.http.operations[0].body.as_ref().expect("body");
     (body.contents[0].examples.clone(), diags)
 }
@@ -47,8 +47,7 @@ fn body_examples(test: &str, examples: &Value, files: &[(&str, &Value)]) -> (Vec
 #[test]
 fn external_value_is_read_relative_to_the_description() {
     let honey = json!({"name": "Honey"});
-    let (ex, diags) =
-        body_examples("ex-external", &json!({"honey": {"externalValue": "honey.json"}}), &[("honey.json", &honey)]);
+    let (ex, diags) = body_examples(&json!({"honey": {"externalValue": "honey.json"}}), &[("honey.json", &honey)]);
     assert_eq!(ex.len(), 1, "{diags:#?}");
     assert!(ex[0].0.ends_with("/examples/honey/externalValue"), "{ex:?}");
     assert_eq!(ex[0].1, honey);
@@ -56,7 +55,7 @@ fn external_value_is_read_relative_to_the_description() {
 
 #[test]
 fn missing_external_value_is_a_warning() {
-    let (ex, diags) = body_examples("ex-missing", &json!({"gone": {"externalValue": "gone.json"}}), &[]);
+    let (ex, diags) = body_examples(&json!({"gone": {"externalValue": "gone.json"}}), &[]);
     assert_eq!(ex, vec![]);
     assert!(diags.iter().any(|d| d.contains("/examples/gone/externalValue") && d.contains("gone.json")), "{diags:#?}");
 }
@@ -64,7 +63,7 @@ fn missing_external_value_is_a_warning() {
 #[test]
 fn serialized_value_of_a_json_body_is_parsed() {
     let mug = json!({"name": "Mug"});
-    let (ex, diags) = body_examples("ex-serialized", &json!({"mug": {"serializedValue": mug.to_string()}}), &[]);
+    let (ex, diags) = body_examples(&json!({"mug": {"serializedValue": mug.to_string()}}), &[]);
     assert_eq!(ex.len(), 1, "{diags:#?}");
     assert_eq!(ex[0].1, mug);
 }
@@ -75,7 +74,7 @@ fn serialized_parameter_examples_keep_their_wire_form() {
         "two": {"dataValue": ["a", "b"], "serializedValue": "tags=a|b"},
         "plain": {"value": ["c"]},
     });
-    let (api, _) = common::build("ex-param", &param_spec(&examples), &[]);
+    let (api, _) = common::build(&param_spec(&examples), &[]);
     let p = &api.http.operations[0].params[0];
     assert_eq!(p.serialized.len(), 1, "{:?}", p.serialized);
     let (at, value, wire) = &p.serialized[0];
@@ -89,7 +88,7 @@ fn serialized_parameter_examples_keep_their_wire_form() {
 fn serialized_parameter_examples_are_checked_by_the_generated_test() {
     let examples = json!({"two": {"dataValue": ["a", "b"], "serializedValue": "tags=a,b"}});
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
-    let files = common::generate("ex-wrong", &param_spec(&examples), &opts);
+    let files = common::generate(&param_spec(&examples), &opts);
     let tests = common::file(&files, "documented_examples.rs");
     assert!(tests.contains("fn wire("), "no wire check emitted");
     assert!(tests.contains("\"tags=a,b\""), "documented form not checked");
@@ -100,7 +99,7 @@ fn serialized_parameter_examples_are_checked_by_the_generated_test() {
 fn body_examples_are_a_table_of_raw_strings() {
     let examples = json!({"mug": {"value": {"name": "mug"}}, "cup": {"value": {"name": "cup"}}});
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
-    let files = common::generate("ex-table", &body_spec(&examples), &opts);
+    let files = common::generate(&body_spec(&examples), &opts);
     let tests = common::file(&files, "documented_examples.rs");
     assert!(tests.contains(r##"r#"{"name":"mug"}"#,"##), "{tests}");
     assert_eq!(tests.matches("value::<types::AddBody>,").count(), 2, "{tests}");
@@ -121,7 +120,7 @@ fn the_example_of_an_email_property_is_checked() {
         }}}},
     });
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
-    let files = common::generate("ex-email", &spec, &opts);
+    let files = common::generate(&spec, &opts);
     let tests = common::file(&files, "documented_examples.rs");
     assert!(tests.contains("not-an-email"), "{tests}");
     assert!(!tests.contains("photo.png"), "{tests}");

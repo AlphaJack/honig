@@ -5,8 +5,8 @@ use super::common;
 
 use serde_json::{Value, json};
 
-fn warnings(test: &str, doc: &Value) -> Vec<String> {
-    common::build(test, doc, &[]).1
+fn warnings(doc: &Value) -> Vec<String> {
+    common::build(doc, &[]).1
 }
 
 fn schemas(schemas: &Value) -> Value {
@@ -21,19 +21,16 @@ fn dialect_noise(w: &[String]) -> bool {
 fn unknown_root_dialect_is_reported() {
     let mut doc = schemas(&json!({}));
     doc["jsonSchemaDialect"] = json!("https://example.com/my-dialect");
-    let w = warnings("dialect-root", &doc);
+    let w = warnings(&doc);
     assert!(w.iter().any(|m| m.starts_with("/jsonSchemaDialect:") && m.contains("my-dialect")), "{w:#?}");
 }
 
 #[test]
 fn unknown_schema_dialect_and_vocabulary_are_reported() {
-    let w = warnings(
-        "dialect-schema",
-        &schemas(&json!({
-            "A": {"$schema": "http://json-schema.org/draft-04/schema#", "type": "string"},
-            "B": {"$vocabulary": {"https://json-schema.org/draft/2020-12/vocab/core": true}, "type": "string"},
-        })),
-    );
+    let w = warnings(&schemas(&json!({
+        "A": {"$schema": "http://json-schema.org/draft-04/schema#", "type": "string"},
+        "B": {"$vocabulary": {"https://json-schema.org/draft/2020-12/vocab/core": true}, "type": "string"},
+    })));
     assert!(w.iter().any(|m| m.starts_with("/components/schemas/A/$schema:") && m.contains("draft-04")), "{w:#?}");
     assert!(w.iter().any(|m| m.starts_with("/components/schemas/B/$vocabulary:")), "{w:#?}");
 }
@@ -45,7 +42,7 @@ fn supported_dialects_are_quiet() {
         "B": {"$schema": "http://json-schema.org/draft-07/schema#", "type": "string"},
     }));
     doc["jsonSchemaDialect"] = json!("https://spec.openapis.org/oas/3.1/dialect/base");
-    let w = warnings("dialect-quiet", &doc);
+    let w = warnings(&doc);
     assert!(!dialect_noise(&w), "{w:#?}");
 }
 
@@ -54,6 +51,6 @@ fn schema_examples_are_not_scanned() {
     let doc = schemas(&json!({
         "Doc": {"type": "object", "examples": [{"$schema": "https://example.com/x", "$vocabulary": {}}]},
     }));
-    let w = warnings("dialect-examples", &doc);
+    let w = warnings(&doc);
     assert!(!dialect_noise(&w), "{w:#?}");
 }
