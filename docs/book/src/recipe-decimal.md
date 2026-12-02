@@ -26,4 +26,18 @@ The other direction is a `parse`. A client works out what a jar costs with a dea
 {{#include ../../../examples/shop/src/public.rs:deal-price}}
 ```
 
-[String formats](types-formats.md#decimals) lists the other decimal types.
+## Calculate in whole cents
+
+A description you own should store an amount as an integer of cents. A description you call may not. The shipping provider of the shop sends its fee as a decimal string, and the shop maps the format to a type of its own:
+
+```toml
+{{#include ../../../examples/shop/Cargo.toml:cents}}
+```
+
+`Cents` parses `"7.50"` as 750 and refuses `"7.505"`. Two decimal places are the shop's own limit: it pays in euros only.
+
+```rust
+{{#include ../../../examples/shop/src/lib.rs:cents-type}}
+```
+
+Why honig maps no decimal crate: see [`DecimalStr`](https://docs.rs/honig/latest/honig/type.DecimalStr.html). [String formats](types-formats.md#decimals) lists the other decimal types.

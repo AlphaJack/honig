@@ -49,3 +49,6 @@ tests = true
 [package.metadata.honig.shipping]
 descriptions = ["shipping.yaml"]
 server = false
+# ANCHOR: cents
+formats = { decimal = "crate::Cents" }
+# ANCHOR_END: cents
