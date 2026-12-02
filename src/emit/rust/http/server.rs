@@ -12,6 +12,7 @@ pub(crate) use errors::*;
 pub(crate) use params::*;
 pub(crate) use router::*;
 
+use honig::http::StatusCode;
 use proc_macro2::TokenStream;
 use quote::quote;
 
@@ -385,8 +386,7 @@ fn hook_variants<'a>(hooks: &[&'a Operation]) -> Vec<(&'a Operation, proc_macro2
 /// `206` (or `2XX`) or a `Range` parameter. Then its handler answers ranges itself.
 fn serves_ranges(op: &Operation) -> bool {
     let own_206 = op.responses.iter().any(|r| {
-        matches!(r.status, Status::Code(c) if c == honig::http::StatusCode::PARTIAL_CONTENT)
-            || r.status == Status::Range(2)
+        matches!(r.status, Status::Code(c) if c == StatusCode::PARTIAL_CONTENT) || r.status == Status::Range(2)
     });
     let own_range = op.params.iter().any(|p| p.location == Location::Header && p.wire.eq_ignore_ascii_case("range"));
     let binary =

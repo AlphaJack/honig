@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use honig::__private::{class, reason};
+use honig::http::StatusCode;
 use serde_json::Value;
 
 use super::media::{MediaKind, XmlRoot, limits_text, unchecked_keywords, xml_root, xml_ty};
@@ -639,7 +641,7 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
         responses: not_modified::with_not_modified(
             &params,
             responses(b, site, &prefix),
-            status_name(honig::http::StatusCode::NOT_MODIFIED.as_u16()),
+            status_name(StatusCode::NOT_MODIFIED.as_u16()),
         ),
         params,
         security: requirements(security, schemes),
@@ -1103,12 +1105,12 @@ fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &str, prefix: &Name) -
 /// Returns the variant name of a status code: its RFC 9110 reason phrase (`NotFound`), or `Status{code}` for a code
 /// without one.
 fn status_name(c: u16) -> Name {
-    Name::new(&honig::__private::reason(c).map_or_else(|| format!("Status{c}"), str::to_owned))
+    Name::new(&reason(c).map_or_else(|| format!("Status{c}"), str::to_owned))
 }
 
 /// Returns the variant name of a `nXX` range: its class (`ClientError`).
 fn range_name(n: u16) -> Name {
-    Name::new(&honig::__private::class(n).map_or_else(|| format!("Status{n}XX"), str::to_owned))
+    Name::new(&class(n).map_or_else(|| format!("Status{n}XX"), str::to_owned))
 }
 
 /// Returns the media type of each part of a content of `kind`: by position for `multipart/mixed`, by property
