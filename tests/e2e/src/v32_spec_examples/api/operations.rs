@@ -58,12 +58,12 @@ pub mod parameter_examples {
     }
     impl Params {
         #[must_use]
-        pub const fn new(username: String, x_token: Vec<i64>) -> Self {
+        pub fn new(username: impl Into<String>, x_token: Vec<i64>) -> Self {
             Self {
                 x_token,
                 cookie: None,
                 greeting: None,
-                username,
+                username: username.into(),
                 thing: None,
                 free_form: None,
                 coordinates: None,

@@ -13,8 +13,11 @@
 }
 impl Jar {
     #[must_use]
-    pub const fn new(name: String) -> Self {
-        Self { name, grams: None }
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            grams: None,
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]

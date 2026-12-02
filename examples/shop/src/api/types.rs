@@ -95,11 +95,11 @@ impl Product {
 }
 impl Jar {
     #[must_use]
-    pub const fn new(id: i64, name: String) -> Self {
+    pub fn new(id: i64, name: impl Into<String>) -> Self {
         Self {
             id,
             kind: JarKind {},
-            name,
+            name: name.into(),
             raw: None,
             sku: None,
         }
@@ -131,11 +131,11 @@ impl Jar {
 }
 impl Course {
     #[must_use]
-    pub const fn new(id: i64, name: String) -> Self {
+    pub fn new(id: i64, name: impl Into<String>) -> Self {
         Self {
             id,
             kind: CourseKind {},
-            name,
+            name: name.into(),
             seats: ::honig::Nullable::Absent,
         }
     }
@@ -172,8 +172,8 @@ impl ProductEvent {
 }
 impl Error {
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub fn new(message: impl Into<String>) -> Self {
+        Self { message: message.into() }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
@@ -336,10 +336,10 @@ impl ProductRequest {
 }
 impl JarRequest {
     #[must_use]
-    pub const fn new(name: String) -> Self {
+    pub fn new(name: impl Into<String>) -> Self {
         Self {
             kind: JarKind {},
-            name,
+            name: name.into(),
             raw: None,
             sku: None,
         }
@@ -357,10 +357,10 @@ impl JarRequest {
 }
 impl CourseRequest {
     #[must_use]
-    pub const fn new(name: String) -> Self {
+    pub fn new(name: impl Into<String>) -> Self {
         Self {
             kind: CourseKind {},
-            name,
+            name: name.into(),
             seats: ::honig::Nullable::Absent,
         }
     }

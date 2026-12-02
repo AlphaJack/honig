@@ -218,10 +218,10 @@ impl Item {
 }
 impl Product {
     #[must_use]
-    pub const fn new(id: i64, name: String) -> Self {
+    pub fn new(id: i64, name: impl Into<String>) -> Self {
         Self {
             id,
-            name,
+            name: name.into(),
             description: ::honig::Nullable::Absent,
             type_: None,
             rating: None,
@@ -340,10 +340,10 @@ impl ::honig::__private::XmlShape for Product {
 }
 impl Variant {
     #[must_use]
-    pub const fn new(name: String) -> Self {
+    pub fn new(name: impl Into<String>) -> Self {
         Self {
             id: None,
-            name,
+            name: name.into(),
             description: ::honig::Nullable::Absent,
             length: None,
             type_: None,
@@ -586,9 +586,9 @@ impl ::honig::__private::XmlShape for ShopMessage {
 }
 impl PhotoBatchMeta {
     #[must_use]
-    pub const fn new(photographer: String) -> Self {
+    pub fn new(photographer: impl Into<String>) -> Self {
         Self {
-            photographer,
+            photographer: photographer.into(),
             taken_at: None,
             count: None,
         }
@@ -2296,9 +2296,9 @@ impl ItemRequest {
 }
 impl ProductRequest {
     #[must_use]
-    pub const fn new(name: String) -> Self {
+    pub fn new(name: impl Into<String>) -> Self {
         Self {
-            name,
+            name: name.into(),
             description: ::honig::Nullable::Absent,
             type_: None,
             rating: None,
@@ -2404,9 +2404,9 @@ impl ::honig::__private::XmlShape for ProductRequest {
 }
 impl VariantRequest {
     #[must_use]
-    pub const fn new(name: String) -> Self {
+    pub fn new(name: impl Into<String>) -> Self {
         Self {
-            name,
+            name: name.into(),
             description: ::honig::Nullable::Absent,
             length: None,
             type_: None,

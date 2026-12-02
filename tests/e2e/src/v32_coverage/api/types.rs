@@ -164,9 +164,9 @@ impl TextNote {
 }
 impl SalesReport {
     #[must_use]
-    pub const fn new(store: String) -> Self {
+    pub fn new(store: impl Into<String>) -> Self {
         Self {
-            store,
+            store: store.into(),
             region: None,
             period: None,
             currency: None,
@@ -259,10 +259,10 @@ impl SchemaVersion {
 }
 impl ProductLaunch {
     #[must_use]
-    pub const fn new(new: bool, build: String, iter: i64) -> Self {
+    pub fn new(new: bool, build: impl Into<String>, iter: i64) -> Self {
         Self {
             new,
-            build,
+            build: build.into(),
             iter,
             builder: None,
         }
@@ -662,8 +662,8 @@ impl From<PaymentLoan> for Payment {
 }
 impl Receipt {
     #[must_use]
-    pub const fn new(number: String) -> Self {
-        Self { number }
+    pub fn new(number: impl Into<String>) -> Self {
+        Self { number: number.into() }
     }
 }
 impl Receipt {
@@ -3015,10 +3015,10 @@ impl From<String> for Tender {
 }
 impl ImageNote {
     #[must_use]
-    pub fn new(url: String) -> Self {
+    pub fn new(url: impl Into<String>) -> Self {
         Self {
             kind: ImageNoteKind {},
-            url,
+            url: url.into(),
             width: Self::default_width(),
             frame: Self::default_frame(),
             sizes: Self::default_sizes(),
@@ -3458,10 +3458,10 @@ impl NoteTextNoteKind {
 }
 impl NoteImageNote {
     #[must_use]
-    pub fn new(url: String) -> Self {
+    pub fn new(url: impl Into<String>) -> Self {
         Self {
             kind: NoteImageNoteKind {},
-            url,
+            url: url.into(),
             width: Self::default_width(),
             frame: Self::default_frame(),
             sizes: Self::default_sizes(),
@@ -3597,8 +3597,8 @@ impl ShelvesItem {
 }
 impl ShelvesItemArrayItem {
     #[must_use]
-    pub const fn new(sku: String) -> Self {
-        Self { sku }
+    pub fn new(sku: impl Into<String>) -> Self {
+        Self { sku: sku.into() }
     }
 }
 pub type SealBatch = String;
@@ -3610,8 +3610,8 @@ pub type SealBatch = String;
 }
 impl PaymentCard {
     #[must_use]
-    pub const fn new(card: String) -> Self {
-        Self { card }
+    pub fn new(card: impl Into<String>) -> Self {
+        Self { card: card.into() }
     }
 }
 ::honig::object! {
@@ -3622,8 +3622,8 @@ impl PaymentCard {
 }
 impl PaymentBank {
     #[must_use]
-    pub const fn new(bank: String) -> Self {
-        Self { bank }
+    pub fn new(bank: impl Into<String>) -> Self {
+        Self { bank: bank.into() }
     }
 }
 ::honig::object! {
@@ -3634,8 +3634,8 @@ impl PaymentBank {
 }
 impl PaymentCash {
     #[must_use]
-    pub const fn new(cash: String) -> Self {
-        Self { cash }
+    pub fn new(cash: impl Into<String>) -> Self {
+        Self { cash: cash.into() }
     }
 }
 ::honig::object! {
@@ -3646,8 +3646,8 @@ impl PaymentCash {
 }
 impl PaymentVoucher {
     #[must_use]
-    pub const fn new(voucher: String) -> Self {
-        Self { voucher }
+    pub fn new(voucher: impl Into<String>) -> Self {
+        Self { voucher: voucher.into() }
     }
 }
 ::honig::object! {
@@ -3658,8 +3658,8 @@ impl PaymentVoucher {
 }
 impl PaymentGift {
     #[must_use]
-    pub const fn new(gift: String) -> Self {
-        Self { gift }
+    pub fn new(gift: impl Into<String>) -> Self {
+        Self { gift: gift.into() }
     }
 }
 ::honig::object! {
@@ -3670,8 +3670,8 @@ impl PaymentGift {
 }
 impl PaymentCrypto {
     #[must_use]
-    pub const fn new(crypto: String) -> Self {
-        Self { crypto }
+    pub fn new(crypto: impl Into<String>) -> Self {
+        Self { crypto: crypto.into() }
     }
 }
 ::honig::object! {
@@ -3682,8 +3682,8 @@ impl PaymentCrypto {
 }
 impl PaymentCheque {
     #[must_use]
-    pub const fn new(cheque: String) -> Self {
-        Self { cheque }
+    pub fn new(cheque: impl Into<String>) -> Self {
+        Self { cheque: cheque.into() }
     }
 }
 ::honig::object! {
@@ -3694,8 +3694,8 @@ impl PaymentCheque {
 }
 impl PaymentWallet {
     #[must_use]
-    pub const fn new(wallet: String) -> Self {
-        Self { wallet }
+    pub fn new(wallet: impl Into<String>) -> Self {
+        Self { wallet: wallet.into() }
     }
 }
 ::honig::object! {
@@ -3706,8 +3706,8 @@ impl PaymentWallet {
 }
 impl PaymentInvoice {
     #[must_use]
-    pub const fn new(invoice: String) -> Self {
-        Self { invoice }
+    pub fn new(invoice: impl Into<String>) -> Self {
+        Self { invoice: invoice.into() }
     }
 }
 ::honig::object! {
@@ -3718,8 +3718,8 @@ impl PaymentInvoice {
 }
 impl PaymentPoints {
     #[must_use]
-    pub const fn new(points: String) -> Self {
-        Self { points }
+    pub fn new(points: impl Into<String>) -> Self {
+        Self { points: points.into() }
     }
 }
 ::honig::object! {
@@ -3730,8 +3730,8 @@ impl PaymentPoints {
 }
 impl PaymentLoan {
     #[must_use]
-    pub const fn new(loan: String) -> Self {
-        Self { loan }
+    pub fn new(loan: impl Into<String>) -> Self {
+        Self { loan: loan.into() }
     }
 }
 ::honig::object! {
@@ -3963,9 +3963,9 @@ pub enum ListingEstoque {
 }
 impl TenderVariant1 {
     #[must_use]
-    pub const fn new(holder: String) -> Self {
+    pub fn new(holder: impl Into<String>) -> Self {
         Self {
-            holder,
+            holder: holder.into(),
             number: None,
             expiry: None,
             brand: None,
@@ -4206,8 +4206,11 @@ impl GetReportOk {
 }
 impl ArchiveConflict {
     #[must_use]
-    pub const fn new(code: i64, message: String) -> Self {
-        Self { code, message }
+    pub fn new(code: i64, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+        }
     }
 }
 pub type UnarchiveConflict = ArchiveConflict;
@@ -4325,9 +4328,9 @@ impl TextNoteElseObject {
 }
 impl ShelvesItemItems {
     #[must_use]
-    pub const fn new(sku: String) -> Self {
+    pub fn new(sku: impl Into<String>) -> Self {
         Self {
-            sku,
+            sku: sku.into(),
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
@@ -4434,10 +4437,10 @@ impl TastingLotRequest {
 }
 impl TextNoteProperties {
     #[must_use]
-    pub const fn new(text: String) -> Self {
+    pub fn new(text: impl Into<String>) -> Self {
         Self {
             kind: None,
-            text,
+            text: text.into(),
             point: None,
             rgb: None,
         }
@@ -4589,10 +4592,10 @@ impl From<CropVariant1> for CropVariants {
 }
 impl NoteTextNoteProperties {
     #[must_use]
-    pub const fn new(text: String) -> Self {
+    pub fn new(text: impl Into<String>) -> Self {
         Self {
             kind: None,
-            text,
+            text: text.into(),
             point: None,
             rgb: None,
             size: None,

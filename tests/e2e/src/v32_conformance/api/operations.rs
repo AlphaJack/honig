@@ -132,8 +132,8 @@ pub mod get_item {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String) -> Self {
-            Self { limit: None, id }
+        pub fn new(id: impl Into<String>) -> Self {
+            Self { limit: None, id: id.into() }
         }
     }
     pub mod builders {

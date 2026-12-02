@@ -1168,9 +1168,9 @@ impl ::honig::__private::XmlShape for Line {
 }
 impl Refusal {
     #[must_use]
-    pub const fn new(detail: String) -> Self {
+    pub fn new(detail: impl Into<String>) -> Self {
         Self {
-            detail,
+            detail: detail.into(),
             object: RefusalObject {},
         }
     }
@@ -1206,8 +1206,12 @@ impl ::honig::__private::XmlShape for Refusal {
 }
 impl Problem {
     #[must_use]
-    pub const fn new(code: ProblemCode, status: i32, detail: String) -> Self {
-        Self { code, status, detail }
+    pub fn new(code: ProblemCode, status: i32, detail: impl Into<String>) -> Self {
+        Self {
+            code,
+            status,
+            detail: detail.into(),
+        }
     }
 }
 impl ::honig::__private::XmlShape for Problem {
@@ -1243,8 +1247,8 @@ impl ::honig::__private::XmlShape for Problem {
 }
 impl Closed {
     #[must_use]
-    pub const fn new(name: String) -> Self {
-        Self { name }
+    pub fn new(name: impl Into<String>) -> Self {
+        Self { name: name.into() }
     }
 }
 impl ::honig::__private::XmlShape for Closed {
@@ -2001,8 +2005,8 @@ impl TaggedColourColour {
 }
 impl ImpliedObject {
     #[must_use]
-    pub const fn new(name: String) -> Self {
-        Self { name }
+    pub fn new(name: impl Into<String>) -> Self {
+        Self { name: name.into() }
     }
 }
 impl ::honig::__private::XmlShape for ImpliedObject {
@@ -2035,8 +2039,11 @@ impl ::honig::__private::XmlShape for ImpliedObject {
 }
 impl ReachVariant1 {
     #[must_use]
-    pub const fn new(email: String) -> Self {
-        Self { email, phone: None }
+    pub fn new(email: impl Into<String>) -> Self {
+        Self {
+            email: email.into(),
+            phone: None,
+        }
     }
 }
 impl ::honig::__private::XmlShape for ReachVariant1 {
@@ -2070,8 +2077,11 @@ impl ::honig::__private::XmlShape for ReachVariant1 {
 }
 impl ReachVariant2 {
     #[must_use]
-    pub const fn new(phone: String) -> Self {
-        Self { email: None, phone }
+    pub fn new(phone: impl Into<String>) -> Self {
+        Self {
+            email: None,
+            phone: phone.into(),
+        }
     }
 }
 impl ::honig::__private::XmlShape for ReachVariant2 {
@@ -2431,8 +2441,8 @@ impl LooseKindVariant2Kind {
 }
 impl TreeVariant2 {
     #[must_use]
-    pub const fn new(items: Vec<Tree>, x: String) -> Self {
-        Self { items, x }
+    pub fn new(items: Vec<Tree>, x: impl Into<String>) -> Self {
+        Self { items, x: x.into() }
     }
 }
 impl ::honig::__private::XmlShape for TreeVariant2 {
@@ -4199,9 +4209,9 @@ impl ::honig::__private::XmlShape for KindedProperties {
 }
 impl TwoElsesProperties {
     #[must_use]
-    pub const fn new(kind: String) -> Self {
+    pub fn new(kind: impl Into<String>) -> Self {
         Self {
-            kind,
+            kind: kind.into(),
             x: None,
             y: None,
             z: None,

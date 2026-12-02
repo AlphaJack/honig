@@ -27,9 +27,9 @@
 }
 impl GetItemOk {
     #[must_use]
-    pub const fn new(id: String, tags: Vec<String>) -> Self {
+    pub fn new(id: impl Into<String>, tags: Vec<String>) -> Self {
         Self {
-            id,
+            id: id.into(),
             tags,
             trace: None,
             session: None,

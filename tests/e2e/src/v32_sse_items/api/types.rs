@@ -8,8 +8,8 @@
 }
 impl HiveEvent {
     #[must_use]
-    pub const fn new(hive: String, jars: i64) -> Self {
-        Self { hive, jars }
+    pub fn new(hive: impl Into<String>, jars: i64) -> Self {
+        Self { hive: hive.into(), jars }
     }
 }
 ::honig::object! {

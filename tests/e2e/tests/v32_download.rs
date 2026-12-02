@@ -210,7 +210,7 @@ fn a_replace_of_a_version_the_client_did_not_read_is_refused_412() {
     let replace = |if_match: &str| {
         let p = ops::replace_manifest::Params {
             if_match: Some(if_match.to_owned()),
-            ..ops::replace_manifest::Params::new("small".to_owned(), vec!["a.csv".to_owned()])
+            ..ops::replace_manifest::Params::new("small", vec!["a.csv".to_owned()])
         };
         honig::block_on(c.replace_manifest(p)).unwrap()
     };

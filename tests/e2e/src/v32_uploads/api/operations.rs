@@ -11,8 +11,8 @@ pub mod put_file {
     }
     impl Params {
         #[must_use]
-        pub const fn new(name: String, body: ::honig::Blob) -> Self {
-            Self { name, body }
+        pub fn new(name: impl Into<String>, body: ::honig::Blob) -> Self {
+            Self { name: name.into(), body }
         }
     }
     pub mod builders {

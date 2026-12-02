@@ -14,8 +14,11 @@
 }
 impl Shipment {
     #[must_use]
-    pub const fn new(order_id: String) -> Self {
-        Self { order_id, carrier: None }
+    pub fn new(order_id: impl Into<String>) -> Self {
+        Self {
+            order_id: order_id.into(),
+            carrier: None,
+        }
     }
 }
 pub mod builders {

@@ -157,8 +157,12 @@ pub mod put_blob {
     }
     impl Params {
         #[must_use]
-        pub const fn new(id: String, body: ::honig::Blob) -> Self {
-            Self { id, legacy: None, body }
+        pub fn new(id: impl Into<String>, body: ::honig::Blob) -> Self {
+            Self {
+                id: id.into(),
+                legacy: None,
+                body,
+            }
         }
     }
     pub mod builders {

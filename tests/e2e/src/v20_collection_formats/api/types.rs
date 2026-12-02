@@ -12,9 +12,9 @@
 }
 impl Key {
     #[must_use]
-    pub const fn new(id: String) -> Self {
+    pub fn new(id: impl Into<String>) -> Self {
         Self {
-            id,
+            id: id.into(),
             last_seen: None,
             owner: None,
         }
