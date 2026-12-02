@@ -43,6 +43,10 @@ pub struct Shop {
     /// How long a device waits between two polls, in seconds.
     poll_interval: i64,
     orders: Mutex<public::Orders>,
+    /// The promo codes that checkout accepts.
+    promos: Mutex<BTreeMap<String, public::Promo>>,
+    /// Each status change of an order, with the account that placed it.
+    events: tokio::sync::broadcast::Sender<(String, api::public::types::OrderStatusChange)>,
 }
 // ANCHOR_END: shop
 
@@ -70,6 +74,8 @@ impl Default for Shop {
             grants: Mutex::default(),
             poll_interval: 5,
             orders: Mutex::default(),
+            promos: Mutex::default(),
+            events: tokio::sync::broadcast::channel(64).0,
         }
     }
 }
@@ -82,10 +88,10 @@ impl Shop {
         self
     }
 
-    /// Adds the session `session`, with its CSRF token `csrf`.
+    /// Adds the session `session` of `account`, with its CSRF token `csrf`.
     #[must_use]
-    pub fn with_session(self, session: &str, csrf: &str) -> Self {
-        let shopper = public::Shopper { session: digest(session), csrf: digest(csrf) };
+    pub fn with_session(self, session: &str, csrf: &str, account: &str) -> Self {
+        let shopper = public::Shopper { session: digest(session), account: account.to_owned(), csrf: digest(csrf) };
         self.sessions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(shopper.session, shopper);
         self
     }
@@ -103,6 +109,14 @@ impl Shop {
     pub fn with_staff_token(self, token: &str, member: &str, scopes: &[StaffScope]) -> Self {
         let granted = Granted { value: member.to_owned(), scopes: scopes.to_vec() };
         self.staff.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(digest(token), granted);
+        self
+    }
+
+    /// Adds the promo code `code`, which takes `percent_off` off the total until `ends`.
+    #[must_use]
+    pub fn with_promo(self, code: &str, percent_off: u8, ends: honig::jiff::Timestamp) -> Self {
+        let promo = public::Promo { percent_off, ends };
+        self.promos.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(code.to_owned(), promo);
         self
     }
 

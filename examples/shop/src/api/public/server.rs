@@ -85,6 +85,12 @@ pub trait Api: Send + Sync + Sized + 'static {
         security: ops::list_orders::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send;
+    fn order_events(
+        &self,
+        params: ops::order_events::Params,
+        security: ops::order_events::Security<Self>,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::order_events::Result> + Send;
     fn cancel_order(
         &self,
         params: ops::cancel_order::Params,
@@ -111,6 +117,7 @@ pub enum Operation {
     ListDeals,
     Checkout,
     ListOrders,
+    OrderEvents,
     CancelOrder,
     SetGiftNote,
 }
@@ -128,6 +135,7 @@ impl ::honig::Operation for Operation {
             Self::ListDeals => &LIST_DEALS_OP,
             Self::Checkout => &CHECKOUT_OP,
             Self::ListOrders => &LIST_ORDERS_OP,
+            Self::OrderEvents => &ORDER_EVENTS_OP,
             Self::CancelOrder => &CANCEL_ORDER_OP,
             Self::SetGiftNote => &SET_GIFT_NOTE_OP,
         }
@@ -213,6 +221,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::Authorize)],
     &[("POST", Operation::Token)],
     &[("POST", Operation::AuthorizeDevice)],
+    &[("GET", Operation::OrderEvents)],
     &[("GET", Operation::GetProduct)],
     &[("DELETE", Operation::CancelOrder)],
     &[("PUT", Operation::SetGiftNote)],
@@ -232,12 +241,12 @@ static ROUTES: &[::honig::__private::Node] = &[
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
     ),
-    ::honig::__private::node(&[], &[], 11, 0),
+    ::honig::__private::node(&[], &[], 12, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 3),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 4),
-    ::honig::__private::node(&[], &[], 12, 5),
+    ::honig::__private::node(&[("events", 11)], &[], 13, 5),
     ::honig::__private::node(
         &[("token", 9), ("device", 10), ("authorize", 8)],
         &[],
@@ -248,13 +257,14 @@ static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 7),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 8),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 9),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 10),
     ::honig::__private::node(
-        &[("gift-note", 13)],
+        &[("gift-note", 14)],
         &[],
         ::honig::__private::Node::NONE,
-        10,
+        11,
     ),
-    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 11),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 12),
 ];
 static BASE_PATHS: &[&str] = &["/api/v1"];
 static PATHS: &[&str] = &[
@@ -266,6 +276,7 @@ static PATHS: &[&str] = &[
     "/api/v1/oauth/device",
     "/api/v1/oauth/token",
     "/api/v1/orders",
+    "/api/v1/orders/events",
     "/api/v1/orders/{s1}",
     "/api/v1/orders/{s1}/gift-note",
     "/api/v1/products",
@@ -277,6 +288,7 @@ static PATHS: &[&str] = &[
     "/oauth/device",
     "/oauth/token",
     "/orders",
+    "/orders/events",
     "/orders/{s1}",
     "/orders/{s1}/gift-note",
     "/products",
@@ -432,6 +444,7 @@ async fn dispatch<A: Api>(
         Operation::ListDeals => Box::pin(list_deals(api, routed, call)).await,
         Operation::Checkout => Box::pin(checkout(api, routed, call)).await,
         Operation::ListOrders => Box::pin(list_orders(api, routed, call)).await,
+        Operation::OrderEvents => Box::pin(order_events(api, routed, call)).await,
         Operation::CancelOrder => Box::pin(cancel_order(api, routed, call)).await,
         Operation::SetGiftNote => Box::pin(set_gift_note(api, routed, call)).await,
     }
@@ -979,6 +992,10 @@ async fn list_deals<A: Api>(
 static CHECKOUT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |status| match status {
+        422 => &["application/json"],
+        _ => &[],
+    },
     ..::honig::__private::Op::new(
         "checkout",
         "POST",
@@ -1011,13 +1028,23 @@ async fn checkout<A: Api>(
     fn to_response(
         resp: &ops::checkout::Response,
     ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::checkout::Response::Created(body) = resp;
         Ok(
-            ::honig::__private::body_response(
-                201,
-                "application/json",
-                ::honig::__private::json_encode(body)?,
-            ),
+            match resp {
+                ops::checkout::Response::Created(body) => {
+                    ::honig::__private::body_response(
+                        201,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+                ops::checkout::Response::UnprocessableEntity(body) => {
+                    ::honig::__private::body_response(
+                        422,
+                        "application/json",
+                        ::honig::__private::json_encode(body)?,
+                    )
+                }
+            },
         )
     }
     let steps = ::honig::__private::Steps {
@@ -1114,8 +1141,77 @@ async fn list_orders<A: Api>(
         )
         .await
 }
-static CANCEL_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
+static ORDER_EVENTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_3,
+    produces: &["text/event-stream"],
+    ..::honig::__private::Op::new(
+        "order_events",
+        "GET",
+        "/orders/events",
+        "GET /orders/events",
+        error_schema,
+    )
+};
+async fn order_events<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn to_response(
+        resp: ops::order_events::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::order_events::Response::Ok(body) = resp;
+        Ok({
+            let mut r = ::honig::__private::new_response(200);
+            ::honig::__private::set_items(
+                &mut r,
+                "text/event-stream",
+                body,
+                ::honig::Framing::Sse,
+            )?;
+            r
+        })
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |_| Ok(ops::order_events::Params {}),
+        call: |a, p, s, c| Box::pin(a.order_events(p, s, c)),
+        encode: |r, _| to_response(r),
+    };
+    ::honig::__private::serve_signed_in(
+            routed,
+            call
+                .map(|passed: Option<::honig::Passed<_>>| {
+                    let passed = passed?;
+                    let mut values = passed.values.into_iter();
+                    match passed.alternative {
+                        0usize => {
+                            Some(
+                                ops::order_events::Security::Session(
+                                    values.next()?.session()?,
+                                ),
+                            )
+                        }
+                        1usize => {
+                            Some(
+                                ops::order_events::Security::Account(
+                                    values.next()?.account()?,
+                                ),
+                            )
+                        }
+                        _ => None,
+                    }
+                }),
+            &steps,
+        )
+        .await
+}
+static CANCEL_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
+    security: ops::SECURITY_4,
     ..::honig::__private::Op::new(
         "cancel_order",
         "DELETE",
@@ -1147,8 +1243,14 @@ async fn cancel_order<A: Api>(
         })
     }
     fn to_response(resp: &ops::cancel_order::Response) -> ::honig::Response {
-        let ops::cancel_order::Response::NoContent = resp;
-        ::honig::__private::new_response(204)
+        match resp {
+            ops::cancel_order::Response::NoContent => {
+                ::honig::__private::new_response(204)
+            }
+            ops::cancel_order::Response::NotFound => {
+                ::honig::__private::new_response(404)
+            }
+        }
     }
     let steps = ::honig::__private::Steps {
         api,
@@ -1186,7 +1288,7 @@ async fn cancel_order<A: Api>(
         .await
 }
 static SET_GIFT_NOTE_OP: ::honig::__private::Op = ::honig::__private::Op {
-    security: ops::SECURITY_3,
+    security: ops::SECURITY_4,
     ..::honig::__private::Op::new(
         "set_gift_note",
         "PUT",
@@ -1223,8 +1325,14 @@ async fn set_gift_note<A: Api>(
         })
     }
     fn to_response(resp: &ops::set_gift_note::Response) -> ::honig::Response {
-        let ops::set_gift_note::Response::NoContent = resp;
-        ::honig::__private::new_response(204)
+        match resp {
+            ops::set_gift_note::Response::NoContent => {
+                ::honig::__private::new_response(204)
+            }
+            ops::set_gift_note::Response::NotFound => {
+                ::honig::__private::new_response(404)
+            }
+        }
     }
     let steps = ::honig::__private::Steps {
         api,

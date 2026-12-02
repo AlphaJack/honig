@@ -60,6 +60,20 @@ pub const SECURITY_3: &[&[::honig::__private::Requirement]] = &[
             ),
             &[],
         ),
+    ],
+    &[(::honig::__private::Scheme::Bearer("account"), &["orders:read"])],
+];
+#[doc(hidden)]
+pub const SECURITY_4: &[&[::honig::__private::Requirement]] = &[
+    &[
+        (
+            ::honig::__private::Scheme::ApiKey(
+                "session",
+                ::honig::__private::KeyIn::Cookie,
+                "session",
+            ),
+            &[],
+        ),
         (
             ::honig::__private::Scheme::ApiKey(
                 "csrf",
@@ -615,11 +629,14 @@ pub mod checkout {
     pub enum Response {
         /// The order of the shopper
         Created(types::Order),
+        /// The promo code is unknown or has expired
+        UnprocessableEntity(types::Error),
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+            Self::UnprocessableEntity(body) => format_args!("status 422 (UnprocessableEntity): {}", ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -627,11 +644,21 @@ pub mod checkout {
         pub const fn created(body: types::Order) -> Self {
             Self::Created(body)
         }
+        #[must_use]
+        pub const fn unprocessable_entity(body: types::Error) -> Self {
+            Self::UnprocessableEntity(body)
+        }
     }
     impl Response {
         pub fn into_result(self) -> Result<types::Order, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
+                other @ Self::UnprocessableEntity(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 422u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -698,6 +725,54 @@ pub mod list_orders {
         }
     }
 }
+pub mod order_events {
+    use super::super::types;
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/orders/events";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {}
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self {}
+        }
+    }
+    ::honig::default_from_new!(Params);
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// One event each time an order of the account changes status
+        Ok(::honig::Items<types::OrderEventsOkItem>),
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: ::honig::Items<types::OrderEventsOkItem>) -> Self {
+            Self::Ok(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(
+            self,
+        ) -> Result<::honig::Items<types::OrderEventsOkItem>, ::honig::ClientError> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+    }
+    pub enum Security<A: super::super::server::Api> {
+        Session(A::Session),
+        Account(A::Account),
+    }
+    impl<A: super::super::server::Api> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Session(v0) => Self::Session(v0.clone()),
+                Self::Account(v0) => Self::Account(v0.clone()),
+            }
+        }
+    }
+}
 pub mod cancel_order {
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/orders/{orderId}";
@@ -725,13 +800,26 @@ pub mod cancel_order {
     pub enum Response {
         /// Cancelled
         NoContent,
+        /// The account has no such order
+        NotFound,
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
+    ::honig::response_error!(
+        Response {
+            Self::NoContent => "status 204 (NoContent)",
+            Self::NotFound => "status 404 (NotFound)",
+        }
+    );
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
+                other @ Self::NotFound => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }
@@ -781,13 +869,26 @@ pub mod set_gift_note {
     pub enum Response {
         /// Stored
         NoContent,
+        /// The account has no such order
+        NotFound,
     }
     pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
+    ::honig::response_error!(
+        Response {
+            Self::NoContent => "status 204 (NoContent)",
+            Self::NotFound => "status 404 (NotFound)",
+        }
+    );
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
             match self {
                 Self::NoContent => Ok(()),
+                other @ Self::NotFound => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
             }
         }
     }

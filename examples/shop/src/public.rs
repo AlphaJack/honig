@@ -16,15 +16,23 @@ use crate::{Granted, Shop, digest, lock, unavailable};
 #[derive(Clone)]
 pub struct Shopper {
     pub(crate) session: [u8; 32],
+    /// The account that signed in.
+    pub(crate) account: String,
     /// The CSRF token that the web shop got at sign-in. Only a page of the shop knows it.
     pub(crate) csrf: [u8; 32],
 }
 
-/// The orders by ID. IDs count up from 0 and are never reused.
+/// The orders by ID, each with the account that placed it. IDs count up from 0 and are never reused.
 #[derive(Default)]
 pub(crate) struct Orders {
     next_id: i64,
-    by_id: BTreeMap<i64, types::Order>,
+    by_id: BTreeMap<i64, (String, types::Order)>,
+}
+
+/// A promo code: the percentage that it takes off and when it ends.
+pub(crate) struct Promo {
+    pub(crate) percent_off: u8,
+    pub(crate) ends: honig::jiff::Timestamp,
 }
 // ANCHOR_END: accounts
 
@@ -76,7 +84,8 @@ fn price(sku: &str) -> Option<Decimal> {
     }
 }
 
-fn total(cart: &types::Cart) -> Result<honig::DecimalStr, api::ApiError> {
+/// The total of `cart` in euros with `percent_off` taken off, rounded to the cent.
+fn total(cart: &types::Cart, percent_off: u8) -> Result<honig::DecimalStr, api::ApiError> {
     let mut total = Decimal::ZERO;
     for item in cart.items.as_ref() {
         let price = price(item.sku.as_str()).ok_or_else(|| {
@@ -84,6 +93,7 @@ fn total(cart: &types::Cart) -> Result<honig::DecimalStr, api::ApiError> {
         })?;
         total += price * Decimal::from(item.quantity.get());
     }
+    let total = (total * Decimal::from(100 - percent_off) / Decimal::ONE_HUNDRED).round_dp(2);
     Ok(honig::DecimalStr::try_from(total.to_string())?)
 }
 // ANCHOR_END: prices
@@ -122,6 +132,17 @@ impl Shop {
             _ => None,
         });
         Ok(device.map(|approved| *approved = Some(member.to_owned())).is_some())
+    }
+
+    /// Sets the status of the order `order_id` and tells the feed of its account. `false` when there is no such order.
+    pub fn set_status(&self, order_id: i64, status: types::OrderStatus) -> Result<bool, api::ApiError> {
+        let mut orders = lock(&self.orders)?;
+        let Some((owner, order)) = orders.by_id.get_mut(&order_id) else { return Ok(false) };
+        order.status = status;
+        let change = types::OrderStatusChange::new(order_id, status, honig::jiff::Timestamp::now());
+        // No feed is open when nobody listens: the change is still stored.
+        let _ = self.events.send((owner.clone(), change));
+        Ok(true)
     }
 
     /// A token and a refresh token for `granted`.
@@ -307,7 +328,7 @@ impl api::Api for Shop {
             return Ok(ops::sign_in::Response::Unauthorized);
         }
         let (token, csrf) = (random_token()?, random_token()?);
-        let shopper = Shopper { session: digest(&token), csrf: digest(&csrf) };
+        let shopper = Shopper { session: digest(&token), account: email.as_str().to_owned(), csrf: digest(&csrf) };
         lock(&self.sessions)?.insert(shopper.session, shopper);
         Ok(ops::sign_in::Response::NoContent { set_cookie: session_cookie(&token, 86_400), x_csrf_token: csrf })
     }
@@ -353,24 +374,73 @@ impl api::Api for Shop {
         let ops::checkout::Security::SessionAndCsrf(shopper, csrf) = &security;
         same_page(shopper, csrf)?;
         let jars: i32 = params.body.items.as_ref().iter().map(|item| item.quantity.get()).sum();
-        let total = total(&params.body)?;
+        let percent_off = match &params.body.promo_code {
+            None => 0,
+            Some(code) => match lock(&self.promos)?.get(code) {
+                Some(promo) if promo.ends > honig::jiff::Timestamp::now() => promo.percent_off,
+                _ => {
+                    let refused = types::Error::new("the promo code is unknown or has expired");
+                    return Ok(ops::checkout::Response::UnprocessableEntity(refused));
+                }
+            },
+        };
+        let total = total(&params.body, percent_off)?;
         let mut orders = lock(&self.orders)?;
         let id = orders.next_id;
         let order = types::Order::builder().id(id).status(types::OrderStatus::Paid).jars(jars).total(total).build()?;
         orders.next_id += 1;
-        orders.by_id.insert(id, order.clone());
+        orders.by_id.insert(id, (shopper.account.clone(), order.clone()));
         Ok(ops::checkout::Response::Created(order))
     }
     // ANCHOR_END: checkout
 
+    // ANCHOR: list-orders
     async fn list_orders(
         &self,
         _: ops::list_orders::Params,
-        _: ops::list_orders::Security<Self>,
+        security: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_orders::Result {
-        Ok(ops::list_orders::Response::Ok(lock(&self.orders)?.by_id.values().cloned().collect()))
+        let account = match &security {
+            ops::list_orders::Security::Session(shopper) => &shopper.account,
+            ops::list_orders::Security::Account(account) => account,
+        };
+        let orders = lock(&self.orders)?;
+        let own = orders.by_id.values().filter(|(owner, _)| owner == account).map(|(_, order)| order.clone());
+        Ok(ops::list_orders::Response::Ok(own.collect()))
     }
+    // ANCHOR_END: list-orders
+
+    // ANCHOR: order-events
+    async fn order_events(
+        &self,
+        _: ops::order_events::Params,
+        security: ops::order_events::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> ops::order_events::Result {
+        let account = match security {
+            ops::order_events::Security::Session(shopper) => shopper.account,
+            ops::order_events::Security::Account(account) => account,
+        };
+        let changes = self.events.subscribe();
+        let own = futures_util::stream::unfold(changes, move |mut changes| {
+            let account = account.clone();
+            async move {
+                loop {
+                    match changes.recv().await {
+                        Ok((owner, change)) if owner == account => {
+                            let item = types::OrderEventsOkItem::new(types::OrderEventsOkItemData(change));
+                            return Some((item, changes));
+                        }
+                        Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                        Err(tokio::sync::broadcast::error::RecvError::Closed) => return None,
+                    }
+                }
+            }
+        });
+        Ok(ops::order_events::Response::Ok(honig::Items::stream(own)))
+    }
+    // ANCHOR_END: order-events
 
     async fn cancel_order(
         &self,
@@ -378,21 +448,30 @@ impl api::Api for Shop {
         security: ops::cancel_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::cancel_order::Result {
-        if let ops::cancel_order::Security::SessionAndCsrf(shopper, csrf) = &security {
-            same_page(shopper, csrf)?;
+        let account = match &security {
+            ops::cancel_order::Security::SessionAndCsrf(shopper, csrf) => &same_page(shopper, csrf)?.account,
+            ops::cancel_order::Security::Account(account) => account,
+        };
+        let mut orders = lock(&self.orders)?;
+        if !orders.by_id.get(&params.order_id).is_some_and(|(owner, _)| owner == account) {
+            return Ok(ops::cancel_order::Response::NotFound);
         }
-        lock(&self.orders)?.by_id.remove(&params.order_id);
+        orders.by_id.remove(&params.order_id);
         Ok(ops::cancel_order::Response::NoContent)
     }
 
     async fn set_gift_note(
         &self,
-        _: ops::set_gift_note::Params,
+        params: ops::set_gift_note::Params,
         security: ops::set_gift_note::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::set_gift_note::Result {
-        if let ops::set_gift_note::Security::SessionAndCsrf(shopper, csrf) = &security {
-            same_page(shopper, csrf)?;
+        let account = match &security {
+            ops::set_gift_note::Security::SessionAndCsrf(shopper, csrf) => &same_page(shopper, csrf)?.account,
+            ops::set_gift_note::Security::Account(account) => account,
+        };
+        if !lock(&self.orders)?.by_id.get(&params.order_id).is_some_and(|(owner, _)| owner == account) {
+            return Ok(ops::set_gift_note::Response::NotFound);
         }
         Ok(ops::set_gift_note::Response::NoContent)
     }
@@ -425,6 +504,7 @@ mod tests {
     // ANCHOR: deal-price
     /// What one jar costs with the deal, rounded to the cent.
     fn deal_price(deal: &types::Deal) -> Result<Decimal, rust_decimal::Error> {
+        let deal = deal.as_ref();
         let price: Decimal = deal.price.as_str().parse()?;
         let factor = Decimal::from(100 - deal.percent_off.get()) / Decimal::ONE_HUNDRED;
         Ok((price * factor).round_dp(2))
@@ -436,7 +516,8 @@ mod tests {
     #[test]
     fn a_total_and_a_deal_lose_no_cent() {
         let cart: types::Cart = serde_json::from_str(CART).unwrap();
-        assert_eq!(total(&cart).unwrap().as_str(), "25.30");
+        assert_eq!(total(&cart, 0).unwrap().as_str(), "25.30");
+        assert_eq!(total(&cart, 10).unwrap().as_str(), "22.77");
         let deal = types::Deal::builder().name("Chestnut honey").price("7.50").percent_off(15).build().unwrap();
         assert_eq!(deal_price(&deal).unwrap().to_string(), "6.38");
         let refused = serde_json::from_str::<types::Deal>(r#"{"name": "x", "price": "7,50", "percentOff": 10}"#);

@@ -139,8 +139,9 @@ async fn concurrent_requests_after_expiry_share_one_refresh() {
     let shopper = signed_in(&anonymous, token.unwrap());
     let cancel = || shopper.cancel_order(ops::cancel_order::Params::new(0));
     let (first, second) = tokio::join!(cancel(), cancel());
-    assert_eq!(first.unwrap(), ops::cancel_order::Response::NoContent, "the new token may write");
-    assert_eq!(second.unwrap(), ops::cancel_order::Response::NoContent);
+    // Past the token check: the account has no order 0, where an old token would answer 401.
+    assert_eq!(first.unwrap(), ops::cancel_order::Response::NotFound, "the new token may write");
+    assert_eq!(second.unwrap(), ops::cancel_order::Response::NotFound);
     assert_eq!(refreshes.load(Ordering::Relaxed), 1);
     let write = Some(honig::http::HeaderValue::from_static("Bearer write"));
     assert_eq!(*bearer.lock().unwrap(), [write.clone(), write]);

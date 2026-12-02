@@ -7,12 +7,13 @@ use shop::Shop;
 use shop::api::public::{self as api, operations as ops, server::AccountScope, types};
 
 mod oauth;
+mod orders;
 
 /// Two sessions of the web shop, and one token of an app per set of permissions.
 fn shop() -> Shop {
     Shop::default()
-        .with_session("s-ann", "c-ann")
-        .with_session("s-bob", "c-bob")
+        .with_session("s-ann", "c-ann", "ann")
+        .with_session("s-bob", "c-bob", "bob")
         .with_grant("read", "ann", &[AccountScope::OrdersRead])
         .with_grant("write", "ann", &[AccountScope::OrdersWrite])
         .with_grant("none", "ann", &[])
@@ -100,17 +101,21 @@ fn a_cart_with_an_invalid_sku_never_reaches_the_handler() {
 
 #[test]
 fn either_permission_lists_the_orders_and_only_one_cancels() {
+    let service = api::Server::new(shop()).into_service();
+    let send = |method, path, creds, body| honig::block_on(service.handle(request(method, path, creds, body)));
     let with = |token: &'static str| Creds { token: Some(token), ..Creds::default() };
+    let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
+    assert_eq!(send("POST", "/checkout", both, Some(CART)).status(), 201);
     assert_eq!(send("GET", "/orders", with("read"), None).status(), 200);
     assert_eq!(send("GET", "/orders", with("write"), None).status(), 200, "the second requirement counts too");
     assert_eq!(send("GET", "/orders", with("none"), None).status(), 403);
-    assert_eq!(send("DELETE", "/orders/0", with("write"), None).status(), 204);
     let refused = send("DELETE", "/orders/0", with("read"), None);
     assert_eq!(refused.status(), 403);
     assert_eq!(
         refused.headers().get("www-authenticate").and_then(|v| v.to_str().ok()),
         Some("Bearer error=\"insufficient_scope\", scope=\"orders:write\""),
     );
+    assert_eq!(send("DELETE", "/orders/0", with("write"), None).status(), 204);
 }
 
 #[tokio::test]
@@ -221,11 +226,14 @@ const GIFT_NOTE: types::SetGiftNoteBody =
 fn a_constant_is_checked_when_the_crate_builds() {
     assert_eq!(GIFT_NOTE, "Enjoy your honey!");
     assert!(types::SetGiftNoteBody::from_static("A note that is far longer than forty characters").is_none());
+    let service = api::Server::new(shop()).into_service();
+    let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
+    assert_eq!(honig::block_on(service.handle(request("POST", "/checkout", both, Some(CART)))).status(), 201);
     let with = Creds { token: Some("write"), ..Creds::default() };
     let mut req = request("PUT", "/orders/0/gift-note", with, None);
     *req.body_mut() = honig::Body::from(GIFT_NOTE.as_str().as_bytes().to_vec());
     req.headers_mut().append("content-type", HeaderValue::from_static("text/plain"));
-    let stored = honig::block_on(api::Server::new(shop()).into_service().handle(req));
+    let stored = honig::block_on(service.handle(req));
     assert_eq!(stored.status(), 204);
 }
 
