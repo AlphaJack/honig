@@ -296,7 +296,7 @@ fn a_keyword_that_would_lose_its_meaning_fails_generation() {
     // A 3.1 `nullable` is an unknown keyword, valid and ignored: a warning says that it allows no `null`.
     let mut nullable = schema(json!({"type": "string", "nullable": true}));
     nullable["openapi"] = json!("3.1.0");
-    let made = crate::generate::generate(&common::write("nullable-31", &nullable, &[]), &Options::default());
+    let made = common::try_generate("nullable-31", &nullable, &Options::default());
     let made = made.expect("a valid description generates");
     assert!(made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/S/nullable"), "{:#?}", made.diagnostics);
 }
@@ -368,8 +368,7 @@ fn anchors_belong_to_their_resource() {
 fn a_limit_beside_a_type_of_yours_is_checked() {
     let schemas = json!({"schemas": {"Cents": {"type": "integer", "maximum": 100, "x-rust-type": "i64"},
         "Wallet": {"type": "object", "properties": {"cents": {"$ref": "#/components/schemas/Cents"}}}}});
-    let made =
-        crate::generate::generate(&common::write("yours-limit", &doc(&json!({}), &schemas), &[]), &Options::default());
+    let made = common::try_generate("yours-limit", &doc(&json!({}), &schemas), &Options::default());
     let types = common::file(&made.expect("a valid description generates").files, "types.rs")
         .split_whitespace()
         .collect::<String>();
@@ -485,7 +484,7 @@ fn a_link_pointer_that_reaches_nothing_is_a_warning() {
 #[test]
 fn a_length_on_base64_bytes_is_checked() {
     let d = doc(&json!({}), &json!({"schemas": {"Token": {"type": "string", "format": "byte", "maxLength": 8}}}));
-    let made = crate::generate::generate(&common::write("byte-length", &d, &[]), &Options::default());
+    let made = common::try_generate("byte-length", &d, &Options::default());
     let types = common::file(&made.expect("a valid description generates").files, "types.rs").to_owned();
     assert!(types.contains("::honig::__private::check_len("), "{types}");
 }
@@ -496,7 +495,7 @@ fn a_length_on_base64_bytes_is_checked() {
 fn a_schema_that_no_check_enforces_is_a_warning() {
     let generated = |s: Value| {
         let d = doc(&json!({}), &json!({"schemas": {"S": s}}));
-        let made = crate::generate::generate(&common::write("unchecked-schema", &d, &[]), &Options::default());
+        let made = common::try_generate("unchecked-schema", &d, &Options::default());
         made.expect("a valid description generates").diagnostics
     };
     let vacuous = generated(json!({"type": "string", "patternProperties": {"^a": {}}}));

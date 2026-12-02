@@ -496,17 +496,14 @@ fn pattern_strings_are_always_checked_newtypes() {
         &json!({}),
         &json!({"schemas": {"Team": {"type": "object", "properties": {"slug": {"type": "string", "pattern": "^[a-z]+$"}}}}}),
     );
-    let g = crate::generate::generate(&common::write("shape-pattern", &doc, &[]), &crate::emit::Options::default())
-        .expect("generates");
+    let g = common::try_generate("shape-pattern", &doc, &crate::emit::Options::default()).expect("generates");
     let types = common::file(&g.files, "types.rs");
     assert!(types.contains("pub struct TeamSlug(pub(super) String);"), "{types}");
     assert!(types.contains("impl TryFrom<String> for TeamSlug"), "{types}");
     assert!(g.runtime_features.contains(&crate::settings::REGRESS), "{:?}", g.runtime_features);
     // No `pattern`: no `regress`.
     let plain = common::spec("3.1.0", &json!({}), &json!({"schemas": {"Team": {"type": "string"}}}));
-    let g =
-        crate::generate::generate(&common::write("shape-pattern-none", &plain, &[]), &crate::emit::Options::default())
-            .expect("generates");
+    let g = common::try_generate("shape-pattern-none", &plain, &crate::emit::Options::default()).expect("generates");
     assert!(!g.runtime_features.contains(&crate::settings::REGRESS), "{:?}", g.runtime_features);
     assert!(!g.files.iter().any(|(_, t)| t.contains("pattern_matches")), "no pattern checks");
 }
@@ -526,7 +523,7 @@ fn the_authorization_code_client_alone_turns_on_pkce() {
         json!({"authorizationUrl": "https://shop.example/auth", "tokenUrl": "https://shop.example/token", "scopes": {}}),
     );
     let features = |name: &str, doc: &serde_json::Value, opts: &crate::emit::Options| {
-        crate::generate::generate(&common::write(name, doc, &[]), opts).expect("generates").runtime_features
+        common::try_generate(name, doc, opts).expect("generates").runtime_features
     };
     let both = crate::emit::Options::default();
     let server = crate::emit::Options { client: false, ..crate::emit::Options::default() };
@@ -686,8 +683,7 @@ fn formats_turn_on_the_features_that_check_them() {
         let doc = common::spec("3.1.0", &json!({}), &json!({"schemas": {"S": schema}}));
         let mut opts = crate::emit::Options::default();
         opts.rust.libs = libs;
-        let g =
-            crate::generate::generate(&common::write("shape-format-features", &doc, &[]), &opts).expect("generates");
+        let g = common::try_generate("shape-format-features", &doc, &opts).expect("generates");
         assert!(
             g.runtime_features.iter().all(|f| crate::settings::FEATURES.iter().any(|(k, _)| k == f)),
             "{:?}",
@@ -786,9 +782,7 @@ fn a_required_error_header_is_warned_about() {
         }}}),
         &json!({}),
     );
-    let g =
-        crate::generate::generate(&common::write("shape-error-header", &doc, &[]), &crate::emit::Options::default())
-            .expect("generates");
+    let g = common::try_generate("shape-error-header", &doc, &crate::emit::Options::default()).expect("generates");
     let pointers: Vec<&str> =
         g.diagnostics.iter().filter(|d| d.message.contains("tower layer")).map(|d| d.pointer.as_str()).collect();
     assert_eq!(pointers, ["/paths/~1orders/get/responses/default/headers/Shop-Version"]);
@@ -953,8 +947,7 @@ fn a_text_error_body_is_filled() {
         }}}),
         &json!({}),
     );
-    let g = crate::generate::generate(&common::write("shape-text-error", &doc, &[]), &crate::emit::Options::default())
-        .expect("generates");
+    let g = common::try_generate("shape-text-error", &doc, &crate::emit::Options::default()).expect("generates");
     let server = common::file(&g.files, "server.rs");
     let compact: String = server.split_whitespace().collect();
     assert!(compact.contains(r#"::honig::ProblemSchema{media:"text/plain",fields:&[],open:false,}"#), "{server}");
@@ -2287,8 +2280,7 @@ fn binary_data_turns_on_base64() {
             &json!({}),
             &json!({"schemas": {"Blob": {"type": "object", "properties": {"data": field}}}}),
         );
-        let g = crate::generate::generate(&common::write("shape-base64", &doc, &[]), &crate::emit::Options::default())
-            .expect("generates");
+        let g = common::try_generate("shape-base64", &doc, &crate::emit::Options::default()).expect("generates");
         assert!(g.runtime_features.contains(&crate::settings::BASE64), "{field}: {:?}", g.runtime_features);
     }
 }
@@ -2305,7 +2297,7 @@ fn xml_lists_of_one_item_name_are_a_warning() {
                 "content": {"application/xml": {"schema": {"$ref": "#/components/schemas/Bag"}}}}}}}}),
             &json!({"schemas": {"Bag": {"type": "object", "properties": props}}}),
         );
-        crate::generate::generate(&common::write("shape-xml-wrap", &doc, &[]), &crate::emit::Options::default())
+        common::try_generate("shape-xml-wrap", &doc, &crate::emit::Options::default())
     };
     let warned = |props: serde_json::Value| {
         let made = made(props).expect("a valid description generates");
