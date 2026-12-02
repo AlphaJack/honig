@@ -12,8 +12,7 @@ use crate::json::join;
 
 /// The longest array `minItems == maxItems` makes a fixed `[T; N]`: std implements the traits up to 32.
 pub(super) const MAX_FIXED_LEN: usize = 32;
-/// `$ref` and alias chains followed before giving up: a chain may loop.
-pub(super) const MAX_ALIAS_HOPS: usize = 16;
+pub(super) use crate::ir::types::MAX_ALIAS_HOPS;
 /// Subschemas visited for constraints or inlined for run-time checks before the rest is left unchecked.
 pub(super) const MAX_SCHEMA_DEPTH: usize = 8;
 
