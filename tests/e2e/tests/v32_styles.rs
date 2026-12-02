@@ -28,7 +28,11 @@ macro_rules! server {
         impl api::Api for Server {
 
             $(
-                fn $op(&self, p: ops::$op::Params, _: &api::Context<'_>) -> impl Future<Output = Result<ops::$op::Response, api::ApiError>> + Send {
+                fn $op(
+                    &self,
+                    p: ops::$op::Params,
+                    _: &api::Context<'_>,
+                ) -> impl Future<Output = Result<ops::$op::Response, api::ApiError>> + Send {
                     SEEN.with(|s| *s.borrow_mut() = Some(format!("{:?}", p.color)));
                     std::future::ready(Ok(ops::$op::Response::NoContent))
                 }

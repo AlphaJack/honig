@@ -132,7 +132,10 @@ pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> 
 
             impl WebhookClient {
                 pub fn new(transport: impl ::honig::Transport) -> Self {
-                    Self { transport: ::honig::__private::BoxTransport::new(transport), credentials: ::honig::__private::Credentials::new() }
+                    Self {
+                        transport: ::honig::__private::BoxTransport::new(transport),
+                        credentials: ::honig::__private::Credentials::new(),
+                    }
                 }
 
                 #with
@@ -444,13 +447,21 @@ pub(crate) fn stream_method(
     Some(quote! {
         #doc
         #deprecated
-        pub async fn #f(&self, #server #arg) -> Result<::honig::Streamed<::honig::ItemStream<#item>, #m::Response>, ::honig::ClientError> {
+        pub async fn #f(
+            &self,
+            #server #arg
+        ) -> Result<::honig::Streamed<::honig::ItemStream<#item>, #m::Response>, ::honig::ClientError> {
             #prelude
             #again
             let resp = ::honig::send_streaming(&self.transport, req).await?;
             let status = resp.status().as_u16();
             if status == #code {
-                ::honig::__private::check_response_media(status, ::honig::Message::content_type(&resp), None, &[#(#all_media),*])?;
+                ::honig::__private::check_response_media(
+                    status,
+                    ::honig::Message::content_type(&resp),
+                    None,
+                    &[#(#all_media),*],
+                )?;
                 #ct
                 #media
                 let body = resp.into_body().into_stream();
@@ -753,7 +764,12 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
         }
         let missing = lit(&format!("/header/{}: is required", h.wire));
         return quote! {
-            #n: #lines.ok_or_else(|| ::honig::ClientError::Decode { status: Some(status), message: #missing.to_owned(), body: body.clone(), pointer: String::new() })?,
+            #n: #lines.ok_or_else(|| ::honig::ClientError::Decode {
+                status: Some(status),
+                message: #missing.to_owned(),
+                body: body.clone(),
+                pointer: String::new(),
+            })?,
         };
     }
     let raw = if h.wire.eq_ignore_ascii_case("set-cookie") {

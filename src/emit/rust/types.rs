@@ -625,7 +625,9 @@ fn pattern_fields(
         });
         readers.push(quote! {
             #[doc(hidden)]
-            pub fn #read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<std::collections::BTreeMap<String, #t>, D::Error> {
+            pub fn #read<'de, D: serde::Deserializer<'de>>(
+                d: D,
+            ) -> Result<std::collections::BTreeMap<String, #t>, D::Error> {
                 ::honig::__private::pattern_entries(d, &[#(#patterns),*], #i)
             }
         });
