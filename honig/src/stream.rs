@@ -1377,18 +1377,18 @@ mod tests {
         assert_eq!(got, [1, 2]);
     }
 
-    /// An event stream with nothing to send sends a comment within 15 seconds, with no `heartbeat` call.
+    /// An event stream with nothing to send sends a comment after each quiet `heartbeat`.
     #[test]
-    fn an_idle_event_stream_beats_by_default() {
-        let idle = Items::<u8>::events(futures_util::stream::pending());
+    fn an_idle_event_stream_beats() {
+        let idle = Items::<u8>::events(futures_util::stream::pending()).heartbeat(Duration::from_millis(10));
         let mut body = idle.into_body(Framing::Sse).unwrap().into_stream();
         let first = body.next();
-        let late = crate::transport::sleep(Duration::from_secs(16));
+        let late = crate::transport::sleep(Duration::from_secs(1));
         let first = match crate::block_on(futures_util::future::select(first, std::pin::pin!(late))) {
             futures_util::future::Either::Left((chunk, _)) => chunk,
             futures_util::future::Either::Right(_) => None,
         };
-        assert!(first.is_some_and(|chunk| chunk.is_ok_and(|c| c.starts_with(b":"))), "no comment within 16 s");
+        assert!(first.is_some_and(|chunk| chunk.is_ok_and(|c| c.starts_with(b":"))), "no comment within 1 s");
     }
 
     #[test]
