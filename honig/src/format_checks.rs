@@ -1,14 +1,14 @@
 //! RFC 3339 dates and the local forms, and IP addresses, checked by their grammar with no library. A `time` with its
 //! offset is [`crate::full_time`]. JSON Schema 2020-12 section 7.2.1 lets a validator assert `format`.
 
+use crate::http_date::YEAR_DIGITS;
+
 /// Days of each month in a common year.
 const DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /// A leap year is a multiple of 4, but not of 100 unless of 400 (proleptic Gregorian).
 const LEAP: (u32, u32, u32) = (4, 100, 400);
 
-/// Digits of a year and of every other field of a date or time.
-const YEAR_DIGITS: usize = 4;
 /// Digits of a month, day, hour, minute or second.
 const FIELD_DIGITS: usize = 2;
 /// The last hour, minute and second (`60` is the leap second).

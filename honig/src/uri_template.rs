@@ -1,6 +1,6 @@
 //! `uri-template`: the grammar of RFC 6570.
 
-use crate::uri::{is_iprivate, is_ucschar};
+use crate::uri::{PCT_DIGITS, is_iprivate, is_ucschar};
 
 /// The operators an expression may start with, the reserved ones included.
 const OPERATORS: &str = "+#./;?&=,!@|";
@@ -9,8 +9,6 @@ const OPERATORS: &str = "+#./;?&=,!@|";
 const NOT_LITERAL: &str = "\"%<>\\^`{|}";
 /// The most digits of a prefix modifier (`:9999`).
 const MAX_LENGTH_DIGITS: usize = 4;
-/// The digits of a percent-encoded octet.
-const PCT_DIGITS: usize = 2;
 
 /// Is `text` literals, percent-encoded octets and `{expressions}`?
 pub(crate) fn is_uri_template(text: &str) -> bool {
