@@ -2,7 +2,8 @@
 
 use serde_json::Value;
 
-use super::types::{Builder, Ty};
+use super::names::{Name, capitalize};
+use super::types::{Builder, Kind, Ty};
 use crate::json::join;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,7 +27,7 @@ pub(crate) enum MediaKind {
     JsonSeq,
     /// Server-Sent Events (`text/event-stream`).
     Sse,
-    /// `application/xml`, `text/xml` and `+xml` for object bodies.
+    /// `application/xml`, `text/xml` and `+xml` for an object, a list or a value.
     Xml,
     /// `application/linkset` (RFC 9264): links in `Link` header syntax typed by their `+json` model.
     Linkset,
@@ -94,16 +95,128 @@ pub(crate) fn unchecked_keywords(b: &mut Builder<'_>, kind: MediaKind, schema: O
     }
 }
 
-/// Returns `ty` when XML maps it: an object. Anything else stays the raw text, `None`, with a warning unless the schema
-/// asks for text or says nothing.
+/// The root element of an XML body that is no object: a list with one child element per item, or a value as its text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct XmlRoot {
+    /// Element name of the root.
+    pub name: String,
+    /// Namespace URI of the root.
+    pub namespace: Option<String>,
+    /// Namespace prefix of the root.
+    pub prefix: Option<String>,
+    /// Element name of each item of a list. None: the value is the text of the root.
+    pub item: Option<String>,
+}
+
+/// Returns `ty` when XML maps it: an object, a list of objects or values, or a value. Anything else stays the raw text,
+/// `None`, with a warning unless the schema asks for text or says nothing.
 pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &str, media: &str) -> Option<Ty> {
-    if b.is_struct(&ty) {
+    let t = b.unaliased(&ty);
+    let why = if matches!(t, Ty::String | Ty::Any) {
+        return None;
+    } else if b.is_struct(t) || is_value(b, t) || is_list(b, t) {
         return Some(ty);
-    }
-    if !matches!(ty, Ty::String | Ty::Any) {
-        b.diags.warning(join(ptr, "schema"), format!("a `{media}` body maps only an object: this one stays raw text"));
-    }
+    } else if matches!(t, Ty::Map(_)) {
+        "is an object with no properties: its schema names none of its elements, so it"
+    } else if is_string(b, t) {
+        "is a string: it"
+    } else {
+        "is no object, list or value: it"
+    };
+    b.diags.warning(join(ptr, "schema"), format!("a `{media}` body {why} stays the raw text of the document"));
     None
+}
+
+/// Returns whether `ty` is a list of objects, values or strings: one element per item.
+fn is_list(b: &Builder<'_>, ty: &Ty) -> bool {
+    matches!(ty, Ty::Vec(item) | Ty::Array(item, _) if b.is_struct(item) || is_value(b, item) || is_string(b, item))
+}
+
+/// Returns whether `ty` is a value that is no string: the text of an element converts to it.
+fn is_value(b: &Builder<'_>, ty: &Ty) -> bool {
+    match b.unaliased(ty) {
+        Ty::Bool
+        | Ty::I8
+        | Ty::I16
+        | Ty::I32
+        | Ty::I64
+        | Ty::U8
+        | Ty::U16
+        | Ty::U32
+        | Ty::U64
+        | Ty::F32
+        | Ty::F64
+        | Ty::Decimal
+        | Ty::Decimal128
+        | Ty::Format(_) => true,
+        Ty::Named(id) => match &b.defs[id.0].kind {
+            Kind::StrEnum(_) | Kind::IntEnum(_) => true,
+            Kind::Checked(c) => c.base != Ty::String,
+            Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Const(_) | Kind::Pending => {
+                false
+            }
+        },
+        Ty::String
+        | Ty::Bytes
+        | Ty::Binary
+        | Ty::Any
+        | Ty::Unit
+        | Ty::Vec(_)
+        | Ty::Array(..)
+        | Ty::Tuple(_)
+        | Ty::Map(_)
+        | Ty::Option(_)
+        | Ty::Indirect(_) => false,
+    }
+}
+
+/// Returns whether `ty` is a string, with or without keywords that its type checks.
+fn is_string(b: &Builder<'_>, ty: &Ty) -> bool {
+    let t = b.unaliased(ty);
+    *t == Ty::String
+        || matches!(t, Ty::Named(id) if matches!(&b.defs[id.0].kind, Kind::Checked(c) if c.base == Ty::String))
+}
+
+/// Returns the [`XmlRoot`] of an XML body of type `ty` and `schema` that is no object. A schema without `xml.name` that
+/// is no component gets the name of its inline type, `hint`, with a warning.
+pub(crate) fn xml_root(
+    b: &mut Builder<'_>,
+    ty: &Ty,
+    schema: Option<&Value>,
+    ptr: &str,
+    hint: &Name,
+) -> Option<XmlRoot> {
+    let t = b.unaliased(ty);
+    if b.is_struct(t) {
+        return None;
+    }
+    let list = matches!(t, Ty::Vec(_) | Ty::Array(..));
+    let xml = schema.map(|s| b.root_xml(s)).unwrap_or_default();
+    let component = schema
+        .and_then(|s| s.get("$ref"))
+        .and_then(Value::as_str)
+        .and_then(|r| r.strip_prefix("#/components/schemas/"))
+        .map(|c| Name::new(&crate::json::unescape_token(c)));
+    let name = match (xml.name, component) {
+        (Some(n), _) => n,
+        (None, Some(c)) => pascal(&c),
+        (None, None) => {
+            let name = pascal(hint);
+            let what = if list { "list" } else { "value" };
+            b.diags.warning(
+                join(ptr, "schema"),
+                format!("an XML {what} has no root name: honig writes `<{name}>`. Set `xml.name` to choose it"),
+            );
+            name
+        }
+    };
+    let item = list.then(|| xml.item.unwrap_or_else(|| name.clone()));
+    Some(XmlRoot { name, namespace: xml.namespace, prefix: xml.prefix, item })
+}
+
+/// Returns the words of `n` each with a capital, as an element name.
+fn pascal(n: &Name) -> String {
+    n.words().iter().map(|w| capitalize(w)).collect()
 }
 
 #[cfg(test)]

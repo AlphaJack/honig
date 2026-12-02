@@ -755,6 +755,13 @@ impl<'a> Builder<'a> {
             .is_some_and(|m| m.iter().any(|m| self.pins_tag(m, prop, depth + 1)))
     }
 
+    /// Returns the `xml` object of a body's schema through `$ref`s. Its name and the name of its items go through `allOf`
+    /// members too.
+    pub(crate) fn root_xml(&self, s: &Value) -> XmlHint {
+        let target = self.deref(s).map_or_else(|| s.clone(), |(target, _)| target);
+        XmlHint { name: self.xml_name(s), ..self.xml_hint(&target) }
+    }
+
     /// Returns the `items` schema of an array reached through `$ref` and `allOf`.
     fn array_items(&self, s: &Value) -> Option<Value> {
         let (s, _) = self.deref(s)?;

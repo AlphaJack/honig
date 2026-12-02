@@ -4,10 +4,21 @@
     reason = "which of them the examples need depends on the description"
 )]
 use super::types;
-fn xml<T>(bad: &mut Vec<String>, at: &str, data: &str, text: &str)
+fn xml<T>(
+    bad: &mut Vec<String>,
+    at: &str,
+    data: &str,
+    text: &str,
+    (
+        decode,
+        encode,
+    ): (
+        fn(&[u8]) -> Result<T, ::honig::ClientError>,
+        fn(&T) -> Result<Vec<u8>, ::honig::ClientError>,
+    ),
+)
 where
-    T: serde::de::DeserializeOwned + serde::Serialize + ::honig::__private::XmlShape
-        + PartialEq + std::fmt::Debug,
+    T: serde::de::DeserializeOwned + PartialEq + std::fmt::Debug,
 {
     let want: T = match serde_json::from_str(data) {
         Ok(v) => v,
@@ -16,12 +27,11 @@ where
             return;
         }
     };
-    let decoded = ::honig::__private::xml_decode::<T>(None, text.as_bytes());
+    let decoded = decode(text.as_bytes());
     if decoded.as_ref().ok() != Some(&want) {
         bad.push(format!("{at}: the XML decodes to {decoded:?}, not {want:?}"));
     }
-    let back = ::honig::__private::xml_encode(&want)
-        .and_then(|b| ::honig::__private::xml_decode::<T>(None, &b));
+    let back = encode(&want).and_then(|b| decode(&b));
     if back.as_ref().ok() != Some(&want) {
         bad.push(format!("{at}: encoded and decoded, it is {back:?}"));
     }
@@ -36,6 +46,10 @@ fn documented_examples_decode() {
         "/paths/~1no-xml-object/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":\"book, gadget, pen\"}",
         "<document>\n  <products>book, gadget, pen</products>\n</document>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::NoXmlObjectArrayOk,
@@ -44,6 +58,10 @@ fn documented_examples_decode() {
         "/paths/~1no-xml-object~1array/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <products>book</products>\n  <products>gadget</products>\n  <products>pen</products>\n</document>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::Person,
@@ -52,6 +70,10 @@ fn documented_examples_decode() {
         "/components/requestBodies/Person/content/application~1xml/examples/Person/serializedValue",
         "{\"id\":123,\"name\":\"example\"}",
         "<Person id=\"123\">\n  <sample:name xmlns:sample=\"https://example.com/schema/sample\">example</sample:name>\n</Person>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::XmlArrayItemNamesOk,
@@ -60,6 +82,10 @@ fn documented_examples_decode() {
         "/paths/~1arrays~1item-names/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <product>book</product>\n  <product>gadget</product>\n  <product>pen</product>\n</document>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::XmlArrayNameWithoutWrapperOk,
@@ -68,6 +94,10 @@ fn documented_examples_decode() {
         "/paths/~1arrays~1unwrapped-name/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <product>book</product>\n  <product>gadget</product>\n  <product>pen</product>\n</document>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::XmlArrayWrappedOk,
@@ -76,6 +106,10 @@ fn documented_examples_decode() {
         "/paths/~1arrays~1wrapped/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <products>\n    <products>book</products>\n    <products>gadget</products>\n    <products>pen</products>\n  </products>\n</document>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::XmlArrayWrappedItemNamesOk,
@@ -84,6 +118,10 @@ fn documented_examples_decode() {
         "/paths/~1arrays~1wrapped-item-names/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <products>\n    <product>book</product>\n    <product>gadget</product>\n    <product>pen</product>\n  </products>\n</document>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::XmlArrayWrappedRenamedOk,
@@ -92,6 +130,10 @@ fn documented_examples_decode() {
         "/paths/~1arrays~1wrapped-renamed/get/responses/200/content/application~1xml/examples/products/serializedValue",
         "{\"products\":[\"book\",\"gadget\",\"pen\"]}",
         "<document>\n  <aliens>\n    <product>book</product>\n    <product>gadget</product>\n    <product>pen</product>\n  </aliens>\n</document>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::Documentation,
@@ -100,6 +142,10 @@ fn documented_examples_decode() {
         "/components/responses/AwesomeDocs/content/application~1xml/examples/docs/serializedValue",
         "{\"content\":\"<html><head><title>Awesome Docs</title></head><body></body><html>\"}",
         "<Documentation>\n  <![CDATA[<html><head><title>Awesome Docs</title></head><body></body><html>]]>\n</Documentation>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::XmlWithNullValuesOk,
@@ -108,6 +154,10 @@ fn documented_examples_decode() {
         "/paths/~1product/get/responses/200/content/application~1xml/examples/productWithNulls/serializedValue",
         "{\"count\":null,\"description\":\"Thing\",\"related\":null}",
         "<product>\n  <description>Thing</description>\n  <related xsi:nil=\"true\" />\n</product>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     xml::<
         types::XmlWithNullValuesOk,
@@ -116,6 +166,10 @@ fn documented_examples_decode() {
         "/paths/~1product/get/responses/200/content/application~1xml/examples/productNoNulls/serializedValue",
         "{\"count\":42,\"description\":\"Thing\",\"related\":{}}",
         "<product count=\"42\">\n  <description>Thing</description>\n  <related></related>\n</product>\n",
+        (
+            |b| ::honig::__private::xml_decode(None, b),
+            |v| ::honig::__private::xml_encode(v),
+        ),
     );
     assert!(
         bad.is_empty(), "examples that do not fit their schema:\n{}", bad.join("\n")

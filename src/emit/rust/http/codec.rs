@@ -9,7 +9,7 @@ use crate::emit::rust::syntax::pascal_ident;
 use crate::emit::rust::syntax::{holds, ident, lit, ty};
 use crate::ir::http::{Content, ItemLimits};
 use crate::ir::media::MediaKind;
-use crate::ir::types::Ty;
+use crate::ir::types::{Kind, Ty};
 
 /// Can encoding body `c` fail? Only a plain `String` text body and bytes cannot.
 pub(crate) fn fallible_encode(c: &Content) -> bool {
@@ -43,6 +43,7 @@ fn part_types(c: &Content) -> TokenStream {
 /// `by_ref`: `e` is already a reference. A body that the client encodes from borrowed parameters is one. That is
 /// only kinds that it borrows and never one that moves into the request.
 pub(crate) fn encode_body(
+    space: &Space<'_>,
     target: &TokenStream,
     e: &TokenStream,
     c: &Content,
@@ -50,7 +51,7 @@ pub(crate) fn encode_body(
     by_ref: bool,
 ) -> TokenStream {
     let m = lit(&send_media(c));
-    if let Some(bytes) = body_bytes(e, c, by_ref) {
+    if let Some(bytes) = body_bytes(space, e, c, by_ref) {
         return quote!(::honig::Message::set_body(&mut #target, #m, #bytes););
     }
     let arg = if by_ref { e.clone() } else { quote!(&#e) };
@@ -110,7 +111,7 @@ pub(crate) fn encode_body(
 
 /// Returns the bytes of body `c` from `e` when it is encoded whole (`set_body` accepts them). `None` for a blob, a
 /// multipart body or one sent as it is produced. `by_ref` as for [`encode_body`].
-pub(crate) fn body_bytes(e: &TokenStream, c: &Content, by_ref: bool) -> Option<TokenStream> {
+pub(crate) fn body_bytes(space: &Space<'_>, e: &TokenStream, c: &Content, by_ref: bool) -> Option<TokenStream> {
     let arg = if by_ref { e.clone() } else { quote!(&#e) };
     Some(match c.kind {
         MediaKind::Json => quote!(::honig::__private::json_encode(#arg)?),
@@ -119,7 +120,10 @@ pub(crate) fn body_bytes(e: &TokenStream, c: &Content, by_ref: bool) -> Option<T
         // function form also accepts `*body` (the body of a boxed variant). `*body.into_bytes()` would misparse that.
         MediaKind::Text if matches!(c.ty, Ty::String) => quote!(String::into_bytes(#e)),
         MediaKind::Text => quote!(::honig::__private::text_encode_as(#e)?),
-        MediaKind::Xml => quote!(::honig::__private::xml_encode(#arg)?),
+        MediaKind::Xml => match xml_root(space, c) {
+            Some(root) => quote!(::honig::__private::xml_encode_root(#arg, #root)?),
+            None => quote!(::honig::__private::xml_encode(#arg)?),
+        },
         MediaKind::Form if !form_types(c).is_empty() => {
             let styles = form_encode_styles(c);
             let types = form_types(c);
@@ -139,19 +143,58 @@ pub(crate) fn body_bytes(e: &TokenStream, c: &Content, by_ref: bool) -> Option<T
     })
 }
 
-/// Emits the encoding of the contents. With `borrowed`, `e` is a reference to the body (the client encodes
-/// borrowed parameters). So is the value of each variant.
+/// Returns the shape of the root element of an XML body that is a list or a value. Its one field, `value`, holds the
+/// items or the text.
+pub(crate) fn xml_root(space: &Space<'_>, c: &Content) -> Option<TokenStream> {
+    let root = c.xml.as_ref()?;
+    let name = lit(&root.name);
+    let namespace = lit(root.namespace.as_deref().unwrap_or(""));
+    let prefix = lit(root.prefix.as_deref().unwrap_or(""));
+    let mut uses = None;
+    let field = if let Some(item) = &root.item {
+        let item = lit(item);
+        let child = if let Ty::Vec(t) | Ty::Array(t, _) = space.types.unalias(&c.ty)
+            && let Ty::Named(id) = space.types.unalias(t)
+            && matches!(space.types.get(*id).kind, Kind::Struct(_))
+        {
+            let t = ty(space, t, true);
+            uses = Some(quote!(
+                use super::types;
+            ));
+            Some(quote!(child: Some(<#t as ::honig::__private::XmlShape>::xml),))
+        } else {
+            None
+        };
+        quote!(list: true, name: #item, item: #item, #child)
+    } else {
+        quote!(text: true,)
+    };
+    Some(quote!({
+        #uses
+        static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+            name: #name,
+            namespace: #namespace,
+            prefix: #prefix,
+            fields: &[::honig::__private::XmlField { #field required: true, ..::honig::__private::XmlField::new("value") }],
+        };
+        &ROOT
+    }))
+}
+
+/// Emits the encoding of the contents. `variants` is the path of the enum of several contents and which of its variants
+/// are boxed. With `borrowed`, `e` is a reference to the body (the client encodes borrowed parameters). So is the value
+/// of each variant.
 pub(crate) fn encode_contents(
+    space: &Space<'_>,
     target: &TokenStream,
     e: &TokenStream,
     contents: &[Content],
-    enum_path: &TokenStream,
-    plan: &[bool],
+    (enum_path, plan): (&TokenStream, &[bool]),
     parts: bool,
     borrowed: bool,
 ) -> TokenStream {
     if let [c] = contents {
-        return encode_body(target, e, c, parts, borrowed);
+        return encode_body(space, target, e, c, parts, borrowed);
     }
     let arms = contents.iter().zip(plan).map(|(c, b)| {
         let v = pascal_ident(&c.variant);
@@ -160,7 +203,7 @@ pub(crate) fn encode_contents(
             (true, false) => quote!(*b),
             (false, _) => quote!(b),
         };
-        let stmts = encode_body(target, &inner, c, parts, borrowed);
+        let stmts = encode_body(space, target, &inner, c, parts, borrowed);
         quote!(#enum_path::#v(b) => { #stmts })
     });
     quote!(match #e { #(#arms)* })
@@ -249,7 +292,10 @@ pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenS
             (quote!(::honig::__private::text_decode(#status, &#body)), true)
         }
         MediaKind::Text => (quote!(::honig::__private::text_decode_as(#status, &#body)), true),
-        MediaKind::Xml => (quote!(::honig::__private::xml_decode(#status, &#body)), true),
+        MediaKind::Xml => match xml_root(space, c) {
+            Some(root) => (quote!(::honig::__private::xml_decode_root(#status, &#body, #root)), true),
+            None => (quote!(::honig::__private::xml_decode(#status, &#body)), true),
+        },
         MediaKind::Bytes => {
             let bytes = match d.held {
                 Held::Moved => quote!(Vec::from(#body)),
