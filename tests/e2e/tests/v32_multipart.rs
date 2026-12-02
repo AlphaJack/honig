@@ -48,10 +48,7 @@ impl api::Api for Store {
     }
 }
 /// Sends a name and an icon as one `multipart/form-data` body. Each property of the schema is one part.
-async fn send_icon(
-    client: &Client<impl api::Transport>,
-    png: Vec<u8>,
-) -> Result<ops::put_icon::Response, api::ClientError> {
+async fn send_icon(client: &Client, png: Vec<u8>) -> Result<ops::put_icon::Response, api::ClientError> {
     let body = types::PutIconBody::builder().icon(png).name("logo").build();
     client.put_icon(ops::put_icon::Params::new(body)).await
 }
@@ -65,7 +62,7 @@ fn a_form_with_a_file_reaches_the_handler_as_a_struct() {
 }
 
 /// A client whose requests reach `store` through the server.
-fn served(store: &Arc<Store>) -> Client<impl api::Transport> {
+fn served(store: &Arc<Store>) -> Client {
     let service = api::Server::new(Arc::clone(store)).into_service();
     Client::new(service)
 }

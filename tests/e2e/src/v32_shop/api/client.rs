@@ -15,18 +15,18 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
     },
 ];
 #[derive(Clone)]
-pub struct Client<T> {
-    pub transport: T,
+pub struct Client {
+    pub(super) transport: ::honig::__private::BoxTransport,
     pub(super) credentials: ::honig::__private::Credentials,
 }
-impl<T: std::fmt::Debug> std::fmt::Debug for Client<T> {
+impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
-impl<T> Client<T> {
+impl Client {
     #[must_use]
     pub fn authorization_url_oauth2(
         client_id: &str,
@@ -59,9 +59,9 @@ impl<T> Client<T> {
             state,
         )
     }
-    pub const fn new(transport: T) -> Self {
+    pub fn new(transport: impl ::honig::Transport) -> Self {
         Self {
-            transport,
+            transport: ::honig::__private::BoxTransport::new(transport),
             credentials: ::honig::__private::Credentials::new(),
         }
     }
@@ -125,7 +125,7 @@ impl<T> Client<T> {
         self
     }
 }
-impl<T: ::honig::Transport> Client<T> {
+impl Client {
     pub async fn authorize_oauth2(
         mut self,
         client_id: &str,
@@ -1680,10 +1680,7 @@ impl<T: ::honig::Transport> Client<T> {
             ops::stream_product_events::Response,
         >,
         ::honig::ClientError,
-    >
-    where
-        T: Clone + 'static,
-    {
+    > {
         let p = ::honig::__private::IntoArg::into_arg(p);
         let path = String::from("/products/events");
         let query = Vec::new();
@@ -2840,21 +2837,21 @@ impl<T: ::honig::Transport> Client<T> {
     }
 }
 #[derive(Clone)]
-pub struct WebhookClient<T> {
-    pub transport: T,
+pub struct WebhookClient {
+    pub(super) transport: ::honig::__private::BoxTransport,
     pub(super) credentials: ::honig::__private::Credentials,
 }
-impl<T: std::fmt::Debug> std::fmt::Debug for WebhookClient<T> {
+impl std::fmt::Debug for WebhookClient {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("WebhookClient")
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
-impl<T> WebhookClient<T> {
-    pub const fn new(transport: T) -> Self {
+impl WebhookClient {
+    pub fn new(transport: impl ::honig::Transport) -> Self {
         Self {
-            transport,
+            transport: ::honig::__private::BoxTransport::new(transport),
             credentials: ::honig::__private::Credentials::new(),
         }
     }
@@ -2918,7 +2915,7 @@ impl<T> WebhookClient<T> {
         self
     }
 }
-impl<T: ::honig::Transport> WebhookClient<T> {
+impl WebhookClient {
     pub async fn new_product(
         &self,
         url: &str,
