@@ -146,17 +146,17 @@ fn feed(
 /// and gets the changes from then on. The stream ends when the shop drops the sender.
 fn live_feed(changes: &tokio::sync::broadcast::Sender<types::ProductEvent>) -> api::Items<types::ProductEvent> {
     use tokio::sync::broadcast::error::RecvError;
-    let events = futures_util::stream::unfold(changes.subscribe(), |mut changes| async move {
+    let mut changes = changes.subscribe();
+    api::Items::produce(|out| async move {
         loop {
             match changes.recv().await {
-                Ok(event) => return Some((event, changes)),
+                Ok(event) => out.send(event).await,
                 // This subscriber was too slow and missed events. It goes on with the next one.
                 Err(RecvError::Lagged(_)) => {}
-                Err(RecvError::Closed) => return None,
+                Err(RecvError::Closed) => return,
             }
         }
-    });
-    api::Items::stream(events)
+    })
 }
 // ANCHOR_END: live-feed
 

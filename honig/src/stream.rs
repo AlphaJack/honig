@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::fmt;
 use std::pin::Pin;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, ready};
 
 use futures_core::Stream;
@@ -56,6 +57,29 @@ impl<T> Items<T> {
     /// Returns the items that `items` produces while the body is sent.
     pub fn stream<S: Stream<Item = T> + Send + 'static>(items: S) -> Self {
         Self::Stream(ItemStream::produced(Box::pin(items)))
+    }
+
+    /// Returns the items that `producer` sends while the body is sent: `out.send(item).await` sends one. The producer
+    /// runs as the body is polled, so it needs no runtime to spawn it. When the client leaves, the body is dropped and
+    /// the producer with it.
+    pub fn produce<F, Fut>(producer: F) -> Self
+    where
+        T: Send + 'static,
+        F: FnOnce(ItemSink<T>) -> Fut,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
+        Self::stream(Produced::new(producer))
+    }
+
+    /// Returns the records that `producer` sends while the response is sent, as [`Items::produce`] does for items:
+    /// items, events with an `id`, comments and `retry` fields.
+    pub fn produce_events<F, Fut>(producer: F) -> Self
+    where
+        T: Send + 'static,
+        F: FnOnce(ItemSink<Sse<T>>) -> Fut,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
+        Self::events(Produced::new(producer))
     }
 
     /// Returns the records that `records` produces while the response is sent: items, events with an `id`, comments and
@@ -286,6 +310,62 @@ impl<T: DeserializeOwned> Items<T> {
 const REQUEST: Option<u16> = None;
 
 /// No item is pinned: each is moved out of a list, a decoder or a boxed stream.
+/// What the producer of [`Items::produce`] sends its items to.
+#[derive(Debug)]
+pub struct ItemSink<T>(Arc<Mutex<Option<T>>>);
+
+impl<T> ItemSink<T> {
+    /// Sends `item`. It returns once the body has taken it.
+    pub async fn send(&self, item: T) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(item);
+        let mut taken = false;
+        // The first poll hands the item to the body, which polls the producer again once it sent it.
+        std::future::poll_fn(|_| if std::mem::replace(&mut taken, true) { Poll::Ready(()) } else { Poll::Pending })
+            .await;
+    }
+}
+
+/// The stream of what a producer sends: it polls the producer and yields each item that it sent.
+struct Produced<T> {
+    slot: Arc<Mutex<Option<T>>>,
+    producer: Option<Pin<Box<dyn Future<Output = ()> + Send>>>,
+}
+
+impl<T> Produced<T> {
+    fn new<F, Fut>(producer: F) -> Self
+    where
+        F: FnOnce(ItemSink<T>) -> Fut,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
+        let slot = Arc::new(Mutex::new(None));
+        Self { producer: Some(Box::pin(producer(ItemSink(Arc::clone(&slot))))), slot }
+    }
+
+    fn take(&self) -> Option<T> {
+        self.slot.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
+impl<T> Stream for Produced<T> {
+    type Item = T;
+
+    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<T>> {
+        let this = self.get_mut();
+        let Some(producer) = this.producer.as_mut() else { return Poll::Ready(None) };
+        let done = producer.as_mut().poll(cx).is_ready();
+        if done {
+            this.producer = None;
+        }
+        match this.take() {
+            Some(item) => Poll::Ready(Some(item)),
+            None if done => Poll::Ready(None),
+            None => Poll::Pending,
+        }
+    }
+}
+
+impl<T> Unpin for Produced<T> {}
+
 impl<T> Unpin for Items<T> {}
 
 impl<T> From<Vec<T>> for Items<T> {
@@ -586,7 +666,7 @@ impl<T> ItemStream<T> {
 
     /// Returns whether both are the same stream: clones share it.
     pub(crate) fn same(&self, other: &Self) -> bool {
-        std::sync::Arc::ptr_eq(&self.0, &other.0)
+        Arc::ptr_eq(&self.0, &other.0)
     }
 
     /// Returns what the stream pulls from. `None` once something else moved it out.
@@ -665,7 +745,7 @@ impl<T> ItemStream<T> {
             Some(Inner::Produced { feed, .. }) => feed.as_mut().poll_next(cx).map(|item| item.map(Ok)),
             None => Poll::Ready(None),
         };
-        if let Some(held) = std::sync::Arc::get_mut(&mut self.0).and_then(|m| m.get_mut().ok()) {
+        if let Some(held) = Arc::get_mut(&mut self.0).and_then(|m| m.get_mut().ok()) {
             return poll(held, cx);
         }
         match self.0.lock() {
@@ -1190,6 +1270,31 @@ mod tests {
 
     use super::{Framing, ItemStream, Items, backoff};
     use crate::{Body, ByteStream, Bytes};
+
+    /// What a producer sends streams in order. Dropping the body drops the producer, which stops sending.
+    #[test]
+    fn a_producer_sends_its_items_and_stops_with_the_body() {
+        let items: Items<u32> = Items::produce(|out| async move {
+            for n in 1..=3 {
+                out.send(n).await;
+            }
+        });
+        let Items::Stream(stream) = items else { panic!("not a stream") };
+        let sent: Vec<u32> = crate::block_on(stream.map(Result::unwrap).collect());
+        assert_eq!(sent, [1, 2, 3]);
+
+        let alive = std::sync::Arc::new(0);
+        let held = std::sync::Arc::clone(&alive);
+        let endless: Items<u32> = Items::produce(|out| async move {
+            loop {
+                out.send(*held).await;
+            }
+        });
+        let Items::Stream(mut stream) = endless else { panic!("not a stream") };
+        assert_eq!(crate::block_on(stream.next()).map(Result::unwrap), Some(0));
+        drop(stream);
+        assert_eq!(std::sync::Arc::strong_count(&alive), 1, "the producer outlived the body");
+    }
 
     #[test]
     fn the_wait_doubles_up_to_a_minute_or_the_retry() {
