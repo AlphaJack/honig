@@ -215,6 +215,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+        '422':
+          description: The promo code is unknown or has expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   # ANCHOR_END: checkout
   # ANCHOR: orders
   /orders:
@@ -236,6 +242,31 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Order'
+  # ANCHOR: order-events
+  /orders/events:
+    get:
+      operationId: orderEvents
+      # The shopper's own orders only. A stream, not a webhook: a shopper has no server to call back.
+      security:
+        - session: []
+        - account:
+            - orders:read
+      responses:
+        '200':
+          description: One event each time an order of the account changes status
+          content:
+            text/event-stream:
+              itemSchema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: string
+                    contentMediaType: application/json
+                    contentSchema:
+                      $ref: '#/components/schemas/OrderStatusChange'
+  # ANCHOR_END: order-events
   /orders/{orderId}:
     delete:
       operationId: cancelOrder
@@ -254,6 +285,8 @@ paths:
       responses:
         '204':
           description: Cancelled
+        '404':
+          description: The account has no such order
   # ANCHOR_END: orders
   # ANCHOR: gift-note
   /orders/{orderId}/gift-note:
@@ -281,6 +314,8 @@ paths:
       responses:
         '204':
           description: Stored
+        '404':
+          description: The account has no such order
   # ANCHOR_END: gift-note
 components:
   securitySchemes:
@@ -490,11 +525,27 @@ components:
           format: int32
           minimum: 1
           maximum: 90
+        # ANCHOR: sale
+        salePrice:
+          type: string
+          format: decimal
+          description: The price of one jar in euros until the sale ends
+        saleEnds:
+          type: string
+          format: date-time
+      # A sale price without its end does not decode.
+      dependentRequired:
+        salePrice:
+          - saleEnds
+        # ANCHOR_END: sale
     Cart:
       type: object
       required:
         - items
       properties:
+        promoCode:
+          type: string
+          description: A code that takes a percentage off the total
         items:
           type: array
           minItems: 1
@@ -525,12 +576,7 @@ components:
           type: integer
           format: int64
         status:
-          type: string
-          enum:
-            - paid
-            - packed
-            - shipped
-            - delivered
+          $ref: '#/components/schemas/OrderStatus'
         jars:
           type: integer
           format: int32
@@ -541,4 +587,26 @@ components:
           format: decimal
           description: What the shopper paid in euros
         # ANCHOR_END: total
+    OrderStatus:
+      type: string
+      enum:
+        - paid
+        - packed
+        - shipped
+        - delivered
+    OrderStatusChange:
+      type: object
+      required:
+        - orderId
+        - status
+        - at
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        at:
+          type: string
+          format: date-time
 # ANCHOR_END: all

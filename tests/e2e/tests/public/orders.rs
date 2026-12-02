@@ -1,0 +1,67 @@
+//! The orders of an account: its history, promo codes, sale prices and the feed of status changes.
+
+use futures_util::StreamExt as _;
+use honig::jiff::{SignedDuration, Timestamp};
+use std::sync::Arc;
+
+use shop::Shop;
+use shop::api::public::{self as api, types};
+
+use super::{CART, Creds, json, request, shop};
+
+fn ann() -> Creds {
+    Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() }
+}
+
+fn bob() -> Creds {
+    Creds { session: Some("s-bob"), csrf: Some("c-bob"), ..Creds::default() }
+}
+
+#[test]
+fn an_account_lists_only_its_own_orders() {
+    let service = api::Server::new(shop()).into_service();
+    let send = |method, path, creds, body| honig::block_on(service.handle(request(method, path, creds, body)));
+    assert_eq!(send("POST", "/checkout", ann(), Some(CART)).status(), 201);
+    assert_eq!(json(&send("GET", "/orders", ann(), None)).as_array().map(Vec::len), Some(1));
+    assert_eq!(json(&send("GET", "/orders", bob(), None)), serde_json::json!([]));
+    assert_eq!(send("DELETE", "/orders/0", bob(), None).status(), 404, "another account's order");
+    assert_eq!(send("DELETE", "/orders/0", ann(), None).status(), 204);
+}
+
+#[test]
+fn a_promo_code_takes_its_percentage_off_until_it_ends() {
+    let in_a_day = Timestamp::now() + SignedDuration::from_hours(24);
+    let yesterday = Timestamp::now() - SignedDuration::from_hours(24);
+    let service =
+        api::Server::new(shop().with_promo("SPRING", 10, in_a_day).with_promo("WINTER", 20, yesterday)).into_service();
+    let checkout = |code: &str| {
+        let cart = CART.replacen('{', &format!(r#"{{"promoCode": "{code}", "#), 1).leak();
+        honig::block_on(service.handle(request("POST", "/checkout", ann(), Some(cart))))
+    };
+    assert_eq!(json(&checkout("SPRING"))["total"], "22.77", "25.30 with 10% off");
+    assert_eq!(checkout("WINTER").status(), 422, "an expired code");
+    assert_eq!(checkout("AUTUMN").status(), 422, "an unknown code");
+}
+
+#[test]
+fn a_sale_price_without_its_end_does_not_decode() {
+    let deal = r#"{"name": "Chestnut honey", "price": "7.50", "percentOff": 10, "salePrice": "6.00""#;
+    assert!(serde_json::from_str::<types::Deal>(&format!("{deal}}}")).is_err());
+    assert!(serde_json::from_str::<types::Deal>(&format!(r#"{deal}, "saleEnds": "2026-12-24T18:00:00Z"}}"#)).is_ok());
+}
+
+#[tokio::test]
+async fn the_feed_shows_the_status_changes_of_the_callers_orders_only() {
+    let shop = Arc::new(shop());
+    let service = api::Server::new(Arc::clone(&shop)).into_service();
+    for creds in [ann(), bob()] {
+        assert_eq!(service.handle(request("POST", "/checkout", creds, Some(CART))).await.status(), 201);
+    }
+    let client = api::Client::new(service).with_session("s-ann");
+    let Ok(api::Streamed::Ok(mut feed)) = client.order_events().await else { panic!("the feed") };
+    let changed = |shop: &Shop, id| shop.set_status(id, types::OrderStatus::Shipped).unwrap();
+    assert!(changed(&shop, 1), "bob's order");
+    assert!(changed(&shop, 0), "ann's order");
+    let change = feed.next().await.unwrap().unwrap().data.0;
+    assert_eq!((change.order_id, change.status), (0, types::OrderStatus::Shipped), "bob's change never reaches ann");
+}
