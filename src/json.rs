@@ -1,9 +1,9 @@
 //! JSON documents: the lookups that every pass shares, pointers (RFC 6901) and the index of `$anchor`s and `$id`s
 //! that resolves local refs. It is a leaf and uses no other module of the generator.
 
-use honig::__private::pct_decode;
 use std::collections::BTreeMap;
 
+use honig::__private::pct_decode;
 use serde_json::{Map, Value};
 
 /// A JSON object stored as a value or as its map.

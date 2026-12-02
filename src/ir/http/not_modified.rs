@@ -1,8 +1,9 @@
 //! The `304 Not Modified` that a server answers to a conditional request on its own (RFC 9110 section 15.4.5).
 
-use super::{Location, Name, Param, Resp, ResponseHeader, Status};
 use honig::__private::CLASS;
 use honig::http::StatusCode;
+
+use super::{Location, Name, Param, Resp, ResponseHeader, Status};
 
 impl Param {
     /// Is it `If-None-Match` or `If-Modified-Since` in a header: a condition that a `304` answers?

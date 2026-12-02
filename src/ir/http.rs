@@ -1,9 +1,9 @@
 //! HTTP operations. There is one per (path, method) with typed params, bodies and responses.
 
-use honig::__private::{class, reason};
-use honig::http::StatusCode;
 use std::collections::{BTreeMap, BTreeSet};
 
+use honig::__private::{class, reason};
+use honig::http::StatusCode;
 use serde_json::Value;
 
 use super::media::{MediaKind, XmlRoot, limits_text, unchecked_keywords, xml_root, xml_ty};
