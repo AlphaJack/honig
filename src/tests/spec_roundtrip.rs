@@ -67,7 +67,7 @@ fn kitchen_sink_models_every_32_feature() {
     assert_eq!(methods, ["GET", "POST", "QUERY", "COPY"]);
     let comps = doc.components.as_ref().unwrap();
     assert!(comps.media_types.as_ref().unwrap().contains_key("ProductArray"));
-    let oauth = comps.security_schemes.as_ref().unwrap()["oauth"].as_item().unwrap();
+    let oauth = comps.security_schemes.as_ref().unwrap()["oauth2"].as_item().unwrap();
     assert!(oauth.flows.as_ref().unwrap().device_authorization.is_some());
     let product = comps.schemas.as_ref().unwrap()["Product"].as_object().unwrap();
     assert_eq!(

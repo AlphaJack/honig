@@ -2,16 +2,19 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    type Pat: Clone + Send + Sync + 'static;
+    type Bearer: Clone + Send + Sync + 'static;
     fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()
     }
-    fn verify_pat(
+    fn verify_bearer(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<
-        Output = Result<Option<::honig::Granted<Self::Pat, PatScope>>, ::honig::ApiError>,
+        Output = Result<
+            Option<::honig::Granted<Self::Bearer, BearerScope>>,
+            ::honig::ApiError,
+        >,
     > + Send;
     fn list_orders(
         &self,
@@ -52,7 +55,7 @@ pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
     /// A personal access token of a shop owner.
-    Pat(&'a str),
+    Bearer(&'a str),
 }
 #[must_use]
 pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
@@ -60,30 +63,30 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         .credentials()
         .iter()
         .filter_map(|(scheme, value)| match scheme.name() {
-            "pat" => Some(Credential::Pat(value.as_str())),
+            "bearer" => Some(Credential::Bearer(value.as_str())),
             _ => None,
         })
         .collect()
 }
 pub enum SchemeValue<A: Api> {
-    Pat(A::Pat),
+    Bearer(A::Bearer),
 }
 impl<A: Api> Clone for SchemeValue<A> {
     fn clone(&self) -> Self {
         match self {
-            Self::Pat(v) => Self::Pat(v.clone()),
+            Self::Bearer(v) => Self::Bearer(v.clone()),
         }
     }
 }
 impl<A: Api> SchemeValue<A> {
     #[must_use]
-    pub fn pat(self) -> Option<A::Pat> {
+    pub fn bearer(self) -> Option<A::Bearer> {
         match self {
-            Self::Pat(v) => Some(v),
+            Self::Bearer(v) => Some(v),
         }
     }
 }
-pub use super::operations::PatScope;
+pub use super::operations::BearerScope;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
@@ -160,14 +163,18 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         let api = &*self.0;
         Box::pin(async move {
             match scheme {
-                "pat" => {
+                "bearer" => {
                     Ok(
                         api
-                            .verify_pat(credential, request)
+                            .verify_bearer(credential, request)
                             .await?
                             .map(|g| ::honig::Verified {
-                                value: SchemeValue::Pat(g.value),
-                                scopes: g.scopes.into_iter().map(PatScope::as_str).collect(),
+                                value: SchemeValue::Bearer(g.value),
+                                scopes: g
+                                    .scopes
+                                    .into_iter()
+                                    .map(BearerScope::as_str)
+                                    .collect(),
                             }),
                     )
                 }
@@ -255,7 +262,7 @@ async fn list_orders<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize..=1usize => Some(values.next()?.pat()?),
+                        0usize..=1usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),
@@ -299,7 +306,7 @@ async fn create_order<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => Some(values.next()?.pat()?),
+                        0usize => Some(values.next()?.bearer()?),
                         _ => None,
                     }
                 }),

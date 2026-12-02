@@ -11,7 +11,7 @@ servers:
   - url: http://localhost:8080
 security:
   - bearer: []
-  - apiKey: []
+  - api_key: []
     tenant: []
 paths:
   /orders:
@@ -142,7 +142,7 @@ paths:
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer}
-    apiKey: {type: apiKey, in: header, name: X-Api-Key}
+    api_key: {type: apiKey, in: header, name: X-Api-Key}
     tenant: {type: apiKey, in: header, name: X-Tenant}
   responses:
     Problem:

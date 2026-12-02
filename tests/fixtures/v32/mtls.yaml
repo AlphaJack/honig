@@ -4,7 +4,7 @@ paths:
   /private:
     get:
       operationId: private
-      security: [{cert: []}]
+      security: [{mtls: []}]
       responses:
         "204": {description: Done.}
   /token:
@@ -16,12 +16,13 @@ paths:
   /keyed:
     get:
       operationId: keyed
-      security: [{api_key: [], basic-auth: []}]
+      security: [{query_key: [], basic-auth: []}]
       responses:
         "204": {description: Done.}
 components:
   securitySchemes:
-    cert: {type: mutualTLS}
+    mtls: {type: mutualTLS}
     bearer: {type: http, scheme: bearer}
-    api_key: {type: apiKey, in: query, name: key}
+    query_key: {type: apiKey, in: query, name: key}
+    # A key with a dash: its Rust names are `BasicAuth` and `with_basic_auth`.
     basic-auth: {type: http, scheme: basic}

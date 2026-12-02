@@ -22,7 +22,7 @@ impl<T> Client<T> {
     }
     const WITH: &[(&str, &str)] = &[
         ("bearer", "Client::with_bearer"),
-        ("cookieKey", "Client::with_cookie_key"),
+        ("cookie_key", "Client::with_cookie_key"),
     ];
     #[must_use]
     pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
@@ -36,7 +36,7 @@ impl<T> Client<T> {
     ) -> Self {
         self.credentials
             .insert(
-                "cookieKey".to_owned(),
+                "cookie_key".to_owned(),
                 ::honig::__private::cookie_value(value.into()),
             );
         self

@@ -8,7 +8,7 @@ pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
     &[
         (
             ::honig::__private::Scheme::ApiKey(
-                "cookieKey",
+                "cookie_key",
                 ::honig::__private::KeyIn::Cookie,
                 "SID",
             ),

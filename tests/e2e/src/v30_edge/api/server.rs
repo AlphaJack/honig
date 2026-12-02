@@ -95,7 +95,7 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         .iter()
         .filter_map(|(scheme, value)| match scheme.name() {
             "bearer" => Some(Credential::Bearer(value.as_str())),
-            "apiKey" => Some(Credential::ApiKey(value.as_str())),
+            "api_key" => Some(Credential::ApiKey(value.as_str())),
             "tenant" => Some(Credential::Tenant(value.as_str())),
             _ => None,
         })
@@ -251,7 +251,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
                     )
                 }
-                "apiKey" => {
+                "api_key" => {
                     Ok(
                         api
                             .verify_api_key(credential, request)

@@ -14,7 +14,7 @@ Each example below is a function that accepts the client, like the commands of t
 
 - **The transport** sends the requests. [Adapters](adapters.md) lists your choices.
 - **The base URL** is yours to set: a test server, a staging host or the server of the description.
-- **The credentials** have one setter per security scheme of the description, such as `with_api_key` or `with_bearer_auth`. Misspell a scheme and it doesn't compile.
+- **The credentials** have one setter per security scheme of the description, such as `with_api_key` or `with_bearer`. Misspell a scheme and it doesn't compile.
 
 `api::client::SERVERS` lists the `servers` of the description, and `resolve` fills the variables of a server URL:
 

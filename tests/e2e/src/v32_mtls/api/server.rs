@@ -2,27 +2,27 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    type Cert: Clone + Send + Sync + 'static;
+    type Mtls: Clone + Send + Sync + 'static;
     type Bearer: Clone + Send + Sync + 'static;
-    type ApiKey: Clone + Send + Sync + 'static;
+    type QueryKey: Clone + Send + Sync + 'static;
     type BasicAuth: Clone + Send + Sync + 'static;
     fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()
     }
-    fn verify_cert(
+    fn verify_mtls(
         &self,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::Cert>, ::honig::ApiError>> + Send;
+    ) -> impl Future<Output = Result<Option<Self::Mtls>, ::honig::ApiError>> + Send;
     fn verify_bearer(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::Bearer>, ::honig::ApiError>> + Send;
-    fn verify_api_key(
+    fn verify_query_key(
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::ApiKey>, ::honig::ApiError>> + Send;
+    ) -> impl Future<Output = Result<Option<Self::QueryKey>, ::honig::ApiError>> + Send;
     fn verify_basic_auth(
         &self,
         login: ::honig::Basic<'_>,
@@ -67,9 +67,9 @@ pub type Rejection = ::honig::Rejection<Operation>;
 pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
-    Cert,
+    Mtls,
     Bearer(&'a str),
-    ApiKey(&'a str),
+    QueryKey(&'a str),
     BasicAuth { user: &'a str, password: &'a str },
 }
 #[must_use]
@@ -78,9 +78,9 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         .credentials()
         .iter()
         .filter_map(|(scheme, value)| match scheme.name() {
-            "cert" => Some(Credential::Cert),
+            "mtls" => Some(Credential::Mtls),
             "bearer" => Some(Credential::Bearer(value.as_str())),
-            "api_key" => Some(Credential::ApiKey(value.as_str())),
+            "query_key" => Some(Credential::QueryKey(value.as_str())),
             "basic-auth" => {
                 let (user, password) = value
                     .split_once(':')
@@ -95,48 +95,48 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         .collect()
 }
 pub enum SchemeValue<A: Api> {
-    Cert(A::Cert),
+    Mtls(A::Mtls),
     Bearer(A::Bearer),
-    ApiKey(A::ApiKey),
+    QueryKey(A::QueryKey),
     BasicAuth(A::BasicAuth),
 }
 impl<A: Api> Clone for SchemeValue<A> {
     fn clone(&self) -> Self {
         match self {
-            Self::Cert(v) => Self::Cert(v.clone()),
+            Self::Mtls(v) => Self::Mtls(v.clone()),
             Self::Bearer(v) => Self::Bearer(v.clone()),
-            Self::ApiKey(v) => Self::ApiKey(v.clone()),
+            Self::QueryKey(v) => Self::QueryKey(v.clone()),
             Self::BasicAuth(v) => Self::BasicAuth(v.clone()),
         }
     }
 }
 impl<A: Api> SchemeValue<A> {
     #[must_use]
-    pub fn cert(self) -> Option<A::Cert> {
+    pub fn mtls(self) -> Option<A::Mtls> {
         match self {
-            Self::Cert(v) => Some(v),
-            Self::Bearer(_) | Self::ApiKey(_) | Self::BasicAuth(_) => None,
+            Self::Mtls(v) => Some(v),
+            Self::Bearer(_) | Self::QueryKey(_) | Self::BasicAuth(_) => None,
         }
     }
     #[must_use]
     pub fn bearer(self) -> Option<A::Bearer> {
         match self {
             Self::Bearer(v) => Some(v),
-            Self::Cert(_) | Self::ApiKey(_) | Self::BasicAuth(_) => None,
+            Self::Mtls(_) | Self::QueryKey(_) | Self::BasicAuth(_) => None,
         }
     }
     #[must_use]
-    pub fn api_key(self) -> Option<A::ApiKey> {
+    pub fn query_key(self) -> Option<A::QueryKey> {
         match self {
-            Self::ApiKey(v) => Some(v),
-            Self::Cert(_) | Self::Bearer(_) | Self::BasicAuth(_) => None,
+            Self::QueryKey(v) => Some(v),
+            Self::Mtls(_) | Self::Bearer(_) | Self::BasicAuth(_) => None,
         }
     }
     #[must_use]
     pub fn basic_auth(self) -> Option<A::BasicAuth> {
         match self {
             Self::BasicAuth(v) => Some(v),
-            Self::Cert(_) | Self::Bearer(_) | Self::ApiKey(_) => None,
+            Self::Mtls(_) | Self::Bearer(_) | Self::QueryKey(_) => None,
         }
     }
 }
@@ -218,12 +218,12 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         let api = &*self.0;
         Box::pin(async move {
             match scheme {
-                "cert" => {
+                "mtls" => {
                     Ok(
                         api
-                            .verify_cert(request)
+                            .verify_mtls(request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Cert(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::Mtls(v))),
                     )
                 }
                 "bearer" => {
@@ -234,12 +234,12 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                             .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
                     )
                 }
-                "api_key" => {
+                "query_key" => {
                     Ok(
                         api
-                            .verify_api_key(credential, request)
+                            .verify_query_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::QueryKey(v))),
                     )
                 }
                 "basic-auth" => {
@@ -334,7 +334,7 @@ async fn private<A: Api>(
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
-                        0usize => Some(values.next()?.cert()?),
+                        0usize => Some(values.next()?.mtls()?),
                         _ => None,
                     }
                 }),
@@ -412,8 +412,8 @@ async fn keyed<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::keyed::Security::ApiKeyAndBasicAuth(
-                                    values.next()?.api_key()?,
+                                ops::keyed::Security::QueryKeyAndBasicAuth(
+                                    values.next()?.query_key()?,
                                     values.next()?.basic_auth()?,
                                 ),
                             )

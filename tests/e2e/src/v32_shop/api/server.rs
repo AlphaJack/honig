@@ -2,64 +2,54 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    type BearerAuth: Clone + Send + Sync + 'static;
-    type BasicAuth: Clone + Send + Sync + 'static;
-    type ApiKeyHeader: Clone + Send + Sync + 'static;
-    type ApiKeyQuery: Clone + Send + Sync + 'static;
-    type ApiKeyCookie: Clone + Send + Sync + 'static;
-    type OAuth2: Clone + Send + Sync + 'static;
-    type OpenIdConnect: Clone + Send + Sync + 'static;
+    type Bearer: Clone + Send + Sync + 'static;
+    type Basic: Clone + Send + Sync + 'static;
+    type ApiKey: Clone + Send + Sync + 'static;
+    type QueryKey: Clone + Send + Sync + 'static;
+    type CookieKey: Clone + Send + Sync + 'static;
+    type Oauth2: Clone + Send + Sync + 'static;
+    type Oidc: Clone + Send + Sync + 'static;
     fn error_response(rejection: Rejection) -> ::honig::Response;
-    fn verify_bearer_auth(
+    fn verify_bearer(
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<
-        Output = Result<Option<Self::BearerAuth>, ::honig::ApiError>,
-    > + Send;
-    fn verify_basic_auth(
+    ) -> impl Future<Output = Result<Option<Self::Bearer>, ::honig::ApiError>> + Send;
+    fn verify_basic(
         &self,
         login: ::honig::Basic<'_>,
         request: &::honig::Request,
-    ) -> impl Future<Output = Result<Option<Self::BasicAuth>, ::honig::ApiError>> + Send;
-    fn verify_api_key_header(
+    ) -> impl Future<Output = Result<Option<Self::Basic>, ::honig::ApiError>> + Send;
+    fn verify_api_key(
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<
-        Output = Result<Option<Self::ApiKeyHeader>, ::honig::ApiError>,
-    > + Send;
-    fn verify_api_key_query(
+    ) -> impl Future<Output = Result<Option<Self::ApiKey>, ::honig::ApiError>> + Send;
+    fn verify_query_key(
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<
-        Output = Result<Option<Self::ApiKeyQuery>, ::honig::ApiError>,
-    > + Send;
-    fn verify_api_key_cookie(
+    ) -> impl Future<Output = Result<Option<Self::QueryKey>, ::honig::ApiError>> + Send;
+    fn verify_cookie_key(
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<
-        Output = Result<Option<Self::ApiKeyCookie>, ::honig::ApiError>,
-    > + Send;
+    ) -> impl Future<Output = Result<Option<Self::CookieKey>, ::honig::ApiError>> + Send;
     fn verify_oauth2(
         &self,
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<
         Output = Result<
-            Option<::honig::Granted<Self::OAuth2, OAuth2Scope>>,
+            Option<::honig::Granted<Self::Oauth2, Oauth2Scope>>,
             ::honig::ApiError,
         >,
     > + Send;
-    fn verify_open_id_connect(
+    fn verify_oidc(
         &self,
         credential: &str,
         request: &::honig::Request,
-    ) -> impl Future<
-        Output = Result<Option<Self::OpenIdConnect>, ::honig::ApiError>,
-    > + Send;
+    ) -> impl Future<Output = Result<Option<Self::Oidc>, ::honig::ApiError>> + Send;
     /// Retrieve every product in the catalog, a page at a time.
     fn get_all_data(
         &self,
@@ -204,19 +194,19 @@ pub type RequestEvent = ::honig::RequestEvent<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
     /// JWT Bearer token authentication
-    BearerAuth(&'a str),
+    Bearer(&'a str),
     /// Basic HTTP authentication
-    BasicAuth { user: &'a str, password: &'a str },
+    Basic { user: &'a str, password: &'a str },
     /// API key request header
-    ApiKeyHeader(&'a str),
+    ApiKey(&'a str),
     /// API key query parameter
-    ApiKeyQuery(&'a str),
+    QueryKey(&'a str),
     /// API key browser cookie
-    ApiKeyCookie(&'a str),
+    CookieKey(&'a str),
     /// OAuth 2.0 authentication
-    OAuth2(&'a str),
+    Oauth2(&'a str),
     /// OpenID Connect Authentication
-    OpenIdConnect(&'a str),
+    Oidc(&'a str),
 }
 #[must_use]
 pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
@@ -224,134 +214,134 @@ pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
         .credentials()
         .iter()
         .filter_map(|(scheme, value)| match scheme.name() {
-            "bearerAuth" => Some(Credential::BearerAuth(value.as_str())),
-            "basicAuth" => {
+            "bearer" => Some(Credential::Bearer(value.as_str())),
+            "basic" => {
                 let (user, password) = value
                     .split_once(':')
                     .unwrap_or((value.as_str(), ""));
-                Some(Credential::BasicAuth {
+                Some(Credential::Basic {
                     user,
                     password,
                 })
             }
-            "apiKeyHeader" => Some(Credential::ApiKeyHeader(value.as_str())),
-            "apiKeyQuery" => Some(Credential::ApiKeyQuery(value.as_str())),
-            "apiKeyCookie" => Some(Credential::ApiKeyCookie(value.as_str())),
-            "OAuth2" => Some(Credential::OAuth2(value.as_str())),
-            "openIdConnect" => Some(Credential::OpenIdConnect(value.as_str())),
+            "api_key" => Some(Credential::ApiKey(value.as_str())),
+            "query_key" => Some(Credential::QueryKey(value.as_str())),
+            "cookie_key" => Some(Credential::CookieKey(value.as_str())),
+            "oauth2" => Some(Credential::Oauth2(value.as_str())),
+            "oidc" => Some(Credential::Oidc(value.as_str())),
             _ => None,
         })
         .collect()
 }
 pub enum SchemeValue<A: Api> {
-    BearerAuth(A::BearerAuth),
-    BasicAuth(A::BasicAuth),
-    ApiKeyHeader(A::ApiKeyHeader),
-    ApiKeyQuery(A::ApiKeyQuery),
-    ApiKeyCookie(A::ApiKeyCookie),
-    OAuth2(A::OAuth2),
-    OpenIdConnect(A::OpenIdConnect),
+    Bearer(A::Bearer),
+    Basic(A::Basic),
+    ApiKey(A::ApiKey),
+    QueryKey(A::QueryKey),
+    CookieKey(A::CookieKey),
+    Oauth2(A::Oauth2),
+    Oidc(A::Oidc),
 }
 impl<A: Api> Clone for SchemeValue<A> {
     fn clone(&self) -> Self {
         match self {
-            Self::BearerAuth(v) => Self::BearerAuth(v.clone()),
-            Self::BasicAuth(v) => Self::BasicAuth(v.clone()),
-            Self::ApiKeyHeader(v) => Self::ApiKeyHeader(v.clone()),
-            Self::ApiKeyQuery(v) => Self::ApiKeyQuery(v.clone()),
-            Self::ApiKeyCookie(v) => Self::ApiKeyCookie(v.clone()),
-            Self::OAuth2(v) => Self::OAuth2(v.clone()),
-            Self::OpenIdConnect(v) => Self::OpenIdConnect(v.clone()),
+            Self::Bearer(v) => Self::Bearer(v.clone()),
+            Self::Basic(v) => Self::Basic(v.clone()),
+            Self::ApiKey(v) => Self::ApiKey(v.clone()),
+            Self::QueryKey(v) => Self::QueryKey(v.clone()),
+            Self::CookieKey(v) => Self::CookieKey(v.clone()),
+            Self::Oauth2(v) => Self::Oauth2(v.clone()),
+            Self::Oidc(v) => Self::Oidc(v.clone()),
         }
     }
 }
 impl<A: Api> SchemeValue<A> {
     #[must_use]
-    pub fn bearer_auth(self) -> Option<A::BearerAuth> {
+    pub fn bearer(self) -> Option<A::Bearer> {
         match self {
-            Self::BearerAuth(v) => Some(v),
-            Self::BasicAuth(_)
-            | Self::ApiKeyHeader(_)
-            | Self::ApiKeyQuery(_)
-            | Self::ApiKeyCookie(_)
-            | Self::OAuth2(_)
-            | Self::OpenIdConnect(_) => None,
+            Self::Bearer(v) => Some(v),
+            Self::Basic(_)
+            | Self::ApiKey(_)
+            | Self::QueryKey(_)
+            | Self::CookieKey(_)
+            | Self::Oauth2(_)
+            | Self::Oidc(_) => None,
         }
     }
     #[must_use]
-    pub fn basic_auth(self) -> Option<A::BasicAuth> {
+    pub fn basic(self) -> Option<A::Basic> {
         match self {
-            Self::BasicAuth(v) => Some(v),
-            Self::BearerAuth(_)
-            | Self::ApiKeyHeader(_)
-            | Self::ApiKeyQuery(_)
-            | Self::ApiKeyCookie(_)
-            | Self::OAuth2(_)
-            | Self::OpenIdConnect(_) => None,
+            Self::Basic(v) => Some(v),
+            Self::Bearer(_)
+            | Self::ApiKey(_)
+            | Self::QueryKey(_)
+            | Self::CookieKey(_)
+            | Self::Oauth2(_)
+            | Self::Oidc(_) => None,
         }
     }
     #[must_use]
-    pub fn api_key_header(self) -> Option<A::ApiKeyHeader> {
+    pub fn api_key(self) -> Option<A::ApiKey> {
         match self {
-            Self::ApiKeyHeader(v) => Some(v),
-            Self::BearerAuth(_)
-            | Self::BasicAuth(_)
-            | Self::ApiKeyQuery(_)
-            | Self::ApiKeyCookie(_)
-            | Self::OAuth2(_)
-            | Self::OpenIdConnect(_) => None,
+            Self::ApiKey(v) => Some(v),
+            Self::Bearer(_)
+            | Self::Basic(_)
+            | Self::QueryKey(_)
+            | Self::CookieKey(_)
+            | Self::Oauth2(_)
+            | Self::Oidc(_) => None,
         }
     }
     #[must_use]
-    pub fn api_key_query(self) -> Option<A::ApiKeyQuery> {
+    pub fn query_key(self) -> Option<A::QueryKey> {
         match self {
-            Self::ApiKeyQuery(v) => Some(v),
-            Self::BearerAuth(_)
-            | Self::BasicAuth(_)
-            | Self::ApiKeyHeader(_)
-            | Self::ApiKeyCookie(_)
-            | Self::OAuth2(_)
-            | Self::OpenIdConnect(_) => None,
+            Self::QueryKey(v) => Some(v),
+            Self::Bearer(_)
+            | Self::Basic(_)
+            | Self::ApiKey(_)
+            | Self::CookieKey(_)
+            | Self::Oauth2(_)
+            | Self::Oidc(_) => None,
         }
     }
     #[must_use]
-    pub fn api_key_cookie(self) -> Option<A::ApiKeyCookie> {
+    pub fn cookie_key(self) -> Option<A::CookieKey> {
         match self {
-            Self::ApiKeyCookie(v) => Some(v),
-            Self::BearerAuth(_)
-            | Self::BasicAuth(_)
-            | Self::ApiKeyHeader(_)
-            | Self::ApiKeyQuery(_)
-            | Self::OAuth2(_)
-            | Self::OpenIdConnect(_) => None,
+            Self::CookieKey(v) => Some(v),
+            Self::Bearer(_)
+            | Self::Basic(_)
+            | Self::ApiKey(_)
+            | Self::QueryKey(_)
+            | Self::Oauth2(_)
+            | Self::Oidc(_) => None,
         }
     }
     #[must_use]
-    pub fn oauth2(self) -> Option<A::OAuth2> {
+    pub fn oauth2(self) -> Option<A::Oauth2> {
         match self {
-            Self::OAuth2(v) => Some(v),
-            Self::BearerAuth(_)
-            | Self::BasicAuth(_)
-            | Self::ApiKeyHeader(_)
-            | Self::ApiKeyQuery(_)
-            | Self::ApiKeyCookie(_)
-            | Self::OpenIdConnect(_) => None,
+            Self::Oauth2(v) => Some(v),
+            Self::Bearer(_)
+            | Self::Basic(_)
+            | Self::ApiKey(_)
+            | Self::QueryKey(_)
+            | Self::CookieKey(_)
+            | Self::Oidc(_) => None,
         }
     }
     #[must_use]
-    pub fn open_id_connect(self) -> Option<A::OpenIdConnect> {
+    pub fn oidc(self) -> Option<A::Oidc> {
         match self {
-            Self::OpenIdConnect(v) => Some(v),
-            Self::BearerAuth(_)
-            | Self::BasicAuth(_)
-            | Self::ApiKeyHeader(_)
-            | Self::ApiKeyQuery(_)
-            | Self::ApiKeyCookie(_)
-            | Self::OAuth2(_) => None,
+            Self::Oidc(v) => Some(v),
+            Self::Bearer(_)
+            | Self::Basic(_)
+            | Self::ApiKey(_)
+            | Self::QueryKey(_)
+            | Self::CookieKey(_)
+            | Self::Oauth2(_) => None,
         }
     }
 }
-pub use super::operations::OAuth2Scope;
+pub use super::operations::Oauth2Scope;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
@@ -850,73 +840,67 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         let api = &*self.0;
         Box::pin(async move {
             match scheme {
-                "bearerAuth" => {
+                "bearer" => {
                     Ok(
                         api
-                            .verify_bearer_auth(credential, request)
+                            .verify_bearer(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::BearerAuth(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
                     )
                 }
-                "basicAuth" => {
+                "basic" => {
                     Ok(
                         api
-                            .verify_basic_auth(::honig::Basic::of(credential), request)
+                            .verify_basic(::honig::Basic::of(credential), request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::BasicAuth(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::Basic(v))),
                     )
                 }
-                "apiKeyHeader" => {
+                "api_key" => {
                     Ok(
                         api
-                            .verify_api_key_header(credential, request)
+                            .verify_api_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(
-                                SchemeValue::ApiKeyHeader(v),
-                            )),
+                            .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
                     )
                 }
-                "apiKeyQuery" => {
+                "query_key" => {
                     Ok(
                         api
-                            .verify_api_key_query(credential, request)
+                            .verify_query_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::ApiKeyQuery(v))),
+                            .map(|v| ::honig::Verified::new(SchemeValue::QueryKey(v))),
                     )
                 }
-                "apiKeyCookie" => {
+                "cookie_key" => {
                     Ok(
                         api
-                            .verify_api_key_cookie(credential, request)
+                            .verify_cookie_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(
-                                SchemeValue::ApiKeyCookie(v),
-                            )),
+                            .map(|v| ::honig::Verified::new(SchemeValue::CookieKey(v))),
                     )
                 }
-                "OAuth2" => {
+                "oauth2" => {
                     Ok(
                         api
                             .verify_oauth2(credential, request)
                             .await?
                             .map(|g| ::honig::Verified {
-                                value: SchemeValue::OAuth2(g.value),
+                                value: SchemeValue::Oauth2(g.value),
                                 scopes: g
                                     .scopes
                                     .into_iter()
-                                    .map(OAuth2Scope::as_str)
+                                    .map(Oauth2Scope::as_str)
                                     .collect(),
                             }),
                     )
                 }
-                "openIdConnect" => {
+                "oidc" => {
                     Ok(
                         api
-                            .verify_open_id_connect(credential, request)
+                            .verify_oidc(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(
-                                SchemeValue::OpenIdConnect(v),
-                            )),
+                            .map(|v| ::honig::Verified::new(SchemeValue::Oidc(v))),
                     )
                 }
                 _ => Ok(None),
@@ -1278,59 +1262,57 @@ async fn create_product<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::create_product::Security::BearerAuth(
-                                    values.next()?.bearer_auth()?,
+                                ops::create_product::Security::Bearer(
+                                    values.next()?.bearer()?,
                                 ),
                             )
                         }
                         1usize => {
                             Some(
-                                ops::create_product::Security::BasicAuth(
-                                    values.next()?.basic_auth()?,
+                                ops::create_product::Security::Basic(
+                                    values.next()?.basic()?,
                                 ),
                             )
                         }
                         2usize => {
                             Some(
-                                ops::create_product::Security::ApiKeyQuery(
-                                    values.next()?.api_key_query()?,
+                                ops::create_product::Security::QueryKey(
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         3usize => {
                             Some(
-                                ops::create_product::Security::ApiKeyHeader(
-                                    values.next()?.api_key_header()?,
+                                ops::create_product::Security::ApiKey(
+                                    values.next()?.api_key()?,
                                 ),
                             )
                         }
                         4usize => {
                             Some(
-                                ops::create_product::Security::ApiKeyHeaderAndApiKeyQuery(
-                                    values.next()?.api_key_header()?,
-                                    values.next()?.api_key_query()?,
+                                ops::create_product::Security::ApiKeyAndQueryKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         5usize => {
                             Some(
-                                ops::create_product::Security::ApiKeyCookie(
-                                    values.next()?.api_key_cookie()?,
+                                ops::create_product::Security::CookieKey(
+                                    values.next()?.cookie_key()?,
                                 ),
                             )
                         }
                         6usize => {
                             Some(
-                                ops::create_product::Security::OAuth2(
+                                ops::create_product::Security::Oauth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
                         }
                         7usize => {
                             Some(
-                                ops::create_product::Security::OpenIdConnect(
-                                    values.next()?.open_id_connect()?,
-                                ),
+                                ops::create_product::Security::Oidc(values.next()?.oidc()?),
                             )
                         }
                         _ => None,
@@ -1815,59 +1797,57 @@ async fn update_product<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::update_product::Security::BearerAuth(
-                                    values.next()?.bearer_auth()?,
+                                ops::update_product::Security::Bearer(
+                                    values.next()?.bearer()?,
                                 ),
                             )
                         }
                         1usize => {
                             Some(
-                                ops::update_product::Security::BasicAuth(
-                                    values.next()?.basic_auth()?,
+                                ops::update_product::Security::Basic(
+                                    values.next()?.basic()?,
                                 ),
                             )
                         }
                         2usize => {
                             Some(
-                                ops::update_product::Security::ApiKeyQuery(
-                                    values.next()?.api_key_query()?,
+                                ops::update_product::Security::QueryKey(
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         3usize => {
                             Some(
-                                ops::update_product::Security::ApiKeyHeader(
-                                    values.next()?.api_key_header()?,
+                                ops::update_product::Security::ApiKey(
+                                    values.next()?.api_key()?,
                                 ),
                             )
                         }
                         4usize => {
                             Some(
-                                ops::update_product::Security::ApiKeyHeaderAndApiKeyQuery(
-                                    values.next()?.api_key_header()?,
-                                    values.next()?.api_key_query()?,
+                                ops::update_product::Security::ApiKeyAndQueryKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         5usize => {
                             Some(
-                                ops::update_product::Security::ApiKeyCookie(
-                                    values.next()?.api_key_cookie()?,
+                                ops::update_product::Security::CookieKey(
+                                    values.next()?.cookie_key()?,
                                 ),
                             )
                         }
                         6usize => {
                             Some(
-                                ops::update_product::Security::OAuth2(
+                                ops::update_product::Security::Oauth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
                         }
                         7usize => {
                             Some(
-                                ops::update_product::Security::OpenIdConnect(
-                                    values.next()?.open_id_connect()?,
-                                ),
+                                ops::update_product::Security::Oidc(values.next()?.oidc()?),
                             )
                         }
                         _ => None,
@@ -1948,59 +1928,57 @@ async fn delete_product<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::delete_product::Security::BearerAuth(
-                                    values.next()?.bearer_auth()?,
+                                ops::delete_product::Security::Bearer(
+                                    values.next()?.bearer()?,
                                 ),
                             )
                         }
                         1usize => {
                             Some(
-                                ops::delete_product::Security::BasicAuth(
-                                    values.next()?.basic_auth()?,
+                                ops::delete_product::Security::Basic(
+                                    values.next()?.basic()?,
                                 ),
                             )
                         }
                         2usize => {
                             Some(
-                                ops::delete_product::Security::ApiKeyQuery(
-                                    values.next()?.api_key_query()?,
+                                ops::delete_product::Security::QueryKey(
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         3usize => {
                             Some(
-                                ops::delete_product::Security::ApiKeyHeader(
-                                    values.next()?.api_key_header()?,
+                                ops::delete_product::Security::ApiKey(
+                                    values.next()?.api_key()?,
                                 ),
                             )
                         }
                         4usize => {
                             Some(
-                                ops::delete_product::Security::ApiKeyHeaderAndApiKeyQuery(
-                                    values.next()?.api_key_header()?,
-                                    values.next()?.api_key_query()?,
+                                ops::delete_product::Security::ApiKeyAndQueryKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         5usize => {
                             Some(
-                                ops::delete_product::Security::ApiKeyCookie(
-                                    values.next()?.api_key_cookie()?,
+                                ops::delete_product::Security::CookieKey(
+                                    values.next()?.cookie_key()?,
                                 ),
                             )
                         }
                         6usize => {
                             Some(
-                                ops::delete_product::Security::OAuth2(
+                                ops::delete_product::Security::Oauth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
                         }
                         7usize => {
                             Some(
-                                ops::delete_product::Security::OpenIdConnect(
-                                    values.next()?.open_id_connect()?,
-                                ),
+                                ops::delete_product::Security::Oidc(values.next()?.oidc()?),
                             )
                         }
                         _ => None,
@@ -2099,59 +2077,55 @@ async fn copy_product<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::copy_product::Security::BearerAuth(
-                                    values.next()?.bearer_auth()?,
+                                ops::copy_product::Security::Bearer(
+                                    values.next()?.bearer()?,
                                 ),
                             )
                         }
                         1usize => {
                             Some(
-                                ops::copy_product::Security::BasicAuth(
-                                    values.next()?.basic_auth()?,
-                                ),
+                                ops::copy_product::Security::Basic(values.next()?.basic()?),
                             )
                         }
                         2usize => {
                             Some(
-                                ops::copy_product::Security::ApiKeyQuery(
-                                    values.next()?.api_key_query()?,
+                                ops::copy_product::Security::QueryKey(
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         3usize => {
                             Some(
-                                ops::copy_product::Security::ApiKeyHeader(
-                                    values.next()?.api_key_header()?,
+                                ops::copy_product::Security::ApiKey(
+                                    values.next()?.api_key()?,
                                 ),
                             )
                         }
                         4usize => {
                             Some(
-                                ops::copy_product::Security::ApiKeyHeaderAndApiKeyQuery(
-                                    values.next()?.api_key_header()?,
-                                    values.next()?.api_key_query()?,
+                                ops::copy_product::Security::ApiKeyAndQueryKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         5usize => {
                             Some(
-                                ops::copy_product::Security::ApiKeyCookie(
-                                    values.next()?.api_key_cookie()?,
+                                ops::copy_product::Security::CookieKey(
+                                    values.next()?.cookie_key()?,
                                 ),
                             )
                         }
                         6usize => {
                             Some(
-                                ops::copy_product::Security::OAuth2(
+                                ops::copy_product::Security::Oauth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
                         }
                         7usize => {
                             Some(
-                                ops::copy_product::Security::OpenIdConnect(
-                                    values.next()?.open_id_connect()?,
-                                ),
+                                ops::copy_product::Security::Oidc(values.next()?.oidc()?),
                             )
                         }
                         _ => None,
@@ -2342,59 +2316,55 @@ async fn upload_image<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::upload_image::Security::BearerAuth(
-                                    values.next()?.bearer_auth()?,
+                                ops::upload_image::Security::Bearer(
+                                    values.next()?.bearer()?,
                                 ),
                             )
                         }
                         1usize => {
                             Some(
-                                ops::upload_image::Security::BasicAuth(
-                                    values.next()?.basic_auth()?,
-                                ),
+                                ops::upload_image::Security::Basic(values.next()?.basic()?),
                             )
                         }
                         2usize => {
                             Some(
-                                ops::upload_image::Security::ApiKeyQuery(
-                                    values.next()?.api_key_query()?,
+                                ops::upload_image::Security::QueryKey(
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         3usize => {
                             Some(
-                                ops::upload_image::Security::ApiKeyHeader(
-                                    values.next()?.api_key_header()?,
+                                ops::upload_image::Security::ApiKey(
+                                    values.next()?.api_key()?,
                                 ),
                             )
                         }
                         4usize => {
                             Some(
-                                ops::upload_image::Security::ApiKeyHeaderAndApiKeyQuery(
-                                    values.next()?.api_key_header()?,
-                                    values.next()?.api_key_query()?,
+                                ops::upload_image::Security::ApiKeyAndQueryKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         5usize => {
                             Some(
-                                ops::upload_image::Security::ApiKeyCookie(
-                                    values.next()?.api_key_cookie()?,
+                                ops::upload_image::Security::CookieKey(
+                                    values.next()?.cookie_key()?,
                                 ),
                             )
                         }
                         6usize => {
                             Some(
-                                ops::upload_image::Security::OAuth2(
+                                ops::upload_image::Security::Oauth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
                         }
                         7usize => {
                             Some(
-                                ops::upload_image::Security::OpenIdConnect(
-                                    values.next()?.open_id_connect()?,
-                                ),
+                                ops::upload_image::Security::Oidc(values.next()?.oidc()?),
                             )
                         }
                         _ => None,
@@ -2594,59 +2564,55 @@ async fn upload_photos<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::upload_photos::Security::BearerAuth(
-                                    values.next()?.bearer_auth()?,
+                                ops::upload_photos::Security::Bearer(
+                                    values.next()?.bearer()?,
                                 ),
                             )
                         }
                         1usize => {
                             Some(
-                                ops::upload_photos::Security::BasicAuth(
-                                    values.next()?.basic_auth()?,
-                                ),
+                                ops::upload_photos::Security::Basic(values.next()?.basic()?),
                             )
                         }
                         2usize => {
                             Some(
-                                ops::upload_photos::Security::ApiKeyQuery(
-                                    values.next()?.api_key_query()?,
+                                ops::upload_photos::Security::QueryKey(
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         3usize => {
                             Some(
-                                ops::upload_photos::Security::ApiKeyHeader(
-                                    values.next()?.api_key_header()?,
+                                ops::upload_photos::Security::ApiKey(
+                                    values.next()?.api_key()?,
                                 ),
                             )
                         }
                         4usize => {
                             Some(
-                                ops::upload_photos::Security::ApiKeyHeaderAndApiKeyQuery(
-                                    values.next()?.api_key_header()?,
-                                    values.next()?.api_key_query()?,
+                                ops::upload_photos::Security::ApiKeyAndQueryKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         5usize => {
                             Some(
-                                ops::upload_photos::Security::ApiKeyCookie(
-                                    values.next()?.api_key_cookie()?,
+                                ops::upload_photos::Security::CookieKey(
+                                    values.next()?.cookie_key()?,
                                 ),
                             )
                         }
                         6usize => {
                             Some(
-                                ops::upload_photos::Security::OAuth2(
+                                ops::upload_photos::Security::Oauth2(
                                     values.next()?.oauth2()?,
                                 ),
                             )
                         }
                         7usize => {
                             Some(
-                                ops::upload_photos::Security::OpenIdConnect(
-                                    values.next()?.open_id_connect()?,
-                                ),
+                                ops::upload_photos::Security::Oidc(values.next()?.oidc()?),
                             )
                         }
                         _ => None,
@@ -2715,57 +2681,51 @@ async fn create_item<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::create_item::Security::BearerAuth(
-                                    values.next()?.bearer_auth()?,
-                                ),
+                                ops::create_item::Security::Bearer(values.next()?.bearer()?),
                             )
                         }
                         1usize => {
                             Some(
-                                ops::create_item::Security::BasicAuth(
-                                    values.next()?.basic_auth()?,
-                                ),
+                                ops::create_item::Security::Basic(values.next()?.basic()?),
                             )
                         }
                         2usize => {
                             Some(
-                                ops::create_item::Security::ApiKeyQuery(
-                                    values.next()?.api_key_query()?,
+                                ops::create_item::Security::QueryKey(
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         3usize => {
                             Some(
-                                ops::create_item::Security::ApiKeyHeader(
-                                    values.next()?.api_key_header()?,
+                                ops::create_item::Security::ApiKey(
+                                    values.next()?.api_key()?,
                                 ),
                             )
                         }
                         4usize => {
                             Some(
-                                ops::create_item::Security::ApiKeyHeaderAndApiKeyQuery(
-                                    values.next()?.api_key_header()?,
-                                    values.next()?.api_key_query()?,
+                                ops::create_item::Security::ApiKeyAndQueryKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }
                         5usize => {
                             Some(
-                                ops::create_item::Security::ApiKeyCookie(
-                                    values.next()?.api_key_cookie()?,
+                                ops::create_item::Security::CookieKey(
+                                    values.next()?.cookie_key()?,
                                 ),
                             )
                         }
                         6usize => {
                             Some(
-                                ops::create_item::Security::OAuth2(values.next()?.oauth2()?),
+                                ops::create_item::Security::Oauth2(values.next()?.oauth2()?),
                             )
                         }
                         7usize => {
                             Some(
-                                ops::create_item::Security::OpenIdConnect(
-                                    values.next()?.open_id_connect()?,
-                                ),
+                                ops::create_item::Security::Oidc(values.next()?.oidc()?),
                             )
                         }
                         _ => None,
@@ -3400,41 +3360,29 @@ async fn get_me<A: Api>(
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
                         0usize => {
-                            Some(
-                                ops::get_me::Security::BasicAuth(
-                                    values.next()?.basic_auth()?,
-                                ),
-                            )
+                            Some(ops::get_me::Security::Basic(values.next()?.basic()?))
                         }
                         1usize => {
-                            Some(ops::get_me::Security::OAuth2(values.next()?.oauth2()?))
+                            Some(ops::get_me::Security::Oauth2(values.next()?.oauth2()?))
                         }
                         2usize => {
-                            Some(
-                                ops::get_me::Security::BearerAuth(
-                                    values.next()?.bearer_auth()?,
-                                ),
-                            )
+                            Some(ops::get_me::Security::Bearer(values.next()?.bearer()?))
                         }
                         3usize => {
                             Some(
-                                ops::get_me::Security::ApiKeyHeader(
-                                    values.next()?.api_key_header()?,
-                                ),
+                                ops::get_me::Security::ApiKey(values.next()?.api_key()?),
                             )
                         }
                         4usize => {
                             Some(
-                                ops::get_me::Security::ApiKeyQuery(
-                                    values.next()?.api_key_query()?,
-                                ),
+                                ops::get_me::Security::QueryKey(values.next()?.query_key()?),
                             )
                         }
                         5usize => {
                             Some(
-                                ops::get_me::Security::ApiKeyHeaderAndApiKeyQuery(
-                                    values.next()?.api_key_header()?,
-                                    values.next()?.api_key_query()?,
+                                ops::get_me::Security::ApiKeyAndQueryKey(
+                                    values.next()?.api_key()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }

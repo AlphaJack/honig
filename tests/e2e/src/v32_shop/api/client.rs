@@ -31,7 +31,7 @@ impl<T> Client<T> {
     pub fn authorization_url_oauth2(
         client_id: &str,
         redirect_uri: &str,
-        scopes: &[ops::OAuth2Scope],
+        scopes: &[ops::Oauth2Scope],
         state: &str,
         pkce: &::honig::Pkce,
     ) -> String {
@@ -39,7 +39,7 @@ impl<T> Client<T> {
             "https://shop.example.com/oauth/authorize",
             client_id,
             redirect_uri,
-            scopes.iter().copied().map(ops::OAuth2Scope::as_str),
+            scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             state,
             pkce,
         )
@@ -48,14 +48,14 @@ impl<T> Client<T> {
     pub fn implicit_url_oauth2(
         client_id: &str,
         redirect_uri: &str,
-        scopes: &[ops::OAuth2Scope],
+        scopes: &[ops::Oauth2Scope],
         state: &str,
     ) -> String {
         ::honig::__private::implicit_url(
             "https://shop.example.com/oauth/authorize",
             client_id,
             redirect_uri,
-            scopes.iter().copied().map(ops::OAuth2Scope::as_str),
+            scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             state,
         )
     }
@@ -66,63 +66,62 @@ impl<T> Client<T> {
         }
     }
     const WITH: &[(&str, &str)] = &[
-        ("bearerAuth", "Client::with_bearer_auth"),
-        ("basicAuth", "Client::with_basic_auth"),
-        ("apiKeyHeader", "Client::with_api_key_header"),
-        ("apiKeyQuery", "Client::with_api_key_query"),
-        ("apiKeyCookie", "Client::with_api_key_cookie"),
-        ("OAuth2", "Client::with_o_auth2"),
-        ("openIdConnect", "Client::with_open_id_connect"),
+        ("bearer", "Client::with_bearer"),
+        ("basic", "Client::with_basic"),
+        ("api_key", "Client::with_api_key"),
+        ("query_key", "Client::with_query_key"),
+        ("cookie_key", "Client::with_cookie_key"),
+        ("oauth2", "Client::with_oauth2"),
+        ("oidc", "Client::with_oidc"),
     ];
     /// JWT Bearer token authentication
     #[must_use]
-    pub fn with_bearer_auth(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("bearerAuth".to_owned(), Some(value.into()));
+    pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     /// Basic HTTP authentication
     #[must_use]
-    pub fn with_basic_auth(mut self, user: &str, password: &str) -> Self {
-        self.credentials
-            .insert("basicAuth".to_owned(), Some(format!("{user}:{password}")));
+    pub fn with_basic(mut self, user: &str, password: &str) -> Self {
+        self.credentials.insert("basic".to_owned(), Some(format!("{user}:{password}")));
         self
     }
     /// API key request header
     #[must_use]
-    pub fn with_api_key_header(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKeyHeader".to_owned(), Some(value.into()));
+    pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     /// API key query parameter
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
-    pub fn with_api_key_query(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKeyQuery".to_owned(), Some(value.into()));
+    pub fn with_query_key(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("query_key".to_owned(), Some(value.into()));
         self
     }
     /// API key browser cookie
     #[must_use]
-    pub fn with_api_key_cookie(
+    pub fn with_cookie_key(
         mut self,
         value: impl Into<::honig::CookieCredential>,
     ) -> Self {
         self.credentials
             .insert(
-                "apiKeyCookie".to_owned(),
+                "cookie_key".to_owned(),
                 ::honig::__private::cookie_value(value.into()),
             );
         self
     }
     /// OAuth 2.0 authentication
     #[must_use]
-    pub fn with_o_auth2(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("OAuth2".to_owned(), Some(value.into()));
+    pub fn with_oauth2(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
     /// OpenID Connect Authentication
     #[must_use]
-    pub fn with_open_id_connect(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("openIdConnect".to_owned(), Some(value.into()));
+    pub fn with_oidc(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("oidc".to_owned(), Some(value.into()));
         self
     }
 }
@@ -131,29 +130,29 @@ impl<T: ::honig::Transport> Client<T> {
         mut self,
         client_id: &str,
         client_secret: &str,
-        scopes: &[ops::OAuth2Scope],
+        scopes: &[ops::Oauth2Scope],
     ) -> Result<Self, ::honig::ClientError> {
         let token = ::honig::__private::client_credentials(
                 &self.transport,
                 "https://shop.example.com/oauth/token",
                 client_id,
                 client_secret,
-                scopes.iter().copied().map(ops::OAuth2Scope::as_str),
+                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             )
             .await?;
-        self.credentials.insert("OAuth2".to_owned(), Some(token.access_token));
+        self.credentials.insert("oauth2".to_owned(), Some(token.access_token));
         Ok(self)
     }
     pub async fn device_start_oauth2(
         &self,
         client_id: &str,
-        scopes: &[ops::OAuth2Scope],
+        scopes: &[ops::Oauth2Scope],
     ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
         ::honig::__private::device_authorization(
                 &self.transport,
                 "https://shop.example.com/oauth/device",
                 client_id,
-                scopes.iter().copied().map(ops::OAuth2Scope::as_str),
+                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             )
             .await
     }
@@ -171,7 +170,7 @@ impl<T: ::honig::Transport> Client<T> {
             .await?;
         if let ::honig::DevicePoll::Ready(token) = &poll {
             self.credentials
-                .insert("OAuth2".to_owned(), Some(token.access_token.clone()));
+                .insert("oauth2".to_owned(), Some(token.access_token.clone()));
         }
         Ok(poll)
     }
@@ -181,7 +180,7 @@ impl<T: ::honig::Transport> Client<T> {
         client_secret: Option<&str>,
         username: &str,
         password: &str,
-        scopes: &[ops::OAuth2Scope],
+        scopes: &[ops::Oauth2Scope],
     ) -> Result<::honig::Token, ::honig::ClientError> {
         let token = ::honig::__private::password_grant(
                 &self.transport,
@@ -190,10 +189,10 @@ impl<T: ::honig::Transport> Client<T> {
                 password,
                 client_id,
                 client_secret,
-                scopes.iter().copied().map(ops::OAuth2Scope::as_str),
+                scopes.iter().copied().map(ops::Oauth2Scope::as_str),
             )
             .await?;
-        self.credentials.insert("OAuth2".to_owned(), Some(token.access_token.clone()));
+        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     pub async fn exchange_code_oauth2(
@@ -214,7 +213,7 @@ impl<T: ::honig::Transport> Client<T> {
                 pkce,
             )
             .await?;
-        self.credentials.insert("OAuth2".to_owned(), Some(token.access_token.clone()));
+        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     pub async fn refresh_oauth2(
@@ -231,7 +230,7 @@ impl<T: ::honig::Transport> Client<T> {
                 client_secret,
             )
             .await?;
-        self.credentials.insert("OAuth2".to_owned(), Some(token.access_token.clone()));
+        self.credentials.insert("oauth2".to_owned(), Some(token.access_token.clone()));
         Ok(token)
     }
     pub async fn discover_oauth2(
@@ -243,7 +242,7 @@ impl<T: ::honig::Transport> Client<T> {
             )
             .await
     }
-    pub async fn discover_open_id_connect(
+    pub async fn discover_oidc(
         &self,
     ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
         ::honig::__private::discover(
@@ -2860,63 +2859,62 @@ impl<T> WebhookClient<T> {
         }
     }
     const WITH: &[(&str, &str)] = &[
-        ("bearerAuth", "WebhookClient::with_bearer_auth"),
-        ("basicAuth", "WebhookClient::with_basic_auth"),
-        ("apiKeyHeader", "WebhookClient::with_api_key_header"),
-        ("apiKeyQuery", "WebhookClient::with_api_key_query"),
-        ("apiKeyCookie", "WebhookClient::with_api_key_cookie"),
-        ("OAuth2", "WebhookClient::with_o_auth2"),
-        ("openIdConnect", "WebhookClient::with_open_id_connect"),
+        ("bearer", "WebhookClient::with_bearer"),
+        ("basic", "WebhookClient::with_basic"),
+        ("api_key", "WebhookClient::with_api_key"),
+        ("query_key", "WebhookClient::with_query_key"),
+        ("cookie_key", "WebhookClient::with_cookie_key"),
+        ("oauth2", "WebhookClient::with_oauth2"),
+        ("oidc", "WebhookClient::with_oidc"),
     ];
     /// JWT Bearer token authentication
     #[must_use]
-    pub fn with_bearer_auth(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("bearerAuth".to_owned(), Some(value.into()));
+    pub fn with_bearer(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     /// Basic HTTP authentication
     #[must_use]
-    pub fn with_basic_auth(mut self, user: &str, password: &str) -> Self {
-        self.credentials
-            .insert("basicAuth".to_owned(), Some(format!("{user}:{password}")));
+    pub fn with_basic(mut self, user: &str, password: &str) -> Self {
+        self.credentials.insert("basic".to_owned(), Some(format!("{user}:{password}")));
         self
     }
     /// API key request header
     #[must_use]
-    pub fn with_api_key_header(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKeyHeader".to_owned(), Some(value.into()));
+    pub fn with_api_key(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     /// API key query parameter
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
-    pub fn with_api_key_query(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("apiKeyQuery".to_owned(), Some(value.into()));
+    pub fn with_query_key(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("query_key".to_owned(), Some(value.into()));
         self
     }
     /// API key browser cookie
     #[must_use]
-    pub fn with_api_key_cookie(
+    pub fn with_cookie_key(
         mut self,
         value: impl Into<::honig::CookieCredential>,
     ) -> Self {
         self.credentials
             .insert(
-                "apiKeyCookie".to_owned(),
+                "cookie_key".to_owned(),
                 ::honig::__private::cookie_value(value.into()),
             );
         self
     }
     /// OAuth 2.0 authentication
     #[must_use]
-    pub fn with_o_auth2(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("OAuth2".to_owned(), Some(value.into()));
+    pub fn with_oauth2(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
     /// OpenID Connect Authentication
     #[must_use]
-    pub fn with_open_id_connect(mut self, value: impl Into<String>) -> Self {
-        self.credentials.insert("openIdConnect".to_owned(), Some(value.into()));
+    pub fn with_oidc(mut self, value: impl Into<String>) -> Self {
+        self.credentials.insert("oidc".to_owned(), Some(value.into()));
         self
     }
 }

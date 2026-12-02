@@ -1,4 +1,4 @@
-//! A `mutualTLS` requirement is satisfied only when `verify_cert` says so. Nothing in the request proves a client
+//! A `mutualTLS` requirement is satisfied only when `verify_mtls` says so. Nothing in the request proves a client
 //! certificate. So the `Api` checks what the TLS terminator vouched for.
 
 mod support;
@@ -19,13 +19,13 @@ where
 struct Server;
 
 impl api::Api for Server {
-    type Cert = String;
+    type Mtls = String;
     type Bearer = ();
-    type ApiKey = ();
+    type QueryKey = ();
     type BasicAuth = ();
     /// The TLS terminator in front verified the certificate. It says so in headers that it sets itself. The subject of
     /// the certificate is who sent the request.
-    async fn verify_cert(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
+    async fn verify_mtls(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
         let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok());
         if header("x-client-verify") != Some("SUCCESS") {
             return Ok(None);
@@ -35,7 +35,7 @@ impl api::Api for Server {
     async fn verify_bearer(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
         Ok(Some(()))
     }
-    async fn verify_api_key(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
+    async fn verify_query_key(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
         Ok(Some(()))
     }
     async fn verify_basic_auth(&self, _: api::Basic<'_>, _: &api::Request) -> Result<Option<()>, api::ApiError> {
@@ -99,18 +99,18 @@ fn the_verify_method_of_the_scheme_decides() {
 struct Strict;
 
 impl api::Api for Strict {
-    type Cert = &'static str;
+    type Mtls = &'static str;
     type Bearer = &'static str;
-    type ApiKey = &'static str;
+    type QueryKey = &'static str;
     type BasicAuth = &'static str;
 
-    async fn verify_cert(&self, _: &api::Request) -> Result<Option<&'static str>, api::ApiError> {
+    async fn verify_mtls(&self, _: &api::Request) -> Result<Option<&'static str>, api::ApiError> {
         Ok(None)
     }
     async fn verify_bearer(&self, _: &str, _: &api::Request) -> Result<Option<&'static str>, api::ApiError> {
         Ok(None)
     }
-    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<&'static str>, api::ApiError> {
+    async fn verify_query_key(&self, key: &str, _: &api::Request) -> Result<Option<&'static str>, api::ApiError> {
         Ok((key == "k1").then_some("key holder"))
     }
     async fn verify_basic_auth(
@@ -127,7 +127,7 @@ impl api::Api for Strict {
         security: ops::keyed::Security<Self>,
         _: &api::Context<'_>,
     ) -> Result<ops::keyed::Response, api::ApiError> {
-        let ops::keyed::Security::ApiKeyAndBasicAuth(key, login) = &security;
+        let ops::keyed::Security::QueryKeyAndBasicAuth(key, login) = &security;
         assert_eq!((*key, *login), ("key holder", "ann"), "the value of each scheme of the alternative");
         Ok(ops::keyed::Response::NoContent)
     }
@@ -149,7 +149,7 @@ impl api::Api for Strict {
     }
 }
 
-/// `[{api_key, basic-auth}]`: both credentials must be valid. A present but forged one fails the whole alternative.
+/// `[{query_key, basic-auth}]`: both credentials must be valid. A present but forged one fails the whole alternative.
 #[test]
 fn an_and_requirement_needs_every_credential_valid() {
     let keyed = |key: &str, login: &str| {
@@ -211,7 +211,7 @@ fn recorder(seen: &Seen) -> impl api::Transport {
 #[test]
 fn typed_setters_put_each_credential_where_its_scheme_says() {
     let seen = Seen::default();
-    let client = Client::new(recorder(&seen)).with_api_key("k1").with_basic_auth("ann", "pw").with_bearer("t0k");
+    let client = Client::new(recorder(&seen)).with_query_key("k1").with_basic_auth("ann", "pw").with_bearer("t0k");
     honig::block_on(client.keyed(ops::keyed::Params {})).unwrap();
     let req = seen.lock().unwrap().take().expect("sent");
     assert!(req.uri().to_string().ends_with("?key=k1"), "{}", req.uri().to_string());

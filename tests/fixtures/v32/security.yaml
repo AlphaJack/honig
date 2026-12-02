@@ -28,35 +28,35 @@ paths:
   /read:
     get:
       operationId: read
-      security: [{oauth: [read]}, {key: []}]
+      security: [{oauth2: [read]}, {api_key: []}]
       responses:
         "204": {description: Done.}
   /write:
     post:
       operationId: write
-      security: [{oauth: [read, write]}]
+      security: [{oauth2: [read, write]}]
       responses:
         "204": {description: Done.}
   /checkout:
     post:
       operationId: checkout
-      # The key of the shop's app and the session of the shopper, together (AND).
+      # A key in a header and a key in a cookie, together (AND).
       security:
-        - key: []
-          session: []
+        - api_key: []
+          cookie_key: []
       responses:
         "204":
           description: Done.
   /login:
     get:
       operationId: login
-      security: [{login: []}, {query_key: []}]
+      security: [{basic: []}, {query_key: []}]
       responses:
         "204": {description: Done.}
   /cert:
     get:
       operationId: cert
-      security: [{cert: []}]
+      security: [{mtls: []}]
       responses:
         "204": {description: Done.}
   /oidc:
@@ -68,15 +68,15 @@ paths:
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer}
-    oauth:
+    oauth2:
       type: oauth2
       flows:
         clientCredentials:
           tokenUrl: https://auth.example.com/token
           scopes: {read: Read, write: Write}
     oidc: {type: openIdConnect, openIdConnectUrl: https://auth.example.com/.well-known/openid-configuration}
-    key: {type: apiKey, in: header, name: X-Key}
+    api_key: {type: apiKey, in: header, name: X-Key}
     query_key: {type: apiKey, in: query, name: key}
-    session: {type: apiKey, in: cookie, name: session}
-    login: {type: http, scheme: basic}
-    cert: {type: mutualTLS}
+    cookie_key: {type: apiKey, in: cookie, name: session}
+    basic: {type: http, scheme: basic}
+    mtls: {type: mutualTLS}

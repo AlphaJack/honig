@@ -69,15 +69,15 @@ servers:
       path:
         default: ''
 security:
-  - bearerAuth: []
-  - basicAuth: []
-  - apiKeyQuery: []
-  - apiKeyHeader: []
-  - apiKeyHeader: []
-    apiKeyQuery: []
-  - apiKeyCookie: []
-  - OAuth2: []
-  - openIdConnect: []
+  - bearer: []
+  - basic: []
+  - query_key: []
+  - api_key: []
+  - api_key: []
+    query_key: []
+  - cookie_key: []
+  - oauth2: []
+  - oidc: []
 tags:
   - name: Authentication
     summary: Accounts and tokens
@@ -728,14 +728,14 @@ paths:
       description: Find yourself they say. That's what you can do here.
       operationId: getMe
       security:
-        - basicAuth: []
-        - OAuth2:
+        - basic: []
+        - oauth2:
             - read:account
-        - bearerAuth: []
-        - apiKeyHeader: []
-        - apiKeyQuery: []
-        - apiKeyHeader: []
-          apiKeyQuery: []
+        - bearer: []
+        - api_key: []
+        - query_key: []
+        - api_key: []
+          query_key: []
       responses:
         '200':
           description: Authenticated user information retrieved successfully
@@ -784,31 +784,31 @@ components:
       parameters:
         productId: '$response.body#/id'
   securitySchemes:
-    bearerAuth:
+    bearer:
       type: http
       scheme: bearer
       description: JWT Bearer token authentication
-    basicAuth:
+    basic:
       type: http
       scheme: basic
       description: Basic HTTP authentication
-    apiKeyHeader:
+    api_key:
       type: apiKey
       in: header
       name: X-API-Key
       description: API key request header
-    apiKeyQuery:
+    query_key:
       type: apiKey
       in: query
       name: api_key
       description: API key query parameter
       deprecated: true
-    apiKeyCookie:
+    cookie_key:
       type: apiKey
       in: cookie
       name: api_key
       description: API key browser cookie
-    OAuth2:
+    oauth2:
       type: oauth2
       description: OAuth 2.0 authentication
       oauth2MetadataUrl: https://shop.example.com/.well-known/oauth-authorization-server
@@ -845,7 +845,7 @@ components:
             read:account: read your account information
             write:products: modify products in your account
             read:products: read your products
-    openIdConnect:
+    oidc:
       type: openIdConnect
       openIdConnectUrl: https://shop.example.com/.well-known/openid-configuration
       description: OpenID Connect Authentication

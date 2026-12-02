@@ -14,7 +14,7 @@ where
     F: Fn(api::Request) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = api::Response> + Send + 'static,
 {
-    api::Client::new(crate::support::loopback(answer)).with_bearer_auth("t")
+    api::Client::new(crate::support::loopback(answer)).with_bearer("t")
 }
 
 /// The value of header `name` in `req`.
@@ -64,7 +64,7 @@ async fn a_304_says_the_held_copy_is_current() {
 
 /// Signs in on another device. The user opens a page and types the code. Meanwhile this polls until they did.
 async fn sign_in(client: &mut api::Client<impl api::Transport>) -> Result<(), api::ClientError> {
-    let code = client.device_start_oauth2("shop-cli", &[ops::OAuth2Scope::ReadProducts]).await?;
+    let code = client.device_start_oauth2("shop-cli", &[ops::Oauth2Scope::ReadProducts]).await?;
     println!("Open {} and enter {}", code.verification_uri, code.user_code);
     let mut wait = Duration::from_secs(code.interval);
     loop {
