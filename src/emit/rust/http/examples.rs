@@ -145,9 +145,19 @@ fn xml_check_fn(shaped: bool, rooted: bool) -> TokenStream {
 
             fn xml<T>(at: &str, data: &str, text: &str) -> Vec<String>
             where
-                T: serde::de::DeserializeOwned + serde::Serialize + ::honig::__private::XmlShape + PartialEq + std::fmt::Debug,
+                T: serde::de::DeserializeOwned
+                    + serde::Serialize
+                    + ::honig::__private::XmlShape
+                    + PartialEq
+                    + std::fmt::Debug,
             {
-                xml_codec::<T>(at, data, text, |b| ::honig::__private::xml_decode(None, b), |v| ::honig::__private::xml_encode(v))
+                xml_codec::<T>(
+                    at,
+                    data,
+                    text,
+                    |b| ::honig::__private::xml_decode(None, b),
+                    |v| ::honig::__private::xml_encode(v),
+                )
             }
         }
     });
@@ -159,7 +169,13 @@ fn xml_check_fn(shaped: bool, rooted: bool) -> TokenStream {
             where
                 T: serde::de::DeserializeOwned + serde::Serialize + PartialEq + std::fmt::Debug,
             {
-                xml_codec::<T>(at, data, text, |b| ::honig::__private::xml_decode_root(None, b, root), |v| ::honig::__private::xml_encode_root(v, root))
+                xml_codec::<T>(
+                    at,
+                    data,
+                    text,
+                    |b| ::honig::__private::xml_decode_root(None, b, root),
+                    |v| ::honig::__private::xml_encode_root(v, root),
+                )
             }
         }
     });

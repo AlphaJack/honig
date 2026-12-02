@@ -192,6 +192,26 @@ fn error_bodies(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> Ve
         .collect()
 }
 
+/// Returns `route` of the webhook server: the operation of a method under the server's webhook, or why there is none.
+fn webhook_route(found: &[TokenStream]) -> TokenStream {
+    quote! {
+    fn route(&self, method: &str, _: &str) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
+        match (self.webhook, method) {
+            #(#found)*
+            (webhook, _) => {
+                let allowed: Vec<&'static str> =
+                    METHODS.iter().filter(|(w, _)| *w == webhook).map(|(_, m)| *m).collect();
+                Err(if allowed.is_empty() {
+                    ::honig::Reason::NotFound
+                } else {
+                    ::honig::Reason::MethodNotAllowed(allowed)
+                })
+            }
+        }
+    }
+    }
+}
+
 /// Returns the `Webhooks` trait and the server of each webhook or callback when the description declares any.
 fn webhooks(
     api: &Api,
@@ -215,6 +235,7 @@ fn webhooks(
     let webhook = webhook_enum(&hook_enum);
     let ops = hooks.iter().map(|op| server_op(space, api, sec, op));
     let scopes = scope_imports(api, &hooks);
+    let route = webhook_route(&found);
     // The webhook side under the names of the main side, in a module that says which side.
     quote! {
         pub mod webhooks {
@@ -257,15 +278,7 @@ fn webhooks(
                 &[]
             }
 
-            fn route(&self, method: &str, _: &str) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
-                match (self.webhook, method) {
-                    #(#found)*
-                    (webhook, _) => {
-                        let allowed: Vec<&'static str> = METHODS.iter().filter(|(w, _)| *w == webhook).map(|(_, m)| *m).collect();
-                        Err(if allowed.is_empty() { ::honig::Reason::NotFound } else { ::honig::Reason::MethodNotAllowed(allowed) })
-                    }
-                }
-            }
+            #route
 
             fn errors(&self) -> ::honig::__private::ProblemSchemas {
                 error_schema
@@ -273,7 +286,11 @@ fn webhooks(
 
             #dispatch
 
-            fn call<'r>(&'r self, req: ::honig::Request, call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
+            fn call<'r>(
+                &'r self,
+                req: ::honig::Request,
+                call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>,
+            ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
                 Box::pin(async move {
                     let api = &*self.api;
                     let mut req = req;
@@ -441,7 +458,15 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let op_value = if set.is_empty() { new } else { quote!(::honig::__private::Op { #(#set)* ..#new }) };
     quote! {
         static #info: ::honig::__private::Op = #op_value;
-        async fn #name<A: #tr>(api: &A, routed: ::honig::__private::Routed<'_>, call: ::honig::__private::Call<'_, Option<::honig::Passed<<#routes<A> as ::honig::__private::Operations>::Value>>, #id>) -> ::honig::Response {
+        async fn #name<A: #tr>(
+            api: &A,
+            routed: ::honig::__private::Routed<'_>,
+            call: ::honig::__private::Call<
+                '_,
+                Option<::honig::Passed<<#routes<A> as ::honig::__private::Operations>::Value>>,
+                #id,
+            >,
+        ) -> ::honig::Response {
             #params_def
             #encode_def
             let steps = ::honig::__private::Steps { api, decode: #decode, call: #call, encode: #encode };

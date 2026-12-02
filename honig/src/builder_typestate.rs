@@ -99,7 +99,10 @@ macro_rules! typestate_builder {
             pub fn build(self) -> $($target)::+ {
                 $($target)::+ {
                     $($field: self.$field.0,)*
-                    $($ofield: match self.$ofield { Some(v) => $crate::typestate_builder!(@wrap $wrap v), None => $ostart },)*
+                    $($ofield: match self.$ofield {
+                        Some(v) => $crate::typestate_builder!(@wrap $wrap v),
+                        None => $ostart,
+                    },)*
                     $($xfield: $xstart,)*
                 }
             }
@@ -156,13 +159,24 @@ macro_rules! typestate_builder {
 
         impl $builder<$($crate::Set<$ty>),*> {
             /// Returns the value: the first one that did not parse, or a rule across fields that it breaks.
-            pub fn build(self) -> Result<$crate::typestate_builder!(@out [$($target)::+] $([$($outer)::+])?), $crate::BuildError> {
+            pub fn build(
+                self,
+            ) -> Result<
+                $crate::typestate_builder!(@out [$($target)::+] $([$($outer)::+])?),
+                $crate::BuildError,
+            > {
                 if let Some(e) = self.__error {
                     return Err(e);
                 }
                 let value = $($target)::+ {
-                    $($field: match self.$field.0 { Some(v) => v, None => return Err($crate::BuildError::value(String::new())) },)*
-                    $($ofield: match self.$ofield { Some(v) => $crate::typestate_builder!(@wrap $wrap v), None => $ostart },)*
+                    $($field: match self.$field.0 {
+                        Some(v) => v,
+                        None => return Err($crate::BuildError::value(String::new())),
+                    },)*
+                    $($ofield: match self.$ofield {
+                        Some(v) => $crate::typestate_builder!(@wrap $wrap v),
+                        None => $ostart,
+                    },)*
                     $($xfield: $xstart,)*
                 };
                 $crate::typestate_builder!(@finish value $([$($outer)::+])?)
@@ -192,16 +206,33 @@ macro_rules! typestate_builder {
     };
     (
         @required $builder:ident [$($bf:ident : $bg:ident),*]
-        [$f:ident ($s:ident) : $g:ident : $t:ty = $w:literal $(, $af:ident ($as:ident) : $ag:ident : $at:ty = $aw:literal)*]
+        [
+            $f:ident ($s:ident) : $g:ident : $t:ty = $w:literal
+            $(, $af:ident ($as:ident) : $ag:ident : $at:ty = $aw:literal)*
+        ]
         [$($of:ident),*]
     ) => {
         impl<$($bg,)* $($ag,)*> $builder<$($bg,)* $crate::Unset, $($ag,)*> {
-            pub fn $s(self, value: impl TryInto<$t, Error: ::core::fmt::Display>) -> $builder<$($bg,)* $crate::Set<$t>, $($ag,)*> {
+            pub fn $s(
+                self,
+                value: impl TryInto<$t, Error: ::core::fmt::Display>,
+            ) -> $builder<$($bg,)* $crate::Set<$t>, $($ag,)*> {
                 let (value, error) = $crate::put($w, value, self.__error);
-                $builder { $($bf: self.$bf,)* $f: $crate::Set(value), $($af: self.$af,)* __error: error, $($of: self.$of,)* }
+                $builder {
+                    $($bf: self.$bf,)*
+                    $f: $crate::Set(value),
+                    $($af: self.$af,)*
+                    __error: error,
+                    $($of: self.$of,)*
+                }
             }
         }
-        $crate::typestate_builder!(@required $builder [$($bf : $bg,)* $f : $g] [$($af ($as) : $ag : $at = $aw),*] [$($of),*]);
+        $crate::typestate_builder!(
+            @required $builder
+            [$($bf : $bg,)* $f : $g]
+            [$($af ($as) : $ag : $at = $aw),*]
+            [$($of),*]
+        );
     };
 }
 

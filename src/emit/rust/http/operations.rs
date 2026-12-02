@@ -373,7 +373,11 @@ pub(crate) fn link_struct<'a>(
                 Self::from_exchange(request, body, &::honig::Exchange::default())
             }
             #[must_use]
-            pub fn from_exchange(#request: &super::Params, #body: &serde_json::Value, exchange: &::honig::Exchange<'_>) -> Self {
+            pub fn from_exchange(
+                #request: &super::Params,
+                #body: &serde_json::Value,
+                exchange: &::honig::Exchange<'_>,
+            ) -> Self {
                 Self { #(#inits)* }
             }
         }

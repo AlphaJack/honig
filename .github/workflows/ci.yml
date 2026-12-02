@@ -36,6 +36,14 @@ jobs:
           components: rustfmt
       - name: Check formatting
         run: cargo fmt --all --check
+      - name: Install nightly rustfmt
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: "nightly"
+          components: rustfmt
+      # Stable rustfmt passes a line it cannot break: inside `quote!`, macro bodies and long closures.
+      - name: Check line width
+        run: cargo +nightly fmt --all --check -- --config error_on_line_overflow=true
 
   clippy:
     runs-on: ubuntu-latest
