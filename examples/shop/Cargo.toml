@@ -23,6 +23,8 @@ mimalloc = "0.1"
 # The catalog that the shop serves, with a client for it.
 [package.metadata.honig.api]
 descriptions = ["openapi.yaml"]
+# Each example of the description becomes a test that decodes it.
+tests = true
 
 # The shipping provider that the shop calls. Its XML bodies turn on the `xml` feature of the runtime.
 [package.metadata.honig.shipping]
