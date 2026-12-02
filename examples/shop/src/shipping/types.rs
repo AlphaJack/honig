@@ -168,16 +168,16 @@ impl ::honig::__private::XmlShape for Parcel {
             deserialize_with = "::honig::__private::not_null"
         )]
         pub currency: Option<String>,
-        pub amount: String,
+        #[serde(
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Text<::honig::__private::formats::format::Decimal>>"
+        )]
+        pub amount: crate::Cents,
     }
 }
 impl Fee {
     #[must_use]
-    pub fn new(amount: impl Into<String>) -> Self {
-        Self {
-            currency: None,
-            amount: amount.into(),
-        }
+    pub const fn new(amount: crate::Cents) -> Self {
+        Self { currency: None, amount }
     }
 }
 impl ::honig::__private::XmlShape for Fee {
@@ -313,9 +313,9 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain Fee => super::Fee;
+        Fee => super::Fee;
         required {
-            amount(amount): R0: String = "amount",
+            amount(amount): R0: crate::Cents = "amount",
         }
         optional {
             currency(currency): String = "currency" => some, None,

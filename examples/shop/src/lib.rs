@@ -159,3 +159,47 @@ fn unavailable(cause: impl std::fmt::Display) -> honig::ApiError {
         "the shop is unavailable",
     ))
 }
+
+// ANCHOR: cents-type
+/// An amount of euros in whole cents: `"7.50"` is 750. More than two decimal places is an error, so the code calculates
+/// in integers and the limit is the shop's own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cents(pub i64);
+
+impl std::str::FromStr for Cents {
+    type Err = &'static str;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let (euros, cents) = text.split_once('.').unwrap_or((text, "00"));
+        let cents = match cents.len() {
+            1 => format!("{cents}0"),
+            2 => cents.to_owned(),
+            _ => return Err("an amount has at most two decimal places"),
+        };
+        let euros: i64 = euros.parse().map_err(|_| "an amount is a decimal number")?;
+        let cents: i64 = cents.parse().map_err(|_| "an amount is a decimal number")?;
+        let sign = if text.starts_with('-') { -1 } else { 1 };
+        euros.checked_mul(100).and_then(|e| e.checked_add(sign * cents)).map(Cents).ok_or("the amount is too large")
+    }
+}
+
+impl std::fmt::Display for Cents {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let sign = if self.0 < 0 { "-" } else { "" };
+        write!(f, "{sign}{}.{:02}", (self.0 / 100).abs(), (self.0 % 100).abs())
+    }
+}
+
+impl serde::Serialize for Cents {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Cents {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        text.parse().map_err(serde::de::Error::custom)
+    }
+}
+// ANCHOR_END: cents-type
