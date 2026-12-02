@@ -86,7 +86,7 @@ impl StringTree {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        Product => super::Product;
+        plain Product => super::Product;
         required {
             name(name): R0: String = "name",
         }
@@ -94,7 +94,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Page => super::Page;
+        plain Page => super::Page;
         required {
             items(items): R0: Vec<serde_json::Value> = "items",
         }
@@ -104,7 +104,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ProductPage => super::ProductPage;
+        plain ProductPage => super::ProductPage;
         required {
             items(items): R0: Vec<types::Product> = "items",
         }
@@ -114,7 +114,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Tree => super::Tree;
+        plain Tree => super::Tree;
         required {
             value(value): R0: serde_json::Value = "value",
         }
@@ -124,7 +124,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        StringTree => super::StringTree;
+        plain StringTree => super::StringTree;
         required {
             value(value): R0: String = "value",
         }

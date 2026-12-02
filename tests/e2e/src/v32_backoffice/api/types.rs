@@ -110,7 +110,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Imported => super::Imported;
+        plain Imported => super::Imported;
         required {
             lines(lines): R0: i32 = "lines",
         }
@@ -118,7 +118,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PutLabelBody => super::PutLabelBody;
+        plain PutLabelBody => super::PutLabelBody;
         required {
             image(image): R0: ::honig::Binary = "image",
         }

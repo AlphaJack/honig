@@ -16,7 +16,7 @@ pub mod subscribe {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::SubscribeBody = "body",
             }
@@ -69,7 +69,7 @@ pub mod new_product {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::Product = "body",
             }
@@ -114,7 +114,7 @@ pub mod on_event {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::Event = "body",
             }

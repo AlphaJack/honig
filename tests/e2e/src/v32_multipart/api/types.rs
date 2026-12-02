@@ -148,7 +148,7 @@ impl UploadScanBody {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        UploadBody => super::UploadBody;
+        plain UploadBody => super::UploadBody;
         required {
             image(image): R0: ::honig::Binary = "image",
             meta(meta): R1: types::UploadBodyMeta = "meta",
@@ -161,7 +161,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UploadBodyMeta => super::UploadBodyMeta;
+        plain UploadBodyMeta => super::UploadBodyMeta;
         required {
             title(title): R0: String = "title",
         }
@@ -171,7 +171,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UploadBodyBundle => super::UploadBodyBundle;
+        plain UploadBodyBundle => super::UploadBodyBundle;
         required {}
         optional {
             note(note): String = "note" => some, None,
@@ -180,7 +180,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PutIconBody => super::PutIconBody;
+        plain PutIconBody => super::PutIconBody;
         required {
             icon(icon): R0: ::honig::Binary = "icon",
         }
@@ -190,7 +190,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UploadScanBody => super::UploadScanBody;
+        plain UploadScanBody => super::UploadScanBody;
         required {
             scan(scan): R0: ::honig::Binary = "scan",
         }

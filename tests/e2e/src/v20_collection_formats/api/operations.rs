@@ -32,7 +32,7 @@ pub mod list_items {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 ids(ids): R0: Vec<i64> = "ids",
             }
@@ -87,7 +87,7 @@ pub mod upload {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::UploadBody = "body",
             }
@@ -128,7 +128,7 @@ pub mod tag {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::TagBody = "body" => some, None,
@@ -165,7 +165,7 @@ pub mod rows {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 ssv(ssv): R0: Vec<String> = "ssv",
                 pipes(pipes): R1: Vec<String> = "pipes",

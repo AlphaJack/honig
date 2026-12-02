@@ -1626,7 +1626,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Error => super::Error;
+        plain Error => super::Error;
         required {}
         optional {
             code(code): i64 = "code" => some, None,
@@ -1653,7 +1653,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        SubmitFormBody => super::SubmitFormBody;
+        plain SubmitFormBody => super::SubmitFormBody;
         required {
             tags(tags): R0: Vec<String> = "tags",
             priority(priority): R1: types::SubmitFormBodyPriority = "priority",
@@ -1666,7 +1666,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SubmitFormBodyFilter => super::SubmitFormBodyFilter;
+        plain SubmitFormBodyFilter => super::SubmitFormBodyFilter;
         required {
             a(a): R0: String = "a",
         }
@@ -1676,7 +1676,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PutBlobOkXQuota => super::PutBlobOkXQuota;
+        plain PutBlobOkXQuota => super::PutBlobOkXQuota;
         required {
             limit(limit): R0: i64 = "limit",
         }
@@ -1695,7 +1695,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SearchQ => super::SearchQ;
+        plain SearchQ => super::SearchQ;
         required {}
         optional {
             term(term): String = "term" => some, None,
@@ -1705,7 +1705,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SearchOkItem => super::SearchOkItem;
+        plain SearchOkItem => super::SearchOkItem;
         required {
             data(data): R0: types::SearchOkItemData = "data",
         }
@@ -1717,7 +1717,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        JarIfObject => super::JarIfObject;
+        plain JarIfObject => super::JarIfObject;
         required {}
         optional {
             kind(kind): types::JarIfObjectKind = "kind" => some, None,
@@ -1771,7 +1771,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SearchOkItemRequest => super::SearchOkItemRequest;
+        plain SearchOkItemRequest => super::SearchOkItemRequest;
         required {
             data(data): R0: types::SearchOkItemDataRequest = "data",
         }
@@ -1818,7 +1818,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        OwnerProperties => super::OwnerProperties;
+        plain OwnerProperties => super::OwnerProperties;
         required {}
         optional {
             children(children): Vec<types::Owner> = "children" => some, None,
@@ -1826,7 +1826,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        AttrsProperties => super::AttrsProperties;
+        plain AttrsProperties => super::AttrsProperties;
         required {}
         optional {}
         fixed {

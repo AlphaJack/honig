@@ -16,7 +16,7 @@ pub mod a {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::Discriminated = "body",
             }
@@ -56,7 +56,7 @@ pub mod b {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::IfThen = "body",
             }
@@ -96,7 +96,7 @@ pub mod c {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::ConstOneOf = "body",
             }

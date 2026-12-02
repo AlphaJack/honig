@@ -2988,7 +2988,7 @@ impl TryFrom<Vec<serde_json::Value>> for PaginatedResourceData {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        User => super::User;
+        plain User => super::User;
         required {}
         optional {
             id(id): i64 = "id" => some, None,
@@ -3005,7 +3005,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Token => super::Token;
+        plain Token => super::Token;
         required {}
         optional {
             token(token): String = "token" => some, None,
@@ -3036,7 +3036,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Variant => super::Variant;
+        plain Variant => super::Variant;
         required {
             name(name): R0: String = "name",
         }
@@ -3074,7 +3074,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ShopMessage => super::ShopMessage;
+        plain ShopMessage => super::ShopMessage;
         required {}
         optional {
             lang(lang): String = "lang" => some, None,
@@ -3115,7 +3115,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        BadRequestError => super::BadRequestError;
+        plain BadRequestError => super::BadRequestError;
         required {}
         optional {
             type_(type_): String = "type" => some, None,
@@ -3126,7 +3126,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ForbiddenError => super::ForbiddenError;
+        plain ForbiddenError => super::ForbiddenError;
         required {}
         optional {
             type_(type_): String = "type" => some, None,
@@ -3137,7 +3137,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        NotFoundError => super::NotFoundError;
+        plain NotFoundError => super::NotFoundError;
         required {}
         optional {
             type_(type_): String = "type" => some, None,
@@ -3148,7 +3148,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UnauthorizedError => super::UnauthorizedError;
+        plain UnauthorizedError => super::UnauthorizedError;
         required {}
         optional {
             type_(type_): String = "type" => some, None,
@@ -3159,7 +3159,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Conflict => super::Conflict;
+        plain Conflict => super::Conflict;
         required {}
         optional {
             type_(type_): String = "type" => some, None,
@@ -3170,7 +3170,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UnprocessableEntity => super::UnprocessableEntity;
+        plain UnprocessableEntity => super::UnprocessableEntity;
         required {}
         optional {
             type_(type_): String = "type" => some, None,
@@ -3181,7 +3181,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TooManyRequestsError => super::TooManyRequestsError;
+        plain TooManyRequestsError => super::TooManyRequestsError;
         required {}
         optional {
             type_(type_): String = "type" => some, None,
@@ -3205,7 +3205,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProductDimensionsPrice => super::ProductDimensionsPrice;
+        plain ProductDimensionsPrice => super::ProductDimensionsPrice;
         required {}
         optional {
             min(min): f32 = "min" => some, None,
@@ -3228,7 +3228,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        VariantShipping => super::VariantShipping;
+        plain VariantShipping => super::VariantShipping;
         required {}
         optional {
             product(product): types::Product = "product" => some, None,
@@ -3238,7 +3238,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PaginatedResourceMeta => super::PaginatedResourceMeta;
+        plain PaginatedResourceMeta => super::PaginatedResourceMeta;
         required {}
         optional {
             limit(limit): i64 = "limit" => some, None,
@@ -3249,7 +3249,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        GetAllDataOk => super::GetAllDataOk;
+        plain GetAllDataOk => super::GetAllDataOk;
         required {}
         optional {
             data(data): Vec<types::Product> = "data" => some, None,
@@ -3258,7 +3258,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        GetAllDataOkMeta => super::GetAllDataOkMeta;
+        plain GetAllDataOkMeta => super::GetAllDataOkMeta;
         required {}
         optional {
             limit(limit): i64 = "limit" => some, None,
@@ -3269,7 +3269,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        GetAllDataOk2 => super::GetAllDataOk2;
+        plain GetAllDataOk2 => super::GetAllDataOk2;
         required {}
         optional {
             data(data): Vec<types::Product> = "data" => some, None,
@@ -3278,7 +3278,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        GetAllDataOk2Meta => super::GetAllDataOk2Meta;
+        plain GetAllDataOk2Meta => super::GetAllDataOk2Meta;
         required {}
         optional {
             limit(limit): i64 = "limit" => some, None,
@@ -3289,7 +3289,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        QueryProductsOk => super::QueryProductsOk;
+        plain QueryProductsOk => super::QueryProductsOk;
         required {}
         optional {
             data(data): Vec<types::Product> = "data" => some, None,
@@ -3298,7 +3298,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        QueryProductsOkMeta => super::QueryProductsOkMeta;
+        plain QueryProductsOkMeta => super::QueryProductsOkMeta;
         required {}
         optional {
             limit(limit): i64 = "limit" => some, None,
@@ -3309,7 +3309,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SearchProductsOk => super::SearchProductsOk;
+        plain SearchProductsOk => super::SearchProductsOk;
         required {}
         optional {
             data(data): Vec<types::Product> = "data" => some, None,
@@ -3318,7 +3318,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SearchProductsOkMeta => super::SearchProductsOkMeta;
+        plain SearchProductsOkMeta => super::SearchProductsOkMeta;
         required {}
         optional {
             limit(limit): i64 = "limit" => some, None,
@@ -3329,7 +3329,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UploadImageBody => super::UploadImageBody;
+        plain UploadImageBody => super::UploadImageBody;
         required {}
         optional {
             image(image): ::honig::Binary = "image" => some, None,
@@ -3368,7 +3368,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UserRequest => super::UserRequest;
+        plain UserRequest => super::UserRequest;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -3406,7 +3406,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        VariantRequest => super::VariantRequest;
+        plain VariantRequest => super::VariantRequest;
         required {
             name(name): R0: String = "name",
         }
@@ -3432,7 +3432,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        VariantShippingRequest => super::VariantShippingRequest;
+        plain VariantShippingRequest => super::VariantShippingRequest;
         required {}
         optional {
             product(product): types::ProductRequest = "product" => some, None,
@@ -3442,7 +3442,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        GetAllDataOkRequest => super::GetAllDataOkRequest;
+        plain GetAllDataOkRequest => super::GetAllDataOkRequest;
         required {}
         optional {
             data(data): Vec<types::ProductRequest> = "data" => some, None,
@@ -3451,7 +3451,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        GetAllDataOk2Request => super::GetAllDataOk2Request;
+        plain GetAllDataOk2Request => super::GetAllDataOk2Request;
         required {}
         optional {
             data(data): Vec<types::ProductRequest> = "data" => some, None,
@@ -3460,7 +3460,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        QueryProductsOkRequest => super::QueryProductsOkRequest;
+        plain QueryProductsOkRequest => super::QueryProductsOkRequest;
         required {}
         optional {
             data(data): Vec<types::ProductRequest> = "data" => some, None,
@@ -3469,7 +3469,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        SearchProductsOkRequest => super::SearchProductsOkRequest;
+        plain SearchProductsOkRequest => super::SearchProductsOkRequest;
         required {}
         optional {
             data(data): Vec<types::ProductRequest> = "data" => some, None,

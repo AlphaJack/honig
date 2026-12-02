@@ -1282,7 +1282,7 @@ impl TryFrom<serde_json::Value> for Not4ObjectData {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        Address => super::Address;
+        plain Address => super::Address;
         required {}
         optional {
             street(street): String = "street" => some, None,
@@ -1301,7 +1301,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Product => super::Product;
+        plain Product => super::Product;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -1335,7 +1335,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        CollectionLinks => super::CollectionLinks;
+        plain CollectionLinks => super::CollectionLinks;
         required {
             linkset(linkset): R0: Vec<types::CollectionLinksLinksetItem> = "linkset",
         }
@@ -1343,7 +1343,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        FormDataExtra => super::FormDataExtra;
+        plain FormDataExtra => super::FormDataExtra;
         required {}
         optional {
             info(info): String = "info" => some, None,
@@ -1378,7 +1378,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ParameterExamplesCoordinates => super::ParameterExamplesCoordinates;
+        plain ParameterExamplesCoordinates => super::ParameterExamplesCoordinates;
         required {
             lat(lat): R0: f64 = "lat",
             long(long): R1: f64 = "long",
@@ -1387,7 +1387,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        QuerystringFormMetadata => super::QuerystringFormMetadata;
+        plain QuerystringFormMetadata => super::QuerystringFormMetadata;
         required {}
         optional {
             foo(foo): String = "foo" => some, None,
@@ -1396,7 +1396,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        QuerystringJsonJson => super::QuerystringJsonJson;
+        plain QuerystringJsonJson => super::QuerystringJsonJson;
         required {}
         optional {
             numbers(numbers): Vec<i64> = "numbers" => some, None,
@@ -1426,7 +1426,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        MultipartFormWithMultipleFilesBody => super::MultipartFormWithMultipleFilesBody;
+        plain MultipartFormWithMultipleFilesBody => super::MultipartFormWithMultipleFilesBody;
         required {}
         optional {
             file(file): Vec<::honig::Binary> = "file" => some, None,
@@ -1470,7 +1470,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ServerSentEventStreamsBodyItemVariant2Data2Content => super::ServerSentEventStreamsBodyItemVariant2Data2Content;
+        plain ServerSentEventStreamsBodyItemVariant2Data2Content => super::ServerSentEventStreamsBodyItemVariant2Data2Content;
         required {
             foo(foo): R0: i64 = "foo",
         }
@@ -1478,7 +1478,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Not3Object => super::Not3Object;
+        plain Not3Object => super::Not3Object;
         required {}
         optional {
             event(event): types::Not3ObjectEvent = "event" => some, None,
@@ -1499,7 +1499,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Not5Object => super::Not5Object;
+        plain Not5Object => super::Not5Object;
         required {}
         optional {
             event(event): types::Not5ObjectEvent = "event" => some, None,
@@ -1510,7 +1510,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Not5ObjectDataContent => super::Not5ObjectDataContent;
+        plain Not5ObjectDataContent => super::Not5ObjectDataContent;
         required {
             foo(foo): R0: i64 = "foo",
         }

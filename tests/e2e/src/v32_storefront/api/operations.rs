@@ -101,7 +101,7 @@ pub mod create_account {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::AccountRequest = "body",
             }
@@ -155,7 +155,7 @@ pub mod sign_in {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::Credentials = "body",
             }
@@ -292,7 +292,7 @@ pub mod checkout {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::Cart = "body",
             }
@@ -383,7 +383,7 @@ pub mod cancel_order {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 order_id(order_id): R0: i64 = "orderId",
             }

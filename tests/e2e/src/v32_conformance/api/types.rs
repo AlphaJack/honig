@@ -230,7 +230,7 @@ impl UploadBodyMeta {
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
-        Closed => super::Closed;
+        plain Closed => super::Closed;
         required {}
         optional {
             a(a): String = "a" => some, None,
@@ -238,7 +238,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Jar => super::Jar;
+        plain Jar => super::Jar;
         required {}
         optional {
             raw(raw): bool = "raw" => some, None,
@@ -248,7 +248,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        Candle => super::Candle;
+        plain Candle => super::Candle;
         required {}
         optional {
             scented(scented): bool = "scented" => some, None,
@@ -258,7 +258,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProductJar => super::ProductJar;
+        plain ProductJar => super::ProductJar;
         required {}
         optional {
             raw(raw): bool = "raw" => some, None,
@@ -268,7 +268,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        ProductCandle => super::ProductCandle;
+        plain ProductCandle => super::ProductCandle;
         required {}
         optional {
             scented(scented): bool = "scented" => some, None,
@@ -278,7 +278,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        UploadBody => super::UploadBody;
+        plain UploadBody => super::UploadBody;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -290,7 +290,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UploadBodyMeta => super::UploadBodyMeta;
+        plain UploadBodyMeta => super::UploadBodyMeta;
         required {}
         optional {
             x(x): i64 = "x" => some, None,

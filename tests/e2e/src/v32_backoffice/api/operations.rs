@@ -48,7 +48,7 @@ pub mod import_products {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: ::honig::Items<types::StockLine> = "body",
             }
@@ -145,7 +145,7 @@ pub mod report_stock {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::StockLine = "body",
             }

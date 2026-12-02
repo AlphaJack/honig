@@ -76,7 +76,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Owner => super::Owner;
+        plain Owner => super::Owner;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -84,7 +84,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        UploadBody => super::UploadBody;
+        plain UploadBody => super::UploadBody;
         required {
             file(file): R0: ::honig::Binary = "file",
         }
@@ -94,7 +94,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        TagBody => super::TagBody;
+        plain TagBody => super::TagBody;
         required {}
         optional {
             ids(ids): Vec<i64> = "ids" => some, None,

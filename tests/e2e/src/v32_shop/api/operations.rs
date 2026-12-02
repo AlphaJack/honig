@@ -174,7 +174,7 @@ pub mod get_all_data {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 limit(limit): i64 = "limit" => value, 10i64,
@@ -324,7 +324,7 @@ pub mod create_product {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): super::Body = "body" => some, None,
@@ -533,7 +533,7 @@ pub mod query_products {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::ProductQuery = "body",
             }
@@ -616,7 +616,7 @@ pub mod search_products {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 filter(filter): types::ProductQuery = "filter" => some, None,
@@ -704,7 +704,7 @@ pub mod get_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -860,7 +860,7 @@ pub mod update_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -1001,7 +1001,7 @@ pub mod delete_product {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -1234,7 +1234,7 @@ pub mod upload_image {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
             }
@@ -1405,7 +1405,7 @@ pub mod stream_product_events {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 last_event_id(last_event_id): String = "Last-Event-ID" => some, None,
@@ -1474,7 +1474,7 @@ pub mod upload_photos {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 product_id(product_id): R0: i64 = "productId",
                 body(body): R1: (types::PhotoBatchMeta, Vec<::honig::Binary>,) = "body",
@@ -1697,7 +1697,7 @@ pub mod create_user {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): super::Body = "body" => some, None,
@@ -1864,7 +1864,7 @@ pub mod get_token {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): super::Body = "body" => some, None,
@@ -2125,7 +2125,7 @@ pub mod new_product {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::ProductRequest = "body" => some, None,
@@ -2167,7 +2167,7 @@ pub mod product_created {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::ProductRequest = "body" => some, None,
@@ -2216,7 +2216,7 @@ pub mod product_creation_failed {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::ProductRequest = "body" => some, None,
@@ -2258,7 +2258,7 @@ pub mod product_discontinued {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::ProductRequest = "body" => some, None,

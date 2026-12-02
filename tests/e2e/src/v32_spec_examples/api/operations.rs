@@ -17,7 +17,7 @@ pub mod form_with_xml {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::FormData = "body" => some, None,
@@ -73,7 +73,7 @@ pub mod parameter_examples {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 username(username): R0: String = "username",
                 x_token(x_token): R1: Vec<i64> = "X-Token",
@@ -121,7 +121,7 @@ pub mod querystring_form {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 metadata(metadata): types::QuerystringFormMetadata = "metadata" => some, None,
@@ -162,7 +162,7 @@ pub mod querystring_json {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 json(json): types::QuerystringJsonJson = "json" => some, None,
@@ -203,7 +203,7 @@ pub mod basic_multipart_form {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::BasicMultipartFormBody = "body" => some, None,
@@ -251,7 +251,7 @@ pub mod multipart_form_with_encoding_objects {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 profile_image_x_rate_limit_limit(profile_image_x_rate_limit_limit): i64 = "X-Rate-Limit-Limit" => some, None,
@@ -295,7 +295,7 @@ pub mod multipart_form_with_multiple_files {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): types::MultipartFormWithMultipleFilesBody = "body" => some, None,
@@ -334,7 +334,7 @@ pub mod ordered_unnamed_multipart {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): Vec<serde_json::Value> = "body" => some, None,
@@ -381,7 +381,7 @@ pub mod ordered_multipart_with_required_header {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): (String, Vec<types::OrderedMultipartWithRequiredHeaderBodyItem>,) = "body" => some, None,
@@ -422,7 +422,7 @@ pub mod nested_multipart_mixed {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): Vec<serde_json::Value> = "body" => some, None,
@@ -529,7 +529,7 @@ pub mod querystring_jsonpath {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 selector(selector): String = "selector" => some, None,
@@ -838,7 +838,7 @@ pub mod server_sent_event_streams {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: ::honig::Items<types::ServerSentEventStreamsBodyItem> = "body",
             }

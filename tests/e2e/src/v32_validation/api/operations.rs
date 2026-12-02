@@ -207,7 +207,7 @@ pub mod login {
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: types::LoginRequest = "body",
             }
@@ -252,7 +252,7 @@ pub mod add_customer {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: super::Body = "body",
             }
@@ -296,7 +296,7 @@ pub mod add_closed {
     }
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {
                 body(body): R0: super::Body = "body",
             }
@@ -342,7 +342,7 @@ pub mod add_badge {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            Params => super::Params;
+            plain Params => super::Params;
             required {}
             optional {
                 body(body): super::Body = "body" => some, None,

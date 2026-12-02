@@ -37,7 +37,7 @@ impl HiveUpdatesOkItem {
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        HiveEvent => super::HiveEvent;
+        plain HiveEvent => super::HiveEvent;
         required {
             hive(hive): R0: String = "hive",
             jars(jars): R1: i64 = "jars",
@@ -46,7 +46,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        HiveUpdatesOkItem => super::HiveUpdatesOkItem;
+        plain HiveUpdatesOkItem => super::HiveUpdatesOkItem;
         required {}
         optional {
             id(id): String = "id" => some, None,

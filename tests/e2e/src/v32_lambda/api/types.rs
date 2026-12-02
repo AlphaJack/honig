@@ -39,7 +39,7 @@ impl GetItemOk {
 }
 pub mod builders {
     ::honig::typestate_builder! {
-        GetItemOk => super::GetItemOk;
+        plain GetItemOk => super::GetItemOk;
         required {
             id(id): R0: String = "id",
             tags(tags): R1: Vec<String> = "tags",

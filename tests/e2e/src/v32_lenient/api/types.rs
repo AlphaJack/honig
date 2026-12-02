@@ -324,7 +324,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Pickup => super::Pickup;
+        plain Pickup => super::Pickup;
         required {
             kind(kind): R0: String = "kind",
             store(store): R1: String = "store",
@@ -333,7 +333,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        Courier => super::Courier;
+        plain Courier => super::Courier;
         required {
             kind(kind): R0: String = "kind",
             address(address): R1: String = "address",
