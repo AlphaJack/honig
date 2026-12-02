@@ -77,6 +77,22 @@ impl<'s> Parts<'s> {
     }
 }
 
+/// Hashes decimal text by its value, so numbers that [`compare`] equal hash the same: `1.0` as `1`. Other text hashes
+/// as written.
+pub(crate) fn hash(text: &str, state: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    match Parts::of(text) {
+        Some(p) => {
+            // `1.5e1` and `15` split their digits differently: hash them one by one.
+            // Zero has no digits, and its exponent is whatever the text wrote.
+            let exponent = if p.len() == 0 { 0 } else { p.exponent };
+            (p.negative && p.len() > 0, p.len(), exponent).hash(state);
+            p.digits().for_each(|d| state.write_u8(d));
+        }
+        None => text.hash(state),
+    }
+}
+
 /// Compares two decimal numbers exactly. `None` when either is not decimal text.
 #[must_use]
 pub(crate) fn compare(a: &str, b: &str) -> Option<Ordering> {
