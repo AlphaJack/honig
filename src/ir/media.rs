@@ -6,9 +6,7 @@ use super::names::{Name, capitalize};
 use super::types::{Builder, Kind, Ty};
 use crate::json::join;
 
-pub(crate) mod kind;
-
-pub(crate) use kind::MediaKind;
+pub(crate) use super::encoding::MediaKind;
 
 /// The keywords that the type of a schema carries for a string: a text body with one of them takes that type.
 const TEXT_KEYWORDS: [&str; 5] = ["minLength", "maxLength", "pattern", "enum", "const"];
