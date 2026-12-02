@@ -532,6 +532,27 @@ pub fn time_budget(max: f64, size: usize) -> f64 {
     if Some(&size) == BENCH_SIZES.first() { max * SMALLEST_SLACK } else { max }
 }
 
+/// Prints the table of a timing bench, saves its results under `name`, then every failure. Fails when any row or
+/// side did.
+#[allow(dead_code, reason = "the memory bench prints a table of its own")]
+pub fn finish(
+    name: &str,
+    table: &Table,
+    rows: Vec<Measured>,
+    mut failed: Vec<String>,
+    started: Instant,
+) -> std::process::ExitCode {
+    let mut results = Results::open(name);
+    failed.extend(print_rows(table, rows, Some(&mut results)));
+    results.save();
+    // stdout, after the table: on stderr a line lands inside it.
+    println!("ran {:.1}s", started.elapsed().as_secs_f64());
+    for f in &failed {
+        println!("FAIL {f}");
+    }
+    if failed.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+}
+
 /// Prints `rows` by path and then by size, so the sizes of one kind sit together, with an empty line between kinds.
 /// With `results`, each ratio stands beside the one that `main` measured, and is kept there for the next run on `main`.
 /// Returns each row over its budget.

@@ -46,13 +46,5 @@ fn main() -> std::process::ExitCode {
             rows.push(cost::Measured { path: trip.name, size, sides, ratio: timing.ratio, max });
         }
     }
-    let mut results = bench_support::results::Results::open("roundtrip");
-    failed.extend(cost::print_rows(&table, rows, Some(&mut results)));
-    results.save();
-    // stdout, after the table: on stderr a line lands inside it.
-    println!("ran {:.1}s", started.elapsed().as_secs_f64());
-    for f in &failed {
-        println!("FAIL {f}");
-    }
-    if failed.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+    cost::finish("roundtrip", &table, rows, failed, started)
 }
