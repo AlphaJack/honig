@@ -85,6 +85,62 @@ impl Client {
             })
         }
     }
+    pub async fn list_refunds(
+        &self,
+    ) -> Result<ops::list_refunds::Response, ::honig::ClientError> {
+        let path = String::from("/refunds");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_2,
+                Self::WITH,
+                "list_refunds",
+            )
+            .await?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            Ok(ops::list_refunds::Response::NoContent)
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
+    pub async fn create_refund(
+        &self,
+    ) -> Result<ops::create_refund::Response, ::honig::ClientError> {
+        let path = String::from("/refunds");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                ops::SECURITY_3,
+                Self::WITH,
+                "create_refund",
+            )
+            .await?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            Ok(ops::create_refund::Response::NoContent)
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
     pub async fn open(&self) -> Result<ops::open::Response, ::honig::ClientError> {
         let path = String::from("/public");
         let query = Vec::new();

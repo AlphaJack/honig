@@ -21,6 +21,7 @@ fn scopes_of(token: &str) -> Option<Vec<BearerScope>> {
         "write" => Some(vec![BearerScope::OrdersWrite]),
         "read+write" => Some(vec![BearerScope::OrdersRead, BearerScope::OrdersWrite]),
         "admin" => Some(vec![]),
+        "refunds.read-all" => Some(vec![BearerScope::RefundsReadAll]),
         _ => None,
     }
 }
@@ -50,6 +51,22 @@ impl api::Api for Server {
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
+    }
+    fn list_refunds(
+        &self,
+        _: ops::list_refunds::Params,
+        _: ops::list_refunds::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> impl Future<Output = ops::list_refunds::Result> + Send {
+        ok(ops::list_refunds::Response::NoContent)
+    }
+    fn create_refund(
+        &self,
+        _: ops::create_refund::Params,
+        _: ops::create_refund::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> impl Future<Output = ops::create_refund::Result> + Send {
+        ok(ops::create_refund::Response::NoContent)
     }
     fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         ok(ops::open::Response::NoContent)
@@ -94,6 +111,13 @@ fn a_missing_permission_is_403_with_insufficient_scope() {
     assert!(body.contains("`orders:write`"), "the message names the missing scope: {body}");
 }
 
+/// `refunds`, `refunds.read` and `refunds.read-all` are three scopes: a prefix grants nothing more.
+#[test]
+fn dotted_scopes_that_share_a_prefix_stay_apart() {
+    assert_eq!(send("GET", "/refunds", Some("refunds.read-all")), 204);
+    assert_eq!(send("POST", "/refunds", Some("refunds.read-all")), 403);
+}
+
 #[test]
 fn a_token_that_the_api_refuses_is_401_not_403() {
     assert_eq!(send("POST", "/orders", Some("expired")), 401);
@@ -111,7 +135,14 @@ fn an_operation_without_security_needs_no_scope() {
 
 #[test]
 fn scopes_roundtrip_their_names() {
-    for s in [BearerScope::OrdersRead, BearerScope::OrdersWrite] {
+    let all = [
+        BearerScope::OrdersRead,
+        BearerScope::OrdersWrite,
+        BearerScope::Refunds,
+        BearerScope::RefundsRead,
+        BearerScope::RefundsReadAll,
+    ];
+    for s in all {
         assert_eq!(BearerScope::from_name(s.as_str()), Some(s));
     }
     assert_eq!(BearerScope::from_name("orders:admin"), None);
@@ -149,6 +180,22 @@ impl api::Api for Named {
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
+    }
+    fn list_refunds(
+        &self,
+        _: ops::list_refunds::Params,
+        _: ops::list_refunds::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> impl Future<Output = ops::list_refunds::Result> + Send {
+        ok(ops::list_refunds::Response::NoContent)
+    }
+    fn create_refund(
+        &self,
+        _: ops::create_refund::Params,
+        _: ops::create_refund::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> impl Future<Output = ops::create_refund::Result> + Send {
+        ok(ops::create_refund::Response::NoContent)
     }
     fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         // An operation without `security` sees no sender.
@@ -194,6 +241,22 @@ impl api::Api for Revoked {
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
         ok(ops::create_order::Response::NoContent)
+    }
+    fn list_refunds(
+        &self,
+        _: ops::list_refunds::Params,
+        _: ops::list_refunds::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> impl Future<Output = ops::list_refunds::Result> + Send {
+        ok(ops::list_refunds::Response::NoContent)
+    }
+    fn create_refund(
+        &self,
+        _: ops::create_refund::Params,
+        _: ops::create_refund::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> impl Future<Output = ops::create_refund::Result> + Send {
+        ok(ops::create_refund::Response::NoContent)
     }
     fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         ok(ops::open::Response::NoContent)
