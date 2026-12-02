@@ -8,10 +8,22 @@ pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
 pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
     &[(::honig::__private::Scheme::Bearer("bearer"), &["orders:write"])],
 ];
+#[doc(hidden)]
+pub const SECURITY_2: &[&[::honig::__private::Requirement]] = &[
+    &[(::honig::__private::Scheme::Bearer("bearer"), &["refunds.read"])],
+    &[(::honig::__private::Scheme::Bearer("bearer"), &["refunds.read-all"])],
+];
+#[doc(hidden)]
+pub const SECURITY_3: &[&[::honig::__private::Requirement]] = &[
+    &[(::honig::__private::Scheme::Bearer("bearer"), &["refunds"])],
+];
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum BearerScope {
     OrdersRead,
     OrdersWrite,
+    Refunds,
+    RefundsRead,
+    RefundsReadAll,
 }
 impl BearerScope {
     #[must_use]
@@ -19,6 +31,9 @@ impl BearerScope {
         match self {
             Self::OrdersRead => "orders:read",
             Self::OrdersWrite => "orders:write",
+            Self::Refunds => "refunds",
+            Self::RefundsRead => "refunds.read",
+            Self::RefundsReadAll => "refunds.read-all",
         }
     }
     #[must_use]
@@ -26,6 +41,9 @@ impl BearerScope {
         match name {
             "orders:read" => Some(Self::OrdersRead),
             "orders:write" => Some(Self::OrdersWrite),
+            "refunds" => Some(Self::Refunds),
+            "refunds.read" => Some(Self::RefundsRead),
+            "refunds.read-all" => Some(Self::RefundsReadAll),
             _ => None,
         }
     }
@@ -61,6 +79,62 @@ pub mod list_orders {
 pub mod create_order {
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {}
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self {}
+        }
+    }
+    ::honig::default_from_new!(Params);
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Created.
+        NoContent,
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
+    impl Response {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+}
+pub mod list_refunds {
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/refunds";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {}
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self {}
+        }
+    }
+    ::honig::default_from_new!(Params);
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Listed.
+        NoContent,
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
+    impl Response {
+        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+}
+pub mod create_refund {
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/refunds";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {}
     impl Params {

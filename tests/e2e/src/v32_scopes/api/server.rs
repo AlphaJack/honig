@@ -28,6 +28,18 @@ pub trait Api: Send + Sync + Sized + 'static {
         security: ops::create_order::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send;
+    fn list_refunds(
+        &self,
+        params: ops::list_refunds::Params,
+        security: ops::list_refunds::Security<Self>,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::list_refunds::Result> + Send;
+    fn create_refund(
+        &self,
+        params: ops::create_refund::Params,
+        security: ops::create_refund::Security<Self>,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::create_refund::Result> + Send;
     fn open(
         &self,
         params: ops::open::Params,
@@ -38,6 +50,8 @@ pub trait Api: Send + Sync + Sized + 'static {
 pub enum Operation {
     ListOrders,
     CreateOrder,
+    ListRefunds,
+    CreateRefund,
     Open,
 }
 impl ::honig::Operation for Operation {
@@ -45,6 +59,8 @@ impl ::honig::Operation for Operation {
         match self {
             Self::ListOrders => &LIST_ORDERS_OP,
             Self::CreateOrder => &CREATE_ORDER_OP,
+            Self::ListRefunds => &LIST_REFUNDS_OP,
+            Self::CreateRefund => &CREATE_REFUND_OP,
             Self::Open => &OPEN_OP,
         }
     }
@@ -94,19 +110,21 @@ const fn error_schema(
 }
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ListOrders), ("POST", Operation::CreateOrder)],
+    &[("GET", Operation::ListRefunds), ("POST", Operation::CreateRefund)],
     &[("GET", Operation::Open)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("orders", 1), ("public", 2)],
+        &[("orders", 1), ("public", 3), ("refunds", 2)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
     ),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
 ];
-static PATHS: &[&str] = &["/orders", "/public"];
+static PATHS: &[&str] = &["/orders", "/public", "/refunds"];
 pub struct Routes<A>(std::sync::Arc<A>);
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
@@ -222,6 +240,8 @@ async fn dispatch<A: Api>(
     match op {
         Operation::ListOrders => Box::pin(list_orders(api, routed, call)).await,
         Operation::CreateOrder => Box::pin(create_order(api, routed, call)).await,
+        Operation::ListRefunds => Box::pin(list_refunds(api, routed, call)).await,
+        Operation::CreateRefund => Box::pin(create_refund(api, routed, call)).await,
         Operation::Open => Box::pin(open(api, routed, call)).await,
     }
 }
@@ -296,6 +316,94 @@ async fn create_order<A: Api>(
         api,
         decode: |_| Ok(ops::create_order::Params {}),
         call: |a, p, s, c| Box::pin(a.create_order(p, s, c)),
+        encode: |r, _| Ok(to_response(&r)),
+    };
+    ::honig::__private::serve_signed_in(
+            routed,
+            call
+                .map(|passed: Option<::honig::Passed<_>>| {
+                    let passed = passed?;
+                    let mut values = passed.values.into_iter();
+                    match passed.alternative {
+                        0usize => Some(values.next()?.bearer()?),
+                        _ => None,
+                    }
+                }),
+            &steps,
+        )
+        .await
+}
+static LIST_REFUNDS_OP: ::honig::__private::Op = ::honig::__private::Op {
+    security: ops::SECURITY_2,
+    ..::honig::__private::Op::new(
+        "list_refunds",
+        "GET",
+        "/refunds",
+        "GET /refunds",
+        error_schema,
+    )
+};
+async fn list_refunds<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn to_response(resp: &ops::list_refunds::Response) -> ::honig::Response {
+        let ops::list_refunds::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |_| Ok(ops::list_refunds::Params {}),
+        call: |a, p, s, c| Box::pin(a.list_refunds(p, s, c)),
+        encode: |r, _| Ok(to_response(&r)),
+    };
+    ::honig::__private::serve_signed_in(
+            routed,
+            call
+                .map(|passed: Option<::honig::Passed<_>>| {
+                    let passed = passed?;
+                    let mut values = passed.values.into_iter();
+                    match passed.alternative {
+                        0usize..=1usize => Some(values.next()?.bearer()?),
+                        _ => None,
+                    }
+                }),
+            &steps,
+        )
+        .await
+}
+static CREATE_REFUND_OP: ::honig::__private::Op = ::honig::__private::Op {
+    security: ops::SECURITY_3,
+    ..::honig::__private::Op::new(
+        "create_refund",
+        "POST",
+        "/refunds",
+        "POST /refunds",
+        error_schema,
+    )
+};
+async fn create_refund<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn to_response(resp: &ops::create_refund::Response) -> ::honig::Response {
+        let ops::create_refund::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |_| Ok(ops::create_refund::Params {}),
+        call: |a, p, s, c| Box::pin(a.create_refund(p, s, c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
