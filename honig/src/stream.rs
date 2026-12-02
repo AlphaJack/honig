@@ -857,12 +857,24 @@ fn limit_error(status: Option<u16>, message: String) -> ClientError {
     ClientError::Decode { status, message, body: bytes::Bytes::new(), pointer: String::new() }
 }
 
+/// 16 bytes that stand for an item's canonical JSON, so a long sequence keeps its memory small. Two keyed hashes make a
+/// false duplicate as likely as a 128-bit collision.
+fn fingerprint(key: &str) -> u128 {
+    use std::hash::{Hash, Hasher};
+    let half = |salt: u8| {
+        let mut hasher = std::hash::DefaultHasher::new();
+        (salt, key).hash(&mut hasher);
+        u128::from(hasher.finish())
+    };
+    half(0) << u64::BITS | half(1)
+}
+
 /// What a sequence checked against its [`Limits`] has seen so far.
 struct Counted<T> {
     limits: Limits,
     count: u64,
-    /// The canonical JSON of each item seen: `uniqueItems` only.
-    seen: std::collections::BTreeSet<String>,
+    /// The [`fingerprint`] of each item seen: `uniqueItems` only.
+    seen: std::collections::BTreeSet<u128>,
     key: fn(&T) -> Option<String>,
     /// Whether the end short of `min` was reported: once.
     short: bool,
@@ -875,7 +887,7 @@ impl<T> Counted<T> {
         if let Some(max) = self.limits.max.filter(|max| self.count > *max) {
             return Err(limit_error(status, format!("at most {max} items allowed, found more")));
         }
-        if self.limits.unique && (self.key)(&item).is_some_and(|k| !self.seen.insert(k)) {
+        if self.limits.unique && (self.key)(&item).is_some_and(|k| !self.seen.insert(fingerprint(&k))) {
             return Err(limit_error(status, "items must be unique".to_owned()));
         }
         Ok(item)
@@ -1270,6 +1282,15 @@ mod tests {
 
     use super::{Framing, ItemStream, Items, backoff};
     use crate::{Body, ByteStream, Bytes};
+
+    /// A long item costs `uniqueItems` 16 bytes, and two items match only when their canonical JSON does.
+    #[test]
+    fn an_item_is_remembered_by_a_fixed_size_fingerprint() {
+        let long = "x".repeat(1 << 20);
+        assert_eq!(super::fingerprint(&long), super::fingerprint(&long.clone()));
+        assert_ne!(super::fingerprint(&long), super::fingerprint("x"));
+        assert_eq!(size_of_val(&super::fingerprint(&long)), 16);
+    }
 
     /// What a producer sends streams in order. Dropping the body drops the producer, which stops sending.
     #[test]
