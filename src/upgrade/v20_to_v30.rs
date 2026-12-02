@@ -24,7 +24,7 @@ use crate::json::join;
 use crate::walk::Obj;
 
 const DEFAULT_MEDIA: &str = "application/json";
-const METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch"];
+use crate::spec::SWAGGER_METHODS as METHODS;
 /// Keywords that move from a 2.0 parameter / header / items into a schema.
 const SCHEMA_KEYS: &[&str] = &[
     "type",

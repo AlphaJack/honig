@@ -21,6 +21,12 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::diag::Diagnostic;
+
+/// The HTTP methods a Path Item has a field for. Others go in `additionalOperations` (3.2).
+pub(crate) const METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"];
+
+/// The HTTP methods a Swagger 2.0 Path Item has a field for.
+pub(crate) const SWAGGER_METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch"];
 use crate::json::escape_token;
 
 /// Ordered JSON object for unmodelled keys.

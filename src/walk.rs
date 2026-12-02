@@ -52,7 +52,7 @@ const SCHEMA_SINGLES: &[&str] = &[
     "else",
     "contentSchema",
 ];
-const METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"];
+use crate::spec::METHODS;
 
 /// Visits every schema, parameter and media type of a 3.x document or of a 2.0 one before its upgrade.
 pub(crate) fn walk(doc: &mut Value, v: &mut dyn Visit) {
