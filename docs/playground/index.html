@@ -37,15 +37,17 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
-header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+/* Three columns: the search stays in the middle however wide the title and the status get. */
+header { display: grid; grid-template-columns: 1fr minmax(0, 640px) 1fr; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+header .start { display: flex; align-items: center; gap: 16px; }
 header h1 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
 header h1 img { width: 22px; height: 22px; }
 header h1 span { color: var(--muted); font-weight: 400; font-size: 14px; }
 header label { display: flex; align-items: center; gap: 4px; color: var(--muted); cursor: pointer; }
 header .book { color: var(--muted); text-decoration: none; }
 header .book:hover { color: var(--accent); }
-#stats { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-header .search { flex: 1; max-width: 640px; margin-left: auto; padding: 0; border: 0; }
+#stats { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; justify-self: end; }
+header .search { padding: 0; border: 0; }
 main { --left: 40%; flex: 1; display: grid; grid-template-columns: var(--left) 6px 1fr; min-height: 0; }
 #split { cursor: col-resize; background: var(--line); }
 #split:hover, #split.drag { background: var(--accent); }
@@ -57,6 +59,9 @@ body.dragging { user-select: none; cursor: col-resize; }
 select, input[type=text], input[type=search], button {
   font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px;
 }
+/* The same height and look for every control of a bar, the search included: Safari draws a search field its own way. */
+select, input[type=text], input[type=search], .bar button { height: 30px; padding-block: 0; appearance: none; }
+select { padding-right: 24px; background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 8px center; }
 button { cursor: pointer; }
 button:hover { border-color: var(--accent); }
 #url { flex: 1; min-width: 120px; }
@@ -153,6 +158,8 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 .empty[hidden] { display: none; }
 @media (max-width: 800px) {
   .bar { height: auto; padding: 8px 12px; flex-wrap: wrap; }
+  header { grid-template-columns: 1fr auto; }
+  header .search { grid-column: 1 / -1; grid-row: 2; }
   main { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; }
   #split { display: none; }
   .pane + .pane { border-top: 1px solid var(--line); }
@@ -163,8 +170,10 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 </head>
 <body>
 <header>
-  <h1><img src="favicon.svg" alt="">Honig <span>Playground</span></h1>
-  <a href="../" class="book">Book</a>
+  <div class="start">
+    <h1><img src="favicon.svg" alt="">Honig <span>Playground</span></h1>
+    <a href="../" class="book">Book</a>
+  </div>
   <div class="search"><input type="search" id="search" placeholder="Search generated files"></div>
   <div id="stats">Loading generator…</div>
 </header>
@@ -716,14 +725,22 @@ async function addUrl(url, merge) {
 for (const [i, e] of EXAMPLES.entries()) $('example').add(new Option(e.label, i));
 spec.setOption('extraKeys', { ...spec.getOption('extraKeys'), 'Cmd-Enter': run, 'Ctrl-Enter': run });
 // The editors draw only the lines on screen, so the browser's find misses the rest: Ctrl/Cmd+F searches the editor
-// that has focus, else the open file on the left. Enter and Shift+Enter move between matches.
-for (const cm of [spec, code]) cm.setOption('extraKeys', { ...cm.getOption('extraKeys'), 'Ctrl-F': 'findPersistent', 'Cmd-F': 'findPersistent', 'Ctrl-G': 'jumpToLine', 'Cmd-G': 'jumpToLine' });
+// of the pane clicked last. A second Ctrl/Cmd+F selects the open search field again. Enter and Shift+Enter move between
+// matches.
+let searched = spec;
+function find(cm) {
+  const field = cm.getWrapperElement().querySelector('.CodeMirror-dialog input');
+  if (field) { field.focus(); field.select(); } else cm.execCommand('findPersistent');
+}
+for (const cm of [spec, code]) cm.setOption('extraKeys', { ...cm.getOption('extraKeys'), 'Ctrl-F': find, 'Cmd-F': find, 'Ctrl-G': 'jumpToLine', 'Cmd-G': 'jumpToLine' });
+document.addEventListener('pointerdown', (e) => {
+  const pane = e.target.closest('.pane');
+  if (pane) searched = pane.contains(code.getWrapperElement()) ? code : spec;
+});
 document.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'f' && !e.target.closest('.CodeMirror')) {
-    e.preventDefault();
-    spec.focus();
-    spec.execCommand('findPersistent');
-  }
+  if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.key !== 'f') return;
+  e.preventDefault();
+  find(e.target.closest('.CodeMirror')?.CodeMirror ?? searched);
 });
 // The clipboard API needs a secure page; elsewhere a hidden text area and `copy` do it.
 function copy(text) {
