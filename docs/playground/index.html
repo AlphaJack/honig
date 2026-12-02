@@ -201,7 +201,7 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
     <nav class="tabs files" id="yours" aria-label="Your code"></nav>
     <div class="view" id="view">
       <div class="list"><ul id="items"></ul></div>
-      <div class="editor" id="code"><button id="copy-file" hidden title="Copy this file">Copy</button><div class="empty" id="empty">Paste an OpenAPI description on the left, Honig will generate rust code from it.</div></div>
+      <div class="editor" id="code"><button id="copy-file" hidden title="Copy this file into your crate">Copy</button><div class="empty" id="empty">Paste an OpenAPI description on the left, Honig will generate rust code from it.</div></div>
     </div>
   </section>
 </main>
@@ -353,7 +353,7 @@ function itemsOf(k) {
 
 function show(text, line) {
   $('empty').hidden = text != null;
-  $('copy-file').hidden = text == null;
+  $('copy-file').hidden = text == null || !tab.startsWith('yours:');
   if (text == null) $('empty').textContent = 'Nothing here for this description.';
   code.setValue(text ?? '');
   if (line != null) {
