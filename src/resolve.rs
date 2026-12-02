@@ -346,12 +346,12 @@ fn download(url: &str) -> Result<String, Error> {
     })
 }
 
-/// Returns the text of every `externalValue` in `root` loaded relative to `dir` or why it could not be loaded. The IR
+/// Returns the text of every `externalValue` in `root`, read with `base`, or why it could not be read. The IR
 /// checks examples against it without touching files.
-pub(crate) fn read_externals(root: &Value, dir: Option<&Path>) -> crate::json::Externals {
+pub(crate) fn read_externals(root: &Value, base: Base<'_>) -> crate::json::Externals {
     let mut uris = BTreeSet::new();
     external_values(root, &mut uris);
-    uris.into_iter().map(|uri| (uri.clone(), read_external(dir, &uri).map_err(|e| e.to_string()))).collect()
+    uris.into_iter().map(|uri| (uri.clone(), read_external(base, &uri).map_err(|e| e.to_string()))).collect()
 }
 
 fn external_values(v: &Value, out: &mut BTreeSet<String>) {
@@ -367,20 +367,20 @@ fn external_values(v: &Value, out: &mut BTreeSet<String>) {
     }
 }
 
-/// Returns the text of an `externalValue`. That is a file relative to `dir` or a URL when
-/// the generator is built with `remote-refs`.
+/// Returns the text of an `externalValue`. That is a file relative to the directory of `base`, read with its `read`,
+/// or a URL when the generator is built with `remote-refs`.
 ///
 /// # Errors
 /// The file cannot be opened or the URL fetched.
-fn read_external(dir: Option<&Path>, uri: &str) -> Result<String, Error> {
+fn read_external(base: Base<'_>, uri: &str) -> Result<String, Error> {
     if is_http(uri) {
         return download(uri);
     }
     if uri.contains("://") {
         return Err(Error::Scheme(uri.to_owned()));
     }
-    let path = Base::new(dir).path(&crate::json::percent_decode(uri));
-    crate::disk::read(&path)
+    let path = base.path(&crate::json::percent_decode(uri));
+    (base.read)(&path)
 }
 
 /// Resolves `rel` against the document at `file` (a path or a URL),
