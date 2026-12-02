@@ -39,6 +39,21 @@ fn documented_examples_decode() {
             value::<String>,
         ),
         (
+            "/components/schemas/Credentials/properties/email/examples/0",
+            r#""marc@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/components/schemas/Credentials/properties/email/examples/1",
+            r#""cam@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/components/schemas/Credentials/properties/email/examples/2",
+            r#""hans@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
             "/components/schemas/Token/properties/token/examples/0",
             r#""eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c""#,
             value::<String>,
@@ -546,6 +561,21 @@ fn documented_examples_decode() {
             value::<String>,
         ),
         (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/email/examples/0",
+            r#""marc@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/email/examples/1",
+            r#""cam@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/email/examples/2",
+            r#""hans@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
             "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/id/examples/0",
             "1",
             value::<i64>,
@@ -566,6 +596,21 @@ fn documented_examples_decode() {
             value::<String>,
         ),
         (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/email/examples/0",
+            r#""marc@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/email/examples/1",
+            r#""cam@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/email/examples/2",
+            r#""hans@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
             "/components/schemas/User/properties/name/examples/0",
             r#""Marc""#,
             value::<String>,
@@ -579,6 +624,21 @@ fn documented_examples_decode() {
             "/components/schemas/User/properties/name/examples/2",
             r#""Hans""#,
             value::<String>,
+        ),
+        (
+            "/components/schemas/Credentials/properties/email/examples/0",
+            r#""marc@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/components/schemas/Credentials/properties/email/examples/1",
+            r#""cam@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/components/schemas/Credentials/properties/email/examples/2",
+            r#""hans@example.com""#,
+            value::<::honig::EmailStr>,
         ),
         (
             "/components/schemas/Credentials/properties/password/examples/0",
@@ -716,6 +776,21 @@ fn documented_examples_decode() {
             value::<String>,
         ),
         (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/email/examples/0",
+            r#""marc@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/email/examples/1",
+            r#""cam@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/email/examples/2",
+            r#""hans@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
             "/paths/~1user~1signup/post/requestBody/content/application~1json/schema/properties/password/examples/0",
             r#""correct-horse""#,
             value::<String>,
@@ -744,6 +819,21 @@ fn documented_examples_decode() {
             "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/name/examples/2",
             r#""Hans""#,
             value::<String>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/email/examples/0",
+            r#""marc@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/email/examples/1",
+            r#""cam@example.com""#,
+            value::<::honig::EmailStr>,
+        ),
+        (
+            "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/email/examples/2",
+            r#""hans@example.com""#,
+            value::<::honig::EmailStr>,
         ),
         (
             "/paths/~1user~1signup/post/requestBody/content/application~1xml/schema/properties/password/examples/0",

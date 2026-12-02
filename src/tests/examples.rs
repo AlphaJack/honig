@@ -106,3 +106,23 @@ fn body_examples_are_a_table_of_raw_strings() {
     assert_eq!(tests.matches("value::<types::AddBody>,").count(), 2, "{tests}");
     assert!(!tests.contains(r#"\""#), "{tests}");
 }
+
+/// The own example of an email, hostname or decimal property is decoded into the type of its field. Only a binary
+/// property is left out: its example refers to a file.
+#[test]
+fn the_example_of_an_email_property_is_checked() {
+    let spec = json!({
+        "openapi": "3.2.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": {},
+        "components": {"schemas": {"Customer": {"type": "object", "properties": {
+            "email": {"type": "string", "format": "email", "examples": ["not-an-email"]},
+            "photo": {"type": "string", "contentEncoding": "base64", "examples": ["photo.png"]},
+        }}}},
+    });
+    let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
+    let files = common::generate("ex-email", &spec, &opts);
+    let tests = common::file(&files, "documented_examples.rs");
+    assert!(tests.contains("not-an-email"), "{tests}");
+    assert!(!tests.contains("photo.png"), "{tests}");
+}
