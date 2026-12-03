@@ -49,10 +49,7 @@ This is `enum Price { Integer(i64), String(String) }`:
 When every branch of an `anyOf` is an object, and one value can match two branches that each declare a property the other lacks, a value is both. So the type is a struct with one `Option` per branch:
 
 ```yaml
-CardOptions:
-  anyOf:
-    - $ref: '#/components/schemas/CardSettings'
-    - $ref: '#/components/schemas/CardClientSettings'
+{{#include ../../../tests/fixtures/v32/coverage.yaml:card-options}}
 ```
 
 This is `struct CardOptions { settings: Option<CardSettings>, client_settings: Option<CardClientSettings> }`:
@@ -69,10 +66,7 @@ Encoding writes the properties of every branch that is `Some`. Two branches that
 The branches of the shop's `Product` each pin `kind` with a `const`. So exactly one branch accepts a value:
 
 ```yaml
-Product:
-  oneOf:
-    - $ref: '#/components/schemas/Jar'
-    - $ref: '#/components/schemas/Course'
+{{#include ../../../examples/shop/internal.yaml:product-union}}
 ```
 
 A value with `"kind": "course"` is `Product::Course`. A value with another `kind` fails decoding.

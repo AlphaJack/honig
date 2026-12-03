@@ -42,6 +42,7 @@ components:
       type: object
       required: [name]
       properties: {name: {type: string}}
+    # ANCHOR: page
     Page:
       type: object
       required: [items]
@@ -54,6 +55,7 @@ components:
       $ref: '#/components/schemas/Page'
       $defs:
         item: {$dynamicAnchor: item, $ref: '#/components/schemas/Product'}
+    # ANCHOR_END: page
     Tree:
       type: object
       required: [value]

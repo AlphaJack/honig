@@ -135,11 +135,7 @@ An array follows the same rows. A missing optional array is `None`, not an empty
 The `seats` of a course in the tutorial catalog is optional and nullable. A course can state its free seats, state that it has no limit or state nothing:
 
 ```yaml
-seats:
-  type:
-    - integer
-    - "null"
-  format: int32
+{{#include ../../../examples/shop/internal.yaml:seats}}
 ```
 
 ```rust
@@ -151,11 +147,7 @@ seats:
 String and integer enums are closed: each listed value is a variant and nothing else gets in. The `event` of a product event lists two values:
 
 ```yaml
-event:
-  type: string
-  enum:
-    - created
-    - deleted
+{{#include ../../../examples/shop/internal.yaml:event}}
 ```
 
 This inline schema is the `event` of `ProductEvent`, so its type is `ProductEventEvent`:

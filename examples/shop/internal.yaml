@@ -348,6 +348,7 @@ components:
       type: mutualTLS
       description: The certificate of the warehouse
   schemas:
+    # ANCHOR: product-union
     Product:
       oneOf:
         - $ref: '#/components/schemas/Jar'
@@ -357,6 +358,7 @@ components:
         mapping:
           jar: '#/components/schemas/Jar'
           course: '#/components/schemas/Course'
+    # ANCHOR_END: product-union
     # Each branch fixes its tag, so a value matches exactly one: `oneOf` is satisfied whatever the discriminator says.
     # ANCHOR: jar
     Jar:
@@ -399,12 +401,14 @@ components:
           const: course
         name:
           type: string
+        # ANCHOR: seats
         seats:
           type:
             - integer
             - "null"
           format: int32
           description: The seats that are left. `null` means no limit
+        # ANCHOR_END: seats
       examples:
         - id: 7
           kind: course
@@ -417,11 +421,13 @@ components:
         - event
         - product
       properties:
+        # ANCHOR: event
         event:
           type: string
           enum:
             - created
             - deleted
+        # ANCHOR_END: event
         product:
           $ref: '#/components/schemas/Product'
     # ANCHOR_END: product-event

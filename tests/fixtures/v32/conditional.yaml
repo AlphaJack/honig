@@ -2,7 +2,7 @@ openapi: 3.2.0
 info: {title: Conditional, version: "1"}
 paths:
   /a: {post: {operationId: a, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Discriminated'}}}}, responses: {'204': {description: ok}}}}
-  /b: {post: {operationId: b, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IfThen'}}}}, responses: {'204': {description: ok}}}}
+  /b: {post: {operationId: b, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Notify'}}}}, responses: {'204': {description: ok}}}}
   /c: {post: {operationId: c, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConstOneOf'}}}}, responses: {'204': {description: ok}}}}
 components:
   schemas:
@@ -11,7 +11,8 @@ components:
     Discriminated:
       oneOf: [{$ref: '#/components/schemas/EmailRequest'}, {$ref: '#/components/schemas/SmsRequest'}]
       discriminator: {propertyName: type, mapping: {email: '#/components/schemas/EmailRequest', sms: '#/components/schemas/SmsRequest'}}
-    IfThen:
+    # ANCHOR: notify
+    Notify:
       type: object
       required: [type]
       properties: {type: {type: string}}
@@ -20,6 +21,7 @@ components:
           then: {required: [email], properties: {email: {type: string, format: email}}}
         - if: {properties: {type: {const: sms}}}
           then: {required: [phone], properties: {phone: {type: string}}}
+    # ANCHOR_END: notify
     ConstOneOf:
       oneOf:
         - {type: object, required: [type, email], properties: {type: {type: string, enum: [email]}, email: {type: string}}}
