@@ -268,7 +268,7 @@ fn webhooks(
                 }
             })
         };
-        let operations_impl = operations_impl(&value, quote!(&[]), route, dispatch, call);
+        let operations_impl = operations_impl(&value, &quote!(&[]), &route, &dispatch, &call);
         // The webhook side under the names of the main side, in a module that says which side.
         quote! {
             pub mod webhooks {
@@ -465,47 +465,6 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             #encode_def
             let steps = ::honig::__private::Steps { api, decode: #decode, call: #call, encode: #encode };
             #serve
-        }
-    }
-}
-
-/// Returns the `Operations` impl of `Routes<A>`: `paths`, `route`, the `verify` or dispatch items and the body of
-/// `call` differ between the API and its webhooks.
-pub(crate) fn operations_impl(
-    value: &TokenStream,
-    paths: TokenStream,
-    route: TokenStream,
-    verify: TokenStream,
-    call: TokenStream,
-) -> TokenStream {
-    quote! {
-        impl<A: Api> ::honig::__private::Operations for Routes<A> {
-            type Value = #value;
-            type Operation = Operation;
-
-            fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
-                |rejection| A::error_response(rejection)
-            }
-
-            fn paths(&self) -> &'static [&'static str] {
-                #paths
-            }
-
-            #route
-
-            fn errors(&self) -> ::honig::__private::ProblemSchemas {
-                error_schema
-            }
-
-            #verify
-
-            fn call<'r>(
-                &'r self,
-                req: ::honig::Request,
-                call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>,
-            ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
-                #call
-            }
         }
     }
 }
