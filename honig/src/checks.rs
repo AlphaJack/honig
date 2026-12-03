@@ -423,30 +423,8 @@ pub(crate) fn unique_key<T: Serialize>(x: &T) -> Option<String> {
 /// `1`, `1.0` and `1e0` are one number. So are `0` and `-0.0`.
 fn canonical(v: &Value, out: &mut String) {
     match v {
-        Value::Array(items) => {
-            out.push('[');
-            for (i, x) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                canonical(x, out);
-            }
-            out.push(']');
-        }
-        Value::Object(o) => {
-            let mut members: Vec<_> = o.iter().collect();
-            members.sort_unstable_by(|a, b| a.0.cmp(b.0));
-            out.push('{');
-            for (i, (k, x)) in members.into_iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                out.push_str(&Value::String(k.clone()).to_string());
-                out.push(':');
-                canonical(x, out);
-            }
-            out.push('}');
-        }
+        Value::Array(items) => joined(out, ['[', ']'], items, canonical),
+        Value::Object(o) => members(out, o.iter().map(|(k, x)| (k.as_str(), x)), canonical),
         Value::Number(n) => match (n.as_i64(), n.as_u64(), n.as_f64()) {
             (Some(i), ..) => out.push_str(itoa::Buffer::new().format(i)),
             (None, Some(u), _) => out.push_str(itoa::Buffer::new().format(u)),
@@ -455,6 +433,34 @@ fn canonical(v: &Value, out: &mut String) {
         },
         Value::Null | Value::Bool(_) | Value::String(_) => out.push_str(&v.to_string()),
     }
+}
+
+/// Writes `items` with `write`, between `ends` and separated by commas.
+fn joined<T>(
+    out: &mut String,
+    ends: [char; 2],
+    items: impl IntoIterator<Item = T>,
+    mut write: impl FnMut(T, &mut String),
+) {
+    out.push(ends[0]);
+    for (i, x) in items.into_iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        write(x, out);
+    }
+    out.push(ends[1]);
+}
+
+/// Writes the members of an object sorted by name, each value with `write`.
+fn members<'a, T: 'a>(out: &mut String, members: impl Iterator<Item = (&'a str, &'a T)>, write: fn(&T, &mut String)) {
+    let mut members: Vec<_> = members.collect();
+    members.sort_unstable_by(|a, b| a.0.cmp(b.0));
+    joined(out, ['{', '}'], members, |(k, x), out| {
+        out.push_str(&Value::String(k.to_owned()).to_string());
+        out.push(':');
+        write(x, out);
+    });
 }
 
 /// Returns a float as its shortest round-trip text. `Display` writes a whole float as the integer it equals (`1.0` as
@@ -489,30 +495,8 @@ pub fn content_equal(a: &crate::tagged::Content<'_>, b: &Value) -> bool {
 fn canonical_content(v: &crate::tagged::Content<'_>, out: &mut String) {
     use crate::tagged::Content;
     match v {
-        Content::Seq(items) => {
-            out.push('[');
-            for (i, x) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                canonical_content(x, out);
-            }
-            out.push(']');
-        }
-        Content::Map(m) => {
-            let mut members: Vec<_> = m.iter().collect();
-            members.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
-            out.push('{');
-            for (i, (k, x)) in members.into_iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                out.push_str(&Value::String(k.to_string()).to_string());
-                out.push(':');
-                canonical_content(x, out);
-            }
-            out.push('}');
-        }
+        Content::Seq(items) => joined(out, ['[', ']'], items, canonical_content),
+        Content::Map(m) => members(out, m.iter().map(|(k, x)| (k.as_ref(), x)), canonical_content),
         Content::U64(u) => out.push_str(itoa::Buffer::new().format(*u)),
         Content::I64(i) => out.push_str(itoa::Buffer::new().format(*i)),
         Content::F64(f) => out.push_str(&canonical_float(*f)),
