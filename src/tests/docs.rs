@@ -6,7 +6,7 @@ use super::common;
 use serde_json::{Value, json};
 
 fn generated() -> Vec<(String, String)> {
-    common::generate(&spec(), &crate::emit::Options::default())
+    common::generate(&spec(), &[], &crate::emit::Options::default()).unwrap().files
 }
 
 use common::file;
@@ -90,7 +90,7 @@ fn a_reference_description_overrides_its_target() {
             "responses": {"Ok": {"description": "Fine"}}
         }),
     );
-    let files = common::generate(&doc, &crate::emit::Options::default());
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let ops = file(&files, "operations.rs");
     let (a, b) = ops.split_at(ops.find("pub mod get_b").expect("getB is generated"));
     assert!(a.contains("/// Limit for this call") && a.contains("/// Found the a"), "{a}");

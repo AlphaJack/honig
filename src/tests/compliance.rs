@@ -13,11 +13,11 @@ fn doc(paths: &Value, components: &Value) -> Value {
 }
 
 fn server_of(d: &Value) -> String {
-    common::file(&common::generate(d, &Options::default()), "server.rs").to_owned()
+    common::file(&common::generate(d, &[], &Options::default()).unwrap().files, "server.rs").to_owned()
 }
 
 fn operations_of(d: &Value) -> String {
-    common::file(&common::generate(d, &Options::default()), "operations.rs").to_owned()
+    common::file(&common::generate(d, &[], &Options::default()).unwrap().files, "operations.rs").to_owned()
 }
 
 /// Generated text with all whitespace and trailing commas removed. So checks
@@ -69,7 +69,7 @@ fn security_scheme_named_by_local_uri_is_enforced() {
     for key in ["#/components/securitySchemes/local", "https://example.com/api#/components/securitySchemes/local"] {
         let mut d = doc(&secured_op(&json!([{key: []}])), &bearer());
         d["$self"] = json!("https://example.com/api");
-        let consts = security_consts(&common::generate(&d, &Options::default()));
+        let consts = security_consts(&common::generate(&d, &[], &Options::default()).unwrap().files);
         assert_eq!(consts, [r#"&[&[(::honig::__private::Scheme::Bearer("local"),&[])]]"#], "{key}");
     }
 }
@@ -81,11 +81,9 @@ fn a_scheme_listed_by_name_and_by_uri_fails_generation() {
     let components = json!({"securitySchemes": {"oauth": {"type": "oauth2", "flows": {"implicit": {
         "authorizationUrl": "https://example.com/auth", "scopes": {"read": "r", "write": "w"}}}}}});
     let uri = "#/components/securitySchemes/oauth";
-    for (i, security) in
-        [json!([{"oauth": ["write"], uri: []}]), json!([{uri: [], "oauth": ["write"]}])].iter().enumerate()
-    {
-        let path = common::write(&format!("sec-twice-{i}"), &doc(&secured_op(security), &components), &[]);
-        let err = crate::generate::generate(&path, &Options::default()).expect_err("must refuse");
+    for security in [json!([{"oauth": ["write"], uri: []}]), json!([{uri: [], "oauth": ["write"]}])] {
+        let err = common::generate(&doc(&secured_op(&security), &components), &[], &Options::default())
+            .expect_err("must refuse");
         let at: Vec<&str> = err.iter().map(|d| d.message.as_str()).collect();
         assert_eq!(at.len(), 1, "one error and no unresolved key left behind: {security}: {:#?}", err.0);
         assert!(at[0].contains("one scheme with different scopes"), "{security}: {:#?}", err.0);
@@ -97,8 +95,7 @@ fn security_scheme_named_by_external_uri_is_bundled_and_enforced() {
     let other =
         json!({"components": {"securitySchemes": {"partner": {"type": "apiKey", "in": "header", "name": "X-Key"}}}});
     let d = doc(&secured_op(&json!([{"other.json#/components/securitySchemes/partner": []}])), &json!({}));
-    let path = common::write("sec-external-uri", &d, &[("other.json", &other)]);
-    let files = crate::generate::generate(&path, &Options::default()).expect("generates").files;
+    let files = common::generate(&d, &[("other.json", &other)], &Options::default()).expect("generates").files;
     let consts = security_consts(&files);
     assert_eq!(
         consts,
@@ -109,11 +106,10 @@ fn security_scheme_named_by_external_uri_is_bundled_and_enforced() {
 #[test]
 fn unresolvable_security_scheme_fails_generation() {
     let d = doc(&secured_op(&json!([{"missing.json#/components/securitySchemes/x": []}])), &bearer());
-    let path = common::write("sec-unresolvable", &d, &[]);
-    let err = crate::generate::generate(&path, &Options::default()).expect_err("must refuse");
+    let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
     assert!(err.iter().any(|d| d.message.contains("does not resolve")), "{:#?}", err.0);
     let client_only = Options { server: false, tests: false, ..Options::default() };
-    crate::generate::generate(&path, &client_only).expect_err("a client would not send the credential");
+    common::generate(&d, &[], &client_only).expect_err("a client would not send the credential");
 }
 
 /// Every combination of known names, URIs, unknown names, AND, OR and
@@ -130,11 +126,10 @@ fn no_security_shape_turns_a_secured_operation_public() {
             shapes.push(json!([{a: []}, {b: []}]));
         }
     }
-    for (i, security) in shapes.iter().enumerate() {
+    for security in &shapes {
         let d = doc(&secured_op(security), &bearer());
-        let path = common::write(&format!("sec-shape-{i}"), &d, &[]);
         let optional = security.as_array().unwrap().iter().any(|r| r.as_object().unwrap().is_empty());
-        match crate::generate::generate(&path, &Options::default()) {
+        match common::generate(&d, &[], &Options::default()) {
             Ok(g) => {
                 let consts = security_consts(&g.files);
                 assert_eq!(consts.len(), 1);
@@ -156,8 +151,7 @@ fn a_security_that_is_not_a_list_fails_generation() {
     let v20 = json!({"swagger": "2.0", "info": {"title": "t", "version": "1"}, "paths": op,
         "securityDefinitions": {"local": {"type": "apiKey", "in": "header", "name": "K"}}, "security": [{"local": []}]});
     for (name, d) in [("sec-null-32", v32), ("sec-null-20", v20)] {
-        let path = common::write(name, &d, &[]);
-        let err = crate::generate::generate(&path, &Options::default()).expect_err(name);
+        let err = common::generate(&d, &[], &Options::default()).expect_err(name);
         assert!(err.iter().any(|d| d.pointer == "/paths/~1a/get/security"), "{name}: {:#?}", err.0);
     }
 }
@@ -170,11 +164,10 @@ fn two_urls_of_one_callback_and_method_fail_generation() {
     let callback = json!({"done": {"{$request.body#/url}": post(json!([])), "{$request.body#/other}": post(json!([{"local": []}]))}});
     let op = json!({"operationId": "a", "callbacks": callback, "responses": {"204": {"description": "ok"}}});
     let paths = json!({"/a": {"get": op}});
-    let path = common::write("sec-callbacks", &doc(&paths, &bearer()), &[]);
-    let err = crate::generate::generate(&path, &Options::default()).expect_err("must refuse");
+    let err = common::generate(&doc(&paths, &bearer()), &[], &Options::default()).expect_err("must refuse");
     assert!(err.iter().any(|d| d.message.contains("also described by")), "{:#?}", err.0);
     let client = Options { server: false, tests: false, ..Options::default() };
-    crate::generate::generate(&path, &client).expect_err("a client fails too");
+    common::generate(&doc(&paths, &bearer()), &[], &client).expect_err("a client fails too");
 }
 
 /// A description with an unknown field generates nothing: `securty` on an operation, so the operation would be
@@ -193,14 +186,11 @@ fn a_description_with_an_unknown_field_fails_generation() {
     capital["Security"] = local.clone();
     let mut item = doc(&get(("x-ok", json!(1))), &bearer());
     item["paths"]["/a"]["security"] = local;
-    for (i, (d, ptr)) in
-        [(root, "/paths/~1a/get/securty"), (capital, "/Security"), (item, "/paths/~1a/security")].iter().enumerate()
-    {
-        let path = common::write(&format!("sec-error-{i}"), d, &[]);
-        let err = crate::generate::generate(&path, &Options::default()).expect_err(ptr);
+    for (d, ptr) in [(root, "/paths/~1a/get/securty"), (capital, "/Security"), (item, "/paths/~1a/security")] {
+        let err = common::generate(&d, &[], &Options::default()).expect_err(ptr);
         assert!(err.iter().any(|d| d.pointer == *ptr), "{ptr}: {:#?}", err.0);
         let client = Options { server: false, tests: false, ..Options::default() };
-        crate::generate::generate(&path, &client).expect_err("a client fails too");
+        common::generate(&d, &[], &client).expect_err("a client fails too");
     }
 }
 
@@ -219,9 +209,8 @@ fn two_names_of_one_rust_item_fail_generation() {
     for (name, d) in
         [("same-item-operations", doc(&operations, &json!({}))), ("same-item-components", doc(&json!({}), &components))]
     {
-        let path = common::write(name, &d, &[]);
         for options in [Options::default(), Options { server: false, tests: false, ..Options::default() }] {
-            let err = crate::generate::generate(&path, &options).expect_err(name);
+            let err = common::generate(&d, &[], &options).expect_err(name);
             assert!(err.iter().any(|d| d.message.contains("map to the same item in Rust")), "{name}: {:#?}", err.0);
         }
     }
@@ -242,9 +231,8 @@ fn two_templated_paths_that_are_the_same_fail_generation() {
     for (name, paths, pointer) in
         [("same-template", same, "/paths/~1a~1{y}"), ("repeated-variable", repeated, "/paths/~1a~1{x}~1b~1{x}")]
     {
-        let path = common::write(name, &doc(&paths, &bearer()), &[]);
         for options in [Options::default(), Options { server: false, tests: false, ..Options::default() }] {
-            let err = crate::generate::generate(&path, &options).expect_err(name);
+            let err = common::generate(&doc(&paths, &bearer()), &[], &options).expect_err(name);
             assert!(err.iter().any(|d| d.pointer == pointer), "{name}: {:#?}", err.0);
         }
     }
@@ -255,9 +243,8 @@ fn two_templated_paths_that_are_the_same_fail_generation() {
 #[test]
 fn any_error_fails_generation() {
     let paths = json!({"/a/{x}": {"get": {"operationId": "a", "responses": {"204": {"description": "ok"}}}}});
-    let path = common::write("any-error", &doc(&paths, &json!({})), &[]);
     for options in [Options::default(), Options { server: false, tests: false, ..Options::default() }] {
-        let err = crate::generate::generate(&path, &options).expect_err("an error stops generation");
+        let err = common::generate(&doc(&paths, &json!({})), &[], &options).expect_err("an error stops generation");
         assert!(err.iter().any(|d| d.pointer == "/paths/~1a~1{x}/get"), "{:#?}", err.0);
     }
 }
@@ -268,8 +255,7 @@ fn every_error_is_reported_in_one_run() {
     let op =
         json!({"/a": {"get": {"operationId": "a", "security": null, "responses": {"204": {"description": "ok"}}}}});
     let components = json!({"schemas": {"Range": {"type": "integer", "minimum": 5, "maximum": 1}}});
-    let path = common::write("every-error", &doc(&op, &components), &[]);
-    let err = crate::generate::generate(&path, &Options::default()).expect_err("two errors");
+    let err = common::generate(&doc(&op, &components), &[], &Options::default()).expect_err("two errors");
     let at = |p: &str| err.iter().any(|d| d.pointer.starts_with(p));
     assert!(at("/paths/~1a/get/security") && at("/components/schemas/Range"), "{:#?}", err.0);
 }
@@ -289,14 +275,13 @@ fn a_keyword_that_would_lose_its_meaning_fails_generation() {
         (schema(json!({"type": "text"})), "/components/schemas/S/type"),
         (doc(&stray, &json!({})), "/paths/~1a/get"),
     ] {
-        let path = common::write("lost-meaning", &d, &[]);
-        let err = crate::generate::generate(&path, &Options::default()).expect_err(at);
+        let err = common::generate(&d, &[], &Options::default()).expect_err(at);
         assert!(err.iter().any(|d| d.pointer.starts_with(at)), "{at}: {:#?}", err.0);
     }
     // A 3.1 `nullable` is an unknown keyword, valid and ignored: a warning says that it allows no `null`.
     let mut nullable = schema(json!({"type": "string", "nullable": true}));
     nullable["openapi"] = json!("3.1.0");
-    let made = common::try_generate(&nullable, &Options::default());
+    let made = common::generate(&nullable, &[], &Options::default());
     let made = made.expect("a valid description generates");
     assert!(made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/S/nullable"), "{:#?}", made.diagnostics);
 }
@@ -310,8 +295,7 @@ fn an_anyof_whose_objects_cannot_be_told_apart_is_a_warning() {
     let payment = json!({"anyOf": [{"$ref": "#/components/schemas/Card"}, {"$ref": "#/components/schemas/Bank"}]});
     for (required, fine) in [(json!(["amount"]), false), (json!(["amount", "last4"]), true)] {
         let d = doc(&json!({}), &json!({"schemas": {"Payment": payment, "Card": card(required), "Bank": bank}}));
-        let path = common::write("anyof-apart", &d, &[]);
-        let made = crate::generate::generate(&path, &Options::default()).expect("a valid description generates");
+        let made = common::generate(&d, &[], &Options::default()).expect("a valid description generates");
         let warned = made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/Payment/anyOf");
         assert_eq!(warned, !fine, "a required last4 tells them apart: {:#?}", made.diagnostics);
     }
@@ -331,8 +315,7 @@ fn discriminated_branches_that_only_an_unpinned_tag_separates_are_a_warning() {
         "discriminator": {"propertyName": "kind"}});
     for (jar, fine) in [(jar(json!(["kind"])), false), (jar(json!(["kind", "glass"])), true)] {
         let d = doc(&json!({}), &json!({"schemas": {"Item": items, "Candle": candle, "Jar": jar}}));
-        let path = common::write("unpinned-tag", &d, &[]);
-        let made = crate::generate::generate(&path, &Options::default()).expect("a valid description generates");
+        let made = common::generate(&d, &[], &Options::default()).expect("a valid description generates");
         let only_tag = made.diagnostics.iter().any(|d| {
             d.message.contains("differ only by `kind`") && d.message.contains("refuses a value that fits both")
         });
@@ -350,15 +333,15 @@ fn anchors_belong_to_their_resource() {
             "properties": {"v": {"$ref": "#x"}}, "$defs": {"X": {"$anchor": "x", "type": t}}})
     };
     let d = doc(&json!({}), &json!({"schemas": {"A": resource("a", "string"), "B": resource("b", "integer")}}));
-    let types = common::file(&common::generate(&d, &Options::default()), "types.rs").to_owned();
+    let types = common::file(&common::generate(&d, &[], &Options::default()).unwrap().files, "types.rs").to_owned();
     let field = |name: &str| {
         let (_, rest) = types.split_once(&format!("pub struct {name} {{")).expect(name);
         rest.split_once('}').expect("its end").0.split_whitespace().collect::<String>()
     };
     assert!(field("A").contains("pubv:String") && field("B").contains("pubv:i64"), "{types}");
     let twice = json!({"$defs": {"P": {"$anchor": "y", "type": "string"}, "Q": {"$anchor": "y", "type": "integer"}}});
-    let path = common::write("anchors-twice", &doc(&json!({}), &json!({"schemas": {"C": twice}})), &[]);
-    let err = crate::generate::generate(&path, &Options::default()).expect_err("two anchors y");
+    let err = common::generate(&doc(&json!({}), &json!({"schemas": {"C": twice}})), &[], &Options::default())
+        .expect_err("two anchors y");
     assert!(err.iter().any(|d| d.message.contains("`y`")), "{:#?}", err.0);
 }
 
@@ -368,7 +351,7 @@ fn anchors_belong_to_their_resource() {
 fn a_limit_beside_a_type_of_yours_is_checked() {
     let schemas = json!({"schemas": {"Cents": {"type": "integer", "maximum": 100, "x-rust-type": "i64"},
         "Wallet": {"type": "object", "properties": {"cents": {"$ref": "#/components/schemas/Cents"}}}}});
-    let made = common::try_generate(&doc(&json!({}), &schemas), &Options::default());
+    let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
     let types = common::file(&made.expect("a valid description generates").files, "types.rs")
         .split_whitespace()
         .collect::<String>();
@@ -398,10 +381,7 @@ fn every_limit_beside_a_type_of_yours_is_checked() {
         schema["x-rust-type"] = json!("crate::Mine");
         let holder = json!({"type": "object", "properties": {"m": {"$ref": "#/components/schemas/Mine"}}});
         let schemas = json!({"schemas": {"Mine": schema.clone(), "Holder": holder}});
-        let made = crate::generate::generate(
-            &common::write("yours-limits", &doc(&json!({}), &schemas), &[]),
-            &Options::default(),
-        );
+        let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
         let types = common::file(&made.expect("a valid description generates").files, "types.rs").to_owned();
         let limits = types.split_once("for MineLimits").map(|(_, rest)| rest).unwrap_or_default();
         let limits: String = limits.split_once("\n}\n").map_or(limits, |(body, _)| body).split_whitespace().collect();
@@ -440,10 +420,7 @@ fn unevaluated_properties_past_the_depth_limit_warn_through_every_keyword() {
     );
     cases.push(("$ref", json!({"schemas": chain})));
     for (keyword, schemas) in cases {
-        let made = crate::generate::generate(
-            &common::write("deep-unevaluated", &doc(&json!({}), &schemas), &[]),
-            &Options::default(),
-        );
+        let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
         let made = made.expect("a valid description generates");
         let warned =
             made.diagnostics.iter().any(|d| d.message.contains("does not check this schema: unevaluatedProperties"));
@@ -466,8 +443,8 @@ fn a_link_pointer_that_reaches_nothing_is_a_warning() {
             "responses": {"204": {"description": "ok"}}}}})
     };
     let warned = |body: &Value, pointer: &str| {
-        let path = common::write("link-pointer", &doc(&paths(body, pointer), &json!({})), &[]);
-        let made = crate::generate::generate(&path, &Options::default()).expect("a valid description generates");
+        let made = common::generate(&doc(&paths(body, pointer), &json!({})), &[], &Options::default())
+            .expect("a valid description generates");
         made.diagnostics.iter().any(|d| d.pointer.ends_with("/links/next/parameters/id"))
     };
     assert!(!warned(&product, "/id"), "a declared property");
@@ -484,7 +461,7 @@ fn a_link_pointer_that_reaches_nothing_is_a_warning() {
 #[test]
 fn a_length_on_base64_bytes_is_checked() {
     let d = doc(&json!({}), &json!({"schemas": {"Token": {"type": "string", "format": "byte", "maxLength": 8}}}));
-    let made = common::try_generate(&d, &Options::default());
+    let made = common::generate(&d, &[], &Options::default());
     let types = common::file(&made.expect("a valid description generates").files, "types.rs").to_owned();
     assert!(types.contains("::honig::__private::check_len("), "{types}");
 }
@@ -495,7 +472,7 @@ fn a_length_on_base64_bytes_is_checked() {
 fn a_schema_that_no_check_enforces_is_a_warning() {
     let generated = |s: Value| {
         let d = doc(&json!({}), &json!({"schemas": {"S": s}}));
-        let made = common::try_generate(&d, &Options::default());
+        let made = common::generate(&d, &[], &Options::default());
         made.expect("a valid description generates").diagnostics
     };
     let vacuous = generated(json!({"type": "string", "patternProperties": {"^a": {}}}));
@@ -538,9 +515,8 @@ fn a_reorder_of_media_types_changes_no_variant() {
 fn two_scopes_of_one_variant_fail_generation() {
     let components = json!({"securitySchemes": {"oauth": {"type": "oauth2", "flows": {"implicit": {
         "authorizationUrl": "https://example.com/auth", "scopes": {"read:user": "a", "read_user": "b"}}}}}});
-    let path =
-        common::write("sec-scope-variants", &doc(&secured_op(&json!([{"oauth": ["read:user"]}])), &components), &[]);
-    let err = crate::generate::generate(&path, &Options::default()).expect_err("must refuse");
+    let d = doc(&secured_op(&json!([{"oauth": ["read:user"]}])), &components);
+    let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
     let at = "/components/securitySchemes/oauth/flows/implicit/scopes/read_user";
     assert!(err.iter().any(|d| d.pointer == at), "the second scope: {:#?}", err.0);
 }
@@ -555,8 +531,8 @@ fn a_schema_that_no_value_meets_fails_generation() {
         ("Tags", json!({"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 1})),
     ];
     for (name, schema) in schemas {
-        let path = common::write(&format!("empty-{name}"), &doc(&json!({}), &json!({"schemas": {name: schema}})), &[]);
-        let err = crate::generate::generate(&path, &Options::default()).expect_err(name);
+        let err = common::generate(&doc(&json!({}), &json!({"schemas": {name: schema}})), &[], &Options::default())
+            .expect_err(name);
         let at = format!("/components/schemas/{name}");
         assert!(err.iter().any(|d| d.pointer == at), "{name}: {:#?}", err.0);
     }
@@ -568,16 +544,12 @@ fn a_schema_that_no_value_meets_fails_generation() {
 fn enum_names_of_another_length_fail_generation() {
     let enums =
         |names: Value| json!({"schemas": {"Level": {"type": "integer", "enum": [1, 2, 3], "x-enum-varnames": names}}});
-    for (i, names) in [json!(["Low", "High"]), json!(["Low", "Mid", "High", "Max"]), json!(["Low", 2, "High"])]
-        .into_iter()
-        .enumerate()
-    {
-        let path = common::write(&format!("enum-names-{i}"), &doc(&json!({}), &enums(names)), &[]);
-        let err = crate::generate::generate(&path, &Options::default()).expect_err("must fail");
+    for names in [json!(["Low", "High"]), json!(["Low", "Mid", "High", "Max"]), json!(["Low", 2, "High"])] {
+        let err = common::generate(&doc(&json!({}), &enums(names)), &[], &Options::default()).expect_err("must fail");
         assert!(err.iter().any(|d| d.pointer == "/components/schemas/Level/x-enum-varnames"), "{:#?}", err.0);
     }
-    let ok = common::write("enum-names-ok", &doc(&json!({}), &enums(json!(["Low", "Mid", "High"]))), &[]);
-    crate::generate::generate(&ok, &Options::default()).expect("one name for each value generates");
+    common::generate(&doc(&json!({}), &enums(json!(["Low", "Mid", "High"]))), &[], &Options::default())
+        .expect("one name for each value generates");
 }
 
 /// A name in `operations` that no operation has fails generation: it would give an empty module. The counts are of the
@@ -591,16 +563,15 @@ fn an_unknown_operation_id_fails_generation() {
     let schemas = json!({"schemas": {
         "Order": {"type": "object", "properties": {"lines": {"type": "array", "items": {"$ref": "#/components/schemas/Line"}}}},
         "Line": {"type": "object", "properties": {"sku": {"type": "string"}}}}});
-    let path = common::write("unknown-operation", &doc(&paths, &schemas), &[]);
     let only = |names: &[&str]| Options {
         operations: Some(names.iter().map(|n| (*n).to_owned()).collect()),
         ..Options::default()
     };
-    let err = crate::generate::generate(&path, &only(&["getA", "getZ"])).expect_err("must fail");
+    let err = common::generate(&doc(&paths, &schemas), &[], &only(&["getA", "getZ"])).expect_err("must fail");
     assert!(err.iter().any(|d| d.message.contains("`getZ`")), "{:#?}", err.0);
-    let listed = crate::generate::generate(&path, &only(&["getA"])).expect("generates");
+    let listed = common::generate(&doc(&paths, &schemas), &[], &only(&["getA"])).expect("generates");
     assert_eq!((listed.operations, listed.types), (1, 0), "the counts are after the filter");
-    let all = crate::generate::generate(&path, &Options::default()).expect("generates");
+    let all = common::generate(&doc(&paths, &schemas), &[], &Options::default()).expect("generates");
     assert_eq!((all.operations, all.types), (2, 2));
 }
 
@@ -609,27 +580,27 @@ fn an_unknown_operation_id_fails_generation() {
 #[test]
 fn a_derives_key_that_names_no_type_fails_generation() {
     let schema = json!({"type": "object", "properties": {"id": {"type": "string"}}});
-    let path = common::write("unknown-derives", &doc(&json!({}), &json!({"schemas": {"Account": schema}})), &[]);
     let with = |key: &str| {
         let mut opts = Options::default();
         opts.rust.derives = vec![(key.to_owned(), vec!["Hash".to_owned()])];
         opts
     };
-    let err = crate::generate::generate(&path, &with("Acount")).expect_err("must fail");
+    let err = common::generate(&doc(&json!({}), &json!({"schemas": {"Account": schema}})), &[], &with("Acount"))
+        .expect_err("must fail");
     assert!(err.iter().any(|d| d.message.contains("`Acount`")), "{:#?}", err.0);
-    crate::generate::generate(&path, &with("Account")).expect("a type's name");
-    crate::generate::generate(&path, &with("*")).expect("every type");
+    common::generate(&doc(&json!({}), &json!({"schemas": {"Account": schema}})), &[], &with("Account"))
+        .expect("a type's name");
+    common::generate(&doc(&json!({}), &json!({"schemas": {"Account": schema}})), &[], &with("*")).expect("every type");
 }
 
 /// A key of `derives` that names an alias or a checked type warns: neither declares a type that takes the derive.
 #[test]
 fn a_derives_key_that_names_an_alias_or_a_checked_type_warns() {
     let schemas = json!({"Tag": {"type": "string"}, "Sku": {"type": "string", "pattern": "^[A-Z]{3}$"}});
-    let path = common::write("alias-derives", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
     for key in ["Tag", "Sku"] {
         let mut opts = Options::default();
         opts.rust.derives = vec![(key.to_owned(), vec!["std::cmp::Ord".to_owned()])];
-        let made = crate::generate::generate(&path, &opts).expect("generates");
+        let made = common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &opts).expect("generates");
         let warned =
             made.diagnostics.iter().any(|d| d.message.contains(&format!("`{key}`, an alias or a checked type")));
         assert!(warned, "{key}: {:#?}", made.diagnostics);
@@ -664,12 +635,11 @@ fn a_security_scheme_that_is_read_as_another_fails_generation() {
     ];
     for (i, scheme) in schemes.into_iter().enumerate() {
         let components = json!({"securitySchemes": {"local": scheme}});
-        let path =
-            common::write(&format!("scheme-read-as-{i}"), &doc(&secured_op(&json!([{"local": []}])), &components), &[]);
-        let err = crate::generate::generate(&path, &Options::default()).expect_err("must refuse");
+        let d = doc(&secured_op(&json!([{"local": []}])), &components);
+        let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
         assert!(err.iter().any(|d| d.pointer == "/components/securitySchemes/local"), "{i}: {:#?}", err.0);
         let client = Options { server: false, tests: false, ..Options::default() };
-        crate::generate::generate(&path, &client).expect_err("a client fails too");
+        common::generate(&d, &[], &client).expect_err("a client fails too");
     }
 }
 
@@ -687,8 +657,7 @@ fn a_link_parameter_that_the_target_lacks_fails_generation() {
             "responses": {"204": {"description": "ok"}}}}})
     };
     for (key, fine) in [("id", true), ("path.id", true), ("idd", false)] {
-        let path = common::write(&format!("link-key-{key}"), &doc(&paths(key), &json!({})), &[]);
-        let made = crate::generate::generate(&path, &Options::default());
+        let made = common::generate(&doc(&paths(key), &json!({})), &[], &Options::default());
         if fine {
             made.expect(key);
         } else {
@@ -707,8 +676,8 @@ fn a_default_that_cannot_be_checked_is_a_warning() {
         "frame": {"type": "object", "properties": {"color": {"type": "string"}}, "default": {"color": "white"}},
         "limit": {"type": "integer", "default": 10},
         "bias": {"type": ["object", "null"], "additionalProperties": {"type": "integer"}, "default": null}}});
-    let path = common::write("dropped-default", &doc(&json!({}), &json!({"schemas": {"Holder": holder}})), &[]);
-    let made = crate::generate::generate(&path, &Options::default()).expect("generates");
+    let made = common::generate(&doc(&json!({}), &json!({"schemas": {"Holder": holder}})), &[], &Options::default())
+        .expect("generates");
     let warned: Vec<&str> = made.diagnostics.iter().map(|d| d.message.as_str()).collect();
     let at = |p: &str| made.diagnostics.iter().any(|d| d.pointer == p && d.level == crate::diag::Level::Warning);
     assert!(at("/components/schemas/Holder/properties/options/default"), "{warned:?}");
@@ -731,8 +700,7 @@ fn a_limit_on_a_binary_body_is_a_warning_and_on_a_text_body_a_check() {
     let text = body("text/plain", json!({"type": "string", "maxLength": 140}));
     let upload = body("application/octet-stream", json!({"type": "string", "format": "binary", "maxLength": 1000}));
     for (name, paths, warns) in [("text", text, false), ("upload", upload, true)] {
-        let path = common::write(&format!("unchecked-{name}"), &doc(&paths, &json!({})), &[]);
-        let made = crate::generate::generate(&path, &Options::default()).expect("generates");
+        let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default()).expect("generates");
         let warned = made
             .diagnostics
             .iter()
@@ -750,10 +718,11 @@ fn a_text_body_is_checked_or_warned_about() {
             "responses": {"204": {"description": "ok"}}}}})
     };
     let uuid = doc(&body(json!({"type": "string", "format": "uuid"})), &json!({}));
-    let files = common::generate(&uuid, &Options::default());
+    let files = common::generate(&uuid, &[], &Options::default()).unwrap().files;
     assert!(common::file(&files, "operations.rs").contains("UuidStr"), "the body is a checked uuid");
-    let path = common::write("text-integer", &doc(&body(json!({"type": "integer", "minimum": 5})), &json!({})), &[]);
-    let made = crate::generate::generate(&path, &Options::default()).expect("generates");
+    let made =
+        common::generate(&doc(&body(json!({"type": "integer", "minimum": 5})), &json!({})), &[], &Options::default())
+            .expect("generates");
     let warned = made.diagnostics.iter().filter(|d| d.pointer.ends_with("/schema/type")).count();
     assert_eq!(warned, 1, "{:#?}", made.diagnostics);
 }
@@ -765,15 +734,17 @@ fn a_2xx_response_is_a_success() {
     for status in ["200", "2XX"] {
         let paths = json!({"/a": {"get": {"operationId": "a", "responses": {status: {"description": "ok",
             "headers": {"X-Id": {"required": true, "schema": {"type": "string"}}}}}}}});
-        let path = common::write(&format!("success-{status}"), &doc(&paths, &json!({})), &[]);
-        let made = crate::generate::generate(&path, &Options::default()).expect("generates");
+        let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default()).expect("generates");
         assert!(
             made.diagnostics.iter().all(|d| !d.message.contains("error response")),
             "{status}: {:#?}",
             made.diagnostics
         );
-        let server =
-            common::file(&common::generate(&doc(&paths, &json!({})), &Options::default()), "server.rs").to_owned();
+        let server = common::file(
+            &common::generate(&doc(&paths, &json!({})), &[], &Options::default()).unwrap().files,
+            "server.rs",
+        )
+        .to_owned();
         assert!(server.contains("rejection.response()"), "{status}: the default `error_response`");
     }
 }
@@ -781,8 +752,9 @@ fn a_2xx_response_is_a_success() {
 /// A requirement on a scheme that the description never declares is one error, not two.
 #[test]
 fn an_undefined_scheme_is_reported_once() {
-    let path = common::write("sec-undefined", &doc(&secured_op(&json!([{"signedRequest": []}])), &json!({})), &[]);
-    let refused = crate::generate::generate(&path, &Options::default()).expect_err("an undefined scheme");
+    let refused =
+        common::generate(&doc(&secured_op(&json!([{"signedRequest": []}])), &json!({})), &[], &Options::default())
+            .expect_err("an undefined scheme");
     let about: Vec<String> = refused.iter().map(ToString::to_string).filter(|m| m.contains("signedRequest")).collect();
     assert_eq!(about.len(), 1, "{about:#?}");
 }
@@ -793,13 +765,13 @@ fn a_scheme_reference_to_no_scheme_fails_generation() {
     let refs = ["#/components/schemas/S", "#/components/securitySchemes/local", "#/components/securitySchemes/nope"];
     for r in refs {
         let components = json!({"schemas": {"S": {"type": "string"}}, "securitySchemes": {"local": {"$ref": r}}});
-        let path = common::write("sec-scheme-ref", &doc(&secured_op(&json!([{"local": []}])), &components), &[]);
-        crate::generate::generate(&path, &Options::default()).expect_err(r);
+        common::generate(&doc(&secured_op(&json!([{"local": []}])), &components), &[], &Options::default())
+            .expect_err(r);
     }
     let components = json!({"securitySchemes": {"local": {"$ref": "#/components/securitySchemes/real"},
         "real": {"type": "http", "scheme": "bearer"}}});
     let d = doc(&secured_op(&json!([{"local": []}])), &components);
-    let consts = security_consts(&common::generate(&d, &Options::default()));
+    let consts = security_consts(&common::generate(&d, &[], &Options::default()).unwrap().files);
     assert_eq!(consts.len(), 1);
     assert!(!is_public(&consts[0]), "{}", consts[0]);
 }
@@ -868,14 +840,12 @@ fn a_pattern_that_does_not_compile_fails_generation() {
     let doc = |pattern: &str| {
         common::spec("3.1.0", &json!({}), &json!({"schemas": {"Code": {"type": "string", "pattern": pattern}}}))
     };
-    let path = common::write("pattern-regress", &doc("[z-a]"), &[]);
-    let Err(d) = crate::generate::generate(&path, &Options::default()) else {
+    let Err(d) = common::generate(&doc("[z-a]"), &[], &Options::default()) else {
         panic!("a pattern that does not compile must fail generation")
     };
     assert!(d.has_errors(), "{d:?}");
     assert!(d.iter().any(|e| e.pointer == "/components/schemas/Code/pattern" && e.message.contains("[z-a]")), "{d:?}");
-    let ok = common::write("pattern-accepted", &doc("^[A-Z]+$"), &[]);
-    assert!(crate::generate::generate(&ok, &Options::default()).is_ok());
+    assert!(common::generate(&doc("^[A-Z]+$"), &[], &Options::default()).is_ok());
 }
 
 /// A pattern that only compiles without Unicode mode is checked that way only when both readings agree: a needless
@@ -897,8 +867,9 @@ fn a_pattern_that_reads_another_way_without_unicode_mode_fails_generation() {
         .enumerate()
         .map(|(i, p)| (format!("Code{i}"), json!({"type": "string", "pattern": p})))
         .collect();
-    let path = common::write("pattern-readings", &common::spec("3.1.0", &json!({}), &json!({"schemas": schemas})), &[]);
-    let Err(d) = crate::generate::generate(&path, &Options::default()) else {
+    let Err(d) =
+        common::generate(&common::spec("3.1.0", &json!({}), &json!({"schemas": schemas})), &[], &Options::default())
+    else {
         panic!("the refused patterns must fail")
     };
     let errors: Vec<String> = d.iter().map(|e| format!("{} {}", e.pointer, e.message)).collect();
@@ -1016,40 +987,33 @@ fn a_content_parameter_is_validated_by_its_media_type_schema() {
 
 // JSON Schema drafts the generator claims to support (06, 07, 2019-09).
 
-fn types_of(test: &str, schemas: &Value) -> (String, Vec<String>) {
+fn types_of(schemas: &Value) -> (String, Vec<String>) {
     let d = common::spec("3.1.0", &json!({}), &json!({"schemas": schemas}));
-    let path = common::write(test, &d, &[]);
-    let g = crate::generate::generate(&path, &Options::default()).expect("generates");
+    let g = common::generate(&d, &[], &Options::default()).expect("generates");
     let warnings = g.diagnostics.iter().map(|d| format!("{}: {}", d.pointer, d.message)).collect();
     (squash(common::file(&g.files, "types.rs")), warnings)
 }
 
 #[test]
 fn draft_07_tuple_with_additional_items_false_is_a_closed_tuple() {
-    let (types, _) = types_of(
-        "draft07-tuple",
-        &json!({"T": {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "type": "array",
-            "items": [{"type": "string"}, {"type": "integer"}],
-            "additionalItems": false,
-            "minItems": 2
-        }}),
-    );
+    let (types, _) = types_of(&json!({"T": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "array",
+        "items": [{"type": "string"}, {"type": "integer"}],
+        "additionalItems": false,
+        "minItems": 2
+    }}));
     assert!(types.contains("pubtypeT=(String,i64);"), "{types}");
 }
 
 #[test]
 fn draft_2019_09_recursive_ref_is_recursive() {
-    let (types, warnings) = types_of(
-        "recursive-ref",
-        &json!({"Tree": {
-            "$schema": "https://json-schema.org/draft/2019-09/schema",
-            "$recursiveAnchor": true,
-            "type": "object",
-            "properties": {"kids": {"type": "array", "items": {"$recursiveRef": "#"}}}
-        }}),
-    );
+    let (types, warnings) = types_of(&json!({"Tree": {
+        "$schema": "https://json-schema.org/draft/2019-09/schema",
+        "$recursiveAnchor": true,
+        "type": "object",
+        "properties": {"kids": {"type": "array", "items": {"$recursiveRef": "#"}}}
+    }}));
     assert!(types.contains("pubkids:Option<Vec<Self>>"), "{types}");
     assert!(warnings.is_empty(), "{warnings:#?}");
 }
@@ -1058,24 +1022,21 @@ fn draft_2019_09_recursive_ref_is_recursive() {
 /// wins. So the recursion of an extension stays in the extension.
 #[test]
 fn draft_2019_09_recursive_ref_follows_the_extending_schema() {
-    let (types, warnings) = types_of(
-        "recursive-extend",
-        &json!({
-            "Tree": {
-                "$schema": "https://json-schema.org/draft/2019-09/schema",
-                "$recursiveAnchor": true,
-                "type": "object",
-                "properties": {"kids": {"type": "array", "items": {"$recursiveRef": "#"}}}
-            },
-            "LabeledTree": {
-                "$recursiveAnchor": true,
-                "$ref": "#/components/schemas/Tree",
-                "properties": {"label": {"type": "string"}},
-                "required": ["label"]
-            },
-            "Forest": {"type": "array", "items": {"$ref": "#/components/schemas/Tree"}}
-        }),
-    );
+    let (types, warnings) = types_of(&json!({
+        "Tree": {
+            "$schema": "https://json-schema.org/draft/2019-09/schema",
+            "$recursiveAnchor": true,
+            "type": "object",
+            "properties": {"kids": {"type": "array", "items": {"$recursiveRef": "#"}}}
+        },
+        "LabeledTree": {
+            "$recursiveAnchor": true,
+            "$ref": "#/components/schemas/Tree",
+            "properties": {"label": {"type": "string"}},
+            "required": ["label"]
+        },
+        "Forest": {"type": "array", "items": {"$ref": "#/components/schemas/Tree"}}
+    }));
     assert!(warnings.is_empty(), "{warnings:#?}");
     let body = |name: &str| {
         types.split(&format!("pubstruct{name}{{")).nth(1).and_then(|r| r.split_once('}')).map(|(b, _)| b.to_owned())
@@ -1092,42 +1053,36 @@ fn draft_2019_09_recursive_ref_follows_the_extending_schema() {
 /// any other stays a reference.
 #[test]
 fn draft_2019_09_a_static_target_stays_a_reference() {
-    let (types, _) = types_of(
-        "recursive-static",
-        &json!({
-            "Tree": {
-                "$schema": "https://json-schema.org/draft/2019-09/schema",
-                "$recursiveAnchor": true,
-                "type": "object",
-                "properties": {"meta": {"$ref": "#/components/schemas/Meta"}, "node": {"$ref": "#/components/schemas/Node"}}
-            },
-            "Meta": {"type": "object", "properties": {"at": {"type": "string"}}},
-            "Node": {"$id": "https://t.test/node", "type": "object", "properties": {"next": {"$recursiveRef": "#"}}}
-        }),
-    );
+    let (types, _) = types_of(&json!({
+        "Tree": {
+            "$schema": "https://json-schema.org/draft/2019-09/schema",
+            "$recursiveAnchor": true,
+            "type": "object",
+            "properties": {"meta": {"$ref": "#/components/schemas/Meta"}, "node": {"$ref": "#/components/schemas/Node"}}
+        },
+        "Meta": {"type": "object", "properties": {"at": {"type": "string"}}},
+        "Node": {"$id": "https://t.test/node", "type": "object", "properties": {"next": {"$recursiveRef": "#"}}}
+    }));
     assert!(types.contains("pubmeta:Option<Meta>") && types.contains("pubnode:Option<Node>"), "{types}");
 }
 
 /// An extension that has an `allOf` of its own keeps it beside the copy of what it extends.
 #[test]
 fn draft_2019_09_recursive_extension_keeps_its_own_all_of() {
-    let (types, _) = types_of(
-        "recursive-extend-all-of",
-        &json!({
-            "Tree": {
-                "$schema": "https://json-schema.org/draft/2019-09/schema",
-                "$recursiveAnchor": true,
-                "type": "object",
-                "properties": {"kids": {"type": "array", "items": {"$recursiveRef": "#"}}}
-            },
-            "LabeledTree": {
-                "$recursiveAnchor": true,
-                "$ref": "#/components/schemas/Tree",
-                "allOf": [{"properties": {"color": {"type": "string"}}}],
-                "properties": {"label": {"type": "string"}}
-            }
-        }),
-    );
+    let (types, _) = types_of(&json!({
+        "Tree": {
+            "$schema": "https://json-schema.org/draft/2019-09/schema",
+            "$recursiveAnchor": true,
+            "type": "object",
+            "properties": {"kids": {"type": "array", "items": {"$recursiveRef": "#"}}}
+        },
+        "LabeledTree": {
+            "$recursiveAnchor": true,
+            "$ref": "#/components/schemas/Tree",
+            "allOf": [{"properties": {"color": {"type": "string"}}}],
+            "properties": {"label": {"type": "string"}}
+        }
+    }));
     let labeled = types.split("pubstructLabeledTree{").nth(1).and_then(|r| r.split_once('}')).map(|(b, _)| b);
     let labeled = labeled.unwrap_or_else(|| panic!("{types}"));
     assert!(labeled.contains("pubcolor:Option<String>") && labeled.contains("pubkids:Option<Vec<Self>>"), "{labeled}");
@@ -1307,7 +1262,7 @@ fn every_scope_and_role_is_a_variant_of_its_schemes_enum() {
 
 #[test]
 fn or_of_roles_on_one_scheme_keeps_both_alternatives() {
-    let consts = security_consts(&common::generate(&fine_grained(), &Options::default()));
+    let consts = security_consts(&common::generate(&fine_grained(), &[], &Options::default()).unwrap().files);
     assert!(
         consts.contains(
             &r#"&[&[(::honig::__private::Scheme::Bearer("pat"),&["issues:read"])],&[(::honig::__private::Scheme::Bearer("pat"),&["issues:write"])]]"#
@@ -1378,8 +1333,7 @@ fn an_unfillable_error_body_requires_error_response() {
         }}}),
         &json!({}),
     );
-    let spec = common::write("error-unfillable", &d, &[]);
-    let generated = crate::generate::generate(&spec, &Options::default()).expect("generates");
+    let generated = common::generate(&d, &[], &Options::default()).expect("generates");
     assert!(generated.diagnostics.is_empty(), "{:?}", generated.diagnostics);
     let server = squash(common::file(&generated.files, "server.rs"));
     assert!(server.contains("fnerror_response(rejection:Rejection)->::honig::Response;"), "{server}");
@@ -1401,7 +1355,7 @@ fn an_all_of_that_one_struct_cannot_hold_checks_each_member() {
             "Base": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string", "maxLength": 9}}},
             "Product": {"allOf": [{"$ref": "#/components/schemas/Base"}, second]}
         }});
-        let files = common::generate(&doc(&body, &schemas), &Options::default());
+        let files = common::generate(&doc(&body, &schemas), &[], &Options::default()).unwrap().files;
         [common::file(&files, "types.rs"), common::file(&files, "operations.rs")].concat()
     };
     let typed = generated(json!({"type": "object", "properties": {"sku": {"type": "string"}}}));
@@ -1535,8 +1489,7 @@ fn an_ignored_header_parameter_is_a_warning() {
     let params = [param("Accept"), param("Content-Type"), param("Authorization")];
     let paths = json!({"/a": {"get": {"operationId": "a", "parameters": params,
         "responses": {"204": {"description": "ok"}}}}});
-    let path = common::write("ignored-headers", &doc(&paths, &json!({})), &[]);
-    let made = crate::generate::generate(&path, &Options::default()).expect("generates");
+    let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default()).expect("generates");
     for i in ["0", "1", "2"] {
         let at = format!("/paths/~1a/get/parameters/{i}");
         let warned = made.diagnostics.iter().filter(|d| d.pointer == at && d.message.contains("is ignored")).count();
@@ -1565,10 +1518,8 @@ fn enum_names_by_position_warn() {
 fn a_schema_that_applies_itself_ends() {
     let me = json!({"$ref": "#/components/schemas/T"});
     let int = json!({"type": "integer"});
-    let made = |schemas: &Value| {
-        let path = common::write("self-applying", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
-        crate::generate::generate(&path, &Options::default())
-    };
+    let made =
+        |schemas: &Value| common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &Options::default());
     let integer = |schemas: Value| {
         let made = made(&schemas).unwrap_or_else(|d| panic!("{schemas}: {:?}", d.0));
         assert!(made.diagnostics.iter().any(|d| d.message.contains("9.4.1")), "{schemas}: a warning");
@@ -1605,8 +1556,8 @@ fn schemas_that_apply_each_other_keep_both_meanings() {
         "T": {"anyOf": [{"$ref": "#/components/schemas/U"}, {"type": "integer"}]},
         "U": {"anyOf": [{"$ref": "#/components/schemas/T"}, {"type": "string"}]},
     });
-    let path = common::write("apply-each-other", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
-    let made = crate::generate::generate(&path, &Options::default()).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let made = common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &Options::default())
+        .unwrap_or_else(|d| panic!("{:?}", d.0));
     let types = common::file(&made.files, "types.rs").to_owned();
     assert!(types.contains("TVariants {\n        Integer => Integer,\n        String => String1,\n    };"), "{types}");
     assert!(types.contains("UVariants {\n        Integer => Integer1,\n        String => String,\n    };"), "{types}");
@@ -1618,8 +1569,7 @@ fn schemas_that_apply_each_other_keep_both_meanings() {
 fn many_schemas_that_apply_each_other_end() {
     let to = |i: usize| json!({"$ref": format!("#/components/schemas/S{i}")});
     let made = |schemas: serde_json::Map<String, Value>| {
-        let path = common::write("apply-many", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
-        crate::generate::generate(&path, &Options::default())
+        common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &Options::default())
     };
     let ring = (0..30).map(|i| (format!("S{i}"), json!({"anyOf": [to((i + 1) % 30), {"type": "integer"}]})));
     made(ring.collect()).unwrap_or_else(|d| panic!("{:?}", d.0));
@@ -1643,8 +1593,9 @@ fn a_reference_that_an_id_sends_nowhere_names_the_id() {
     let paths = json!({"/products": {"get": {"operationId": "list", "responses": {"200": {"description": "ok",
         "content": {"application/json": {"schema": page}}}}}}});
     let products = json!({"schemas": {"Product": {"type": "object", "properties": {"sku": {"type": "string"}}}}});
-    let path = common::write("id-base", &doc(&paths, &products), &[]);
-    let Err(d) = crate::generate::generate(&path, &Options::default()) else { panic!("the reference resolves") };
+    let Err(d) = common::generate(&doc(&paths, &products), &[], &Options::default()) else {
+        panic!("the reference resolves")
+    };
     let message = d.0.iter().find(|d| d.pointer.ends_with("/items/items/$ref")).map(|d| d.message.as_str());
     let message = message.unwrap_or_else(|| panic!("{:?}", d.0));
     assert!(
@@ -1670,8 +1621,7 @@ fn a_one_of_of_the_same_schema_twice_fails() {
         let schemas = json!({"Candle": candle, "Jar": jar, "Item": {
             "oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
             "discriminator": {"propertyName": "kind"}}});
-        let path = common::write("same-branches", &doc(&json!({}), &json!({"schemas": schemas})), &[]);
-        crate::generate::generate(&path, &Options::default())
+        common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &Options::default())
     };
     let Err(d) = made(item("Candle", json!({})), item("Jar", json!({}))) else {
         panic!("the same schema twice generates")
@@ -1689,8 +1639,8 @@ fn a_one_of_of_the_same_schema_twice_fails() {
     made(candle, item("Jar", json!({}))).unwrap_or_else(|d| panic!("{:?}", d.0));
     // One pair of twins leaves the other branches: the `oneOf` still accepts an integer, with a warning.
     let flag = json!({"schemas": {"Flag": {"oneOf": [{"type": "boolean"}, {"type": "boolean"}, {"type": "integer"}]}}});
-    let path = common::write("same-branches-some", &doc(&json!({}), &flag), &[]);
-    let made = crate::generate::generate(&path, &Options::default()).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let made =
+        common::generate(&doc(&json!({}), &flag), &[], &Options::default()).unwrap_or_else(|d| panic!("{:?}", d.0));
     assert!(
         made.diagnostics.iter().any(|d| d.message.contains("#0 and #1 are the same schema")),
         "{:?}",
@@ -1702,8 +1652,9 @@ fn a_one_of_of_the_same_schema_twice_fails() {
 #[test]
 fn an_empty_enum_fails() {
     let empty = json!({"schemas": {"Grade": {"enum": []}}});
-    let path = common::write("empty-enum", &doc(&json!({}), &empty), &[]);
-    let Err(d) = crate::generate::generate(&path, &Options::default()) else { panic!("an empty enum generates") };
+    let Err(d) = common::generate(&doc(&json!({}), &empty), &[], &Options::default()) else {
+        panic!("an empty enum generates")
+    };
     assert!(d.0.iter().any(|d| d.pointer == "/components/schemas/Grade/enum"), "{:?}", d.0);
 }
 
@@ -1713,8 +1664,7 @@ fn an_empty_enum_fails() {
 #[test]
 fn a_schema_that_accepts_no_value_fails_only_where_it_must_be_met() {
     let made = |schema: Value| {
-        let path = common::write("must-meet", &doc(&json!({}), &json!({"schemas": {"Item": schema}})), &[]);
-        crate::generate::generate(&path, &Options::default())
+        common::generate(&doc(&json!({}), &json!({"schemas": {"Item": schema}})), &[], &Options::default())
     };
     let never = json!({"type": "string", "minLength": 5, "maxLength": 2});
     let empty = json!({"enum": []});
@@ -1736,8 +1686,7 @@ fn a_schema_that_accepts_no_value_fails_only_where_it_must_be_met() {
 #[test]
 fn a_schema_that_false_empties_fails() {
     let made = |schema: Value| {
-        let path = common::write("false-members", &doc(&json!({}), &json!({"schemas": {"Item": schema}})), &[]);
-        crate::generate::generate(&path, &Options::default())
+        common::generate(&doc(&json!({}), &json!({"schemas": {"Item": schema}})), &[], &Options::default())
     };
     for never in [json!({"allOf": [false]}), json!({"anyOf": [false]}), json!({"oneOf": [false]})] {
         assert!(made(never.clone()).is_err(), "{never} generates");
@@ -1761,8 +1710,8 @@ fn an_xml_body_that_stays_raw_text_is_a_warning() {
     for (schema, warns) in [(either, true), (object, false), (json!({"type": "string"}), false), (binary, false)] {
         let paths = json!({"/a": {"get": {"operationId": "a", "responses": {"200": {"description": "ok",
             "content": {"application/xml": {"schema": schema}}}}}}});
-        let path = common::write("xml-raw-text", &doc(&paths, &json!({})), &[]);
-        let made = crate::generate::generate(&path, &Options::default()).expect("a valid description generates");
+        let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default())
+            .expect("a valid description generates");
         let at = "/paths/~1a/get/responses/200/content/application~1xml/schema";
         let warned = made.diagnostics.iter().any(|d| d.pointer == at && d.message.contains("raw text"));
         assert_eq!(warned, warns, "{schema}: {:#?}", made.diagnostics);
@@ -1785,8 +1734,8 @@ fn an_xml_list_or_value_is_typed_and_a_root_without_a_name_is_a_warning() {
     ] {
         let paths = json!({"/a": {"get": {"operationId": "a", "responses": {"200": {"description": "ok",
             "content": {"application/xml": {"schema": schema}}}}}}});
-        let path = common::write("xml-root", &doc(&paths, &json!({})), &[]);
-        let made = crate::generate::generate(&path, &Options::default()).expect("a valid description generates");
+        let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default())
+            .expect("a valid description generates");
         let at = "/paths/~1a/get/responses/200/content/application~1xml/schema";
         let got: Vec<&str> = made.diagnostics.iter().filter(|d| d.pointer == at).map(|d| d.message.as_str()).collect();
         match warning {
@@ -1803,8 +1752,7 @@ fn a_component_link_with_an_operation_id_and_ref_fails_generation() {
     let mut d =
         doc(&json!({"/a": {"get": {"operationId": "a", "responses": {"204": {"description": "ok"}}}}}), &json!({}));
     d["components"]["links"] = json!({"Both": both});
-    let path = common::write("link-both", &d, &[]);
-    let err = crate::generate::generate(&path, &Options::default()).expect_err("must refuse");
+    let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
     assert!(
         err.iter().any(|d| d.pointer == "/components/links/Both" && d.message.contains("mutually exclusive")),
         "{:#?}",
