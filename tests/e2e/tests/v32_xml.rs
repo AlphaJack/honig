@@ -7,6 +7,7 @@ use honig::__private::new_response;
 use honig::__private::xml_decode;
 use honig::__private::xml_encode;
 use honig::http::HeaderValue;
+use std::sync::Arc;
 
 #[test]
 fn cdata_and_inline_nodes_on_the_wire() {
@@ -49,8 +50,8 @@ fn shipment() -> types::Shipment {
 
 /// The request that the generated client sends for `create_shipment` with `accept` in place of its own `Accept`.
 fn request(accept: &str) -> api::Request {
-    let sent = std::sync::Arc::new(std::sync::Mutex::new(None));
-    let keep = std::sync::Arc::clone(&sent);
+    let sent = Arc::new(std::sync::Mutex::new(None));
+    let keep = Arc::clone(&sent);
     let client = api::Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = Some(req);
         std::future::ready(new_response(500))
@@ -114,8 +115,8 @@ fn the_handler_sees_the_media_type_accept_chose() {
     for (accept, want) in
         [("application/xml", ops::create_shipment::Media::Xml), ("application/json", ops::create_shipment::Media::Json)]
     {
-        let seen = std::sync::Arc::new(MediaSeen::default());
-        let service = api::Server::new(std::sync::Arc::clone(&seen)).into_service();
+        let seen = Arc::new(MediaSeen::default());
+        let service = api::Server::new(Arc::clone(&seen)).into_service();
         honig::block_on(service.handle(request(accept)));
         assert_eq!(*seen.0.lock().unwrap(), Some(want), "{accept}");
     }

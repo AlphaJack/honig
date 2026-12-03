@@ -6,6 +6,7 @@ use honig::__private::new_response;
 use honig::__private::set_items;
 use honig::ReqwestTransport;
 use honig::Sse;
+use std::sync::Arc;
 use std::time::Duration;
 
 use assert_matches::assert_matches;
@@ -284,8 +285,8 @@ async fn follow(client: &api::Client, mut on_event: impl FnMut(types::ProductEve
 #[tokio::test]
 async fn the_feed_resumes_after_the_last_event_read() {
     let events = [("e1".to_owned(), created(0, "Acacia honey")), ("e2".to_owned(), created(1, "Chestnut honey"))];
-    let asked = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
-    let seen = std::sync::Arc::clone(&asked);
+    let asked = Arc::new(std::sync::Mutex::new(vec![]));
+    let seen = Arc::clone(&asked);
     // The first connection sends one event and closes. The second sends the next. The third finds the feed ended.
     let client = catalog(move |req| {
         let last = header(&req, "Last-Event-ID").map(str::to_owned);

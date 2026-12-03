@@ -170,11 +170,7 @@ async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once(
     let shop = Arc::new(Shop::default());
     let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-1")), "ann").unwrap();
     let service = api::Server::new(Arc::clone(&shop)).into_service();
-    let transport = tower::service_fn(move |req: api::Request| {
-        let answered = service.handle(req);
-        async move { Ok::<_, std::convert::Infallible>(answered.await) }
-    });
-    let anonymous = api::Client::new(transport);
+    let anonymous = api::Client::new(service);
 
     let forged = Pkce::new().unwrap();
     assert!(sign_in(&anonymous, &code, &forged).await.is_err(), "another verifier proves nothing");
