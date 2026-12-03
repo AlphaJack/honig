@@ -122,13 +122,12 @@ async fn serve(
     let listener = tokio::net::TcpListener::bind(addr).await?;
     let address = listener.local_addr()?;
     writeln!(out, "serving the honey shop on http://{address}")?;
-    let router = router(shop, metrics);
+    let router = router(Arc::new(shop), metrics);
     axum::serve(listener, router).with_graceful_shutdown(shutdown).await
 }
 
 /// Both APIs of one shop, each under the path of its description, and the metrics of their requests on `/metrics`.
-fn router(shop: Shop, metrics: Metrics) -> axum::Router {
-    let shop = Arc::new(shop);
+fn router(shop: Arc<Shop>, metrics: Metrics) -> axum::Router {
     let public_server = public::Server::new(Arc::clone(&shop));
     let internal_server = api::Server::new(shop);
     axum::Router::new()
