@@ -161,53 +161,39 @@ fn a_broken_action_is_reported_and_the_rest_still_apply() {
 
 #[test]
 fn generation_reads_the_description_through_its_overlays() {
-    let dir = super::common::scratch("overlay");
-    let spec = dir.join("openapi.yaml");
-    std::fs::write(
-        &spec,
-        "openapi: 3.1.0\ninfo: {title: t, version: '1'}\npaths:\n  /products:\n    get:\n      responses: {'204': {description: ok}}\n  /internal:\n    get:\n      responses: {'204': {description: ok}}\n",
-    )
-    .unwrap();
-    let overlay = dir.join("public.overlay.yaml");
-    std::fs::write(
-        &overlay,
-        "overlay: 1.2.0\ninfo: {title: public, version: '1'}\nactions:\n  - target: $.paths['/internal']\n    remove: true\n  - target: $.paths['/products'].get\n    update: {operationId: listProducts}\n",
-    )
-    .unwrap();
-    let opts = crate::emit::Options { overlays: vec![overlay], ..Default::default() };
-    let g = crate::generate::generate(&spec, &opts).unwrap();
+    let ok = json!({"get": {"responses": {"204": {"description": "ok"}}}});
+    let doc = json!({"openapi": "3.1.0", "info": {"title": "t", "version": "1"},
+        "paths": {"/products": ok, "/internal": ok}});
+    let overlay = json!({"overlay": "1.2.0", "info": {"title": "public", "version": "1"}, "actions": [
+        {"target": "$.paths['/internal']", "remove": true},
+        {"target": "$.paths['/products'].get", "update": {"operationId": "listProducts"}},
+    ]});
+    let path = std::path::Path::new(super::common::Memory::DIR).join("public.overlay.json");
+    let opts = crate::emit::Options { overlays: vec![path], ..Default::default() };
+    let g = super::common::generate(&doc, &[("public.overlay.json", &overlay)], &opts).unwrap();
     assert!(g.diagnostics.is_empty(), "{:?}", g.diagnostics);
     assert_eq!(g.operations, 1);
     let ops = g.files.iter().find(|(p, _)| p == "operations.rs").map(|(_, t)| t.as_str()).unwrap();
     assert!(ops.contains("pub mod list_products"), "{ops}");
-    std::fs::remove_dir_all(&dir).ok();
 }
 
 /// An overlay action that selects nothing fails `generate`: a `security` added to a path that was renamed would
 /// leave the operation public.
 #[test]
 fn an_overlay_action_that_selects_nothing_fails_generation() {
-    let dir = super::common::scratch("overlay-nothing");
-    let spec = dir.join("openapi.yaml");
-    std::fs::write(
-        &spec,
-        "openapi: 3.1.0\ninfo: {title: t, version: '1'}\npaths:\n  /a:\n    get:\n      operationId: a\n      responses: {'204': {description: ok}}\n",
-    )
-    .unwrap();
-    let overlay = dir.join("secure.overlay.yaml");
-    std::fs::write(
-        &overlay,
-        "overlay: 1.2.0\ninfo: {title: secure, version: '1'}\nactions:\n  - target: $.paths['/b'].get\n    update: {security: [{local: []}]}\n",
-    )
-    .unwrap();
-    let opts = crate::emit::Options { overlays: vec![overlay], ..Default::default() };
-    let err = crate::generate::generate(&spec, &opts).unwrap_err();
+    let doc = json!({"openapi": "3.1.0", "info": {"title": "t", "version": "1"},
+        "paths": {"/a": {"get": {"operationId": "a", "responses": {"204": {"description": "ok"}}}}}});
+    let overlay = json!({"overlay": "1.2.0", "info": {"title": "secure", "version": "1"}, "actions": [
+        {"target": "$.paths['/b'].get", "update": {"security": [{"local": []}]}},
+    ]});
+    let path = std::path::Path::new(super::common::Memory::DIR).join("secure.overlay.json");
+    let opts = crate::emit::Options { overlays: vec![path], ..Default::default() };
+    let err = super::common::generate(&doc, &[("secure.overlay.json", &overlay)], &opts).unwrap_err();
     assert!(
         err.iter().any(|d| d.level == crate::diag::Level::Error && d.pointer.ends_with("/actions/0/target")),
         "{:#?}",
         err.0
     );
-    std::fs::remove_dir_all(&dir).ok();
 }
 
 /// Every overlay of honig's fixtures, of the book and of these tests is version 1.2.0. The `spec-*` sets keep the
