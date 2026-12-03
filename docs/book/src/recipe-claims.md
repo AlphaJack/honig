@@ -8,7 +8,13 @@ Such a layer puts its claims in the extensions of each request that it accepts:
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:claims}}
 ```
 
-In your [`verify_` method](authentication.md), return those claims as the value of the scheme. The method doesn't check the credential again:
+The layer checks the token with a function of your own, such as the verification of a JWT:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:claims-layer}}
+```
+
+In your [`verify_` method](authentication.md), return those claims as the value of the scheme, and their roles as its scopes. The method doesn't check the credential again:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:claims-verify}}
@@ -16,6 +22,6 @@ In your [`verify_` method](authentication.md), return those claims as the value 
 
 Your handlers then get the claims in their `security` argument, like any other verified sender.
 
-The request still needs the credential that the description declares. Without it the server answers `401` before the method runs.
+Declare the scheme that your layer checks, here `type: http, scheme: bearer`. The request still needs that credential. Without it the server answers `401` before the method runs.
 
 Add your auth layer outside the server, as in [Order a middleware stack](recipe-stack.md).

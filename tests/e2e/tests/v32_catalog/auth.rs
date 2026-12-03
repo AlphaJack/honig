@@ -89,6 +89,7 @@ impl api::Api for Server {
 #[derive(Clone)]
 pub struct Claims {
     pub sub: String,
+    pub roles: Vec<String>,
 }
 // ANCHOR_END: claims
 
@@ -104,13 +105,17 @@ impl api::Api for Gated {
     type Bearer = String;
 
     /// The layer in front already checked the request, so the token is not checked again. The subject of the claims is
-    /// who sent the request, with no role. A request without claims gets `401`.
+    /// who sent the request, and the roles that the description knows are its scopes. A request without claims gets
+    /// `401`.
     async fn verify_bearer(
         &self,
         _: &str,
         req: &api::Request,
     ) -> Result<Option<api::Granted<String, ops::BearerScope>>, api::ApiError> {
-        Ok(req.extensions().get::<Claims>().map(|claims| api::Granted { value: claims.sub.clone(), scopes: vec![] }))
+        Ok(req.extensions().get::<Claims>().map(|claims| api::Granted {
+            value: claims.sub.clone(),
+            scopes: claims.roles.iter().filter_map(|role| ops::BearerScope::from_name(role)).collect(),
+        }))
     }
     // ANCHOR_END: claims-verify
 

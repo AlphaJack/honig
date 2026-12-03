@@ -37,13 +37,27 @@ fn web_app() -> axum::Router {
 }
 // ANCHOR_END: spa
 
-/// The auth layer of these tests: the bearer token is the subject of the claims.
+// ANCHOR: claims-layer
+/// Your auth layer: it attaches the claims of a bearer token that `verify_token` accepts. A request without them goes
+/// on, and the server answers it `401`.
 fn claims_layer(mut req: axum::extract::Request) -> axum::extract::Request {
-    let sub = req.headers().get("authorization").and_then(|v| v.to_str().ok()?.strip_prefix("Bearer "));
-    if let Some(sub) = sub.map(str::to_owned) {
-        req.extensions_mut().insert(Claims { sub });
+    let token = req.headers().get("authorization").and_then(|v| v.to_str().ok()?.strip_prefix("Bearer "));
+    if let Some(claims) = token.and_then(verify_token) {
+        req.extensions_mut().insert(claims);
     }
     req
+}
+// ANCHOR_END: claims-layer
+
+/// The claims of a token, or `None` for a token that nobody issued. Your own check goes here, such as the verification
+/// of a JWT or a lookup of a session. These tests know three tokens: ann is one of the staff.
+fn verify_token(token: &str) -> Option<Claims> {
+    let roles = match token {
+        "ann" => vec!["staff".to_owned()],
+        "bob" | "mallory" => vec![],
+        _ => return None,
+    };
+    Some(Claims { sub: token.to_owned(), roles })
 }
 
 fn with_claims() -> axum::Router {
@@ -131,6 +145,23 @@ async fn claims_become_who_is_calling() {
     assert_eq!(ann.headers()["x-next"], "ann");
     let anonymous = axum::http::Request::get("/api/internal/v1/products").body(axum::body::Body::empty()).unwrap();
     assert_eq!(with_claims().oneshot(anonymous).await.unwrap().status(), 401, "no claims, nobody");
+    let forged = get(with_claims(), "/api/internal/v1/products", Some("forged")).await;
+    assert_eq!(forged.status(), 401, "a token that verify_token refuses");
+}
+
+#[tokio::test]
+async fn the_roles_of_the_claims_are_the_scopes() {
+    let honey = types::Product::Jar(types::Jar::new(1, "Acacia honey".to_owned()));
+    let create = |token: &str| {
+        let req = axum::http::Request::post("/api/internal/v1/products")
+            .header("Authorization", format!("Bearer {token}"))
+            .header("Content-Type", "application/json")
+            .body(axum::body::Body::from(serde_json::to_vec(&honey).unwrap()))
+            .unwrap();
+        with_claims().oneshot(req)
+    };
+    assert_eq!(create("bob").await.unwrap().status(), 403, "bob has no role");
+    assert_eq!(create("ann").await.unwrap().status(), 501, "ann reaches the operation");
 }
 
 #[tokio::test]
