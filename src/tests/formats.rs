@@ -6,7 +6,8 @@ use crate::ir::types::Format;
 use crate::settings::FormatLibs;
 use serde_json::json;
 
-fn types_rs(jiff: bool) -> String {
+/// The `types.rs` of a shop whose `opens` is a `time`, with or without `jiff`.
+fn opening_time(jiff: bool) -> String {
     let doc = common::spec(
         "3.1.0",
         &json!({}),
@@ -16,11 +17,7 @@ fn types_rs(jiff: bool) -> String {
             "properties": {"opens": {"type": "string", "format": "time"}},
         }}}),
     );
-    let opts = crate::emit::Options {
-        rust: crate::emit::rust::Options { libs: FormatLibs { jiff, ..FormatLibs::default() }, ..Default::default() },
-        ..Default::default()
-    };
-    common::file(&common::generate(&doc, &[], &opts).unwrap().files, "types.rs").to_owned()
+    types_rs(&doc, FormatLibs { jiff, ..FormatLibs::default() })
 }
 
 /// `time` has an offset (`08:30:06Z`) that no `jiff` time type represents. It is Honig's `FullTime`, plain
@@ -28,7 +25,7 @@ fn types_rs(jiff: bool) -> String {
 #[test]
 fn time_is_a_full_time_with_any_date_library() {
     for (test, jiff) in [("time-jiff", true), ("time-none", false)] {
-        let t = types_rs(jiff);
+        let t = opening_time(jiff);
         assert!(t.contains("pub opens: ::honig::FullTime"), "{test}: {t}");
     }
 }
@@ -49,7 +46,7 @@ fn a_decimal_number_keeps_its_digits() {
     );
     let (_, diags) = common::build(&doc, &[]);
     assert!(diags.is_empty(), "{diags:#?}");
-    let t = types_rs_of(&doc);
+    let t = types_rs(&doc, FormatLibs::default());
     assert!(t.contains("pub amount: Option<::honig::Decimal>"), "{t}");
     // `decimal128` keeps its digits too, as the one type of every decimal128 number.
     assert!(t.contains("pub total: Option<::honig::Decimal128>"), "{t}");
@@ -59,8 +56,14 @@ fn a_decimal_number_keeps_its_digits() {
     assert!(t.contains("pub label: Option<::honig::DecimalStr>"), "{t}");
 }
 
-fn types_rs_of(doc: &serde_json::Value) -> String {
-    common::file(&common::generate(doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs").to_owned()
+/// The options that generate with `libs`.
+fn with_libs(libs: FormatLibs) -> crate::emit::Options {
+    crate::emit::Options { rust: crate::emit::rust::Options { libs, ..Default::default() }, ..Default::default() }
+}
+
+/// The `types.rs` that `doc` generates with `libs`.
+fn types_rs(doc: &serde_json::Value, libs: FormatLibs) -> String {
+    common::file(&common::generate(doc, &[], &with_libs(libs)).unwrap().files, "types.rs").to_owned()
 }
 
 /// `{type: string, format: decimal}` is checked text that keeps every digit, as `decimal128` is. The 28 significant
@@ -92,16 +95,7 @@ fn local_date_time_formats_use_the_date_library() {
             "ends": {"type": "string", "format": "time-local"}
         }}}}),
     );
-    let with = |jiff: bool| {
-        let opts = crate::emit::Options {
-            rust: crate::emit::rust::Options {
-                libs: FormatLibs { jiff, ..FormatLibs::default() },
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        common::file(&common::generate(&doc, &[], &opts).unwrap().files, "types.rs").to_owned()
-    };
+    let with = |jiff: bool| types_rs(&doc, FormatLibs { jiff, ..FormatLibs::default() });
     let jiff = with(true);
     assert!(
         jiff.contains("pub starts: ::honig::jiff::civil::DateTime")
@@ -121,14 +115,8 @@ fn a_pattern_beside_a_typed_format_is_checked_on_its_text() {
             "id": {"type": "string", "format": "uuid", "pattern": "^0"}
         }}}}),
     );
-    let opts = crate::emit::Options {
-        rust: crate::emit::rust::Options {
-            libs: FormatLibs { uuid: true, ..FormatLibs::default() },
-            ..Default::default()
-        },
-        ..crate::emit::Options::default()
-    };
-    let made = common::generate(&doc, &[], &opts).expect("a valid description generates");
+    let made = common::generate(&doc, &[], &with_libs(FormatLibs { uuid: true, ..FormatLibs::default() }))
+        .expect("a valid description generates");
     let types = common::file(&made.files, "types.rs").split_whitespace().collect::<String>();
     assert!(
         types.contains("lettext=::honig::__private::format_text(&value);::honig::__private::check_pattern("),
@@ -154,9 +142,7 @@ fn a_named_type_holds_its_format_with_the_text_checked() {
     let mut libs = FormatLibs { jiff: true, ..FormatLibs::default() };
     libs.named.insert(Format::DateTime, named("crate::Stamp"));
     libs.named.insert(Format::Email, named("crate::Mail"));
-    let opts =
-        crate::emit::Options { rust: crate::emit::rust::Options { libs, ..Default::default() }, ..Default::default() };
-    let t = common::file(&common::generate(&doc, &[], &opts).unwrap().files, "types.rs").to_owned();
+    let t = types_rs(&doc, libs);
     assert!(t.contains("pub placed: crate::Stamp"), "{t}");
     assert!(t.contains("pub day: ::honig::jiff::civil::Date"), "the other date formats keep the library: {t}");
     assert!(t.contains("pub contact: Option<crate::Mail>"), "{t}");
