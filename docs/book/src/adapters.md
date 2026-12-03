@@ -55,16 +55,16 @@ The `into_service()` of a server is also a transport. A client built on it sends
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:loopback}}
 ```
 
-To test code that calls the API, serve a fake: your own `Api` that answers what the test needs. Each answer is a variant of the operation's `Response`, so a fake can't answer what the description doesn't allow:
+To test code that calls the API, serve a stub: your own `Api` that returns the answers the test needs. Each answer is a variant of the operation's `Response`, so a stub can't answer what the description doesn't allow:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/fake.rs:fake}}
+{{#include ../../../tests/e2e/tests/v32_catalog/stub.rs:stub}}
 ```
 
-The test builds the client on the fake and calls the code under test:
+The test builds the client on the stub and calls the code under test:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/fake.rs:fake-test}}
+{{#include ../../../tests/e2e/tests/v32_catalog/stub.rs:stub-test}}
 ```
 
 ## Set timeouts and headers
