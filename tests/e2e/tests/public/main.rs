@@ -273,3 +273,12 @@ fn a_refusal_names_the_trace_of_its_request() {
         assert_eq!(json(&resp)["instance"], format!("urn:trace:{trace}"));
     }
 }
+
+/// The `Debug` of a server and of its service shows the settings and not your `Api`.
+#[test]
+fn a_server_debugs_as_its_settings() {
+    let server = api::Server::new(shop());
+    let settings = "config: Config { max_body_bytes: 16777216, .. }, ..";
+    assert_eq!(format!("{server:?}"), format!("Server {{ {settings} }}"));
+    assert_eq!(format!("{:?}", server.into_service()), format!("ApiService {{ {settings} }}"));
+}
