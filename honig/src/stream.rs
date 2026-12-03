@@ -1422,4 +1422,16 @@ mod tests {
         *req.body_mut() = Body::from(body("x"));
         assert!(super::resendable(&req).is_none());
     }
+
+    /// A decoding stream sent on as a body sends what it has not yet returned: the records that arrived after the one
+    /// that it returned, the rest of a record that arrived in part, then the body still to come.
+    #[test]
+    fn a_stream_sent_on_sends_what_it_did_not_return() {
+        let pieces = ["data: 1\n\ndata: 2\n\ndata", ": 3\n\n"].map(|p| Ok(Bytes::from_static(p.as_bytes())));
+        let mut stream: ItemStream<i32> =
+            ItemStream::new(Some(200), ByteStream::chunks(futures_util::stream::iter(pieces), None), Framing::Sse);
+        assert_eq!(crate::block_on(stream.next()).map(Result::unwrap), Some(1));
+        let body = Items::Stream(stream).into_body(Framing::Sse).unwrap();
+        assert_eq!(crate::block_on(body.collect()).unwrap(), &b"data: 2\n\ndata: 3\n\n"[..]);
+    }
 }
