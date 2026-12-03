@@ -1432,4 +1432,23 @@ mod tests {
         let body = Items::Stream(stream).into_body(Framing::Sse).unwrap();
         assert_eq!(crate::block_on(body.collect()).unwrap(), &b"data: 2\n\ndata: 3\n\n"[..]);
     }
+
+    /// A sequence that arrives an item at a time: the item past `max` and a repeated one are errors, and so is an end
+    /// short of `min`, once.
+    #[test]
+    fn a_counted_sequence_checks_each_item_and_its_end() {
+        let limits = super::Limits { min: Some(3), max: Some(3), unique: true };
+        let mut counted = super::Counted {
+            limits,
+            count: 0,
+            seen: std::collections::BTreeSet::default(),
+            key: |n: &u32| Some(n.to_string()),
+            short: false,
+        };
+        assert!(counted.admit(None, 1).is_ok() && counted.admit(None, 2).is_ok());
+        assert_eq!(counted.at_end(None).map(|e| e.to_string().contains("at least 3 items")), Some(true));
+        assert!(counted.at_end(None).is_none(), "once");
+        assert!(counted.admit(None, 1).unwrap_err().to_string().contains("unique"));
+        assert!(counted.admit(None, 4).unwrap_err().to_string().contains("at most 3"));
+    }
 }

@@ -251,3 +251,20 @@ fn an_event_arrives_before_the_body_ends() {
     assert_eq!(stream.retry(), Duration::from_millis(1500));
     assert!(stream.next().now_or_never().is_none(), "the rest of `b` has not arrived");
 }
+
+/// Records in memory go out in order, after the `retry` that the server sets.
+#[test]
+fn records_in_memory_follow_the_retry() {
+    let records = [Sse::Item("a".to_owned()), Sse::with_id("7", "b".to_owned())];
+    let body = served(Items::from_events(records).retry(Duration::from_millis(1500)));
+    assert_eq!(body, "retry: 1500\n\ndata: \"a\"\n\nid: 7\ndata: \"b\"\n\n");
+}
+
+/// A byte order mark at the start of a stream is skipped, also when it arrives split across pieces.
+#[test]
+fn a_split_byte_order_mark_is_skipped() {
+    let pieces = [&b"\xef"[..], b"\xbb", b"\xbfdata: \"a\"\n\n"].map(|p| Ok(Bytes::from_static(p)));
+    let mut stream: ItemStream<String> =
+        ItemStream::new(Some(200), ByteStream::chunks(futures_util::stream::iter(pieces), None), Framing::Sse);
+    assert_eq!(drain(&mut stream).into_iter().map(Result::unwrap).collect::<Vec<_>>(), ["a"]);
+}
