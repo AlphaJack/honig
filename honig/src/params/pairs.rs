@@ -38,7 +38,7 @@ pub type Query<'a> = [(Cow<'a, str>, Cow<'a, str>)];
 /// Returns the trimmed (name, value) pairs of a `Cookie` header.
 #[cfg(feature = "cookie")]
 pub(crate) fn cookie_pairs(header: &str) -> impl Iterator<Item = (&str, &str)> {
-    cookie::Cookie::split_parse(header).filter_map(Result::ok).filter_map(|c| Some((c.name_raw()?, c.value_raw()?)))
+    cookie::Cookie::split_parse(header).filter_map(Result::ok).filter_map(|c| c.name_raw().zip(c.value_raw()))
 }
 
 /// Parses a `Cookie` header into (name, value) pairs.

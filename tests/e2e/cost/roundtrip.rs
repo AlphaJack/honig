@@ -312,7 +312,10 @@ pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
             Seen::Done
         }
         Kind::Download => Seen::Bytes(call(r, get("/dl/exports/x", "application/zip"), 200).await?.to_vec()),
-        Kind::JsonGet => Seen::Names(json(&call(r, get("/dl/exports/x/manifest", "application/json"), 200).await?)?),
+        Kind::JsonGet => {
+            let manifest = call(r, get("/dl/exports/x/manifest", "application/json"), 200).await?;
+            Seen::Names(json(&manifest)?)
+        }
         Kind::JsonPut => {
             let body = serde_json::to_vec(&c.manifest).map_err(|e| e.to_string())?;
             call(r, post("PUT", "/dl/exports/x/manifest", "application/json", body), 204).await?;

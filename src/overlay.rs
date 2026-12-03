@@ -155,7 +155,8 @@ fn run(doc: &mut Value, overlay: &Value, action: &Value, append_arrays: bool) ->
             (Some(_), Some(_)) => return Err(ActionError::UpdateAndCopy),
             (Some(update), None) => Change::Merge(update.clone()),
             (None, Some(copy)) => {
-                let source = select(doc, copy.as_str().ok_or(ActionError::CopyNotPath)?)?;
+                let copy = copy.as_str().ok_or(ActionError::CopyNotPath)?;
+                let source = select(doc, copy)?;
                 let [path] = source.as_slice() else { return Err(ActionError::CopyCount(source.len())) };
                 // Selected from this document a moment ago: the node is there.
                 Change::Merge(node(doc, path).cloned().unwrap_or_default())

@@ -44,7 +44,7 @@ fn decode_parts(v: Value) -> Option<Value> {
         Value::String(s) => Value::String(pct_decode(&s)?),
         Value::Array(a) => Value::Array(a.into_iter().map(decode_parts).collect::<Option<_>>()?),
         Value::Object(o) => {
-            Value::Object(o.into_iter().map(|(k, v)| Some((pct_decode(&k)?, decode_parts(v)?))).collect::<Option<_>>()?)
+            Value::Object(o.into_iter().map(|(k, v)| pct_decode(&k).zip(decode_parts(v))).collect::<Option<_>>()?)
         }
         other @ (Value::Null | Value::Bool(_) | Value::Number(_)) => other,
     })

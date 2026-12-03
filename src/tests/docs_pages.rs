@@ -84,21 +84,21 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         "impl<O: Operations, L> Server<O, L> {",
         &["operation_layer", "into_service", "into_router"],
     )?;
+    let runtime = read(&runtime_toml)?;
+    let reconnect = read(&reconnect_rs)?;
+    let error = read(&error_rs)?;
+    let auth = read(&auth_rs)?;
     Ok(vec![
         ("cli-help.txt", root.join("src").join("cli.rs"), crate::cli::usage()),
         ("server-options.md", service_rs.clone(), plain_links(&server)),
-        ("features.md", runtime_toml.clone(), features_page(&read(&runtime_toml)?, turned_on)?),
+        ("features.md", runtime_toml, features_page(&runtime, turned_on)?),
         ("server-steps.md", service_rs.clone(), plain_links(&module_docs(&service))),
         ("ranges.md", range_rs.clone(), plain_links(&module_docs(&read(&range_rs)?))),
-        (
-            "reconnect.md",
-            reconnect_rs.clone(),
-            plain_links(&item_docs(&read(&reconnect_rs)?, "    pub fn reconnecting")?),
-        ),
-        ("errors.md", error_rs.clone(), plain_links(&variants_page(&read(&error_rs)?, "pub enum ClientError")?)),
+        ("reconnect.md", reconnect_rs, plain_links(&item_docs(&reconnect, "    pub fn reconnecting")?)),
+        ("errors.md", error_rs, plain_links(&variants_page(&error, "pub enum ClientError")?)),
         ("formats.md", formats_rs.clone(), plain_links(&formats_page(&read(&formats_rs)?))),
         ("settings.md", root.join("src").join("settings.rs"), settings_page()),
-        ("verified.md", auth_rs.clone(), plain_links(&item_docs(&read(&auth_rs)?, "pub struct Verified")?)),
+        ("verified.md", auth_rs, plain_links(&item_docs(&auth, "pub struct Verified")?)),
         ("operation-layer.md", service_rs, plain_links(&item_docs(&service, "    pub fn operation_layer")?)),
         ("upgrade-v20.md", v20.clone(), module_docs(&read(&v20)?)),
         ("upgrade-v30.md", v30.clone(), module_docs(&read(&v30)?)),
@@ -277,7 +277,8 @@ fn methods_page(source: &str, item: &str, block: &str, elsewhere: &[&str]) -> Re
     let lines: Vec<&str> = source.lines().collect();
     let find =
         |prefix: &str| lines.iter().position(|l| l.starts_with(prefix)).with_context(|| format!("no `{prefix}`"));
-    let (item_at, start) = (find(item)?, find(block)?);
+    let item_at = find(item)?;
+    let start = find(block)?;
     let mut page = docs_before(&lines, item_at).join("\n") + "\n";
     for (i, line) in lines.iter().enumerate().skip(start + 1) {
         if *line == "}" {

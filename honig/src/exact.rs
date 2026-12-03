@@ -96,7 +96,8 @@ pub(crate) fn hash(text: &str, state: &mut impl std::hash::Hasher) {
 /// Compares two decimal numbers exactly. `None` when either is not decimal text.
 #[must_use]
 pub(crate) fn compare(a: &str, b: &str) -> Option<Ordering> {
-    let (a, b) = (Parts::of(a)?, Parts::of(b)?);
+    let a = Parts::of(a)?;
+    let b = Parts::of(b)?;
     let sign = |p: &Parts<'_>| {
         if p.len() == 0 {
             0
@@ -126,7 +127,8 @@ pub(crate) fn compare(a: &str, b: &str) -> Option<Ordering> {
 /// not.
 #[must_use]
 pub fn is_multiple(value: &str, of: &str) -> Option<bool> {
-    let (v, m) = (Parts::of(value)?, Parts::of(of)?);
+    let v = Parts::of(value)?;
+    let m = Parts::of(of)?;
     if m.negative || m.len() == 0 {
         return None;
     }
@@ -191,7 +193,8 @@ pub(crate) fn f64_is_multiple(value: f64, of: &str) -> Option<bool> {
     }
     let n = n.abs() as u64;
     if e > 0 {
-        let unit = u64::from(DIGIT_BASE).checked_pow(u32::try_from(e).ok()?)?;
+        let digits = u32::try_from(e).ok()?;
+        let unit = u64::from(DIGIT_BASE).checked_pow(digits)?;
         return Some(n.is_multiple_of(c.checked_mul(unit)?));
     }
     Some(n.is_multiple_of(c))
@@ -201,7 +204,8 @@ pub(crate) fn f64_is_multiple(value: f64, of: &str) -> Option<bool> {
 #[must_use]
 pub(crate) fn int_is_multiple(value: i128, of: &str) -> Option<bool> {
     let (c, e) = coefficient(of)?;
-    let power = u128::from(DIGIT_BASE).checked_pow(u32::try_from(e.unsigned_abs()).ok()?)?;
+    let digits = u32::try_from(e.unsigned_abs()).ok()?;
+    let power = u128::from(DIGIT_BASE).checked_pow(digits)?;
     let v = value.unsigned_abs();
     if e >= 0 {
         Some(v.is_multiple_of(u128::from(c).checked_mul(power)?))
