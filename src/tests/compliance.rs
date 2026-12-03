@@ -198,25 +198,38 @@ fn a_description_with_an_unknown_field_fails_generation() {
     }
 }
 
-/// Two names that are one item in Rust fail generation: the later would be numbered by its place in the document, so a
-/// reorder of the paths would make `delete_user` delete from the archive.
+/// Two operations that are one item in Rust fail generation: the later would be numbered by its place in the
+/// document, so a reorder of the paths would make `delete_user` delete from the archive.
 #[test]
-fn two_names_of_one_rust_item_fail_generation() {
+fn two_operations_of_one_rust_item_fail_generation() {
     let ok = json!({"204": {"description": "ok"}});
     let params = json!([{"in": "path", "name": "id", "required": true, "schema": {"type": "string"}}]);
     let operations = json!({
         "/live/users/{id}": {"delete": {"operationId": "delete-user", "parameters": params, "responses": ok}},
         "/archive/users/{id}": {"delete": {"operationId": "deleteUser", "parameters": params, "responses": ok}}
     });
-    let schema = json!({"type": "object"});
-    let components = json!({"schemas": {"billing_address": schema, "BillingAddress": schema}});
-    for (name, d) in
-        [("same-item-operations", doc(&operations, &json!({}))), ("same-item-components", doc(&json!({}), &components))]
+    for options in [Options::default(), client_only()] {
+        let err = common::generate(&doc(&operations, &json!({})), &[], &options).expect_err("same-item-operations");
+        assert!(err.iter().any(|d| d.message.contains("map to the same item in Rust")), "{:#?}", err.0);
+    }
+}
+
+/// Two component names that are one name in Rust are both valid: the later in sorted order is numbered, with a warning
+/// at its pointer. A reorder of the components renames nothing.
+#[test]
+fn two_components_of_one_rust_name_are_numbered_in_sorted_order() {
+    let code = json!({"type": "object", "properties": {"code": {"type": "integer"}}});
+    let text = json!({"type": "object", "properties": {"text": {"type": "string"}}});
+    for components in
+        [json!({"schemas": {"Error": code, "error": text}}), json!({"schemas": {"error": text, "Error": code}})]
     {
-        for options in [Options::default(), client_only()] {
-            let err = common::generate(&d, &[], &options).expect_err(name);
-            assert!(err.iter().any(|d| d.message.contains("map to the same item in Rust")), "{name}: {:#?}", err.0);
-        }
+        let generated = common::generate(&doc(&json!({}), &components), &[], &Options::default()).unwrap();
+        let types = common::file(&generated.files, "types.rs");
+        let body =
+            |name: &str| types.split(&format!("pub struct {name} {{")).nth(1).unwrap().split('}').next().unwrap();
+        assert!(body("Error").contains("pub code:") && body("Error2").contains("pub text:"), "{types}");
+        let warned = generated.diagnostics.iter().filter(|d| d.pointer == "/components/schemas/error").count();
+        assert_eq!(warned, 1, "{:#?}", generated.diagnostics.0);
     }
 }
 

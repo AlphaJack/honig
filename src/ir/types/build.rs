@@ -12,7 +12,7 @@ use super::{
     TypeId, TypeSpace, UnionMode, XmlHint,
 };
 use crate::diag::Diagnostics;
-use crate::ir::names::{Name, Reserved, unique};
+use crate::ir::names::{Name, Reserved, unique, unique_sorted};
 use crate::json;
 use crate::json::join;
 use crate::json::{Doc, pointer};
@@ -52,8 +52,6 @@ pub(crate) struct Builder<'a> {
     /// Named types built so far.
     pub defs: Vec<TypeDef>,
     names: BTreeSet<String>,
-    /// Names of the component schemas reserved so far: two that are one item in Rust are an error.
-    components: BTreeSet<String>,
     /// Names that operations start from. They are the names that the target keeps for itself as `unique` records them.
     pub(crate) reserved_operations: BTreeSet<String>,
     /// Pointer of a schema to its named type.
@@ -111,7 +109,6 @@ impl<'a> Builder<'a> {
             dynamic: crate::schema_ids::dynamic(&doc.root),
             defs: vec![],
             names: BTreeSet::new(),
-            components: BTreeSet::new(),
             reserved_operations: crate::ir::names::reserved(reserved.operations),
             by_ptr: BTreeMap::new(),
             claimed: BTreeMap::new(),
@@ -134,9 +131,28 @@ impl<'a> Builder<'a> {
     pub(crate) fn components(&mut self) {
         let Some(Value::Object(schemas)) = pointer(&self.doc.root, "/components/schemas").cloned() else { return };
         let mut ids = vec![];
-        for (name, schema) in &schemas {
+        // Names that clash in Rust are numbered in the sorted order of the component names, so a reorder of the
+        // description renames nothing: `Error` stays `Error` and `error` becomes `Error2`.
+        let wire = |name: &String| (name.len(), name.clone());
+        let group = schemas.keys().map(|name| (Name::new(name), wire(name))).collect();
+        let named = unique_sorted(group, &mut self.names.clone());
+        for ((name, schema), rust) in schemas.iter().zip(named) {
             let ptr = join("/components/schemas", name);
-            let id = self.reserve(&Name::new(name), &ptr);
+            let base = Name::new(name);
+            if rust.key() != base.key() {
+                let kept =
+                    schemas.keys().filter(|other| Name::new(other).key() == base.key()).min_by_key(|other| wire(other));
+                let other = kept.map_or_else(String::new, |other| format!(" `{}`", join("/components/schemas", other)));
+                self.diags.warning(
+                    &ptr,
+                    format!(
+                        "this component and{other} map to the same name in Rust: it is `{}` and the other keeps `{}`",
+                        rust.pascal(),
+                        base.pascal()
+                    ),
+                );
+            }
+            let id = self.reserve(&rust, &ptr);
             // A component that only points at a schema without a name of its own (`#/x-ext/<hash>` of a bundler)
             // is that schema under the name of the component. References to either reach it. The first claims it.
             // A later one is an alias.
@@ -209,17 +225,6 @@ impl<'a> Builder<'a> {
     }
 
     fn reserve(&mut self, name: &Name, ptr: &str) -> TypeId {
-        if ptr.strip_prefix("/components/schemas/").is_some_and(|t| !t.contains('/'))
-            && !self.components.insert(name.key())
-        {
-            self.diags.error(
-                ptr,
-                format!(
-                    "this component and an earlier one map to the same item in Rust: rename one (`{}`)",
-                    name.snake()
-                ),
-            );
-        }
         let name = unique(name.clone(), &mut self.names);
         let id = TypeId(self.defs.len());
         self.defs.push(TypeDef {
