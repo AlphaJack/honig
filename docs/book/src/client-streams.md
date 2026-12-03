@@ -59,6 +59,20 @@ An operation with a binary response has two methods. Both return the `Response` 
 | Each chunk as it arrives | `<op>_stream`. It returns before the body arrives. Then `body.next().await`, because a `Blob` is a `Stream` of its chunks. |
 | The media type that the server sent | `body.media()` |
 
+### Resume a download
+
+A description that declares a `Range` header and a `206` response lets a client ask for the bytes it lacks. The lab that certifies the shop's honey does:
+
+```yaml
+{{#include ../../../examples/shop/lab.yaml:range}}
+```
+
+The `206` variant has the `Content-Range` that says which bytes came:
+
+```rust
+{{#include ../../../tests/e2e/tests/lab.rs:resume}}
+```
+
 ### Upload
 
 Build the `Blob` that fits your upload:

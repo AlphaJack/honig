@@ -1,0 +1,38 @@
+openapi: 3.2.0
+info: {title: Lab, version: "1"}
+servers:
+  - url: https://lab.example.com/v1
+paths:
+  /certificates/{batch}:
+    get:
+      operationId: getCertificate
+      summary: The certificate of analysis of a batch of honey, as PDF
+      parameters:
+        - name: batch
+          in: path
+          required: true
+          schema:
+            type: string
+        # ANCHOR: range
+        - name: Range
+          in: header
+          description: One byte range, such as `bytes=1000-` to resume a download
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The whole certificate
+          content:
+            application/pdf: {}
+        '206':
+          description: The bytes of the requested range
+          headers:
+            Content-Range:
+              required: true
+              schema:
+                type: string
+          content:
+            application/pdf: {}
+        # ANCHOR_END: range
+        '404':
+          description: No certificate for this batch
