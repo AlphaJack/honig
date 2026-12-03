@@ -910,7 +910,19 @@ pub(crate) fn free_field(s: &crate::ir::types::Struct, base: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{grouped, lit, rustdoc};
+    use super::{WORD, box_plan, grouped, lit, rustdoc};
+
+    /// The largest variant is boxed while it stays 128 bytes or more above the next one and has a part to box.
+    #[test]
+    fn only_a_variant_far_above_the_next_is_boxed() {
+        assert_eq!(box_plan(&[(400, Some(380)), (40, None)]), [true, false]);
+        assert_eq!(box_plan(&[(160, Some(150)), (40, None)]), [false, false], "less than 128 bytes above");
+        assert_eq!(box_plan(&[(400, None), (40, Some(32))]), [false, false], "nothing to box");
+        assert_eq!(box_plan(&[(400, Some(WORD)), (40, None)]), [false, false], "boxing a word saves nothing");
+        assert_eq!(box_plan(&[(400, Some(380))]), [false], "one variant");
+        let both = box_plan(&[(600, Some(580)), (400, Some(380)), (40, None)]);
+        assert_eq!(both, [true, true, false], "the next largest is boxed in turn");
+    }
 
     #[test]
     fn literals_escape_everything() {
