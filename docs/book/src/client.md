@@ -27,7 +27,7 @@ Each example below is a function that accepts the client, like the commands of t
 When a browser, the cookie store of the HTTP client or a layer of the transport sends the cookie of a scheme, call `with_<scheme>_from_transport()` in place of `with_<scheme>(value)`. The client then sends no `Cookie` header of its own. The internal API has no such scheme. The [public API](authentication.md#two-credentials-at-once) of the shop does: its checkout needs the `session` cookie of the shopper and the CSRF token of the session.
 
 ```rust
-{{#include ../../../tests/e2e/tests/public/main.rs:cookie-from-transport}}
+{{#include ../../../examples/shop/browser.rs:cookie-from-transport}}
 ```
 
 ## Pass parameters
