@@ -73,8 +73,6 @@ pub use builder::BuildError;
 pub use builder_typestate::{Given, Set, Unset, put};
 pub use bytes::Bytes;
 pub use checks::{InstanceLocation, Violation};
-#[cfg(all(feature = "client", feature = "cookie"))]
-pub use client::auth::{CookieCredential, CookieJar};
 #[cfg(feature = "client")]
 pub use client::auth::{Credential, TokenSource};
 #[cfg(feature = "oauth")]
