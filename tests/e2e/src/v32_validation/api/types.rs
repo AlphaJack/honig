@@ -291,10 +291,10 @@ impl Reach {
 ::honig::checked_impls!(Reach, ReachVariants);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Slug {
-    Empty(SlugEmpty),
-    String1(SlugString1),
+    EmptySlug(SlugEmptySlug),
+    WordSlug(SlugWordSlug),
 }
-::honig::union_serialize!(Slug { Empty, String1 });
+::honig::union_serialize!(Slug { EmptySlug, WordSlug });
 impl<'de> serde::Deserialize<'de> for Slug {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -304,16 +304,16 @@ impl<'de> serde::Deserialize<'de> for Slug {
         let fit_1 = v.kind() == ::honig::__private::Kind::String;
         let mut first: Option<String> = None;
         if fit_0 {
-            match v.decode_ref::<SlugEmpty>() {
-                Ok(x) => return Ok(Self::Empty(x)),
+            match v.decode_ref::<SlugEmptySlug>() {
+                Ok(x) => return Ok(Self::EmptySlug(x)),
                 Err(e) => {
                     first.get_or_insert(e.to_string());
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<SlugString1>() {
-                Ok(x) => return Ok(Self::String1(x)),
+            match v.decode_ref::<SlugWordSlug>() {
+                Ok(x) => return Ok(Self::WordSlug(x)),
                 Err(e) => {
                     first.get_or_insert(e.to_string());
                 }
@@ -326,14 +326,14 @@ impl<'de> serde::Deserialize<'de> for Slug {
         )
     }
 }
-impl From<SlugEmpty> for Slug {
-    fn from(branch: SlugEmpty) -> Self {
-        Self::Empty(branch)
+impl From<SlugEmptySlug> for Slug {
+    fn from(branch: SlugEmptySlug) -> Self {
+        Self::EmptySlug(branch)
     }
 }
-impl From<SlugString1> for Slug {
-    fn from(branch: SlugString1) -> Self {
-        Self::String1(branch)
+impl From<SlugWordSlug> for Slug {
+    fn from(branch: SlugWordSlug) -> Self {
+        Self::WordSlug(branch)
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
@@ -397,10 +397,10 @@ impl ::honig::__private::XmlShape for NarrowStamp {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Code {
-    String1(CodeString1),
-    String2(CodeString2),
+    ShortCode(CodeShortCode),
+    WordCode(CodeWordCode),
 }
-::honig::union_serialize!(Code { String1, String2 });
+::honig::union_serialize!(Code { ShortCode, WordCode });
 impl<'de> serde::Deserialize<'de> for Code {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -412,10 +412,10 @@ impl<'de> serde::Deserialize<'de> for Code {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<CodeString1>() {
+            match v.decode_ref::<CodeShortCode>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::String1(x));
+                    found.get_or_insert(Self::ShortCode(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -423,10 +423,10 @@ impl<'de> serde::Deserialize<'de> for Code {
             }
         }
         if fit_1 {
-            match v.decode_ref::<CodeString2>() {
+            match v.decode_ref::<CodeWordCode>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::String2(x));
+                    found.get_or_insert(Self::WordCode(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -451,14 +451,14 @@ impl<'de> serde::Deserialize<'de> for Code {
         )
     }
 }
-impl From<CodeString1> for Code {
-    fn from(branch: CodeString1) -> Self {
-        Self::String1(branch)
+impl From<CodeShortCode> for Code {
+    fn from(branch: CodeShortCode) -> Self {
+        Self::ShortCode(branch)
     }
 }
-impl From<CodeString2> for Code {
-    fn from(branch: CodeString2) -> Self {
-        Self::String2(branch)
+impl From<CodeWordCode> for Code {
+    fn from(branch: CodeWordCode) -> Self {
+        Self::WordCode(branch)
     }
 }
 ::honig::object! {
@@ -639,10 +639,10 @@ impl TwoElses {
 ::honig::checked_impls!(TwoElses, TwoElsesProperties);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LooseKind {
-    Kind(LooseKindKind),
-    Object1(LooseKindObject1),
+    A(LooseKindKindA),
+    B(LooseKindKindB),
 }
-::honig::union_serialize!(LooseKind { Kind, Object1 });
+::honig::union_serialize!(LooseKind { A, B });
 impl<'de> serde::Deserialize<'de> for LooseKind {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -693,16 +693,16 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.decode_ref::<LooseKindKind>() {
-                        Ok(x) => return Ok(Self::Kind(x)),
+                    match v.decode_ref::<LooseKindKindA>() {
+                        Ok(x) => return Ok(Self::A(x)),
                         Err(e) => {
                             first.get_or_insert(e.to_string());
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.decode_ref::<LooseKindObject1>() {
-                        Ok(x) => return Ok(Self::Object1(x)),
+                    match v.decode_ref::<LooseKindKindB>() {
+                        Ok(x) => return Ok(Self::B(x)),
                         Err(e) => {
                             first.get_or_insert(e.to_string());
                         }
@@ -718,14 +718,14 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
         )
     }
 }
-impl From<LooseKindKind> for LooseKind {
-    fn from(branch: LooseKindKind) -> Self {
-        Self::Kind(branch)
+impl From<LooseKindKindA> for LooseKind {
+    fn from(branch: LooseKindKindA) -> Self {
+        Self::A(branch)
     }
 }
-impl From<LooseKindObject1> for LooseKind {
-    fn from(branch: LooseKindObject1) -> Self {
-        Self::Object1(branch)
+impl From<LooseKindKindB> for LooseKind {
+    fn from(branch: LooseKindKindB) -> Self {
+        Self::B(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
@@ -778,10 +778,10 @@ impl WideByte {
 ::honig::checked_num_impls!(WideByte, u8);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Tree {
-    Object2(TreeObject2),
-    Object1(TreeObject1),
+    TextTree(TreeTextTree),
+    NumberTree(TreeNumberTree),
 }
-::honig::union_serialize!(Tree { Object1, Object2 });
+::honig::union_serialize!(Tree { NumberTree, TextTree });
 impl Tree {
     fn decide<E: serde::de::Error>(
         v: &::honig::__private::Content<'_>,
@@ -814,10 +814,10 @@ impl Tree {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if won.is_none_or(|w| w == 1usize) && fit_1 {
-            match v.decode_ref::<TreeObject1>() {
+            match v.decode_ref::<TreeNumberTree>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Object1(x));
+                    found.get_or_insert(Self::NumberTree(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -825,10 +825,10 @@ impl Tree {
             }
         }
         if won.is_none_or(|w| w == 0usize) && fit_0 {
-            match v.decode_ref::<TreeObject2>() {
+            match v.decode_ref::<TreeTextTree>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Object2(x));
+                    found.get_or_insert(Self::TextTree(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -854,8 +854,8 @@ impl Tree {
     }
     const fn branch(&self) -> usize {
         match self {
-            Self::Object2(_) => 0usize,
-            Self::Object1(_) => 1usize,
+            Self::TextTree(_) => 0usize,
+            Self::NumberTree(_) => 1usize,
         }
     }
 }
@@ -874,31 +874,31 @@ impl<'de> serde::Deserialize<'de> for Tree {
         out
     }
 }
-impl From<TreeObject2> for Tree {
-    fn from(branch: TreeObject2) -> Self {
-        Self::Object2(branch)
+impl From<TreeTextTree> for Tree {
+    fn from(branch: TreeTextTree) -> Self {
+        Self::TextTree(branch)
     }
 }
-impl From<TreeObject1> for Tree {
-    fn from(branch: TreeObject1) -> Self {
-        Self::Object1(branch)
+impl From<TreeNumberTree> for Tree {
+    fn from(branch: TreeNumberTree) -> Self {
+        Self::NumberTree(branch)
     }
 }
 impl Tree {
     #[must_use]
     pub const fn items(&self) -> &Vec<Self> {
         match self {
-            Self::Object2(branch) => &branch.items,
-            Self::Object1(branch) => &branch.items,
+            Self::TextTree(branch) => &branch.items,
+            Self::NumberTree(branch) => &branch.items,
         }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Bundle {
-    Object2(Box<BundleObject2>),
-    Object1(Box<BundleObject1>),
+    SkuBundle(Box<BundleSkuBundle>),
+    CountBundle(Box<BundleCountBundle>),
 }
-::honig::union_serialize!(Bundle { Object1, Object2 });
+::honig::union_serialize!(Bundle { CountBundle, SkuBundle });
 impl Bundle {
     fn decide<E: serde::de::Error>(
         v: &::honig::__private::Content<'_>,
@@ -953,10 +953,10 @@ impl Bundle {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if won.is_none_or(|w| w == 1usize) && fit_1 {
-            match v.decode_ref::<Box<BundleObject1>>() {
+            match v.decode_ref::<Box<BundleCountBundle>>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Object1(x));
+                    found.get_or_insert(Self::CountBundle(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -964,10 +964,10 @@ impl Bundle {
             }
         }
         if won.is_none_or(|w| w == 0usize) && fit_0 {
-            match v.decode_ref::<Box<BundleObject2>>() {
+            match v.decode_ref::<Box<BundleSkuBundle>>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Object2(x));
+                    found.get_or_insert(Self::SkuBundle(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -993,8 +993,8 @@ impl Bundle {
     }
     const fn branch(&self) -> usize {
         match self {
-            Self::Object2(_) => 0usize,
-            Self::Object1(_) => 1usize,
+            Self::SkuBundle(_) => 0usize,
+            Self::CountBundle(_) => 1usize,
         }
     }
 }
@@ -1013,14 +1013,14 @@ impl<'de> serde::Deserialize<'de> for Bundle {
         out
     }
 }
-impl From<BundleObject2> for Bundle {
-    fn from(branch: BundleObject2) -> Self {
-        Self::Object2(Box::new(branch))
+impl From<BundleSkuBundle> for Bundle {
+    fn from(branch: BundleSkuBundle) -> Self {
+        Self::SkuBundle(Box::new(branch))
     }
 }
-impl From<BundleObject1> for Bundle {
-    fn from(branch: BundleObject1) -> Self {
-        Self::Object1(Box::new(branch))
+impl From<BundleCountBundle> for Bundle {
+    fn from(branch: BundleCountBundle) -> Self {
+        Self::CountBundle(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -2030,8 +2030,9 @@ impl ::honig::__private::XmlShape for ImpliedObject {
     }
 }
 ::honig::object! {
+    /// ByEmail
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct ReachObject1 {
+    pub struct ReachByEmail {
         pub email: String,
         #[serde(
             default,
@@ -2041,7 +2042,7 @@ impl ::honig::__private::XmlShape for ImpliedObject {
         pub phone: Option<String>,
     }
 }
-impl ReachObject1 {
+impl ReachByEmail {
     #[must_use]
     pub fn new(email: impl Into<String>) -> Self {
         Self {
@@ -2050,10 +2051,10 @@ impl ReachObject1 {
         }
     }
 }
-impl ::honig::__private::XmlShape for ReachObject1 {
+impl ::honig::__private::XmlShape for ReachByEmail {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "ReachObject1",
+            name: "ReachByEmail",
             namespace: "",
             prefix: "",
             fields: &[
@@ -2068,8 +2069,9 @@ impl ::honig::__private::XmlShape for ReachObject1 {
     }
 }
 ::honig::object! {
+    /// ByPhone
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct ReachObject2 {
+    pub struct ReachByPhone {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -2079,7 +2081,7 @@ impl ::honig::__private::XmlShape for ReachObject1 {
         pub phone: String,
     }
 }
-impl ReachObject2 {
+impl ReachByPhone {
     #[must_use]
     pub fn new(phone: impl Into<String>) -> Self {
         Self {
@@ -2088,10 +2090,10 @@ impl ReachObject2 {
         }
     }
 }
-impl ::honig::__private::XmlShape for ReachObject2 {
+impl ::honig::__private::XmlShape for ReachByPhone {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "ReachObject2",
+            name: "ReachByPhone",
             namespace: "",
             prefix: "",
             fields: &[
@@ -2105,19 +2107,21 @@ impl ::honig::__private::XmlShape for ReachObject2 {
         &NODE
     }
 }
+/// EmptySlug
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct SlugEmpty;
-impl SlugEmpty {
+pub struct SlugEmptySlug;
+impl SlugEmptySlug {
     pub const VALUE: &'static str = "";
 }
-::honig::const_impls!(SlugEmpty, VALUE);
+::honig::const_impls!(SlugEmptySlug, VALUE);
+/// WordSlug
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct SlugString1(pub(super) String);
-impl SlugString1 {
+pub struct SlugWordSlug(pub(super) String);
+impl SlugWordSlug {
     pub const PATTERN: &'static str = "^[a-z]+$";
 }
-impl TryFrom<String> for SlugString1 {
+impl TryFrom<String> for SlugWordSlug {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -2140,7 +2144,7 @@ impl TryFrom<String> for SlugString1 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_str_impls!(SlugString1);
+::honig::checked_str_impls!(SlugWordSlug);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct NarrowStampAt(pub(super) ::std::borrow::Cow<'static, str>);
@@ -2173,10 +2177,11 @@ impl NarrowStampAt {
     }
 }
 ::honig::checked_str_impls!(NarrowStampAt);
+/// ShortCode
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct CodeString1(pub(super) ::std::borrow::Cow<'static, str>);
-impl TryFrom<String> for CodeString1 {
+pub struct CodeShortCode(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for CodeShortCode {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -2197,22 +2202,23 @@ impl TryFrom<String> for CodeString1 {
             .map_err(::honig::BuildError::value)
     }
 }
-impl CodeString1 {
+impl CodeShortCode {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
         if n <= 3u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
     }
 }
-::honig::checked_str_impls!(CodeString1);
+::honig::checked_str_impls!(CodeShortCode);
+/// WordCode
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct CodeString2(pub(super) String);
-impl CodeString2 {
+pub struct CodeWordCode(pub(super) String);
+impl CodeWordCode {
     pub const PATTERN: &'static str = "^[a-z]+$";
 }
-::honig::checked_twin!(CodeString2, SlugString1, String);
-::honig::checked_str_impls!(CodeString2);
+::honig::checked_twin!(CodeWordCode, SlugWordSlug, String);
+::honig::checked_str_impls!(CodeWordCode);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(transparent)]
 pub struct ExactTenth(pub(super) ::honig::Decimal);
@@ -2369,8 +2375,9 @@ impl DegenerateHalf {
 }
 ::honig::checked_num_impls!(DegenerateHalf, i64);
 ::honig::object! {
+    /// KindA
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct LooseKindKind {
+    pub struct LooseKindKindA {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -2379,16 +2386,16 @@ impl DegenerateHalf {
         pub kind: Option<ObjectKind>,
     }
 }
-impl LooseKindKind {
+impl LooseKindKindA {
     #[must_use]
     pub const fn new() -> Self {
         Self { kind: None }
     }
 }
-impl ::honig::__private::XmlShape for LooseKindKind {
+impl ::honig::__private::XmlShape for LooseKindKindA {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "LooseKindKind",
+            name: "LooseKindKindA",
             namespace: "",
             prefix: "",
             fields: &[::honig::__private::XmlField::new("kind")],
@@ -2403,27 +2410,28 @@ impl ObjectKind {
 }
 ::honig::const_impls!(ObjectKind, VALUE);
 ::honig::object! {
+    /// KindB
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct LooseKindObject1 {
+    pub struct LooseKindKindB {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub kind: Option<LooseKindObject1Kind>,
+        pub kind: Option<LooseKindKindBKind>,
         pub n: i64,
     }
 }
-impl LooseKindObject1 {
+impl LooseKindKindB {
     #[must_use]
     pub fn new(n: impl Into<i64>) -> Self {
         Self { kind: None, n: n.into() }
     }
 }
-impl ::honig::__private::XmlShape for LooseKindObject1 {
+impl ::honig::__private::XmlShape for LooseKindKindB {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "LooseKindObject1",
+            name: "LooseKindKindB",
             namespace: "",
             prefix: "",
             fields: &[
@@ -2438,28 +2446,29 @@ impl ::honig::__private::XmlShape for LooseKindObject1 {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct LooseKindObject1Kind;
-impl LooseKindObject1Kind {
+pub struct LooseKindKindBKind;
+impl LooseKindKindBKind {
     pub const VALUE: &'static str = "b";
 }
-::honig::const_impls!(LooseKindObject1Kind, VALUE);
+::honig::const_impls!(LooseKindKindBKind, VALUE);
 ::honig::object! {
+    /// TextTree
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct TreeObject2 {
+    pub struct TreeTextTree {
         pub items: Vec<Tree>,
         pub x: String,
     }
 }
-impl TreeObject2 {
+impl TreeTextTree {
     #[must_use]
     pub fn new(items: Vec<Tree>, x: impl Into<String>) -> Self {
         Self { items, x: x.into() }
     }
 }
-impl ::honig::__private::XmlShape for TreeObject2 {
+impl ::honig::__private::XmlShape for TreeTextTree {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "TreeObject2",
+            name: "TreeTextTree",
             namespace: "",
             prefix: "",
             fields: &[
@@ -2478,22 +2487,23 @@ impl ::honig::__private::XmlShape for TreeObject2 {
     }
 }
 ::honig::object! {
+    /// NumberTree
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct TreeObject1 {
+    pub struct TreeNumberTree {
         pub items: Vec<Tree>,
         pub x: i64,
     }
 }
-impl TreeObject1 {
+impl TreeNumberTree {
     #[must_use]
     pub fn new(items: Vec<Tree>, x: impl Into<i64>) -> Self {
         Self { items, x: x.into() }
     }
 }
-impl ::honig::__private::XmlShape for TreeObject1 {
+impl ::honig::__private::XmlShape for TreeNumberTree {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "TreeObject1",
+            name: "TreeNumberTree",
             namespace: "",
             prefix: "",
             fields: &[
@@ -2512,8 +2522,9 @@ impl ::honig::__private::XmlShape for TreeObject1 {
     }
 }
 ::honig::object! {
+    /// SkuBundle
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct BundleObject2 {
+    pub struct BundleSkuBundle {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -2528,16 +2539,16 @@ impl ::honig::__private::XmlShape for TreeObject1 {
         pub sku: Option<String>,
     }
 }
-impl BundleObject2 {
+impl BundleSkuBundle {
     #[must_use]
     pub const fn new() -> Self {
         Self { contents: None, sku: None }
     }
 }
-impl ::honig::__private::XmlShape for BundleObject2 {
+impl ::honig::__private::XmlShape for BundleSkuBundle {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "BundleObject2",
+            name: "BundleSkuBundle",
             namespace: "",
             prefix: "",
             fields: &[
@@ -2549,8 +2560,9 @@ impl ::honig::__private::XmlShape for BundleObject2 {
     }
 }
 ::honig::object! {
+    /// CountBundle
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct BundleObject1 {
+    pub struct BundleCountBundle {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -2565,7 +2577,7 @@ impl ::honig::__private::XmlShape for BundleObject2 {
         pub count: Option<i64>,
     }
 }
-impl BundleObject1 {
+impl BundleCountBundle {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -2574,10 +2586,10 @@ impl BundleObject1 {
         }
     }
 }
-impl ::honig::__private::XmlShape for BundleObject1 {
+impl ::honig::__private::XmlShape for BundleCountBundle {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "BundleObject1",
+            name: "BundleCountBundle",
             namespace: "",
             prefix: "",
             fields: &[
@@ -2592,7 +2604,7 @@ pub type EntryLines = Vec<Line>;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct LineNote(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(LineNote, CodeString1, String);
+::honig::checked_twin!(LineNote, CodeShortCode, String);
 impl LineNote {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
@@ -2945,7 +2957,7 @@ impl TryFrom<LabelsProperties> for ShipmentInternationalLabels {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct LabelsPattern1(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(LabelsPattern1, CodeString1, String);
+::honig::checked_twin!(LabelsPattern1, CodeShortCode, String);
 impl LabelsPattern1 {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
@@ -3230,7 +3242,7 @@ impl TryFrom<f64> for CustomerScore {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerTagsItem(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(CustomerTagsItem, CodeString1, String);
+::honig::checked_twin!(CustomerTagsItem, CodeShortCode, String);
 impl CustomerTagsItem {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
@@ -3300,7 +3312,18 @@ impl CustomerLoyaltyInteger1 {
     }
 }
 ::honig::checked_num_impls!(CustomerLoyaltyInteger1, i64);
-pub type CustomerLoyaltyString1 = CodeString1;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct CustomerLoyaltyString1(pub(super) ::std::borrow::Cow<'static, str>);
+::honig::checked_twin!(CustomerLoyaltyString1, CodeShortCode, String);
+impl CustomerLoyaltyString1 {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n <= 3u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(CustomerLoyaltyString1);
 pub type CustomerNote = CustomerNote2;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
@@ -3358,7 +3381,7 @@ pub struct CreateCustomerXTeam(pub(super) String);
 impl CreateCustomerXTeam {
     pub const PATTERN: &'static str = "^[a-z]+$";
 }
-::honig::checked_twin!(CreateCustomerXTeam, SlugString1, String);
+::honig::checked_twin!(CreateCustomerXTeam, SlugWordSlug, String);
 ::honig::checked_str_impls!(CreateCustomerXTeam);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -3624,7 +3647,7 @@ impl ::honig::__private::XmlShape for Not2Object {
         &NODE
     }
 }
-pub use LooseKindObject1Kind as Not2ObjectKind;
+pub use LooseKindKindBKind as Not2ObjectKind;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct Not3;
 impl Not3 {
@@ -4054,10 +4077,10 @@ impl From<ImpliedObject> for ImpliedVariants {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReachVariants {
-    Object1(ReachObject1),
-    Object2(ReachObject2),
+    Email(ReachByEmail),
+    Phone(ReachByPhone),
 }
-::honig::union_serialize!(ReachVariants { Object1, Object2 });
+::honig::union_serialize!(ReachVariants { Email, Phone });
 impl<'de> serde::Deserialize<'de> for ReachVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -4097,10 +4120,10 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<ReachObject1>() {
+            match v.decode_ref::<ReachByEmail>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Object1(x));
+                    found.get_or_insert(Self::Email(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -4108,10 +4131,10 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
             }
         }
         if fit_1 {
-            match v.decode_ref::<ReachObject2>() {
+            match v.decode_ref::<ReachByPhone>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Object2(x));
+                    found.get_or_insert(Self::Phone(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -4136,14 +4159,14 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
         )
     }
 }
-impl From<ReachObject1> for ReachVariants {
-    fn from(branch: ReachObject1) -> Self {
-        Self::Object1(branch)
+impl From<ReachByEmail> for ReachVariants {
+    fn from(branch: ReachByEmail) -> Self {
+        Self::Email(branch)
     }
 }
-impl From<ReachObject2> for ReachVariants {
-    fn from(branch: ReachObject2) -> Self {
-        Self::Object2(branch)
+impl From<ReachByPhone> for ReachVariants {
+    fn from(branch: ReachByPhone) -> Self {
+        Self::Phone(branch)
     }
 }
 ::honig::object! {
@@ -5588,7 +5611,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain ReachObject1 => super::ReachObject1;
+        plain ReachByEmail => super::ReachByEmail;
         required {
             email(email): R0: String = "email",
         }
@@ -5598,7 +5621,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain ReachObject2 => super::ReachObject2;
+        plain ReachByPhone => super::ReachByPhone;
         required {
             phone(phone): R0: String = "phone",
         }
@@ -5608,7 +5631,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain LooseKindKind => super::LooseKindKind;
+        plain LooseKindKindA => super::LooseKindKindA;
         required {}
         optional {
             kind(kind): types::ObjectKind = "kind" => some, None,
@@ -5616,17 +5639,17 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain LooseKindObject1 => super::LooseKindObject1;
+        plain LooseKindKindB => super::LooseKindKindB;
         required {
             n(n): R0: i64 = "n",
         }
         optional {
-            kind(kind): types::LooseKindObject1Kind = "kind" => some, None,
+            kind(kind): types::LooseKindKindBKind = "kind" => some, None,
         }
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain TreeObject2 => super::TreeObject2;
+        plain TreeTextTree => super::TreeTextTree;
         required {
             items(items): R0: Vec<types::Tree> = "items",
             x(x): R1: String = "x",
@@ -5635,7 +5658,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain TreeObject1 => super::TreeObject1;
+        plain TreeNumberTree => super::TreeNumberTree;
         required {
             items(items): R0: Vec<types::Tree> = "items",
             x(x): R1: i64 = "x",
@@ -5644,7 +5667,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain BundleObject2 => super::BundleObject2;
+        plain BundleSkuBundle => super::BundleSkuBundle;
         required {}
         optional {
             contents(contents): Box<types::Bundle> = "contents" => some, None,
@@ -5653,7 +5676,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain BundleObject1 => super::BundleObject1;
+        plain BundleCountBundle => super::BundleCountBundle;
         required {}
         optional {
             contents(contents): Box<types::Bundle> = "contents" => some, None,

@@ -139,10 +139,10 @@ components:
     Reach:
       type: object
       properties: {email: {type: string}, phone: {type: string}}
-      oneOf: [{required: [email]}, {required: [phone]}]
+      oneOf: [{title: ByEmail, required: [email]}, {title: ByPhone, required: [phone]}]
     # `anyOf` of two strings: the first branch that decodes, with its keywords, is the answer.
     Slug:
-      anyOf: [{type: string, enum: [""]}, {type: string, pattern: '^[a-z]+$'}]
+      anyOf: [{title: EmptySlug, type: string, enum: [""]}, {title: WordSlug, type: string, pattern: '^[a-z]+$'}]
     # A boolean that may only be `true`: a typed constant.
     AlwaysTrue:
       type: boolean
@@ -157,7 +157,7 @@ components:
         - {type: object, required: [at], properties: {at: {type: string, maxLength: 5}}}
     # `oneOf` of two strings: exactly one branch may accept a value.
     Code:
-      oneOf: [{type: string, maxLength: 3}, {type: string, pattern: '^[a-z]+$'}]
+      oneOf: [{title: ShortCode, type: string, maxLength: 3}, {title: WordCode, type: string, pattern: '^[a-z]+$'}]
     # A decimal keeps its digits: its range and `multipleOf` apply to them, past what an `f64` tells apart.
     Exact:
       type: object
@@ -198,20 +198,22 @@ components:
     # Branches that pin `kind` without requiring it: `{}` is the first branch, so `kind` tags nothing.
     LooseKind:
       anyOf:
-        - {type: object, properties: {kind: {const: a}}}
-        - {type: object, required: [n], properties: {kind: {const: b}, n: {type: integer}}}
+        - {title: KindA, type: object, properties: {kind: {const: a}}}
+        - {title: KindB, type: object, required: [n], properties: {kind: {const: b}, n: {type: integer}}}
     # Bounds past the range of the integer type: every value meets them.
     WideMax: {type: integer, format: int32, maximum: 5000000000}
     WideMin: {type: integer, format: int8, minimum: -1000}
     WideByte: {type: integer, format: uint8, maximum: 300}
     Tree:
       oneOf:
-        - type: object
+        - title: TextTree
+          type: object
           required: [items, x]
           properties:
             items: {type: array, items: {$ref: '#/components/schemas/Tree'}}
             x: {type: string}
-        - type: object
+        - title: NumberTree
+          type: object
           required: [items, x]
           properties:
             items: {type: array, items: {$ref: '#/components/schemas/Tree'}}
@@ -219,11 +221,13 @@ components:
     # A recursive union whose branches no guard tells apart: each branch decodes the value nested in it.
     Bundle:
       oneOf:
-        - type: object
+        - title: SkuBundle
+          type: object
           properties:
             contents: {$ref: '#/components/schemas/Bundle'}
             sku: {type: string}
-        - type: object
+        - title: CountBundle
+          type: object
           properties:
             contents: {$ref: '#/components/schemas/Bundle'}
             count: {type: integer}
