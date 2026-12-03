@@ -804,3 +804,22 @@ pub(super) fn one_of(values: impl Iterator<Item = String>) -> String {
     let allowed = values.map(|v| format!("`{v}`")).collect::<Vec<_>>().join(", ");
     format!("is not one of {allowed}")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::rtkind::K;
+
+    /// The message of a closed enum quotes each value it lists.
+    #[test]
+    fn one_of_quotes_each_listed_value() {
+        let message = super::one_of(["draft", "paid"].into_iter().map(str::to_owned));
+        assert_eq!(message, "is not one of `draft`, `paid`");
+    }
+
+    /// Each kind is the last segment of its path.
+    #[test]
+    fn a_kind_is_named_after_its_path() {
+        let names: Vec<String> = K::ALL.iter().map(|k| k.name().to_string()).collect();
+        assert_eq!(names, ["Null", "Bool", "Integer", "Number", "String", "Array", "Object"]);
+    }
+}
