@@ -35,11 +35,11 @@ use crate::server::event::Event;
 use crate::server::operation::ProblemSchemas;
 use crate::server::range::Ranges;
 use crate::server::route::Spans;
-use crate::server::serve::{Call, Config, accept_of, challenge, for_method};
+use crate::server::serve::{Call, Config, MatchedOperation, accept_of, challenge, for_method};
 use crate::trace_context::Remote;
 use crate::{
     ApiError, Body, Passed, Reason, Rejection, Request, Response, Verified, auth::Requirement, auth::Scheme,
-    message::path_and_query, server::auth::SatisfiedSecurity,
+    message::path_and_query,
 };
 
 /// A boxed future the server's services return. It is the one `futures_util` names.
@@ -114,23 +114,6 @@ impl Secured for Request {
     fn credentials(&self) -> &[(Scheme, String)] {
         self.extensions().get::<MatchedOperation>().map_or(&[], |r| &r.satisfied.auth)
     }
-}
-
-/// What the server found out about a request before your layers, in its extensions: the credentials that
-/// [`Secured`] gives, the body limit of [`read_body`] and where the path variables are. A layer identifies the
-/// operation by the generated `Operation` enum, also a layer for any API through the [`Operation`](crate::Operation)
-/// trait. A name as text would invite a `match` that is not exhaustive:
-///
-/// ```compile_fail
-/// let name = honig::MatchedOperation::name;
-/// ```
-#[derive(Debug, Clone)]
-pub(crate) struct MatchedOperation {
-    satisfied: SatisfiedSecurity,
-    body_limit: usize,
-    /// The target that was routed and where its path variables are: the operation reads them as routed.
-    uri: http::Uri,
-    spans: Spans,
 }
 
 /// Returns the body of a request in a layer, buffered whole on the first call.
@@ -307,20 +290,16 @@ impl<O: Operations> Service<Request> for Endpoint<O> {
         let shared = Arc::clone(&self.shared);
         let extensions = req.extensions_mut();
         let routed = extensions.get::<O::Operation>().copied().zip(extensions.get::<Event>().cloned());
-        let matched = extensions.remove::<MatchedOperation>();
+        let routed = routed.zip(extensions.remove::<MatchedOperation>());
         let security = extensions.remove::<Passed<O::Value>>();
-        let (satisfied, uri, spans) = match matched {
-            Some(m) => (m.satisfied, m.uri, m.spans),
-            None => (SatisfiedSecurity::default(), req.uri().clone(), Spans::default()),
-        };
         Box::pin(async move {
-            let Some((operation, event)) = routed else {
+            let Some(((operation, event), matched)) = routed else {
                 return Err(ApiError::detailed(
                     http::StatusCode::INTERNAL_SERVER_ERROR,
                     "a request that the server did not route",
                 ));
             };
-            let call = Call { config: &shared.config, operation, satisfied, security, event: &event, uri, spans };
+            let call = Call { config: &shared.config, operation, security, event: &event, matched };
             // A handler that panics answers 500 in the error schema: the panic is an event in the span, not in the body.
             unwound(shared.ops.call(req, call)).await.map_err(|message| {
                 event.panicked(&message);
