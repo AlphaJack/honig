@@ -264,7 +264,7 @@ edition = "2024"
 [dependencies]
 # The page fills in the features that the description needs. Others switch string formats to their crates: "uuid",
 # "url", "ipnet", "jiff". "ureq" instead of "reqwest" makes the client blocking.
-honig = { version = "=0.0.3", features = [] }
+honig = { features = [] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -672,13 +672,13 @@ function finished({ data }) {
     return;
   }
   out = JSON.parse(data.out);
-  // A crate fresh from an example gets the features that its description needs. They change no generated code, so
+  // A crate fresh from an example gets the version of the generator and the features that its description needs. They change no generated code, so
   // the run stands. Any other crate shows why its dependency does not fit.
   const settings = docs.get(SETTINGS);
-  const empty = /^honig = \{(.*)features = \[\] \}$/m;
+  const empty = /^honig = \{ features = \[\] \}$/m;
   if (out.needed && empty.test(settings.getValue())) {
     const features = [...new Set(['axum', 'reqwest', ...out.needed])].map((f) => JSON.stringify(f)).join(', ');
-    settings.setValue(settings.getValue().replace(empty, `honig = {$1features = [${features}] }`));
+    settings.setValue(settings.getValue().replace(empty, `honig = { version = "=${out.version}", features = [${features}] }`));
   } else if (out.runtime) {
     out.diagnostics.push({ level: 'error', pointer: '', message: out.runtime });
   }
