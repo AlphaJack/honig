@@ -179,6 +179,46 @@ fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
     Some(api)
 }
 
+/// Returns the pointers that the operations of a module filtered by `operations` reach: each operation, the parameters
+/// of its path item and every `$ref` they follow. `None` without a list.
+pub(crate) fn kept_pointers(root: &serde_json::Value, api: &Api, opts: &super::Options) -> Option<Vec<String>> {
+    let kept = kept(api, opts)?;
+    let mut out: Vec<String> = Vec::new();
+    for op in &kept.http.operations {
+        let item = op.pointer.rsplit_once('/').map_or("", |(item, _)| item);
+        out.extend([op.pointer.clone(), format!("{item}/parameters")]);
+    }
+    let mut next = 0;
+    while let Some(at) = out.get(next) {
+        let mut refs = Vec::new();
+        refs_in(root.pointer(at).unwrap_or(&serde_json::Value::Null), &mut refs);
+        next += 1;
+        for r in refs {
+            if !out.contains(&r) {
+                out.push(r);
+            }
+        }
+    }
+    Some(out)
+}
+
+/// Collects the local `$ref`s in `value` as pointers.
+fn refs_in(value: &serde_json::Value, out: &mut Vec<String>) {
+    use serde_json::Value;
+    match value {
+        Value::Object(members) => {
+            for (key, member) in members {
+                match (key.as_str(), member.as_str().and_then(|r| r.strip_prefix('#'))) {
+                    ("$ref", Some(target)) => out.push(target.to_owned()),
+                    _ => refs_in(member, out),
+                }
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|item| refs_in(item, out)),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+    }
+}
+
 /// Returns how many operations and named types the module has: those that `operations` lists and the types that they
 /// reach, or every one.
 pub(crate) fn counts(api: &Api, opts: &super::Options) -> (usize, usize) {
