@@ -228,44 +228,6 @@ fn among_mixed_siblings_the_most_specific_template_wins() {
     assert_eq!(send("GET", "/m/f.json/z").status().as_u16(), 202);
 }
 
-/// The axum router registers a route per template. So it merges next to an app with routes and a fallback of its
-/// own. `handle` still picks the most specific template behind each route.
-#[cfg(feature = "axum")]
-mod axum_routes {
-
-    use tower::ServiceExt;
-
-    use super::{Server, api};
-
-    fn app() -> axum::Router {
-        axum::Router::new()
-            .route("/health", axum::routing::get(|| async { "up" }))
-            .fallback(|| async { axum::http::StatusCode::IM_A_TEAPOT })
-            .merge(api::Server::new(Server { heavy: false }).into_router())
-    }
-
-    fn status(method: &str, path: &str) -> u16 {
-        let req = axum::http::Request::builder().method(method).uri(path).body(axum::body::Body::empty()).unwrap();
-        honig::block_on(app().oneshot(req)).unwrap().status().as_u16()
-    }
-
-    #[test]
-    fn the_api_merges_beside_routes_and_a_fallback() {
-        assert_eq!(status("GET", "/health"), 200);
-        assert_eq!(status("GET", "/orders/search"), 204);
-        assert_eq!(status("GET", "/nowhere"), 418, "undeclared paths reach the app's fallback");
-        assert_eq!(status("DELETE", "/orders/search"), 405, "a declared path answers its own 405");
-    }
-
-    #[test]
-    fn base_paths_mixed_segments_and_dead_ends_route() {
-        assert_eq!(status("GET", "/api/v2/orders/search"), 204);
-        assert_eq!(status("GET", "/files/notes.txt"), 200);
-        assert_eq!(status("GET", "/files/latest/raw"), 200, "the literal `latest` dead-ends: `{{dir}}` matches it");
-        assert_eq!(status("GET", "/files/latest/meta"), 204);
-    }
-}
-
 /// Generic tower layers fit between routing and the operations: their `BoxError` becomes an `ApiError`.
 #[test]
 fn generic_tower_layers_fit_between_routing_and_the_operations() {

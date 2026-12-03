@@ -493,9 +493,11 @@ async fn a_count_goes_on_after_a_panic() {
     })
     .join()
     .unwrap_err();
-    let catalog = api::Server::new(Shop::default())
-        .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
-        .into_router();
+    let catalog = axum::Router::new().fallback_service(
+        api::Server::new(Shop::default())
+            .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
+            .into_service(),
+    );
     assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
     assert_eq!(counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner)["list_products"], 1);
 }
@@ -504,9 +506,11 @@ async fn a_count_goes_on_after_a_panic() {
 #[tokio::test]
 async fn one_tower_layer_serves_any_api() {
     let counts = Counts::default();
-    let catalog = api::Server::new(Shop::default())
-        .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
-        .into_router();
+    let catalog = axum::Router::new().fallback_service(
+        api::Server::new(Shop::default())
+            .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
+            .into_service(),
+    );
     let orders = e2e::v32_scopes::api::Server::new(Orders)
         .operation_layer(count_by_operation::<e2e::v32_scopes::api::Operation>(Arc::clone(&counts)))
         .into_service();

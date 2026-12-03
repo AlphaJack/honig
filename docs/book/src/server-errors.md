@@ -11,7 +11,7 @@ Each of these answers goes out before or without your handler. All of them go th
 | `400` | A parameter or a value of the body is missing, does not decode or breaks a constraint. Or the body did not arrive. |
 | `401` | No credential that the operation asks for is present, or a `verify_` method refused it. An `http` scheme adds `WWW-Authenticate`. |
 | `403` | A credential passed but lacks a scope. |
-| `404` | No operation has this path. Under `into_router` see [the server as the fallback](adapters.md#serve-with-axum). |
+| `404` | No operation has this path. |
 | `405` | The path exists but the method does not. `Allow` lists the methods. |
 | `406` | `Accept` matches no media type that the response declares. |
 | `412` | A handler called `ctx.preconditions` and a condition of the request, such as `If-Match`, did not hold. |

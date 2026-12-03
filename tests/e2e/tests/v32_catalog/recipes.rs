@@ -32,7 +32,9 @@ fn verify_token(token: &str) -> Option<Claims> {
 }
 
 fn behind_claims() -> axum::Router {
-    api::Server::new(Gated).into_router().layer(tower::util::MapRequestLayer::new(claims_layer))
+    axum::Router::new()
+        .fallback_service(api::Server::new(Gated).into_service())
+        .layer(tower::util::MapRequestLayer::new(claims_layer))
 }
 
 async fn get(router: axum::Router, path: &str, bearer: Option<&str>) -> axum::http::Response<axum::body::Body> {
@@ -83,9 +85,12 @@ fn out_of_stock() -> api::ApiError {
 #[tokio::test]
 async fn an_error_goes_out_with_its_own_body() {
     let refuse = tower::filter::FilterLayer::new(|_: api::Request| Err::<api::Request, _>(out_of_stock()));
-    let resp =
-        get(api::Server::new(Shop::default()).operation_layer(refuse).into_router(), "/api/internal/v1/products", None)
-            .await;
+    let resp = get(
+        axum::Router::new().fallback_service(api::Server::new(Shop::default()).operation_layer(refuse).into_service()),
+        "/api/internal/v1/products",
+        None,
+    )
+    .await;
     assert_eq!(resp.status(), 409);
     assert_eq!(resp.headers()["content-type"], "application/json");
     assert_eq!(text(resp).await, r#"{"message":"the product is out of stock"}"#);

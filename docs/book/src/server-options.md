@@ -4,4 +4,4 @@
 
 {{#include generated/server-options.md}}
 
-Two more methods have pages of their own: `operation_layer` in [Layers](layers.md), and `into_router` and `into_service` in [Adapters](adapters.md).
+Two more methods have pages of their own: `operation_layer` in [Layers](layers.md), and `into_service` in [Adapters](adapters.md).

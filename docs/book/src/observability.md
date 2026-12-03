@@ -22,7 +22,7 @@ The span is named `request`. It follows the HTTP server conventions of OpenTelem
 
 When a handler panics, the server answers `500` in your error schema. The panic message goes to an error event in the span, not to the response.
 
-Under `into_router` a path that the description doesn't declare gets a span only with [the server as the fallback](adapters.md#serve-with-axum).
+A path outside the base path of the API reaches your router and not the server, so it gets no span. Make [the server the fallback](adapters.md#serve-with-axum) to give it one.
 
 ## Write one record per request
 
