@@ -108,7 +108,7 @@ pub(crate) fn param_source(
         // `allowEmptyValue`: a bare `?flag` turns a boolean on; other
         // non-string types decode an empty value as absent.
         Location::Query if p.allow_empty => {
-            let inner = if let Ty::Option(t) = &p.ty { t.as_ref() } else { &p.ty };
+            let inner = p.ty.non_null();
             let as_flag = *inner == Ty::Bool;
             let text = *inner == Ty::String;
             quote!(::honig::__private::empty_value(::honig::__private::decode_query(query, #wire, #at, #s, #shape, #explode)?, #as_flag, #text))
