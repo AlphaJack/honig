@@ -50,6 +50,29 @@ fn other_way<T>() -> Result<T> {
     Err(Stop(None))
 }
 
+/// Writes the `Serializer` methods named in the list, each refusing its shape with [`other_way`]. `$ok` is what the
+/// serializer returns.
+macro_rules! other_ways {
+    ($ok:ty; $($method:ident)*) => { $(other_ways!(@ $method $ok);)* };
+    (@ seq $ok:ty) => { fn serialize_seq(self, _: Option<usize>) -> Result<Impossible<$ok, Stop>> { other_way() } };
+    (@ tuple $ok:ty) => { fn serialize_tuple(self, _: usize) -> Result<Impossible<$ok, Stop>> { other_way() } };
+    (@ tuple_struct $ok:ty) => {
+        fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Impossible<$ok, Stop>> { other_way() }
+    };
+    (@ tuple_variant $ok:ty) => {
+        fn serialize_tuple_variant(self, _: &'static str, _: u32, _: &'static str, _: usize)
+            -> Result<Impossible<$ok, Stop>> { other_way() }
+    };
+    (@ map $ok:ty) => { fn serialize_map(self, _: Option<usize>) -> Result<Impossible<$ok, Stop>> { other_way() } };
+    (@ struct $ok:ty) => {
+        fn serialize_struct(self, _: &'static str, _: usize) -> Result<Impossible<$ok, Stop>> { other_way() }
+    };
+    (@ struct_variant $ok:ty) => {
+        fn serialize_struct_variant(self, _: &'static str, _: u32, _: &'static str, _: usize)
+            -> Result<Impossible<$ok, Stop>> { other_way() }
+    };
+}
+
 /// How the fields of an element are written.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -248,21 +271,7 @@ impl<'o, 'n> ser::Serializer for Element<'o, 'n> {
     fn serialize_seq(self, _: Option<usize>) -> Result<Items<'o, 'n>> {
         Ok(Items { out: self.out, tag: self.tag, node: self.node, extra: self.extra, mode: self.mode })
     }
-    fn serialize_tuple(self, _: usize) -> Result<Impossible<(), Stop>> {
-        other_way()
-    }
-    fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Impossible<(), Stop>> {
-        other_way()
-    }
-    fn serialize_tuple_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Impossible<(), Stop>> {
-        other_way()
-    }
+    other_ways!((); tuple tuple_struct tuple_variant);
     fn serialize_map(self, _: Option<usize>) -> Result<Fields<'o, 'n>> {
         self.fields(false)
     }
@@ -272,15 +281,7 @@ impl<'o, 'n> ser::Serializer for Element<'o, 'n> {
         }
         self.fields(false)
     }
-    fn serialize_struct_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Impossible<(), Stop>> {
-        other_way()
-    }
+    other_ways!((); struct_variant);
 }
 
 /// The items of a list: each one the element `tag`.
@@ -693,21 +694,7 @@ impl<'o> ser::Serializer for Field<'o> {
         }
         Ok(Wrapped { items: Items { out: self.out, tag, node, extra: "", mode: self.mode }, wrapper })
     }
-    fn serialize_tuple(self, _: usize) -> Result<Impossible<(), Stop>> {
-        other_way()
-    }
-    fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Impossible<(), Stop>> {
-        other_way()
-    }
-    fn serialize_tuple_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Impossible<(), Stop>> {
-        other_way()
-    }
+    other_ways!((); tuple tuple_struct tuple_variant);
     fn serialize_map(self, _: Option<usize>) -> Result<Fields<'o, 'static>> {
         self.fields()
     }
@@ -717,15 +704,7 @@ impl<'o> ser::Serializer for Field<'o> {
         }
         self.fields()
     }
-    fn serialize_struct_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Impossible<(), Stop>> {
-        other_way()
-    }
+    other_ways!((); struct_variant);
 }
 
 /// The items of a list field and the element around them when it is wrapped.
@@ -839,39 +818,7 @@ impl ser::Serializer for Scalar<'_> {
     ) -> Result<bool> {
         other_way()
     }
-    fn serialize_seq(self, _: Option<usize>) -> Result<Impossible<bool, Stop>> {
-        other_way()
-    }
-    fn serialize_tuple(self, _: usize) -> Result<Impossible<bool, Stop>> {
-        other_way()
-    }
-    fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Impossible<bool, Stop>> {
-        other_way()
-    }
-    fn serialize_tuple_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Impossible<bool, Stop>> {
-        other_way()
-    }
-    fn serialize_map(self, _: Option<usize>) -> Result<Impossible<bool, Stop>> {
-        other_way()
-    }
-    fn serialize_struct(self, _: &'static str, _: usize) -> Result<Impossible<bool, Stop>> {
-        other_way()
-    }
-    fn serialize_struct_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Impossible<bool, Stop>> {
-        other_way()
-    }
+    other_ways!(bool; seq tuple tuple_struct tuple_variant map struct struct_variant);
 }
 
 #[cfg(test)]
