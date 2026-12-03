@@ -23,7 +23,7 @@ fn hand_written(file: &str, text: &str) -> Vec<String> {
     for (i, line) in text.lines().enumerate() {
         match (&mut block, line.trim_start()) {
             (None, fence) if ["```rust", "```yaml", "```toml"].iter().any(|lang| fence.starts_with(lang)) => {
-                block = Some((i + 1, false))
+                block = Some((i + 1, false));
             }
             (Some((start, written)), "```") => {
                 if *written {
@@ -93,7 +93,7 @@ fn only_the_running_example_passes() {
 fn only_includes_pass() {
     let page = "```rust\n{{#include a.rs:x}}\n```\n\n```rust\nlet x = 1;\n```\n\n```toml\nx = 1\n```\n\n\
                 ```rust\n{{#rustdoc_include a.rs:y}}\n```\n";
-    assert_eq!(hand_written("p.md", page), ["p.md:5"]);
+    assert_eq!(hand_written("p.md", page), ["p.md:5", "p.md:9"]);
 }
 
 /// The `file:line` of each include in `text` that an earlier line of `text` already includes.
