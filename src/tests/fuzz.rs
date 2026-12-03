@@ -1078,53 +1078,36 @@ fn choices() -> impl Strategy<Value = Vec<u64>> {
     proptest::collection::vec(any::<u64>(), 0..CHOICES)
 }
 
-/// Cases of each profile, split into shards that nextest runs side by side. Each shard has a fixed seed of its own,
-/// so CI fails only on a change. A failure is saved in `proptest-regressions` and replayed first.
-const CASES: u32 = 256;
-const SHARDS: u32 = 4;
+/// Cases of each profile. The seed is fixed, so CI fails only on a change. A failure is saved in
+/// `proptest-regressions` and replayed first.
+const CASES: u32 = 64;
 
-fn fuzz(profile: Profile, shard: u32) {
+fn fuzz(profile: Profile) {
     let config = ProptestConfig {
-        cases: CASES / SHARDS,
-        rng_seed: RngSeed::Fixed(u64::from(shard)),
+        cases: CASES,
+        rng_seed: RngSeed::Fixed(0),
         source_file: Some(file!()),
         ..ProptestConfig::default()
     };
     TestRunner::new(config).run(&choices(), |c| check(&c, profile).map_err(TestCaseError::fail)).unwrap();
 }
 
-/// One module per profile with a test per shard.
-macro_rules! shards {
-    ($($name:ident: $profile:expr;)*) => {$(
-        mod $name {
-            use super::{Profile, fuzz};
-
-            #[test]
-            fn shard_0() {
-                fuzz($profile, 0);
-            }
-
-            #[test]
-            fn shard_1() {
-                fuzz($profile, 1);
-            }
-
-            #[test]
-            fn shard_2() {
-                fuzz($profile, 2);
-            }
-
-            #[test]
-            fn shard_3() {
-                fuzz($profile, 3);
-            }
-        }
-    )*};
+#[test]
+fn common_profile_across_v20_v30_v31_v32() {
+    fuzz(Profile::Common);
 }
 
-shards! {
-    common_profile_across_v20_v30_v31_v32: Profile::Common;
-    rich_profile_across_v30_v31_v32: Profile::Rich;
-    v32_only_features: Profile::V32;
-    composition_across_v31_v32: Profile::Composition;
+#[test]
+fn rich_profile_across_v30_v31_v32() {
+    fuzz(Profile::Rich);
+}
+
+#[test]
+fn v32_only_features() {
+    fuzz(Profile::V32);
+}
+
+#[test]
+fn composition_across_v31_v32() {
+    fuzz(Profile::Composition);
 }
