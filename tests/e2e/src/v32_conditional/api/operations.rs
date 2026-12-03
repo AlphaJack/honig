@@ -45,11 +45,11 @@ pub mod b {
     pub const PATH: &str = "/b";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub body: types::IfThen,
+        pub body: types::Notify,
     }
     impl Params {
         #[must_use]
-        pub const fn new(body: types::IfThen) -> Self {
+        pub const fn new(body: types::Notify) -> Self {
             Self { body }
         }
     }
@@ -58,7 +58,7 @@ pub mod b {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::IfThen = "body",
+                body(body): R0: types::Notify = "body",
             }
             optional {}
             fixed {}

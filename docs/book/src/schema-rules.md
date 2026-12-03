@@ -35,35 +35,21 @@ Some rules are about a whole value and not about one property. These keywords de
 | A `oneOf` with a discriminator that does not pin its branches | Exactly one branch must match. |
 | Tuples and `$dynamicRef` | Each position or each binding has its own schema. |
 
-This product uses `dependentRequired`: a sale price needs an end date.
+A deal of the shop uses `dependentRequired`: a sale price needs the time the sale ends.
 
 ```yaml
-Product:
-  type: object
-  required:
-    - name
-  properties:
-    name:
-      type: string
-    salePrice:
-      type: integer
-    saleEnds:
-      type: string
-      format: date
-  dependentRequired:
-    salePrice:
-      - saleEnds
+{{#include ../../../examples/shop/public.yaml:sale}}
 ```
 
-No plain struct can express that rule. So `Product` becomes a checked type around a plain struct, `ProductProperties`. Decoding and `build` refuse a value that breaks the rule:
+No plain struct can express that rule. So `Deal` becomes a checked type around a plain struct, `DealProperties`. Decoding and `build` refuse a value that breaks the rule:
 
 | Value | Result |
 |---|---|
-| `{"name": "Acacia honey"}` | Valid: no `salePrice`, so `saleEnds` can be omitted. |
-| `{"name": "Acacia honey", "salePrice": 900, "saleEnds": "2026-12-24"}` | Valid: both are present. |
-| `{"name": "Acacia honey", "salePrice": 900}` | Error: `` `saleEnds` is required when `salePrice` is present ``. |
+| `{"name": "Chestnut honey", "price": "7.50", "percentOff": 10}` | Valid: no `salePrice`, so `saleEnds` can be omitted. |
+| `{.., "salePrice": "6.00", "saleEnds": "2026-12-24T18:00:00Z"}` | Valid: both are present. |
+| `{.., "salePrice": "6.00"}` | Error: `` `saleEnds` is required when `salePrice` is present ``. |
 
-`product.as_ref()` returns its `ProductProperties`, so `product.as_ref().name` reads a field. The other keywords of the table work the same way.
+`deal.as_ref()` returns its `DealProperties`, so `deal.as_ref().name` is a field. The other keywords of the table work the same way.
 
 A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.
 
@@ -92,35 +78,10 @@ Any one of these differences separates two object branches:
 `if`/`then` blocks that test one property against constants become an enum, like a `oneOf` with a discriminator:
 
 ```yaml
-Notify:
-  type: object
-  properties:
-    type:
-      type: string
-  allOf:
-    - if:
-        properties:
-          type:
-            const: email
-      then:
-        required:
-          - email
-        properties:
-          email:
-            type: string
-    - if:
-        properties:
-          type:
-            const: sms
-      then:
-        required:
-          - phone
-        properties:
-          phone:
-            type: string
+{{#include ../../../tests/fixtures/v32/conditional.yaml:notify}}
 ```
 
-The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Else(NotifyElse) }`. `NotifyEmail` has a required `email: String`.
+The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Else(NotifyElse) }`. `NotifyEmail` has a required `email`, checked as an email address.
 
 - `Else` contains every value that no `if` tests. Its type has the base properties.
 - A lone `if`/`then`/`else` becomes the same kind of enum. Its `else` is the `Else` variant. `else: false` leaves no `Else`.
@@ -132,24 +93,7 @@ The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Else(NotifyElse
 Honig writes one type per binding of a `$dynamicRef` generic. Here `Page` leaves its item open and `ProductPage` binds it to `Product`:
 
 ```yaml
-Page:
-  type: object
-  required:
-    - items
-  properties:
-    items:
-      type: array
-      items:
-        $dynamicRef: '#item'
-  $defs:
-    item:
-      $dynamicAnchor: item
-ProductPage:
-  $ref: '#/components/schemas/Page'
-  $defs:
-    item:
-      $dynamicAnchor: item
-      $ref: '#/components/schemas/Product'
+{{#include ../../../tests/fixtures/v32/generics.yaml:page}}
 ```
 
 `ProductPage` is a struct with `items: Vec<Product>`.

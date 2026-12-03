@@ -27,10 +27,7 @@ Declare the `Set-Cookie` header, and the generated response has a field for it:
 The session itself is a security scheme, an API key in a cookie:
 
 ```yaml
-session:
-  type: apiKey
-  in: cookie
-  name: session
+{{#include ../../../examples/shop/public.yaml:session}}
 ```
 
 ## Sign in
