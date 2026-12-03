@@ -76,7 +76,8 @@ fn raw(literal: &str) -> Option<String> {
             c @ ('"' | '\\' | '\'') => text.push(c),
             'u' => {
                 let hex: String = chars.by_ref().skip(1).take_while(|c| *c != '}').collect();
-                text.push(char::from_u32(u32::from_str_radix(&hex, HEX).ok()?)?);
+                let code = u32::from_str_radix(&hex, HEX).ok()?;
+                text.push(char::from_u32(code)?);
             }
             _ => return None,
         }

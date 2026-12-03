@@ -210,7 +210,9 @@ pub(crate) fn http_date(text: &str) -> Option<i64> {
         // `Sunday, 06-Nov-94 08:49:37 GMT`
         [_, date, time, "GMT"] => {
             let mut parts = date.split('-');
-            let (day, month, yy) = (parts.next()?, parts.next()?, parts.next()?);
+            let day = parts.next()?;
+            let month = parts.next()?;
+            let yy = parts.next()?;
             (day, month, two_digit_year(digits(yy, 2)?), *time)
         }
         _ => return None,
@@ -218,7 +220,9 @@ pub(crate) fn http_date(text: &str) -> Option<i64> {
     let day = digits(day, 2).or_else(|| digits(day, 1))?;
     let month = MONTHS.iter().position(|m| *m == month)?;
     let mut clock = time.split(':').map(|n| digits(n, 2));
-    let (h, m, s) = (clock.next()??, clock.next()??, clock.next()??);
+    let h = clock.next()??;
+    let m = clock.next()??;
+    let s = clock.next()??;
     if !(1..=MAX_MONTH_DAY).contains(&day) || h >= DAY_HOURS || m >= HOUR_MINUTES || s > MINUTE_SECONDS {
         return None;
     }

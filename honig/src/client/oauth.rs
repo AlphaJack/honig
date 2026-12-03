@@ -333,7 +333,8 @@ pub async fn device_authorization<T: Transport>(
 ) -> Result<DeviceCode, ClientError> {
     let mut form = vec![format!("client_id={}", pct(client_id, false))];
     form.extend(scope_field(scopes));
-    let resp = crate::send(transport, token_request(device_url, &form)?).await?;
+    let request = token_request(device_url, &form)?;
+    let resp = crate::send(transport, request).await?;
     answer(resp)
 }
 
@@ -356,7 +357,8 @@ pub async fn device_token<T: Transport>(
         format!("device_code={}", pct(device_code, false)),
         format!("client_id={}", pct(client_id, false)),
     ];
-    let resp = crate::send(transport, token_request(token_url, &form)?).await?;
+    let request = token_request(token_url, &form)?;
+    let resp = crate::send(transport, request).await?;
     let status = resp.status().as_u16();
     let body = resp.into_body();
     if http::StatusCode::from_u16(status).is_ok_and(|s| s.is_success()) {

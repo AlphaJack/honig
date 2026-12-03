@@ -141,7 +141,7 @@ fn split_offset(text: &str) -> Option<(&str, i64)> {
     let at = text.rfind(['+', '-'])?;
     let (clock, offset) = text.split_at(at);
     let sign = if offset.starts_with('-') { -1 } else { 1 };
-    let [h, m] = fields::<2>(offset.get(1..)?)?;
+    let [h, m] = offset.get(1..).and_then(fields::<2>)?;
     (h < DAY_HOURS && m < HOUR_MINUTES).then_some((clock, sign * (h * HOUR_MINUTES + m)))
 }
 

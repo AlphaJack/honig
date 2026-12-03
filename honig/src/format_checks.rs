@@ -10,8 +10,13 @@ const LAST: (u32, u32, u32) = (23, 59, 60);
 
 /// Returns `n` ASCII digits at the start of `s` as a number, and the rest.
 fn digits(s: &str, n: usize) -> Option<(u32, &str)> {
-    let (head, rest) = (s.get(..n)?, s.get(n..)?);
+    let (head, rest) = s.split_at_checked(n)?;
     head.bytes().all(|b| b.is_ascii_digit()).then(|| (head.parse().ok(), rest)).and_then(|(v, r)| Some((v?, r)))
+}
+
+/// Returns the two digits after `separator` at the start of `s` as a number, and the rest.
+fn field(s: &str, separator: char) -> Option<(u32, &str)> {
+    digits(s.strip_prefix(separator)?, FIELD_DIGITS)
 }
 
 /// Returns RFC 3339 `full-date`: `YYYY-MM-DD` with a real day.
@@ -19,8 +24,8 @@ fn digits(s: &str, n: usize) -> Option<(u32, &str)> {
 pub(crate) fn is_date(s: &str) -> bool {
     let parsed = (|| {
         let (y, s) = digits(s, YEAR_DIGITS)?;
-        let (m, s) = digits(s.strip_prefix('-')?, FIELD_DIGITS)?;
-        let (d, s) = digits(s.strip_prefix('-')?, FIELD_DIGITS)?;
+        let (m, s) = field(s, '-')?;
+        let (d, s) = field(s, '-')?;
         Some(s.is_empty() && (1..=days_in_month(y.into(), m.into())?).contains(&d.into()))
     })();
     parsed == Some(true)
@@ -29,8 +34,8 @@ pub(crate) fn is_date(s: &str) -> bool {
 /// Returns `HH:MM:SS` and an optional `.fraction`: (hour, minute, second, rest).
 fn partial_time(s: &str) -> Option<(u32, u32, u32, &str)> {
     let (h, s) = digits(s, FIELD_DIGITS)?;
-    let (m, s) = digits(s.strip_prefix(':')?, FIELD_DIGITS)?;
-    let (sec, mut s) = digits(s.strip_prefix(':')?, FIELD_DIGITS)?;
+    let (m, s) = field(s, ':')?;
+    let (sec, mut s) = field(s, ':')?;
     if let Some(frac) = s.strip_prefix('.') {
         let n = frac.bytes().take_while(u8::is_ascii_digit).count();
         if n == 0 {

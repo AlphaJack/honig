@@ -126,7 +126,10 @@ pub(crate) fn pointer<'a>(root: &'a Value, ptr: &str) -> Option<&'a Value> {
         let token = unescape_token(&percent_decode(raw));
         cur = match cur {
             Value::Object(m) => m.get(&token)?,
-            Value::Array(a) => a.get(array_index(&token)?)?,
+            Value::Array(a) => {
+                let index = array_index(&token)?;
+                a.get(index)?
+            }
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => return None,
         };
     }
@@ -264,7 +267,8 @@ pub(crate) fn decimal_parts(n: &serde_json::Number) -> Option<(u128, i32)> {
         return None;
     }
     let digits: u128 = format!("{whole}{fraction}").parse().ok()?;
-    Some((digits, exponent.checked_sub(i32::try_from(fraction.len()).ok()?)?))
+    let fraction_digits = i32::try_from(fraction.len()).ok()?;
+    Some((digits, exponent.checked_sub(fraction_digits)?))
 }
 
 /// Does schema `s` contain only string keywords (`pattern`, `minLength`, `maxLength`, `type: string`)?

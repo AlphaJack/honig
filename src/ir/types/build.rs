@@ -203,7 +203,8 @@ impl<'a> Builder<'a> {
     /// Returns where `schema` points when it is only a `$ref` to a local schema outside `components/schemas`.
     fn unnamed_target(&self, schema: &Value) -> Option<String> {
         let o = schema.as_object().filter(|o| has_ref_only(o))?;
-        let target = self.doc.local_pointer(o.get("$ref")?.as_str()?)?;
+        let reference = o.get("$ref")?.as_str()?;
+        let target = self.doc.local_pointer(reference)?;
         (!target.starts_with("/components/schemas/")).then_some(target)
     }
 

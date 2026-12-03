@@ -142,7 +142,8 @@ fn anchor_name(doc: &Doc, r: &str) -> Option<String> {
     if !r.starts_with("#/") {
         return r.strip_prefix('#').map(String::from);
     }
-    let target = pointer(&doc.root, &doc.local_pointer(r)?)?;
+    let local = doc.local_pointer(r)?;
+    let target = pointer(&doc.root, &local)?;
     target.get("$dynamicAnchor").and_then(Value::as_str).map(String::from)
 }
 

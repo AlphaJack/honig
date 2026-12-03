@@ -48,7 +48,9 @@ pub(crate) fn is_http_date(text: &str) -> bool {
 fn imf_fixdate(text: &str) -> Option<(i64, &str, i64, &str)> {
     let (name, rest) = text.strip_suffix(" GMT")?.split_once(", ")?;
     let [day, month, year, clock] = parts::<IMF_FIELDS>(rest, ' ')?;
-    DAY_NAMES.contains(&name).then_some((digits(day, 2)?, month, digits(year, YEAR_DIGITS)?, clock))
+    let day = digits(day, 2)?;
+    let year = digits(year, YEAR_DIGITS)?;
+    DAY_NAMES.contains(&name).then_some((day, month, year, clock))
 }
 
 /// Returns `Sunday, 06-Nov-94 08:49:37 GMT`.
@@ -63,11 +65,14 @@ fn rfc850(text: &str) -> Option<(i64, &str, i64, &str)> {
 fn asctime(text: &str) -> Option<(i64, &str, i64, &str)> {
     let (name, rest) = text.split_once(' ')?;
     let (month, rest) = rest.split_once(' ')?;
-    let (day, rest) = match rest.strip_prefix(' ') {
-        Some(rest) => (digits(rest.get(..1)?, 1)?, rest.get(1..)?),
-        None => (digits(rest.get(..2)?, 2)?, rest.get(2..)?),
+    let (width, rest) = match rest.strip_prefix(' ') {
+        Some(rest) => (1, rest),
+        None => (2, rest),
     };
-    let [clock, year] = parts::<2>(rest.strip_prefix(' ')?, ' ')?;
+    let (day, rest) = rest.split_at_checked(width)?;
+    let day = digits(day, width)?;
+    let rest = rest.strip_prefix(' ')?;
+    let [clock, year] = parts::<2>(rest, ' ')?;
     DAY_NAMES.contains(&name).then_some((day, month, digits(year, YEAR_DIGITS)?, clock))
 }
 
