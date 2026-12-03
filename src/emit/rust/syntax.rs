@@ -333,8 +333,9 @@ pub(crate) fn mentions(t: &Ty) -> (bool, bool) {
 /// rustc).
 pub(crate) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<String, crate::error::Error> {
     use syn::visit_mut::VisitMut;
-    let mut file: syn::File = syn::parse2(group_digits(tokens))
-        .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
+    let mut file: syn::File =
+        syn::parse2(tokens).map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
+    GroupDigits.visit_file_mut(&mut file);
     SelfInOwnFields.visit_file_mut(&mut file);
     if binary {
         CrateOnly.visit_file_mut(&mut file);
@@ -358,15 +359,41 @@ impl syn::visit_mut::VisitMut for CrateOnly {
     }
 }
 
-/// Groups the digits of number literals in threes (`clippy::unreadable_literal`). This includes macro arguments
-/// because syn leaves those as tokens.
-fn group_digits(tokens: TokenStream) -> TokenStream {
+/// Groups the digits of number literals in threes (`clippy::unreadable_literal`), in the arguments of macros and
+/// attributes too, which syn leaves as tokens.
+struct GroupDigits;
+
+impl syn::visit_mut::VisitMut for GroupDigits {
+    fn visit_lit_int_mut(&mut self, n: &mut syn::LitInt) {
+        *n = syn::LitInt::new(&format!("{}{}", grouped(n.base10_digits()), n.suffix()), n.span());
+    }
+
+    fn visit_lit_float_mut(&mut self, n: &mut syn::LitFloat) {
+        *n = syn::LitFloat::new(&format!("{}{}", grouped(n.base10_digits()), n.suffix()), n.span());
+    }
+
+    fn visit_macro_mut(&mut self, m: &mut syn::Macro) {
+        group_digits(&mut m.tokens);
+    }
+
+    fn visit_meta_mut(&mut self, meta: &mut syn::Meta) {
+        match meta {
+            syn::Meta::List(list) => group_digits(&mut list.tokens),
+            syn::Meta::Path(_) | syn::Meta::NameValue(_) => syn::visit_mut::visit_meta_mut(self, meta),
+        }
+    }
+}
+
+/// Groups the digits of the number literals of `tokens` in threes, as [`GroupDigits`] does in a syntax tree.
+fn group_digits(tokens: &mut TokenStream) {
     use proc_macro2::{Group, TokenTree};
-    tokens
+    *tokens = std::mem::take(tokens)
         .into_iter()
         .map(|tt| match tt {
             TokenTree::Group(g) => {
-                let mut ng = Group::new(g.delimiter(), group_digits(g.stream()));
+                let mut stream = g.stream();
+                group_digits(&mut stream);
+                let mut ng = Group::new(g.delimiter(), stream);
                 ng.set_span(g.span());
                 TokenTree::Group(ng)
             }
@@ -389,7 +416,7 @@ fn group_digits(tokens: TokenStream) -> TokenStream {
             }),
             other @ (TokenTree::Ident(_) | TokenTree::Punct(_)) => other,
         })
-        .collect()
+        .collect();
 }
 
 /// Parts with fewer digits stay as they are.
