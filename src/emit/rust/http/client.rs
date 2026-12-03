@@ -751,7 +751,7 @@ fn response_arm(
 /// Returns the field of the response header `h` in the response that a client decodes, from `head` and `status`.
 fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
     let (n, wire, s) = (snake_ident(&h.name), lit(&h.wire), shape(space, &h.ty));
-    let at = lit(&format!("/header/{}", h.wire.replace('~', "~0").replace('/', "~1")));
+    let at = lit(&format!("/header/{}", crate::json::escape_token(&h.wire)));
     let failed = quote!(|e| ::honig::ClientError::Decode {
         status: Some(status),
         message: e.to_string(),
