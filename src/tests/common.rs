@@ -64,6 +64,12 @@ pub(crate) fn generate(
     crate::generate::generate_from(&[path], opts, &|p| memory.read(p))
 }
 
+/// The generated file `name` of `doc` with the default options.
+pub(crate) fn generated(doc: &Value, name: &str) -> String {
+    let files = generate(doc, &[], &crate::emit::Options::default()).unwrap().files;
+    file(&files, name).to_owned()
+}
+
 /// One generated file by name.
 pub(crate) fn file<'a>(files: &'a [(String, String)], name: &str) -> &'a str {
     files.iter().find(|(n, _)| n.ends_with(name)).map_or_else(|| panic!("no {name}"), |(_, t)| t.as_str())
