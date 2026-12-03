@@ -169,6 +169,32 @@ async fn an_account_signs_up_signs_in_buys_and_signs_out() {
     assert_eq!(with_session("POST", "/checkout", Some(CART)).await.status(), 401, "the session has ended");
 }
 
+/// Two sign-ups with one email at once create one account: the second sees the first after its password is hashed.
+#[tokio::test]
+async fn two_sign_ups_with_one_email_at_once_create_one_account() {
+    let service = api::Server::new(shop()).into_service();
+    let ann = r#"{"email": "ann@example.com", "password": "a long passphrase"}"#;
+    let (first, second) = tokio::join!(
+        service.handle(request("POST", "/accounts", Creds::default(), Some(ann))),
+        service.handle(request("POST", "/accounts", Creds::default(), Some(ann))),
+    );
+    let mut statuses = [first.status().as_u16(), second.status().as_u16()];
+    statuses.sort_unstable();
+    assert_eq!(statuses, [201, 409]);
+}
+
+/// Signing in again ends the session of the cookie that the browser sent, so an old cookie stops working.
+#[tokio::test]
+async fn signing_in_again_ends_the_session_of_the_old_cookie() {
+    let service = api::Server::new(shop()).into_service();
+    let ann = r#"{"email": "ann@example.com", "password": "a long passphrase"}"#;
+    assert_eq!(service.handle(request("POST", "/accounts", Creds::default(), Some(ann))).await.status(), 201);
+    let old = Creds { session: Some("s-ann"), ..Creds::default() };
+    assert_eq!(service.handle(request("POST", "/session", old, Some(ann))).await.status(), 204);
+    let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
+    assert_eq!(service.handle(request("DELETE", "/session", both, None)).await.status(), 401);
+}
+
 #[tokio::test]
 async fn a_cookie_of_the_jar_meets_the_session_requirement() {
     let service = api::Server::new(shop()).into_service();

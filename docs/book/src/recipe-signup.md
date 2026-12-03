@@ -28,6 +28,12 @@ So Honig generates two types: `AccountRequest` with the email and the password, 
 {{#include ../../../examples/shop/src/public.rs:sign-up}}
 ```
 
-An invalid email or a password outside 12 to 128 characters never gets here: the server answers `400`.
+An invalid email or a password outside 12 to 128 characters never gets here: the server answers `400`. The email is checked again after the password is hashed, so two sign-ups with one email at once create one account.
+
+Hashing runs off the async threads. Sign-in checks a hash for an unknown email too, so the time of its answer does not tell which emails have an account:
+
+```rust
+{{#include ../../../examples/shop/src/public.rs:password-hash}}
+```
 
 Next: [sign in with a session cookie](recipe-login.md).
