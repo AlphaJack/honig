@@ -487,3 +487,40 @@ fn push_named(o: &mut Vec<(Cow<'static, str>, Xml)>, props: impl IntoIterator<It
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    /// A form field sent as XML: each property is an element, a list repeats its element, and the field decodes back
+    /// with its text as text. A field of plain text is its escaped text.
+    #[test]
+    fn xml_fields_decode_back_as_text() {
+        let text = super::xml_fields(&json!({"info": "a & b", "n": 3, "tags": ["x", "y"]})).unwrap();
+        assert_eq!(text, "<info>a &amp; b</info><n>3</n><tags>x</tags><tags>y</tags>");
+        let back = super::xml_fields_value(&text).unwrap();
+        assert_eq!(back, json!({"info": "a & b", "n": "3", "tags": ["x", "y"]}), "XML has no numbers");
+        assert_eq!(super::xml_fields_value("a &amp; b").unwrap(), json!("a & b"));
+    }
+
+    /// A document that no schema describes: attributes and children by name, a repeated child as a list, the prolog
+    /// and comments skipped. Whatever the root is called.
+    #[test]
+    fn an_unshaped_document_is_an_object_of_its_root() {
+        let text = br#"<?xml version="1.0"?><!-- c --><any id="7"><name>Acacia</name><tag>x</tag><tag>y</tag></any>"#;
+        let value = super::xml_document_value(text).unwrap();
+        assert_eq!(value, json!({"id": "7", "name": "Acacia", "tag": ["x", "y"]}));
+        let error = super::xml_document_value(b"<a><b></a>").unwrap_err();
+        assert!(error.starts_with("at byte 6:"), "{error}");
+    }
+
+    /// A multipart part sent as XML is one document whose root has the name of the part.
+    #[cfg(feature = "multipart")]
+    #[test]
+    fn a_part_is_a_document_named_after_it() {
+        let doc = super::xml_document("address", &json!({"city": "Bern", "lines": ["a", "b"]})).unwrap();
+        let text = String::from_utf8(doc).unwrap();
+        assert!(text.ends_with("<address><city>Bern</city><lines>a</lines><lines>b</lines></address>"), "{text}");
+        assert_eq!(super::xml_document_value(text.as_bytes()).unwrap(), json!({"city": "Bern", "lines": ["a", "b"]}));
+    }
+}
