@@ -297,3 +297,49 @@ pub(crate) fn coalesce(mut spans: Vec<(u16, u16)>) -> Vec<(u16, u16)> {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use proc_macro2::TokenStream;
+    use quote::quote;
+
+    use crate::ir::http::Status;
+
+    /// The match of `by_status`, with `None` for the rest, as text.
+    fn matched(by_status: &[(Status, TokenStream)]) -> (String, bool) {
+        let (tokens, uses) = super::status_match(by_status, &quote!(None));
+        (tokens.to_string(), uses)
+    }
+
+    /// A code that its range answers the same way is dropped. One that the range answers otherwise comes first. Codes
+    /// of one answer share an arm, and a range of the fallback's answer has no arm.
+    #[test]
+    fn each_answer_has_one_arm_and_covered_codes_drop() {
+        let (a, b) = (quote!(A), quote!(B));
+        let by_status = [
+            (Status::Code(400), a.clone()),
+            (Status::Code(404), b.clone()),
+            (Status::Code(409), b.clone()),
+            (Status::Range(4), a),
+            (Status::Code(503), b),
+        ];
+        let (text, uses) = matched(&by_status);
+        assert_eq!(text, "match status { 404 | 409 => B , 400 ..= 499 => A , 503 => B , _ => None }");
+        assert!(uses);
+    }
+
+    /// When every status gets the fallback, no match is written and `status` is unused.
+    #[test]
+    fn one_answer_for_every_status_is_no_match() {
+        let by_status = [(Status::Code(404), quote!(A)), (Status::Default, quote!(A))];
+        assert_eq!(matched(&by_status), (quote!(A).to_string(), false));
+    }
+
+    /// Status ranges in any order come out sorted, with overlapping and touching ones joined.
+    #[test]
+    fn touching_ranges_join() {
+        assert_eq!(super::coalesce(vec![(500, 599), (404, 404), (400, 499), (450, 460)]), [(400, 599)]);
+        assert_eq!(super::coalesce(vec![(409, 409), (401, 401)]), [(401, 401), (409, 409)]);
+        assert_eq!(super::coalesce(vec![(u16::MAX, u16::MAX), (1, u16::MAX)]), [(1, u16::MAX)]);
+    }
+}
