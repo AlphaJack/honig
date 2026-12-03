@@ -3,6 +3,7 @@
 use honig::__private::new_request;
 use honig::__private::new_response;
 use std::future::Future;
+use std::sync::Arc;
 use std::sync::Mutex;
 
 use e2e::v20_collection_formats::api::{self, operations as ops};
@@ -78,15 +79,15 @@ fn keys() -> Vec<api::types::Key> {
 }
 
 /// A client whose requests reach `seen` through the server.
-fn served(seen: &std::sync::Arc<Seen>) -> api::Client {
-    let service = api::Server::new(std::sync::Arc::clone(seen)).into_service();
+fn served(seen: &Arc<Seen>) -> api::Client {
+    let service = api::Server::new(Arc::clone(seen)).into_service();
     api::Client::new(service)
 }
 
 /// Every `collectionFormat` in the path, the query and a header. What the client joins the server splits back.
 #[test]
 fn each_collection_format_round_trips() {
-    let seen = std::sync::Arc::new(Seen::default());
+    let seen = Arc::new(Seen::default());
     let words = || Some(vec!["a".to_owned(), "b c".to_owned()]);
     let sent = ops::list_items::Params {
         ids: vec![1, 2, 3],
@@ -107,7 +108,7 @@ fn each_collection_format_round_trips() {
 /// A 2.0 `formData` file and field arrive as the `multipart/form-data` body they were upgraded to.
 #[test]
 fn form_data_parameters_arrive_as_a_multipart_body() {
-    let seen = std::sync::Arc::new(Seen::default());
+    let seen = Arc::new(Seen::default());
     let body = api::types::UploadBody { file: api::Binary::from(vec![0, 1, 0xFF]), note: Some("a note".to_owned()) };
     let sent = ops::upload::Params::new(body);
     let got = honig::block_on(served(&seen).upload(sent.clone()));
@@ -118,7 +119,7 @@ fn form_data_parameters_arrive_as_a_multipart_body() {
 /// A 2.0 response `schema` becomes the typed body the client decodes.
 #[test]
 fn a_response_schema_is_the_typed_body() {
-    let got = honig::block_on(served(&std::sync::Arc::new(Seen::default())).list_keys());
+    let got = honig::block_on(served(&Arc::new(Seen::default())).list_keys());
     assert_eq!(got.ok(), Some(ops::list_keys::Response::Ok(keys())));
 }
 
@@ -134,9 +135,9 @@ fn an_optional_property_sent_as_null_is_absent() {
 
 #[test]
 fn allow_empty_value_reads_a_bare_flag() {
-    let seen = std::sync::Arc::new(Seen::default());
+    let seen = Arc::new(Seen::default());
     let req = new_request("GET", "/items/1".to_owned(), vec!["flag".to_owned(), "page=".to_owned()]).unwrap();
-    let r = honig::block_on(api::Server::new(std::sync::Arc::clone(&seen)).into_service().handle(req));
+    let r = honig::block_on(api::Server::new(Arc::clone(&seen)).into_service().handle(req));
     assert_eq!(r.status().as_u16(), 200, "{}", String::from_utf8_lossy(r.body().bytes()));
     let p = seen.items.lock().ok().and_then(|mut s| s.take()).expect("the handler ran");
     assert_eq!((p.flag, p.page), (Some(true), None));
@@ -147,12 +148,12 @@ fn allow_empty_value_reads_a_bare_flag() {
 fn a_form_array_keeps_its_collection_format() {
     let body = api::types::TagBody { ids: Some(vec![1, 2]), pipes: Some(vec!["a".to_owned(), "b".to_owned()]) };
     let sent = ops::tag::Params { body: Some(body) };
-    let seen = std::sync::Arc::new(Seen::default());
+    let seen = Arc::new(Seen::default());
     let got = honig::block_on(served(&seen).tag(sent.clone()));
     assert_eq!(got.ok(), Some(ops::tag::Response::NoContent));
     assert_eq!(seen.tag.lock().ok().and_then(|mut s| s.take()), Some(sent.clone()));
-    let wire = std::sync::Arc::new(Mutex::new(String::new()));
-    let kept = std::sync::Arc::clone(&wire);
+    let wire = Arc::new(Mutex::new(String::new()));
+    let kept = Arc::clone(&wire);
     let capture = tower::service_fn(move |req: api::Request| {
         if let Ok(mut w) = kept.lock() {
             *w = String::from_utf8_lossy(req.body().bytes()).into_owned();
@@ -175,12 +176,12 @@ fn a_header_or_path_array_keeps_its_collection_format() {
         x_pipes: Some(two()),
         x_tsv: Some(two()),
     };
-    let seen = std::sync::Arc::new(Seen::default());
+    let seen = Arc::new(Seen::default());
     let got = honig::block_on(served(&seen).rows(sent.clone()));
     assert_eq!(got.ok(), Some(ops::rows::Response::NoContent));
     assert_eq!(seen.rows.lock().ok().and_then(|mut s| s.take()), Some(sent.clone()));
-    let wire = std::sync::Arc::new(Mutex::new(String::new()));
-    let kept = std::sync::Arc::clone(&wire);
+    let wire = Arc::new(Mutex::new(String::new()));
+    let kept = Arc::clone(&wire);
     let capture = tower::service_fn(move |req: api::Request| {
         let header = |name: &str| req.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
         if let Ok(mut w) = kept.lock() {

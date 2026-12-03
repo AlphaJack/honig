@@ -12,7 +12,7 @@ use honig::http::HeaderValue;
 use honig::http::header;
 use std::future::Future;
 
-use e2e::v32_text_bodies::api::{self, Client, operations as ops, types};
+use e2e::v32_text_bodies::api::{self, operations as ops, types};
 
 struct Notes;
 
@@ -50,12 +50,12 @@ fn send(method: &'static str, path: &str, text: &str) -> u16 {
 /// body, and the server serves the next request.
 #[test]
 fn a_handler_that_panics_answers_500() {
-    let server = api::Server::new(Notes).into_service();
-    let (resp, records) = wide_events::recorded(|| honig::block_on(server.handle(request("POST", "/notes", "panic"))));
+    let service = api::Server::new(Notes).into_service();
+    let (resp, records) = wide_events::recorded(|| honig::block_on(service.handle(request("POST", "/notes", "panic"))));
     assert_eq!(resp.status().as_u16(), 500);
     assert!(!String::from_utf8_lossy(resp.body().bytes()).contains("note store"), "{resp:?}");
     assert!(records[0]["panic"].as_str().is_some_and(|m| m.contains("the note store is gone")), "{records:?}");
-    assert_eq!(honig::block_on(server.handle(request("POST", "/notes", "hi"))).status().as_u16(), 200);
+    assert_eq!(honig::block_on(service.handle(request("POST", "/notes", "hi"))).status().as_u16(), 200);
 }
 
 #[test]
@@ -69,7 +69,8 @@ fn a_text_body_outside_its_schema_is_refused() {
 #[test]
 fn the_client_builds_and_decodes_text_bodies_of_their_types() {
     assert!(types::AddNoteBody::try_from("hello!").is_err(), "the client cannot build a body outside its limits");
-    let client = Client::new(support::loopback(|req: api::Request| api::Server::new(Notes).into_service().handle(req)));
+    let service = api::Server::new(Notes).into_service();
+    let client = api::Client::new(service);
     let body = types::AddNoteBody::try_from("hi!").expect("3 characters");
     let note = honig::block_on(client.add_note(ops::add_note::Params::new(body))).expect("sent").into_result();
     assert_eq!(note.expect("200").body.as_ref(), "HI!");
@@ -103,7 +104,7 @@ fn a_text_body_that_is_not_utf8_is_refused() {
 /// A header declared as JSON whose text does not parse is a response that does not decode, not an absent header.
 #[test]
 fn a_json_header_that_does_not_parse_is_refused() {
-    let client = Client::new(support::loopback(|_| {
+    let client = api::Client::new(support::loopback(|_| {
         let mut r = body_response(200, "text/plain", b"HI".to_vec());
         r.headers_mut().insert("x-count", HeaderValue::from_static("{"));
         std::future::ready(r)

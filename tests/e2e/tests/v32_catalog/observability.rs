@@ -13,7 +13,8 @@ use crate::wide_events::recorded;
 
 #[test]
 fn every_request_has_one_wide_event() {
-    let client = api::Client::new(api::Server::new(Shop::default()).into_service()).with_bearer("secret");
+    let service = api::Server::new(Shop::default()).into_service();
+    let client = api::Client::new(service).with_bearer("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap());
     assert_eq!(records.len(), 1, "{records:?}");
     assert_eq!(records[0]["operation"], "get_product");
@@ -32,8 +33,10 @@ fn record_tenant(req: api::Request) -> api::Request {
 
 #[test]
 fn a_layer_adds_a_field_to_the_event() {
-    let server = api::Server::new(Shop::default()).operation_layer(tower::util::MapRequestLayer::new(record_tenant));
-    let client = api::Client::new(server.into_service()).with_bearer("secret");
+    let service = api::Server::new(Shop::default())
+        .operation_layer(tower::util::MapRequestLayer::new(record_tenant))
+        .into_service();
+    let client = api::Client::new(service).with_bearer("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap());
     assert_eq!(records[0]["tenant"], "none");
 }
@@ -124,8 +127,8 @@ fn the_event_records_the_reason_and_the_body_of_a_refusal() {
     let refusing = tower::filter::FilterLayer::new(|_: api::Request| {
         Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("expired session")))
     });
-    let server = api::Server::new(Shop::default()).operation_layer(refusing);
-    let client = api::Client::new(server.into_service()).with_bearer("secret");
+    let service = api::Server::new(Shop::default()).operation_layer(refusing).into_service();
+    let client = api::Client::new(service).with_bearer("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap_err());
     assert_eq!(records[0]["error.type"], "unauthorized");
     assert_eq!(records[0]["error.detail"], r#"{"message":"expired session"}"#);

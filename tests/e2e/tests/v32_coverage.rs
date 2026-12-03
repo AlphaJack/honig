@@ -15,19 +15,20 @@ use honig::Body;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
 use honig::http::header;
+use std::sync::Arc;
 use std::sync::Mutex;
 
-use e2e::v32_coverage::api::{self, Client, operations as ops, types};
+use e2e::v32_coverage::api::{self, operations as ops, types};
 use honig::http::StatusCode;
 use serde_json::json;
 
 #[test]
 #[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
 fn form_fields_follow_their_encoding_style() {
-    let seen = std::sync::Arc::new(Mutex::new(String::new()));
-    let saw = std::sync::Arc::clone(&seen);
-    let client = Client::new(support::loopback(move |req: api::Request| {
-        let seen = std::sync::Arc::clone(&saw);
+    let seen = Arc::new(Mutex::new(String::new()));
+    let saw = Arc::clone(&seen);
+    let client = api::Client::new(support::loopback(move |req: api::Request| {
+        let seen = Arc::clone(&saw);
         async move {
             // The own server of the operation and not the server of the API.
             assert_eq!(req.uri().to_string(), "https://forms.example.com/forms");
@@ -504,15 +505,15 @@ impl api::Api for Products {
 
 /// A client whose requests reach `products` through the API server.
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
-fn served(products: &std::sync::Arc<Products>) -> Client {
-    let service = api::Server::new(std::sync::Arc::clone(products)).into_service();
-    Client::new(service).with_oauth2("t")
+fn served(products: &Arc<Products>) -> api::Client {
+    let service = api::Server::new(Arc::clone(products)).into_service();
+    api::Client::new(service).with_oauth2("t")
 }
 
 #[test]
 #[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
 fn the_server_decodes_the_form_the_client_encodes() {
-    let products = std::sync::Arc::new(Products::default());
+    let products = Arc::new(Products::default());
     let body = types::SubmitFormBody {
         tags: vec!["a".to_owned(), "b".to_owned()],
         filter: Some(types::SubmitFormBodyFilter { a: "x".to_owned(), b: Some("y z".to_owned()) }),
@@ -529,7 +530,7 @@ fn the_server_decodes_the_form_the_client_encodes() {
 /// Every method of `/products/{productId}`, `COPY` and the path parameter reach their operation.
 #[test]
 fn each_method_reaches_its_operation() {
-    let products = std::sync::Arc::new(Products::default());
+    let products = Arc::new(Products::default());
     let client = served(&products);
     assert_eq!(
         honig::block_on(client.get_product(ops::get_product::Params { product_id: 9 })).ok(),
@@ -575,7 +576,8 @@ fn each_method_reaches_its_operation() {
 #[test]
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 fn the_span_names_an_additional_method() {
-    let client = Client::new(api::Server::new(Products::default()).into_service()).with_oauth2("t");
+    let service = api::Server::new(Products::default()).into_service();
+    let client = api::Client::new(service).with_oauth2("t");
     let copy = ops::copy_products::Params { x_trace: None };
     let (answer, records) = wide_events::recorded(|| honig::block_on(client.copy_products(copy)).ok());
     assert_eq!(answer, Some(ops::copy_products::Response::NoContent));
@@ -587,7 +589,7 @@ fn the_span_names_an_additional_method() {
 #[test]
 #[allow(deprecated, reason = "`X-Rate` is deprecated in the description on purpose")]
 fn list_products_answers_in_the_media_type_asked_for() {
-    let products = std::sync::Arc::new(Products::default());
+    let products = Arc::new(Products::default());
     let client = served(&products);
     for (media, body) in [
         (ops::list_products::Media::Json, ops::list_products::OkBody::Json(vec![honey()])),
@@ -613,7 +615,7 @@ fn list_products_answers_in_the_media_type_asked_for() {
 /// `createProduct` accepts JSON, `multipart/form-data` and `multipart/mixed` bodies.
 #[test]
 fn create_product_reads_each_body_media_type() {
-    let products = std::sync::Arc::new(Products::default());
+    let products = Arc::new(Products::default());
     let client = served(&products);
     let product: types::ProductRequest =
         serde_json::from_value(json!({"name": "Honey", "kind": "jar"})).unwrap_or_else(|e| panic!("{e}"));
@@ -635,7 +637,7 @@ fn create_product_reads_each_body_media_type() {
 /// `QUERY` carries a body, and `search` answers with server-sent events.
 #[test]
 fn query_and_event_stream_operations_round_trip() {
-    let products = std::sync::Arc::new(Products::default());
+    let products = Arc::new(Products::default());
     let client = served(&products);
     let sent = ops::search_products::Params {
         body: Some([("kind".to_owned(), json!("candle"))].into()),
@@ -661,7 +663,7 @@ fn query_and_event_stream_operations_round_trip() {
 /// `putBlob` goes to its path's own server and streams raw bytes both ways.
 #[test]
 fn a_blob_goes_to_its_own_server_and_back() {
-    let products = std::sync::Arc::new(Products::default());
+    let products = Arc::new(Products::default());
     let client = served(&products);
     let sent = ops::put_blob::Params::new("1", api::Blob::from(vec![1, 2, 3]));
     let got = honig::block_on(client.put_blob(ops::put_blob::Server::Regional, sent));
@@ -723,8 +725,8 @@ fn an_error_inside_a_checked_value_keeps_its_pointer() {
 /// for a while before it answers and closes.
 #[tokio::test]
 async fn a_body_past_the_limit_gets_its_413_over_http1() {
-    let router = axum::Router::new()
-        .fallback_service(api::Server::new(Products::default()).max_body_bytes(1 << 20).into_service());
+    let service = api::Server::new(Products::default()).max_body_bytes(1 << 20).into_service();
+    let router = axum::Router::new().fallback_service(service);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });

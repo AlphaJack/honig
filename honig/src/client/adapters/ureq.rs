@@ -9,7 +9,7 @@ use crate::{Body, ByteStream, ClientError, Request, Response, source::BodySource
 /// The most bytes that one pull of a streamed response returns. A pull returns what has arrived up to this.
 const CHUNK: usize = 16 << 10;
 
-/// Blocking `ureq` transport: `Client::new(api::UreqTransport::new("https://api.example.com")?)`,
+/// Blocking `ureq` transport: `api::Client::new(api::UreqTransport::new("https://api.example.com")?)`,
 /// then `api::block_on(client.some_operation(params))`. Each call blocks its thread.
 #[derive(Debug, Clone)]
 pub struct UreqTransport {

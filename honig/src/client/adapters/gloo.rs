@@ -11,7 +11,7 @@ use crate::{Body, ByteStream, ClientError, Request, Response};
 /// Changes each request before it is sent.
 type Prepare = Rc<dyn Fn(gloo_net::http::RequestBuilder) -> gloo_net::http::RequestBuilder>;
 
-/// Browser `fetch` transport: `Client::new(api::GlooTransport::new("/api"))`.
+/// Browser `fetch` transport: `api::Client::new(api::GlooTransport::new("/api"))`.
 ///
 /// A response streams: each chunk comes as `fetch` receives it. A request body is collected whole
 /// first because `fetch` accepts no streamed one.

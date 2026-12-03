@@ -4,6 +4,7 @@ use assert_matches::assert_matches;
 use honig::ipnet::Ipv4Net;
 use honig::ipnet::Ipv6Net;
 use honig::url::Url;
+use std::sync::Arc;
 
 use e2e::v32_formats::api::{self, operations as ops, types};
 use serde_json::json;
@@ -186,8 +187,8 @@ impl api::Api for Events {
 /// digits in the URL as in JSON.
 #[test]
 fn every_format_round_trips_through_client_and_server() {
-    let events = std::sync::Arc::new(Events::default());
-    let service = api::Server::new(std::sync::Arc::clone(&events)).into_service();
+    let events = Arc::new(Events::default());
+    let service = api::Server::new(Arc::clone(&events)).into_service();
     let client = api::Client::new(service);
     let above: api::Decimal = "12345678901234567.89".parse().expect("a decimal");
     let sent = ops::get_event::Params {

@@ -17,10 +17,7 @@ mod wide_events;
 struct Customers;
 
 fn shipment(body: &serde_json::Value) -> api::Response {
-    let mut req = new_request("POST", "/shipments".to_owned(), vec![]).unwrap();
-    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
-    honig::block_on(api::Server::new(Customers).into_service().handle(req))
+    post("/shipments", "application/json", serde_json::to_vec(body).unwrap())
 }
 
 /// Each entry of the RFC 9457 `errors` member of a 400 response: its `pointer` and `detail`.
@@ -338,10 +335,7 @@ fn the_bounds_of_a_union_branch_are_checked() {
 }
 
 fn login(body: &serde_json::Value) -> api::Response {
-    let mut req = new_request("POST", "/logins".to_owned(), vec![]).unwrap();
-    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
-    honig::block_on(api::Server::new(Customers).into_service().handle(req))
+    post("/logins", "application/json", serde_json::to_vec(body).unwrap())
 }
 
 #[test]
@@ -375,10 +369,7 @@ fn a_lone_if_then_types_its_requirement() {
 }
 
 fn create_customer(body: &serde_json::Value) -> api::Response {
-    let mut req = new_request("POST", "/customers".to_owned(), vec![]).unwrap();
-    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
-    honig::block_on(api::Server::new(Customers).into_service().handle(req))
+    post("/customers", "application/json", serde_json::to_vec(body).unwrap())
 }
 
 /// The own error type of the handler goes out as it is at its status.
