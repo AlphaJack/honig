@@ -398,6 +398,7 @@ dependencies = [
  "clap",
  "honig",
  "indexmap",
+ "mimalloc",
  "prettyplease",
  "proc-macro2",
  "proptest",
