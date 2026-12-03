@@ -253,8 +253,9 @@ fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet
         pub async fn serve(addr: &str) -> std::io::Result<()> {
             let listener = tokio::net::TcpListener::bind(addr).await?;
             println!(#url);
-            let app = axum::Router::new().fallback_service(api::Server::new(MyApi { db: Db }).into_service());
-            axum::serve(listener, app).await
+            let service = api::Server::new(MyApi { db: Db }).into_service();
+            let router = axum::Router::new().fallback_service(service);
+            axum::serve(listener, router).await
         }
 
         /// The state that the handlers share: each one reaches the database as `self.db`.

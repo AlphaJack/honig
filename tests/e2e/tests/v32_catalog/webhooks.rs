@@ -56,8 +56,8 @@ impl api::webhooks::Api for Inbox {
 
 /// Serves the callback at whatever URL the router is mounted on.
 fn inbox(inbox: Arc<Inbox>) -> axum::Router {
-    axum::Router::new()
-        .fallback_service(api::webhooks::serve(inbox, api::webhooks::Webhook::ExportReady).into_service())
+    let service = api::webhooks::serve(inbox, api::webhooks::Webhook::ExportReady).into_service();
+    axum::Router::new().fallback_service(service)
 }
 // ANCHOR_END: receive
 
