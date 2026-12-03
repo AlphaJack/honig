@@ -124,27 +124,27 @@ fn client() -> api::Client {
     api::Client::new(service)
 }
 
-#[test]
-fn the_server_streams_a_blob_without_buffering_it() {
+#[tokio::test]
+async fn the_server_streams_a_blob_without_buffering_it() {
     let req = new_request("GET", "/exports/big".to_owned(), vec![]).unwrap();
-    let r = honig::block_on(api::Server::new(Server::default()).into_service().handle(req));
+    let r = api::Server::new(Server::default()).into_service().handle(req).await;
     assert_eq!(r.status().as_u16(), 200);
     assert_eq!(r.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("application/zip"));
     assert!(r.body().bytes().is_empty() && r.body().is_streamed(), "the chunks are still to come");
-    assert_eq!(honig::block_on(r.into_body().collect()).unwrap(), CHUNKS.concat());
+    assert_eq!(r.into_body().collect().await.unwrap(), CHUNKS.concat());
 }
 
 /// A body whose stream fails partway reaches the client as an error, whole or as chunks: never as a short body.
-#[test]
-fn a_body_that_fails_partway_is_an_error_and_not_a_short_body() {
+#[tokio::test]
+async fn a_body_that_fails_partway_is_an_error_and_not_a_short_body() {
     let c = client();
     let broken = || ops::get_export::Params { id: "broken".to_owned() };
-    assert!(honig::block_on(c.get_export(broken())).is_err(), "the whole body");
-    let ops::get_export::Response::Ok(mut chunks) = honig::block_on(c.get_export_stream(broken())).unwrap() else {
+    assert!(c.get_export(broken()).await.is_err(), "the whole body");
+    let ops::get_export::Response::Ok(mut chunks) = c.get_export_stream(broken()).await.unwrap() else {
         panic!("200 streams")
     };
-    assert_eq!(honig::block_on(futures_util::StreamExt::next(&mut chunks)).unwrap().unwrap(), CHUNKS[0]);
-    assert!(honig::block_on(futures_util::StreamExt::next(&mut chunks)).unwrap().is_err(), "the second chunk");
+    assert_eq!(futures_util::StreamExt::next(&mut chunks).await.unwrap().unwrap(), CHUNKS[0]);
+    assert!(futures_util::StreamExt::next(&mut chunks).await.unwrap().is_err(), "the second chunk");
 }
 
 /// Over HTTP the response breaks off too: the client gets an error and not the first chunk as the whole body.
@@ -160,101 +160,107 @@ async fn a_body_that_fails_partway_breaks_the_connection() {
     assert!(broken.is_err(), "{broken:?}");
 }
 
-#[test]
-fn the_client_reads_a_blob_whole_or_as_chunks() {
+#[tokio::test]
+async fn the_client_reads_a_blob_whole_or_as_chunks() {
     let c = client();
-    let whole = honig::block_on(c.get_export(ops::get_export::Params { id: "big".to_owned() })).unwrap();
+    let whole = c.get_export(ops::get_export::Params { id: "big".to_owned() }).await.unwrap();
     assert_eq!(whole, ops::get_export::Response::Ok(api::Blob::from(CHUNKS.concat())));
-    let small = honig::block_on(c.get_export(ops::get_export::Params { id: "small".to_owned() })).unwrap();
+    let small = c.get_export(ops::get_export::Params { id: "small".to_owned() }).await.unwrap();
     assert_eq!(small, ops::get_export::Response::Ok(b"zip".to_vec().into()));
-    let none = honig::block_on(c.get_export(ops::get_export::Params { id: "none".to_owned() }));
+    let none = c.get_export(ops::get_export::Params { id: "none".to_owned() }).await;
     assert_eq!(none.ok(), Some(ops::get_export::Response::NotFound), "the declared 404, whole");
     // `get_export_stream` answers the same `Response`, with the blob still arriving: one chunk at a time.
-    let stream = honig::block_on(c.get_export_stream(ops::get_export::Params { id: "big".to_owned() })).unwrap();
+    let stream = c.get_export_stream(ops::get_export::Params { id: "big".to_owned() }).await.unwrap();
     let ops::get_export::Response::Ok(blob) = stream else { panic!("200 streams: {stream:?}") };
-    let chunks: Vec<_> = honig::block_on(futures_util::StreamExt::collect::<Vec<_>>(blob));
+    let chunks: Vec<_> = futures_util::StreamExt::collect::<Vec<_>>(blob).await;
     let chunks: Vec<Vec<u8>> = chunks.into_iter().map(|c| c.unwrap().to_vec()).collect();
     assert_eq!(chunks, CHUNKS.map(<[u8]>::to_vec), "each chunk as the server sent it");
-    let missing = honig::block_on(c.get_export_stream(ops::get_export::Params { id: "none".to_owned() }));
+    let missing = c.get_export_stream(ops::get_export::Params { id: "none".to_owned() }).await;
     assert_matches!(missing, Ok(ops::get_export::Response::NotFound), "{missing:?}");
 }
 
 /// A `GET` of the manifest with these request headers through the server.
-fn get_manifest(server: &impl Fn(api::Request) -> Pending, headers: &[(&'static str, &'static str)]) -> api::Response {
+async fn get_manifest(
+    server: &impl Fn(api::Request) -> Pending,
+    headers: &[(&'static str, &'static str)],
+) -> api::Response {
     let mut req = new_request("GET", "/exports/small/manifest".to_owned(), vec![]).unwrap();
     for (k, v) in headers {
         req.headers_mut().append(HeaderName::try_from(*k).unwrap(), HeaderValue::try_from((*v).to_owned()).unwrap());
     }
-    honig::block_on(server(req))
+    server(req).await
 }
 
-#[test]
-fn a_get_the_client_already_holds_is_answered_304_without_a_body() {
+#[tokio::test]
+async fn a_get_the_client_already_holds_is_answered_304_without_a_body() {
     let server = server();
-    let fresh = get_manifest(&server, &[]);
+    let fresh = get_manifest(&server, &[]).await;
     assert_eq!(
         (fresh.status().as_u16(), fresh.headers().get("etag").and_then(|v| v.to_str().ok())),
         (200, Some(r#""v0""#))
     );
-    let held = get_manifest(&server, &[("If-None-Match", r#"W/"v0""#)]);
+    let held = get_manifest(&server, &[("If-None-Match", r#"W/"v0""#)]).await;
     assert_eq!(held.status().as_u16(), 304);
     assert_eq!(
         (held.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")), held.body().bytes()),
         ("", &b""[..])
     );
     assert_eq!(held.headers().get("etag").and_then(|v| v.to_str().ok()), Some(r#""v0""#), "a 304 keeps the validators");
-    assert_eq!(get_manifest(&server, &[("If-None-Match", r#""v9""#)]).status().as_u16(), 200);
-    assert_eq!(get_manifest(&server, &[("If-Modified-Since", LAST_MODIFIED)]).status().as_u16(), 304);
-    assert_eq!(get_manifest(&server, &[("If-Modified-Since", "Sat, 05 Nov 2026 08:49:37 GMT")]).status().as_u16(), 200);
+    assert_eq!(get_manifest(&server, &[("If-None-Match", r#""v9""#)]).await.status().as_u16(), 200);
+    assert_eq!(get_manifest(&server, &[("If-Modified-Since", LAST_MODIFIED)]).await.status().as_u16(), 304);
+    assert_eq!(
+        get_manifest(&server, &[("If-Modified-Since", "Sat, 05 Nov 2026 08:49:37 GMT")]).await.status().as_u16(),
+        200
+    );
 }
 
-#[test]
-fn a_replace_of_a_version_the_client_did_not_read_is_refused_412() {
+#[tokio::test]
+async fn a_replace_of_a_version_the_client_did_not_read_is_refused_412() {
     let c = client();
-    let replace = |if_match: &str| {
+    let replace = async |if_match: &str| {
         let p = ops::replace_manifest::Params {
             if_match: Some(if_match.to_owned()),
             ..ops::replace_manifest::Params::new("small", vec!["a.csv".to_owned()])
         };
-        honig::block_on(c.replace_manifest(p)).unwrap()
+        c.replace_manifest(p).await.unwrap()
     };
-    assert_eq!(replace(r#""v0""#), ops::replace_manifest::Response::NoContent);
-    assert_eq!(replace(r#""v0""#), ops::replace_manifest::Response::PreconditionFailed, "v0 is gone");
-    assert_eq!(replace(r#"W/"v1""#), ops::replace_manifest::Response::PreconditionFailed, "If-Match is strong");
-    assert_eq!(replace("*"), ops::replace_manifest::Response::NoContent);
+    assert_eq!(replace(r#""v0""#).await, ops::replace_manifest::Response::NoContent);
+    assert_eq!(replace(r#""v0""#).await, ops::replace_manifest::Response::PreconditionFailed, "v0 is gone");
+    assert_eq!(replace(r#"W/"v1""#).await, ops::replace_manifest::Response::PreconditionFailed, "If-Match is strong");
+    assert_eq!(replace("*").await, ops::replace_manifest::Response::NoContent);
 }
 
 /// A `GET` of an export with these request headers through the server. Its streamed body is collected.
-fn get_export(id: &str, headers: &[(&'static str, &'static str)]) -> api::Response {
+async fn get_export(id: &str, headers: &[(&'static str, &'static str)]) -> api::Response {
     let mut req = new_request("GET", format!("/exports/{id}"), vec![]).unwrap();
     for (k, v) in headers {
         req.headers_mut().append(HeaderName::try_from(*k).unwrap(), HeaderValue::try_from((*v).to_owned()).unwrap());
     }
-    let (head, body) = honig::block_on(server()(req)).into_parts();
-    api::Response::from_parts(head, Body::new(honig::block_on(body.collect()).unwrap()))
+    let (head, body) = server()(req).await.into_parts();
+    api::Response::from_parts(head, Body::new(body.collect().await.unwrap()))
 }
 
-#[test]
-fn a_ranged_get_of_a_binary_body_gets_those_bytes_alone() {
-    let whole = get_export("small", &[]);
+#[tokio::test]
+async fn a_ranged_get_of_a_binary_body_gets_those_bytes_alone() {
+    let whole = get_export("small", &[]).await;
     assert_eq!(
         (whole.status().as_u16(), whole.headers().get("accept-ranges").and_then(|v| v.to_str().ok())),
         (200, Some("bytes"))
     );
-    let part = get_export("small", &[("Range", "bytes=1-")]);
+    let part = get_export("small", &[("Range", "bytes=1-")]).await;
     assert_eq!((part.status().as_u16(), part.body().bytes()), (206, &b"ip"[..]));
     assert_eq!(part.headers().get("content-range").and_then(|v| v.to_str().ok()), Some("bytes 1-2/3"));
     assert_eq!(part.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("application/zip"));
-    let past = get_export("small", &[("Range", "bytes=3-")]);
+    let past = get_export("small", &[("Range", "bytes=3-")]).await;
     assert_eq!(
         (past.status().as_u16(), past.headers().get("content-range").and_then(|v| v.to_str().ok())),
         (416, Some("bytes */3"))
     );
     // A file of known length is opened at the range.
-    let resumed = get_export("archive", &[("Range", "bytes=16-")]);
+    let resumed = get_export("archive", &[("Range", "bytes=16-")]).await;
     assert_eq!((resumed.status().as_u16(), resumed.body().bytes()), (206, &b"customers.csv"[..]));
     assert_eq!(resumed.headers().get("content-range").and_then(|v| v.to_str().ok()), Some("bytes 16-28/29"));
-    let archive = get_export("archive", &[]);
+    let archive = get_export("archive", &[]).await;
     assert_eq!(
         (
             archive.status().as_u16(),
@@ -264,7 +270,7 @@ fn a_ranged_get_of_a_binary_body_gets_those_bytes_alone() {
         (200, ARCHIVE, Some("bytes"))
     );
     // A stream of unknown length is sent whole and says nothing of ranges.
-    let streamed = get_export("big", &[("Range", "bytes=1-")]);
+    let streamed = get_export("big", &[("Range", "bytes=1-")]).await;
     let whole = CHUNKS.concat();
     assert_eq!(
         (
@@ -275,7 +281,7 @@ fn a_ranged_get_of_a_binary_body_gets_those_bytes_alone() {
         (200, whole.as_slice(), None)
     );
     // JSON is not cut whatever the client asks.
-    let manifest = get_manifest(&server(), &[("Range", "bytes=0-1")]);
+    let manifest = get_manifest(&server(), &[("Range", "bytes=0-1")]).await;
     assert_eq!(
         (manifest.status().as_u16(), manifest.headers().get("accept-ranges").and_then(|v| v.to_str().ok())),
         (200, None)
@@ -306,16 +312,16 @@ proptest::proptest! {
 
 /// A body declared as a range (`image/*`) goes out as the media type of the blob when it fits the range, else as
 /// `application/octet-stream`. The client gets the blob back with the type it came as.
-#[test]
-fn a_range_goes_out_as_the_media_type_of_the_blob() {
-    let sent = |id: &str| {
+#[tokio::test]
+async fn a_range_goes_out_as_the_media_type_of_the_blob() {
+    let sent = async |id: &str| {
         let req = new_request("GET", format!("/exports/{id}/thumbnail"), vec![]).unwrap();
-        honig::block_on(server()(req)).headers().get("content-type").and_then(|v| v.to_str().ok()).map(str::to_owned)
+        server()(req).await.headers().get("content-type").and_then(|v| v.to_str().ok()).map(str::to_owned)
     };
-    assert_eq!(sent("png").as_deref(), Some("image/png"));
-    assert_eq!(sent("zip").as_deref(), Some("application/octet-stream"), "not an image");
-    assert_eq!(sent("plain").as_deref(), Some("application/octet-stream"), "no type");
-    let got = honig::block_on(client().get_thumbnail(ops::get_thumbnail::Params { id: "png".to_owned() })).unwrap();
+    assert_eq!(sent("png").await.as_deref(), Some("image/png"));
+    assert_eq!(sent("zip").await.as_deref(), Some("application/octet-stream"), "not an image");
+    assert_eq!(sent("plain").await.as_deref(), Some("application/octet-stream"), "no type");
+    let got = client().get_thumbnail(ops::get_thumbnail::Params { id: "png".to_owned() }).await.unwrap();
     let ops::get_thumbnail::Response::Ok(blob) = got;
     assert_eq!(blob.media(), Some("image/png"));
 }

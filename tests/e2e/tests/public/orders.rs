@@ -17,41 +17,41 @@ fn bob() -> Creds {
     Creds { session: Some("s-bob"), csrf: Some("c-bob"), ..Creds::default() }
 }
 
-#[test]
-fn an_account_lists_only_its_own_orders() {
+#[tokio::test]
+async fn an_account_lists_only_its_own_orders() {
     let service = api::Server::new(shop()).into_service();
-    let send = |method, path, creds, body| honig::block_on(service.handle(request(method, path, creds, body)));
-    assert_eq!(send("POST", "/checkout", ann(), Some(CART)).status(), 201);
-    assert_eq!(json(&send("GET", "/orders", ann(), None)).as_array().map(Vec::len), Some(1));
-    assert_eq!(json(&send("GET", "/orders", bob(), None)), serde_json::json!([]));
-    assert_eq!(send("DELETE", "/orders/0", bob(), None).status(), 404, "another account's order");
-    assert_eq!(send("DELETE", "/orders/0", ann(), None).status(), 204);
+    let send = async |method, path, creds, body| service.handle(request(method, path, creds, body)).await;
+    assert_eq!(send("POST", "/checkout", ann(), Some(CART)).await.status(), 201);
+    assert_eq!(json(&send("GET", "/orders", ann(), None).await).as_array().map(Vec::len), Some(1));
+    assert_eq!(json(&send("GET", "/orders", bob(), None).await), serde_json::json!([]));
+    assert_eq!(send("DELETE", "/orders/0", bob(), None).await.status(), 404, "another account's order");
+    assert_eq!(send("DELETE", "/orders/0", ann(), None).await.status(), 204);
 }
 
-#[test]
-fn a_cart_whose_jars_overflow_their_count_is_refused() {
+#[tokio::test]
+async fn a_cart_whose_jars_overflow_their_count_is_refused() {
     let service = api::Server::new(shop()).into_service();
     let half = i32::MAX / 2 + 1;
     let cart = format!(
         r#"{{"items": [{{"sku": "ACA-0500", "quantity": {half}}}, {{"sku": "CHE-0250", "quantity": {half}}}]}}"#
     );
-    let resp = honig::block_on(service.handle(request("POST", "/checkout", ann(), Some(cart.leak()))));
+    let resp = service.handle(request("POST", "/checkout", ann(), Some(cart.leak()))).await;
     assert_eq!(resp.status(), 422);
 }
 
-#[test]
-fn a_promo_code_takes_its_percentage_off_until_it_ends() {
+#[tokio::test]
+async fn a_promo_code_takes_its_percentage_off_until_it_ends() {
     let in_a_day = Timestamp::now() + SignedDuration::from_hours(24);
     let yesterday = Timestamp::now() - SignedDuration::from_hours(24);
     let service =
         api::Server::new(shop().with_promo("SPRING", 10, in_a_day).with_promo("WINTER", 20, yesterday)).into_service();
-    let checkout = |code: &str| {
+    let checkout = async |code: &str| {
         let cart = CART.replacen('{', &format!(r#"{{"promoCode": "{code}", "#), 1).leak();
-        honig::block_on(service.handle(request("POST", "/checkout", ann(), Some(cart))))
+        service.handle(request("POST", "/checkout", ann(), Some(cart))).await
     };
-    assert_eq!(json(&checkout("SPRING"))["total"], "22.77", "25.30 with 10% off");
-    assert_eq!(checkout("WINTER").status(), 422, "an expired code");
-    assert_eq!(checkout("AUTUMN").status(), 422, "an unknown code");
+    assert_eq!(json(&checkout("SPRING").await)["total"], "22.77", "25.30 with 10% off");
+    assert_eq!(checkout("WINTER").await.status(), 422, "an expired code");
+    assert_eq!(checkout("AUTUMN").await.status(), 422, "an unknown code");
 }
 
 #[test]

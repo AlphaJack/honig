@@ -79,34 +79,34 @@ impl api::Api for Server {
     }
 }
 
-fn answer(method: &'static str, path: &str, token: Option<&str>) -> api::Response {
+async fn answer(method: &'static str, path: &str, token: Option<&str>) -> api::Response {
     let mut req = new_request(method, path.to_owned(), vec![]).unwrap();
     if let Some(t) = token {
         req.headers_mut().append("authorization", HeaderValue::try_from(format!("Bearer {t}")).unwrap());
     }
-    honig::block_on(api::Server::new(Server).into_service().handle(req))
+    api::Server::new(Server).into_service().handle(req).await
 }
 
-fn send(method: &'static str, path: &str, token: Option<&str>) -> u16 {
-    answer(method, path, token).status().as_u16()
+async fn send(method: &'static str, path: &str, token: Option<&str>) -> u16 {
+    answer(method, path, token).await.status().as_u16()
 }
 
-#[test]
-fn either_permission_passes_an_or_requirement() {
-    assert_eq!(send("GET", "/orders", Some("read")), 204);
-    assert_eq!(send("GET", "/orders", Some("write")), 204, "the second requirement counts too");
-    assert_eq!(send("GET", "/orders", Some("admin")), 403);
+#[tokio::test]
+async fn either_permission_passes_an_or_requirement() {
+    assert_eq!(send("GET", "/orders", Some("read")).await, 204);
+    assert_eq!(send("GET", "/orders", Some("write")).await, 204, "the second requirement counts too");
+    assert_eq!(send("GET", "/orders", Some("admin")).await, 403);
 }
 
-#[test]
-fn a_single_requirement_needs_its_permission() {
-    assert_eq!(send("POST", "/orders", Some("write")), 204);
-    assert_eq!(send("POST", "/orders", Some("read")), 403);
+#[tokio::test]
+async fn a_single_requirement_needs_its_permission() {
+    assert_eq!(send("POST", "/orders", Some("write")).await, 204);
+    assert_eq!(send("POST", "/orders", Some("read")).await, 403);
 }
 
-#[test]
-fn a_missing_permission_is_403_with_insufficient_scope() {
-    let resp = answer("POST", "/orders", Some("read"));
+#[tokio::test]
+async fn a_missing_permission_is_403_with_insufficient_scope() {
+    let resp = answer("POST", "/orders", Some("read")).await;
     assert_eq!(resp.status().as_u16(), 403);
     assert_eq!(
         resp.headers().get("www-authenticate").and_then(|v| v.to_str().ok()),
@@ -118,25 +118,25 @@ fn a_missing_permission_is_403_with_insufficient_scope() {
 }
 
 /// `refunds`, `refunds.read` and `refunds.read-all` are three scopes: a prefix grants nothing more.
-#[test]
-fn dotted_scopes_that_share_a_prefix_stay_apart() {
-    assert_eq!(send("GET", "/refunds", Some("refunds.read-all")), 204);
-    assert_eq!(send("POST", "/refunds", Some("refunds.read-all")), 403);
+#[tokio::test]
+async fn dotted_scopes_that_share_a_prefix_stay_apart() {
+    assert_eq!(send("GET", "/refunds", Some("refunds.read-all")).await, 204);
+    assert_eq!(send("POST", "/refunds", Some("refunds.read-all")).await, 403);
 }
 
-#[test]
-fn a_token_that_the_api_refuses_is_401_not_403() {
-    assert_eq!(send("POST", "/orders", Some("expired")), 401);
+#[tokio::test]
+async fn a_token_that_the_api_refuses_is_401_not_403() {
+    assert_eq!(send("POST", "/orders", Some("expired")).await, 401);
 }
 
-#[test]
-fn a_missing_token_is_401_before_any_layer() {
-    assert_eq!(send("GET", "/orders", None), 401);
+#[tokio::test]
+async fn a_missing_token_is_401_before_any_layer() {
+    assert_eq!(send("GET", "/orders", None).await, 401);
 }
 
-#[test]
-fn an_operation_without_security_needs_no_scope() {
-    assert_eq!(send("GET", "/public", None), 204);
+#[tokio::test]
+async fn an_operation_without_security_needs_no_scope() {
+    assert_eq!(send("GET", "/public", None).await, 204);
 }
 
 #[test]
@@ -154,24 +154,24 @@ fn scopes_roundtrip_their_names() {
     assert_eq!(BearerScope::from_name("orders:admin"), None);
 }
 
-#[test]
-fn each_operation_takes_the_caller_its_security_asks_for() {
-    assert_eq!(send("GET", "/orders", Some("read")), 204, "the sender reaches a secured operation");
-    assert_eq!(send("GET", "/orders", Some("anon")), 401, "nobody does not");
-    assert_eq!(send("GET", "/public", None), 204, "a public operation needs nobody");
+#[tokio::test]
+async fn each_operation_takes_the_caller_its_security_asks_for() {
+    assert_eq!(send("GET", "/orders", Some("read")).await, 204, "the sender reaches a secured operation");
+    assert_eq!(send("GET", "/orders", Some("anon")).await, 401, "nobody does not");
+    assert_eq!(send("GET", "/public", None).await, 204, "a public operation needs nobody");
 }
 
 /// RFC 9110 section 15.5.2: a 401 carries a challenge for the operation's schemes. That applies to the one the server
 /// sends without a token and for the one a handler returns for a token it refuses.
-#[test]
-fn every_401_carries_a_challenge() {
-    let challenge = |token: Option<&str>| {
-        let resp = answer("GET", "/orders", token);
+#[tokio::test]
+async fn every_401_carries_a_challenge() {
+    let challenge = async |token: Option<&str>| {
+        let resp = answer("GET", "/orders", token).await;
         (
             resp.status().as_u16(),
             resp.headers().get("www-authenticate").and_then(|v| v.to_str().ok()).map(str::to_owned),
         )
     };
-    assert_eq!(challenge(None), (401, Some("Bearer".to_owned())), "no token");
-    assert_eq!(challenge(Some("revoked")), (401, Some("Bearer".to_owned())), "a token the handler refuses");
+    assert_eq!(challenge(None).await, (401, Some("Bearer".to_owned())), "no token");
+    assert_eq!(challenge(Some("revoked")).await, (401, Some("Bearer".to_owned())), "a token the handler refuses");
 }

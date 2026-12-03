@@ -185,8 +185,8 @@ impl api::Api for Events {
 
 /// Formats in the path, the query and the body go from client to server and back unchanged. A decimal keeps its
 /// digits in the URL as in JSON.
-#[test]
-fn every_format_round_trips_through_client_and_server() {
+#[tokio::test]
+async fn every_format_round_trips_through_client_and_server() {
     let events = Arc::new(Events::default());
     let service = api::Server::new(Arc::clone(&events)).into_service();
     let client = api::Client::new(service);
@@ -197,7 +197,7 @@ fn every_format_round_trips_through_client_and_server() {
         below: Some("1234567890123456789012345678901234".parse().expect("34 digits")),
         ..ops::get_event::Params::new(ID.parse().expect("a uuid"))
     };
-    let got = honig::block_on(client.get_event(sent.clone()));
+    let got = client.get_event(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::get_event::Response::Ok(full_event())));
     assert_eq!(events.0.lock().expect("lock").take(), Some(sent));
 }

@@ -21,8 +21,8 @@ fn request(method: &str, uri: &str, if_match: Option<&str>, body: honig::Body) -
     req.body(body).unwrap()
 }
 
-#[test]
-fn a_stale_upload_is_refused_before_its_body_is_read() {
+#[tokio::test]
+async fn a_stale_upload_is_refused_before_its_body_is_read() {
     let service = api::Server::new(Shop::default()).into_service();
     let mut add = request(
         "POST",
@@ -31,7 +31,7 @@ fn a_stale_upload_is_refused_before_its_body_is_read() {
         Body::from(br#"{"kind": "jar", "name": "Acacia honey"}"#.to_vec()),
     );
     add.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
-    assert_eq!(honig::block_on(service.handle(add)).status(), 201);
+    assert_eq!(service.handle(add).await.status(), 201);
     let polls = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&polls);
     let chunks = futures_util::stream::iter([vec![0x89, b'P', b'N', b'G']]).map(move |chunk| {
@@ -45,6 +45,6 @@ fn a_stale_upload_is_refused_before_its_body_is_read() {
         Body::stream(ByteStream::chunks(chunks, None)),
     );
     put.headers_mut().insert("content-type", HeaderValue::from_static("image/png"));
-    assert_eq!(honig::block_on(service.handle(put)).status(), 412);
+    assert_eq!(service.handle(put).await.status(), 412);
     assert_eq!(polls.load(Ordering::Relaxed), 0, "no chunk of the photo was read");
 }

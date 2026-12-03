@@ -85,8 +85,8 @@ fn served(seen: &Arc<Seen>) -> api::Client {
 }
 
 /// Every `collectionFormat` in the path, the query and a header. What the client joins the server splits back.
-#[test]
-fn each_collection_format_round_trips() {
+#[tokio::test]
+async fn each_collection_format_round_trips() {
     let seen = Arc::new(Seen::default());
     let words = || Some(vec!["a".to_owned(), "b c".to_owned()]);
     let sent = ops::list_items::Params {
@@ -100,26 +100,26 @@ fn each_collection_format_round_trips() {
         flag: Some(true),
         page: Some(2),
     };
-    let got = honig::block_on(served(&seen).list_items(sent.clone()));
+    let got = served(&seen).list_items(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::list_items::Response::Ok(vec![])));
     assert_eq!(seen.items.lock().ok().and_then(|mut s| s.take()), Some(sent));
 }
 
 /// A 2.0 `formData` file and field arrive as the `multipart/form-data` body they were upgraded to.
-#[test]
-fn form_data_parameters_arrive_as_a_multipart_body() {
+#[tokio::test]
+async fn form_data_parameters_arrive_as_a_multipart_body() {
     let seen = Arc::new(Seen::default());
     let body = api::types::UploadBody { file: api::Binary::from(vec![0, 1, 0xFF]), note: Some("a note".to_owned()) };
     let sent = ops::upload::Params::new(body);
-    let got = honig::block_on(served(&seen).upload(sent.clone()));
+    let got = served(&seen).upload(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::upload::Response::NoContent));
     assert_eq!(seen.upload.lock().ok().and_then(|mut s| s.take()), Some(sent));
 }
 
 /// A 2.0 response `schema` becomes the typed body the client decodes.
-#[test]
-fn a_response_schema_is_the_typed_body() {
-    let got = honig::block_on(served(&Arc::new(Seen::default())).list_keys());
+#[tokio::test]
+async fn a_response_schema_is_the_typed_body() {
+    let got = served(&Arc::new(Seen::default())).list_keys().await;
     assert_eq!(got.ok(), Some(ops::list_keys::Response::Ok(keys())));
 }
 
@@ -133,23 +133,23 @@ fn an_optional_property_sent_as_null_is_absent() {
     assert!(serde_json::from_str::<api::types::Key>(r#"{"id": null}"#).is_err(), "required");
 }
 
-#[test]
-fn allow_empty_value_reads_a_bare_flag() {
+#[tokio::test]
+async fn allow_empty_value_reads_a_bare_flag() {
     let seen = Arc::new(Seen::default());
     let req = new_request("GET", "/items/1".to_owned(), vec!["flag".to_owned(), "page=".to_owned()]).unwrap();
-    let r = honig::block_on(api::Server::new(Arc::clone(&seen)).into_service().handle(req));
+    let r = api::Server::new(Arc::clone(&seen)).into_service().handle(req).await;
     assert_eq!(r.status().as_u16(), 200, "{}", String::from_utf8_lossy(r.body().bytes()));
     let p = seen.items.lock().ok().and_then(|mut s| s.take()).expect("the handler ran");
     assert_eq!((p.flag, p.page), (Some(true), None));
 }
 
 /// A form array is on the wire as its `collectionFormat` says, `csv` when it has none, and the server splits it back.
-#[test]
-fn a_form_array_keeps_its_collection_format() {
+#[tokio::test]
+async fn a_form_array_keeps_its_collection_format() {
     let body = api::types::TagBody { ids: Some(vec![1, 2]), pipes: Some(vec!["a".to_owned(), "b".to_owned()]) };
     let sent = ops::tag::Params { body: Some(body) };
     let seen = Arc::new(Seen::default());
-    let got = honig::block_on(served(&seen).tag(sent.clone()));
+    let got = served(&seen).tag(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::tag::Response::NoContent));
     assert_eq!(seen.tag.lock().ok().and_then(|mut s| s.take()), Some(sent.clone()));
     let wire = Arc::new(Mutex::new(String::new()));
@@ -160,13 +160,13 @@ fn a_form_array_keeps_its_collection_format() {
         }
         std::future::ready(Ok::<_, api::ApiError>(new_response(204)))
     });
-    honig::block_on(api::Client::new(capture).tag(sent)).ok();
+    api::Client::new(capture).tag(sent).await.ok();
     assert_eq!(*wire.lock().unwrap(), "ids=1,2&pipes=a%7Cb");
 }
 
 /// A header or path array in `ssv`, `pipes` and `tsv` goes out with its separator and the server splits it back.
-#[test]
-fn a_header_or_path_array_keeps_its_collection_format() {
+#[tokio::test]
+async fn a_header_or_path_array_keeps_its_collection_format() {
     let two = || vec!["a".to_owned(), "b".to_owned()];
     let sent = ops::rows::Params {
         ssv: two(),
@@ -177,7 +177,7 @@ fn a_header_or_path_array_keeps_its_collection_format() {
         x_tsv: Some(two()),
     };
     let seen = Arc::new(Seen::default());
-    let got = honig::block_on(served(&seen).rows(sent.clone()));
+    let got = served(&seen).rows(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::rows::Response::NoContent));
     assert_eq!(seen.rows.lock().ok().and_then(|mut s| s.take()), Some(sent.clone()));
     let wire = Arc::new(Mutex::new(String::new()));
@@ -189,6 +189,6 @@ fn a_header_or_path_array_keeps_its_collection_format() {
         }
         std::future::ready(Ok::<_, api::ApiError>(new_response(204)))
     });
-    honig::block_on(api::Client::new(capture).rows(sent)).ok();
+    api::Client::new(capture).rows(sent).await.ok();
     assert_eq!(*wire.lock().unwrap(), r#"/rows/a%20b/a%7Cb/a%09b "a b" "a|b" "a\tb""#);
 }

@@ -22,9 +22,9 @@ use e2e::v32_coverage::api::{self, operations as ops, types};
 use honig::http::StatusCode;
 use serde_json::json;
 
-#[test]
+#[tokio::test]
 #[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
-fn form_fields_follow_their_encoding_style() {
+async fn form_fields_follow_their_encoding_style() {
     let seen = Arc::new(Mutex::new(String::new()));
     let saw = Arc::clone(&seen);
     let client = api::Client::new(support::loopback(move |req: api::Request| {
@@ -45,7 +45,7 @@ fn form_fields_follow_their_encoding_style() {
         priority: types::SubmitFormBodyPriority::N2,
         blob: Some(api::Binary::from(vec![0xde, 0xad])),
     };
-    honig::block_on(client.submit_form(ops::submit_form::Params { body })).unwrap_or_else(|e| panic!("{e}"));
+    client.submit_form(ops::submit_form::Params { body }).await.unwrap_or_else(|e| panic!("{e}"));
     let wire = seen.lock().map(|s| s.clone()).unwrap_or_default();
     assert!(wire.contains("tags=a|b") || wire.contains("tags=a%7Cb"), "pipeDelimited: {wire}");
     assert!(wire.contains("filter%5Ba%5D=x") || wire.contains("filter[a]=x"), "deepObject: {wire}");
@@ -510,9 +510,9 @@ fn served(products: &Arc<Products>) -> api::Client {
     api::Client::new(service).with_oauth2("t")
 }
 
-#[test]
+#[tokio::test]
 #[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
-fn the_server_decodes_the_form_the_client_encodes() {
+async fn the_server_decodes_the_form_the_client_encodes() {
     let products = Arc::new(Products::default());
     let body = types::SubmitFormBody {
         tags: vec!["a".to_owned(), "b".to_owned()],
@@ -522,73 +522,73 @@ fn the_server_decodes_the_form_the_client_encodes() {
         blob: Some(api::Binary::from(vec![0xde, 0xad])),
     };
     let sent = ops::submit_form::Params { body };
-    let got = honig::block_on(served(&products).submit_form(sent.clone()));
+    let got = served(&products).submit_form(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::submit_form::Response::NoContent));
     assert_eq!(products.last(), Some(sent));
 }
 
 /// Every method of `/products/{productId}`, `COPY` and the path parameter reach their operation.
-#[test]
-fn each_method_reaches_its_operation() {
+#[tokio::test]
+async fn each_method_reaches_its_operation() {
     let products = Arc::new(Products::default());
     let client = served(&products);
     assert_eq!(
-        honig::block_on(client.get_product(ops::get_product::Params { product_id: 9 })).ok(),
+        client.get_product(ops::get_product::Params { product_id: 9 }).await.ok(),
         Some(ops::get_product::Response::Ok(lamp_numbered(9).unwrap_or_else(|e| panic!("{e}"))))
     );
     assert_eq!(products.last(), Some(ops::get_product::Params { product_id: 9 }));
     assert_eq!(
-        honig::block_on(client.put_product(ops::put_product::Params { product_id: 9 })).ok(),
+        client.put_product(ops::put_product::Params { product_id: 9 }).await.ok(),
         Some(ops::put_product::Response::Ok)
     );
     assert_eq!(products.last(), Some(ops::put_product::Params { product_id: 9 }));
     assert_eq!(
-        honig::block_on(client.delete_product(ops::delete_product::Params { product_id: 9 })).ok(),
+        client.delete_product(ops::delete_product::Params { product_id: 9 }).await.ok(),
         Some(ops::delete_product::Response::NoContent)
     );
     assert_eq!(products.last(), Some(ops::delete_product::Params { product_id: 9 }));
     assert_eq!(
-        honig::block_on(client.options_product(ops::options_product::Params { product_id: 9 })).ok(),
+        client.options_product(ops::options_product::Params { product_id: 9 }).await.ok(),
         Some(ops::options_product::Response::Ok)
     );
     assert_eq!(products.last(), Some(ops::options_product::Params { product_id: 9 }));
     assert_eq!(
-        honig::block_on(client.head_product(ops::head_product::Params { product_id: 9 })).ok(),
+        client.head_product(ops::head_product::Params { product_id: 9 }).await.ok(),
         Some(ops::head_product::Response::Ok)
     );
     assert_eq!(products.last(), Some(ops::head_product::Params { product_id: 9 }));
     assert_eq!(
-        honig::block_on(client.patch_product(ops::patch_product::Params { product_id: 9 })).ok(),
+        client.patch_product(ops::patch_product::Params { product_id: 9 }).await.ok(),
         Some(ops::patch_product::Response::Ok)
     );
     assert_eq!(products.last(), Some(ops::patch_product::Params { product_id: 9 }));
     assert_eq!(
-        honig::block_on(client.trace_product(ops::trace_product::Params { product_id: 9 })).ok(),
+        client.trace_product(ops::trace_product::Params { product_id: 9 }).await.ok(),
         Some(ops::trace_product::Response::Ok)
     );
     assert_eq!(products.last(), Some(ops::trace_product::Params { product_id: 9 }));
     let copy = ops::copy_products::Params { x_trace: Some("01234567-89ab-4def-8123-456789abcdef".parse().unwrap()) };
-    assert_eq!(honig::block_on(client.copy_products(copy.clone())).ok(), Some(ops::copy_products::Response::NoContent));
+    assert_eq!(client.copy_products(copy.clone()).await.ok(), Some(ops::copy_products::Response::NoContent));
     assert_eq!(products.last(), Some(copy));
 }
 
 /// The span of a method that the description adds (`COPY`) records that method and not `_OTHER`.
-#[test]
+#[tokio::test]
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
-fn the_span_names_an_additional_method() {
+async fn the_span_names_an_additional_method() {
     let service = api::Server::new(Products::default()).into_service();
     let client = api::Client::new(service).with_oauth2("t");
     let copy = ops::copy_products::Params { x_trace: None };
-    let (answer, records) = wide_events::recorded(|| honig::block_on(client.copy_products(copy)).ok());
+    let (answer, records) = wide_events::recorded(async move { client.copy_products(copy).await.ok() }).await;
     assert_eq!(answer, Some(ops::copy_products::Response::NoContent));
     assert_eq!(records.len(), 1);
     assert_eq!(records[0]["http.request.method"], "COPY");
 }
 
 /// `listProducts` in each media type that `Accept` can choose with its query, cookie and header parameters.
-#[test]
+#[tokio::test]
 #[allow(deprecated, reason = "`X-Rate` is deprecated in the description on purpose")]
-fn list_products_answers_in_the_media_type_asked_for() {
+async fn list_products_answers_in_the_media_type_asked_for() {
     let products = Arc::new(Products::default());
     let client = served(&products);
     for (media, body) in [
@@ -605,7 +605,7 @@ fn list_products_answers_in_the_media_type_asked_for() {
             media,
             ..ops::list_products::Params::new()
         };
-        let got = honig::block_on(client.list_products(sent.clone()));
+        let got = client.list_products(sent.clone()).await;
         let want = ops::list_products::Response::Ok { body, x_next: Some("next".to_owned()), x_total: Some(1) };
         assert_eq!(got.ok(), Some(want), "{media:?}");
         assert_eq!(products.last(), Some(sent), "{media:?}");
@@ -613,8 +613,8 @@ fn list_products_answers_in_the_media_type_asked_for() {
 }
 
 /// `createProduct` accepts JSON, `multipart/form-data` and `multipart/mixed` bodies.
-#[test]
-fn create_product_reads_each_body_media_type() {
+#[tokio::test]
+async fn create_product_reads_each_body_media_type() {
     let products = Arc::new(Products::default());
     let client = served(&products);
     let product: types::ProductRequest =
@@ -628,15 +628,15 @@ fn create_product_reads_each_body_media_type() {
         ops::create_product::Body::Mixed(vec![part]),
     ] {
         let sent = ops::create_product::Params::new(body);
-        let got = honig::block_on(client.create_product(sent.clone()));
+        let got = client.create_product(sent.clone()).await;
         assert_eq!(got.ok(), Some(ops::create_product::Response::Created), "{sent:?}");
         assert_eq!(products.last(), Some(sent));
     }
 }
 
 /// `QUERY` carries a body, and `search` answers with server-sent events.
-#[test]
-fn query_and_event_stream_operations_round_trip() {
+#[tokio::test]
+async fn query_and_event_stream_operations_round_trip() {
     let products = Arc::new(Products::default());
     let client = served(&products);
     let sent = ops::search_products::Params {
@@ -644,29 +644,30 @@ fn query_and_event_stream_operations_round_trip() {
         ..ops::search_products::Params::new()
     };
     assert_eq!(
-        honig::block_on(client.search_products(sent.clone())).ok(),
+        client.search_products(sent.clone()).await.ok(),
         Some(ops::search_products::Response::Ok(vec![honey()]))
     );
     assert_eq!(products.last(), Some(sent));
     let q = types::SearchQ { term: Some("honey".to_owned()), page: Some(2), filters: None };
     let sent = ops::search::Params { q: Some(q) };
     let want = vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))];
-    let found = honig::block_on(async {
+    let found = (async {
         use futures_util::TryStreamExt as _;
         let Ok(api::Streamed::Ok(items)) = client.search(sent.clone()).await else { panic!("the stream") };
         items.no_reconnect().try_collect::<Vec<_>>().await
-    });
+    })
+    .await;
     assert_eq!(found.ok(), Some(want));
     assert_eq!(products.last(), Some(sent));
 }
 
 /// `putBlob` goes to its path's own server and streams raw bytes both ways.
-#[test]
-fn a_blob_goes_to_its_own_server_and_back() {
+#[tokio::test]
+async fn a_blob_goes_to_its_own_server_and_back() {
     let products = Arc::new(Products::default());
     let client = served(&products);
     let sent = ops::put_blob::Params::new("1", api::Blob::from(vec![1, 2, 3]));
-    let got = honig::block_on(client.put_blob(ops::put_blob::Server::Regional, sent));
+    let got = client.put_blob(ops::put_blob::Server::Regional, sent).await;
     let want = ops::put_blob::Response::Ok {
         body: vec![1, 2, 3].into(),
         x_size: Some(3),

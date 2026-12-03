@@ -146,29 +146,29 @@ fn serve() -> axum::Router {
     axum::Router::new().fallback_service(service)
 }
 
-fn list(router: axum::Router) -> axum::http::Response<axum::body::Body> {
+async fn list(router: axum::Router) -> axum::http::Response<axum::body::Body> {
     let req = axum::http::Request::get("/api/internal/v1/products")
         .header("Authorization", "Bearer k")
         .body(axum::body::Body::empty())
         .unwrap();
-    honig::block_on(router.oneshot(req)).unwrap()
+    router.oneshot(req).await.unwrap()
 }
 
-#[test]
-fn layer_values_and_connect_info_reach_the_operation_layers() {
+#[tokio::test]
+async fn layer_values_and_connect_info_reach_the_operation_layers() {
     let peer: SocketAddr = "192.0.2.7:4100".parse().unwrap();
     let router = serve()
         .layer(axum::Extension(User("ann")))
         // What `into_make_service_with_connect_info` attaches.
         .layer(axum::Extension(axum::extract::ConnectInfo(peer)));
-    let resp = list(router);
+    let resp = list(router).await;
     assert_eq!(resp.status(), 200);
     assert_eq!(resp.headers()["x-next"], "ann from 192.0.2.7:4100");
 }
 
-#[test]
-fn without_the_layer_authentication_refuses() {
-    assert_eq!(list(serve()).status(), 401);
+#[tokio::test]
+async fn without_the_layer_authentication_refuses() {
+    assert_eq!(list(serve()).await.status(), 401);
 }
 
 // ANCHOR: accounts
@@ -246,26 +246,26 @@ fn accounts() -> axum::Router {
 }
 
 /// The status and the products that `GET /api/internal/v1/products` answers to this token.
-fn list_with_token(token: &str) -> (u16, Vec<types::Product>) {
+async fn list_with_token(token: &str) -> (u16, Vec<types::Product>) {
     let req = axum::http::Request::get("/api/internal/v1/products")
         .header("Authorization", format!("Bearer {token}"))
         .body(axum::body::Body::empty())
         .unwrap();
-    let resp = honig::block_on(accounts().oneshot(req)).unwrap();
+    let resp = accounts().oneshot(req).await.unwrap();
     let status = resp.status().as_u16();
-    let body = honig::block_on(axum::body::to_bytes(resp.into_body(), usize::MAX)).unwrap();
+    let body = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
     (status, serde_json::from_slice(&body).unwrap_or_default())
 }
 
-#[test]
-fn an_account_lists_only_its_own_products() {
-    assert_eq!(list_with_token("token-of-ann"), (200, vec![product(0, "Acacia honey")]));
-    assert_eq!(list_with_token("token-of-bob"), (200, vec![product(1, "Chestnut honey")]));
+#[tokio::test]
+async fn an_account_lists_only_its_own_products() {
+    assert_eq!(list_with_token("token-of-ann").await, (200, vec![product(0, "Acacia honey")]));
+    assert_eq!(list_with_token("token-of-bob").await, (200, vec![product(1, "Chestnut honey")]));
 }
 
-#[test]
-fn an_unknown_token_is_refused() {
-    assert_eq!(list_with_token("guess").0, 401);
+#[tokio::test]
+async fn an_unknown_token_is_refused() {
+    assert_eq!(list_with_token("guess").await.0, 401);
 }
 
 /// The `Debug` of a client, as a log line shows it, holds its transport and none of its credentials.
