@@ -253,14 +253,7 @@ impl<T: DeserializeOwned> Items<T> {
         if let Some(source) = stream.take_source() {
             return Ok(Self::Stream(ItemStream::new(REQUEST, ByteStream::pinned(source), framing)));
         }
-        match framing {
-            Framing::JsonLines => crate::codec::jsonl_decode(REQUEST, body),
-            Framing::JsonSeq => crate::codec::json_seq_decode(REQUEST, body),
-            Framing::Sse => crate::codec::sse_decode(REQUEST, body),
-            #[cfg(feature = "multipart")]
-            Framing::Multipart => Err(not_encoded()),
-        }
-        .map(Self::List)
+        decode_whole(body, framing).map(Self::List)
     }
 
     /// Checks the sequence against `limits`: a list at once, an arriving one as its items arrive.
@@ -295,14 +288,19 @@ impl<T: DeserializeOwned> Items<T> {
             let items = ItemStream::new(REQUEST, ByteStream::pinned(source), framing).validated::<H>();
             return Ok(Self::Stream(items));
         }
-        let items: Vec<Validated<T, H>> = match framing {
-            Framing::JsonLines => crate::codec::jsonl_decode(REQUEST, body),
-            Framing::JsonSeq => crate::codec::json_seq_decode(REQUEST, body),
-            Framing::Sse => crate::codec::sse_decode(REQUEST, body),
-            #[cfg(feature = "multipart")]
-            Framing::Multipart => Err(not_encoded()),
-        }?;
+        let items: Vec<Validated<T, H>> = decode_whole(body, framing)?;
         Ok(Self::List(items.into_iter().map(Validated::into_inner).collect()))
+    }
+}
+
+/// Decodes a whole request body in `framing`.
+fn decode_whole<T: DeserializeOwned>(body: &[u8], framing: Framing) -> Result<Vec<T>, ClientError> {
+    match framing {
+        Framing::JsonLines => crate::codec::jsonl_decode(REQUEST, body),
+        Framing::JsonSeq => crate::codec::json_seq_decode(REQUEST, body),
+        Framing::Sse => crate::codec::sse_decode(REQUEST, body),
+        #[cfg(feature = "multipart")]
+        Framing::Multipart => Err(not_encoded()),
     }
 }
 
