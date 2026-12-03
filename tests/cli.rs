@@ -13,6 +13,11 @@ fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("v32").join(name)
 }
 
+/// The public description of the example shop.
+fn shop() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("examples").join("shop").join("public.yaml")
+}
+
 #[test]
 fn version_prints_the_package_and_its_version() {
     let out = run(&["--version"]);
@@ -58,7 +63,7 @@ fn an_unknown_command_exits_with_2() {
 
 #[test]
 fn validate_accepts_a_valid_description() {
-    let spec = fixture("shop.yaml");
+    let spec = shop();
     let out = run(&["validate", spec.to_str().unwrap()]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
 }
@@ -70,12 +75,12 @@ fn scratch_crate(name: &str) -> PathBuf {
     std::fs::create_dir_all(dir.join("src")).unwrap();
     std::fs::write(dir.join("Cargo.toml"), format!("[package]\nname = \"{name}\"\nedition = \"2024\"\n")).unwrap();
     std::fs::write(dir.join("src").join("lib.rs"), "").unwrap();
-    std::fs::copy(fixture("shop.yaml"), dir.join("openapi.yaml")).unwrap();
+    std::fs::copy(shop(), dir.join("openapi.yaml")).unwrap();
     dir
 }
 
-/// `honig` features that the code generated from the `shop` description needs, in the order of Honig's `[features]`.
-const SHOP: &[&str] = &["client", "server", "base64", "cookie", "idn", "multipart", "oauth", "pkce", "xml"];
+/// `honig` features that the code generated from the public description of the example shop needs, in the order that `generate` prints them.
+const SHOP: &[&str] = &["client", "server", "cookie", "idn", "oauth", "pkce", "regress"];
 
 /// Adds Honig of this checkout to the crate in `dir` with `features`, as `cargo add` would.
 fn add_runtime(dir: &Path, features: &[&str]) {
@@ -153,7 +158,7 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
 #[test]
 fn init_adds_a_second_module() {
     let dir = scratch_crate("cli_init_module");
-    std::fs::copy(fixture("shop.yaml"), dir.join("supplier.yaml")).unwrap();
+    std::fs::copy(shop().with_file_name("internal.yaml"), dir.join("supplier.yaml")).unwrap();
     assert_eq!(in_crate(&dir, &["init", "openapi.yaml"]).0, Some(0));
     let (code, out, err) = in_crate(&dir, &["init", "supplier.yaml", "--module", "supplier"]);
     assert_eq!(code, Some(0), "{err}");
@@ -412,7 +417,7 @@ fn deny_warnings_fails_on_a_warning() {
     let dir = scratch_crate("cli_deny_warnings");
     std::fs::copy(fixture("coverage.yaml"), dir.join("openapi.yaml")).unwrap();
     in_crate(&dir, &["init", "openapi.yaml"]);
-    add_runtime(&dir, &[SHOP, &["regress"]].concat());
+    add_runtime(&dir, &[SHOP, &["base64", "multipart"]].concat());
     for args in [&["generate", "--deny-warnings"][..], &["generate", "--check", "--deny-warnings"]] {
         let (code, _, err) = in_crate(&dir, args);
         assert_eq!(code, Some(1), "{args:?}: {err}");

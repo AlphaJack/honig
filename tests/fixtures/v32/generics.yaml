@@ -1,4 +1,5 @@
 openapi: 3.2.0
+$self: https://example.com/generics.yaml
 info: {title: Generics, version: "1", description: "$dynamicRef generics, monomorphized per binding site."}
 paths:
   /products:
@@ -11,6 +12,19 @@ paths:
       operationId: tagTree
       responses:
         '200': {description: A tree of tags., content: {application/json: {schema: {$ref: '#/components/schemas/StringTree'}}}}
+  # An inline binding with an `$id` of its own, of a generic with an `$id` of its own.
+  /orders:
+    get:
+      operationId: orderPage
+      responses:
+        '200':
+          description: A page of orders.
+          content:
+            application/json:
+              schema:
+                $id: https://example.com/schemas/order-page
+                $defs: {itemType: {$dynamicAnchor: itemType, $ref: 'https://example.com/generics.yaml#/components/schemas/Product'}}
+                $ref: https://example.com/generics.yaml#/components/schemas/Resource
   /any:
     get:
       operationId: anyPage
@@ -18,6 +32,12 @@ paths:
         '200': {description: "Unbound, the generic's default.", content: {application/json: {schema: {$ref: '#/components/schemas/Page'}}}}
 components:
   schemas:
+    Resource:
+      $id: https://example.com/schemas/resource
+      $defs: {itemType: {$dynamicAnchor: itemType, not: {}}}
+      type: object
+      properties:
+        data: {type: array, items: {$dynamicRef: '#itemType'}}
     Product:
       type: object
       required: [name]

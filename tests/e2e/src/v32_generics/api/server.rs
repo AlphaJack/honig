@@ -13,6 +13,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::tag_tree::Result> + Send;
+    fn order_page(
+        &self,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = ops::order_page::Result> + Send;
     fn any_page(
         &self,
         ctx: &Context<'_>,
@@ -22,6 +26,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 pub enum Operation {
     ListProducts,
     TagTree,
+    OrderPage,
     AnyPage,
 }
 impl ::honig::Operation for Operation {
@@ -29,6 +34,7 @@ impl ::honig::Operation for Operation {
         match self {
             Self::ListProducts => &LIST_PRODUCTS_OP,
             Self::TagTree => &TAG_TREE_OP,
+            Self::OrderPage => &ORDER_PAGE_OP,
             Self::AnyPage => &ANY_PAGE_OP,
         }
     }
@@ -44,11 +50,12 @@ const fn error_schema(
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ListProducts)],
     &[("GET", Operation::TagTree)],
+    &[("GET", Operation::OrderPage)],
     &[("GET", Operation::AnyPage)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("any", 3), ("tags", 2), ("products", 1)],
+        &[("any", 4), ("tags", 2), ("orders", 3), ("products", 1)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
@@ -56,8 +63,9 @@ static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 3),
 ];
-static PATHS: &[&str] = &["/any", "/products", "/tags"];
+static PATHS: &[&str] = &["/any", "/orders", "/products", "/tags"];
 pub struct Routes<A>(std::sync::Arc<A>);
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
@@ -149,6 +157,7 @@ async fn dispatch<A: Api>(
     match op {
         Operation::ListProducts => Box::pin(list_products(api, routed, call)).await,
         Operation::TagTree => Box::pin(tag_tree(api, routed, call)).await,
+        Operation::OrderPage => Box::pin(order_page(api, routed, call)).await,
         Operation::AnyPage => Box::pin(any_page(api, routed, call)).await,
     }
 }
@@ -220,6 +229,45 @@ async fn tag_tree<A: Api>(
         api,
         decode: |_| Ok(ops::tag_tree::Params {}),
         call: |a, _, (), c| Box::pin(a.tag_tree(c)),
+        encode: |r, _| to_response(&r),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+static ORDER_PAGE_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/json"],
+    ..::honig::__private::Op::new(
+        "order_page",
+        "GET",
+        "/orders",
+        "GET /orders",
+        error_schema,
+    )
+};
+async fn order_page<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::order_page::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::order_page::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode_unchecked(body)?,
+            ),
+        )
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |_| Ok(ops::order_page::Params {}),
+        call: |a, _, (), c| Box::pin(a.order_page(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

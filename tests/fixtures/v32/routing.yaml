@@ -1,5 +1,5 @@
 openapi: 3.2.0
-info: {title: Routing, version: "1"}
+info: {title: Routing, version: "1", license: {name: MIT, url: https://opensource.org/license/MIT}}
 servers:
   - url: https://api.example.com/api/{version}
     variables:

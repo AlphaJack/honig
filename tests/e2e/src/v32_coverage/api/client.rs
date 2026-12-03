@@ -1257,6 +1257,7 @@ impl Client {
             })
         }
     }
+    /// Records a receipt of the shop.
     pub async fn create_receipt(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::create_receipt::Params>,

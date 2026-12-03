@@ -66,9 +66,6 @@ pub mod v32_scopes {
 pub mod v32_security {
     pub mod api;
 }
-pub mod v32_shop {
-    pub mod api;
-}
 pub mod v32_spec_examples {
     pub mod api;
 }

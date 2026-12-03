@@ -117,6 +117,7 @@ paths:
               itemSchema: {$ref: '#/components/schemas/Product'}
           links:
             first: {operationId: getProduct, parameters: {productId: '$response.body#/0/id'}, description: First product, server: {url: https://products.example.com}}
+            again: {$ref: '#/components/links/Again'}
         2XX: {description: Other success}
         default: {$ref: '#/components/responses/Error'}
         x-responses-extension: 1
@@ -204,6 +205,7 @@ paths:
   /receipts:
     post:
       operationId: createReceipt
+      description: Records a receipt of the shop.
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
       responses:
         "201": {description: Created., content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
@@ -644,6 +646,7 @@ components:
         deviceAuthorization: {deviceAuthorizationUrl: https://example.com/device, tokenUrl: https://example.com/token, scopes: {read: Read}}
   links:
     Self: {operationRef: '#/paths/~1products/get', requestBody: '$request.body'}
+    Again: {operationRef: '#/paths/~1products/get', parameters: {limit: '$request.query.limit', empty: all}, description: The same page size}
   callbacks:
     Shared:
       '{$request.query.url}':

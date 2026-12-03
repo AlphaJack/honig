@@ -111,3 +111,20 @@ fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
     assert_eq!(read[1], Ok(hive("b", 2)));
     assert!(read[2].as_ref().is_err_and(|e| e.contains("at most 2 items allowed")), "{read:?}");
 }
+
+/// A feed that ends with `data: [DONE]`: the end marker is no event, so it is a decode error whose body a client
+/// checks to stop.
+#[test]
+fn a_done_marker_ends_the_feed() {
+    let chunks: Vec<&'static [u8]> = vec![b"data: {\"hive\":\"a\",\"jars\":1}\n\n", b"data: [DONE]\n\n"];
+    let mut stream = api::ItemStream::<types::HiveEvent>::new(Some(200), pieces(chunks), api::Framing::Sse);
+    let mut events = vec![];
+    while let Some(item) = honig::block_on(stream.next()) {
+        match item {
+            Ok(event) => events.push(event),
+            Err(api::ClientError::Decode { body, .. }) if body.ends_with(b"[DONE]") => break,
+            Err(error) => panic!("{error}"),
+        }
+    }
+    assert_eq!(events, [hive("a", 1)]);
+}

@@ -1,5 +1,5 @@
 //! The Rust of the book is compiled and run. Every ```` ```rust ```` block of `docs/book/src` only includes an anchor
-//! of a file that a test builds (`{{#include ../../../tests/e2e/tests/v32_shop.rs:client}}`). So an example cannot
+//! of a file that a test builds (`{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:client}}`). So an example cannot
 //! drift from the code that it shows. It comes from the running example, the catalog of `examples/shop`, so the
 //! examples of every page call one API.
 
@@ -77,11 +77,10 @@ fn rust_in_the_book_calls_the_running_example() {
 #[test]
 fn only_the_running_example_passes() {
     let page = "```rust\n{{#include ../../../examples/shop/src/lib.rs:catalog}}\n```\n\n```rust\n\
-                {{#include ../../../tests/e2e/tests/v32_shop/client.rs:media}}\n```\n\n```yaml\n\
-                {{#include ../../../tests/fixtures/v32/shop.yaml:x}}\n```\n\n```rust\n\
-                {{#rustdoc_include ../../../tests/e2e/tests/v32_shop/client.rs:feed}}\n```\n";
-    let found =
-        ["p.md:6: tests/e2e/tests/v32_shop/client.rs:media", "p.md:14: tests/e2e/tests/v32_shop/client.rs:feed"];
+                {{#include ../../../tests/e2e/tests/v32_coverage.rs:media}}\n```\n\n```yaml\n\
+                {{#include ../../../tests/fixtures/v32/coverage.yaml:x}}\n```\n\n```rust\n\
+                {{#rustdoc_include ../../../tests/e2e/tests/v32_coverage.rs:feed}}\n```\n";
+    let found = ["p.md:6: tests/e2e/tests/v32_coverage.rs:media", "p.md:14: tests/e2e/tests/v32_coverage.rs:feed"];
     assert_eq!(elsewhere("p.md", page), found);
 }
 
