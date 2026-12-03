@@ -232,3 +232,25 @@ pub(crate) fn box_edges(ty: &mut Ty, same: &dyn Fn(TypeId) -> bool) {
         ty.children_mut().iter_mut().for_each(|t| box_edges(t, same));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// Nodes on one cycle share a component and every other node has its own: 0 and 1 refer to each other, 2 to
+    /// itself, 3 to 0.
+    #[test]
+    fn a_cycle_is_one_component() {
+        let comp = super::scc(5, &[vec![1], vec![0], vec![2], vec![0], vec![]]);
+        assert_eq!(comp[0], comp[1]);
+        let others = [comp[0], comp[2], comp[3], comp[4]];
+        assert!(others.iter().enumerate().all(|(i, c)| !others[i + 1..].contains(c)), "{comp:?}");
+    }
+
+    /// A chain far deeper than the call stack takes is no recursion.
+    #[test]
+    fn a_long_chain_is_no_recursion() {
+        let n = 1_000_000;
+        let edges: Vec<Vec<usize>> = (0..n).map(|i| if i + 1 < n { vec![i + 1] } else { vec![0] }).collect();
+        let comp = super::scc(n, &edges);
+        assert!(comp.iter().all(|c| *c == comp[0]), "one ring");
+    }
+}
