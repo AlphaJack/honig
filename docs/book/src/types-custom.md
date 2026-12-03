@@ -15,16 +15,7 @@ Honig skips a derive that the generator already emits. String and integer enums 
 
 ## Reuse a type of your crate
 
-Put `x-rust-type` on a schema, and Honig generates no type for it:
-
-```yaml
-Money:
-  x-rust-type: crate::domain::Money
-  type: object
-  ...
-```
-
-`types::Money` becomes an alias of your type. Your type must meet two conditions:
+Put `x-rust-type: crate::domain::Money` on a schema `Money`, and Honig generates no type for it. `types::Money` becomes an alias of your type. Your type must meet two conditions:
 
 - It encodes as the schema describes.
 - It implements `Debug`, `Clone`, `PartialEq` and the serde traits.
@@ -36,10 +27,7 @@ Honig still applies the constraints of the schema to each value that it decodes 
 A type from another crate uses the object form:
 
 ```yaml
-OrderId:
-  type: string
-  format: uuid
-  x-rust-type: {crate: order-ids, version: "*", path: order_ids::OrderId}
+{{#include ../../../tests/fixtures/v32/coverage.yaml:crate-type}}
 ```
 
 Honig uses the type only when your crate depends on that crate. Otherwise it warns and generates the type.

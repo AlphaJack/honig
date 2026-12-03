@@ -441,10 +441,12 @@ components:
         id: 1
         name: Honey
         kind: jar
+      # ANCHOR: crate-type
       x-rust-type:
         crate: products
         version: '1'
         path: products::Product
+      # ANCHOR_END: crate-type
     # ANCHOR_END: product
     Candle:
       allOf: [{$ref: '#/components/schemas/Product'}, {type: object, properties: {scented: {type: boolean}}}]
