@@ -16,7 +16,7 @@ The `password` is `writeOnly` and the `id` is `readOnly`:
 {{#include ../../../examples/shop/public.yaml:account}}
 ```
 
-So Honig generates two types: `AccountRequest` with the email and the password, and `Account` with the ID and the email. A response can't leak the password, because `Account` has no field for it. [Types](types.md#request-and-response-types) explains the split.
+So Honig generates two types: `AccountRequest` with the email and the password, and `Account` with the ID and the email. A response can't leak the password, because `Account` has no field for it. [Types](types.md#tell-request-and-response-types-apart) explains the split.
 
 ## The handler
 

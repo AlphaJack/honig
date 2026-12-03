@@ -42,6 +42,6 @@ A description you own should store an amount as an integer of cents. A descripti
 {{#include ../../../examples/shop/src/lib.rs:cents-type}}
 ```
 
-Why honig maps no decimal crate: see [`DecimalStr`](https://docs.rs/honig/latest/honig/type.DecimalStr.html). [String formats](types-formats.md#decimals) lists the other decimal types.
+Why honig maps no decimal crate: see [`DecimalStr`](https://docs.rs/honig/latest/honig/type.DecimalStr.html). [String formats](types-formats.md#carry-a-decimal-exactly) lists the other decimal types.
 
 Next: [read a list page by page](recipe-pagination.md).

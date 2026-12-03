@@ -62,10 +62,10 @@ Every struct implements `Deserialize`:
 Decoding parses the value as the server parses a request. It is handy for fixtures, but you give up the compiler:
 
 - A missing required property is an error only when the code runs.
-- A misspelt optional property is ignored without an error, as every [undeclared property](#values-that-the-description-does-not-list) is.
+- A misspelt optional property is ignored without an error, as every [undeclared property](#accept-values-that-the-description-does-not-list) is.
 - A change to the description doesn't stop the build. The text fails later, at run time.
 
-## Request and response types
+## Tell request and response types apart
 
 Some properties travel in one direction only:
 
@@ -111,7 +111,7 @@ A server usually answers with what the client sent, plus what the server chose. 
 
 `from_request` exists only when the fields of the two types match, each argument is required, and no two arguments have the same Rust type.
 
-## Optional and nullable properties
+## Leave out or null a property
 
 | The property is | Rust type |
 |---|---|
@@ -146,7 +146,7 @@ seats:
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:nullable}}
 ```
 
-## Enums
+## Match an enum
 
 String and integer enums are closed: each listed value is a variant and nothing else gets in. The `event` of a product event lists two values:
 
@@ -171,7 +171,7 @@ Any other value fails `try_from` and fails decoding:
 
 When the server adds a value, update the description and generate again. The next section shows how a client accepts new values before that.
 
-## Values that the description does not list
+## Accept values that the description does not list
 
 Two settings decide what your code does with a property or a value that the description doesn't list:
 

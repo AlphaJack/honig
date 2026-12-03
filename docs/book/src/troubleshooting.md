@@ -25,7 +25,7 @@ These errors are Honig working as intended: the description changed, and the com
 
 | Issue | Cause | Fix |
 |---|---|---|
-| Every `https` request fails. | Your crate turned the default features of `reqwest` or `ureq` off, so no TLS library is compiled. | Add `rustls` or `native-tls`. See [Adapters](adapters.md#tls). |
+| Every `https` request fails. | Your crate turned the default features of `reqwest` or `ureq` off, so no TLS library is compiled. | Add `rustls` or `native-tls`. See [Adapters](adapters.md#turn-on-tls). |
 | The binary stops with an illegal instruction. | It was built with `target-cpu=native` and runs on an older CPU. | Target the oldest CPU that you deploy to. See [Performance](performance.md#turn-on-simd-for-large-bodies). |
 | axum panics when it merges two routers. | Both routers have a fallback. | Set the fallback once, on the router that you serve. See [Adapters](adapters.md#serve-with-axum). |
 | An unknown path gets a bare `404` with no body. | The path is outside the base path of the API, so axum answered it. | Make the server the fallback. See [Adapters](adapters.md#serve-with-axum). |

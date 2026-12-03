@@ -20,7 +20,7 @@ A property that only some branches have takes a `match`:
 
 A union gets `From` for each branch only when no two branches have the same Rust type. It gets a method for a property only when every branch has it, required, with the same Rust type. The discriminator has none: the variant already tells it. A branch far larger than the others is stored in a `Box`, so the enum stays as small as its other branches. `From` still takes the branch itself.
 
-## How a value selects its branch
+## Know which branch a value selects
 
 | Keyword | Rule |
 |---|---|
@@ -90,7 +90,7 @@ Note:
 
 This is `enum Note { Integer(i64), Other(serde_json::Value) }`. The value `true` decodes as `Note::Other`.
 
-## More rules
+## Find more rules of unions
 
 `generate` warns about branches that overlap. [Schema rules](schema-rules.md#ambiguous-branches) explains each warning, and also `if`/`then` schemas, generic schemas and schemas that refer to themselves.
 
