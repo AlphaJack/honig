@@ -59,10 +59,10 @@ async fn send_icon(client: &api::Client, png: Vec<u8>) -> Result<ops::put_icon::
     client.put_icon(ops::put_icon::Params::new(body)).await
 }
 
-#[test]
-fn a_form_with_a_file_reaches_the_handler_as_a_struct() {
+#[tokio::test]
+async fn a_form_with_a_file_reaches_the_handler_as_a_struct() {
     let store = Arc::new(Store::default());
-    honig::block_on(send_icon(&served(&store), vec![0x89, b'P', b'N', b'G'])).unwrap();
+    send_icon(&served(&store), vec![0x89, b'P', b'N', b'G']).await.unwrap();
     let got = store.icon.lock().unwrap().take().expect("handler ran").body;
     assert_eq!((got.name.as_deref(), got.icon), (Some("logo"), api::Binary::from(vec![0x89, b'P', b'N', b'G'])));
 }
@@ -74,45 +74,45 @@ fn served(store: &Arc<Store>) -> api::Client {
 }
 
 /// A part chosen as the second listed type (`image/jpeg`) reaches the handler as the bytes sent.
-#[test]
-fn the_server_reads_a_part_sent_as_a_listed_type() {
+#[tokio::test]
+async fn the_server_reads_a_part_sent_as_a_listed_type() {
     let store = Arc::new(Store::default());
     let body = types::PutIconBody { name: Some("logo".to_owned()), icon: api::Binary::from(vec![0xFF, 0xD8, 0xFF]) };
     let sent = ops::put_icon::Params {
         part_types: api::PartTypes::from([("icon", "image/jpeg")]),
         ..ops::put_icon::Params::new(body.clone())
     };
-    honig::block_on(served(&store).put_icon(sent)).unwrap();
+    served(&store).put_icon(sent).await.unwrap();
     let got = store.icon.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.body, body);
 }
 
 /// The server decodes a base64-encoded part (see `a_base64_field_travels_transfer_encoded`) back to its bytes.
-#[test]
-fn a_base64_part_arrives_decoded() {
+#[tokio::test]
+async fn a_base64_part_arrives_decoded() {
     let scan = types::UploadScanBody { label: Some("page 1".to_owned()), scan: api::Binary::from(vec![0, 1, 2, 0xFF]) };
     let store = Arc::new(Store::default());
-    honig::block_on(served(&store).upload_scan(ops::upload_scan::Params::new(scan.clone()))).unwrap();
+    served(&store).upload_scan(ops::upload_scan::Params::new(scan.clone())).await.unwrap();
     assert_eq!(store.scan.lock().unwrap().take().map(|p| p.body), Some(scan));
 }
 
 /// A schemaless `multipart/form-data` body. Each part is a field of the map. Also no body at all.
-#[test]
-fn a_schemaless_form_reaches_the_handler_as_a_map() {
+#[tokio::test]
+async fn a_schemaless_form_reaches_the_handler_as_a_map() {
     let store = Arc::new(Store::default());
     let fields: std::collections::BTreeMap<String, serde_json::Value> =
         [("env".to_owned(), serde_json::json!("prod")), ("note".to_owned(), serde_json::json!("a b"))].into();
     let sent = ops::deploy::Params { body: Some(fields) };
-    honig::block_on(served(&store).deploy(sent.clone())).unwrap();
+    served(&store).deploy(sent.clone()).await.unwrap();
     assert_eq!(store.deploy.lock().unwrap().take(), Some(sent));
-    honig::block_on(served(&store).deploy(ops::deploy::Params::new())).unwrap();
+    served(&store).deploy(ops::deploy::Params::new()).await.unwrap();
     assert_eq!(store.deploy.lock().unwrap().take(), Some(ops::deploy::Params::new()));
 }
 
 /// `icon: {}` with `contentType: image/png, image/jpeg` is bytes. It is sent as the first type
 /// unless `part_types` picks another listed one. An unlisted one is refused.
-#[test]
-fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
+#[tokio::test]
+async fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
     let client = api::Client::new(support::loopback(move |req: api::Request| {
@@ -120,22 +120,21 @@ fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
         async { new_response(204) }
     }));
     let body = types::PutIconBody { name: None, icon: api::Binary::from(vec![0xFF, 0xD8, 0xFF]) };
-    let send = |p: ops::put_icon::Params| {
-        honig::block_on(client.put_icon(p)).map(|_| part_head(&sent.lock().unwrap(), "icon"))
-    };
-    let first = send(ops::put_icon::Params::new(body.clone())).unwrap();
+    let send =
+        async |p: ops::put_icon::Params| client.put_icon(p).await.map(|_| part_head(&sent.lock().unwrap(), "icon"));
+    let first = send(ops::put_icon::Params::new(body.clone())).await.unwrap();
     assert!(first.contains("Content-Type: image/png"), "{first}");
     let jpeg = ops::put_icon::Params {
         part_types: api::PartTypes::from([("icon", "image/jpeg")]),
         ..ops::put_icon::Params::new(body.clone())
     };
-    let chosen = send(jpeg).unwrap();
+    let chosen = send(jpeg).await.unwrap();
     assert!(chosen.contains("Content-Type: image/jpeg"), "{chosen}");
     let gif = ops::put_icon::Params {
         part_types: api::PartTypes::from([("icon", "image/gif")]),
         ..ops::put_icon::Params::new(body)
     };
-    assert!(send(gif).is_err(), "image/gif is not listed");
+    assert!(send(gif).await.is_err(), "image/gif is not listed");
 }
 
 fn params() -> ops::upload::Params {
@@ -162,15 +161,15 @@ fn part_head(body: &[u8], part: &str) -> String {
     text[start..].split("\r\n\r\n").next().unwrap_or_default().to_owned()
 }
 
-#[test]
-fn part_headers_travel_in_their_part() {
+#[tokio::test]
+async fn part_headers_travel_in_their_part() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
     let client = api::Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
         async { new_response(201) }
     }));
-    honig::block_on(client.upload(params())).unwrap();
+    client.upload(params()).await.unwrap();
     let body = sent.lock().unwrap().clone();
     let image = part_head(&body, "image");
     assert!(image.contains("X-Checksum: sha1-abcd"), "{image}");
@@ -179,37 +178,37 @@ fn part_headers_travel_in_their_part() {
     assert!(meta.contains("X-Revision: 7"), "{meta}");
 }
 
-#[test]
-fn server_decodes_part_headers() {
+#[tokio::test]
+async fn server_decodes_part_headers() {
     let store = Arc::new(Store::default());
     let service = api::Server::new(Arc::clone(&store)).into_service();
     let client = api::Client::new(service);
-    honig::block_on(client.upload(params())).unwrap();
+    client.upload(params()).await.unwrap();
     let got = store.upload.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.image_x_checksum, "sha1-abcd");
     assert_eq!(got.meta_x_revision, Some(7));
 }
 
-#[test]
-fn missing_required_part_header_is_rejected() {
+#[tokio::test]
+async fn missing_required_part_header_is_rejected() {
     // The body as the client encodes it without any part header.
     let (ct, body) = multipart_encode(&params().body, &[("image", "image/png"), ("meta", "application/json")]).unwrap();
     let mut req = new_request("POST", "/photos".to_owned(), vec![]).unwrap();
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::try_from(ct).unwrap());
     *req.body_mut() = Body::from(body);
-    let resp = honig::block_on(api::Server::new(Store::default()).into_service().handle(req));
+    let resp = api::Server::new(Store::default()).into_service().handle(req).await;
     assert_eq!(resp.status().as_u16(), 400, "{}", String::from_utf8_lossy(resp.body().bytes()));
 }
 
-#[test]
-fn a_multipart_part_nests_its_own_parts() {
+#[tokio::test]
+async fn a_multipart_part_nests_its_own_parts() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
     let client = api::Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
         async { new_response(201) }
     }));
-    honig::block_on(client.upload(params())).unwrap();
+    client.upload(params()).await.unwrap();
     let body = String::from_utf8_lossy(&sent.lock().unwrap()).into_owned();
     // `bundle` is one `multipart/mixed` part whose own parts follow the nested `encoding`.
     let bundle = part_head(body.as_bytes(), "bundle");
@@ -221,20 +220,20 @@ fn a_multipart_part_nests_its_own_parts() {
     assert!(body.contains("Content-Type: text/plain\r\n\r\ntwo\r\n"), "{body}");
 }
 
-#[test]
-fn nested_parts_decode_back() {
+#[tokio::test]
+async fn nested_parts_decode_back() {
     let store = Arc::new(Store::default());
     let service = api::Server::new(Arc::clone(&store)).into_service();
     let client = api::Client::new(service);
-    honig::block_on(client.upload(params())).unwrap();
+    client.upload(params()).await.unwrap();
     let got = store.upload.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.body.bundle, params().body.bundle);
     assert_eq!(got.body.pages, params().body.pages);
 }
 
 /// `contentEncoding: base64` on a multipart field: the part goes out base64 with its `Content-Transfer-Encoding`.
-#[test]
-fn a_base64_field_travels_transfer_encoded() {
+#[tokio::test]
+async fn a_base64_field_travels_transfer_encoded() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
     let client = api::Client::new(support::loopback(move |req: api::Request| {
@@ -242,7 +241,7 @@ fn a_base64_field_travels_transfer_encoded() {
         async { new_response(204) }
     }));
     let body = types::UploadScanBody { label: None, scan: api::Binary::from(b"hello".to_vec()) };
-    honig::block_on(client.upload_scan(ops::upload_scan::Params::new(body))).unwrap();
+    client.upload_scan(ops::upload_scan::Params::new(body)).await.unwrap();
     let text = String::from_utf8_lossy(&sent.lock().unwrap()).into_owned();
     let scan = part_head(text.as_bytes(), "scan");
     assert!(scan.contains("Content-Transfer-Encoding: base64"), "{scan}");

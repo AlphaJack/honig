@@ -294,10 +294,10 @@ async fn clients_behind_a_proxy_have_their_own_counts() {
     assert_eq!(send(router, stock("203.0.113.9"), [203, 0, 113, 7]).await.status(), 429);
 }
 
-#[test]
-fn the_client_is_the_last_hop_that_is_no_proxy() {
+#[tokio::test]
+async fn the_client_is_the_last_hop_that_is_no_proxy() {
     let proxy: IpAddr = [10, 0, 0, 1].into();
-    let request = |from: [u8; 4], forwarded: &str| {
+    let request = async |from: [u8; 4], forwarded: &str| {
         let mut req = axum::http::Request::get("/api/internal/v1/products")
             .header("x-forwarded-for", forwarded)
             .body(axum::body::Body::empty())
@@ -311,13 +311,13 @@ fn the_client_is_the_last_hop_that_is_no_proxy() {
                 ))
             }),
         );
-        honig::block_on(layer.oneshot(req)).unwrap()
+        layer.oneshot(req).await.unwrap()
     };
     // The first hop is what the client claimed. The proxy appended the address that it saw.
-    assert_eq!(request([10, 0, 0, 1], "1.2.3.4, 203.0.113.7").as_deref(), Some("203.0.113.7"));
-    assert_eq!(request([10, 0, 0, 1], "203.0.113.7, 10.0.0.1").as_deref(), Some("203.0.113.7"));
+    assert_eq!(request([10, 0, 0, 1], "1.2.3.4, 203.0.113.7").await.as_deref(), Some("203.0.113.7"));
+    assert_eq!(request([10, 0, 0, 1], "203.0.113.7, 10.0.0.1").await.as_deref(), Some("203.0.113.7"));
     // A connection that does not come from the proxy: its header counts for nothing.
-    assert_eq!(request([198, 51, 100, 9], "1.2.3.4").as_deref(), Some("198.51.100.9"));
+    assert_eq!(request([198, 51, 100, 9], "1.2.3.4").await.as_deref(), Some("198.51.100.9"));
 }
 
 /// The operation of each refusal that `Named` answered.
@@ -382,8 +382,8 @@ async fn verify(mut req: api::Request) -> Result<api::Request, api::ApiError> {
 }
 // ANCHOR_END: signed-body
 
-#[test]
-fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
+#[tokio::test]
+async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
     use api::operations::create_product;
     let client = |sign: fn(usize) -> String| {
         // ANCHOR: read-body
@@ -399,11 +399,9 @@ fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
         }))
         .with_bearer("secret")
     };
-    let created =
-        honig::block_on(client(|n| n.to_string()).create_product(create_product::Params::new(super::honey())));
+    let created = client(|n| n.to_string()).create_product(create_product::Params::new(super::honey())).await;
     assert!(matches!(created, Ok(create_product::Response::Created(_))), "{created:?}");
-    let refused =
-        honig::block_on(client(|_| "0".to_owned()).create_product(create_product::Params::new(super::honey())));
+    let refused = client(|_| "0".to_owned()).create_product(create_product::Params::new(super::honey())).await;
     assert!(
         matches!(
             refused,

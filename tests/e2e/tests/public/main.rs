@@ -54,8 +54,8 @@ fn request(method: &'static str, path: &str, creds: Creds, body: Option<&'static
     req
 }
 
-fn send(method: &'static str, path: &str, creds: Creds, body: Option<&'static str>) -> api::Response {
-    honig::block_on(api::Server::new(shop()).into_service().handle(request(method, path, creds, body)))
+async fn send(method: &'static str, path: &str, creds: Creds, body: Option<&'static str>) -> api::Response {
+    api::Server::new(shop()).into_service().handle(request(method, path, creds, body)).await
 }
 
 fn json(resp: &api::Response) -> serde_json::Value {
@@ -64,67 +64,70 @@ fn json(resp: &api::Response) -> serde_json::Value {
 
 const CART: &str = r#"{"items": [{"sku": "ACA-0500", "quantity": 2}, {"sku": "CHE-0250", "quantity": 1}]}"#;
 
-#[test]
-fn a_visitor_browses_the_deals_and_an_account_gets_a_better_one() {
-    let anonymous = send("GET", "/deals", Creds::default(), None);
+#[tokio::test]
+async fn a_visitor_browses_the_deals_and_an_account_gets_a_better_one() {
+    let anonymous = send("GET", "/deals", Creds::default(), None).await;
     assert_eq!(json(&anonymous), serde_json::json!([{"name": "Chestnut honey", "price": "7.50", "percentOff": 10}]));
-    let signed_in = send("GET", "/deals", Creds { session: Some("s-ann"), ..Creds::default() }, None);
+    let signed_in = send("GET", "/deals", Creds { session: Some("s-ann"), ..Creds::default() }, None).await;
     assert_eq!(json(&signed_in)[0]["percentOff"], 15);
-    let forged = send("GET", "/deals", Creds { session: Some("forged"), ..Creds::default() }, None);
+    let forged = send("GET", "/deals", Creds { session: Some("forged"), ..Creds::default() }, None).await;
     assert_eq!(forged.status(), 401, "a refused session is not an anonymous visitor");
 }
 
-#[test]
-fn checkout_needs_the_session_and_its_csrf_token() {
+#[tokio::test]
+async fn checkout_needs_the_session_and_its_csrf_token() {
     let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
-    let order = send("POST", "/checkout", both, Some(CART));
+    let order = send("POST", "/checkout", both, Some(CART)).await;
     assert_eq!(order.status(), 201);
     assert_eq!(json(&order), serde_json::json!({"id": 0, "status": "paid", "jars": 3, "total": "25.30"}));
     let cookie_only = Creds { session: Some("s-ann"), ..Creds::default() };
-    assert_eq!(send("POST", "/checkout", cookie_only, Some(CART)).status(), 401, "both credentials are required");
+    assert_eq!(send("POST", "/checkout", cookie_only, Some(CART)).await.status(), 401, "both credentials are required");
     let other_session = Creds { session: Some("s-ann"), csrf: Some("c-bob"), ..Creds::default() };
-    assert_eq!(send("POST", "/checkout", other_session, Some(CART)).status(), 403, "the token of another session");
+    assert_eq!(
+        send("POST", "/checkout", other_session, Some(CART)).await.status(),
+        403,
+        "the token of another session"
+    );
 }
 
-#[test]
-fn a_cancelled_order_keeps_its_id() {
+#[tokio::test]
+async fn a_cancelled_order_keeps_its_id() {
     let service = api::Server::new(shop()).into_service();
     let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
-    let checkout =
-        || json(&honig::block_on(service.handle(request("POST", "/checkout", both, Some(CART)))))["id"].clone();
-    assert_eq!((checkout(), checkout()), (0.into(), 1.into()));
+    let checkout = async || json(&service.handle(request("POST", "/checkout", both, Some(CART))).await)["id"].clone();
+    assert_eq!((checkout().await, checkout().await), (0.into(), 1.into()));
     let write = Creds { token: Some("write"), ..Creds::default() };
-    assert_eq!(honig::block_on(service.handle(request("DELETE", "/orders/0", write, None))).status(), 204);
-    assert_eq!(checkout(), 2, "the ID of a cancelled order is not given again");
+    assert_eq!(service.handle(request("DELETE", "/orders/0", write, None)).await.status(), 204);
+    assert_eq!(checkout().await, 2, "the ID of a cancelled order is not given again");
 }
 
-#[test]
-fn a_cart_with_an_invalid_sku_never_reaches_the_handler() {
+#[tokio::test]
+async fn a_cart_with_an_invalid_sku_never_reaches_the_handler() {
     let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
-    let refused = send("POST", "/checkout", both, Some(r#"{"items": [{"sku": "acacia", "quantity": 1}]}"#));
+    let refused = send("POST", "/checkout", both, Some(r#"{"items": [{"sku": "acacia", "quantity": 1}]}"#)).await;
     assert_eq!(refused.status(), 400);
     assert_eq!(json(&refused)["errors"][0]["pointer"], "#/items/0/sku");
-    let unknown = send("POST", "/checkout", both, Some(r#"{"items": [{"sku": "LIN-0500", "quantity": 1}]}"#));
+    let unknown = send("POST", "/checkout", both, Some(r#"{"items": [{"sku": "LIN-0500", "quantity": 1}]}"#)).await;
     assert_eq!(unknown.status(), 422, "a valid SKU of a honey that the shop does not sell");
 }
 
-#[test]
-fn either_permission_lists_the_orders_and_only_one_cancels() {
+#[tokio::test]
+async fn either_permission_lists_the_orders_and_only_one_cancels() {
     let service = api::Server::new(shop()).into_service();
-    let send = |method, path, creds, body| honig::block_on(service.handle(request(method, path, creds, body)));
+    let send = async |method, path, creds, body| service.handle(request(method, path, creds, body)).await;
     let with = |token: &'static str| Creds { token: Some(token), ..Creds::default() };
     let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
-    assert_eq!(send("POST", "/checkout", both, Some(CART)).status(), 201);
-    assert_eq!(send("GET", "/orders", with("read"), None).status(), 200);
-    assert_eq!(send("GET", "/orders", with("write"), None).status(), 200, "the second requirement counts too");
-    assert_eq!(send("GET", "/orders", with("none"), None).status(), 403);
-    let refused = send("DELETE", "/orders/0", with("read"), None);
+    assert_eq!(send("POST", "/checkout", both, Some(CART)).await.status(), 201);
+    assert_eq!(send("GET", "/orders", with("read"), None).await.status(), 200);
+    assert_eq!(send("GET", "/orders", with("write"), None).await.status(), 200, "the second requirement counts too");
+    assert_eq!(send("GET", "/orders", with("none"), None).await.status(), 403);
+    let refused = send("DELETE", "/orders/0", with("read"), None).await;
     assert_eq!(refused.status(), 403);
     assert_eq!(
         refused.headers().get("www-authenticate").and_then(|v| v.to_str().ok()),
         Some("Bearer error=\"insufficient_scope\", scope=\"orders:write\""),
     );
-    assert_eq!(send("DELETE", "/orders/0", with("write"), None).status(), 204);
+    assert_eq!(send("DELETE", "/orders/0", with("write"), None).await.status(), 204);
 }
 
 #[tokio::test]
@@ -166,8 +169,8 @@ async fn an_account_signs_up_signs_in_buys_and_signs_out() {
     assert_eq!(with_session("POST", "/checkout", Some(CART)).await.status(), 401, "the session has ended");
 }
 
-#[test]
-fn a_cookie_of_the_jar_meets_the_session_requirement() {
+#[tokio::test]
+async fn a_cookie_of_the_jar_meets_the_session_requirement() {
     let service = api::Server::new(shop()).into_service();
     let own = Arc::new(Mutex::new(None));
     let seen = Arc::clone(&own);
@@ -179,7 +182,7 @@ fn a_cookie_of_the_jar_meets_the_session_requirement() {
     });
     let client = api::Client::new(transport).with_session_from_transport().with_csrf("c-ann");
     let cart: types::Cart = serde_json::from_str(CART).unwrap();
-    let done = honig::block_on(client.checkout(ops::checkout::Params::new(cart))).unwrap();
+    let done = client.checkout(ops::checkout::Params::new(cart)).await.unwrap();
     assert!(matches!(done, ops::checkout::Response::Created(order) if order.jars == 3));
     assert_eq!(*own.lock().unwrap(), None, "the client sends no cookie of its own");
 }
@@ -189,23 +192,23 @@ const GIFT_NOTE: types::SetGiftNoteBody =
     types::SetGiftNoteBody::from_static("Enjoy your honey!").expect("a gift note");
 // ANCHOR_END: constant
 
-#[test]
-fn a_constant_is_checked_when_the_crate_builds() {
+#[tokio::test]
+async fn a_constant_is_checked_when_the_crate_builds() {
     assert_eq!(GIFT_NOTE, "Enjoy your honey!");
     assert!(types::SetGiftNoteBody::from_static("A note that is far longer than forty characters").is_none());
     let service = api::Server::new(shop()).into_service();
     let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
-    assert_eq!(honig::block_on(service.handle(request("POST", "/checkout", both, Some(CART)))).status(), 201);
+    assert_eq!(service.handle(request("POST", "/checkout", both, Some(CART))).await.status(), 201);
     let with = Creds { token: Some("write"), ..Creds::default() };
     let mut req = request("PUT", "/orders/0/gift-note", with, None);
     *req.body_mut() = Body::from(GIFT_NOTE.as_str().as_bytes().to_vec());
     req.headers_mut().append("content-type", HeaderValue::from_static("text/plain"));
-    let stored = honig::block_on(service.handle(req));
+    let stored = service.handle(req).await;
     assert_eq!(stored.status(), 204);
 }
 
 /// The answer to a sign-in that carries `lines` as `Set-Cookie`, as a browser reads it when `browser`.
-fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops::sign_in::Response, api::ClientError> {
+async fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops::sign_in::Response, api::ClientError> {
     let transport = tower::service_fn(move |_: api::Request| {
         let mut resp = new_response(204);
         resp.headers_mut().insert("x-csrf-token", HeaderValue::from_static("c-ann"));
@@ -221,19 +224,21 @@ fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops::sign_
         email: "ann@example.com".try_into().unwrap(),
         password: "a long passphrase".to_owned().try_into().unwrap(),
     };
-    honig::block_on(api::Client::new(transport).sign_in(ops::sign_in::Params::new(credentials)))
+    api::Client::new(transport).sign_in(ops::sign_in::Params::new(credentials)).await
 }
 
 /// A browser stores the session cookie and hides `Set-Cookie` from the page (the Fetch standard). So the client reads
 /// the header as hidden, not as missing. Elsewhere every line arrives, one cookie each, though the header is a string.
-#[test]
-fn a_cookie_that_a_browser_hides_is_hidden_and_every_other_arrives() {
-    let ops::sign_in::Response::NoContent { set_cookie, .. } = signed_in(&[], true).unwrap() else { panic!("no 204") };
+#[tokio::test]
+async fn a_cookie_that_a_browser_hides_is_hidden_and_every_other_arrives() {
+    let ops::sign_in::Response::NoContent { set_cookie, .. } = signed_in(&[], true).await.unwrap() else {
+        panic!("no 204")
+    };
     assert!(set_cookie.is_hidden());
-    let two = signed_in(&["session=s; HttpOnly", "seen=1; Expires=Wed, 21 Oct 2026 07:28:00 GMT"], false);
+    let two = signed_in(&["session=s; HttpOnly", "seen=1; Expires=Wed, 21 Oct 2026 07:28:00 GMT"], false).await;
     let Ok(ops::sign_in::Response::NoContent { set_cookie, .. }) = two else { panic!("{two:?}") };
     assert_eq!(set_cookie.cookies().map(<[String]>::len), Some(2));
-    let missing = signed_in(&[], false);
+    let missing = signed_in(&[], false).await;
     assert!(
         matches!(&missing, Err(api::ClientError::Decode { message, .. }) if message.ends_with("is required")),
         "{missing:?}"
@@ -241,8 +246,8 @@ fn a_cookie_that_a_browser_hides_is_hidden_and_every_other_arrives() {
 }
 
 /// The `instance` of a refusal is the trace ID of its request, whether honig or a layer refused it.
-#[test]
-fn a_refusal_names_the_trace_of_its_request() {
+#[tokio::test]
+async fn a_refusal_names_the_trace_of_its_request() {
     let trace = "4bf92f3577b34da6a3ce929d0e0e4736";
     let traced = |mut req: api::Request| {
         let parent = HeaderValue::try_from(format!("00-{trace}-00f067aa0ba902b7-01")).unwrap();
@@ -252,22 +257,19 @@ fn a_refusal_names_the_trace_of_its_request() {
     let refuse = tower::filter::FilterLayer::new(|_: api::Request| {
         Err::<api::Request, _>(api::ApiError::from(Problem::new(StatusCode::TOO_MANY_REQUESTS, "slow down")))
     });
-    let ((by_honig, by_layer), _) = wide_events::recorded(|| {
-        let by_honig = honig::block_on(api::Server::new(shop()).into_service().handle(traced(request(
-            "GET",
-            "/orders",
-            Creds::default(),
-            None,
-        ))));
-        let by_layer =
-            honig::block_on(api::Server::new(shop()).operation_layer(refuse).into_service().handle(traced(request(
-                "GET",
-                "/deals",
-                Creds::default(),
-                None,
-            ))));
+    let ((by_honig, by_layer), _) = wide_events::recorded(async {
+        let by_honig = api::Server::new(shop())
+            .into_service()
+            .handle(traced(request("GET", "/orders", Creds::default(), None)))
+            .await;
+        let by_layer = api::Server::new(shop())
+            .operation_layer(refuse)
+            .into_service()
+            .handle(traced(request("GET", "/deals", Creds::default(), None)))
+            .await;
         (by_honig, by_layer)
-    });
+    })
+    .await;
     assert_eq!(by_honig.status(), 401);
     assert_eq!(by_layer.status(), 429);
     for resp in [by_honig, by_layer] {

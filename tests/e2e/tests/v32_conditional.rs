@@ -57,17 +57,17 @@ impl api::Api for Accept {
     }
 }
 
-fn post_b(body: &serde_json::Value) -> api::Response {
+async fn post_b(body: &serde_json::Value) -> api::Response {
     let mut req = new_request("POST", "/b".to_owned(), vec![]).unwrap();
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
-    honig::block_on(api::Server::new(Accept).into_service().handle(req))
+    api::Server::new(Accept).into_service().handle(req).await
 }
 
-#[test]
-fn a_missing_conditional_field_is_rejected() {
-    assert_eq!(post_b(&json!({"type":"sms","phone":"+49"})).status().as_u16(), 204);
-    let r = post_b(&json!({"type":"sms"}));
+#[tokio::test]
+async fn a_missing_conditional_field_is_rejected() {
+    assert_eq!(post_b(&json!({"type":"sms","phone":"+49"})).await.status().as_u16(), 204);
+    let r = post_b(&json!({"type":"sms"})).await;
     assert_eq!(r.status().as_u16(), 400, "{}", String::from_utf8_lossy(r.body().bytes()));
 }
 

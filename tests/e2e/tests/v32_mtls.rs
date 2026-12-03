@@ -70,28 +70,28 @@ impl api::Api for Server {
     }
 }
 
-fn get(path: &str, headers: &[(&str, &str)]) -> u16 {
+async fn get(path: &str, headers: &[(&str, &str)]) -> u16 {
     let mut req = new_request("GET", path.to_owned(), vec![]).unwrap();
     for (k, v) in headers {
         req.headers_mut().append(HeaderName::try_from(*k).unwrap(), HeaderValue::try_from((*v).to_owned()).unwrap());
     }
-    honig::block_on(api::Server::new(Server).into_service().handle(req)).status().as_u16()
+    api::Server::new(Server).into_service().handle(req).await.status().as_u16()
 }
 
-#[test]
-fn unverified_mutual_tls_is_refused() {
-    assert_eq!(get("/private", &[]), 401);
+#[tokio::test]
+async fn unverified_mutual_tls_is_refused() {
+    assert_eq!(get("/private", &[]).await, 401);
 }
 
-#[test]
-fn other_schemes_need_no_certificate() {
-    assert_eq!(get("/token", &[("authorization", "Bearer t")]), 204);
+#[tokio::test]
+async fn other_schemes_need_no_certificate() {
+    assert_eq!(get("/token", &[("authorization", "Bearer t")]).await, 204);
 }
 
-#[test]
-fn the_verify_method_of_the_scheme_decides() {
-    assert_eq!(get("/private", &[("x-client-verify", "FAILED")]), 401);
-    assert_eq!(get("/private", &[("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=partner")]), 204);
+#[tokio::test]
+async fn the_verify_method_of_the_scheme_decides() {
+    assert_eq!(get("/private", &[("x-client-verify", "FAILED")]).await, 401);
+    assert_eq!(get("/private", &[("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=partner")]).await, 204);
 }
 
 /// Takes the key `k1` and the login `ann:pw`, and nothing else.
@@ -146,18 +146,18 @@ impl api::Api for Strict {
 }
 
 /// `[{query_key, basic-auth}]`: both credentials must be valid. A present but forged one fails the whole alternative.
-#[test]
-fn an_and_requirement_needs_every_credential_valid() {
-    let keyed = |key: &str, login: &str| {
+#[tokio::test]
+async fn an_and_requirement_needs_every_credential_valid() {
+    let keyed = async |key: &str, login: &str| {
         let path = format!("/keyed?key={key}");
         let mut req = new_request("GET", path, vec![]).unwrap();
         let basic = format!("Basic {}", honig::__private::base64(login.as_bytes()));
         req.headers_mut().append("authorization", HeaderValue::try_from(basic).unwrap());
-        honig::block_on(api::Server::new(Strict).into_service().handle(req)).status().as_u16()
+        api::Server::new(Strict).into_service().handle(req).await.status().as_u16()
     };
-    assert_eq!(keyed("k1", "ann:pw"), 204);
-    assert_eq!(keyed("forged", "ann:pw"), 401, "a forged key with a valid login");
-    assert_eq!(keyed("k1", "ann:guess"), 401, "a valid key with a wrong password");
+    assert_eq!(keyed("k1", "ann:pw").await, 204);
+    assert_eq!(keyed("forged", "ann:pw").await, 401, "a forged key with a valid login");
+    assert_eq!(keyed("k1", "ann:guess").await, 401, "a valid key with a wrong password");
 }
 
 /// RFC 7636, Appendix B: the PKCE challenge is the own SHA-256 of honig.
@@ -204,16 +204,16 @@ fn recorder(seen: &Seen) -> impl api::Transport {
     })
 }
 
-#[test]
-fn typed_setters_put_each_credential_where_its_scheme_says() {
+#[tokio::test]
+async fn typed_setters_put_each_credential_where_its_scheme_says() {
     let seen = Seen::default();
     let client = api::Client::new(recorder(&seen)).with_query_key("k1").with_basic_auth("ann", "pw").with_bearer("t0k");
-    honig::block_on(client.keyed()).unwrap();
+    client.keyed().await.unwrap();
     let req = seen.lock().unwrap().take().expect("sent");
     assert!(req.uri().to_string().ends_with("?key=k1"), "{}", req.uri().to_string());
     // `ann:pw` in base64.
     assert_eq!(req.headers().get("authorization").and_then(|v| v.to_str().ok()), Some("Basic YW5uOnB3"));
-    honig::block_on(client.token()).unwrap();
+    client.token().await.unwrap();
     let req = seen.lock().unwrap().take().expect("sent");
     assert_eq!(req.headers().get("authorization").and_then(|v| v.to_str().ok()), Some("Bearer t0k"));
 }

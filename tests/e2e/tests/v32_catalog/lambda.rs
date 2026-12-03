@@ -30,8 +30,8 @@ fn event(path: &str) -> Value {
     })
 }
 
-#[test]
-fn the_catalog_answers_through_the_lambda_adapter() {
+#[tokio::test]
+async fn the_catalog_answers_through_the_lambda_adapter() {
     // ANCHOR: lambda
     let service = api::Server::new(Shop::default()).into_service();
     let router = axum::Router::new().fallback_service(service);
@@ -39,6 +39,6 @@ fn the_catalog_answers_through_the_lambda_adapter() {
     // ANCHOR_END: lambda
     let payload: LambdaRequest = serde_json::from_value(event("/api/internal/v1/products")).unwrap();
     let call = lambda_http::LambdaEvent::new(payload, lambda_http::Context::default());
-    let resp = serde_json::to_value(honig::block_on(adapter.call(call)).unwrap()).unwrap();
+    let resp = serde_json::to_value(adapter.call(call).await.unwrap()).unwrap();
     assert_eq!((&resp["statusCode"], &resp["body"]), (&json!(200), &json!("[]")));
 }

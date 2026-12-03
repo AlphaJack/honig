@@ -49,49 +49,50 @@ fn shipment() -> types::Shipment {
 }
 
 /// The request that the generated client sends for `create_shipment` with `accept` in place of its own `Accept`.
-fn request(accept: &str) -> api::Request {
+async fn request(accept: &str) -> api::Request {
     let sent = Arc::new(std::sync::Mutex::new(None));
     let keep = Arc::clone(&sent);
     let client = api::Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = Some(req);
         std::future::ready(new_response(500))
     }));
-    let _ = honig::block_on(client.create_shipment(ops::create_shipment::Params::new(shipment())));
+    let _ = client.create_shipment(ops::create_shipment::Params::new(shipment())).await;
     let mut req = sent.lock().unwrap().take().expect("sent");
     req.headers_mut().remove("accept");
     req.headers_mut().append("accept", HeaderValue::try_from(accept.to_owned()).unwrap());
     req
 }
 
-fn served(accept: &str) -> api::Response {
+async fn served(accept: &str) -> api::Response {
     let service = api::Server::new(Shipments).into_service();
-    honig::block_on(service.handle(request(accept)))
+    service.handle(request(accept).await).await
 }
 
 /// One `Shipment` in either media type. The server writes the one that `Accept` prefers. 406 when it accepts neither.
-#[test]
-fn the_server_writes_the_media_type_accept_prefers() {
+#[tokio::test]
+async fn the_server_writes_the_media_type_accept_prefers() {
     assert_eq!(
-        served("application/xml").headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
+        served("application/xml").await.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
         "application/xml"
     );
     assert_eq!(
-        served("application/json").headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
+        served("application/json").await.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
         "application/json"
     );
     assert_eq!(
         served("application/xml;q=0.1, application/json")
+            .await
             .headers()
             .get("content-type")
             .map_or("", |v| v.to_str().unwrap_or("")),
         "application/json"
     );
     assert_eq!(
-        served("*/*").headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
+        served("*/*").await.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
         "application/xml",
         "a tie goes to the description's order"
     );
-    assert_eq!(served("text/html").status().as_u16(), 406);
+    assert_eq!(served("text/html").await.status().as_u16(), 406);
 }
 
 /// Keeps the media type the server handed `create_shipment` in `params.media`.
@@ -110,21 +111,21 @@ impl api::Api for MediaSeen {
 }
 
 /// The handler sees in `params.media` the media type that `Accept` chose. Its answer is written in it.
-#[test]
-fn the_handler_sees_the_media_type_accept_chose() {
+#[tokio::test]
+async fn the_handler_sees_the_media_type_accept_chose() {
     for (accept, want) in
         [("application/xml", ops::create_shipment::Media::Xml), ("application/json", ops::create_shipment::Media::Json)]
     {
         let seen = Arc::new(MediaSeen::default());
         let service = api::Server::new(Arc::clone(&seen)).into_service();
-        honig::block_on(service.handle(request(accept)));
+        service.handle(request(accept).await).await;
         assert_eq!(*seen.0.lock().unwrap(), Some(want), "{accept}");
     }
 }
 
 /// The client prefers a media type, accepts the other and decodes the same `Shipment` from either.
-#[test]
-fn the_client_reads_one_type_from_either_media_type() {
+#[tokio::test]
+async fn the_client_reads_one_type_from_either_media_type() {
     for (media, accept) in [
         (ops::create_shipment::Media::Xml, "application/xml, application/json;q=0.9"),
         (ops::create_shipment::Media::Json, "application/json, application/xml;q=0.9"),
@@ -139,7 +140,7 @@ fn the_client_reads_one_type_from_either_media_type() {
             service.handle(req)
         }));
         let params = ops::create_shipment::Params { media, ..ops::create_shipment::Params::new(shipment()) };
-        let created = honig::block_on(client.create_shipment(params)).unwrap();
+        let created = client.create_shipment(params).await.unwrap();
         assert_eq!(created, ops::create_shipment::Response::Created(shipment()), "{media:?}");
     }
 }

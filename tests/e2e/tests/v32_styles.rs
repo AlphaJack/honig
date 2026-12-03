@@ -84,11 +84,11 @@ enum At {
 /// the server must decode it to the same value.
 macro_rules! row {
     ($name:ident, $op:ident, $value:expr, $at:expr, $path:literal, $expect:literal) => {
-        #[test]
-        fn $name() {
+        #[tokio::test]
+        async fn $name() {
             let params = ops::$op::Params { color: $value };
             let want = format!("{:?}", params.color);
-            let resp = honig::block_on(client().$op(params));
+            let resp = client().$op(params).await;
             assert!(resp.is_ok(), "client call: {resp:?}");
             let (target, header, cookie) = WIRE.with(|w| w.borrow_mut().take()).expect("sent");
             let sent = match $at {
@@ -113,7 +113,7 @@ macro_rules! row {
                 }
                 At::Target => {}
             }
-            let status = honig::block_on(api::Server::new(Server).into_service().handle(req)).status().as_u16();
+            let status = api::Server::new(Server).into_service().handle(req).await.status().as_u16();
             assert_eq!(status, 204, "server rejected the spec's serialization `{}`", $expect);
             assert_eq!(SEEN.with(|s| s.borrow_mut().take()).as_deref(), Some(want.as_str()), "server decoded the spec's");
         }
@@ -154,21 +154,21 @@ row!(cookie_true_array, cookie_ta, arr(), At::Cookie, "/cookie-t-a", "color=blue
 row!(cookie_true_object, cookie_to, obj(), At::Cookie, "/cookie-t-o", "R=100; G=200; B=150");
 
 /// A value that does not decode in its style is a 400, not a value with a member dropped or bytes replaced.
-#[test]
-fn a_value_that_does_not_decode_in_its_style_is_refused() {
+#[tokio::test]
+async fn a_value_that_does_not_decode_in_its_style_is_refused() {
     for target in ["/form-f-o?color=R,100,G", "/simple-f-o/R,100,G", "/label-t-o/.R=100.G", "/matrix-f-s/;color=%FF"] {
         let req = new_request("GET", target.to_owned(), vec![]).unwrap();
-        let status = honig::block_on(api::Server::new(Server).into_service().handle(req)).status().as_u16();
+        let status = api::Server::new(Server).into_service().handle(req).await.status().as_u16();
         assert_eq!(status, 400, "{target}");
     }
 }
 
 /// A query string whose name or value is not UTF-8 once decoded is a 400, not a value with the bytes replaced.
-#[test]
-fn a_query_that_is_not_utf8_is_refused() {
+#[tokio::test]
+async fn a_query_that_is_not_utf8_is_refused() {
     for target in ["/form-t-a?color=%FF", "/simple-f-a/blue?x=%C3"] {
         let req = new_request("GET", target.to_owned(), vec![]).unwrap();
-        let status = honig::block_on(api::Server::new(Server).into_service().handle(req)).status().as_u16();
+        let status = api::Server::new(Server).into_service().handle(req).await.status().as_u16();
         assert_eq!(status, 400, "{target}");
     }
 }

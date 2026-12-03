@@ -43,13 +43,13 @@ impl api::Api for Server {
 }
 
 /// The response that API Gateway gets for `event` as JSON.
-fn invoke(event: Value) -> Value {
+async fn invoke(event: Value) -> Value {
     let service = api::Server::new(Server).into_service();
     let router = axum::Router::new().fallback_service(service);
     let mut adapter = lambda_http::Adapter::from(router);
     let payload: LambdaRequest = serde_json::from_value(event).unwrap();
     let event = lambda_http::LambdaEvent::new(payload, lambda_http::Context::default());
-    serde_json::to_value(honig::block_on(adapter.call(event)).unwrap()).unwrap()
+    serde_json::to_value(adapter.call(event).await.unwrap()).unwrap()
 }
 
 /// An HTTP API (payload 2.0) event on the `$default` stage.
@@ -117,21 +117,21 @@ fn json_of(resp: &Value) -> (u64, Value) {
     (resp["statusCode"].as_u64().unwrap(), serde_json::from_str(resp["body"].as_str().unwrap()).unwrap())
 }
 
-#[test]
-fn http_api_parameters_reach_the_operation() {
-    assert_eq!(json_of(&invoke(v2("GET", "/items/7", "tag=a&tag=b", None))), (200, item(&["a", "b"])));
+#[tokio::test]
+async fn http_api_parameters_reach_the_operation() {
+    assert_eq!(json_of(&invoke(v2("GET", "/items/7", "tag=a&tag=b", None)).await), (200, item(&["a", "b"])));
 }
 
 /// Payload 2.0 joins repeated query values with commas in `queryStringParameters`. The router uses
 /// `rawQueryString`. So a comma inside a value stays inside it.
-#[test]
-fn http_api_repeated_query_values_keep_their_commas() {
-    assert_eq!(json_of(&invoke(v2("GET", "/items/7", "tag=a%2Cb&tag=c", None))), (200, item(&["a,b", "c"])));
+#[tokio::test]
+async fn http_api_repeated_query_values_keep_their_commas() {
+    assert_eq!(json_of(&invoke(v2("GET", "/items/7", "tag=a%2Cb&tag=c", None)).await), (200, item(&["a,b", "c"])));
 }
 
-#[test]
-fn http_api_binary_bodies_roundtrip_base64() {
-    let resp = invoke(v2("PUT", "/items/7/blob", "", Some("AAEC/w==")));
+#[tokio::test]
+async fn http_api_binary_bodies_roundtrip_base64() {
+    let resp = invoke(v2("PUT", "/items/7/blob", "", Some("AAEC/w=="))).await;
     assert_eq!(
         (&resp["statusCode"], &resp["body"], &resp["isBase64Encoded"]),
         (&json!(200), &json!("AAEC/w=="), &json!(true))
@@ -141,14 +141,14 @@ fn http_api_binary_bodies_roundtrip_base64() {
 /// `lambda_http` puts the stage of a REST API in front of the path unless
 /// `AWS_LAMBDA_HTTP_IGNORE_STAGE_IN_PATH` is set. No route declares the stage. One test, so that no other uses the
 /// variable while it changes.
-#[test]
-fn rest_api_routes_once_the_stage_is_ignored() {
-    let get = || invoke(v1("GET", "/items/7", &["a,b", "c"], None));
-    assert_eq!(get()["statusCode"], json!(404));
+#[tokio::test]
+async fn rest_api_routes_once_the_stage_is_ignored() {
+    let get = async || invoke(v1("GET", "/items/7", &["a,b", "c"], None)).await;
+    assert_eq!(get().await["statusCode"], json!(404));
     // SAFETY: no other test in this binary uses the environment.
     unsafe { std::env::set_var("AWS_LAMBDA_HTTP_IGNORE_STAGE_IN_PATH", "true") };
-    assert_eq!(json_of(&get()), (200, item(&["a,b", "c"])));
-    let resp = invoke(v1("PUT", "/items/7/blob", &[], Some("AAEC/w==")));
+    assert_eq!(json_of(&get().await), (200, item(&["a,b", "c"])));
+    let resp = invoke(v1("PUT", "/items/7/blob", &[], Some("AAEC/w=="))).await;
     assert_eq!(
         (&resp["statusCode"], &resp["body"], &resp["isBase64Encoded"]),
         (&json!(200), &json!("AAEC/w=="), &json!(true))
