@@ -1,5 +1,7 @@
 # Send and receive a callback
 
+Use this when the server must tell a client that something happened, after a request or without one.
+
 "Call me back when it's done." A callback is a request that the server sends to a URL of the client. A webhook is the same without a first request. Honig generates both sides for each: `api::WebhookClient` sends and the `api::webhooks::Api` trait receives.
 
 ```mermaid
@@ -48,3 +50,5 @@ Receiving feels just like writing a server. A receiver implements `api::webhooks
 ```
 
 The `security` of the description applies to the callback too. So the sender sets a token with `with_bearer`, and the receiver verifies it.
+
+Next: [run the client in the browser](recipe-browser.md).

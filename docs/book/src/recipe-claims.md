@@ -1,6 +1,8 @@
 # Reuse an auth layer
 
-Do you already run an auth layer in front of your router, such as one that verifies a JWT or a session? Keep it. You don't have to verify anything twice.
+Use this when a layer in front of the server already checks who sends each request.
+
+Keep that layer, such as one that verifies a JWT or a session. You don't have to verify anything twice.
 
 Such a layer puts its claims in the extensions of each request that it accepts:
 
@@ -25,3 +27,5 @@ Your handlers then get the claims in their `security` argument, like any other v
 Declare the scheme that your layer checks, here `type: http, scheme: bearer`. The request still needs that credential. Without it the server answers `401` before the method runs.
 
 Add your auth layer outside the server, as in [Layers](layers.md#build-the-router).
+
+Next: [send and receive a callback](recipe-callbacks.md).

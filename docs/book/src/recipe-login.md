@@ -1,5 +1,7 @@
 # Sign in with a session cookie
 
+Use this when a browser signs in once and sends a session cookie with each later request.
+
 A shopper with an [account](recipe-signup.md) signs in, and the browser remembers them with a cookie.
 
 ```mermaid
@@ -68,3 +70,5 @@ A browser sends the cookie by itself. With `with_session_from_transport()` the g
 ```
 
 See [Cookie sessions](client.md#cookie-sessions).
+
+Next: [sign in with OAuth2](recipe-oauth.md).

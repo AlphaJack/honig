@@ -1,5 +1,7 @@
 # Charge exact amounts
 
+Use this when the API carries prices, totals or any amount that must add up to the cent.
+
 `0.1 + 0.2` is not `0.3` in floating point. So money should never be a float: not in the description, not on the wire and not in your code.
 
 ## Describe it
@@ -41,3 +43,5 @@ A description you own should store an amount as an integer of cents. A descripti
 ```
 
 Why honig maps no decimal crate: see [`DecimalStr`](https://docs.rs/honig/latest/honig/type.DecimalStr.html). [String formats](types-formats.md#decimals) lists the other decimal types.
+
+Next: [read a list page by page](recipe-pagination.md).

@@ -1,5 +1,7 @@
 # Create an account
 
+Use this when your API lets people create an account with an email and a password.
+
 A shopper sends an email and a password. The password must never come back out, and the description already guarantees that.
 
 This recipe uses the [public API](authentication.md#two-credentials-at-once) of the honey shop:
