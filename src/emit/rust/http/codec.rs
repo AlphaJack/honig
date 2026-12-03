@@ -498,7 +498,9 @@ pub(crate) fn chosen_types(c: &Content) -> TokenStream {
 
 #[cfg(test)]
 mod tests {
-    use super::{Generality, media_rank};
+    use quote::quote;
+
+    use super::{Generality, ItemLimits, MediaKind, framing, item_limits, media_rank, type_pair};
 
     /// The rank of a `content` key, most specific first: parameters, exact type, range, any.
     #[test]
@@ -508,5 +510,30 @@ mod tests {
         assert_eq!(media_rank("application/json; "), Generality::Exact);
         assert_eq!(media_rank("text/*"), Generality::Range);
         assert_eq!(media_rank("*/*"), Generality::Any);
+    }
+
+    /// A sequence with no keyword checks nothing. Each keyword it has goes into the limits as written.
+    #[test]
+    fn item_limits_carry_each_keyword() {
+        assert!(item_limits(ItemLimits::default()).is_none());
+        assert!(item_limits(ItemLimits { unique: true, ..ItemLimits::default() }).is_some());
+        let limits = item_limits(ItemLimits { min: Some(1), max: None, unique: true }).map(|t| t.to_string());
+        let want = quote!(::honig::__private::Limits { min: Some(1), max: None, unique: true }).to_string();
+        assert_eq!(limits, Some(want));
+    }
+
+    /// A part listed with several media types encodes with the first.
+    #[test]
+    fn a_part_type_is_the_first_listed() {
+        let pair = type_pair("image", "image/png, image/jpeg").to_string();
+        assert_eq!(pair, quote!(("image", "image/png")).to_string());
+    }
+
+    /// Each sequential kind has its own framing. Any other kind is JSON lines.
+    #[test]
+    fn each_sequential_kind_has_its_framing() {
+        assert_eq!(framing(MediaKind::JsonSeq).to_string(), quote!(::honig::Framing::JsonSeq).to_string());
+        assert_eq!(framing(MediaKind::Sse).to_string(), quote!(::honig::Framing::Sse).to_string());
+        assert_eq!(framing(MediaKind::JsonLines).to_string(), quote!(::honig::Framing::JsonLines).to_string());
     }
 }
