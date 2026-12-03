@@ -883,25 +883,6 @@ mod tests {
     use super::super::xml_document;
     use super::super::{XmlField, XmlNode, XmlShape, xml_encode, xml_fields};
 
-    const fn field(wire: &'static str) -> XmlField<XmlNode> {
-        XmlField {
-            wire,
-            name: wire,
-            prefix: "",
-            attribute: false,
-            text: false,
-            list: false,
-            wrapped: false,
-            required: false,
-            item: wire,
-            child: None,
-            cdata: false,
-            inline: false,
-            nullable: false,
-            object: false,
-        }
-    }
-
     #[derive(Serialize)]
     struct Candle {
         year: Option<i64>,
@@ -912,7 +893,7 @@ mod tests {
         name: "candle",
         namespace: "",
         prefix: "",
-        fields: &[XmlField { attribute: true, ..field("year") }, field("title")],
+        fields: &[XmlField { attribute: true, ..XmlField::new("year") }, XmlField::new("title")],
     };
 
     fn candle() -> &'static XmlNode {
@@ -929,7 +910,10 @@ mod tests {
         name: "note",
         namespace: "",
         prefix: "",
-        fields: &[XmlField { attribute: true, ..field("id") }, XmlField { text: true, cdata: true, ..field("body") }],
+        fields: &[
+            XmlField { attribute: true, ..XmlField::new("id") },
+            XmlField { text: true, cdata: true, ..XmlField::new("body") },
+        ],
     };
 
     fn note() -> &'static XmlNode {
@@ -941,15 +925,15 @@ mod tests {
         namespace: "urn:lib",
         prefix: "lib",
         fields: &[
-            XmlField { attribute: true, ..field("id") },
-            XmlField { attribute: true, prefix: "lib", name: "c", ..field("code") },
-            XmlField { text: true, ..field("caption") },
-            XmlField { list: true, wrapped: true, item: "candle", child: Some(candle), ..field("candles") },
-            XmlField { list: true, prefix: "lib", item: "tag", ..field("tags") },
-            XmlField { nullable: true, ..field("owner") },
-            XmlField { inline: true, child: Some(note), ..field("held") },
-            field("score"),
-            field("ratio"),
+            XmlField { attribute: true, ..XmlField::new("id") },
+            XmlField { attribute: true, prefix: "lib", name: "c", ..XmlField::new("code") },
+            XmlField { text: true, ..XmlField::new("caption") },
+            XmlField { list: true, wrapped: true, item: "candle", child: Some(candle), ..XmlField::new("candles") },
+            XmlField { list: true, prefix: "lib", item: "tag", ..XmlField::new("tags") },
+            XmlField { nullable: true, ..XmlField::new("owner") },
+            XmlField { inline: true, child: Some(note), ..XmlField::new("held") },
+            XmlField::new("score"),
+            XmlField::new("ratio"),
         ],
     };
 
@@ -1157,7 +1141,7 @@ mod tests {
         for attribute in [false, true] {
             for reversed in [false, true] {
                 let mut fields: Vec<XmlField<XmlNode>> =
-                    pieces.iter().map(|p| XmlField { attribute, ..field(p.0) }).collect();
+                    pieces.iter().map(|p| XmlField { attribute, ..XmlField::new(p.0) }).collect();
                 if reversed {
                     fields.reverse();
                 }
@@ -1195,8 +1179,8 @@ mod tests {
         let pair = Pair { b: "x".into(), a: 1 };
         let written = |fields: Vec<XmlField<XmlNode>>| super::body(&pair, node_k(fields)).unwrap();
         let declared = r#"<?xml version="1.0" encoding="UTF-8"?>"#;
-        assert_eq!(written(vec![field("a"), field("b")]), format!("{declared}<k><a>1</a><b>x</b></k>"));
-        let attribute = vec![XmlField { attribute: true, ..field("a") }, field("b")];
+        assert_eq!(written(vec![XmlField::new("a"), XmlField::new("b")]), format!("{declared}<k><a>1</a><b>x</b></k>"));
+        let attribute = vec![XmlField { attribute: true, ..XmlField::new("a") }, XmlField::new("b")];
         assert_eq!(written(attribute), format!(r#"{declared}<k a="1"><b>x</b></k>"#));
     }
 }
