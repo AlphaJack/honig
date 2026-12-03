@@ -38,6 +38,23 @@ pub struct XmlNode {
     pub fields: &'static [XmlField<Self>],
 }
 
+/// Where a property sits in the element of its parent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Placement {
+    /// A child element of its own.
+    Element,
+    /// An attribute of the parent element.
+    Attribute,
+    /// The text content of the parent element.
+    Text,
+    /// No element of its own: an object's fields sit in the parent (3.2 `nodeType: none`).
+    Inline,
+    /// An array: one element per item.
+    List,
+    /// An array inside one wrapping element.
+    Wrapped,
+}
+
 /// How one property maps to XML. `N` is the [`XmlNode`] of an object value.
 #[derive(Debug)]
 pub struct XmlField<N: 'static> {
@@ -47,14 +64,8 @@ pub struct XmlField<N: 'static> {
     pub name: &'static str,
     /// Namespace prefix, or empty.
     pub prefix: &'static str,
-    /// An attribute of the parent element.
-    pub attribute: bool,
-    /// The text content of the parent element.
-    pub text: bool,
-    /// An array: one element per item.
-    pub list: bool,
-    /// An array inside one wrapping element.
-    pub wrapped: bool,
+    /// Where the property sits in its parent.
+    pub placement: Placement,
     /// The property is required: an absent unwrapped list is empty.
     pub required: bool,
     /// Element name of each array item.
@@ -63,8 +74,6 @@ pub struct XmlField<N: 'static> {
     pub child: Option<fn() -> &'static N>,
     /// The text is written as a CDATA section (3.2 `nodeType: cdata`).
     pub cdata: bool,
-    /// No element of its own: an object's fields sit in the parent (3.2 `nodeType: none`).
-    pub inline: bool,
     /// The property may be `null`: an omitted attribute decodes as `null` (3.2 "Handling `null` Values").
     pub nullable: bool,
     /// A free-form object (a map): an empty element decodes as `{}`.
@@ -73,30 +82,51 @@ pub struct XmlField<N: 'static> {
 
 impl<N> XmlField<N> {
     /// Returns the property `wire` as an element of that name with every other choice off: the start of
-    /// `XmlField { attribute: true, ..XmlField::new("id") }`.
+    /// `XmlField { placement: Placement::Attribute, ..XmlField::new("id") }`.
     #[must_use]
     pub const fn new(wire: &'static str) -> Self {
         Self {
             wire,
             name: wire,
             prefix: "",
-            attribute: false,
-            text: false,
-            list: false,
-            wrapped: false,
+            placement: Placement::Element,
             required: false,
             item: wire,
             child: None,
             cdata: false,
-            inline: false,
             nullable: false,
             object: false,
         }
     }
 
+    /// An attribute of the parent element.
+    pub(crate) const fn attribute(&self) -> bool {
+        matches!(self.placement, Placement::Attribute)
+    }
+
+    /// The text content of the parent element.
+    pub(crate) const fn text(&self) -> bool {
+        matches!(self.placement, Placement::Text)
+    }
+
+    /// No element of its own: an object's fields sit in the parent.
+    pub(crate) const fn inline(&self) -> bool {
+        matches!(self.placement, Placement::Inline)
+    }
+
+    /// An array: one element per item, wrapped or not.
+    pub(crate) const fn list(&self) -> bool {
+        matches!(self.placement, Placement::List | Placement::Wrapped)
+    }
+
+    /// An array inside one wrapping element.
+    pub(crate) const fn wrapped(&self) -> bool {
+        matches!(self.placement, Placement::Wrapped)
+    }
+
     /// Returns a child element of its own or the items of one. It is not an attribute and not the text of the parent.
     pub(crate) const fn is_element(&self) -> bool {
-        !self.attribute && !self.text
+        !self.attribute() && !self.text()
     }
 }
 
@@ -186,10 +216,10 @@ fn role_in(node: &'static XmlNode, name: &str, held: &BTreeSet<String>) -> Role 
     let shaped = |f: &XmlField<XmlNode>| f.child.map_or(Role::Unshaped, |c| Role::Shaped(c()));
     let taken = || held.contains(name);
     for f in node.fields {
-        if f.attribute || f.text {
+        if f.attribute() || f.text() {
             continue;
         }
-        if f.inline {
+        if f.inline() {
             // `nodeType: none`: the object's fields are this element's children.
             if let Some(inner) = f.child.map(|c| c())
                 && inner.fields.iter().any(|g| [g.name, g.item].contains(&name))
@@ -198,7 +228,7 @@ fn role_in(node: &'static XmlNode, name: &str, held: &BTreeSet<String>) -> Role 
             }
             continue;
         }
-        if f.list && !f.wrapped {
+        if f.list() && !f.wrapped() {
             if f.item == name {
                 return shaped(f);
             }
@@ -206,7 +236,7 @@ fn role_in(node: &'static XmlNode, name: &str, held: &BTreeSet<String>) -> Role 
             if taken() {
                 return Role::Unshaped;
             }
-            return if f.list { Role::Wrapper(f) } else { shaped(f) };
+            return if f.list() { Role::Wrapper(f) } else { shaped(f) };
         }
     }
     Role::Unshaped
@@ -273,13 +303,13 @@ fn shaped(
     let mut o: Vec<(Cow<'static, str>, Xml)> = Vec::with_capacity(node.fields.len());
     let named = |c: &Option<(String, Xml)>, own: &str| c.as_ref().is_some_and(|(n, _)| n == own);
     for f in node.fields {
-        if f.attribute {
+        if f.attribute() {
             if let Some(v) = attribute_value(&mut attrs, f) {
                 o.push((Cow::Borrowed(f.wire), v));
             }
             continue;
         }
-        if f.text {
+        if f.text() {
             // No text. An optional text field stays absent. A required one is empty.
             // A CDATA field is the content of its sections without the formatting around them.
             let t = text.take().map(|t| if f.cdata { cdata.map_or(t, str::to_owned) } else { t }).unwrap_or_default();
@@ -289,7 +319,7 @@ fn shaped(
             continue;
         }
         // `nodeType: none`: the object's fields are this element's children.
-        if f.inline
+        if f.inline()
             && let Some(inner) = f.child.map(|c| c())
         {
             let belongs = |c: &Option<(String, Xml)>| {
@@ -308,7 +338,7 @@ fn shaped(
             }
             continue;
         }
-        if f.list && !f.wrapped {
+        if f.list() && !f.wrapped() {
             let items: Vec<Xml> =
                 children.iter_mut().filter(|c| named(c, f.item)).filter_map(Option::take).map(|(_, v)| v).collect();
             // An unwrapped empty list writes nothing. Absent means empty
@@ -318,7 +348,7 @@ fn shaped(
             }
         } else if let Some((_, v)) = children.iter_mut().find(|c| named(c, f.name)).and_then(Option::take) {
             // A wrapped list's wrapper already closed into its items.
-            o.push((Cow::Borrowed(f.wire), if f.list { v } else { element_value(v, f) }));
+            o.push((Cow::Borrowed(f.wire), if f.list() { v } else { element_value(v, f) }));
         }
     }
     push_named(&mut o, children.into_iter().flatten().map(|(name, v)| (Cow::Owned(name), v)));

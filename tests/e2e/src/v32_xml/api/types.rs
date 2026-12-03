@@ -74,12 +74,12 @@ impl ::honig::__private::XmlShape for Shipment {
             prefix: "sh",
             fields: &[
                 ::honig::__private::XmlField {
-                    attribute: true,
+                    placement: ::honig::__private::Placement::Attribute,
                     required: true,
                     ..::honig::__private::XmlField::new("id")
                 },
                 ::honig::__private::XmlField {
-                    attribute: true,
+                    placement: ::honig::__private::Placement::Attribute,
                     ..::honig::__private::XmlField::new("service")
                 },
                 ::honig::__private::XmlField {
@@ -92,15 +92,14 @@ impl ::honig::__private::XmlShape for Shipment {
                 },
                 ::honig::__private::XmlField {
                     item: "parcel",
-                    list: true,
-                    wrapped: true,
+                    placement: ::honig::__private::Placement::Wrapped,
                     required: true,
                     child: Some(<Parcel as ::honig::__private::XmlShape>::xml),
                     ..::honig::__private::XmlField::new("parcels")
                 },
                 ::honig::__private::XmlField {
                     item: "label",
-                    list: true,
+                    placement: ::honig::__private::Placement::List,
                     ..::honig::__private::XmlField::new("labels")
                 },
                 ::honig::__private::XmlField {
@@ -116,7 +115,7 @@ impl ::honig::__private::XmlShape for Shipment {
                     ..::honig::__private::XmlField::new("note")
                 },
                 ::honig::__private::XmlField {
-                    inline: true,
+                    placement: ::honig::__private::Placement::Inline,
                     child: Some(<Customs as ::honig::__private::XmlShape>::xml),
                     ..::honig::__private::XmlField::new("customs")
                 },
@@ -183,11 +182,11 @@ impl ::honig::__private::XmlShape for Fee {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    attribute: true,
+                    placement: ::honig::__private::Placement::Attribute,
                     ..::honig::__private::XmlField::new("currency")
                 },
                 ::honig::__private::XmlField {
-                    text: true,
+                    placement: ::honig::__private::Placement::Text,
                     required: true,
                     ..::honig::__private::XmlField::new("amount")
                 },
@@ -225,11 +224,11 @@ impl ::honig::__private::XmlShape for Note {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    attribute: true,
+                    placement: ::honig::__private::Placement::Attribute,
                     ..::honig::__private::XmlField::new("format")
                 },
                 ::honig::__private::XmlField {
-                    text: true,
+                    placement: ::honig::__private::Placement::Text,
                     required: true,
                     cdata: true,
                     ..::honig::__private::XmlField::new("text")

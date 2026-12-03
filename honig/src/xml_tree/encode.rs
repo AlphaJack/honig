@@ -398,7 +398,7 @@ impl<'o, 'n> Fields<'o, 'n> {
             }
             Mode::Ordered => match found {
                 // An inline object keeps only its text and its elements.
-                Some((_, f)) if self.inline && f.attribute => Ok(()),
+                Some((_, f)) if self.inline && f.attribute() => Ok(()),
                 Some((i, f)) => {
                     if let Some(slot) = self.slots.get_mut(i) {
                         *slot = rendered(f, v)?;
@@ -419,10 +419,10 @@ impl<'o, 'n> Fields<'o, 'n> {
 
     /// Writes field `i` of the shape as it comes.
     fn stream<T: Serialize + ?Sized>(&mut self, i: usize, f: &'static XmlField<XmlNode>, v: &T) -> Result {
-        if f.inline {
+        if f.inline() {
             return other_way();
         }
-        if f.attribute {
+        if f.attribute() {
             if !self.open || !after(&mut self.attribute, i) {
                 return other_way();
             }
@@ -437,7 +437,7 @@ impl<'o, 'n> Fields<'o, 'n> {
             return Ok(());
         }
         self.end_start_tag();
-        if f.text {
+        if f.text() {
             if self.element.is_some() || !after(&mut self.text, i) {
                 return other_way();
             }
@@ -483,7 +483,7 @@ fn or_value<T: Serialize + ?Sized>(
 /// Writes the field `f` of an ordered element alone. `None` writes nothing: an attribute or text that is `null`.
 fn rendered<T: Serialize + ?Sized>(f: &'static XmlField<XmlNode>, v: &T) -> Result<Option<String>> {
     let mut s = String::new();
-    if f.attribute || f.text {
+    if f.attribute() || f.text() {
         let present = match v.serialize(Scalar { out: &mut s, cdata: f.cdata }) {
             Err(Stop::OtherWay) => {
                 s.clear();
@@ -507,7 +507,7 @@ fn rendered<T: Serialize + ?Sized>(f: &'static XmlField<XmlNode>, v: &T) -> Resu
             return Ok(None);
         }
         let mut out = String::new();
-        if f.attribute {
+        if f.attribute() {
             write::attribute_start(&mut out, write::field(f));
             out.push_str(&s);
             write::attribute_end(&mut out);
@@ -581,10 +581,10 @@ impl SerializeStruct for Fields<'_, '_> {
         };
         if !self.inline {
             write::open(self.out, self.tag, self.extra);
-            push(self.out, &self.slots, |f| f.attribute);
+            push(self.out, &self.slots, XmlField::attribute);
             self.out.push('>');
         }
-        push(self.out, &self.slots, |f| f.text);
+        push(self.out, &self.slots, XmlField::text);
         push(self.out, &self.slots, XmlField::is_element);
         if !self.inline {
             for s in self.unlisted.values().filter_map(Value::as_str) {
@@ -634,7 +634,7 @@ impl<'o> Field<'o> {
 
     /// Returns the fields of an object value: inlined for `nodeType: none` with a shape, else its own element.
     fn fields(self) -> Result<Fields<'o, 'static>> {
-        let inline = self.f.inline && self.f.child.is_some();
+        let inline = self.f.inline() && self.f.child.is_some();
         self.element().fields(inline)
     }
 }
@@ -849,7 +849,7 @@ mod tests {
 
     #[cfg(feature = "multipart")]
     use super::super::xml_document;
-    use super::super::{XmlField, XmlNode, XmlShape, xml_encode, xml_fields};
+    use super::super::{Placement, XmlField, XmlNode, XmlShape, xml_encode, xml_fields};
 
     #[derive(Serialize)]
     struct Candle {
@@ -861,7 +861,7 @@ mod tests {
         name: "candle",
         namespace: "",
         prefix: "",
-        fields: &[XmlField { attribute: true, ..XmlField::new("year") }, XmlField::new("title")],
+        fields: &[XmlField { placement: Placement::Attribute, ..XmlField::new("year") }, XmlField::new("title")],
     };
 
     fn candle() -> &'static XmlNode {
@@ -879,8 +879,8 @@ mod tests {
         namespace: "",
         prefix: "",
         fields: &[
-            XmlField { attribute: true, ..XmlField::new("id") },
-            XmlField { text: true, cdata: true, ..XmlField::new("body") },
+            XmlField { placement: Placement::Attribute, ..XmlField::new("id") },
+            XmlField { placement: Placement::Text, cdata: true, ..XmlField::new("body") },
         ],
     };
 
@@ -893,13 +893,13 @@ mod tests {
         namespace: "urn:lib",
         prefix: "lib",
         fields: &[
-            XmlField { attribute: true, ..XmlField::new("id") },
-            XmlField { attribute: true, prefix: "lib", name: "c", ..XmlField::new("code") },
-            XmlField { text: true, ..XmlField::new("caption") },
-            XmlField { list: true, wrapped: true, item: "candle", child: Some(candle), ..XmlField::new("candles") },
-            XmlField { list: true, prefix: "lib", item: "tag", ..XmlField::new("tags") },
+            XmlField { placement: Placement::Attribute, ..XmlField::new("id") },
+            XmlField { placement: Placement::Attribute, prefix: "lib", name: "c", ..XmlField::new("code") },
+            XmlField { placement: Placement::Text, ..XmlField::new("caption") },
+            XmlField { placement: Placement::Wrapped, item: "candle", child: Some(candle), ..XmlField::new("candles") },
+            XmlField { placement: Placement::List, prefix: "lib", item: "tag", ..XmlField::new("tags") },
             XmlField { nullable: true, ..XmlField::new("owner") },
-            XmlField { inline: true, child: Some(note), ..XmlField::new("held") },
+            XmlField { placement: Placement::Inline, child: Some(note), ..XmlField::new("held") },
             XmlField::new("score"),
             XmlField::new("ratio"),
         ],
@@ -1106,10 +1106,10 @@ mod tests {
             ("wraps", "<wraps>6</wraps>".into(), r#" wraps="[6]""#),
             ("picks", "<picks><B>7</B></picks>".into(), r#" picks="[{&quot;B&quot;:7}]""#),
         ];
-        for attribute in [false, true] {
+        for placement in [Placement::Element, Placement::Attribute] {
             for reversed in [false, true] {
                 let mut fields: Vec<XmlField<XmlNode>> =
-                    pieces.iter().map(|p| XmlField { attribute, ..XmlField::new(p.0) }).collect();
+                    pieces.iter().map(|p| XmlField { placement, ..XmlField::new(p.0) }).collect();
                 if reversed {
                     fields.reverse();
                 }
@@ -1118,14 +1118,14 @@ mod tests {
                 if reversed {
                     written.reverse();
                 }
-                let (start, inside): (String, String) = if attribute {
+                let (start, inside): (String, String) = if placement == Placement::Attribute {
                     (written.iter().map(|p| p.2).collect(), String::new())
                 } else {
                     (String::new(), written.iter().map(|p| p.1.as_str()).collect())
                 };
                 let fast = super::body(&kinds, node).unwrap();
                 assert_eq!(fast, format!(r#"<?xml version="1.0" encoding="UTF-8"?><k{start}>{inside}</k>"#));
-                assert_eq!(fast, super::body(&value, node).unwrap(), "attribute {attribute}, reversed {reversed}");
+                assert_eq!(fast, super::body(&value, node).unwrap(), "{placement:?}, reversed {reversed}");
             }
         }
     }
@@ -1148,7 +1148,7 @@ mod tests {
         let written = |fields: Vec<XmlField<XmlNode>>| super::body(&pair, node_k(fields)).unwrap();
         let declared = r#"<?xml version="1.0" encoding="UTF-8"?>"#;
         assert_eq!(written(vec![XmlField::new("a"), XmlField::new("b")]), format!("{declared}<k><a>1</a><b>x</b></k>"));
-        let attribute = vec![XmlField { attribute: true, ..XmlField::new("a") }, XmlField::new("b")];
+        let attribute = vec![XmlField { placement: Placement::Attribute, ..XmlField::new("a") }, XmlField::new("b")];
         assert_eq!(written(attribute), format!(r#"{declared}<k a="1"><b>x</b></k>"#));
     }
 }
