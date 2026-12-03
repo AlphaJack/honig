@@ -67,6 +67,11 @@ cargo_metadata = "0.23.1"
 # Which characters a Rust identifier may contain: names keep the letters of every script.
 unicode-ident = "1"
 
+# The allocator of the binary, faster than the system's on the many small allocations of a large description. The
+# library leaves the allocator to the program, and WebAssembly cannot build this one.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+mimalloc = { version = "0.1", default-features = false }
+
 [[bench]]
 name = "scaling"
 harness = false
