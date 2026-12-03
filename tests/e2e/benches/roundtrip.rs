@@ -24,12 +24,12 @@ fn main() -> std::process::ExitCode {
         let (head, base) = roundtrip::at(size);
         for trip in &roundtrip::TRIPS {
             let measured = runtime.block_on(async {
-                roundtrip::same_answer(&head, &base, trip.name).await?;
+                roundtrip::same_answer(&head, &base, trip.kind).await?;
                 let ours = async || {
-                    std::hint::black_box(roundtrip::head(&head, trip.name).await.ok());
+                    std::hint::black_box(roundtrip::head(&head, trip.kind).await.ok());
                 };
                 let theirs = async || {
-                    std::hint::black_box(roundtrip::base(&base, trip.name).await.ok());
+                    std::hint::black_box(roundtrip::base(&base, trip.kind).await.ok());
                 };
                 Ok::<_, String>(cost::times_of(&ours, &theirs, ROUNDS, ROUND).await)
             });
@@ -43,7 +43,7 @@ fn main() -> std::process::ExitCode {
             let micros = |d: Duration| format!("{:.1}", d.as_secs_f64() * 1e6);
             let sides = [micros(timing.generated), micros(timing.baseline)];
             let max = cost::time_budget(trip.max_time, size);
-            rows.push(cost::Measured { path: trip.name, size, sides, ratio: timing.ratio, max });
+            rows.push(cost::Measured { path: trip.kind.name(), size, sides, ratio: timing.ratio, max });
         }
     }
     cost::finish("roundtrip", &table, rows, failed, started)
