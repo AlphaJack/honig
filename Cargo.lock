@@ -600,6 +600,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
+name = "cost"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "bench-support",
+ "e2e",
+ "futures-util",
+ "honig",
+ "http-body-util",
+ "quick-xml",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -754,6 +774,7 @@ dependencies = [
  "base64 0.23.1",
  "bench-support",
  "bytes",
+ "cost",
  "futures-util",
  "honig",
  "http",
