@@ -22,16 +22,20 @@ use crate::raw_value::RAW_VALUE;
 /// The most bytes of one `char` in UTF-8.
 const CHAR_BYTES: usize = 4;
 
-/// Why writing stopped. `None`: this way of writing cannot write the value, another way can. `Some`: the value does
-/// not encode.
+/// Why writing stopped.
 #[derive(Debug)]
-pub(super) struct Stop(Option<ClientError>);
+pub(super) enum Stop {
+    /// This way of writing cannot write the value, another way can.
+    OtherWay,
+    /// The value does not encode.
+    Invalid(ClientError),
+}
 
 impl fmt::Display for Stop {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.0 {
-            Some(e) => e.fmt(f),
-            None => f.write_str("not written this way"),
+        match self {
+            Self::Invalid(e) => e.fmt(f),
+            Self::OtherWay => f.write_str("not written this way"),
         }
     }
 }
@@ -40,14 +44,14 @@ impl std::error::Error for Stop {}
 
 impl ser::Error for Stop {
     fn custom<T: fmt::Display>(_: T) -> Self {
-        Self(None)
+        Self::OtherWay
     }
 }
 
 type Result<T = ()> = std::result::Result<T, Stop>;
 
 fn other_way<T>() -> Result<T> {
-    Err(Stop(None))
+    Err(Stop::OtherWay)
 }
 
 /// Writes the `Serializer` methods named in the list, each refusing its shape with [`other_way`]. `$ok` is what the
@@ -134,8 +138,8 @@ fn element<T: Serialize + ?Sized>(
     for mode in [Mode::Stream, Mode::Ordered] {
         match v.serialize(Element { out, tag, node, extra, mode }) {
             Ok(()) => return Ok(()),
-            Err(Stop(Some(e))) => return Err(e),
-            Err(Stop(None)) => out.truncate(mark),
+            Err(Stop::Invalid(e)) => return Err(e),
+            Err(Stop::OtherWay) => out.truncate(mark),
         }
     }
     let value = crate::json::to_value(v)?;
@@ -146,8 +150,8 @@ fn element<T: Serialize + ?Sized>(
 fn value_element(out: &mut String, v: &Value, tag: Tag<'_>) -> std::result::Result<(), ClientError> {
     let mark = out.len();
     match v.serialize(Element { out, tag, node: None, extra: "", mode: Mode::Ordered }) {
-        Err(Stop(Some(e))) => Err(e),
-        Err(Stop(None)) => {
+        Err(Stop::Invalid(e)) => Err(e),
+        Err(Stop::OtherWay) => {
             out.truncate(mark);
             Ok(())
         }
@@ -157,18 +161,21 @@ fn value_element(out: &mut String, v: &Value, tag: Tag<'_>) -> std::result::Resu
 
 /// Returns the error of a `Value` that did not write. Every `Value` writes, so it is never `None`.
 fn written(stop: Stop) -> ClientError {
-    stop.0.unwrap_or_else(|| ClientError::Encode("a value XML cannot represent".to_owned()))
+    match stop {
+        Stop::Invalid(e) => e,
+        Stop::OtherWay => ClientError::Encode("a value XML cannot represent".to_owned()),
+    }
 }
 
 /// Returns the `Value` of `v` for a part that is not written as it encodes.
 fn value_of<T: Serialize + ?Sized>(v: &T) -> Result<Value> {
-    crate::json::to_value(v).map_err(|e| Stop(Some(e)))
+    crate::json::to_value(v).map_err(Stop::Invalid)
 }
 
 /// Returns a number as `serde_json` writes it in a `Value`.
 fn float(out: &mut String, v: f64) -> Result {
-    let n = serde_json::Number::from_f64(v).ok_or(Stop(None))?;
-    write!(out, "{n}").map_err(|_| Stop(None))
+    let n = serde_json::Number::from_f64(v).ok_or(Stop::OtherWay)?;
+    write!(out, "{n}").map_err(|_| Stop::OtherWay)
 }
 
 /// One value as the element `tag`. A list is that element once per item.
@@ -197,7 +204,7 @@ impl<'o, 'n> Element<'o, 'n> {
 macro_rules! integer_leaf {
     ($($method:ident: $ty:ty),*) => {$(
         fn $method(self, v: $ty) -> Result {
-            self.leaf(|out| write!(out, "{v}").map_err(|_| Stop(None)))
+            self.leaf(|out| write!(out, "{v}").map_err(|_| Stop::OtherWay))
         }
     )*};
 }
@@ -386,7 +393,7 @@ impl<'o, 'n> Fields<'o, 'n> {
         let found = self.shape.iter().enumerate().find(|(_, f)| f.wire == key);
         match self.mode {
             Mode::Stream => {
-                let (i, f) = found.ok_or(Stop(None))?;
+                let (i, f) = found.ok_or(Stop::OtherWay)?;
                 self.stream(i, f, v)
             }
             Mode::Ordered => match found {
@@ -401,7 +408,7 @@ impl<'o, 'n> Fields<'o, 'n> {
                 None if self.inline => Ok(()),
                 None => {
                     let mut s = String::new();
-                    let tag = data_tag(key).map_err(|e| Stop(Some(e)))?;
+                    let tag = data_tag(key).map_err(Stop::Invalid)?;
                     or_value(&mut s, v, |out, v| v.write(element_in(out, tag, None).into()))?;
                     self.unlisted.insert(key.to_owned(), Value::String(s));
                     Ok(())
@@ -464,10 +471,10 @@ fn or_value<T: Serialize + ?Sized>(
     write: impl Fn(&mut String, &dyn Writes) -> Result,
 ) -> Result {
     match write(out, &Of(v)) {
-        Err(Stop(None)) => {
+        Err(Stop::OtherWay) => {
             out.clear();
             let value = value_of(v)?;
-            write(out, &Of(&value)).map_err(|s| Stop(Some(written(s))))
+            write(out, &Of(&value)).map_err(|s| Stop::Invalid(written(s)))
         }
         other => other,
     }
@@ -478,7 +485,7 @@ fn rendered<T: Serialize + ?Sized>(f: &'static XmlField<XmlNode>, v: &T) -> Resu
     let mut s = String::new();
     if f.attribute || f.text {
         let present = match v.serialize(Scalar { out: &mut s, cdata: f.cdata }) {
-            Err(Stop(None)) => {
+            Err(Stop::OtherWay) => {
                 s.clear();
                 // An array or an object as an attribute or text is its JSON.
                 let value = value_of(v)?;
@@ -603,7 +610,7 @@ impl SerializeMap for Fields<'_, '_> {
     }
 
     fn serialize_value<T: Serialize + ?Sized>(&mut self, v: &T) -> Result {
-        let key = self.key.take().ok_or(Stop(None))?;
+        let key = self.key.take().ok_or(Stop::OtherWay)?;
         self.field(&key, v)
     }
 
@@ -752,7 +759,7 @@ impl Scalar<'_> {
 macro_rules! integer_text {
     ($($method:ident: $ty:ty),*) => {$(
         fn $method(self, v: $ty) -> Result<bool> {
-            write!(self.out, "{v}").map_err(|_| Stop(None))?;
+            write!(self.out, "{v}").map_err(|_| Stop::OtherWay)?;
             Ok(true)
         }
     )*};
