@@ -2,13 +2,16 @@
 //! value that the description does not list and a property of a closed object. Its requests stay strict.
 
 use e2e::v32_lenient::api::{self, operations as ops, types};
+use honig::__private::new_response;
+use honig::Body;
+use honig::http::HeaderValue;
 
 /// A client whose server answers every request with `body`.
 fn client_answering(body: &'static str) -> api::Client {
     api::Client::new(tower::service_fn(move |_: api::Request| async move {
-        let mut r = honig::__private::new_response(200);
-        r.headers_mut().insert("content-type", honig::http::HeaderValue::from_static("application/json"));
-        *r.body_mut() = honig::Body::from(body.as_bytes().to_vec());
+        let mut r = new_response(200);
+        r.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
+        *r.body_mut() = Body::from(body.as_bytes().to_vec());
         Ok::<_, std::convert::Infallible>(r)
     }))
 }

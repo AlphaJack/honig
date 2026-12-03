@@ -3,6 +3,13 @@
 
 mod support;
 
+use honig::__private::new_request;
+use honig::__private::new_response;
+use honig::Body;
+use honig::http::HeaderMap;
+use honig::http::HeaderName;
+use honig::http::HeaderValue;
+use honig::http::header;
 use std::future::Future;
 
 use e2e::v32_conformance::api::{self, Client, operations as ops};
@@ -101,18 +108,14 @@ impl api::Api for Server {
 }
 
 fn send(method: &'static str, path: &str, headers: &[(&str, &str)], body: Option<&str>) -> api::Response {
-    let mut r = honig::__private::new_request(method, path.to_owned(), vec![]).unwrap();
-    r.headers_mut().append("authorization", honig::http::HeaderValue::try_from("Bearer t".to_owned()).unwrap());
+    let mut r = new_request(method, path.to_owned(), vec![]).unwrap();
+    r.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     for (k, v) in headers {
-        r.headers_mut().append(
-            honig::http::HeaderName::try_from(*k).unwrap(),
-            honig::http::HeaderValue::try_from((*v).to_owned()).unwrap(),
-        );
+        r.headers_mut().append(HeaderName::try_from(*k).unwrap(), HeaderValue::try_from((*v).to_owned()).unwrap());
     }
     if let Some(b) = body {
-        r.headers_mut()
-            .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-        *r.body_mut() = honig::Body::from(b.as_bytes().to_vec());
+        r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        *r.body_mut() = Body::from(b.as_bytes().to_vec());
     }
     honig::block_on(api::Server::new(Server).into_service().handle(r))
 }
@@ -164,9 +167,9 @@ fn a_status_range_answers_with_its_actual_status() {
 /// requirement; an operation without `security` inherits it.
 #[test]
 fn an_empty_security_list_overrides_the_top_level_one() {
-    let mut r = honig::__private::new_request("GET", "/public".to_owned(), vec![]).unwrap();
+    let mut r = new_request("GET", "/public".to_owned(), vec![]).unwrap();
     assert_eq!(honig::block_on(api::Server::new(Server).into_service().handle(r)).status().as_u16(), 204);
-    r = honig::__private::new_request("GET", "/inherits".to_owned(), vec![]).unwrap();
+    r = new_request("GET", "/inherits".to_owned(), vec![]).unwrap();
     assert_eq!(honig::block_on(api::Server::new(Server).into_service().handle(r)).status().as_u16(), 401);
 }
 
@@ -190,12 +193,12 @@ fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
 fn a_header_sent_on_two_lines_reads_as_one_list() {
     // `limit` is a query parameter; `Authorization` lines must not merge into
     // anything else either: the request still authenticates.
-    let mut r = honig::__private::new_request("GET", "/items/1".to_owned(), vec![]).unwrap();
-    r.headers_mut().append("authorization", honig::http::HeaderValue::try_from("Bearer t".to_owned()).unwrap());
+    let mut r = new_request("GET", "/items/1".to_owned(), vec![]).unwrap();
+    r.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     assert_eq!(honig::block_on(api::Server::new(Server).into_service().handle(r)).status().as_u16(), 201);
-    let mut headers = honig::http::HeaderMap::new();
+    let mut headers = HeaderMap::new();
     for (k, v) in [("X", "a"), ("x", "b"), ("Y", "c")] {
-        headers.append(honig::http::HeaderName::try_from(k).unwrap(), honig::http::HeaderValue::from_static(v));
+        headers.append(HeaderName::try_from(k).unwrap(), HeaderValue::from_static(v));
     }
     assert_eq!(honig::__private::joined_header(&headers, "X").as_deref(), Some("a,b"));
     assert_eq!(honig::__private::joined_header(&headers, "Z"), None);
@@ -242,10 +245,9 @@ fn the_client_reads_a_status_range_with_its_actual_status() {
         })
     );
     let missing = Client::new(support::loopback(|_| {
-        let mut r = honig::__private::new_response(404);
-        r.headers_mut()
-            .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-        *r.body_mut() = honig::Body::from(b"{}".to_vec());
+        let mut r = new_response(404);
+        r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        *r.body_mut() = Body::from(b"{}".to_vec());
         std::future::ready(r)
     }))
     .with_bearer("t");

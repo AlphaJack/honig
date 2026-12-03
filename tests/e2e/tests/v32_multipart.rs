@@ -2,6 +2,12 @@
 
 mod support;
 
+use honig::__private::multipart_encode;
+use honig::__private::new_request;
+use honig::__private::new_response;
+use honig::Body;
+use honig::http::HeaderValue;
+use honig::http::header;
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 
@@ -111,7 +117,7 @@ fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
     let keep = sent.clone();
     let client = Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
-        async { honig::__private::new_response(204) }
+        async { new_response(204) }
     }));
     let body = types::PutIconBody { name: None, icon: api::Binary::from(vec![0xFF, 0xD8, 0xFF]) };
     let send = |p: ops::put_icon::Params| {
@@ -162,7 +168,7 @@ fn part_headers_travel_in_their_part() {
     let keep = sent.clone();
     let client = Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
-        async { honig::__private::new_response(201) }
+        async { new_response(201) }
     }));
     honig::block_on(client.upload(params())).unwrap();
     let body = sent.lock().unwrap().clone();
@@ -190,12 +196,10 @@ fn server_decodes_part_headers() {
 #[test]
 fn missing_required_part_header_is_rejected() {
     // The body as the client encodes it without any part header.
-    let (ct, body) =
-        honig::__private::multipart_encode(&params().body, &[("image", "image/png"), ("meta", "application/json")])
-            .unwrap();
-    let mut req = honig::__private::new_request("POST", "/photos".to_owned(), vec![]).unwrap();
-    req.headers_mut().insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::try_from(ct).unwrap());
-    *req.body_mut() = honig::Body::from(body);
+    let (ct, body) = multipart_encode(&params().body, &[("image", "image/png"), ("meta", "application/json")]).unwrap();
+    let mut req = new_request("POST", "/photos".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::try_from(ct).unwrap());
+    *req.body_mut() = Body::from(body);
     let resp = honig::block_on(api::Server::new(Store::default()).into_service().handle(req));
     assert_eq!(resp.status().as_u16(), 400, "{}", String::from_utf8_lossy(resp.body().bytes()));
 }
@@ -206,7 +210,7 @@ fn a_multipart_part_nests_its_own_parts() {
     let keep = sent.clone();
     let client = Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
-        async { honig::__private::new_response(201) }
+        async { new_response(201) }
     }));
     honig::block_on(client.upload(params())).unwrap();
     let body = String::from_utf8_lossy(&sent.lock().unwrap()).into_owned();
@@ -241,7 +245,7 @@ fn a_base64_field_travels_transfer_encoded() {
     let keep = sent.clone();
     let client = Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
-        async { honig::__private::new_response(204) }
+        async { new_response(204) }
     }));
     let body = types::UploadScanBody { label: None, scan: api::Binary::from(b"hello".to_vec()) };
     honig::block_on(client.upload_scan(ops::upload_scan::Params::new(body))).unwrap();

@@ -1,6 +1,10 @@
 //! The authorization code flow with PKCE: the client against a token endpoint of the test, then against the token
 //! endpoint of the shop. Both check the code, the redirect URI and the PKCE verifier.
 
+use honig::__private::body_response;
+use honig::Pkce;
+use honig::Refreshing;
+use honig::http::HeaderValue;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -38,7 +42,7 @@ fn signed_in(client: &api::Client, token: honig::Token) -> api::Client {
             api::oauth::account::refresh(&client, CLIENT_ID, None, &refresh).await
         }
     };
-    client.clone().with_account(honig::Refreshing::new(token, renew))
+    client.clone().with_account(Refreshing::new(token, renew))
 }
 // ANCHOR_END: refresh
 
@@ -49,11 +53,10 @@ fn field(pairs: &str, name: &str) -> Option<String> {
 
 /// Answers the token `read` to the code `c-1` with the verifier of `challenge`, and `write` to the refresh token `r-1`.
 fn token_endpoint(challenge: &str, form: &str) -> api::Response {
-    let json = |status, body: serde_json::Value| {
-        honig::__private::body_response(status, "application/json", body.to_string().into_bytes())
-    };
+    let json =
+        |status, body: serde_json::Value| body_response(status, "application/json", body.to_string().into_bytes());
     let is = |name: &str, want: &str| field(form, name).as_deref() == Some(want);
-    let proven = field(form, "code_verifier").is_some_and(|v| honig::Pkce::from_verifier(&v).challenge == challenge);
+    let proven = field(form, "code_verifier").is_some_and(|v| Pkce::from_verifier(&v).challenge == challenge);
     let code = is("grant_type", "authorization_code")
         && is("code", "c-1")
         && is("client_id", CLIENT_ID)
@@ -77,7 +80,7 @@ fn token_endpoint(challenge: &str, form: &str) -> api::Response {
 struct Recorded {
     client: api::Client,
     /// The `Authorization` of each request to the shop.
-    bearer: Arc<Mutex<Vec<Option<honig::http::HeaderValue>>>>,
+    bearer: Arc<Mutex<Vec<Option<HeaderValue>>>>,
     /// How many refresh grants arrived.
     refreshes: Arc<AtomicU32>,
 }
@@ -114,7 +117,7 @@ fn served(challenge: String) -> Recorded {
 
 #[tokio::test]
 async fn a_shopper_signs_in_with_a_code_and_a_shared_client_sends_the_token() {
-    let pkce = honig::Pkce::new().unwrap();
+    let pkce = Pkce::new().unwrap();
     let url = authorization_url(&pkce, "state-1");
     let (page, query) = url.split_once('?').unwrap();
     assert_eq!(page, "https://shop.example.com/api/v1/oauth/authorize");
@@ -123,7 +126,7 @@ async fn a_shopper_signs_in_with_a_code_and_a_shared_client_sends_the_token() {
     assert_eq!(field(query, "code_challenge_method").as_deref(), Some("S256"));
     let Recorded { client: anonymous, bearer, .. } = served(field(query, "code_challenge").unwrap());
 
-    let forged = honig::Pkce::new().unwrap();
+    let forged = Pkce::new().unwrap();
     assert!(sign_in(&anonymous, "c-1", &forged).await.is_err(), "another verifier proves nothing");
     let shopper = Arc::new(sign_in(&anonymous, "c-1", &pkce).await.unwrap());
     let orders: Vec<types::Order> = Arc::clone(&shopper).list_orders().await.unwrap().into_result().unwrap();
@@ -133,7 +136,7 @@ async fn a_shopper_signs_in_with_a_code_and_a_shared_client_sends_the_token() {
 
 #[tokio::test]
 async fn concurrent_requests_after_expiry_share_one_refresh() {
-    let pkce = honig::Pkce::new().unwrap();
+    let pkce = Pkce::new().unwrap();
     let Recorded { client: anonymous, bearer, refreshes } = served(pkce.challenge.clone());
     let token = api::oauth::account::exchange_code(&anonymous, CLIENT_ID, None, "c-1", REDIRECT_URI, &pkce).await;
     let shopper = signed_in(&anonymous, token.unwrap());
@@ -143,7 +146,7 @@ async fn concurrent_requests_after_expiry_share_one_refresh() {
     assert_eq!(first.unwrap(), ops::cancel_order::Response::NotFound, "the new token may write");
     assert_eq!(second.unwrap(), ops::cancel_order::Response::NotFound);
     assert_eq!(refreshes.load(Ordering::Relaxed), 1);
-    let write = Some(honig::http::HeaderValue::from_static("Bearer write"));
+    let write = Some(HeaderValue::from_static("Bearer write"));
     assert_eq!(*bearer.lock().unwrap(), [write.clone(), write]);
 }
 
@@ -163,7 +166,7 @@ fn consent_request(url: &str) -> ops::authorize::Params {
 
 #[tokio::test]
 async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once() {
-    let pkce = honig::Pkce::new().unwrap();
+    let pkce = Pkce::new().unwrap();
     let shop = Arc::new(Shop::default());
     let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-1")), "ann").unwrap();
     let service = api::Server::new(Arc::clone(&shop)).into_service();
@@ -173,7 +176,7 @@ async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once(
     });
     let anonymous = api::Client::new(transport);
 
-    let forged = honig::Pkce::new().unwrap();
+    let forged = Pkce::new().unwrap();
     assert!(sign_in(&anonymous, &code, &forged).await.is_err(), "another verifier proves nothing");
     let shopper = sign_in(&anonymous, &code, &pkce).await.unwrap();
     assert!(shopper.list_orders().await.unwrap().into_result().unwrap().is_empty());

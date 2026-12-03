@@ -3,6 +3,12 @@
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
 use assert_matches::assert_matches;
+use honig::__private::block_on;
+use honig::__private::body_response;
+use honig::__private::new_request;
+use honig::__private::new_response;
+use honig::__private::resendable;
+use honig::Body;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -43,10 +49,10 @@ impl Script {
 
 /// The first answer as a generated `<op>_stream` receives it.
 fn open(script: &Arc<Script>) -> ItemStream<String> {
-    let req = honig::__private::new_request("GET", "/events".to_owned(), vec![]).unwrap();
-    let again = honig::__private::resendable(&req);
+    let req = new_request("GET", "/events".to_owned(), vec![]).unwrap();
+    let again = resendable(&req);
     let transport = Scripted(Arc::clone(script));
-    let resp = honig::__private::block_on(honig::send_streaming(&transport, req)).unwrap();
+    let resp = block_on(honig::send_streaming(&transport, req)).unwrap();
     let status = resp.status().as_u16();
     ItemStream::new(Some(status), resp.into_body().into_stream(), Framing::Sse).reconnecting(transport, again)
 }
@@ -77,16 +83,14 @@ impl tower::Service<Request> for Scripted {
         let answer = self.0.answers.lock().unwrap().pop_front();
         std::future::ready(match answer.unwrap_or(Answer::Stream(204, "", vec![])) {
             Answer::Fail => Err(ClientError::Transport("refused".into())),
-            Answer::Stream(status, ct, body) => {
-                Ok(honig::__private::body_response(status, ct, honig::Body::stream(pieces(body))))
-            }
+            Answer::Stream(status, ct, body) => Ok(body_response(status, ct, Body::stream(pieces(body)))),
         })
     }
 }
 
 /// Every item and error until the stream ends.
 fn drain(stream: &mut ItemStream<String>) -> Vec<Result<String, ClientError>> {
-    std::iter::from_fn(|| honig::__private::block_on(stream.next())).collect()
+    std::iter::from_fn(|| block_on(stream.next())).collect()
 }
 
 const SSE: &str = "text/event-stream";
@@ -184,9 +188,9 @@ fn a_stream_without_its_request_ends_with_its_body() {
 
 /// The bytes a server sends for `items`.
 fn served(items: Items<String>) -> String {
-    let mut resp = honig::__private::new_response(200);
+    let mut resp = new_response(200);
     set_items(&mut resp, SSE, items, Framing::Sse).unwrap();
-    let body = honig::__private::block_on(resp.into_body().collect()).unwrap();
+    let body = block_on(resp.into_body().collect()).unwrap();
     String::from_utf8(body.to_vec()).unwrap()
 }
 
@@ -200,9 +204,9 @@ fn a_server_writes_ids_names_retry_and_comments() {
     let body = served(Items::events(futures_util::stream::iter(records)));
     assert_eq!(body, "retry: 1500\n\nid: 7\nevent: price\ndata: \"a\"\n\n: one\n: two\n\n");
     let invalid = Sse::Event { id: Some("a\nb".into()), event: None, item: String::new() };
-    let mut resp = honig::__private::new_response(200);
+    let mut resp = new_response(200);
     set_items(&mut resp, SSE, Items::events(futures_util::stream::iter(vec![invalid])), Framing::Sse).unwrap();
-    assert_matches!(honig::__private::block_on(resp.into_body().collect()), Err(ClientError::Encode(_)));
+    assert_matches!(block_on(resp.into_body().collect()), Err(ClientError::Encode(_)));
 }
 
 /// Items written into one piece: an item that fails halfway sends none of its bytes. The items before it go out.
@@ -214,20 +218,20 @@ fn an_item_that_fails_to_encode_sends_nothing_of_itself() {
         high: f64,
     }
     let items = vec![Price { low: 1.0, high: 2.0 }, Price { low: 1.0, high: f64::NAN }];
-    let mut resp = honig::__private::new_response(200);
+    let mut resp = new_response(200);
     set_items(&mut resp, SSE, Items::stream(futures_util::stream::iter(items)), Framing::Sse).unwrap();
     let mut chunks = resp.into_body().into_stream();
-    let first = honig::__private::block_on(chunks.next()).unwrap().unwrap();
+    let first = block_on(chunks.next()).unwrap().unwrap();
     assert_eq!(&first[..], b"data: {\"low\":1.0,\"high\":2.0}\n\n");
-    assert_matches!(honig::__private::block_on(chunks.next()), Some(Err(ClientError::Encode(_))));
+    assert_matches!(block_on(chunks.next()), Some(Err(ClientError::Encode(_))));
 }
 
 #[test]
 fn a_quiet_stream_sends_a_heartbeat() {
     let quiet = Items::events(futures_util::stream::pending::<Sse<String>>());
-    let mut resp = honig::__private::new_response(200);
+    let mut resp = new_response(200);
     set_items(&mut resp, SSE, quiet.heartbeat(Duration::from_millis(10)), Framing::Sse).unwrap();
-    let first = honig::__private::block_on(resp.into_body().into_stream().next()).unwrap().unwrap();
+    let first = block_on(resp.into_body().into_stream().next()).unwrap().unwrap();
     assert_eq!(&first[..], b": \n\n");
 }
 

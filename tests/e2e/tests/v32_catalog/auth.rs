@@ -1,5 +1,6 @@
 //! Who sent the request. `verify_bearer` finds them from the token or from what outer layers attached.
 
+use honig::ReqwestTransport;
 use honig::http::StatusCode;
 use sha2::Digest as _;
 use std::collections::BTreeMap;
@@ -268,8 +269,7 @@ fn an_unknown_token_is_refused() {
 /// The `Debug` of a client, as a log line shows it, holds its transport and none of its credentials.
 #[test]
 fn a_client_debug_hides_its_credentials() {
-    let client =
-        api::Client::new(honig::ReqwestTransport::new("http://127.0.0.1:9").unwrap()).with_bearer("key-secret");
+    let client = api::Client::new(ReqwestTransport::new("http://127.0.0.1:9").unwrap()).with_bearer("key-secret");
     let shown = format!("{client:?}");
     assert!(!shown.contains("key-secret") && shown.contains("ReqwestTransport"), "{shown}");
 }

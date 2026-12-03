@@ -2,6 +2,9 @@
 //! transport of your own.
 
 use assert_matches::assert_matches;
+use honig::ReqwestMiddlewareTransport;
+use honig::ReqwestTransport;
+use honig::UreqTransport;
 use honig::http::{HeaderValue, StatusCode};
 use hyper_util::service::TowerToHyperService;
 use std::convert::Infallible;
@@ -55,7 +58,7 @@ where
 // ANCHOR: ureq
 /// The blocking client. `block_on` returns once the response is received with no async runtime.
 fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::ClientError> {
-    let client = api::Client::new(honig::UreqTransport::new(base_url)?).with_bearer("secret");
+    let client = api::Client::new(UreqTransport::new(base_url)?).with_bearer("secret");
     honig::block_on(client.list_products(ops::list_products::Params::new()))
 }
 // ANCHOR_END: ureq
@@ -136,7 +139,7 @@ fn retrying(base_url: &str) -> Result<api::Client, api::ClientError> {
         .with(Cache(cache))
         .with(honig::IdempotentOnly(reqwest_retry::RetryTransientMiddleware::new_with_policy(policy)))
         .build();
-    let transport = honig::ReqwestMiddlewareTransport::with_client(stack, base_url)?;
+    let transport = ReqwestMiddlewareTransport::with_client(stack, base_url)?;
     Ok(api::Client::new(transport).with_bearer("secret"))
 }
 // ANCHOR_END: retry
@@ -223,7 +226,7 @@ async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
 /// A client whose requests give up after ten seconds and say which program sends them.
 fn with_timeout(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {
     let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent("shop-cli").build()?;
-    Ok(api::Client::new(honig::ReqwestTransport::with_client(http, base_url)?).with_bearer("secret"))
+    Ok(api::Client::new(ReqwestTransport::with_client(http, base_url)?).with_bearer("secret"))
 }
 // ANCHOR_END: timeout
 

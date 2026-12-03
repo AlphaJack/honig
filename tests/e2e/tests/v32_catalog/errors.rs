@@ -1,15 +1,17 @@
 //! A refused request: its body names the pointer and the rule, never the value that it refuses.
 
 use crate::{Shop, api};
+use honig::Body;
+use honig::http::Request;
 
 /// The body of the catalog's answer to a request with the API key of the staff.
 fn answer(method: &str, uri: &str, body: &'static str) -> String {
-    let req = honig::http::Request::builder()
+    let req = Request::builder()
         .method(method)
         .uri(uri)
         .header("authorization", "Bearer secret")
         .header("content-type", "application/json")
-        .body(honig::Body::from(body.as_bytes().to_vec()))
+        .body(Body::from(body.as_bytes().to_vec()))
         .unwrap();
     let resp = honig::block_on(api::Server::new(Shop::default()).into_service().handle(req));
     String::from_utf8_lossy(resp.body().bytes()).into_owned()

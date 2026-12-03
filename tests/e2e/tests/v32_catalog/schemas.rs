@@ -1,5 +1,6 @@
 //! Types: structs built from their required properties and strings that only a valid value can be.
 
+use honig::EmailStr;
 use shop::api::internal::{self as api, types};
 
 /// `new` and the builder make the same value.
@@ -103,7 +104,7 @@ fn a_pattern_string_is_checked_when_it_is_made() -> Result<(), Box<dyn std::erro
 #[test]
 fn an_email_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error>> {
     // ANCHOR: email
-    let to = honig::EmailStr::try_from("ann@example.com")?;
+    let to = EmailStr::try_from("ann@example.com")?;
     assert!(honig::EmailStr::try_from("ann").is_err());
     println!("{}", to.as_str());
     // ANCHOR_END: email
