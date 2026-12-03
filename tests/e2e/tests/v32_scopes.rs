@@ -15,7 +15,7 @@ fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
     std::future::ready(Ok(r))
 }
 
-/// Each token is called after what it may do.
+/// Each token is called after what it may do, and is the value of the scheme. A handler refuses `revoked`.
 struct Server;
 
 fn scopes_of(token: &str) -> Option<Vec<BearerScope>> {
@@ -25,6 +25,7 @@ fn scopes_of(token: &str) -> Option<Vec<BearerScope>> {
         "read+write" => Some(vec![BearerScope::OrdersRead, BearerScope::OrdersWrite]),
         "admin" => Some(vec![]),
         "refunds.read-all" => Some(vec![BearerScope::RefundsReadAll]),
+        "revoked" => Some(vec![BearerScope::OrdersRead]),
         _ => None,
     }
 }
@@ -36,15 +37,20 @@ impl api::Api for Server {
         token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, BearerScope>>, api::ApiError> {
-        Ok(scopes_of(token).map(|scopes| api::Granted { value: "ann".to_owned(), scopes }))
+        Ok(scopes_of(token).map(|scopes| api::Granted { value: token.to_owned(), scopes }))
     }
 
     fn list_orders(
         &self,
-        _: ops::list_orders::Security<Self>,
+        token: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
-        ok(ops::list_orders::Response::NoContent)
+        // A secured operation with one scheme gets the value of that scheme itself, not an `Option` or an enum.
+        std::future::ready(if token == "revoked" {
+            Err(api::ApiError::from(Problem::new(StatusCode::UNAUTHORIZED, "the token was revoked")))
+        } else {
+            Ok(ops::list_orders::Response::NoContent)
+        })
     }
     fn create_order(
         &self,
@@ -68,20 +74,21 @@ impl api::Api for Server {
         ok(ops::create_refund::Response::NoContent)
     }
     fn open(&self, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
+        // An operation without `security` sees no sender.
         ok(ops::open::Response::NoContent)
     }
 }
 
-fn answer(api: impl api::Api, method: &'static str, path: &str, token: Option<&str>) -> api::Response {
+fn answer(method: &'static str, path: &str, token: Option<&str>) -> api::Response {
     let mut req = new_request(method, path.to_owned(), vec![]).unwrap();
     if let Some(t) = token {
         req.headers_mut().append("authorization", HeaderValue::try_from(format!("Bearer {t}")).unwrap());
     }
-    honig::block_on(api::Server::new(api).into_service().handle(req))
+    honig::block_on(api::Server::new(Server).into_service().handle(req))
 }
 
 fn send(method: &'static str, path: &str, token: Option<&str>) -> u16 {
-    answer(Server, method, path, token).status().as_u16()
+    answer(method, path, token).status().as_u16()
 }
 
 #[test]
@@ -99,7 +106,7 @@ fn a_single_requirement_needs_its_permission() {
 
 #[test]
 fn a_missing_permission_is_403_with_insufficient_scope() {
-    let resp = answer(Server, "POST", "/orders", Some("read"));
+    let resp = answer("POST", "/orders", Some("read"));
     assert_eq!(resp.status().as_u16(), 403);
     assert_eq!(
         resp.headers().get("www-authenticate").and_then(|v| v.to_str().ok()),
@@ -147,108 +154,11 @@ fn scopes_roundtrip_their_names() {
     assert_eq!(BearerScope::from_name("orders:admin"), None);
 }
 
-/// Says who sent the request: the text of the token, or nobody for `Bearer anon`.
-struct Named;
-
-impl api::Api for Named {
-    type Bearer = String;
-
-    async fn verify_bearer(
-        &self,
-        token: &str,
-        _: &api::Request,
-    ) -> Result<Option<api::Granted<String, BearerScope>>, api::ApiError> {
-        let scopes = vec![BearerScope::OrdersRead, BearerScope::OrdersWrite];
-        Ok((token != "anon").then(|| api::Granted { value: token.to_owned(), scopes }))
-    }
-
-    fn list_orders(
-        &self,
-        owner: ops::list_orders::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::list_orders::Result> + Send {
-        // A secured operation with one scheme gets the value of that scheme itself, not an `Option` or an enum.
-        assert!(!owner.is_empty());
-        ok(ops::list_orders::Response::NoContent)
-    }
-    fn create_order(
-        &self,
-        _: ops::create_order::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::create_order::Result> + Send {
-        ok(ops::create_order::Response::NoContent)
-    }
-    fn list_refunds(
-        &self,
-        _: ops::list_refunds::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::list_refunds::Result> + Send {
-        ok(ops::list_refunds::Response::NoContent)
-    }
-    fn create_refund(
-        &self,
-        _: ops::create_refund::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::create_refund::Result> + Send {
-        ok(ops::create_refund::Response::NoContent)
-    }
-    fn open(&self, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
-        // An operation without `security` sees no sender.
-        ok(ops::open::Response::NoContent)
-    }
-}
-
 #[test]
 fn each_operation_takes_the_caller_its_security_asks_for() {
-    assert_eq!(answer(Named, "GET", "/orders", Some("ann")).status(), 204, "the sender reaches a secured operation");
-    assert_eq!(answer(Named, "GET", "/orders", Some("anon")).status(), 401, "nobody does not");
-    assert_eq!(answer(Named, "GET", "/public", None).status(), 204, "a public operation needs nobody");
-}
-
-/// A server whose handler refuses every token it sees: it was revoked after `verify_bearer` checked it.
-struct Revoked;
-
-impl api::Api for Revoked {
-    type Bearer = ();
-    async fn verify_bearer(
-        &self,
-        _: &str,
-        _: &api::Request,
-    ) -> Result<Option<api::Granted<(), BearerScope>>, api::ApiError> {
-        Ok(Some(api::Granted { value: (), scopes: vec![BearerScope::OrdersRead, BearerScope::OrdersWrite] }))
-    }
-
-    fn list_orders(
-        &self,
-        _: ops::list_orders::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::list_orders::Result> + Send {
-        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::UNAUTHORIZED, "the token was revoked"))))
-    }
-    fn create_order(
-        &self,
-        _: ops::create_order::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::create_order::Result> + Send {
-        ok(ops::create_order::Response::NoContent)
-    }
-    fn list_refunds(
-        &self,
-        _: ops::list_refunds::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::list_refunds::Result> + Send {
-        ok(ops::list_refunds::Response::NoContent)
-    }
-    fn create_refund(
-        &self,
-        _: ops::create_refund::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::create_refund::Result> + Send {
-        ok(ops::create_refund::Response::NoContent)
-    }
-    fn open(&self, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
-        ok(ops::open::Response::NoContent)
-    }
+    assert_eq!(send("GET", "/orders", Some("read")), 204, "the sender reaches a secured operation");
+    assert_eq!(send("GET", "/orders", Some("anon")), 401, "nobody does not");
+    assert_eq!(send("GET", "/public", None), 204, "a public operation needs nobody");
 }
 
 /// RFC 9110 section 15.5.2: a 401 carries a challenge for the operation's schemes. That applies to the one the server
@@ -256,12 +166,12 @@ impl api::Api for Revoked {
 #[test]
 fn every_401_carries_a_challenge() {
     let challenge = |token: Option<&str>| {
-        let resp = answer(Revoked, "GET", "/orders", token);
+        let resp = answer("GET", "/orders", token);
         (
             resp.status().as_u16(),
             resp.headers().get("www-authenticate").and_then(|v| v.to_str().ok()).map(str::to_owned),
         )
     };
     assert_eq!(challenge(None), (401, Some("Bearer".to_owned())), "no token");
-    assert_eq!(challenge(Some("read")), (401, Some("Bearer".to_owned())), "a token the handler refuses");
+    assert_eq!(challenge(Some("revoked")), (401, Some("Bearer".to_owned())), "a token the handler refuses");
 }
