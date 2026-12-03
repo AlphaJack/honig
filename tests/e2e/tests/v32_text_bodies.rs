@@ -5,6 +5,11 @@ mod support;
 #[path = "support/wide_events.rs"]
 mod wide_events;
 
+use honig::__private::body_response;
+use honig::__private::new_request;
+use honig::Body;
+use honig::http::HeaderValue;
+use honig::http::header;
 use std::future::Future;
 
 use e2e::v32_text_bodies::api::{self, Client, operations as ops, types};
@@ -31,9 +36,9 @@ impl api::Api for Notes {
 }
 
 fn request(method: &'static str, path: &str, text: &str) -> api::Request {
-    let mut req = honig::__private::new_request(method, path.to_owned(), vec![]).unwrap();
-    req.headers_mut().insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("text/plain"));
-    *req.body_mut() = honig::Body::from(text.as_bytes().to_vec());
+    let mut req = new_request(method, path.to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain"));
+    *req.body_mut() = Body::from(text.as_bytes().to_vec());
     req
 }
 
@@ -89,9 +94,9 @@ fn a_length_checked_text_is_a_constant() {
 /// Text that is not UTF-8 is no text: the server answers 400 instead of replacing the bytes.
 #[test]
 fn a_text_body_that_is_not_utf8_is_refused() {
-    let mut req = honig::__private::new_request("POST", "/notes".to_owned(), vec![]).unwrap();
-    req.headers_mut().insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("text/plain"));
-    *req.body_mut() = honig::Body::from(b"hi\xFF".to_vec());
+    let mut req = new_request("POST", "/notes".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain"));
+    *req.body_mut() = Body::from(b"hi\xFF".to_vec());
     assert_eq!(honig::block_on(api::Server::new(Notes).into_service().handle(req)).status().as_u16(), 400);
 }
 
@@ -99,8 +104,8 @@ fn a_text_body_that_is_not_utf8_is_refused() {
 #[test]
 fn a_json_header_that_does_not_parse_is_refused() {
     let client = Client::new(support::loopback(|_| {
-        let mut r = honig::__private::body_response(200, "text/plain", b"HI".to_vec());
-        r.headers_mut().insert("x-count", honig::http::HeaderValue::from_static("{"));
+        let mut r = body_response(200, "text/plain", b"HI".to_vec());
+        r.headers_mut().insert("x-count", HeaderValue::from_static("{"));
         std::future::ready(r)
     }));
     let body = types::AddNoteBody::try_from("hi").expect("2 characters");

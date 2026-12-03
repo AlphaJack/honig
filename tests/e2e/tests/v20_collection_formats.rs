@@ -1,5 +1,7 @@
 //! Hand-written checks for the `collection-formats` fixture (Swagger 2.0).
 
+use honig::__private::new_request;
+use honig::__private::new_response;
 use std::future::Future;
 use std::sync::Mutex;
 
@@ -133,8 +135,7 @@ fn an_optional_property_sent_as_null_is_absent() {
 #[test]
 fn allow_empty_value_reads_a_bare_flag() {
     let seen = std::sync::Arc::new(Seen::default());
-    let req = honig::__private::new_request("GET", "/items/1".to_owned(), vec!["flag".to_owned(), "page=".to_owned()])
-        .unwrap();
+    let req = new_request("GET", "/items/1".to_owned(), vec!["flag".to_owned(), "page=".to_owned()]).unwrap();
     let r = honig::block_on(api::Server::new(std::sync::Arc::clone(&seen)).into_service().handle(req));
     assert_eq!(r.status().as_u16(), 200, "{}", String::from_utf8_lossy(r.body().bytes()));
     let p = seen.items.lock().ok().and_then(|mut s| s.take()).expect("the handler ran");
@@ -156,7 +157,7 @@ fn a_form_array_keeps_its_collection_format() {
         if let Ok(mut w) = kept.lock() {
             *w = String::from_utf8_lossy(req.body().bytes()).into_owned();
         }
-        std::future::ready(Ok::<_, api::ApiError>(honig::__private::new_response(204)))
+        std::future::ready(Ok::<_, api::ApiError>(new_response(204)))
     });
     honig::block_on(api::Client::new(capture).tag(sent)).ok();
     assert_eq!(*wire.lock().unwrap(), "ids=1,2&pipes=a%7Cb");
@@ -185,7 +186,7 @@ fn a_header_or_path_array_keeps_its_collection_format() {
         if let Ok(mut w) = kept.lock() {
             *w = format!("{} {:?} {:?} {:?}", req.uri().path(), header("x-ssv"), header("x-pipes"), header("x-tsv"));
         }
-        std::future::ready(Ok::<_, api::ApiError>(honig::__private::new_response(204)))
+        std::future::ready(Ok::<_, api::ApiError>(new_response(204)))
     });
     honig::block_on(api::Client::new(capture).rows(sent)).ok();
     assert_eq!(*wire.lock().unwrap(), r#"/rows/a%20b/a%7Cb/a%09b "a b" "a|b" "a\tb""#);

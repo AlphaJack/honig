@@ -6,6 +6,7 @@
 
 mod support;
 
+use honig::__private::new_request;
 use std::cell::RefCell;
 use std::future::Future;
 
@@ -156,7 +157,7 @@ row!(cookie_true_object, cookie_to, obj(), At::Cookie, "/cookie-t-o", "R=100; G=
 #[test]
 fn a_value_that_does_not_decode_in_its_style_is_refused() {
     for target in ["/form-f-o?color=R,100,G", "/simple-f-o/R,100,G", "/label-t-o/.R=100.G", "/matrix-f-s/;color=%FF"] {
-        let req = honig::__private::new_request("GET", target.to_owned(), vec![]).unwrap();
+        let req = new_request("GET", target.to_owned(), vec![]).unwrap();
         let status = honig::block_on(api::Server::new(Server).into_service().handle(req)).status().as_u16();
         assert_eq!(status, 400, "{target}");
     }
@@ -166,7 +167,7 @@ fn a_value_that_does_not_decode_in_its_style_is_refused() {
 #[test]
 fn a_query_that_is_not_utf8_is_refused() {
     for target in ["/form-t-a?color=%FF", "/simple-f-a/blue?x=%C3"] {
-        let req = honig::__private::new_request("GET", target.to_owned(), vec![]).unwrap();
+        let req = new_request("GET", target.to_owned(), vec![]).unwrap();
         let status = honig::block_on(api::Server::new(Server).into_service().handle(req)).status().as_u16();
         assert_eq!(status, 400, "{target}");
     }

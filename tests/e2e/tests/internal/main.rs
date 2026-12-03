@@ -1,6 +1,9 @@
 //! The staff tools and services of the honey shop against its internal API, with the snippets that the book quotes
 //! from them.
 
+use honig::__private::new_request;
+use honig::Body;
+use honig::http::HeaderValue;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -98,12 +101,12 @@ async fn a_label_arrives_with_its_title_and_its_media_type() {
 }
 
 fn report(headers: &[(&'static str, &'static str)], body: &'static str) -> u16 {
-    let mut req = honig::__private::new_request("POST", "/stock".to_owned(), vec![]).unwrap();
+    let mut req = new_request("POST", "/stock".to_owned(), vec![]).unwrap();
     for (name, value) in headers {
-        req.headers_mut().append(*name, honig::http::HeaderValue::from_static(value));
+        req.headers_mut().append(*name, HeaderValue::from_static(value));
     }
-    req.headers_mut().append("content-type", honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(body.as_bytes().to_vec());
+    req.headers_mut().append("content-type", HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(body.as_bytes().to_vec());
     honig::block_on(api::Server::new(Shop::default()).into_service().handle(req)).status().as_u16()
 }
 
@@ -119,9 +122,9 @@ fn only_a_verified_certificate_reports_the_stock() {
 
 #[test]
 fn a_token_without_the_scope_cannot_import() {
-    let mut req = honig::__private::new_request("POST", "/products/import".to_owned(), vec![]).unwrap();
-    req.headers_mut().append("authorization", honig::http::HeaderValue::from_static("Bearer read"));
-    req.headers_mut().append("content-type", honig::http::HeaderValue::from_static("application/jsonl"));
+    let mut req = new_request("POST", "/products/import".to_owned(), vec![]).unwrap();
+    req.headers_mut().append("authorization", HeaderValue::from_static("Bearer read"));
+    req.headers_mut().append("content-type", HeaderValue::from_static("application/jsonl"));
     let shop = Shop::default().with_staff_token("read", "ann", &[StaffScope::CatalogRead]);
     let refused = honig::block_on(api::Server::new(shop).into_service().handle(req));
     assert_eq!(refused.status(), 403);

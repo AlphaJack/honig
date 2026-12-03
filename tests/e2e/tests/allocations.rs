@@ -4,6 +4,12 @@
 //! from the count of the generated side (`cost::lock_box`), so the budgets set on the CI apply on a Mac too. An extra
 //! copy of a body or a round trip through `serde_json::Value` shows here. `benches/time.rs` times the same paths.
 
+use honig::Body;
+use honig::ByteStream;
+use honig::Bytes;
+use honig::ReqwestTransport;
+use honig::http::Request;
+
 #[path = "../cost/mod.rs"]
 mod cost;
 #[path = "../cost/roundtrip.rs"]
@@ -72,8 +78,8 @@ fn a_collected_body_is_copied_at_most_once() {
     const CHUNK: usize = 256 * 1024;
     const CHUNKS: usize = 16;
     let body = |len: Option<u64>, chunks: usize| {
-        let pieces = (0..chunks).map(|_| Ok(honig::Bytes::from(vec![7_u8; CHUNK])));
-        honig::Body::stream(honig::ByteStream::chunks(futures_util::stream::iter(pieces), len))
+        let pieces = (0..chunks).map(|_| Ok(Bytes::from(vec![7_u8; CHUNK])));
+        Body::stream(ByteStream::chunks(futures_util::stream::iter(pieces), len))
     };
     let runtime = cost::runtime();
     let peak = |len: Option<u64>, chunks: usize| {
@@ -112,10 +118,10 @@ fn a_download_of_a_stated_length_is_collected_without_growing() {
         });
     });
     let runtime = cost::runtime();
-    let transport = honig::ReqwestTransport::new(format!("http://{addr}")).unwrap();
+    let transport = ReqwestTransport::new(format!("http://{addr}")).unwrap();
     let peak = runtime
         .block_on(cost::heap_of(async || {
-            let req = honig::http::Request::get("/blob").body(honig::Body::default()).unwrap();
+            let req = Request::get("/blob").body(Body::default()).unwrap();
             let resp = transport.clone().call(req).await.unwrap();
             assert_eq!(resp.into_body().collect().await.unwrap().len(), LEN);
         }))

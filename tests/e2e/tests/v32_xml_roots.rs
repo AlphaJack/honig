@@ -3,6 +3,10 @@
 mod support;
 
 use e2e::v32_xml_roots::api::{self, operations as ops, types};
+use honig::__private::new_response;
+use honig::Body;
+use honig::Message;
+use honig::http::Request;
 
 fn parcels() -> Vec<types::Parcel> {
     vec![
@@ -34,7 +38,7 @@ fn answer(request: api::Request) -> String {
 /// A list goes out as one element per item inside the root, and a value as the text of the root.
 #[test]
 fn a_list_and_a_value_travel_inside_their_root_element() {
-    let listed = answer(honig::http::Request::get("/parcels").body(honig::Body::default()).unwrap());
+    let listed = answer(Request::get("/parcels").body(Body::default()).unwrap());
     assert_eq!(
         listed,
         concat!(
@@ -43,9 +47,9 @@ fn a_list_and_a_value_travel_inside_their_root_element() {
         )
     );
     let labels = "<labels><label>fragile</label><label>this side up</label></labels>";
-    let request = honig::http::Request::put("/parcels")
+    let request = Request::put("/parcels")
         .header("content-type", "application/xml")
-        .body(honig::Body::from(labels.as_bytes().to_vec()))
+        .body(Body::from(labels.as_bytes().to_vec()))
         .unwrap();
     assert_eq!(answer(request), r#"<?xml version="1.0" encoding="UTF-8"?><labelled>2</labelled>"#);
 }
@@ -62,9 +66,9 @@ fn the_client_sends_and_reads_a_list_and_a_value() {
     assert_eq!(labelled, ops::label_parcels::Response::Ok(3));
     let other = honig::block_on(
         api::Client::new(support::loopback(|_| async {
-            let mut response = honig::__private::new_response(200);
+            let mut response = new_response(200);
             let body = "<shipment><parcel><name>Honeycomb</name></parcel></shipment>";
-            honig::Message::set_body(&mut response, "application/xml", body.as_bytes().to_vec());
+            Message::set_body(&mut response, "application/xml", body.as_bytes().to_vec());
             response
         }))
         .list_parcels(),

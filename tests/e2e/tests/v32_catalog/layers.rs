@@ -1,6 +1,7 @@
 //! Layers: the limits of tower inside the server, a rate limit as a filter, your own error bodies and tower-http
 //! outside.
 
+use honig::__private::new_request;
 use honig::http::{HeaderValue, StatusCode, header};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -166,7 +167,7 @@ impl api::Api for Named {
 async fn a_rejection_names_its_operation() {
     let router = api::Server::new(Named).into_service();
     for path in ["/api/internal/v1/products/not-a-number", "/api/internal/v1/nowhere"] {
-        let req = honig::__private::new_request("GET", path.to_owned(), vec![]).unwrap();
+        let req = new_request("GET", path.to_owned(), vec![]).unwrap();
         router.handle(req).await;
     }
     assert_eq!(*NAMED.lock().unwrap(), [Some(api::Operation::GetProduct), None]);
@@ -324,7 +325,7 @@ async fn one_tower_layer_serves_any_api() {
         .operation_layer(count_by_operation::<e2e::v32_scopes::api::Operation>(Arc::clone(&counts)))
         .into_service();
     assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
-    let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();
+    let mut req = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::from_static("Bearer read"));
     assert_eq!(orders.handle(req).await.status().as_u16(), 204);
     let seen: Vec<(&str, u32)> = counts.lock().unwrap().iter().map(|(k, v)| (*k, *v)).collect();

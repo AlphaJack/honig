@@ -3,6 +3,9 @@
 //! OR. A token that grants either permission passes. `verify_bearer` returns the
 //! permissions of a token as the typed `BearerScope`, and the server checks them.
 
+use honig::__private::new_request;
+use honig::Problem;
+use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use std::future::Future;
 
@@ -70,9 +73,9 @@ impl api::Api for Server {
 }
 
 fn answer(api: impl api::Api, method: &'static str, path: &str, token: Option<&str>) -> api::Response {
-    let mut req = honig::__private::new_request(method, path.to_owned(), vec![]).unwrap();
+    let mut req = new_request(method, path.to_owned(), vec![]).unwrap();
     if let Some(t) = token {
-        req.headers_mut().append("authorization", honig::http::HeaderValue::try_from(format!("Bearer {t}")).unwrap());
+        req.headers_mut().append("authorization", HeaderValue::try_from(format!("Bearer {t}")).unwrap());
     }
     honig::block_on(api::Server::new(api).into_service().handle(req))
 }
@@ -220,10 +223,7 @@ impl api::Api for Revoked {
         _: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
-        std::future::ready(Err(api::ApiError::from(honig::Problem::new(
-            StatusCode::UNAUTHORIZED,
-            "the token was revoked",
-        ))))
+        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::UNAUTHORIZED, "the token was revoked"))))
     }
     fn create_order(
         &self,

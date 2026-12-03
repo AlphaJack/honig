@@ -4,11 +4,16 @@
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
 use futures_util::StreamExt;
+use honig::__private::check_format;
+use honig::__private::new_response;
 use honig::__private::{
     Framing, ItemStream, XmlField, XmlNode, XmlShape, block_on, check_unique, cookie_text, form_decode,
     form_decode_with, form_encode, jsonl_encode, mixed_decode, multipart_decode, multipart_encode_with, parse_cookies,
     parse_query, pct, pct_decode, set_items, sse_decode, xml_decode, xml_encode,
 };
+use honig::Bytes;
+use honig::ClientError;
+use honig::Items;
 use honig::{ByteStream, InstanceLocation, Violation};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -101,7 +106,7 @@ fn xml_text_fields_and_empty_elements_keep_their_text() {
     assert_eq!(xml_decode::<Note>(None, b"<note><body></body></note>").unwrap(), Note { body: String::new() });
 }
 
-fn xml(text: &str) -> Result<Any, honig::ClientError> {
+fn xml(text: &str) -> Result<Any, ClientError> {
     xml_decode::<Any>(None, text.as_bytes())
 }
 
@@ -217,7 +222,7 @@ fn unique_items_compare_as_json_values() {
 
 /// A body that arrives one byte at a time: every split point a network can produce.
 fn byte_by_byte(body: &[u8]) -> ByteStream {
-    let bytes: Vec<_> = body.iter().map(|b| Ok(honig::Bytes::from(vec![*b]))).collect();
+    let bytes: Vec<_> = body.iter().map(|b| Ok(Bytes::from(vec![*b]))).collect();
     ByteStream::chunks(futures_util::stream::iter(bytes), None)
 }
 
@@ -262,7 +267,7 @@ fn json_lines_split_at_every_byte_match_the_whole_body() {
 }
 
 /// Every piece of a streamed response body in order.
-fn pieces(resp: &honig::Response) -> Vec<honig::Bytes> {
+fn pieces(resp: &honig::Response) -> Vec<Bytes> {
     let mut chunks = resp.body().chunks().clone();
     let mut out = vec![];
     while let Some(piece) = block_on(chunks.next()) {
@@ -274,8 +279,8 @@ fn pieces(resp: &honig::Response) -> Vec<honig::Bytes> {
 #[test]
 fn a_streamed_iterator_goes_out_in_few_pieces_with_the_same_bytes() {
     let items: Vec<u32> = (0..10_000).collect();
-    let mut resp = honig::__private::new_response(200);
-    let source = honig::Items::stream(futures_util::stream::iter(items.clone()));
+    let mut resp = new_response(200);
+    let source = Items::stream(futures_util::stream::iter(items.clone()));
     set_items(&mut resp, "application/jsonl", source, Framing::JsonLines).unwrap();
     let got = pieces(&resp);
     assert!(got.len() < items.len() / 100, "{} pieces for {} items", got.len(), items.len());
@@ -306,8 +311,8 @@ fn a_streamed_item_goes_out_without_waiting_for_the_next() {
         }
         (n < 3).then_some((n, n + 1))
     });
-    let mut resp = honig::__private::new_response(200);
-    set_items(&mut resp, "application/jsonl", honig::Items::stream(source), Framing::JsonLines).unwrap();
+    let mut resp = new_response(200);
+    set_items(&mut resp, "application/jsonl", Items::stream(source), Framing::JsonLines).unwrap();
     assert_eq!(pieces(&resp), [b"0\n".to_vec(), b"1\n".to_vec(), b"2\n".to_vec()]);
 }
 
@@ -343,7 +348,7 @@ fn a_body_that_says_it_is_not_utf8_is_refused() {
 
 fn format_ok(value: &str, format: &str) -> bool {
     let mut out: Vec<Violation> = vec![];
-    honig::__private::check_format(&mut out, &InstanceLocation::Root, value, format);
+    check_format(&mut out, &InstanceLocation::Root, value, format);
     out.is_empty()
 }
 
@@ -496,7 +501,7 @@ fn a_decimal_keeps_its_digits_in_a_form_and_a_multipart_part() {
 
 /// Body pieces and then, when `open`, a connection that stays open.
 fn arriving(pieces: Vec<String>, open: bool) -> ByteStream {
-    let pieces = futures_util::stream::iter(pieces.into_iter().map(|p| Ok(honig::Bytes::from(p))));
+    let pieces = futures_util::stream::iter(pieces.into_iter().map(|p| Ok(Bytes::from(p))));
     if open {
         ByteStream::chunks(pieces.chain(futures_util::stream::pending()), None)
     } else {
@@ -536,8 +541,8 @@ fn a_form_field_that_does_not_decode_is_named() {
         #[expect(dead_code, reason = "decoded only to fail on `age`")]
         age: u8,
     }
-    let pointer = |e: honig::ClientError| {
-        let honig::ClientError::Decode { pointer, .. } = e else { panic!("not a decode error: {e}") };
+    let pointer = |e: ClientError| {
+        let ClientError::Decode { pointer, .. } = e else { panic!("not a decode error: {e}") };
         pointer
     };
     let err = form_decode::<Member>(None, b"name=Ann&age=300").expect_err("300 is past u8");

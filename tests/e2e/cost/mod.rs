@@ -8,6 +8,8 @@
 //!   against a hand-rolled one.
 //! - `benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
 
+use honig::Blob;
+use honig::Problem;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::future::Future;
@@ -67,7 +69,7 @@ pub fn manifest() -> Vec<String> {
 }
 
 fn unused<T>() -> std::future::Ready<Result<T, mp::api::ApiError>> {
-    std::future::ready(Err(mp::api::ApiError::from(honig::Problem::new(
+    std::future::ready(Err(mp::api::ApiError::from(Problem::new(
         StatusCode::INTERNAL_SERVER_ERROR,
         "not in the sweep",
     ))))
@@ -134,7 +136,7 @@ impl dl::api::Api for Exports {
         _: dl::api::operations::get_export::Params,
         _: &dl::api::Context<'_>,
     ) -> Result<dl::api::operations::get_export::Response, dl::api::ApiError> {
-        let blob = honig::Blob::stream(futures_util::stream::iter(chunks()));
+        let blob = Blob::stream(futures_util::stream::iter(chunks()));
         Ok(dl::api::operations::get_export::Response::Ok(blob))
     }
     async fn get_manifest(
@@ -218,7 +220,7 @@ impl xml::api::Api for Shipments {
 }
 
 fn not_here<T>() -> std::future::Ready<Result<T, val::api::ApiError>> {
-    std::future::ready(Err(val::api::ApiError::from(honig::Problem::new(
+    std::future::ready(Err(val::api::ApiError::from(Problem::new(
         StatusCode::INTERNAL_SERVER_ERROR,
         "not in the sweep",
     ))))

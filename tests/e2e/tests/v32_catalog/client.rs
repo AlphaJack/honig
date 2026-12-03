@@ -1,6 +1,11 @@
 //! The client page of the book on the catalog: the response media type, a conditional request, links, callbacks,
 //! event streams and `into_result`. Each runs against a server in memory that answers as the catalog would.
 
+use honig::__private::body_response;
+use honig::__private::new_response;
+use honig::__private::set_items;
+use honig::ReqwestTransport;
+use honig::Sse;
 use std::time::Duration;
 
 use assert_matches::assert_matches;
@@ -23,7 +28,7 @@ fn header<'r>(req: &'r api::Request, name: &str) -> Option<&'r str> {
 
 /// A response with `status` and the JSON `body`.
 fn json(status: u16, body: &serde_json::Value) -> api::Response {
-    honig::__private::body_response(status, "application/json", body.to_string().into_bytes())
+    body_response(status, "application/json", body.to_string().into_bytes())
 }
 
 // ANCHOR: media
@@ -38,7 +43,7 @@ async fn export_as_csv(client: &api::Client) -> Result<ops::export_products::Res
 async fn the_client_asks_for_the_media_type_it_picks() {
     let client = catalog(|req| {
         assert_eq!(header(&req, "Accept"), Some("text/csv, application/json;q=0.9"));
-        std::future::ready(honig::__private::body_response(200, "text/csv", b"id,kind,name\n".to_vec()))
+        std::future::ready(body_response(200, "text/csv", b"id,kind,name\n".to_vec()))
     });
     let csv = ops::export_products::OkBody::Csv("id,kind,name\n".to_owned());
     assert_eq!(export_as_csv(&client).await.unwrap(), ops::export_products::Response::Ok(csv));
@@ -51,10 +56,9 @@ struct WebShop {
 
 #[tokio::test]
 async fn one_struct_owns_clients_of_different_transports() {
-    let in_memory = WebShop {
-        client: catalog(|_| std::future::ready(honig::__private::body_response(200, "text/csv", b"id\n".to_vec()))),
-    };
-    let transport = honig::ReqwestTransport::new("http://127.0.0.1:9").unwrap();
+    let in_memory =
+        WebShop { client: catalog(|_| std::future::ready(body_response(200, "text/csv", b"id\n".to_vec()))) };
+    let transport = ReqwestTransport::new("http://127.0.0.1:9").unwrap();
     let over_http = WebShop { client: api::Client::new(transport).with_bearer("secret") };
     let csv = ops::export_products::OkBody::Csv("id\n".to_owned());
     assert_eq!(export_as_csv(&in_memory.client).await.unwrap(), ops::export_products::Response::Ok(csv));
@@ -174,7 +178,7 @@ fn feed(
     retry: Duration,
 ) -> api::Items<types::ProductEvent> {
     let after = events.iter().position(|(id, _)| Some(id.as_str()) == last_event_id).map_or(0, |i| i + 1);
-    let records = events[after..].iter().map(|(id, item)| honig::Sse::with_id(id.clone(), item.clone()));
+    let records = events[after..].iter().map(|(id, item)| Sse::with_id(id.clone(), item.clone()));
     api::Items::from_events(records).retry(retry)
 }
 // ANCHOR_END: feed
@@ -211,9 +215,9 @@ fn events_response(
     last_event_id: Option<&str>,
     retry: Duration,
 ) -> api::Response {
-    let mut resp = honig::__private::new_response(200);
+    let mut resp = new_response(200);
     let items = feed(events, last_event_id, retry);
-    honig::__private::set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
+    set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
     resp
 }
 
@@ -285,7 +289,7 @@ async fn the_feed_resumes_after_the_last_event_read() {
         std::future::ready(match last.as_deref() {
             None => events_response(&events[..1], None, Duration::ZERO),
             Some("e1") => events_response(&events, Some("e1"), Duration::ZERO),
-            Some(_) => honig::__private::new_response(204),
+            Some(_) => new_response(204),
         })
     });
     let mut events = vec![];
@@ -305,7 +309,7 @@ async fn delete(client: &api::Client, id: i64) -> Result<(), api::ClientError> {
 /// stays in it.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), api::ClientError> {
-    delete(&catalog(|_| std::future::ready(honig::__private::new_response(204))), 7).await?;
+    delete(&catalog(|_| std::future::ready(new_response(204))), 7).await?;
     let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"}))));
     let err = delete(&missing, 7).await.unwrap_err();
     assert_eq!(err.to_string(), r#"status 404 (NotFound): {"message":"gone"}"#);

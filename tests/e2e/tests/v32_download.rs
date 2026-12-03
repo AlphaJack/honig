@@ -7,6 +7,12 @@
 mod support;
 
 use assert_matches::assert_matches;
+use honig::__private::new_request;
+use honig::Body;
+use honig::Problem;
+use honig::ReqwestTransport;
+use honig::http::HeaderName;
+use honig::http::HeaderValue;
 use std::future::Future;
 use std::sync::Mutex;
 
@@ -83,10 +89,9 @@ impl api::Api for Server {
                 etag: Some(format!("\"v{version}\"")),
                 last_modified: Some(LAST_MODIFIED.to_owned()),
             }),
-            Some(Err(_)) => Err(api::ApiError::from(honig::Problem::new(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "manifest lock poisoned",
-            ))),
+            Some(Err(_)) => {
+                Err(api::ApiError::from(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned")))
+            }
             None => Ok(ops::get_manifest::Response::NotFound),
         })
     }
@@ -97,7 +102,7 @@ impl api::Api for Server {
         ctx: &api::Context<'_>,
     ) -> Result<ops::replace_manifest::Response, api::ApiError> {
         let mut manifest = self.manifest.lock().map_err(|_| {
-            api::ApiError::from(honig::Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))
+            api::ApiError::from(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))
         })?;
         let etag = format!("\"v{}\"", manifest.0);
         // 412 unless the client changed the version it received.
@@ -122,7 +127,7 @@ fn client() -> Client {
 
 #[test]
 fn the_server_streams_a_blob_without_buffering_it() {
-    let req = honig::__private::new_request("GET", "/exports/big".to_owned(), vec![]).unwrap();
+    let req = new_request("GET", "/exports/big".to_owned(), vec![]).unwrap();
     let r = honig::block_on(api::Server::new(Server::default()).into_service().handle(req));
     assert_eq!(r.status().as_u16(), 200);
     assert_eq!(r.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("application/zip"));
@@ -150,7 +155,7 @@ async fn a_body_that_fails_partway_breaks_the_connection() {
     let base_url = format!("http://{}", listener.local_addr().unwrap());
     let app = api::Server::new(Server::default()).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let c = Client::new(honig::ReqwestTransport::new(base_url).unwrap());
+    let c = Client::new(ReqwestTransport::new(base_url).unwrap());
     let broken = c.get_export(ops::get_export::Params { id: "broken".to_owned() }).await;
     assert!(broken.is_err(), "{broken:?}");
 }
@@ -176,12 +181,9 @@ fn the_client_reads_a_blob_whole_or_as_chunks() {
 
 /// A `GET` of the manifest with these request headers through the server.
 fn get_manifest(server: &impl Fn(api::Request) -> Pending, headers: &[(&'static str, &'static str)]) -> api::Response {
-    let mut req = honig::__private::new_request("GET", "/exports/small/manifest".to_owned(), vec![]).unwrap();
+    let mut req = new_request("GET", "/exports/small/manifest".to_owned(), vec![]).unwrap();
     for (k, v) in headers {
-        req.headers_mut().append(
-            honig::http::HeaderName::try_from(*k).unwrap(),
-            honig::http::HeaderValue::try_from((*v).to_owned()).unwrap(),
-        );
+        req.headers_mut().append(HeaderName::try_from(*k).unwrap(), HeaderValue::try_from((*v).to_owned()).unwrap());
     }
     honig::block_on(server(req))
 }
@@ -224,15 +226,12 @@ fn a_replace_of_a_version_the_client_did_not_read_is_refused_412() {
 
 /// A `GET` of an export with these request headers through the server. Its streamed body is collected.
 fn get_export(id: &str, headers: &[(&'static str, &'static str)]) -> api::Response {
-    let mut req = honig::__private::new_request("GET", format!("/exports/{id}"), vec![]).unwrap();
+    let mut req = new_request("GET", format!("/exports/{id}"), vec![]).unwrap();
     for (k, v) in headers {
-        req.headers_mut().append(
-            honig::http::HeaderName::try_from(*k).unwrap(),
-            honig::http::HeaderValue::try_from((*v).to_owned()).unwrap(),
-        );
+        req.headers_mut().append(HeaderName::try_from(*k).unwrap(), HeaderValue::try_from((*v).to_owned()).unwrap());
     }
     let (head, body) = honig::block_on(server()(req)).into_parts();
-    api::Response::from_parts(head, honig::Body::new(honig::block_on(body.collect()).unwrap()))
+    api::Response::from_parts(head, Body::new(honig::block_on(body.collect()).unwrap()))
 }
 
 #[test]
@@ -310,7 +309,7 @@ proptest::proptest! {
 #[test]
 fn a_range_goes_out_as_the_media_type_of_the_blob() {
     let sent = |id: &str| {
-        let req = honig::__private::new_request("GET", format!("/exports/{id}/thumbnail"), vec![]).unwrap();
+        let req = new_request("GET", format!("/exports/{id}/thumbnail"), vec![]).unwrap();
         honig::block_on(server()(req)).headers().get("content-type").and_then(|v| v.to_str().ok()).map(str::to_owned)
     };
     assert_eq!(sent("png").as_deref(), Some("image/png"));

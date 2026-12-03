@@ -2,6 +2,11 @@
 //! JSON, XML, multipart, form and percent encoding, cookies, streams, queries and `uniqueItems`. `codecs` times them
 //! and `scaling` counts how their cost grows.
 
+use honig::Blob;
+use honig::Body;
+use honig::ByteStream;
+use honig::Bytes;
+use honig::InstanceLocation;
 use std::collections::BTreeMap;
 use std::hint::black_box;
 
@@ -188,8 +193,8 @@ struct Item {
 
 /// Reads every item of `body` as a stream.
 fn stream(body: &[u8], framing: runtime::Framing) -> usize {
-    let pieces: Vec<_> = body.chunks(PIECE).map(|p| Ok(honig::Bytes::copy_from_slice(p))).collect();
-    let pieces = honig::ByteStream::chunks(futures_util::stream::iter(pieces), None);
+    let pieces: Vec<_> = body.chunks(PIECE).map(|p| Ok(Bytes::copy_from_slice(p))).collect();
+    let pieces = ByteStream::chunks(futures_util::stream::iter(pieces), None);
     let mut items = runtime::ItemStream::<Value>::new(None, pieces, framing);
     let mut n = 0;
     while let Some(Ok(_)) = runtime::block_on(futures_util::StreamExt::next(&mut items)) {
@@ -225,7 +230,7 @@ fn long_media_response(size: usize) -> honig::Response {
     let mut resp = runtime::new_response(200);
     let media = built(http::HeaderValue::from_str(&long_media(size)));
     resp.headers_mut().insert(http::header::CONTENT_TYPE, media);
-    *resp.body_mut() = honig::Body::from(b"{}".to_vec());
+    *resp.body_mut() = Body::from(b"{}".to_vec());
     resp
 }
 
@@ -434,8 +439,8 @@ pub(crate) const PATHS: &[Path] = &[
             // One part that arrives a piece at a time: a decoder that searches it again for each piece is quadratic.
             let body = ["--b\r\nContent-Type: text/plain\r\n\r\n", &"x".repeat(size), "\r\n--b--\r\n"].concat();
             let decode = |b: &String| {
-                let pieces: Vec<_> = b.as_bytes().chunks(PIECE).map(|p| Ok(honig::Bytes::copy_from_slice(p))).collect();
-                let pieces = honig::ByteStream::chunks(futures_util::stream::iter(pieces), None);
+                let pieces: Vec<_> = b.as_bytes().chunks(PIECE).map(|p| Ok(Bytes::copy_from_slice(p))).collect();
+                let pieces = ByteStream::chunks(futures_util::stream::iter(pieces), None);
                 let mut parts = runtime::ItemStream::<Value>::multipart(None, pieces, "multipart/mixed; boundary=b");
                 runtime::block_on(futures_util::StreamExt::next(&mut parts)).is_some()
             };
@@ -476,7 +481,7 @@ pub(crate) const PATHS: &[Path] = &[
                 (0..size.div_ceil(MIXED.len())).map(|i| serde_json::json!({"i": i, "note": MIXED})).collect::<Vec<_>>();
             let check = |v: &Vec<Value>| {
                 let mut out = vec![];
-                runtime::check_unique(&mut out, &runtime::InstanceLocation::Root, v);
+                runtime::check_unique(&mut out, &InstanceLocation::Root, v);
                 out
             };
             (size, on(items, check))
@@ -868,7 +873,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let blob = |b: &Vec<u8>| {
                 let mut resp = runtime::new_response(200);
-                let blob = honig::Blob::from(honig::Bytes::copy_from_slice(b)).with_media("image/png");
+                let blob = Blob::from(Bytes::copy_from_slice(b)).with_media("image/png");
                 runtime::set_blob_in(&mut resp, "image/*", blob);
                 resp
             };
@@ -898,7 +903,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_format(&mut out, &honig::InstanceLocation::Root, v, "date-time");
+                runtime::check_format(&mut out, &InstanceLocation::Root, v, "date-time");
                 out
             };
             (size, on(mixed(size), check))
@@ -909,7 +914,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_decimal128(&mut out, &honig::InstanceLocation::Root, v);
+                runtime::check_decimal128(&mut out, &InstanceLocation::Root, v);
                 out
             };
             (size, on(long_decimal(size), check))
@@ -921,7 +926,7 @@ pub(crate) const PATHS: &[Path] = &[
             let check = |v: &String| {
                 let mut out = violations();
                 let bounds = runtime::Bounds { max: Some("100.5"), ..runtime::Bounds::NONE };
-                runtime::check_decimal_range(&mut out, &honig::InstanceLocation::Root, v, bounds);
+                runtime::check_decimal_range(&mut out, &InstanceLocation::Root, v, bounds);
                 out
             };
             (size, on(long_decimal(size), check))
@@ -932,7 +937,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_multiple_text(&mut out, &honig::InstanceLocation::Root, v, "0.25");
+                runtime::check_multiple_text(&mut out, &InstanceLocation::Root, v, "0.25");
                 out
             };
             (size, on(long_decimal(size), check))
@@ -945,7 +950,7 @@ pub(crate) const PATHS: &[Path] = &[
             // One number, whatever the size of the body: its text is in exponent form.
             let check = |v: &f64| {
                 let mut out = violations();
-                runtime::check_multiple(&mut out, &honig::InstanceLocation::Root, *v, "0.25");
+                runtime::check_multiple(&mut out, &InstanceLocation::Root, *v, "0.25");
                 out
             };
             (size, on(f64::from(u32::try_from(size).unwrap_or(u32::MAX)), check))
@@ -956,7 +961,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_len(&mut out, &honig::InstanceLocation::Root, v.len(), Some(1), Some(10), "characters");
+                runtime::check_len(&mut out, &InstanceLocation::Root, v.len(), Some(1), Some(10), "characters");
                 out
             };
             (size, on(mixed(size), check))
@@ -968,12 +973,7 @@ pub(crate) const PATHS: &[Path] = &[
             let object: serde_json::Map<String, Value> = built(serde_json::from_str(&named_object(size)));
             let check = |o: &serde_json::Map<String, Value>| {
                 let mut out = violations();
-                runtime::check_required(
-                    &mut out,
-                    &honig::InstanceLocation::Root,
-                    |n| o.contains_key(n),
-                    &["id", "name"],
-                );
+                runtime::check_required(&mut out, &InstanceLocation::Root, |n| o.contains_key(n), &["id", "name"]);
                 out
             };
             (size, on(object, check))
@@ -1012,7 +1012,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |s: &String| {
                 let mut out = violations();
-                runtime::check_pattern(&mut out, &honig::InstanceLocation::Root, &LETTERS, s);
+                runtime::check_pattern(&mut out, &InstanceLocation::Root, &LETTERS, s);
                 out
             };
             (size, on("a".repeat(size), check))

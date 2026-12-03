@@ -1,5 +1,6 @@
 //! Hand-written checks for the `uploads` fixture: a binary request body reaches the handler as it arrives.
 
+use honig::Problem;
 use std::collections::VecDeque;
 use std::pin::Pin;
 use std::task::{Context, Poll};
@@ -19,8 +20,7 @@ impl api::Api for Server {
     ) -> Result<ops::put_file::Response, api::ApiError> {
         let mut body = params.body;
         if !body.is_streamed() {
-            let problem =
-                honig::Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "the body was buffered before the handler");
+            let problem = Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "the body was buffered before the handler");
             return Err(problem.into());
         }
         let (mut bytes, mut chunks) = (0, 0);
