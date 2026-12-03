@@ -1,5 +1,7 @@
 # Authentication
 
+Decide who sent each request and what it may do.
+
 Honig finds the credential in the request and refuses a request without one. You say who the credential belongs to, in one `verify_` method per security scheme.
 
 ## Verify a credential
@@ -154,3 +156,5 @@ The internal API of the honey shop lets its warehouse report the stock with a ce
 
 > [!WARNING]
 > Your terminator must remove those headers from every request that comes from outside. Otherwise a client sets them itself.
+
+Next: [files and streams on the server](server-streams.md).

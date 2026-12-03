@@ -1,5 +1,7 @@
 # Layers
 
+Add timeouts, limits, authentication or logging around your handlers.
+
 Honig uses tower layers as they are. The one new idea is where a layer goes: inside the server or outside it.
 
 ## Choose where a layer goes
@@ -128,3 +130,5 @@ A single-page app and its API can share one port. The API answers under its base
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:web-app}}
 ```
+
+Next: [adapters](adapters.md).

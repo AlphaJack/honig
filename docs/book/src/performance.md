@@ -1,6 +1,6 @@
 # Performance
 
-Four choices affect the speed of a Honig server or client.
+Make a Honig server or client faster. Four choices affect its speed.
 
 ## Use mimalloc
 
@@ -41,3 +41,5 @@ A `pattern` is matched by `regress`, a backtracking engine with no guarantee of 
 A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\s*$`, needs polynomial or exponential time on a long value that almost matches. Without a limit, a client can send a value as long as `max_body_bytes` and keep your server busy with one request.
 
 Give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.
+
+Next: [the recipes, starting with creating an account](recipe-signup.md).

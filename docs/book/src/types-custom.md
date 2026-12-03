@@ -47,3 +47,5 @@ Honig uses the type only when your crate depends on that crate. Otherwise it war
 ## Replace the type of a format
 
 The `formats` setting maps every `uuid` or `date-time` of the module to one type of yours. See [String formats](types-formats.md#your-own-types).
+
+Next: [the client](client.md).

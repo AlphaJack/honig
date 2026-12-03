@@ -1,5 +1,7 @@
 # String formats
 
+Choose the Rust type of a string with a `format`, such as a UUID or a date.
+
 A string with a `format` becomes a type that only a string of that format can have. You choose that type:
 
 1. A type of a library, such as `uuid::Uuid`.
@@ -76,3 +78,5 @@ A decimal keeps every digit of a number:
 | `{type: string, format: decimal128}` | `api::Decimal128Str` | Keeps every digit. Accepts only what IEEE 754 decimal128 represents. |
 
 These types store the digits and do no arithmetic. [Charge exact amounts](recipe-decimal.md) shows how to calculate with them.
+
+Next: [unions](types-unions.md).

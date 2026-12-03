@@ -1,5 +1,7 @@
 # Adapters
 
+Pick the HTTP library that sends and serves your requests.
+
 An adapter connects the generated code to your HTTP library. Each adapter is a cargo feature of the `honig` dependency:
 
 | Task | Adapter |
@@ -90,3 +92,5 @@ The server then sees the header:
 TLS comes from your own dependency. `honig` depends on `reqwest` and `ureq` without their default features. Cargo adds the features that your crate turns on, and their default is rustls.
 
 If your crate turns the default features off, add `rustls` or `native-tls` yourself. Without one of them every `https` request fails.
+
+Next: [observability](observability.md).

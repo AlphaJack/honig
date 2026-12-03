@@ -1,5 +1,7 @@
 # Observability
 
+Get one record of everything that happened to each request, and carry a trace across services.
+
 Each request runs in one `tracing` span. Your layers, your handler and their logs run inside it. The server records the facts of the request on the span as they become known. A `tracing` layer of yours turns the span into one record when it closes: the wide event of the request.
 
 ## The span
@@ -77,3 +79,5 @@ Spans join a trace only after a `tracing-opentelemetry` layer exports them. The 
 
 > [!WARNING]
 > Depend on the same versions of `opentelemetry` and `tracing-opentelemetry` as Honig does. A span from another version has no context that Honig can use. See [Cargo features](features.md).
+
+Next: [performance](performance.md).

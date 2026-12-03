@@ -1,5 +1,7 @@
 # Files and streams
 
+Send or receive a body too large for memory, such as a file or an endless feed.
+
 Binary bodies use `api::Blob`. Sequences of items use `api::Items<T>`. Both can stream, so a large body never has to fit in memory.
 
 ## Send a binary response
@@ -112,3 +114,5 @@ To send each change when it happens, keep a `tokio::sync::broadcast` channel in 
 ## Range requests
 
 The server answers `Range` requests on a binary `GET` by itself. See [Request handling](request-handling.md#range-requests).
+
+Next: [errors on the server](server-errors.md).

@@ -1,5 +1,7 @@
 # Types
 
+Build values of the generated types, and see what each type protects you from.
+
 Honig writes one Rust type per schema of your description. [Schema to type](schema-types.md) lists which type each schema becomes. This page shows how to build a value and what the types protect you from.
 
 ## Build a struct
@@ -182,3 +184,5 @@ Two settings decide what your code does with a property or a value that the desc
 - A closed object has `additionalProperties: false`. It refuses an undeclared property unless `allow_unknown_values = true` applies to the response.
 
 With `allow_unknown_values` your requests stay strict. Each affected type gets a closed copy for requests, `<Name>Request`.
+
+Next: [checked types](types-checked.md).
