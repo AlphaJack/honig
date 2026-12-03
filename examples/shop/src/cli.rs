@@ -83,7 +83,10 @@ pub async fn run(
             };
             serve(&cli.addr, shop, out, shutdown).await?;
         }
-        Command::List { limit } => print(out, &list(&client, limit).await?)?,
+        Command::List { limit } => {
+            let products = list(&client, limit).await?;
+            print(out, &products)?;
+        }
         Command::Add { name, kind, sku, raw, seats } => {
             let product = match kind {
                 Kind::Jar if seats.is_none() => {
@@ -96,9 +99,13 @@ pub async fn run(
                 }),
                 _ => return Err("--sku and --raw describe a jar, --seats a course".into()),
             };
-            print(out, &add(&client, product).await?)?;
+            let added = add(&client, product).await?;
+            print(out, &added)?;
         }
-        Command::Get { id } => print(out, &get(&client, id).await?)?,
+        Command::Get { id } => {
+            let product = get(&client, id).await?;
+            print(out, &product)?;
+        }
     }
     Ok(())
 }
@@ -113,7 +120,8 @@ async fn serve(
     let metrics = Metrics::default();
     tracing::subscriber::set_global_default(telemetry(metrics.clone())).map_err(std::io::Error::other)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    writeln!(out, "serving the honey shop on http://{}", listener.local_addr()?)?;
+    let address = listener.local_addr()?;
+    writeln!(out, "serving the honey shop on http://{address}")?;
     axum::serve(listener, router(shop, metrics)).with_graceful_shutdown(shutdown).await
 }
 
@@ -180,7 +188,8 @@ async fn get(client: &api::Client, id: i64) -> Result<types::Product, Failure> {
 
 /// Writes `value` as JSON.
 fn print(out: &mut impl Write, value: &impl serde::Serialize) -> Result<(), Failure> {
-    writeln!(out, "{}", serde_json::to_string_pretty(value)?)?;
+    let json = serde_json::to_string_pretty(value)?;
+    writeln!(out, "{json}")?;
     Ok(())
 }
 

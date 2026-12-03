@@ -401,7 +401,10 @@ fn object_mut<'a>(doc: &'a mut Value, path: &[String]) -> Option<&'a mut Map<Str
     for t in path {
         cur = match cur {
             Value::Object(m) => m.get_mut(t)?,
-            Value::Array(a) => a.get_mut(t.parse::<usize>().ok()?)?,
+            Value::Array(a) => {
+                let index = t.parse::<usize>().ok()?;
+                a.get_mut(index)?
+            }
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => return None,
         };
     }

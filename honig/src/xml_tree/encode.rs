@@ -94,7 +94,8 @@ pub(super) fn body<T: Serialize + ?Sized>(v: &T, node: &'static XmlNode) -> std:
 #[cfg(feature = "multipart")]
 pub(super) fn document(root: &str, v: &Value) -> std::result::Result<String, ClientError> {
     let mut out = String::from(write::DECLARATION);
-    value_element(&mut out, v, data_tag(root)?)?;
+    let tag = data_tag(root)?;
+    value_element(&mut out, v, tag)?;
     Ok(out)
 }
 
@@ -105,7 +106,8 @@ pub(super) fn fields(v: &Value) -> std::result::Result<String, ClientError> {
     match v {
         Value::Object(o) => {
             for (k, x) in o {
-                value_element(&mut out, x, data_tag(k)?)?;
+                let tag = data_tag(k)?;
+                value_element(&mut out, x, tag)?;
             }
         }
         other @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_)) => {

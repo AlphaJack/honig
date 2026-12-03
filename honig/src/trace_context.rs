@@ -116,7 +116,9 @@ fn span_context(parent: &str, state: Option<&str>) -> Option<opentelemetry::trac
         return None;
     }
     let mut parts = fields.split('-');
-    let (trace, span, flags) = (parts.next()?, parts.next()?, parts.next()?);
+    let trace = parts.next()?;
+    let span = parts.next()?;
+    let flags = parts.next()?;
     if !(hex(trace, TRACE_ID_HEX) && hex(span, SPAN_ID_HEX) && hex(flags, BYTE_HEX)) {
         return None;
     }

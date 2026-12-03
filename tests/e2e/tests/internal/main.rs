@@ -48,7 +48,8 @@ async fn import(client: &api::Client) -> Result<i32, Box<dyn std::error::Error +
 /// The image goes out as `image/png`, the first type that the description lists for it.
 async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let body = types::PutLabelBody { title: Some("Acacia honey".to_owned()), image: api::Binary::from(png) };
-    client.put_label(ops::put_label::Params::new(sku.try_into()?, body)).await?.into_result()?;
+    let sku = sku.try_into()?;
+    client.put_label(ops::put_label::Params::new(sku, body)).await?.into_result()?;
     Ok(())
 }
 // ANCHOR_END: send-form

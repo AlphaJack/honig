@@ -147,7 +147,8 @@ impl Shop {
 
     /// A token and a refresh token for `granted`.
     fn issue(&self, granted: Granted<AccountScope>) -> ops::token::Result {
-        let (access_token, refresh_token) = (random_token()?, random_token()?);
+        let access_token = random_token()?;
+        let refresh_token = random_token()?;
         lock(&self.tokens)?.insert(digest(&access_token), granted.clone());
         lock(&self.grants)?.insert(digest(&refresh_token), Grant::Refresh(granted));
         Ok(ops::token::Response::Ok(bearer(access_token, Some(refresh_token))))
@@ -332,7 +333,8 @@ impl api::Api for Shop {
         if verifying.await.map_err(unavailable)?.is_err() {
             return Ok(ops::sign_in::Response::Unauthorized);
         }
-        let (token, csrf) = (random_token()?, random_token()?);
+        let token = random_token()?;
+        let csrf = random_token()?;
         let shopper = Shopper { session: digest(&token), account: email.as_str().to_owned(), csrf: digest(&csrf) };
         lock(&self.sessions)?.insert(shopper.session, shopper);
         Ok(ops::sign_in::Response::NoContent { set_cookie: session_cookie(&token, 86_400), x_csrf_token: csrf })
