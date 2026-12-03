@@ -445,38 +445,9 @@ impl Serializer for FieldNames {
     ) -> Result<Shape, FieldsError> {
         Err(FieldsError(None))
     }
-    fn serialize_seq(self, _: Option<usize>) -> Result<Self::SerializeSeq, FieldsError> {
-        Err(FieldsError(None))
-    }
-    fn serialize_tuple(self, _: usize) -> Result<Self::SerializeTuple, FieldsError> {
-        Err(FieldsError(None))
-    }
-    fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Self::SerializeTupleStruct, FieldsError> {
-        Err(FieldsError(None))
-    }
-    fn serialize_tuple_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Self::SerializeTupleVariant, FieldsError> {
-        Err(FieldsError(None))
-    }
-    fn serialize_map(self, _: Option<usize>) -> Result<Self::SerializeMap, FieldsError> {
-        Err(FieldsError(None))
-    }
+    refuse_compound!(FieldsError(None); seq tuple tuple_struct tuple_variant map struct_variant);
     fn serialize_struct(self, _: &'static str, _: usize) -> Result<FieldList, FieldsError> {
         Ok(FieldList(Shape::default()))
-    }
-    fn serialize_struct_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Self::SerializeStructVariant, FieldsError> {
-        Err(FieldsError(None))
     }
 }
 
