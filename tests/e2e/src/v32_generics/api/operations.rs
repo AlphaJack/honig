@@ -75,6 +75,44 @@ pub mod tag_tree {
         }
     }
 }
+pub mod order_page {
+    use super::super::types;
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/orders";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {}
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self {}
+        }
+    }
+    ::honig::default_from_new!(Params);
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A page of orders.
+        Ok(types::OrderPageOk),
+    }
+    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: types::OrderPageOk) -> Self {
+            Self::Ok(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::OrderPageOk, ::honig::ClientError> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+    }
+}
 pub mod any_page {
     use super::super::types;
     pub const METHOD: &str = "GET";

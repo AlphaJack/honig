@@ -133,4 +133,23 @@ mod tests {
         assert!(text.contains("application/json\r\n\r\n\"a\"\r\n"), "{text}");
         assert!(text.contains("text/plain\r\n\r\nb\r\n"), "{text}");
     }
+
+    /// A JSON prefix then one part per item, each of the item type, with raw bytes and not base64. It decodes back.
+    #[test]
+    fn a_prefix_and_its_items_are_one_part_each() {
+        use crate::Binary;
+        let body = (
+            serde_json::json!({"photographer": "Studio North"}),
+            vec![Binary::from(vec![0xff, 0xd8, 0]), Binary::from(vec![1, 2])],
+        );
+        let types = [("0", "application/json"), ("*", "image/jpeg"), ("prefix", "1")];
+        let (ct, bytes) = super::mixed_encode(&body, "multipart/mixed", &types).unwrap();
+        assert!(ct.starts_with("multipart/mixed; boundary="), "{ct}");
+        let text = String::from_utf8_lossy(&bytes);
+        assert_eq!(text.matches("Content-Type: image/jpeg").count(), 2, "{text}");
+        assert_eq!(text.matches("Content-Type: application/json").count(), 1, "{text}");
+        assert!(bytes.windows(3).any(|w| w == [0xff, 0xd8, 0]), "raw image bytes, not base64");
+        let back: (serde_json::Value, Vec<Binary>) = super::mixed_decode(Some(200), &ct, &bytes, Some(1)).unwrap();
+        assert_eq!(back, body);
+    }
 }

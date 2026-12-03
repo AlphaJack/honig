@@ -38,6 +38,6 @@ pub use client::Client;
 pub mod server;
 pub use server::{Api, Operation, Context, Rejection, Server};
 pub use ::honig::{
-    ApiError, ClientError, Message, Passed, ProblemSchema, Reason, Request, Response,
-    ServerUrl, Transport, Verified, send,
+    ApiError, BuildError, ClientError, InstanceLocation, Message, Passed, ProblemSchema,
+    Reason, Request, Response, ServerUrl, Transport, Verified, Violation, send,
 };
