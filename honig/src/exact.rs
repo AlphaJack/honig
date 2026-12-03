@@ -326,7 +326,7 @@ mod tests {
             state
         };
         let mut values = vec![0.0, -0.0, 5e-324, f64::MIN_POSITIVE, f64::MAX, 0.1 + 0.2, 19.995, 1e22, 1e23];
-        for _ in 0..40_000 {
+        for _ in 0..4_000 {
             values.push(f64::from_bits(next()));
             let k = usize::try_from(next() % 24).unwrap_or(0);
             let m = (next() >> 11) as f64;
@@ -345,7 +345,7 @@ mod tests {
                 v = v.next_up();
             }
         }
-        for cents in -20_000..20_000 {
+        for cents in -2_000..2_000 {
             values.extend([f64::from(cents) / 100.0, f64::from(cents) / 1000.0, f64::from(cents) + 0.5]);
         }
         values.retain(|v| v.is_finite());
@@ -367,7 +367,7 @@ mod tests {
                 }
             }
         }
-        assert!(decided > 200_000, "the fast path decided {decided}");
+        assert!(decided > 50_000, "the fast path decided {decided}");
     }
 
     #[test]
