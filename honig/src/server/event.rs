@@ -1,6 +1,6 @@
 //! The span of a request and the handler's view of the request.
 
-use crate::{Reason, Response, server::auth::SatisfiedSecurity, server::operation::Op};
+use crate::{Reason, Response, message::path_and_query, server::auth::SatisfiedSecurity, server::operation::Op};
 
 /// The span of one request. The server records the facts of the request on it as they become known: a `tracing` layer
 /// of yours sees them when the span closes.
@@ -137,7 +137,7 @@ impl<'a, Id> Context<'a, Id> {
 
     /// Returns the path and query string as received.
     pub fn path(&self) -> &str {
-        self.request.uri().path_and_query().map_or("/", http::uri::PathAndQuery::as_str)
+        path_and_query(self.request.uri())
     }
 
     /// Returns the request's headers.
