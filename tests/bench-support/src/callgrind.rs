@@ -309,6 +309,9 @@ fn instructions(program: &str, target: &Target, size: usize) -> Result<Vec<Repor
     let out = std::env::temp_dir().join(format!("callgrind-{}-{size}-{}", target.name, std::process::id()));
     let mut valgrind = Command::new("valgrind");
     valgrind.args(["--tool=callgrind", "--collect-atstart=no"]);
+    // A thread counts apart from the one that started it: the generator runs the work of each thread it starts in a
+    // call of `on_own_thread`, which the main thread never makes.
+    valgrind.arg("--toggle-collect=*on_own_thread*");
     if target.phases.is_empty() {
         valgrind.arg("--toggle-collect=*measured*");
     } else {

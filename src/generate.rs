@@ -171,7 +171,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     if diagnostics.refused() {
         return Err(diagnostics);
     }
-    let files = match rust::print(trees.0, opts.rust.binary) {
+    let files = match rust::print(trees.0) {
         Ok(files) => files,
         Err(e) => {
             diagnostics.error("", format!("{e} (a honig bug: please report it)"));
