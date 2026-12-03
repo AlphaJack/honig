@@ -527,6 +527,11 @@ impl<Id> Rejection<Id> {
 mod tests {
     use super::*;
 
+    /// A rejection for `reason` outside any operation.
+    fn rejection(reason: Reason) -> Rejection {
+        Rejection { reason, operation: None, schema: None, media: &[], accept: None }
+    }
+
     /// A path that answers `OPTIONS` itself lists it once.
     #[test]
     fn allow_adds_options_once() {
@@ -660,13 +665,7 @@ mod tests {
 
     #[test]
     fn a_problem_takes_an_instance_and_keeps_its_headers() {
-        let rejection = Rejection::<()> {
-            reason: Reason::MethodNotAllowed(vec!["GET"]),
-            operation: None,
-            schema: None,
-            media: &[],
-            accept: None,
-        };
+        let rejection = rejection(Reason::MethodNotAllowed(vec!["GET"]));
         let mut problem = rejection.problem();
         problem.instance = Some("urn:request:7".to_owned());
         let r = problem.into_response();
@@ -688,7 +687,6 @@ mod tests {
 
     #[test]
     fn a_json_error_body_takes_the_status_and_headers_of_the_reason() {
-        let rejection = |reason| Rejection::<()> { reason, operation: None, schema: None, media: &[], accept: None };
         let r = rejection(Reason::MethodNotAllowed(vec!["GET"]));
         let resp = r.json(&serde_json::json!({"code": 405, "message": r.message()}));
         assert_eq!(resp.status(), 405);
@@ -708,7 +706,7 @@ mod tests {
         let own = || Reason::Handler(Problem::new(http::StatusCode::CONFLICT, "out of stock").into());
         let answer = |media: &'static [&'static str], accept: Option<&'static str>| {
             let accept = accept.map(http::HeaderValue::from_static);
-            let r = Rejection::<()> { reason: own(), operation: None, schema: None, media, accept }.response();
+            let r = Rejection { media, accept, ..rejection(own()) }.response();
             r.headers().get("content-type").map(|v| v.to_str().unwrap().to_owned())
         };
         let both: &[&str] = &["application/problem+json", "application/json"];
@@ -720,13 +718,7 @@ mod tests {
     /// `text` answers the detail as `text/plain`, with the status and headers of the reason.
     #[test]
     fn a_text_error_body_takes_the_status_and_headers_of_the_reason() {
-        let rejection = Rejection::<()> {
-            reason: Reason::MethodNotAllowed(vec!["GET"]),
-            operation: None,
-            schema: None,
-            media: &[],
-            accept: None,
-        };
+        let rejection = rejection(Reason::MethodNotAllowed(vec!["GET"]));
         let resp = rejection.text(rejection.message());
         assert_eq!(resp.status(), 405);
         assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
