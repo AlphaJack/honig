@@ -672,14 +672,15 @@ function finished({ data }) {
     return;
   }
   out = JSON.parse(data.out);
-  // A crate fresh from an example gets the features that its description needs, and runs again with them.
+  // A crate fresh from an example gets the features that its description needs. They change no generated code, so
+  // the run stands. Any other crate shows why its dependency does not fit.
   const settings = docs.get(SETTINGS);
   const empty = /^honig = \{(.*)features = \[\] \}$/m;
   if (out.needed && empty.test(settings.getValue())) {
     const features = [...new Set(['axum', 'reqwest', ...out.needed])].map((f) => JSON.stringify(f)).join(', ');
     settings.setValue(settings.getValue().replace(empty, `honig = {$1features = [${features}] }`));
-    run();
-    return;
+  } else if (out.runtime) {
+    out.diagnostics.push({ level: 'error', pointer: '', message: out.runtime });
   }
   showStats(Math.round(data.ms));
   renderDiags();
