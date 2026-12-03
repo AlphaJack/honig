@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use super::names::{Name, capitalize};
+use super::names::Name;
 use super::types::{Builder, Kind, Ty};
 use crate::json::join;
 
@@ -142,9 +142,9 @@ pub(crate) fn xml_root(
         .map(|c| Name::new(&crate::json::unescape_token(c)));
     let name = match (xml.name, component) {
         (Some(n), _) => n,
-        (None, Some(c)) => pascal(&c),
+        (None, Some(c)) => c.pascal(),
         (None, None) => {
-            let name = pascal(hint);
+            let name = hint.pascal();
             let what = if list { "list" } else { "value" };
             b.diags.warning(
                 join(ptr, "schema"),
@@ -155,11 +155,6 @@ pub(crate) fn xml_root(
     };
     let item = list.then(|| xml.item.unwrap_or_else(|| name.clone()));
     Some(XmlRoot { name, namespace: xml.namespace, prefix: xml.prefix, item })
-}
-
-/// Returns the words of `n` each with a capital, as an element name.
-fn pascal(n: &Name) -> String {
-    n.words().iter().map(|w| capitalize(w)).collect()
 }
 
 #[cfg(test)]

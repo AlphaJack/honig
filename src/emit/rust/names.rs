@@ -1,7 +1,7 @@
 //! Names in Rust: `PascalCase` for types and variants and `snake_case` for the rest. Keywords are escaped with a
 //! trailing `_`. A [`Name`] never ends in `_`. So an escaped keyword cannot meet another name.
 
-use crate::ir::names::{Name, Reserved, capitalize};
+use crate::ir::names::{Name, Reserved};
 use crate::text::KEYWORDS;
 
 /// Prelude names generated code uses unqualified. A shared response type avoids them: one named `string` would
@@ -57,7 +57,7 @@ pub(crate) fn snake(n: &Name) -> String {
 
 /// Returns `PascalCase` and keyword-safe for types and variants.
 pub(crate) fn pascal(n: &Name) -> String {
-    escape(n.words().iter().map(|w| capitalize(w)).collect())
+    escape(n.pascal())
 }
 
 /// Returns the `PascalCase` name of a type: [`pascal`], escaped with `_` when it is a [`PRELUDE`] name. So a schema

@@ -101,7 +101,21 @@ impl Name {
     /// capitalized and run together, the spelling that keeps the least (`x_1` and `x1` are both `X1`, `ETag` and
     /// `etag` are both `Etag`).
     pub(crate) fn key(&self) -> String {
-        self.0.iter().map(|w| capitalize(&w.to_ascii_lowercase())).collect()
+        self.run_together(true)
+    }
+
+    /// Returns the words each with a capital, run together.
+    pub(crate) fn pascal(&self) -> String {
+        self.run_together(false)
+    }
+
+    /// Returns the words each with a capital, run together. `lower`: the other letters in ASCII lowercase.
+    fn run_together(&self, lower: bool) -> String {
+        let mut out = String::with_capacity(self.0.iter().map(String::len).sum());
+        for w in &self.0 {
+            push_capitalized(&mut out, w, lower);
+        }
+        out
     }
 }
 
@@ -162,10 +176,21 @@ fn special(s: &str) -> Option<&'static str> {
 
 /// Returns `w` with its first letter uppercase.
 pub(crate) fn capitalize(w: &str) -> String {
-    let mut c = w.chars();
-    match c.next() {
-        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
-        None => String::new(),
+    let mut out = String::with_capacity(w.len());
+    push_capitalized(&mut out, w, false);
+    out
+}
+
+/// Appends `w` to `out` with its first letter uppercase. `lower`: the other letters in ASCII lowercase.
+fn push_capitalized(out: &mut String, w: &str, lower: bool) {
+    let mut chars = w.chars();
+    if let Some(first) = chars.next() {
+        out.extend(first.to_uppercase());
+    }
+    if lower {
+        out.extend(chars.map(|c| c.to_ascii_lowercase()));
+    } else {
+        out.push_str(chars.as_str());
     }
 }
 
