@@ -109,18 +109,21 @@ impl Paths {
     fn of(server: &syn::File, roots: &BTreeSet<String>) -> Self {
         let (mut own, mut ops) = (BTreeSet::new(), BTreeSet::new());
         for item in &server.items {
-            let (name, set) = match item {
-                Item::Struct(s) => (Some(s.ident.to_string()), &mut own),
-                Item::Enum(e) => (Some(e.ident.to_string()), &mut own),
-                Item::Type(t) => (Some(t.ident.to_string()), &mut own),
-                // `pub use`, or `pub(crate) use` in the module of a crate without a library.
+            let (names, set): (Vec<String>, _) = match item {
+                Item::Struct(s) => (vec![s.ident.to_string()], &mut own),
+                Item::Enum(e) => (vec![e.ident.to_string()], &mut own),
+                Item::Type(t) => (vec![t.ident.to_string()], &mut own),
+                // `pub use`, or `pub(crate) use` in the module of a crate without a library. A group such as
+                // `{BearerScope, StaffScope}` brings in each of its names.
                 Item::Use(u) if !matches!(u.vis, syn::Visibility::Inherited) => {
                     let from_ops = u.tree.to_token_stream().to_string().starts_with("super :: operations");
-                    (idents(u.to_token_stream()).last(), if from_ops { &mut ops } else { &mut own })
+                    let path = ["super", "crate", "self", "operations"];
+                    let names = idents(u.tree.to_token_stream()).filter(|i| !path.contains(&i.as_str())).collect();
+                    (names, if from_ops { &mut ops } else { &mut own })
                 }
-                _ => (None, &mut own),
+                _ => (vec![], &mut own),
             };
-            set.extend(name);
+            set.extend(names);
         }
         Self { roots: roots.clone(), server: own, ops }
     }
@@ -714,5 +717,45 @@ impl Api for MyApi {
         let version = workspace.lines().find_map(|line| line.strip_prefix("version = ")).unwrap().trim_matches('"');
         let out: serde_json::Value = serde_json::from_str(&super::generate("{}")).unwrap();
         assert_eq!(out["version"], version);
+    }
+
+    /// The crate that the page builds for the shop's internal API compiles: the module and the code around it.
+    #[test]
+    fn the_scaffold_of_the_shop_compiles() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let description = std::fs::read_to_string(root.join("../../examples/shop/internal.yaml")).unwrap();
+        let settings =
+            "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]\nclient = true\nserver = true\n";
+        let files = serde_json::json!({ "Cargo.toml": settings, "openapi.yaml": description }).to_string();
+        let out: serde_json::Value = serde_json::from_str(&super::generate(&files)).unwrap();
+        let dir = root.join("target").join("scaffold");
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(dir.join("src").join("api")).unwrap();
+        for file in out["files"].as_array().unwrap() {
+            let path = dir.join("src").join("api").join(file["name"].as_str().unwrap());
+            std::fs::write(path, file["code"].as_str().unwrap()).unwrap();
+        }
+        for (name, code) in out["yours"].as_object().unwrap() {
+            std::fs::write(dir.join("src").join(name), code.as_str().unwrap()).unwrap();
+        }
+        let needed: Vec<String> = out["needed"].as_array().unwrap().iter().map(|f| f.to_string()).collect();
+        let honig = root.join("../../honig").canonicalize().unwrap();
+        let manifest = format!(
+            "[package]\nname = \"scaffold\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\n\
+             honig = {{ path = {:?}, features = [\"axum\", \"reqwest\", {}] }}\n\
+             axum = {{ version = \"0.8\", default-features = false, features = [\"http1\", \"tokio\"] }}\n\
+             serde = {{ version = \"1\", features = [\"derive\"] }}\nserde_json = \"1\"\n\
+             tokio = {{ version = \"1\", features = [\"macros\", \"net\", \"rt-multi-thread\"] }}\n",
+            honig.display().to_string(),
+            needed.join(", ")
+        );
+        std::fs::write(dir.join("Cargo.toml"), manifest).unwrap();
+        let check = std::process::Command::new(env!("CARGO"))
+            .args(["check", "--quiet", "--manifest-path"])
+            .arg(dir.join("Cargo.toml"))
+            .env("CARGO_TARGET_DIR", root.join("target").join("scaffold-target"))
+            .output()
+            .unwrap();
+        assert!(check.status.success(), "{}", String::from_utf8_lossy(&check.stderr));
     }
 }
