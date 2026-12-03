@@ -7,7 +7,7 @@ use futures_util::StreamExt;
 use honig::__private::check_format;
 use honig::__private::new_response;
 use honig::__private::{
-    Framing, ItemStream, XmlField, XmlNode, XmlShape, block_on, check_unique, cookie_text, form_decode,
+    Framing, ItemStream, Placement, XmlField, XmlNode, XmlShape, block_on, check_unique, cookie_text, form_decode,
     form_decode_with, form_encode, jsonl_encode, mixed_decode, multipart_decode, multipart_encode_with, parse_cookies,
     parse_query, pct, pct_decode, set_items, sse_decode, xml_decode, xml_encode,
 };
@@ -56,8 +56,12 @@ struct Label {
     value: Option<String>,
 }
 
-static LABEL: XmlNode =
-    XmlNode { name: "label", namespace: "", prefix: "", fields: &[XmlField { text: true, ..XmlField::new("value") }] };
+static LABEL: XmlNode = XmlNode {
+    name: "label",
+    namespace: "",
+    prefix: "",
+    fields: &[XmlField { placement: Placement::Text, ..XmlField::new("value") }],
+};
 
 impl XmlShape for Label {
     fn xml() -> &'static XmlNode {

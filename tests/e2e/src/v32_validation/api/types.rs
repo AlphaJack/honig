@@ -1048,7 +1048,7 @@ impl ::honig::__private::XmlShape for Ledger {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    list: true,
+                    placement: ::honig::__private::Placement::List,
                     child: Some(<Entry as ::honig::__private::XmlShape>::xml),
                     ..::honig::__private::XmlField::new("entries")
                 },
@@ -1119,7 +1119,7 @@ impl ::honig::__private::XmlShape for EntryFields {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    list: true,
+                    placement: ::honig::__private::Placement::List,
                     child: Some(<Line as ::honig::__private::XmlShape>::xml),
                     ..::honig::__private::XmlField::new("lines")
                 },
@@ -2475,7 +2475,7 @@ impl ::honig::__private::XmlShape for TreeTextTree {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    list: true,
+                    placement: ::honig::__private::Placement::List,
                     required: true,
                     ..::honig::__private::XmlField::new("items")
                 },
@@ -2510,7 +2510,7 @@ impl ::honig::__private::XmlShape for TreeNumberTree {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    list: true,
+                    placement: ::honig::__private::Placement::List,
                     required: true,
                     ..::honig::__private::XmlField::new("items")
                 },

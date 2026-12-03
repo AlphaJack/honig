@@ -1323,7 +1323,7 @@ fn an_xml_field_names_only_what_differs() {
         .collect::<String>();
     assert!(
         types.contains(
-            r#"::honig::__private::XmlField{attribute:true,required:true,..::honig::__private::XmlField::new("id")}"#
+            r#"::honig::__private::XmlField{placement:::honig::__private::Placement::Attribute,required:true,..::honig::__private::XmlField::new("id")}"#
         ),
         "{types}"
     );

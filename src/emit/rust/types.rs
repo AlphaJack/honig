@@ -444,22 +444,18 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
             text_of("item", item, &f.wire),
         ];
         let texts = texts.into_iter().flatten().map(|(k, v)| quote!(#k: #v,));
-        let flags = [
-            ("attribute", attribute),
-            ("text", text),
-            ("list", list),
-            ("wrapped", wrapped),
-            ("required", required),
-            ("cdata", cdata),
-            ("inline", inline),
-            ("nullable", nullable),
-            ("object", object),
-        ];
+        // One place: an attribute or the text wins over the rest, as the runtime reads them.
+        let placement =
+            [(attribute, "Attribute"), (text, "Text"), (inline, "Inline"), (wrapped, "Wrapped"), (list, "List")]
+                .into_iter()
+                .find_map(|(on, place)| on.then(|| ident(place)))
+                .map(|place| quote!(placement: ::honig::__private::Placement::#place,));
+        let flags = [("required", required), ("cdata", cdata), ("nullable", nullable), ("object", object)];
         let flags = flags.into_iter().filter(|(_, on)| *on).map(|(k, _)| {
             let k = ident(k);
             quote!(#k: true,)
         });
-        let set: Vec<TokenStream> = texts.chain(flags).chain(child).collect();
+        let set: Vec<TokenStream> = texts.chain(placement).chain(flags).chain(child).collect();
         let wire = lit(&f.wire);
         if set.is_empty() {
             quote!(::honig::__private::XmlField::new(#wire))

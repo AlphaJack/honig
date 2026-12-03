@@ -30,7 +30,7 @@ impl ::honig::__private::XmlShape for Person {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    attribute: true,
+                    placement: ::honig::__private::Placement::Attribute,
                     ..::honig::__private::XmlField::new("id")
                 },
                 ::honig::__private::XmlField {
@@ -67,7 +67,7 @@ impl ::honig::__private::XmlShape for Documentation {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    text: true,
+                    placement: ::honig::__private::Placement::Text,
                     cdata: true,
                     ..::honig::__private::XmlField::new("content")
                 },
@@ -129,7 +129,7 @@ impl ::honig::__private::XmlShape for NoXmlObjectArrayOk {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    list: true,
+                    placement: ::honig::__private::Placement::List,
                     ..::honig::__private::XmlField::new("products")
                 },
             ],
@@ -163,7 +163,7 @@ impl ::honig::__private::XmlShape for XmlArrayItemNamesOk {
             fields: &[
                 ::honig::__private::XmlField {
                     item: "product",
-                    list: true,
+                    placement: ::honig::__private::Placement::List,
                     ..::honig::__private::XmlField::new("products")
                 },
             ],
@@ -198,7 +198,7 @@ impl ::honig::__private::XmlShape for XmlArrayNameWithoutWrapperOk {
                 ::honig::__private::XmlField {
                     name: "aliens",
                     item: "product",
-                    list: true,
+                    placement: ::honig::__private::Placement::List,
                     ..::honig::__private::XmlField::new("products")
                 },
             ],
@@ -231,8 +231,7 @@ impl ::honig::__private::XmlShape for XmlArrayWrappedOk {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    list: true,
-                    wrapped: true,
+                    placement: ::honig::__private::Placement::Wrapped,
                     ..::honig::__private::XmlField::new("products")
                 },
             ],
@@ -266,8 +265,7 @@ impl ::honig::__private::XmlShape for XmlArrayWrappedItemNamesOk {
             fields: &[
                 ::honig::__private::XmlField {
                     item: "product",
-                    list: true,
-                    wrapped: true,
+                    placement: ::honig::__private::Placement::Wrapped,
                     ..::honig::__private::XmlField::new("products")
                 },
             ],
@@ -302,8 +300,7 @@ impl ::honig::__private::XmlShape for XmlArrayWrappedRenamedOk {
                 ::honig::__private::XmlField {
                     name: "aliens",
                     item: "product",
-                    list: true,
-                    wrapped: true,
+                    placement: ::honig::__private::Placement::Wrapped,
                     ..::honig::__private::XmlField::new("products")
                 },
             ],
@@ -360,11 +357,11 @@ impl ::honig::__private::XmlShape for ElementsWithAttributesAndTextOkItemObject 
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    attribute: true,
+                    placement: ::honig::__private::Placement::Attribute,
                     ..::honig::__private::XmlField::new("kind")
                 },
                 ::honig::__private::XmlField {
-                    text: true,
+                    placement: ::honig::__private::Placement::Text,
                     ..::honig::__private::XmlField::new("name")
                 },
             ],
@@ -411,13 +408,13 @@ impl ::honig::__private::XmlShape for XmlWithNullValuesOk {
             prefix: "",
             fields: &[
                 ::honig::__private::XmlField {
-                    attribute: true,
+                    placement: ::honig::__private::Placement::Attribute,
                     required: true,
                     nullable: true,
                     ..::honig::__private::XmlField::new("count")
                 },
                 ::honig::__private::XmlField {
-                    attribute: true,
+                    placement: ::honig::__private::Placement::Attribute,
                     ..::honig::__private::XmlField::new("rating")
                 },
                 ::honig::__private::XmlField {
