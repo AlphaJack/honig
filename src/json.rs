@@ -85,7 +85,20 @@ pub(crate) fn is_scalar(v: &Value) -> bool {
 
 /// Escapes one reference token per RFC 6901.
 pub(crate) fn escape_token(token: &str) -> String {
-    token.replace('~', "~0").replace('/', "~1")
+    let mut out = String::with_capacity(token.len());
+    push_token(&mut out, token);
+    out
+}
+
+/// Appends `token` to `out`, escaped per RFC 6901.
+fn push_token(out: &mut String, token: &str) {
+    for c in token.chars() {
+        match c {
+            '~' => out.push_str("~0"),
+            '/' => out.push_str("~1"),
+            c => out.push(c),
+        }
+    }
 }
 
 /// Unescapes one reference token per RFC 6901.
@@ -95,7 +108,11 @@ pub(crate) fn unescape_token(token: &str) -> String {
 
 /// Appends a token to a pointer.
 pub(crate) fn join(pointer: &str, token: &str) -> String {
-    format!("{pointer}/{}", escape_token(token))
+    let mut out = String::with_capacity(pointer.len() + 1 + token.len());
+    out.push_str(pointer);
+    out.push('/');
+    push_token(&mut out, token);
+    out
 }
 
 /// Does `key` (in an object found under `parent`) contain literal data?
@@ -170,7 +187,7 @@ impl Doc {
     pub(crate) fn new(root: Value) -> Self {
         let mut anchors = BTreeMap::new();
         let mut ids = BTreeMap::new();
-        index(&root, "", "", &mut anchors, &mut ids);
+        index(&root, &mut String::new(), "", &mut anchors, &mut ids);
         let self_uri = root.get("$self").and_then(Value::as_str).map(String::from);
         Self { root, anchors, ids, self_uri, externals: Externals::new() }
     }
@@ -201,10 +218,10 @@ impl Doc {
 }
 
 /// Records `$anchor` / `$dynamicAnchor` and `$id` of every object outside data
-/// keywords (examples, enums, defaults) with its pointer.
+/// keywords (examples, enums, defaults) with its pointer. `ptr` is the pointer of `v`, and is the same again on return.
 fn index(
     v: &Value,
-    ptr: &str,
+    ptr: &mut String,
     parent: &str,
     anchors: &mut BTreeMap<String, String>,
     ids: &mut BTreeMap<String, String>,
@@ -213,21 +230,29 @@ fn index(
         Value::Object(o) => {
             for key in ["$anchor", "$dynamicAnchor"] {
                 if let Some(a) = o.get(key).and_then(Value::as_str) {
-                    anchors.entry(a.to_owned()).or_insert_with(|| ptr.to_owned());
+                    anchors.entry(a.to_owned()).or_insert_with(|| ptr.clone());
                 }
             }
             if let Some(id) = o.get("$id").and_then(Value::as_str) {
-                ids.entry(id.trim_end_matches('#').to_owned()).or_insert_with(|| ptr.to_owned());
+                ids.entry(id.trim_end_matches('#').to_owned()).or_insert_with(|| ptr.clone());
             }
+            let len = ptr.len();
             for (k, c) in o {
                 if !is_data(parent, k) {
-                    index(c, &join(ptr, k), k, anchors, ids);
+                    ptr.push('/');
+                    push_token(ptr, k);
+                    index(c, ptr, k, anchors, ids);
+                    ptr.truncate(len);
                 }
             }
         }
         Value::Array(a) => {
+            let len = ptr.len();
             for (i, c) in a.iter().enumerate() {
-                index(c, &format!("{ptr}/{i}"), parent, anchors, ids);
+                ptr.push('/');
+                ptr.push_str(&i.to_string());
+                index(c, ptr, parent, anchors, ids);
+                ptr.truncate(len);
             }
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
