@@ -1162,7 +1162,7 @@ async fn collection_with_links<A: Api>(
             ::honig::Message::set_body(
                 &mut r,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             );
             r
         })
@@ -1203,7 +1203,7 @@ async fn standalone_json_linkset<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/linkset+json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -1282,7 +1282,7 @@ async fn media_type_json<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }

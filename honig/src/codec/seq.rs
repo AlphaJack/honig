@@ -20,7 +20,7 @@ pub fn jsonl_encode<T: Serialize>(items: &[T]) -> Result<Vec<u8>, ClientError> {
 
 /// Appends one JSON Lines record to `out`.
 pub(crate) fn jsonl_write<T: Serialize>(out: &mut Vec<u8>, item: &T) -> Result<(), ClientError> {
-    crate::json::to_writer(out, item).map_err(ClientError::Encode)?;
+    crate::json::to_writer(out, &crate::finite::Finite(item)).map_err(ClientError::Encode)?;
     out.push(b'\n');
     Ok(())
 }

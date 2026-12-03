@@ -1253,7 +1253,7 @@ async fn list_products<A: Api>(
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/problem+json",
-                        ::honig::__private::json_encode(&body)?,
+                        ::honig::__private::json_encode_unchecked(&body)?,
                     )
                 }
             },

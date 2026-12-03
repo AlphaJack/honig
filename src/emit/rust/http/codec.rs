@@ -6,7 +6,7 @@ use quote::{format_ident, quote};
 use super::shared::{blob, enc, lists_part_types, send_media, style_variant, wrap};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::pascal_ident;
-use crate::emit::rust::syntax::{holds, ident, lit, ty};
+use crate::emit::rust::syntax::{has_float, holds, ident, lit, ty};
 use crate::ir::http::{Content, ItemLimits};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{Kind, Ty};
@@ -114,7 +114,8 @@ pub(crate) fn encode_body(
 pub(crate) fn body_bytes(space: &Space<'_>, e: &TokenStream, c: &Content, by_ref: bool) -> Option<TokenStream> {
     let arg = if by_ref { e.clone() } else { quote!(&#e) };
     Some(match c.kind {
-        MediaKind::Json => quote!(::honig::__private::json_encode(#arg)?),
+        MediaKind::Json if has_float(space, &c.ty) => quote!(::honig::__private::json_encode(#arg)?),
+        MediaKind::Json => quote!(::honig::__private::json_encode_unchecked(#arg)?),
         MediaKind::Linkset => quote!(::honig::__private::linkset_encode(#arg)?.into_bytes()),
         // An owned `String` body moves into the response (no copy). A named string type converts first. The
         // function form also accepts `*body` (the body of a boxed variant). `*body.into_bytes()` would misparse that.

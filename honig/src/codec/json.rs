@@ -9,8 +9,18 @@ use serde_json::Value;
 
 use crate::ClientError;
 
-/// Encodes a JSON body.
+/// Encodes a JSON body. A float that JSON cannot write (`NaN`, an infinity) is an error.
 pub fn json_encode<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
+    encode(&crate::finite::Finite(v))
+}
+
+/// Encodes a JSON body of a type that holds no float. It skips the check of [`json_encode`].
+#[doc(hidden)]
+pub fn json_encode_unchecked<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
+    encode(v)
+}
+
+fn encode<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
     // Encode into the reusable buffer of this thread and then copy out exactly.
     // That is one allocation per body and not one per doubling of a growing `Vec`.
     JSON_BUF.with(|buf| match buf.try_borrow_mut() {
@@ -25,7 +35,7 @@ pub fn json_encode<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
             Ok(b.to_vec())
         }
         // Re-entered (a `Serialize` impl encoding JSON itself): no buffer to share.
-        Err(_) => serde_json::to_vec(&crate::finite::Finite(v)).map_err(|e| ClientError::Encode(e.to_string())),
+        Err(_) => serde_json::to_vec(v).map_err(|e| ClientError::Encode(e.to_string())),
     })
 }
 

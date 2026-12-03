@@ -177,7 +177,7 @@ async fn create_shipment<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(&body)?,
+                        ::honig::__private::json_encode_unchecked(&body)?,
                     );
                 }
                 _ => {
