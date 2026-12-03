@@ -58,12 +58,18 @@ async fn every_product(
 // ANCHOR_END: pages
 // ANCHOR_END: client
 
-#[tokio::test]
-async fn the_client_creates_and_reads_a_product_from_the_server() {
+/// Serves `shop` on a free port and returns the base URL of its API.
+async fn serve(shop: Shop) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Shop::default()).into_router();
+    let app = api::Server::new(shop).into_router();
     tokio::spawn(async move { axum::serve(listener, app).await });
+    base_url
+}
+
+#[tokio::test]
+async fn the_client_creates_and_reads_a_product_from_the_server() {
+    let base_url = serve(Shop::default()).await;
     let client = connect(&base_url).unwrap();
     let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course".to_owned()));
     assert!(create_and_read(&client, course).await.unwrap().is_some());
@@ -75,10 +81,7 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
 /// The CSV export has a row per product with its ID. A name is quoted, with its quotes doubled.
 #[tokio::test]
 async fn the_csv_export_has_the_id_of_each_product() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Shop::default()).into_router();
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let base_url = serve(Shop::default()).await;
     let client = connect(&base_url).unwrap();
     let jar = types::ProductRequest::Jar(types::JarRequest::new("Acacia \"raw\" honey".to_owned()));
     create_and_read(&client, jar).await.unwrap();
@@ -93,10 +96,7 @@ async fn the_csv_export_has_the_id_of_each_product() {
 /// The client reads every page until the server sends no cursor. A cursor that the server never sent is refused.
 #[tokio::test]
 async fn the_client_follows_the_cursor_to_the_last_page() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Shop::default()).into_router();
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let base_url = serve(Shop::default()).await;
     let client = connect(&base_url).unwrap();
     let names = ["Acacia honey", "Chestnut honey", "Linden honey"];
     for name in names {
@@ -120,10 +120,7 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
 /// A deleted product leaves a gap: the next product gets a new ID.
 #[tokio::test]
 async fn a_deleted_id_is_not_given_again() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Shop::default()).into_router();
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let base_url = serve(Shop::default()).await;
     let client = connect(&base_url).unwrap();
     let jar = |name: &str| types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()));
     create_and_read(&client, jar("Acacia honey")).await.unwrap();
@@ -139,10 +136,7 @@ async fn a_deleted_id_is_not_given_again() {
 /// The server accepts only the shop's token: a request with another one is refused.
 #[tokio::test]
 async fn a_wrong_token_is_refused() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Shop::default()).into_router();
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let base_url = serve(Shop::default()).await;
     let client = api::Client::new(honig::ReqwestTransport::new(base_url).expect("a base URL")).with_bearer("guess");
     let answer = client.get_product(ops::get_product::Params::new(0)).await;
     assert!(
@@ -155,10 +149,7 @@ async fn a_wrong_token_is_refused() {
 /// another version is refused.
 #[tokio::test]
 async fn a_photo_comes_back_as_it_went_up() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Shop::default()).into_router();
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let base_url = serve(Shop::default()).await;
     let client = connect(&base_url).unwrap();
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
@@ -180,10 +171,7 @@ async fn a_photo_comes_back_as_it_went_up() {
 /// A service reads the catalog and cannot add to it.
 #[tokio::test]
 async fn a_service_reads_and_cannot_add() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Shop::default()).into_router();
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let base_url = serve(Shop::default()).await;
     let client = api::Client::new(honig::ReqwestTransport::new(base_url).unwrap()).with_bearer(shop::SERVICE_TOKEN);
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     let refused = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
@@ -197,10 +185,7 @@ async fn a_service_reads_and_cannot_add() {
 /// The shop accepts the bearer token of the staff that it is given and no longer the token of the example.
 #[tokio::test]
 async fn the_shop_accepts_the_token_it_is_given() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(Shop::default().with_token("s3cret".to_owned())).into_router();
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let base_url = serve(Shop::default().with_token("s3cret".to_owned())).await;
     let get = |token: &'static str| {
         let client = api::Client::new(honig::ReqwestTransport::new(&base_url).unwrap()).with_bearer(token);
         async move { client.get_product(ops::get_product::Params::new(0)).await }
