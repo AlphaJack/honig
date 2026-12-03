@@ -317,15 +317,24 @@ mod tests {
 
     use super::*;
 
-    /// A fresh directory for one test's files.
-    fn scratch(test: &str) -> PathBuf {
-        std::env::temp_dir().join(format!("honig-merge-{test}-{}", std::process::id()))
+    /// The files of one test, in memory.
+    #[derive(Default)]
+    struct Files(std::cell::RefCell<std::collections::BTreeMap<PathBuf, String>>);
+
+    impl Files {
+        fn read(&self, path: &Path) -> Result<String, crate::error::Error> {
+            self.0.borrow().get(path).cloned().ok_or_else(|| crate::error::Error::Io {
+                path: path.to_path_buf(),
+                source: std::io::Error::new(std::io::ErrorKind::NotFound, "no such file"),
+            })
+        }
     }
 
-    fn write(dir: &Path, name: &str, v: &Value) -> PathBuf {
-        let p = dir.join(name);
-        crate::disk::write(&p, &v.to_string()).unwrap();
-        p
+    /// Adds `v` as the file `name` and returns its path.
+    fn write(files: &Files, name: &str, v: &Value) -> PathBuf {
+        let path = Path::new("/memory").join(name);
+        files.0.borrow_mut().insert(path.clone(), v.to_string());
+        path
     }
 
     fn file(path: &str, base: &str, schema: &Value) -> Value {
@@ -341,12 +350,12 @@ mod tests {
 
     #[test]
     fn each_file_keeps_its_servers_and_shared_components_merge() {
-        let dir = scratch("servers");
+        let dir = Files::default();
         let id = json!({"type": "string", "pattern": "^@"});
         let a = write(&dir, "a.json", &file("/login", "/api/client/v3", &id));
         let b = write(&dir, "b.json", &file("/media", "/api/media/v1", &id));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
         assert!(!d.has_errors(), "{d:?}");
         // One host and two base paths: each base path moves into its file's paths.
         assert_eq!(v["servers"], json!([{"url": "https://localhost"}]));
@@ -359,7 +368,7 @@ mod tests {
     /// warning. Any other difference stays an error.
     #[test]
     fn a_component_that_differs_only_in_its_text_merges() {
-        let dir = scratch("text");
+        let dir = Files::default();
         let merged = |second: Value| {
             let first = json!({"type": "http", "scheme": "bearer", "description": "The token of an account"});
             let mut login = file("/login", "/v3", &json!({"type": "string"}));
@@ -368,7 +377,7 @@ mod tests {
             media["components"]["securitySchemes"] = json!({"bearer": second});
             let files = [write(&dir, "login.json", &login), write(&dir, "media.json", &media)];
             let mut diags = Diagnostics::default();
-            let v = merge(&files, &crate::disk::read, &mut diags).unwrap();
+            let v = merge(&files, &|p| dir.read(p), &mut diags).unwrap();
             (v, diags)
         };
         let (v, mut worded) = merged(json!({"type": "http", "scheme": "bearer", "description": "Your access token"}));
@@ -392,7 +401,7 @@ mod tests {
             ),
             ("$self", "https://example.com/a", "https://example.com/b"),
         ] {
-            let dir = scratch(&format!("differ-{}", key.trim_start_matches('$')));
+            let dir = Files::default();
             let merged = |names: [&str; 2], values: [&str; 2]| {
                 let mut login = file("/login", "/v3", &id);
                 let mut media = file("/media", "/v3", &id);
@@ -400,7 +409,7 @@ mod tests {
                 media[key] = json!(values[1]);
                 let files = [write(&dir, names[0], &login), write(&dir, names[1], &media)];
                 let mut diags = Diagnostics::default();
-                merge(&files, &crate::disk::read, &mut diags).unwrap();
+                merge(&files, &|p| dir.read(p), &mut diags).unwrap();
                 diags
             };
             let mut differing = merged(["login.json", "media.json"], [first, second]);
@@ -412,37 +421,37 @@ mod tests {
 
     #[test]
     fn files_on_different_hosts_keep_their_servers() {
-        let dir = scratch("hosts");
+        let dir = Files::default();
         let mut b = file("/media", "/v1", &json!({"type": "string"}));
         b["servers"] = json!([{"url": "https://media.example.org/v1"}]);
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
         assert_eq!(v["paths"]["/media"]["servers"][0]["url"], "https://media.example.org/v1");
         assert_eq!(v["paths"]["/login"]["servers"][0]["url"], "{scheme}://{host}{basePath}");
     }
 
     #[test]
     fn one_name_for_two_components_is_an_error() {
-        let dir = scratch("clash");
+        let dir = Files::default();
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "integer"})));
         let mut d = Diagnostics::default();
-        merge(&[a, b], &crate::disk::read, &mut d);
+        merge(&[a, b], &|p| dir.read(p), &mut d);
         assert!(d.iter().any(|x| x.message.contains("`Id` is a different schemas entry")), "{d:?}");
     }
 
     #[test]
     fn one_method_in_two_files_is_an_error() {
-        let dir = scratch("method");
+        let dir = Files::default();
         let id = json!({"type": "string"});
         let mut b = file("/login", "/v3", &id);
         b["paths"]["/login"]["get"]["operationId"] = json!("again");
         let a = write(&dir, "a.json", &file("/login", "/v3", &id));
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b.clone()], &crate::disk::read, &mut d).unwrap();
+        let v = merge(&[a, b.clone()], &|p| dir.read(p), &mut d).unwrap();
         let errors: Vec<(String, String)> = d.iter().map(|x| (x.pointer.clone(), x.message.clone())).collect();
         assert_eq!(
             errors,
@@ -458,13 +467,13 @@ mod tests {
     /// rename one of them.
     #[test]
     fn one_operation_id_in_two_files_asks_for_a_rename() {
-        let dir = scratch("operation-id");
+        let dir = Files::default();
         let id = json!({"type": "string"});
         let mut b = file("/media", "/v3", &id);
         b["paths"]["/media"]["get"]["operationId"] = json!("login");
         let a = write(&dir, "a.json", &file("/login", "/v3", &id));
         let b = write(&dir, "b.json", &b);
-        let Err(d) = crate::generate::generate_all(&[a, b], &crate::emit::Options::default()) else {
+        let Err(d) = crate::generate::generate_from(&[a, b], &crate::emit::Options::default(), &|p| dir.read(p)) else {
             panic!("one operationId in two files must fail")
         };
         let messages: Vec<&str> = d.iter().map(|x| x.message.as_str()).collect();
@@ -480,7 +489,7 @@ mod tests {
     /// Two files on different hosts share a path with different methods. Each method keeps its own file's servers.
     #[test]
     fn methods_of_one_path_keep_the_servers_of_their_file() {
-        let dir = scratch("shared-path");
+        let dir = Files::default();
         let id = json!({"type": "string"});
         let a = file("/login", "/v3", &id);
         let mut b = file("/login", "/v3", &id);
@@ -490,7 +499,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
         assert!(!d.has_errors(), "{d:?}");
         let item = &v["paths"]["/login"];
         let servers = |m: &str| item[m].get("servers").unwrap_or_else(|| &item["servers"]).clone();
@@ -504,8 +513,8 @@ mod tests {
     }
 
     /// Two files share `/login`: `a` has `GET` and `b` has `POST`. `edit_a` and `edit_b` change their path items.
-    fn shared_path(test: &str, edit_a: impl Fn(&mut Value), edit_b: impl Fn(&mut Value)) -> (Value, Diagnostics) {
-        let dir = scratch(test);
+    fn shared_path(edit_a: impl Fn(&mut Value), edit_b: impl Fn(&mut Value)) -> (Value, Diagnostics) {
+        let dir = Files::default();
         let id = json!({"type": "string"});
         let mut a = file("/login", "/v3", &id);
         let mut b = file("/login", "/v3", &id);
@@ -516,7 +525,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
         (v["paths"]["/login"].clone(), d)
     }
 
@@ -527,11 +536,11 @@ mod tests {
     #[test]
     fn a_field_of_one_file_stays_with_its_operations() {
         let q = json!([{"name": "q", "in": "query", "schema": {"type": "string"}}]);
-        let (item, d) = shared_path("later-only", |_| {}, |b| b["parameters"] = q.clone());
+        let (item, d) = shared_path(|_| {}, |b| b["parameters"] = q.clone());
         assert!(!d.has_errors(), "{d:?}");
         assert_eq!((names(&item["get"]), names(&item["post"])), (vec![], vec!["q"]), "{item:#}");
         assert!(item.get("parameters").is_none(), "on the path item it would reach `GET`: {item:#}");
-        let (item, _) = shared_path("earlier-only", |a| a["parameters"] = q.clone(), |_| {});
+        let (item, _) = shared_path(|a| a["parameters"] = q.clone(), |_| {});
         assert_eq!((names(&item["get"]), names(&item["post"])), (vec!["q"], vec![]), "{item:#}");
         assert!(item.get("parameters").is_none(), "{item:#}");
     }
@@ -539,7 +548,6 @@ mod tests {
     #[test]
     fn path_parameters_add_to_those_of_an_operation() {
         let (item, _) = shared_path(
-            "parameters",
             |_| {},
             |b| {
                 b["parameters"] = json!([{"name": "q", "in": "query"}, {"name": "id", "in": "query"}]);
@@ -554,7 +562,6 @@ mod tests {
     fn additional_operations_merge_by_method() {
         let op = |id: &str| json!({"operationId": id, "responses": {"204": {"description": "ok"}}});
         let (item, d) = shared_path(
-            "additional",
             |a| a["additionalOperations"] = json!({"COPY": op("copy")}),
             |b| b["additionalOperations"] = json!({"LINK": op("link")}),
         );
@@ -562,7 +569,6 @@ mod tests {
         assert_eq!(item["additionalOperations"]["COPY"]["operationId"], "copy");
         assert_eq!(item["additionalOperations"]["LINK"]["operationId"], "link");
         let (_, d) = shared_path(
-            "additional-clash",
             |a| a["additionalOperations"] = json!({"COPY": op("copy")}),
             |b| b["additionalOperations"] = json!({"COPY": op("again")}),
         );
@@ -572,7 +578,7 @@ mod tests {
 
     #[test]
     fn tags_merge_by_name() {
-        let dir = scratch("tags");
+        let dir = Files::default();
         let id = json!({"type": "string"});
         let mut a = file("/login", "/v3", &id);
         a["tags"] = json!([{"name": "auth"}]);
@@ -581,7 +587,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
         assert_eq!(v["tags"], json!([{"name": "auth"}, {"name": "media"}]));
     }
 
@@ -589,13 +595,13 @@ mod tests {
     /// reaches another's.
     #[test]
     fn each_file_keeps_its_security() {
-        let dir = scratch("security");
+        let dir = Files::default();
         let mut a = file("/login", "/v3", &json!({"type": "string"}));
         a["security"] = json!([{"key": []}]);
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "string"})));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
         assert!(v.get("security").is_none(), "{v:#}");
         assert_eq!(v["paths"]["/login"]["get"]["security"], json!([{"key": []}]), "{:#}", v["paths"]);
         assert!(v["paths"]["/media"]["get"].get("security").is_none(), "{:#}", v["paths"]);
@@ -605,7 +611,7 @@ mod tests {
     /// callbacks, inline or by `$ref`.
     #[test]
     fn each_file_keeps_its_security_on_every_operation() {
-        let dir = scratch("security-deep");
+        let dir = Files::default();
         let op = |id: &str| json!({"operationId": id, "responses": {"204": {"description": "ok"}}});
         let callback = json!({"{$request.body#/url}": {"post": op("cb_inline")}});
         let mut a = file("/login", "/v3", &json!({"type": "string"}));
@@ -618,7 +624,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "string"})));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &crate::disk::read, &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
         let key = json!([{"key": []}]);
         assert_eq!(v["components"]["pathItems"]["Secret"]["get"]["security"], key, "{v:#}");
         assert_eq!(v["components"]["callbacks"]["Done"]["{$request.body#/done}"]["post"]["security"], key, "{v:#}");
@@ -628,12 +634,12 @@ mod tests {
 
     #[test]
     fn a_diagnostic_names_its_file() {
-        let dir = scratch("located");
+        let dir = Files::default();
         let id = json!({"$ref": "#/components/schemas/Nope"});
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &file("/media", "/v3", &id));
         let mut d = Diagnostics::default();
-        merge(&[a, b.clone()], &crate::disk::read, &mut d);
+        merge(&[a, b.clone()], &|p| dir.read(p), &mut d);
         let prefix = format!("{}#/", b.display());
         assert!(!d.is_empty() && d.iter().all(|x| x.pointer.starts_with(&prefix)), "{d:?}");
     }
@@ -641,14 +647,14 @@ mod tests {
     #[test]
     fn a_variable_that_changes_the_base_path_keeps_the_servers() {
         let with = |var: &str, alternatives: Value| {
-            let dir = scratch(&format!("variable-{var}"));
+            let dir = Files::default();
             let id = json!({"type": "string"});
             let mut a = file("/login", "/v3", &id);
             a["servers"][0]["variables"][var]["enum"] = alternatives;
             let a = write(&dir, "a.json", &a);
             let b = write(&dir, "b.json", &file("/media", "/v1", &id));
             let mut d = Diagnostics::default();
-            merge(&[a, b], &crate::disk::read, &mut d).unwrap()
+            merge(&[a, b], &|p| dir.read(p), &mut d).unwrap()
         };
         let folded = with("scheme", json!(["https", "http"]));
         assert!(folded["paths"]["/v3/login"].is_object(), "the scheme changes only the host: {:#}", folded["paths"]);
