@@ -40,6 +40,7 @@ mod layers;
 mod observability;
 mod recipes;
 mod schemas;
+mod split;
 mod uploads;
 mod webhooks;
 mod websocket;
