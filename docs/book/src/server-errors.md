@@ -1,5 +1,7 @@
 # Errors
 
+Give every error of your API one body, whether your handler or the server answers.
+
 The server answers some requests without a handler: no route, an invalid body, missing credentials. An `Err` from a handler or a layer is answered in the same way. All of these answers go through one function of your `Api`, `error_response`, so your API has one error format.
 
 ## What the server answers by itself
@@ -91,3 +93,5 @@ A layer inside the server needs nothing: its errors already go through `error_re
 Put CORS outside. An operation layer runs after routing and the credentials, so a `404` or a `401` would go out without the CORS headers, and a browser would hide the error from your web app.
 
 [Layers](layers.md#build-the-router) shows layers inside and outside in one server.
+
+Next: [layers](layers.md).

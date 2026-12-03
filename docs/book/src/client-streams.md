@@ -99,3 +99,5 @@ A stream of server-sent events reconnects by itself and resumes after the last e
 ```
 
 [Request handling](request-handling.md#how-a-stream-of-events-reconnects) describes when the stream waits, retries and ends.
+
+Next: [OAuth2 on the client](client-oauth.md).

@@ -76,3 +76,5 @@ Only a string whose constraints are `minLength` and `maxLength` has `from_static
 ## More rules
 
 [Schema rules](schema-rules.md) covers defaults, how each keyword applies and rules about a whole value such as `dependentRequired`.
+
+Next: [string formats](types-formats.md).

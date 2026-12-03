@@ -1,5 +1,7 @@
 # Client
 
+Call your API from Rust with the generated client.
+
 The generated `Client` has one method per operation. Each method returns exactly the responses that the description declares. The examples call the catalog of the [tutorial](tutorial-server.md).
 
 ## Create a client
@@ -136,3 +138,5 @@ A `links` entry of a response becomes a typed struct that fills the parameters o
 
 - [Run the client in the browser](recipe-browser.md)
 - [Send and receive a callback](recipe-callbacks.md)
+
+Next: [streams on the client](client-streams.md).

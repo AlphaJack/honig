@@ -1,5 +1,7 @@
 # Unions
 
+Work with a value that may have one of several shapes.
+
 A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead: [Objects that overlap](#objects-that-overlap).
 
 ## Use a union in Rust
@@ -91,3 +93,5 @@ This is `enum Note { Integer(i64), Other(serde_json::Value) }`. The value `true`
 ## More rules
 
 `generate` warns about branches that overlap. [Schema rules](schema-rules.md#ambiguous-branches) explains each warning, and also `if`/`then` schemas, generic schemas and schemas that refer to themselves.
+
+Next: [your own types](types-custom.md).
