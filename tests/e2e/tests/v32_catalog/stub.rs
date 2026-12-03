@@ -1,4 +1,4 @@
-//! A client function tested against a fake server: a typed `Api` that answers what the test needs, in memory.
+//! A client function tested against a stub server: a typed `Api` that returns the answers the test needs, in memory.
 
 use honig::http::StatusCode;
 
@@ -13,11 +13,11 @@ async fn product_name(client: &api::Client, id: i64) -> Result<Option<String>, a
     })
 }
 
-// ANCHOR: fake
+// ANCHOR: stub
 /// A catalog with one jar, 7. The compiler checks each answer against the description, as it does for the real server.
-struct Fake;
+struct SingleJar;
 
-impl api::Api for Fake {
+impl api::Api for SingleJar {
     async fn get_product(
         &self,
         params: ops::get_product::Params,
@@ -29,7 +29,7 @@ impl api::Api for Fake {
             _ => ops::get_product::Response::NotFound(types::Error::new("no such product")),
         })
     }
-    // ANCHOR_END: fake
+    // ANCHOR_END: stub
 
     type Bearer = ();
 
@@ -58,11 +58,12 @@ impl api::Api for Fake {
     no_back_office!();
 }
 
-// ANCHOR: fake-test
+// ANCHOR: stub-test
 #[tokio::test]
 async fn the_name_of_a_product_comes_from_the_catalog() {
-    let client = api::Client::new(api::Server::new(Fake).into_service()).with_bearer("any");
+    let server = api::Server::new(SingleJar);
+    let client = api::Client::new(server.into_service()).with_bearer("any");
     assert_eq!(product_name(&client, 7).await.unwrap().as_deref(), Some("Acacia honey"));
     assert_eq!(product_name(&client, 8).await.unwrap(), None);
 }
-// ANCHOR_END: fake-test
+// ANCHOR_END: stub-test
