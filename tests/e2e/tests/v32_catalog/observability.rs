@@ -94,12 +94,10 @@ fn a_request_continues_the_callers_trace() {
 }
 
 // ANCHOR: axum-fallback
-/// An axum router whose undeclared paths reach the server too. They then get its 404 in the error schema and a wide
-/// event. Leave the fallback out to give those paths to routes of your own.
+/// An axum router whose every path reaches the server: an undeclared one gets its 404 in the error schema and a wide
+/// event. Routes of your own added with `.route(..)` still win over the fallback.
 fn with_fallback() -> axum::Router {
-    let catalog = Arc::new(Shop::default());
-    let server = || api::Server::new(Arc::clone(&catalog));
-    server().into_router().fallback_service(server().into_service())
+    axum::Router::new().fallback_service(api::Server::new(Shop::default()).into_service())
 }
 // ANCHOR_END: axum-fallback
 
@@ -114,6 +112,9 @@ fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
         (&"not_found".into(), &404.into())
     );
     assert!(records[0].get("operation").is_none(), "{records:?}");
+    let declared = axum::http::Request::get("/products/7").body(axum::body::Body::empty()).unwrap();
+    let resp = honig::block_on(with_fallback().oneshot(declared)).unwrap();
+    assert_ne!(resp.status(), 404, "a declared path reaches its operation");
 }
 
 /// The event records why the request was refused and the body of the error. A layer's 401 is `unauthorized`.
