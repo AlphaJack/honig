@@ -139,7 +139,7 @@ jobs:
           mdbook build docs/book
       # The playground is a workspace of its own, so no other step builds it for the host.
       - name: Test the playground
-        run: cargo test --manifest-path docs/playground/Cargo.toml
+        run: cargo test --manifest-path docs/playground/Cargo.toml --locked
 
   # Each runtime feature alone and no features. `--workspace` turns on every feature that the e2e crate asks for. So only
   # this job finds a missing `cfg` or a test without the feature that it needs. Three shards split the features.
