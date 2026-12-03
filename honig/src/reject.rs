@@ -8,7 +8,7 @@ use crate::{ApiError, ClientError, Message, Response, Violation};
 
 /// Request bodies larger than this get `413` from the server adapters
 /// unless the server's `max_body_bytes` says otherwise.
-pub const BODY_LIMIT: usize = 16 * 1024 * 1024;
+pub const BODY_LIMIT: usize = 16 << 20;
 
 /// Why the server answered with an error. Each reason has its own status. The [`Rejection`] that the server's
 /// `error_response` renders contains it (default: RFC 9457 `problem+json`).
