@@ -415,6 +415,7 @@ impl Builder<'_> {
         // none of them.
         let texts: Vec<String> = variants.iter().map(|(b, _)| b.to_string()).collect();
         let rank = |i: usize| texts.iter().filter(|t| texts.get(i).is_some_and(|own| *t < own)).count() + 1;
+        let first = self.defs.len();
         let mut named = vec![];
         for (i, (b, bptr)) in variants.iter().enumerate() {
             // `null` is the `Other` fallback of the union and not the payload of a variant.
@@ -473,6 +474,7 @@ impl Builder<'_> {
         };
         let hints: Vec<Option<String>> = variants.iter().map(|(b, _)| branch_hint(b)).collect();
         self.name_by_tag(&mut out, name, fallback, &hints);
+        self.name_by_kind(&mut out, name, first);
         Some(Kind::Union(Union { variants: out, mode, open, rest: false, exclusive: key == "oneOf" }))
     }
 
@@ -518,25 +520,76 @@ impl Builder<'_> {
             if !generic || new.is("other") || taken.contains(&new.key()) {
                 continue;
             }
-            // The variant's type and the types nested in it share its old prefix.
-            let (from, to) = (parent.and(&v.name), parent.and(&new));
-            for d in 0..self.defs.len() {
-                let own = &self.defs[d].name;
-                let renamed = if *own == from {
-                    Some(to.clone())
-                } else {
-                    own.after(&from)
-                        .filter(|rest| !rest.words()[0].starts_with(|c: char| c.is_ascii_digit()))
-                        .map(|rest| to.and(&rest))
-                };
-                if let Some(renamed) = renamed {
-                    self.defs[d].name = unique(renamed, &mut self.names);
-                }
-            }
             taken.remove(&v.name.key());
             taken.insert(new.key());
-            v.name = new;
+            self.rename_variant(parent, v, new);
         }
+    }
+
+    /// Names the variants that neither a title, a tag nor a hint named after their JSON kind and their rank among
+    /// the branches of that kind: `Object1`, `Object2`, `String1`. The rank follows the schema text, so a reorder
+    /// renames nothing.
+    pub(super) fn name_by_kind(&mut self, out: &mut [Variant], parent: &Name, first: usize) {
+        let mut taken: BTreeSet<String> = out.iter().map(|v| v.name.key()).collect();
+        let mut left: Vec<usize> = (0..out.len()).filter(|i| out[*i].name.is_numbered("variant")).collect();
+        left.sort_by_key(|i| out[*i].name.words()[0].trim_start_matches("variant").parse::<usize>().ok());
+        let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+        // The old word of each variant to its old and its new name.
+        let mut renames: BTreeMap<String, (Name, Name)> = BTreeMap::new();
+        for i in left {
+            let kind = match self.space_kind(&out[i].ty) {
+                JsonKind::Null => "Null",
+                JsonKind::Bool => "Bool",
+                JsonKind::Integer => "Integer",
+                JsonKind::Number => "Number",
+                JsonKind::String => "String",
+                JsonKind::Array => "Array",
+                JsonKind::Object => "Object",
+                JsonKind::Any => "Value",
+            };
+            let new = loop {
+                let count = counts.entry(kind).or_default();
+                *count += 1;
+                let new = Name::new(&format!("{kind}{count}"));
+                if !taken.contains(&new.key()) {
+                    break new;
+                }
+            };
+            taken.insert(new.key());
+            let old = std::mem::replace(&mut out[i].name, new.clone());
+            renames.insert(old.words()[0].clone(), (old, new));
+        }
+        if renames.is_empty() {
+            return;
+        }
+        // One pass over the types that the branches of this union created: each variant's type and the types nested
+        // in it share its old prefix.
+        for d in first..self.defs.len() {
+            let Some(rest) = self.defs[d].name.after(parent) else { continue };
+            let Some((old, new)) = renames.get(&rest.words()[0]) else { continue };
+            let renamed = rest.after(old).map_or_else(|| parent.and(new), |nested| parent.and(new).and(&nested));
+            self.defs[d].name = unique(renamed, &mut self.names);
+        }
+    }
+
+    /// Renames `v` to `new`, with its type and the types nested in it: they share its old prefix.
+    fn rename_variant(&mut self, parent: &Name, v: &mut Variant, new: Name) {
+        // The variant's type and the types nested in it share its old prefix.
+        let (from, to) = (parent.and(&v.name), parent.and(&new));
+        for d in 0..self.defs.len() {
+            let own = &self.defs[d].name;
+            let renamed = if *own == from {
+                Some(to.clone())
+            } else {
+                own.after(&from)
+                    .filter(|rest| !rest.words()[0].starts_with(|c: char| c.is_ascii_digit()))
+                    .map(|rest| to.and(&rest))
+            };
+            if let Some(renamed) = renamed {
+                self.defs[d].name = unique(renamed, &mut self.names);
+            }
+        }
+        v.name = new;
     }
 
     pub(super) fn union_mode(
