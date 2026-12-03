@@ -65,6 +65,7 @@ fn items() -> usize {
     (size() / ITEM).max(1)
 }
 
+/// The entries of the manifest at [`SIZE`]: one photo path each.
 pub fn manifest() -> Vec<String> {
     (0..(size() / ENTRY).max(1)).map(|i| format!("photos/product-{i:08}.jpg")).collect()
 }
@@ -93,13 +94,13 @@ impl mp::api::Api for Scans {
     ) -> impl Future<Output = Result<mp::api::operations::put_icon::Response, mp::api::ApiError>> + Send {
         unused()
     }
-    async fn upload_scan(
+    fn upload_scan(
         &self,
         p: mp::api::operations::upload_scan::Params,
         _: &mp::api::Context<'_>,
-    ) -> Result<mp::api::operations::upload_scan::Response, mp::api::ApiError> {
+    ) -> impl Future<Output = Result<mp::api::operations::upload_scan::Response, mp::api::ApiError>> + Send {
         std::hint::black_box(p.body.scan.bytes.len());
-        Ok(mp::api::operations::upload_scan::Response::NoContent)
+        std::future::ready(Ok(mp::api::operations::upload_scan::Response::NoContent))
     }
     fn deploy(
         &self,
@@ -120,7 +121,7 @@ impl up::api::Api for Files {
     ) -> Result<up::api::operations::put_file::Response, up::api::ApiError> {
         let mut body = p.body;
         let (mut bytes, mut chunks) = (0, 0);
-        while let Some(chunk) = futures_util::StreamExt::next(&mut body).await {
+        while let Some(chunk) = body.next().await {
             bytes += chunk?.len();
             chunks += 1;
         }
@@ -132,28 +133,32 @@ impl up::api::Api for Files {
 struct Exports;
 
 impl dl::api::Api for Exports {
-    async fn get_export(
+    fn get_export(
         &self,
         _: dl::api::operations::get_export::Params,
         _: &dl::api::Context<'_>,
-    ) -> Result<dl::api::operations::get_export::Response, dl::api::ApiError> {
+    ) -> impl Future<Output = Result<dl::api::operations::get_export::Response, dl::api::ApiError>> + Send {
         let blob = Blob::stream(futures_util::stream::iter(chunks()));
-        Ok(dl::api::operations::get_export::Response::Ok(blob))
+        std::future::ready(Ok(dl::api::operations::get_export::Response::Ok(blob)))
     }
-    async fn get_manifest(
+    fn get_manifest(
         &self,
         _: dl::api::operations::get_manifest::Params,
         _: &dl::api::Context<'_>,
-    ) -> Result<dl::api::operations::get_manifest::Response, dl::api::ApiError> {
-        Ok(dl::api::operations::get_manifest::Response::Ok { body: manifest(), etag: None, last_modified: None })
+    ) -> impl Future<Output = Result<dl::api::operations::get_manifest::Response, dl::api::ApiError>> + Send {
+        std::future::ready(Ok(dl::api::operations::get_manifest::Response::Ok {
+            body: manifest(),
+            etag: None,
+            last_modified: None,
+        }))
     }
-    async fn replace_manifest(
+    fn replace_manifest(
         &self,
         p: dl::api::operations::replace_manifest::Params,
         _: &dl::api::Context<'_>,
-    ) -> Result<dl::api::operations::replace_manifest::Response, dl::api::ApiError> {
+    ) -> impl Future<Output = Result<dl::api::operations::replace_manifest::Response, dl::api::ApiError>> + Send {
         std::hint::black_box(p.body.len());
-        Ok(dl::api::operations::replace_manifest::Response::NoContent)
+        std::future::ready(Ok(dl::api::operations::replace_manifest::Response::NoContent))
     }
     fn get_thumbnail(
         &self,
@@ -167,19 +172,19 @@ impl dl::api::Api for Exports {
 struct Hives;
 
 impl sse::api::Api for Hives {
-    async fn hive_stream(
+    fn hive_stream(
         &self,
         _: &sse::api::Context<'_>,
-    ) -> Result<sse::api::operations::hive_stream::Response, sse::api::ApiError> {
+    ) -> impl Future<Output = Result<sse::api::operations::hive_stream::Response, sse::api::ApiError>> + Send {
         let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
-        Ok(sse::api::operations::hive_stream::Response::Ok(items))
+        std::future::ready(Ok(sse::api::operations::hive_stream::Response::Ok(items)))
     }
-    async fn hive_lines(
+    fn hive_lines(
         &self,
         _: &sse::api::Context<'_>,
-    ) -> Result<sse::api::operations::hive_lines::Response, sse::api::ApiError> {
+    ) -> impl Future<Output = Result<sse::api::operations::hive_lines::Response, sse::api::ApiError>> + Send {
         let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
-        Ok(sse::api::operations::hive_lines::Response::Ok(items))
+        std::future::ready(Ok(sse::api::operations::hive_lines::Response::Ok(items)))
     }
     fn hive_updates(
         &self,
@@ -211,12 +216,12 @@ impl sse::api::Api for Hives {
 struct Shipments;
 
 impl xml::api::Api for Shipments {
-    async fn create_shipment(
+    fn create_shipment(
         &self,
         p: xml::api::operations::create_shipment::Params,
         _: &xml::api::Context<'_>,
-    ) -> Result<xml::api::operations::create_shipment::Response, xml::api::ApiError> {
-        Ok(xml::api::operations::create_shipment::Response::Created(p.body))
+    ) -> impl Future<Output = Result<xml::api::operations::create_shipment::Response, xml::api::ApiError>> + Send {
+        std::future::ready(Ok(xml::api::operations::create_shipment::Response::Created(p.body)))
     }
 }
 
@@ -261,12 +266,12 @@ impl val::api::Api for Members {
     ) -> impl Future<Output = Result<val::api::operations::login::Response, val::api::ApiError>> + Send {
         not_here()
     }
-    async fn add_customer(
+    fn add_customer(
         &self,
         _: val::api::operations::add_customer::Params,
         _: &val::api::Context<'_>,
-    ) -> Result<val::api::operations::add_customer::Response, val::api::ApiError> {
-        Ok(val::api::operations::add_customer::Response::Created)
+    ) -> impl Future<Output = Result<val::api::operations::add_customer::Response, val::api::ApiError>> + Send {
+        std::future::ready(Ok(val::api::operations::add_customer::Response::Created))
     }
     fn add_badge(
         &self,
@@ -355,26 +360,35 @@ async fn baseline_lines() -> Response {
 }
 
 /// The `sh:shipment` root, its namespace declared on it, as the generated side writes it.
-#[derive(serde::Deserialize, serde::Serialize)]
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
 #[serde(rename = "sh:shipment")]
 pub struct Shipment {
+    /// The URI of the `sh` prefix.
     #[serde(rename = "@xmlns:sh")]
     pub namespace: String,
+    /// The `id` attribute.
     #[serde(rename = "@id")]
     pub id: i64,
+    /// Who receives it.
     pub recipient: String,
+    /// Its parcels, wrapped in one element.
     pub parcels: Parcels,
 }
 
-#[derive(serde::Deserialize, serde::Serialize)]
+/// The `parcels` element around each `parcel`.
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
 pub struct Parcels {
+    /// Each `parcel` element.
     #[serde(default)]
     pub parcel: Vec<Parcel>,
 }
 
-#[derive(serde::Deserialize, serde::Serialize)]
+/// One parcel of a shipment.
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
 pub struct Parcel {
+    /// Its label.
     pub name: String,
+    /// Its weight, when known.
     pub grams: Option<i64>,
 }
 
@@ -506,12 +520,17 @@ pub fn bench_table(head: &'static str, base: &'static str, sample: &str) -> Tabl
 }
 
 /// One row of a bench: a kind of path at a size, both sides as measured, their ratio and the budget of the kind.
+#[derive(Debug)]
 pub struct Measured {
+    /// The name of the kind of path.
     pub path: &'static str,
+    /// The payload in bytes.
     pub size: usize,
     /// The generated side and its baseline, as the table shows them.
     pub sides: [String; 2],
+    /// The generated side over its baseline.
     pub ratio: f64,
+    /// The budget of the ratio.
     pub max: f64,
 }
 
@@ -544,7 +563,9 @@ pub fn finish(
     if failed.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
 }
 
-/// Prints `rows` by path and then by size, so the sizes of one kind sit together, with an empty line between kinds.
+/// Prints `rows` by path and then by size.
+///
+/// The sizes of one kind sit together, with an empty line between kinds.
 /// With `results`, each ratio stands beside the one that `main` measured, and is kept there for the next run on `main`.
 /// Returns each row over its budget.
 pub fn print_rows(table: &Table, mut rows: Vec<Measured>, mut results: Option<&mut Results>) -> Vec<String> {
@@ -580,12 +601,16 @@ pub fn print_rows(table: &Table, mut rows: Vec<Measured>, mut results: Option<&m
     over
 }
 
-/// One kind of path, the request that it gets at one size, and its budgets against its baseline. The allocation budget
+/// One kind of path, the request that it gets at one size, and its budgets against its baseline.
+///
+/// The allocation budget
 /// is the most that the kind makes at any of [`BENCH_SIZES`], rounded up to the next 0.05: counts are the same on every
 /// run, so it needs no margin. The time budget is the worst ratio of the kind in the CI runs so far and a tenth more,
 /// rounded up to the next 0.05: ratios differ between machines, so they come from the runner that enforces them. Lower
 /// a budget when a change makes the kind cheaper.
+#[derive(Debug)]
 pub struct Path {
+    /// The kind of path, as the tables show it.
     pub name: &'static str,
     method: &'static str,
     uri: &'static str,
@@ -709,7 +734,9 @@ pub async fn same_answer(generated: &Router, baseline: &Router, path: &Path) -> 
 /// baselines make none.
 pub const SERVER_LOCKS: u64 = 1;
 
-/// The allocations of a `std::sync::Mutex` on its first lock. Where std builds it on a pthread mutex (Apple targets)
+/// The allocations of a `std::sync::Mutex` on its first lock.
+///
+/// Where std builds it on a pthread mutex (Apple targets)
 /// it boxes one: 1. Where it builds it on a futex (Linux, the CI) none: 0. Honig makes a few per request.
 pub fn lock_box() -> u64 {
     let lock = std::sync::Mutex::new(());
@@ -753,15 +780,19 @@ async fn round(once: &impl AsyncFn(), n: u32) -> Duration {
 }
 
 /// What [`times`] measured: each side's median time of one request and the median ratio of the two.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Timing {
+    /// The median time of one generated request.
     pub generated: Duration,
+    /// The median time of one baseline request.
     pub baseline: Duration,
     /// How many times the time of its baseline the generated path needs.
     pub ratio: f64,
 }
 
-/// Times `rounds` pairs of rounds: one of the generated side, then one of its baseline. A round lasts about `length`
+/// Times `rounds` pairs of rounds: one of the generated side, then one of its baseline.
+///
+/// A round lasts about `length`
 /// for the baseline. The ratio is the median of the ratios of each pair: a stall of the machine slows the two rounds of
 /// a pair alike or one pair only, so it barely moves the median.
 pub async fn times(generated: &Router, baseline: &Router, path: &Path, rounds: usize, length: Duration) -> Timing {
@@ -796,6 +827,10 @@ pub async fn times_of(head: &impl AsyncFn(), base: &impl AsyncFn(), rounds: usiz
 }
 
 /// Honig that requests are served on. One thread: the allocations that it counts are the request's.
+///
+/// # Panics
+///
+/// When tokio cannot build it.
 pub fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a tokio runtime")
 }
