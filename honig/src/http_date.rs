@@ -199,7 +199,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .map(|d| i64::try_from(d.as_secs()).unwrap_or(0))
             .unwrap_or_default();
-        let this_year = civil_year(now.div_euclid(86_400));
+        let this_year = civil_year(now.div_euclid(DAY_SECONDS));
         assert_eq!(two_digit_year(this_year % 100), this_year);
         assert_eq!(two_digit_year((this_year + 51) % 100), this_year + 51 - 100);
         assert_eq!(two_digit_year((this_year + 50) % 100), this_year + 50);

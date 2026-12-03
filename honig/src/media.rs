@@ -122,7 +122,7 @@ fn quality(v: &str) -> Option<u16> {
     if frac.len() > DECIMALS || !frac.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let thousandths: u16 = format!("{frac:0<3}").parse().ok()?;
+    let thousandths: u16 = format!("{frac:0<DECIMALS$}").parse().ok()?;
     match whole {
         "0" => Some(thousandths),
         "1" if thousandths == 0 => Some(FULL),
