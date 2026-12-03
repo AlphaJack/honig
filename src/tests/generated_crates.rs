@@ -59,16 +59,15 @@ fn a_binary_server_builds_without_warnings() {
     assert!(status.success(), "a binary server has warnings");
 }
 
-/// An `anyOf` whose branches each declare a property that the other lacks ties on a value of both. With
-/// `keep_unknown_properties = true` the branch that it decodes as keeps the other's property too, so it encodes back
-/// whole.
+/// An `anyOf` whose branches each declare a property that the other lacks decodes a value of both into both, so it
+/// encodes back whole.
 #[test]
 #[ignore = "compiles generated crates"]
-fn an_any_of_tie_keeps_every_member_with_keep_unknown_properties() {
+fn an_any_of_tie_encodes_back_whole() {
     let object = |extra: &str| serde_json::json!({"type": "object", "properties": {"name": {"type": "string"}, extra: {"type": "string"}}});
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
         "components": {"schemas": {"Listing": {"anyOf": [object("color"), object("price")]}}}});
-    let opts = crate::emit::Options { keep_unknown: true, tests: false, ..crate::emit::Options::default() };
+    let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
     let test = r##"#[test]
 fn a_tie_encodes_back_whole() {
     let text = r#"{"name":"Acacia honey","color":"black","price":"900"}"#;

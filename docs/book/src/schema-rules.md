@@ -74,7 +74,8 @@ A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.
 | Description | At generation | At run time | Fix |
 |---|---|---|---|
 | One object branch of an `anyOf` declares every property of another. | Nothing. | The value decodes as the branch that keeps all of its properties. Nothing is lost. | None needed. |
-| Two object branches of an `anyOf` each declare a property that the other lacks. | Warning. | Silent for a value with both properties. It decodes as the first branch, and the property of the second is dropped. | Make the branches differ. See the list below. |
+| Two object branches of an `anyOf` of objects only each declare a property that the other lacks. | Nothing. | The type is a struct of one `Option` per branch, and a value decodes into every branch that accepts it ([Objects that overlap](types-unions.md#objects-that-overlap)). | None needed. |
+| The same, in an `anyOf` that also has a branch of another kind. | Warning. | Silent for a value with both properties. It decodes as the first branch, and the property of the second is dropped. | Make the branches differ. See the list below. |
 | One value can match two object branches of a `oneOf` without a discriminator. | Warning. | Error for such a value: `matches 2 of oneOf, not exactly one`. | Make the branches differ. See the list below. |
 | Only the discriminator property separates the branches of a `oneOf`, and no branch pins it. | Warning. | Error for a value that fits both branches: `matches 2 of oneOf, not exactly one`. A server answers `400`. A value that fits one branch decodes. | Pin the property with `const` in each branch. |
 | Two branches of a `oneOf` are the same schema except for annotations such as `title`. | Warning. | Error for every value of that schema, with the same message. Values of the other branches decode. | Remove one of the two branches. |
