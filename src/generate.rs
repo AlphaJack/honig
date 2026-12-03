@@ -186,6 +186,11 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
         }
     };
     diagnostics.0.extend(rust::warnings(api, opts));
+    if let Some(kept) = rust::kept_pointers(&loaded.doc.root, api, opts) {
+        let reached = |p: &str| kept.iter().any(|k| p == k || p.starts_with(&format!("{k}/")));
+        let filtered = |p: &str| ["/paths/", "/webhooks/", "/components/"].iter().any(|s| p.starts_with(s));
+        diagnostics.0.retain(|d| d.level == crate::diag::Level::Error || !filtered(&d.pointer) || reached(&d.pointer));
+    }
     let (operations, types) = rust::counts(api, opts);
     Ok(Generated {
         handlers,

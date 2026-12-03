@@ -579,6 +579,24 @@ fn an_unknown_operation_id_fails_generation() {
     assert_eq!((all.operations, all.types), (2, 2));
 }
 
+/// A module filtered with `operations` warns only about what it keeps: a schema that only a left-out operation reaches
+/// gets no warning.
+#[test]
+fn a_filtered_module_warns_only_about_what_it_keeps() {
+    let shelf = json!({"200": {"description": "ok", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Shelf"}}}}});
+    let paths = json!({"/a": {"get": {"operationId": "getA", "responses": {"204": {"description": "ok"}}}},
+        "/b": {"get": {"operationId": "getB", "responses": shelf}}});
+    let schemas = json!({"schemas": {"Shelf": {"items": {"type": "string"}}}});
+    let warned = |names: Option<Vec<String>>| {
+        let opts = Options { operations: names, ..Options::default() };
+        let made = common::generate(&doc(&paths, &schemas), &[], &opts).expect("generates");
+        made.diagnostics.iter().any(|d| d.pointer.starts_with("/components/schemas/Shelf"))
+    };
+    assert!(warned(None));
+    assert!(warned(Some(vec!["getB".to_owned()])));
+    assert!(!warned(Some(vec!["getA".to_owned()])));
+}
+
 /// A key of `derives` that names no generated type fails generation: after a rename of a schema the derive (a marker
 /// such as a zeroize derive) would vanish without a word. `*` and a type's name stay valid.
 #[test]
