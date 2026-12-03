@@ -21,4 +21,4 @@ This stack caches with `http-cache-reqwest` and retries with `reqwest-retry`:
 
 ## Transports without a middleware stack
 
-`UreqTransport` and the `GlooTransport` of the browser have no middleware stack. They're tower services, so tower layers wrap them. See [Write your own transport](adapters.md#write-your-own-transport).
+`UreqTransport` and the `GlooTransport` of the browser have no middleware stack. They're tower services, so tower layers wrap them. See [Set timeouts and headers](adapters.md#set-timeouts-and-headers).
