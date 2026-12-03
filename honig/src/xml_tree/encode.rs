@@ -323,21 +323,36 @@ struct Fields<'o, 'n> {
     extra: &'n str,
     /// The fields of the shape. None without one: every property is then one that it does not list.
     shape: &'static [XmlField<XmlNode>],
-    mode: Mode,
-    /// `nodeType: none`: only the text and the elements, inside the element of the parent.
-    inline: bool,
-    /// Streamed: the start tag still accepts attributes.
+    /// The key of the map entry whose value comes next.
+    key: Option<String>,
+    way: Way,
+}
+
+/// How the fields of an element are written.
+enum Way {
+    Streamed(Streamed),
+    Ordered(Ordered),
+}
+
+/// The fields written as they come.
+struct Streamed {
+    /// The start tag still accepts attributes.
     open: bool,
-    /// Streamed: the index in the shape of the last attribute, text and element written.
+    /// The index in the shape of the last attribute, text and element written.
     attribute: Option<usize>,
     text: Option<usize>,
     element: Option<usize>,
-    /// Ordered: what each field of the shape rendered and each property that it does not list by name. Those keep
-    /// the order of a `serde_json::Map`, as in a `Value`: sorted by name, or as they came with `preserve_order`.
+}
+
+/// The fields rendered into slots and written at the end of the element.
+struct Ordered {
+    /// `nodeType: none`: only the text and the elements, inside the element of the parent.
+    inline: bool,
+    /// What each field of the shape rendered.
     slots: Vec<Option<String>>,
+    /// Each property that the shape does not list by name. They keep the order of a `serde_json::Map`, as in a
+    /// `Value`: sorted by name, or as they came with `preserve_order`.
     unlisted: Map<String, Value>,
-    /// The key of the map entry whose value comes next.
-    key: Option<String>,
 }
 
 /// Returns whether `i` comes after `last` in the shape. It records it.
@@ -357,68 +372,67 @@ impl<'o, 'n> Fields<'o, 'n> {
         inline: bool,
     ) -> Result<Self> {
         let shape = node.map_or(&[][..], |n| n.fields);
-        if mode == Mode::Stream {
-            // A property without a shape is one that no shape lists: they sort by name.
-            if node.is_none() || inline {
-                return other_way();
+        let way = match mode {
+            Mode::Stream => {
+                // A property without a shape is one that no shape lists: they sort by name.
+                if node.is_none() || inline {
+                    return other_way();
+                }
+                write::open(out, tag, extra);
+                Way::Streamed(Streamed { open: true, attribute: None, text: None, element: None })
             }
-            write::open(out, tag, extra);
-        }
-        let slots = if mode == Mode::Ordered { shape.iter().map(|_| None).collect() } else { Vec::new() };
-        Ok(Self {
-            out,
-            tag,
-            extra,
-            shape,
-            mode,
-            inline,
-            open: true,
-            attribute: None,
-            text: None,
-            element: None,
-            slots,
-            unlisted: Map::new(),
-            key: None,
-        })
-    }
-
-    fn end_start_tag(&mut self) {
-        if self.open {
-            self.out.push('>');
-            self.open = false;
-        }
+            Mode::Ordered => {
+                Way::Ordered(Ordered { inline, slots: shape.iter().map(|_| None).collect(), unlisted: Map::new() })
+            }
+        };
+        Ok(Self { out, tag, extra, shape, key: None, way })
     }
 
     fn field<T: Serialize + ?Sized>(&mut self, key: &str, v: &T) -> Result {
         let found = self.shape.iter().enumerate().find(|(_, f)| f.wire == key);
-        match self.mode {
-            Mode::Stream => {
+        match &mut self.way {
+            Way::Streamed(streamed) => {
                 let (i, f) = found.ok_or(Stop::OtherWay)?;
-                self.stream(i, f, v)
+                streamed.field(self.out, i, f, v)
             }
-            Mode::Ordered => match found {
+            Way::Ordered(ordered) => match found {
                 // An inline object keeps only its text and its elements.
-                Some((_, f)) if self.inline && f.attribute() => Ok(()),
+                Some((_, f)) if ordered.inline && f.attribute() => Ok(()),
                 Some((i, f)) => {
-                    if let Some(slot) = self.slots.get_mut(i) {
+                    if let Some(slot) = ordered.slots.get_mut(i) {
                         *slot = rendered(f, v)?;
                     }
                     Ok(())
                 }
-                None if self.inline => Ok(()),
+                None if ordered.inline => Ok(()),
                 None => {
                     let mut s = String::new();
                     let tag = data_tag(key).map_err(Stop::Invalid)?;
                     or_value(&mut s, v, |out, v| v.write(element_in(out, tag, None).into()))?;
-                    self.unlisted.insert(key.to_owned(), Value::String(s));
+                    ordered.unlisted.insert(key.to_owned(), Value::String(s));
                     Ok(())
                 }
             },
         }
     }
+}
+
+impl Streamed {
+    fn end_start_tag(&mut self, out: &mut String) {
+        if self.open {
+            out.push('>');
+            self.open = false;
+        }
+    }
 
     /// Writes field `i` of the shape as it comes.
-    fn stream<T: Serialize + ?Sized>(&mut self, i: usize, f: &'static XmlField<XmlNode>, v: &T) -> Result {
+    fn field<T: Serialize + ?Sized>(
+        &mut self,
+        out: &mut String,
+        i: usize,
+        f: &'static XmlField<XmlNode>,
+        v: &T,
+    ) -> Result {
         if f.inline() {
             return other_way();
         }
@@ -426,36 +440,36 @@ impl<'o, 'n> Fields<'o, 'n> {
             if !self.open || !after(&mut self.attribute, i) {
                 return other_way();
             }
-            let mark = self.out.len();
-            write::attribute_start(self.out, write::field(f));
-            if v.serialize(Scalar { out: self.out, cdata: false })? {
-                write::attribute_end(self.out);
+            let mark = out.len();
+            write::attribute_start(out, write::field(f));
+            if v.serialize(Scalar { out, cdata: false })? {
+                write::attribute_end(out);
             } else {
                 // `null` writes no attribute.
-                self.out.truncate(mark);
+                out.truncate(mark);
             }
             return Ok(());
         }
-        self.end_start_tag();
+        self.end_start_tag(out);
         if f.text() {
             if self.element.is_some() || !after(&mut self.text, i) {
                 return other_way();
             }
-            let mark = self.out.len();
+            let mark = out.len();
             if f.cdata {
-                write::cdata_start(self.out);
+                write::cdata_start(out);
             }
-            if !v.serialize(Scalar { out: self.out, cdata: f.cdata })? {
-                self.out.truncate(mark);
+            if !v.serialize(Scalar { out, cdata: f.cdata })? {
+                out.truncate(mark);
             } else if f.cdata {
-                write::cdata_end(self.out);
+                write::cdata_end(out);
             }
             return Ok(());
         }
         if !after(&mut self.element, i) {
             return other_way();
         }
-        v.serialize(Field { out: self.out, f, mode: Mode::Stream })
+        v.serialize(Field { out, f, mode: Mode::Stream })
     }
 }
 
@@ -567,27 +581,30 @@ impl SerializeStruct for Fields<'_, '_> {
         self.field(key, v)
     }
 
-    fn end(mut self) -> Result {
-        if self.mode == Mode::Stream {
-            self.end_start_tag();
-            write::close(self.out, self.tag);
-            return Ok(());
-        }
+    fn end(self) -> Result {
+        let ordered = match self.way {
+            Way::Streamed(mut streamed) => {
+                streamed.end_start_tag(self.out);
+                write::close(self.out, self.tag);
+                return Ok(());
+            }
+            Way::Ordered(ordered) => ordered,
+        };
         // The slots of one kind of field in the order of the shape.
-        let push = |out: &mut String, slots: &[Option<String>], kind: fn(&XmlField<XmlNode>) -> bool| {
-            for (_, s) in self.shape.iter().zip(slots).filter(|(f, _)| kind(f)) {
+        let push = |out: &mut String, kind: fn(&XmlField<XmlNode>) -> bool| {
+            for (_, s) in self.shape.iter().zip(&ordered.slots).filter(|(f, _)| kind(f)) {
                 out.push_str(s.as_deref().unwrap_or_default());
             }
         };
-        if !self.inline {
+        if !ordered.inline {
             write::open(self.out, self.tag, self.extra);
-            push(self.out, &self.slots, XmlField::attribute);
+            push(self.out, XmlField::attribute);
             self.out.push('>');
         }
-        push(self.out, &self.slots, XmlField::text);
-        push(self.out, &self.slots, XmlField::is_element);
-        if !self.inline {
-            for s in self.unlisted.values().filter_map(Value::as_str) {
+        push(self.out, XmlField::text);
+        push(self.out, XmlField::is_element);
+        if !ordered.inline {
+            for s in ordered.unlisted.values().filter_map(Value::as_str) {
                 self.out.push_str(s);
             }
             write::close(self.out, self.tag);
