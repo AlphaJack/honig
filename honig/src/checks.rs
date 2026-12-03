@@ -907,6 +907,49 @@ mod tests {
         assert_eq!(found, [("/3/b~1c", "is required"), ("/3/d~0e", "is required")]);
     }
 
+    /// The messages that `check` records at the root.
+    fn messages(check: impl FnOnce(&mut Vec<super::Violation>, &super::InstanceLocation<'_>)) -> Vec<String> {
+        let mut out = vec![];
+        check(&mut out, &super::InstanceLocation::Root);
+        out.into_iter().map(|v| v.message).collect()
+    }
+
+    /// A length on a bound is within it. Each bound that it crosses is one violation in the unit of the value.
+    #[test]
+    fn a_length_crosses_only_its_own_bound() {
+        let len = |len| messages(|out, at| super::check_len(out, at, len, Some(2), Some(4), "items"));
+        assert!(len(2).is_empty() && len(4).is_empty());
+        assert_eq!(len(1), ["at least 2 items required, found 1"]);
+        assert_eq!(len(5), ["at most 4 items allowed, found 5"]);
+    }
+
+    /// Buffered items are unique as JSON values are: `1` and `1.0` are one value, members in any order.
+    #[test]
+    fn buffered_items_are_unique_by_json_equality() {
+        let unique = |text: &str| {
+            let items: Vec<crate::tagged::Content<'_>> = serde_json::from_str(text).unwrap();
+            messages(|out, at| super::check_unique_content(out, at, &items)).is_empty()
+        };
+        assert!(unique(r#"[1, 2, {"a": 1}]"#));
+        assert!(!unique("[1, 1.0]"));
+        assert!(!unique(r#"[{"a": 1, "b": 2}, {"b": 2, "a": 1}]"#));
+    }
+
+    /// An `f32` is a multiple by its decimal value, as its JSON text shows it: `0.3` is a multiple of `0.1`.
+    #[test]
+    fn an_f32_is_a_multiple_by_its_decimal_value() {
+        let multiple = |value: f32, of| messages(|out, at| super::check_multiple(out, at, value, of));
+        assert_eq!(multiple(0.3, "0.1"), Vec::<String>::new());
+        assert_eq!(multiple(0.35, "0.1"), ["is not a multiple of 0.1"]);
+        assert_eq!(multiple(f32::NAN, "0.1"), Vec::<String>::new(), "the range check refuses it");
+    }
+
+    /// A value outside an enum lists every allowed value in its order.
+    #[test]
+    fn a_value_outside_an_enum_lists_the_allowed_ones() {
+        assert_eq!(super::not_one_of(&["jar", "comb"]).to_string(), "is not one of `jar`, `comb`");
+    }
+
     #[test]
     fn floats_are_equal_by_value_also_beyond_the_integers() {
         use serde_json::json;
