@@ -198,9 +198,9 @@ fn a_cookie_of_the_jar_meets_the_session_requirement() {
         let answered = service.handle(req);
         async move { Ok::<_, std::convert::Infallible>(answered.await) }
     });
-    // ANCHOR: cookie-jar
-    let client = api::Client::new(transport).with_session(honig::CookieJar).with_csrf("c-ann");
-    // ANCHOR_END: cookie-jar
+    // ANCHOR: cookie-from-transport
+    let client = api::Client::new(transport).with_session_from_transport().with_csrf("c-ann");
+    // ANCHOR_END: cookie-from-transport
     let cart: types::Cart = serde_json::from_str(CART).unwrap();
     let done = honig::block_on(client.checkout(ops::checkout::Params::new(cart))).unwrap();
     assert!(matches!(done, ops::checkout::Response::Created(order) if order.jars == 3));

@@ -73,15 +73,15 @@ impl Client {
     }
     /// API key browser cookie
     #[must_use]
-    pub fn with_cookie_key(
-        mut self,
-        value: impl Into<::honig::CookieCredential>,
-    ) -> Self {
-        self.credentials
-            .insert(
-                "cookie_key".to_owned(),
-                ::honig::__private::cookie_value(value.into()),
-            );
+    pub fn with_cookie_key(mut self, value: impl Into<::honig::Credential>) -> Self {
+        self.credentials.insert("cookie_key".to_owned(), Some(value.into()));
+        self
+    }
+    /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
+    /// layers. The client sends no `Cookie` of its own, and the requirement counts as met.
+    #[must_use]
+    pub fn with_cookie_key_from_transport(mut self) -> Self {
+        self.credentials.insert("cookie_key".to_owned(), None);
         self
     }
     /// OAuth 2.0 authentication
@@ -2975,15 +2975,15 @@ impl WebhookClient {
     }
     /// API key browser cookie
     #[must_use]
-    pub fn with_cookie_key(
-        mut self,
-        value: impl Into<::honig::CookieCredential>,
-    ) -> Self {
-        self.credentials
-            .insert(
-                "cookie_key".to_owned(),
-                ::honig::__private::cookie_value(value.into()),
-            );
+    pub fn with_cookie_key(mut self, value: impl Into<::honig::Credential>) -> Self {
+        self.credentials.insert("cookie_key".to_owned(), Some(value.into()));
+        self
+    }
+    /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
+    /// layers. The client sends no `Cookie` of its own, and the requirement counts as met.
+    #[must_use]
+    pub fn with_cookie_key_from_transport(mut self) -> Self {
+        self.credentials.insert("cookie_key".to_owned(), None);
         self
     }
     /// OAuth 2.0 authentication
