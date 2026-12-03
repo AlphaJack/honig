@@ -19,6 +19,19 @@ fn cargo(verb: &str, out: &Path) -> Command {
     cmd
 }
 
+/// Generates `doc` with `opts` into a new crate `name` and runs `test` as its integration test.
+fn test_crate(name: &str, doc: &serde_json::Value, opts: &crate::emit::Options, test: &str) {
+    let out = fresh(name);
+    std::fs::create_dir_all(out.join("tests")).unwrap();
+    let spec = out.join("openapi.json");
+    std::fs::write(&spec, serde_json::to_vec(doc).unwrap()).unwrap();
+    super::common::new_crate(&spec, &out, name, opts);
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    std::fs::write(out.join("tests").join("test.rs"), test).unwrap();
+    let ran = cargo("test", &out).output().expect("cargo runs");
+    assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
+}
+
 /// A binary that serves an API with webhooks and callbacks builds without warnings: it may serve only part of the API,
 /// so its unused webhook and callback items are no dead code.
 #[test]
@@ -52,16 +65,10 @@ fn a_binary_server_builds_without_warnings() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn an_any_of_tie_keeps_every_member_with_keep_unknown_properties() {
-    let out = fresh("any-of-tie");
     let object = |extra: &str| serde_json::json!({"type": "object", "properties": {"name": {"type": "string"}, extra: {"type": "string"}}});
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
         "components": {"schemas": {"Listing": {"anyOf": [object("color"), object("price")]}}}});
-    std::fs::create_dir_all(out.join("tests")).unwrap();
-    let spec = out.join("openapi.json");
-    std::fs::write(&spec, serde_json::to_vec(&doc).unwrap()).unwrap();
     let opts = crate::emit::Options { keep_unknown: true, tests: false, ..crate::emit::Options::default() };
-    super::common::new_crate(&spec, &out, "any-of-tie", &opts);
-    super::common::use_local_runtime(&out.join("Cargo.toml"));
     let test = r##"#[test]
 fn a_tie_encodes_back_whole() {
     let text = r#"{"name":"Acacia honey","color":"black","price":"900"}"#;
@@ -70,9 +77,7 @@ fn a_tie_encodes_back_whole() {
     assert_eq!(back, serde_json::from_str::<serde_json::Value>(text).unwrap());
 }
 "##;
-    std::fs::write(out.join("tests").join("tie.rs"), test).unwrap();
-    let ran = cargo("test", &out).output().expect("cargo runs");
-    assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
+    test_crate("any-of-tie", &doc, &opts, test);
 }
 
 /// Keywords beside a `$ref` to a checked type are checked on the value that it wraps, which the generated code reads
@@ -80,7 +85,6 @@ fn a_tie_encodes_back_whole() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn keywords_beside_a_checked_type_check_its_value() {
-    let out = fresh("beside-checked");
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
         "components": {"schemas": {
             "Sku": {"type": "string", "maxLength": 10},
@@ -88,12 +92,7 @@ fn keywords_beside_a_checked_type_check_its_value() {
             "Line": {"type": "object", "required": ["sku", "quantity"], "properties": {
                 "sku": {"$ref": "#/components/schemas/Sku", "minLength": 3},
                 "quantity": {"$ref": "#/components/schemas/Quantity", "minimum": 1}}}}}});
-    std::fs::create_dir_all(out.join("tests")).unwrap();
-    let spec = out.join("openapi.json");
-    std::fs::write(&spec, serde_json::to_vec(&doc).unwrap()).unwrap();
     let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
-    super::common::new_crate(&spec, &out, "beside-checked", &opts);
-    super::common::use_local_runtime(&out.join("Cargo.toml"));
     let test = r##"#[test]
 fn both_rules_hold() {
     use beside_checked::api::types::Line;
@@ -105,9 +104,7 @@ fn both_rules_hold() {
     assert!(line("ACA-0042", 101).is_err(), "maximum of Quantity");
 }
 "##;
-    std::fs::write(out.join("tests").join("rules.rs"), test).unwrap();
-    let ran = cargo("test", &out).output().expect("cargo runs");
-    assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
+    test_crate("beside-checked", &doc, &opts, test);
 }
 
 /// A `oneOf` decodes a JSON value as it decodes its text. Two branches that only an unpinned discriminator tells apart
@@ -116,7 +113,6 @@ fn both_rules_hold() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn a_one_of_decodes_a_value_as_its_text() {
-    let out = fresh("one-of-value");
     let kind = serde_json::json!({"type": "string"});
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
         "components": {"schemas": {
@@ -124,12 +120,7 @@ fn a_one_of_decodes_a_value_as_its_text() {
                 "discriminator": {"propertyName": "kind"}},
             "Candle": {"type": "object", "required": ["kind"], "properties": {"kind": kind}},
             "Jar": {"type": "object", "required": ["kind"], "properties": {"kind": kind, "glass": {"type": "boolean"}}}}}});
-    std::fs::create_dir_all(out.join("tests")).unwrap();
-    let spec = out.join("openapi.json");
-    std::fs::write(&spec, serde_json::to_vec(&doc).unwrap()).unwrap();
     let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
-    super::common::new_crate(&spec, &out, "one-of-value", &opts);
-    super::common::use_local_runtime(&out.join("Cargo.toml"));
     let test = r##"#[test]
 fn text_and_value_agree() {
     use one_of_value::api::types::Item;
@@ -141,9 +132,7 @@ fn text_and_value_agree() {
     }
 }
 "##;
-    std::fs::write(out.join("tests").join("agree.rs"), test).unwrap();
-    let ran = cargo("test", &out).output().expect("cargo runs");
-    assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
+    test_crate("one-of-value", &doc, &opts, test);
 }
 
 /// A shared response with one schema in several media types is that type, encoded in the media type that `Accept`
@@ -151,7 +140,6 @@ fn text_and_value_agree() {
 #[test]
 #[ignore = "compiles generated crates"]
 fn a_shared_response_goes_out_in_the_chosen_media_type() {
-    let out = fresh("shared-media");
     let product = serde_json::json!({"$ref": "#/components/schemas/Product"});
     let error = serde_json::json!({"$ref": "#/components/schemas/Error"});
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"},
@@ -167,12 +155,7 @@ fn a_shared_response_goes_out_in_the_chosen_media_type() {
             "schemas": {
                 "Product": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}},
                 "Error": {"type": "object", "required": ["message"], "properties": {"message": {"type": "string"}}}}}});
-    std::fs::create_dir_all(out.join("tests")).unwrap();
-    let spec = out.join("openapi.json");
-    std::fs::write(&spec, serde_json::to_vec(&doc).unwrap()).unwrap();
     let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
-    super::common::new_crate(&spec, &out, "shared-media", &opts);
-    super::common::use_local_runtime(&out.join("Cargo.toml"));
     let test = r#"use shared_media::api::{self, operations as ops, types};
 
 struct Shop;
@@ -202,9 +185,7 @@ fn the_not_found_takes_the_chosen_media_type() {
     assert_eq!(answer("text/plain"), (404, "application/json".to_owned()), "the first one of the 404");
 }
 "#;
-    std::fs::write(out.join("tests").join("media.rs"), test).unwrap();
-    let ran = cargo("test", &out).output().expect("cargo runs");
-    assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
+    test_crate("shared-media", &doc, &opts, test);
 }
 
 /// The date and time formats with `jiff`: a `time` keeps its offset and its leap second in `::honig::FullTime`.
