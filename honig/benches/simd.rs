@@ -3,27 +3,16 @@
 
 #![expect(clippy::expect_used, reason = "a bench fails loudly on input it built itself")]
 
+#[path = "support/order.rs"]
+mod order;
+
 use bench_support::timed::{self, SIZES};
 use divan::Bencher;
 use divan::counter::BytesCount;
 use honig::__private as runtime;
+use order::Order;
 
 const BOUNDARY: &str = "boundary-7d1a2c";
-
-#[derive(serde::Deserialize, serde::Serialize)]
-struct Order {
-    id: u64,
-    customer: String,
-    lines: Vec<Line>,
-}
-
-#[derive(serde::Deserialize, serde::Serialize)]
-struct Line {
-    sku: String,
-    qty: u32,
-    price: f64,
-    note: String,
-}
 
 fn main() {
     timed::main(20);
