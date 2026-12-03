@@ -1,5 +1,7 @@
 # Keep your own types apart
 
+Use this when your storage or business logic must not change each time the description does.
+
 The generated types follow the description. When the description changes, they change. That's great at the edge of your service and less great in the middle of your business logic.
 
 So keep the types of your storage and your business logic separate, and convert at the edge of each handler. A change of the API then touches the conversions and nothing else.
@@ -16,3 +18,5 @@ The two directions differ:
 - **Out of the API** the conversion can't fail. A checked value is always valid text.
 
 Put the row derive of your database library on `ProductRow`. Don't add it to the generated types through `derives`. A change of the description would then change how you store the data. And every checked type would need the storage traits too.
+
+Next: [charge exact amounts](recipe-decimal.md).
