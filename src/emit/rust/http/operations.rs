@@ -1029,3 +1029,15 @@ pub(crate) fn content_enum(space: &Space<'_>, name: &str, contents: &[Content], 
         pub enum #n { #(#variants)* }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// A template splits at each `{$..}` into one more literal than expressions. Other braces stay literal.
+    #[test]
+    fn a_template_splits_at_each_expression() {
+        let (literals, exprs) = super::split_template("/orders/{$request.path.id}/{lines}?at={$response.body#/at}");
+        assert_eq!(literals, ["/orders/", "/{lines}?at=", ""]);
+        assert_eq!(exprs, ["$request.path.id", "$response.body#/at"]);
+        assert_eq!(super::split_template("{$open"), (vec!["{$open".to_owned()], vec![]), "an unclosed expression");
+    }
+}
