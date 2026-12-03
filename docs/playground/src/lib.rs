@@ -260,7 +260,6 @@ fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet
             db: Db,
         }
 
-        /// Stands in for a database pool, such as `sqlx::PgPool`: put yours here and open it in `serve`.
         struct Db;
 
         impl api::Api for MyApi {
