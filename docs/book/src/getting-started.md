@@ -41,3 +41,5 @@ Next: [write the server](tutorial-server.md). The tutorial walks through a finis
 {{#include ../../../README.md:upgrade}}
 
 You do this for every update of Honig, even a patch release, because the version pin is exact.
+
+Next: [write the server](tutorial-server.md) of a small honey shop.
