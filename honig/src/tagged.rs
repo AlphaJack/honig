@@ -1154,4 +1154,55 @@ mod tests {
         let other = r#"{"name": "candle", "kind": "jar"}"#;
         assert_eq!(read(other), Read::Buffered(serde_json::from_str(other).unwrap()));
     }
+
+    /// A value that is no object goes to the buffered path whole, so its variant reports it.
+    #[test]
+    fn a_value_that_is_no_object_is_buffered() {
+        let read = |text: &str| tagged::<_, Read>(&mut serde_json::Deserializer::from_str(text)).unwrap();
+        for text in ["[1, \"wax\"]", "\"wax\"", "7", "-7", "1.5", "true", "null", "{}"] {
+            assert_eq!(read(text), Read::Buffered(serde_json::from_str(text).unwrap()), "{text}");
+        }
+    }
+
+    /// The replayed tag fills a tag field that the variant declares as optional.
+    #[test]
+    fn a_replayed_tag_fills_an_optional_field() {
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct Wax {
+            kind: Option<String>,
+            grams: u32,
+        }
+        struct Candle(Wax);
+        impl<'de> TaggedUnion<'de> for Candle {
+            const TAG: &'static str = "kind";
+            fn knows(tag: &str) -> bool {
+                tag == "wax"
+            }
+            fn from_tag<D: Deserializer<'de>>(_: &str, d: D) -> Result<Self, D::Error> {
+                Wax::deserialize(d).map(Self)
+            }
+            fn from_content(v: Content<'de>) -> Result<Self, serde_json::Error> {
+                v.decode().map(Self)
+            }
+        }
+        let text = r#"{"kind": "wax", "grams": 200}"#;
+        let Candle(wax) = tagged(&mut serde_json::Deserializer::from_str(text)).unwrap();
+        assert_eq!(wax, Wax { kind: Some("wax".to_owned()), grams: 200 });
+    }
+
+    /// `owned` and `into_value` give back the value they were given, raw text included. A number writes as
+    /// `serde_json` writes it, and any other value has no number text.
+    #[test]
+    fn a_value_survives_owned_and_into_value() {
+        let value = serde_json::json!({"a": [null, true, 7, -7, 1.5, "x"], "b": {}});
+        assert_eq!(Content::owned(value.clone()).into_value(), value);
+        let raw = Content::exact(&mut serde_json::Deserializer::from_str(r#"{"n": 1.50}"#)).unwrap();
+        assert_eq!(raw.into_value(), serde_json::json!({"n": 1.5}));
+        let texts: Vec<String> =
+            [Content::U64(7), Content::I64(-7), Content::F64(1.5), Content::F64(f64::NAN), Content::Null]
+                .iter()
+                .map(Content::number_text)
+                .collect();
+        assert_eq!(texts, ["7", "-7", "1.5", "", ""]);
+    }
 }
