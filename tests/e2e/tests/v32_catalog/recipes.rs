@@ -91,31 +91,6 @@ async fn an_error_goes_out_with_its_own_body() {
     assert_eq!(text(resp).await, r#"{"message":"the product is out of stock"}"#);
 }
 
-// ANCHOR: operate
-/// The API with a health route that the description does not declare. When `stop` resolves the server accepts no new
-/// connection and lets the open requests finish.
-async fn serve(
-    listener: tokio::net::TcpListener,
-    stop: impl Future<Output = ()> + Send + 'static,
-) -> std::io::Result<()> {
-    let app = api::Server::new(Shop::default()).into_router().route("/healthz", axum::routing::get(|| async { "ok" }));
-    axum::serve(listener, app).with_graceful_shutdown(stop).await
-}
-// ANCHOR_END: operate
-
-#[tokio::test]
-async fn the_server_answers_its_health_route_and_stops_when_told() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/healthz", listener.local_addr().unwrap());
-    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
-    let server = tokio::spawn(serve(listener, async {
-        stopped.await.ok();
-    }));
-    assert_eq!(reqwest::get(url).await.unwrap().text().await.unwrap(), "ok", "no API key: the route is not of the API");
-    stop.send(()).unwrap();
-    server.await.unwrap().unwrap();
-}
-
 // ANCHOR: default-status
 /// The `default` response of `createProduct` with the status `409`. `DefaultStatus` has no `Created` and no
 /// `Forbidden`, because the operation declares `201` and `403` as responses of their own.

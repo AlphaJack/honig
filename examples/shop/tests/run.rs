@@ -1,0 +1,55 @@
+//! The whole program, started as `main` starts it and stopped as a signal stops it.
+
+use std::io::Write;
+use std::sync::mpsc::{Receiver, Sender, channel};
+
+/// Sends each line that the program writes.
+struct Lines(Sender<String>, Vec<u8>);
+
+impl Write for Lines {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.1.extend_from_slice(buf);
+        while let Some(end) = self.1.iter().position(|b| *b == b'\n') {
+            let line: Vec<u8> = self.1.drain(..=end).collect();
+            self.0.send(String::from_utf8_lossy(&line).trim_end().to_owned()).map_err(std::io::Error::other)?;
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// The command line `args` after the program name.
+fn args(args: &[&str]) -> Vec<String> {
+    ["shop"].iter().chain(args).map(|a| (*a).to_owned()).collect()
+}
+
+/// The next line that the program writes.
+async fn next(lines: Receiver<String>) -> (String, Receiver<String>) {
+    tokio::task::spawn_blocking(move || (lines.recv().unwrap(), lines)).await.unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_shop_serves_until_it_is_stopped() {
+    let (sent, lines) = channel();
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let server = tokio::spawn(async move {
+        let stopped = async {
+            stopped.await.ok();
+        };
+        shop::cli::run(args(&["--addr", "127.0.0.1:0", "--token", "t", "serve"]), &mut Lines(sent, vec![]), stopped)
+            .await
+    });
+    let (ready, _) = next(lines).await;
+    let addr = ready.strip_prefix("serving the honey shop on http://").expect(&ready);
+
+    let mut listed = vec![];
+    let list = args(&["--addr", addr, "--token", "t", "list"]);
+    shop::cli::run(list, &mut listed, std::future::pending()).await.unwrap();
+    assert_eq!(String::from_utf8(listed).unwrap().trim_end(), "[]");
+
+    stop.send(()).unwrap();
+    server.await.unwrap().unwrap();
+}

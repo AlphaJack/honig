@@ -7,7 +7,7 @@ The `shop` binary of the example uses that client in its commands. We'll look at
 ## Create a client
 
 ```rust
-{{#include ../../../examples/shop/src/main.rs:client}}
+{{#include ../../../examples/shop/src/cli.rs:client}}
 ```
 
 A client needs two things: a way to send requests and a credential.
@@ -20,7 +20,7 @@ A client needs two things: a way to send requests and a credential.
 ## Call an operation
 
 ```rust
-{{#include ../../../examples/shop/src/main.rs:get}}
+{{#include ../../../examples/shop/src/cli.rs:get}}
 ```
 
 `Failure` is the error of every command: a call that fails, or a response that is not the product. `Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. Its `If-None-Match` header adds `NotModified`. The compiler makes sure you handle all three. The `add` command calls `create_product` in the same way.
