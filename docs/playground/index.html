@@ -349,8 +349,24 @@ function renderSources() {
   nav.append(add);
 }
 
+// Sorted by name: the generator keeps the order of the description, which is hard to scan in a long list.
 function itemsOf(k) {
-  return out.files.filter((f) => k.files.includes(f.name)).flatMap((f) => f.items.filter((i) => i.kind === k.id));
+  return out.files.filter((f) => k.files.includes(f.name))
+    .flatMap((f) => f.items.filter((i) => i.kind === k.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Where `needle` starts in `text`: 2 at a word start (`_`, `.`, `/`, `:`, a capital after a small letter), 1 inside a
+// word, 0 nowhere. So `logit` finds `logit_bias` before `xlogit`.
+function rank(text, needle) {
+  const lower = text.toLowerCase();
+  let best = 0;
+  for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, at + 1)) {
+    const before = text[at - 1];
+    if (at === 0 || '_./:'.includes(before) || (/[a-z]/.test(before) && /[A-Z]/.test(text[at]))) return 2;
+    best = 1;
+  }
+  return best;
 }
 
 function show(text, line) {
@@ -415,12 +431,14 @@ function renderList(k) {
 function renderSearch(q) {
   const needle = q.toLowerCase();
   const hits = [];
-  for (const f of out.files) {
-    const lines = f.code.split('\n');
+  // Each file is split and lowercased once per run, not once per keystroke.
+  search: for (const f of out.files) {
+    f.lines ??= f.code.split('\n');
+    f.lower ??= f.code.toLowerCase().split('\n');
     const starts = f.items.map((i) => i.line - 1);
     let last = null;
-    for (const [n, l] of lines.entries()) {
-      if (!l.toLowerCase().includes(needle)) continue;
+    for (const [n, l] of f.lines.entries()) {
+      if (!f.lower[n].includes(needle)) continue;
       let k = starts.length - 1;
       while (k > 0 && starts[k] > n) k--;
       const item = f.items[k];
@@ -428,13 +446,15 @@ function renderSearch(q) {
       const key = `${f.name}:${owner?.name ?? n}`;
       if (key === last) continue;
       last = key;
-      hits.push({ key, file: f.name, owner, at: n, line: l.trim(), exact: owner?.name.toLowerCase() === needle });
+      const score = owner?.name.toLowerCase() === needle ? 3 : rank(owner?.name ?? l, needle);
+      hits.push({ key, file: f.name, owner, at: n, line: l.trim(), score });
+      if (hits.length === 300) break search;
     }
   }
-  hits.sort((a, b) => b.exact - a.exact);
+  hits.sort((a, b) => b.score - a.score);
   if (!hits.some((h) => h.key === selected)) selected = hits[0]?.key ?? null;
   $('items').innerHTML = '';
-  for (const h of hits.slice(0, 300)) {
+  for (const h of hits) {
     listItem(h.owner?.name ?? `line ${h.at + 1}`, { kind: h.file, line: h.line }, h.key === selected, () => { selected = h.key; renderSearch(q); });
   }
   const pick = hits.find((h) => h.key === selected);
@@ -695,9 +715,9 @@ function showStats(ms) {
   const fmt = (n) => n.toLocaleString('en').replaceAll(',', '\u00a0');
   const count = (n, word) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
   // Up to 10 seconds in milliseconds, longer in seconds: `9 572 ms`, `10.4 s`.
-  const took = ms <= 1000 ? `${fmt(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+  const took = ms < 10000 ? `${fmt(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
   $('stats').textContent = out.files.length
-    ? `${count(out.operations, 'operation')}, ${count(out.types, 'type')}, ${count(lines, 'line')}, ${count(warnings, 'warning')} in ${took}`
+    ? `${count(lines, 'line')}, ${count(warnings, 'warning')} in ${took}`
     : `${count(errors, 'error')} in ${took}`;
 }
 
@@ -793,7 +813,12 @@ $('copy-file').addEventListener('click', () => {
     (e) => { console.error('copy', e); button.textContent = 'Copy refused'; },
   ).finally(() => setTimeout(() => { button.textContent = 'Copy'; }, 2000));
 });
-$('search').addEventListener('input', () => { selected = null; render(); });
+// A large module takes a while to search: wait until the typing pauses.
+let typing = 0;
+$('search').addEventListener('input', () => {
+  clearTimeout(typing);
+  typing = setTimeout(() => { selected = null; render(); }, 150);
+});
 $('example').addEventListener('change', (e) => {
   const example = EXAMPLES[e.target.value];
   if (example.url) {
