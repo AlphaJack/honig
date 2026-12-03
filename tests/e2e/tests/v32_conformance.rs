@@ -12,7 +12,7 @@ use honig::http::HeaderValue;
 use honig::http::header;
 use std::future::Future;
 
-use e2e::v32_conformance::api::{self, Client, operations as ops};
+use e2e::v32_conformance::api::{self, operations as ops};
 
 struct Server;
 
@@ -181,7 +181,7 @@ fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
     let lines: Vec<&str> = r.headers().get_all("set-cookie").iter().map(|v| v.to_str().unwrap()).collect();
     assert_eq!(lines, ["a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT", "b=2"]);
     let service = api::Server::new(Server).into_service();
-    let client = Client::new(service).with_cookie_key("s");
+    let client = api::Client::new(service).with_cookie_key("s");
     let resp = honig::block_on(client.cookies()).expect("204");
     let ops::cookies::Response::NoContent { set_cookie } = resp;
     let cookies = set_cookie.expect("cookies");
@@ -211,7 +211,7 @@ fn multipart_parts_get_the_default_content_types_in_schema_order() {
     use std::sync::Mutex;
     static BODY: Mutex<String> = Mutex::new(String::new());
     let service = api::Server::new(Server).into_service();
-    let client = Client::new(support::loopback(move |req: api::Request| {
+    let client = api::Client::new(support::loopback(move |req: api::Request| {
         *BODY.lock().unwrap() = String::from_utf8_lossy(req.body().bytes()).into_owned();
         service.handle(req)
     }))
@@ -236,7 +236,7 @@ fn multipart_parts_get_the_default_content_types_in_schema_order() {
 #[test]
 fn the_client_reads_a_status_range_with_its_actual_status() {
     let service = api::Server::new(Server).into_service();
-    let client = Client::new(service).with_bearer("t");
+    let client = api::Client::new(service).with_bearer("t");
     let got = honig::block_on(client.get_item(ops::get_item::Params::new("1")));
     assert_eq!(
         got.ok(),
@@ -245,7 +245,7 @@ fn the_client_reads_a_status_range_with_its_actual_status() {
             body: "x".to_owned()
         })
     );
-    let missing = Client::new(support::loopback(|_| {
+    let missing = api::Client::new(support::loopback(|_| {
         let mut r = new_response(404);
         r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
         *r.body_mut() = Body::from(b"{}".to_vec());
@@ -266,7 +266,7 @@ fn the_client_reads_a_status_range_with_its_actual_status() {
 #[test]
 fn into_result_of_a_status_range_keeps_the_status() {
     let service = api::Server::new(Server).into_service();
-    let client = Client::new(service);
+    let client = api::Client::new(service);
     let got = honig::block_on(client.ping()).and_then(ops::ping::Response::into_result);
     assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted }));
 }

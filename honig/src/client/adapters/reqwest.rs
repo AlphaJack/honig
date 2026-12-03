@@ -25,7 +25,7 @@ impl Execute for reqwest::Client {
     }
 }
 
-/// `reqwest` transport: `Client::new(api::ReqwestTransport::new("https://api.example.com")?)`.
+/// `reqwest` transport: `api::Client::new(api::ReqwestTransport::new("https://api.example.com")?)`.
 #[derive(Debug, Clone)]
 pub struct ReqwestTransport<C = reqwest::Client> {
     /// The underlying client. Configure timeouts, proxies, TLS or the middleware stack on it.

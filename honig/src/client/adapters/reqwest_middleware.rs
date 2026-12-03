@@ -7,7 +7,7 @@ use crate::{
     transport::{MaybeSend, Pending},
 };
 
-/// `reqwest-middleware` transport: `Client::new(api::ReqwestMiddlewareTransport::with_client(stack, "https://api.example.com"))`.
+/// `reqwest-middleware` transport: `api::Client::new(api::ReqwestMiddlewareTransport::with_client(stack, "https://api.example.com"))`.
 ///
 /// It has no `new` of its own: a second `new` on `ReqwestTransport` would make `ReqwestTransport::new(url)` ambiguous.
 pub type ReqwestMiddlewareTransport = ReqwestTransport<reqwest_middleware::ClientWithMiddleware>;

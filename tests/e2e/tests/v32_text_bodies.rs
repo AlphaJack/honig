@@ -12,7 +12,7 @@ use honig::http::HeaderValue;
 use honig::http::header;
 use std::future::Future;
 
-use e2e::v32_text_bodies::api::{self, Client, operations as ops, types};
+use e2e::v32_text_bodies::api::{self, operations as ops, types};
 
 struct Notes;
 
@@ -70,7 +70,7 @@ fn a_text_body_outside_its_schema_is_refused() {
 fn the_client_builds_and_decodes_text_bodies_of_their_types() {
     assert!(types::AddNoteBody::try_from("hello!").is_err(), "the client cannot build a body outside its limits");
     let service = api::Server::new(Notes).into_service();
-    let client = Client::new(service);
+    let client = api::Client::new(service);
     let body = types::AddNoteBody::try_from("hi!").expect("3 characters");
     let note = honig::block_on(client.add_note(ops::add_note::Params::new(body))).expect("sent").into_result();
     assert_eq!(note.expect("200").body.as_ref(), "HI!");
@@ -104,7 +104,7 @@ fn a_text_body_that_is_not_utf8_is_refused() {
 /// A header declared as JSON whose text does not parse is a response that does not decode, not an absent header.
 #[test]
 fn a_json_header_that_does_not_parse_is_refused() {
-    let client = Client::new(support::loopback(|_| {
+    let client = api::Client::new(support::loopback(|_| {
         let mut r = body_response(200, "text/plain", b"HI".to_vec());
         r.headers_mut().insert("x-count", HeaderValue::from_static("{"));
         std::future::ready(r)

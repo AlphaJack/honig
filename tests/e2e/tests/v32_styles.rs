@@ -10,7 +10,7 @@ use honig::__private::new_request;
 use std::cell::RefCell;
 use std::future::Future;
 
-use e2e::v32_styles::api::{self, Client, operations as ops};
+use e2e::v32_styles::api::{self, operations as ops};
 
 /// A request as it went over the wire: path and query, `color` header and `Cookie` header.
 type Wire = (String, Option<String>, Option<String>);
@@ -48,8 +48,8 @@ server!(
     header_fa, header_fo, header_ta, header_to, cookie_ta, cookie_to,
 );
 
-fn client() -> Client {
-    Client::new(support::loopback(|req: api::Request| {
+fn client() -> api::Client {
+    api::Client::new(support::loopback(|req: api::Request| {
         let wire = (
             req.uri().to_string(),
             req.headers().get("color").and_then(|v| v.to_str().ok()).map(String::from),

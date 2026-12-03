@@ -16,7 +16,7 @@ type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
 use crate::client::transport::failed;
 
-/// A transport over a tower `Service`: `Client::new(api::TowerTransport::new(service, "https://api.example.com"))`.
+/// A transport over a tower `Service`: `api::Client::new(api::TowerTransport::new(service, "https://api.example.com"))`.
 /// Retries, timeouts, tracing and decompression come from the layers around `service`.
 #[derive(Debug, Clone)]
 pub struct TowerTransport<S> {

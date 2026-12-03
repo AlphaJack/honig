@@ -17,7 +17,7 @@ use honig::http::HeaderValue;
 use honig::http::header;
 use std::sync::Mutex;
 
-use e2e::v32_coverage::api::{self, Client, operations as ops, types};
+use e2e::v32_coverage::api::{self, operations as ops, types};
 use honig::http::StatusCode;
 use serde_json::json;
 
@@ -26,7 +26,7 @@ use serde_json::json;
 fn form_fields_follow_their_encoding_style() {
     let seen = std::sync::Arc::new(Mutex::new(String::new()));
     let saw = std::sync::Arc::clone(&seen);
-    let client = Client::new(support::loopback(move |req: api::Request| {
+    let client = api::Client::new(support::loopback(move |req: api::Request| {
         let seen = std::sync::Arc::clone(&saw);
         async move {
             // The own server of the operation and not the server of the API.
@@ -504,9 +504,9 @@ impl api::Api for Products {
 
 /// A client whose requests reach `products` through the API server.
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
-fn served(products: &std::sync::Arc<Products>) -> Client {
+fn served(products: &std::sync::Arc<Products>) -> api::Client {
     let service = api::Server::new(std::sync::Arc::clone(products)).into_service();
-    Client::new(service).with_oauth2("t")
+    api::Client::new(service).with_oauth2("t")
 }
 
 #[test]
@@ -576,7 +576,7 @@ fn each_method_reaches_its_operation() {
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 fn the_span_names_an_additional_method() {
     let service = api::Server::new(Products::default()).into_service();
-    let client = Client::new(service).with_oauth2("t");
+    let client = api::Client::new(service).with_oauth2("t");
     let copy = ops::copy_products::Params { x_trace: None };
     let (answer, records) = wide_events::recorded(|| honig::block_on(client.copy_products(copy)).ok());
     assert_eq!(answer, Some(ops::copy_products::Response::NoContent));

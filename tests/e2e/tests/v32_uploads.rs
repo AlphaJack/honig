@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
-use e2e::v32_uploads::api::{self, Client, operations as ops, types};
+use e2e::v32_uploads::api::{self, operations as ops, types};
 use futures_util::StreamExt;
 use honig::http::StatusCode;
 
@@ -76,7 +76,7 @@ fn an_upload_past_the_limit_fails_where_it_crosses_it() {
 #[test]
 fn a_streamed_client_upload_reaches_the_handler_streamed() {
     let service = api::Server::new(Server).into_service();
-    let client = Client::new(service);
+    let client = api::Client::new(service);
     let pieces = futures_util::stream::iter(vec![b"ab".to_vec(), b"cd".to_vec()]);
     let params = ops::put_file::Params::new("a.bin", api::Blob::stream(pieces));
     let resp = honig::block_on(client.put_file(params)).unwrap();
