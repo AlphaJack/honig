@@ -1,0 +1,11 @@
+# ANCHOR: all
+overlay: 1.2.0
+info: {title: Fixes of the warehouse description, version: "1"}
+actions:
+  # The warehouse sends the jars as a number, though its description says text.
+  - target: $.definitions.Stock.properties.jars
+    update: {type: integer, format: int32, minimum: 0}
+  # A name of its version, which would end up in every type.
+  - target: $.paths['/stock/{sku}'].get
+    update: {operationId: getStock}
+# ANCHOR_END: all

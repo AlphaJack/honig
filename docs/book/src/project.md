@@ -86,7 +86,14 @@ Then declare each module with `mod api;` and `mod billing;`. `cargo honig init b
 
 `cargo honig generate` writes every module. `cargo honig generate billing` writes one. `validate` accepts a module name in the same way.
 
-Want to see it for real? The `examples/shop` crate of the [tutorial](tutorial-server.md) has a second module, `shipping`. It's a client for the shipping provider of the shop.
+Want to see it for real? The `examples/shop` crate of the [tutorial](tutorial-server.md) has two client modules beside its APIs:
+
+- `shipping`, a client for the shipping provider of the shop.
+- `warehouse`, a client for the warehouse that stores the jars. Its description is Swagger 2.0 and wrong in one type, so the module lists an overlay that fixes it:
+
+```yaml
+{{#include ../../../examples/shop/warehouse.overlay.yaml:all}}
+```
 
 ## Use a workspace
 

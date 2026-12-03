@@ -1,0 +1,25 @@
+swagger: "2.0"
+info: {title: Warehouse, version: "1"}
+host: warehouse.example.com
+basePath: /v1
+schemes: [https]
+produces: [application/json]
+paths:
+  /stock/{sku}:
+    get:
+      operationId: get_stock_v1
+      parameters:
+        - {name: sku, in: path, required: true, type: string}
+      responses:
+        "200":
+          description: The jars of one SKU on the shelves
+          schema: {$ref: '#/definitions/Stock'}
+        "404":
+          description: The warehouse does not store this SKU
+definitions:
+  Stock:
+    type: object
+    required: [sku, jars]
+    properties:
+      sku: {type: string}
+      jars: {type: string}

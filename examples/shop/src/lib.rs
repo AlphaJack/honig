@@ -12,6 +12,8 @@ pub mod lab;
 /// A client for the shipping provider: a third module from `shipping.yaml`.
 pub mod shipping;
 pub mod telemetry;
+/// A client for the warehouse: a fourth module, from `warehouse.yaml` and the overlay that fixes it.
+pub mod warehouse;
 
 use sha2::Digest as _;
 use std::collections::BTreeMap;
