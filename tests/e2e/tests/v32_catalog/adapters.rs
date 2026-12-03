@@ -222,44 +222,44 @@ async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
     assert_eq!(error.to_string(), r#"status 404 (NotFound): {"message":"no such product"}"#);
 }
 
-// ANCHOR: timeout
-/// A client whose requests give up after ten seconds and say which program sends them.
-fn with_timeout(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {
+// ANCHOR: client
+/// The client of the catalog. Its requests give up after ten seconds, say which program sends them and carry a request
+/// ID. An error here is one of the setup, such as a malformed `base_url`, and not one of a call.
+fn client(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {
     let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent("shop-cli").build()?;
-    Ok(api::Client::new(ReqwestTransport::with_client(http, base_url)?).with_bearer("secret"))
+    let transport =
+        tower::ServiceBuilder::new().layer(request_id()).service(ReqwestTransport::with_client(http, base_url)?);
+    Ok(api::Client::new(transport).with_bearer("secret"))
 }
-// ANCHOR_END: timeout
+// ANCHOR_END: client
+
+// ANCHOR: request-id
+/// A transport is any tower `Service`, so tower's layers wrap one. This one adds a request ID to every request.
+fn request_id() -> tower::util::MapRequestLayer<fn(api::Request) -> api::Request> {
+    tower::util::MapRequestLayer::new(|mut req: api::Request| {
+        req.headers_mut().insert("x-request-id", HeaderValue::from_static("req-1"));
+        req
+    })
+}
+// ANCHOR_END: request-id
 
 #[tokio::test]
-async fn a_client_of_your_own_settings_calls_the_server() {
+async fn the_client_sends_its_request_id() -> Result<(), Box<dyn std::error::Error>> {
+    let seen = Arc::new(Mutex::new(None));
+    let record = Arc::clone(&seen);
+    let server = api::Server::new(Shop::default()).operation_layer(tower::util::MapRequestLayer::new(
+        move |req: api::Request| {
+            *record.lock().unwrap() = req.headers().get("x-request-id").cloned();
+            req
+        },
+    ));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let router = api::Server::new(Shop::default()).into_router();
-    tokio::spawn(async move { axum::serve(listener, router).await });
-    let found = with_timeout(&base_url).unwrap().get_product(ops::get_product::Params::new(0)).await.unwrap();
+    tokio::spawn(async move { axum::serve(listener, server.into_router()).await });
+    // ANCHOR: client-call
+    let found = client(&base_url)?.get_product(ops::get_product::Params::new(0)).await?;
     assert_matches!(found, ops::get_product::Response::NotFound(_));
-}
-
-// ANCHOR: transport
-/// A transport is any tower `Service`, so tower's layers wrap one: this one adds a request ID to every request.
-fn with_request_id(transport: impl api::Transport) -> impl api::Transport {
-    tower::ServiceBuilder::new()
-        .map_request(|mut req: api::Request| {
-            req.headers_mut().insert("x-request-id", HeaderValue::from_static("req-1"));
-            req
-        })
-        .service(transport)
-}
-// ANCHOR_END: transport
-
-#[tokio::test]
-async fn a_transport_of_your_own_wraps_another() {
-    let service = api::Server::new(Shop::default()).into_service();
-    let seen = crate::support::loopback(move |req: api::Request| {
-        assert!(req.headers().get("x-request-id").is_some_and(|v| v == "req-1"));
-        service.handle(req)
-    });
-    let client = api::Client::new(with_request_id(seen)).with_bearer("secret");
-    let found = client.get_product(ops::get_product::Params::new(0)).await.unwrap();
-    assert_matches!(found, ops::get_product::Response::NotFound(_));
+    assert_eq!(*seen.lock().unwrap(), Some(HeaderValue::from_static("req-1")), "the server sees the request ID");
+    // ANCHOR_END: client-call
+    Ok(())
 }

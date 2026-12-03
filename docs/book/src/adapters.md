@@ -69,18 +69,22 @@ The test builds the client on the fake and calls the code under test:
 
 ## Set timeouts and headers
 
-`ReqwestTransport::new` uses a default `reqwest::Client`. For a timeout, a proxy or a header on every request, build your own client and pass it to `with_client`:
+`ReqwestTransport::new` uses a default `reqwest::Client`. For a timeout, a proxy or a user agent, build your own client and pass it to `with_client`. A header on every request is a tower layer around the transport. Build the whole client in one function:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:timeout}}
+{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:client}}
 ```
 
-## Write your own transport
-
-A transport is any tower `Service` of `http` requests. Write one to send with another HTTP client, or wrap one with tower layers to change what it sends:
+A transport is any tower `Service` of `http` requests, so a tower layer wraps it. This one adds a request ID:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:transport}}
+{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:request-id}}
+```
+
+The server then sees the header:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:client-call}}
 ```
 
 ## TLS
