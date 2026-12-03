@@ -4,7 +4,7 @@ An adapter connects the generated code to your HTTP library. Each adapter is a c
 
 | Task | Adapter |
 |---|---|
-| Serve with axum | `axum` feature: `into_router()` |
+| Serve with axum | `into_service()` |
 | Serve with hyper or another server | No feature: `into_service()` |
 | Send requests with `reqwest` | `reqwest` feature: `ReqwestTransport` |
 | Add retries and caching | `reqwest-middleware` feature: `ReqwestMiddlewareTransport`. See [Retries and caching](client-retries.md). |
@@ -17,19 +17,17 @@ Depend on the same major version of a library as Honig does. [Cargo features](fe
 
 ## Serve with axum
 
-`into_router()` returns an axum `Router` with one route per path template. Merge it next to your own routes or nest it under a prefix.
+`into_service()` returns a tower `Service`. Give it the base path of its description with `nest_service`. Routes of your own sit beside it, and a fallback of your own answers every other path, such as the web app of [Layers](layers.md):
 
 ```rust
 {{#include ../../../examples/shop/src/cli.rs:server}}
 ```
 
-A path that the description doesn't declare falls through to the fallback of the router, which answers a bare `404` outside the span of a request. To answer such a path in your error schema, serve the whole server as the fallback of a router. One server is enough: routes of your own added with `.route(..)` still win over it.
+A path under the base path that the description doesn't declare gets the `404` of the API, in its error schema and inside the span of a request. To serve the API at the root, make it the fallback of the router. Routes of your own added with `.route(..)` still win over it:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:axum-fallback}}
 ```
-
-axum refuses to merge two routers that both have a fallback. So set the fallback once, on the router that you serve.
 
 ## Serve with hyper and other servers
 

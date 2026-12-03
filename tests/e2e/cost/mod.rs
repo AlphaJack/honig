@@ -285,12 +285,12 @@ impl val::api::Api for Members {
 /// The generated servers, each under the prefix of its fixture.
 pub fn generated() -> Router {
     Router::new()
-        .nest("/mp", mp::api::Server::new(Scans).max_body_bytes(LIMIT).into_router())
-        .nest("/up", up::api::Server::new(Files).max_body_bytes(LIMIT).into_router())
-        .nest("/dl", dl::api::Server::new(Exports).max_body_bytes(LIMIT).into_router())
-        .nest("/sse", sse::api::Server::new(Hives).max_body_bytes(LIMIT).into_router())
-        .nest("/xml", xml::api::Server::new(Shipments).max_body_bytes(LIMIT).into_router())
-        .nest("/val", val::api::Server::new(Members).max_body_bytes(LIMIT).into_router())
+        .nest_service("/mp", mp::api::Server::new(Scans).max_body_bytes(LIMIT).into_service())
+        .nest_service("/up", up::api::Server::new(Files).max_body_bytes(LIMIT).into_service())
+        .nest_service("/dl", dl::api::Server::new(Exports).max_body_bytes(LIMIT).into_service())
+        .nest_service("/sse", sse::api::Server::new(Hives).max_body_bytes(LIMIT).into_service())
+        .nest_service("/xml", xml::api::Server::new(Shipments).max_body_bytes(LIMIT).into_service())
+        .nest_service("/val", val::api::Server::new(Members).max_body_bytes(LIMIT).into_service())
 }
 
 async fn baseline_scan(mut form: Multipart) -> StatusCode {

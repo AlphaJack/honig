@@ -52,7 +52,7 @@ fn put(limit: usize, frames: &[&'static [u8]]) -> (u16, String) {
     use tower::ServiceExt;
     let body = axum::body::Body::new(Frames(frames.iter().map(|f| bytes::Bytes::from_static(f)).collect()));
     let req = axum::http::Request::put("/files/a.bin").header("content-type", "application/octet-stream").body(body);
-    let router = api::Server::new(Server).max_body_bytes(limit).into_router();
+    let router = axum::Router::new().fallback_service(api::Server::new(Server).max_body_bytes(limit).into_service());
     let resp = honig::block_on(router.oneshot(req.unwrap())).unwrap();
     let status = resp.status().as_u16();
     let bytes = honig::block_on(http_body_util::BodyExt::collect(resp.into_body())).unwrap().to_bytes();

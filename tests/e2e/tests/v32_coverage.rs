@@ -723,7 +723,8 @@ fn an_error_inside_a_checked_value_keeps_its_pointer() {
 /// for a while before it answers and closes.
 #[tokio::test]
 async fn a_body_past_the_limit_gets_its_413_over_http1() {
-    let router = api::Server::new(Products::default()).max_body_bytes(1 << 20).into_router();
+    let router = axum::Router::new()
+        .fallback_service(api::Server::new(Products::default()).max_body_bytes(1 << 20).into_service());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/v1/products", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });

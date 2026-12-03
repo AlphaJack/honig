@@ -251,7 +251,7 @@ fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet
         pub async fn serve(addr: &str) -> std::io::Result<()> {
             let listener = tokio::net::TcpListener::bind(addr).await?;
             println!(#url);
-            let app = api::Server::new(MyApi { db: Db }).into_router();
+            let app = axum::Router::new().fallback_service(api::Server::new(MyApi { db: Db }).into_service());
             axum::serve(listener, app).await
         }
 
@@ -383,7 +383,8 @@ impl Example {
             _ => None,
         });
         // An operation whose `Params` has no field is called without an argument.
-        let takes_params = items.iter().any(|i| matches!(i, Item::Struct(s) if s.ident == "Params" && !s.fields.is_empty()));
+        let takes_params =
+            items.iter().any(|i| matches!(i, Item::Struct(s) if s.ident == "Params" && !s.fields.is_empty()));
         Some(Self {
             op: m.ident.clone(),
             args,
@@ -648,7 +649,14 @@ mod tests {
 
     #[test]
     fn the_server_state_holds_a_database_pool() {
-        let code = server_code(&syn::parse_quote!(pub trait Api {}), &[], &Default::default(), "");
+        let code = server_code(
+            &syn::parse_quote!(
+                pub trait Api {}
+            ),
+            &[],
+            &Default::default(),
+            "",
+        );
         assert!(code.contains("api::Server::new(MyApi { db: Db })"), "{code}");
         assert!(code.contains("struct MyApi {\n    db: Db,\n}"), "{code}");
     }

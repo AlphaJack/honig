@@ -33,7 +33,9 @@ fn event(path: &str) -> Value {
 #[test]
 fn the_catalog_answers_through_the_lambda_adapter() {
     // ANCHOR: lambda
-    let mut adapter = lambda_http::Adapter::from(api::Server::new(Shop::default()).into_router());
+    let mut adapter = lambda_http::Adapter::from(
+        axum::Router::new().fallback_service(api::Server::new(Shop::default()).into_service()),
+    );
     // ANCHOR_END: lambda
     let payload: LambdaRequest = serde_json::from_value(event("/api/internal/v1/products")).unwrap();
     let call = lambda_http::LambdaEvent::new(payload, lambda_http::Context::default());
