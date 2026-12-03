@@ -1,0 +1,25 @@
+[package]
+name = "cost"
+description = "The cost of each kind of request against a hand-rolled baseline, shared by the allocation test and the benches of e2e"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# The default lints, as in `tests/e2e`, whose tests and benches it serves.
+[lints]
+
+[dependencies]
+e2e = { path = "../e2e" }
+honig = { path = "../../honig" }
+bench-support = { path = "../bench-support" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws", "json", "form", "multipart"] }
+futures-util = { version = "0.3", default-features = false }
+quick-xml = { version = "0.42", features = ["serialize"] }
+base64 = "0.23"
+serde_urlencoded = "0.7"
+regex = "1"
+tower = { version = "0.5", default-features = false, features = ["util"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+http-body-util = "0.1"

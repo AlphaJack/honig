@@ -4,10 +4,9 @@
 
 use std::time::{Duration, Instant};
 
-#[path = "../cost/mod.rs"]
-mod cost;
-#[path = "../cost/roundtrip.rs"]
-mod roundtrip;
+#[global_allocator]
+static GLOBAL: bench_support::counting::Counting = bench_support::counting::Counting;
+use cost::roundtrip;
 
 /// Pairs of rounds, one of each side in turn. The median ratio of a pair counts: a stall moves it least.
 const ROUNDS: usize = 15;

@@ -21,7 +21,7 @@ remote-refs = ["dep:ureq", "dep:rustls"]
 overlays = ["dep:serde_json_path"]
 
 [workspace]
-members = ["honig", "tests/e2e", "tests/bench-support", "examples/shop"]
+members = ["honig", "tests/e2e", "tests/cost", "tests/bench-support", "examples/shop"]
 exclude = ["reference", "target"]
 
 [workspace.package]

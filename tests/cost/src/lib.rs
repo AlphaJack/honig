@@ -2,11 +2,11 @@
 //! request of each size, how one request is served, timed and counted, and the budget of each kind. Both serve in the
 //! process through `oneshot`, so no socket or other process adds noise.
 //!
-//! - `tests/allocations.rs`: no kind allocates more than `max_allocs` times its baseline at any of [`BENCH_SIZES`].
-//! - `benches/time.rs`: no kind needs more than `max_time` times its baseline in a release build at any of them.
-//! - `roundtrip.rs` with `benches/roundtrip.rs` and `tests/allocations.rs`: the same through the generated client
+//! - `tests/e2e/tests/allocations.rs`: no kind allocates more than `max_allocs` times its baseline at any of [`BENCH_SIZES`].
+//! - `tests/e2e/benches/time.rs`: no kind needs more than `max_time` times its baseline in a release build at any of them.
+//! - `roundtrip.rs` with `tests/e2e/benches/roundtrip.rs` and `tests/e2e/tests/allocations.rs`: the same through the generated client
 //!   against a hand-rolled one.
-//! - `benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
+//! - `tests/e2e/benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
 
 use honig::Blob;
 use honig::Problem;
@@ -21,12 +21,14 @@ use axum::http::{Request, StatusCode, header};
 use axum::response::{IntoResponse, Response, Sse, sse::Event};
 use axum::routing::{get, post, put};
 use base64::Engine;
-use bench_support::counting::{self, Counting};
+use bench_support::counting;
 use bench_support::results::Results;
 use bench_support::table::{self, Column, Table};
 use futures_util::StreamExt;
 use http_body_util::BodyExt;
 use tower::ServiceExt;
+
+pub mod roundtrip;
 
 use e2e::{
     v32_download as dl, v32_multipart as mp, v32_sse_items as sse, v32_uploads as up, v32_validation as val,
@@ -483,12 +485,10 @@ pub fn member_body() -> Bytes {
 }
 
 /// The sizes that both benches check every kind at. A kind keeps one budget across them.
-#[allow(dead_code, reason = "the memory bench picks its own sizes")]
 pub const BENCH_SIZES: [usize; 4] = [256, 2 << 10, 16 << 10, 1 << 20];
 
 /// The table that a bench prints: per kind of path and size, what the generated side (`head`) and its baseline
 /// (`base`) measured, as wide as `sample`, their ratio, the budget of the kind and whether it passes.
-#[allow(dead_code, reason = "the memory bench prints a table of its own")]
 pub fn bench_table(head: &'static str, base: &'static str, sample: &str) -> Table {
     let sizes = BENCH_SIZES.map(table::kib);
     let widest_size = sizes.iter().max_by_key(|s| s.len()).map_or("", String::as_str);
@@ -506,7 +506,6 @@ pub fn bench_table(head: &'static str, base: &'static str, sample: &str) -> Tabl
 }
 
 /// One row of a bench: a kind of path at a size, both sides as measured, their ratio and the budget of the kind.
-#[allow(dead_code, reason = "the memory bench prints a table of its own")]
 pub struct Measured {
     pub path: &'static str,
     pub size: usize,
@@ -518,18 +517,15 @@ pub struct Measured {
 
 /// How much more time the smallest size may need: one run there is a few microseconds, and the jitter of a shared
 /// runner is a larger share of it than of a large body.
-#[allow(dead_code, reason = "the memory bench and the allocation tests time nothing")]
 const SMALLEST_SLACK: f64 = 1.25;
 
 /// Returns the time budget of a path whose budget is `max` at `size`: wider at the smallest of [`BENCH_SIZES`].
-#[allow(dead_code, reason = "the memory bench and the allocation tests time nothing")]
 pub fn time_budget(max: f64, size: usize) -> f64 {
     if Some(&size) == BENCH_SIZES.first() { max * SMALLEST_SLACK } else { max }
 }
 
 /// Prints the table of a timing bench, saves its results under `name`, then every failure. Fails when any row or
 /// side did.
-#[allow(dead_code, reason = "the memory bench prints a table of its own")]
 pub fn finish(
     name: &str,
     table: &Table,
@@ -551,7 +547,6 @@ pub fn finish(
 /// Prints `rows` by path and then by size, so the sizes of one kind sit together, with an empty line between kinds.
 /// With `results`, each ratio stands beside the one that `main` measured, and is kept there for the next run on `main`.
 /// Returns each row over its budget.
-#[allow(dead_code, reason = "the memory bench prints a table of its own")]
 pub fn print_rows(table: &Table, mut rows: Vec<Measured>, mut results: Option<&mut Results>) -> Vec<String> {
     rows.sort_by_key(|r| (r.path, r.size));
     let mut over = vec![];
@@ -598,10 +593,8 @@ pub struct Path {
     accept: &'static str,
     body: Bytes,
     /// At most how many times the allocations of the baseline.
-    #[allow(dead_code, reason = "only the allocation bench uses it")]
     pub max_allocs: f64,
     /// At most how many times the time of the baseline in a release build.
-    #[allow(dead_code, reason = "only the time bench uses it")]
     pub max_time: f64,
 }
 
@@ -679,7 +672,6 @@ pub async fn serve(router: &Router, path: &Path) -> (u16, usize) {
 }
 
 /// What a side answers in full: its status, its `Content-Type` and its body.
-#[allow(dead_code, reason = "the roundtrip bench compares what the clients end with")]
 async fn answer(router: &Router, path: &Path) -> (u16, String, Vec<u8>) {
     let Ok(resp) = router.clone().oneshot(request(path)).await;
     let status = resp.status().as_u16();
@@ -696,7 +688,6 @@ async fn answer(router: &Router, path: &Path) -> (u16, String, Vec<u8>) {
 
 /// Both sides succeed with the same answer: the same status, `Content-Type` and body bytes. Otherwise their costs
 /// compare different work.
-#[allow(dead_code, reason = "the roundtrip bench compares what the clients end with")]
 pub async fn same_answer(generated: &Router, baseline: &Router, path: &Path) -> Result<(), String> {
     let (ours, theirs) = (answer(generated, path).await, answer(baseline, path).await);
     let at = format!("{} at {}", path.name, table::size(size()));
@@ -714,17 +705,12 @@ pub async fn same_answer(generated: &Router, baseline: &Router, path: &Path) -> 
     Ok(())
 }
 
-#[global_allocator]
-static GLOBAL: Counting = Counting;
-
 /// The mutexes that Honig makes for one request that a generated server answers: the slot of the request body. The
 /// baselines make none.
-#[allow(dead_code, reason = "the time bench does not count allocations")]
 pub const SERVER_LOCKS: u64 = 1;
 
 /// The allocations of a `std::sync::Mutex` on its first lock. Where std builds it on a pthread mutex (Apple targets)
 /// it boxes one: 1. Where it builds it on a futex (Linux, the CI) none: 0. Honig makes a few per request.
-#[allow(dead_code, reason = "the time bench does not count allocations")]
 pub fn lock_box() -> u64 {
     let lock = std::sync::Mutex::new(());
     let mark = counting::start();
@@ -737,7 +723,6 @@ pub fn lock_box() -> u64 {
 const TRIES: usize = 3;
 
 /// The allocations and the peak live heap in KiB of one request: the fewest of a few.
-#[allow(dead_code, reason = "the time bench does not count allocations")]
 pub async fn heap(router: &Router, path: &Path) -> (u64, isize) {
     heap_of(async || {
         serve(router, path).await;
@@ -746,7 +731,6 @@ pub async fn heap(router: &Router, path: &Path) -> (u64, isize) {
 }
 
 /// [`heap`] of any call.
-#[allow(dead_code, reason = "the time bench does not count allocations")]
 pub async fn heap_of(once: impl AsyncFn()) -> (u64, isize) {
     let (mut allocs, mut peak) = (u64::MAX, isize::MAX);
     for _ in 0..TRIES {
@@ -769,7 +753,6 @@ async fn round(once: &impl AsyncFn(), n: u32) -> Duration {
 }
 
 /// What [`times`] measured: each side's median time of one request and the median ratio of the two.
-#[allow(dead_code, reason = "the allocation bench does not time")]
 #[derive(Clone, Copy)]
 pub struct Timing {
     pub generated: Duration,
@@ -781,7 +764,6 @@ pub struct Timing {
 /// Times `rounds` pairs of rounds: one of the generated side, then one of its baseline. A round lasts about `length`
 /// for the baseline. The ratio is the median of the ratios of each pair: a stall of the machine slows the two rounds of
 /// a pair alike or one pair only, so it barely moves the median.
-#[allow(dead_code, reason = "the allocation bench does not time")]
 pub async fn times(generated: &Router, baseline: &Router, path: &Path, rounds: usize, length: Duration) -> Timing {
     let head = async || {
         std::hint::black_box(serve(generated, path).await);
@@ -793,7 +775,6 @@ pub async fn times(generated: &Router, baseline: &Router, path: &Path, rounds: u
 }
 
 /// [`times`] of any two calls: `head`, the generated side, and `base`, its baseline.
-#[allow(dead_code, reason = "the allocation bench does not time")]
 pub async fn times_of(head: &impl AsyncFn(), base: &impl AsyncFn(), rounds: usize, length: Duration) -> Timing {
     let once = round(base, 1).await.max(Duration::from_nanos(1));
     let n = u32::try_from(length.as_nanos() / once.as_nanos()).unwrap_or(1).clamp(1, 5000);

@@ -35,6 +35,8 @@ axum = ["dep:axum", "honig/axum"]
 [dev-dependencies]
 # The table that the benches print.
 bench-support = { path = "../bench-support" }
+# `tests/allocations.rs` and the benches: the cost of each kind of request.
+cost = { path = "../cost" }
 # `tests/v32_catalog` serves and calls the catalog of the example.
 shop = { path = "../../examples/shop" }
 # `assert_matches!`: the macro of std is unstable at the oldest Rust supported.
@@ -92,7 +94,7 @@ harness = false
 name = "roundtrip"
 harness = false
 
-# The peak heap of each kind of request at 1 MiB and 32 MiB, against the hand-rolled baselines: `tests/e2e/cost`.
+# The peak heap of each kind of request at 1 MiB and 32 MiB, against the hand-rolled baselines: `tests/cost`.
 [[bench]]
 name = "memory"
 harness = false

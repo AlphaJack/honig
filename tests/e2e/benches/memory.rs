@@ -13,8 +13,8 @@ use std::process::ExitCode;
 use bench_support::results::Results;
 use bench_support::table::{self, Column, Table};
 
-#[path = "../cost/mod.rs"]
-mod cost;
+#[global_allocator]
+static GLOBAL: bench_support::counting::Counting = bench_support::counting::Counting;
 
 /// The sizes when none is given: 32 times apart, so a body buffered whole shows against one that streams.
 const SIZES: [usize; 2] = [1 << 20, 32 << 20];
