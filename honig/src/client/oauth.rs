@@ -504,4 +504,78 @@ mod tests {
         .unwrap();
         assert_eq!(code.interval, 5);
     }
+
+    /// The `Authorization` and the form of each request a test endpoint received.
+    type Sent = std::sync::Arc<std::sync::Mutex<Vec<(Option<String>, String)>>>;
+
+    /// A token endpoint that answers `status` with `body` and keeps the `Authorization` and the form of each request.
+    fn endpoint(status: u16, body: &'static str) -> (impl Transport, Sent) {
+        let sent = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let kept = sent.clone();
+        let transport = tower::service_fn(move |req: Request| {
+            let form = String::from_utf8_lossy(req.body().bytes()).into_owned();
+            kept.lock().unwrap().push((req.header("authorization").map(|a| a.to_string()), form));
+            let resp = crate::message::body_response(status, "application/json", body);
+            std::future::ready(Ok::<_, std::convert::Infallible>(resp))
+        });
+        (transport, sent)
+    }
+
+    const TOKEN: &str = r#"{"access_token": "at", "token_type": "Bearer"}"#;
+
+    /// The password grant sends the user's credentials in the form. Without a secret the client ID goes there too,
+    /// with one it is HTTP basic auth.
+    #[test]
+    fn the_password_grant_sends_the_client_in_the_form_or_as_basic_auth() {
+        let (transport, sent) = endpoint(200, TOKEN);
+        let grant =
+            |secret| password_grant(&transport, "https://id.example/token", "ann", "p&w", "app", secret, ["read"]);
+        assert_eq!(crate::block_on(grant(None)).unwrap().access_token, "at");
+        crate::block_on(grant(Some("s"))).unwrap();
+        let fields = "grant_type=password&username=ann&password=p%26w&scope=read";
+        assert_eq!(
+            *sent.lock().unwrap(),
+            [(None, format!("{fields}&client_id=app")), (Some("Basic YXBwOnM=".to_owned()), fields.to_owned())]
+        );
+    }
+
+    /// The client credentials grant always authenticates the client by HTTP basic auth.
+    #[test]
+    fn client_credentials_authenticate_by_basic_auth() {
+        let (transport, sent) = endpoint(200, TOKEN);
+        crate::block_on(client_credentials(&transport, "https://id.example/token", "app", "s", [])).unwrap();
+        assert_eq!(
+            *sent.lock().unwrap(),
+            [(Some("Basic YXBwOnM=".to_owned()), "grant_type=client_credentials".to_owned())]
+        );
+    }
+
+    /// The device flow starts with the client ID and its scopes, then each poll says whether to wait, slow down or
+    /// take the token. Any other error ends it.
+    #[test]
+    fn a_device_poll_waits_slows_down_or_ends() {
+        let (transport, sent) =
+            endpoint(200, r#"{"device_code": "d", "user_code": "u", "verification_uri": "v", "expires_in": 9}"#);
+        let code =
+            crate::block_on(device_authorization(&transport, "https://id.example/device", "app", ["read", "write"]));
+        assert_eq!(code.unwrap().device_code, "d");
+        assert_eq!(*sent.lock().unwrap(), [(None, "client_id=app&scope=read%20write".to_owned())]);
+        let poll = |status, body| {
+            let (transport, sent) = endpoint(status, body);
+            let poll = crate::block_on(device_token(&transport, "https://id.example/token", "app", "d"));
+            let form = sent.lock().unwrap().pop().map(|(_, form)| form);
+            assert_eq!(
+                form.as_deref(),
+                Some("grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code&device_code=d&client_id=app")
+            );
+            poll
+        };
+        assert_matches!(poll(200, TOKEN), Ok(DevicePoll::Ready(_)));
+        assert_matches!(poll(400, r#"{"error": "authorization_pending"}"#), Ok(DevicePoll::Pending));
+        assert_matches!(poll(400, r#"{"error": "slow_down"}"#), Ok(DevicePoll::SlowDown));
+        assert_matches!(
+            poll(400, r#"{"error": "expired_token"}"#),
+            Err(ClientError::UnexpectedStatus { status: http::StatusCode::BAD_REQUEST, .. })
+        );
+    }
 }
