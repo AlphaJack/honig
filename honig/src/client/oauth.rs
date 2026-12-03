@@ -9,7 +9,6 @@ mod random;
 mod refreshing;
 use crate::{ClientError, Message, Request, Response, Transport, base64::base64, codec::json_decode, params::pct};
 pub use refreshing::Refreshing;
-use std::error::Error;
 use std::fmt;
 
 /// An `OAuth2` access token from a token endpoint. Its `Debug` hides both tokens.
@@ -110,7 +109,7 @@ pub async fn refresh_token<T: Transport>(
 /// The OS gave no randomness for a PKCE verifier. Its `source` is the error of the OS.
 #[cfg(feature = "pkce")]
 #[derive(Debug)]
-pub struct NoRandomness(Box<dyn Error + Send + Sync>);
+pub struct NoRandomness(Box<dyn std::error::Error + Send + Sync>);
 
 #[cfg(feature = "pkce")]
 impl fmt::Display for NoRandomness {
@@ -120,8 +119,8 @@ impl fmt::Display for NoRandomness {
 }
 
 #[cfg(feature = "pkce")]
-impl Error for NoRandomness {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
+impl std::error::Error for NoRandomness {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         Some(&*self.0)
     }
 }
