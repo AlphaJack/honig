@@ -169,10 +169,15 @@ impl api::Api for Shop {
     type Account = String;
 
     // ANCHOR: problem-instance
+    /// The default problem with the trace ID of the request as its `instance`. A log line or a trace of the request
+    /// then leads to the answer, whoever refused it: honig, a layer or a handler.
     fn error_response(rejection: api::Rejection) -> api::Response {
+        use opentelemetry::trace::TraceContextExt as _;
+        use tracing_opentelemetry::OpenTelemetrySpanExt as _;
         let mut problem = rejection.problem();
-        problem.instance =
-            rejection.headers.get("x-request-id").and_then(|id| id.to_str().ok()).map(|id| format!("urn:request:{id}"));
+        let context = tracing::Span::current().context();
+        let trace = context.span().span_context().trace_id();
+        problem.instance = (trace != opentelemetry::trace::TraceId::INVALID).then(|| format!("urn:trace:{trace}"));
         problem.into_response()
     }
     // ANCHOR_END: problem-instance

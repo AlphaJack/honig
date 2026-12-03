@@ -4,7 +4,9 @@ use honig::__private::HidesSetCookie;
 use honig::__private::new_request;
 use honig::__private::new_response;
 use honig::Body;
+use honig::Problem;
 use honig::http::HeaderValue;
+use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 
 use shop::Shop;
@@ -12,6 +14,8 @@ use shop::api::public::{self as api, operations as ops, server::AccountScope, ty
 
 mod oauth;
 mod orders;
+#[path = "../support/wide_events.rs"]
+mod wide_events;
 
 /// Two sessions of the web shop, and one token of an app per set of permissions.
 fn shop() -> Shop {
@@ -179,16 +183,6 @@ fn a_cookie_of_the_jar_meets_the_session_requirement() {
     assert_eq!(*own.lock().unwrap(), None, "the client sends no cookie of its own");
 }
 
-#[test]
-fn a_problem_carries_the_request_id_as_instance() {
-    let service = api::Server::new(shop()).into_service();
-    let mut req = request("GET", "/orders", Creds::default(), None);
-    req.headers_mut().append("x-request-id", HeaderValue::from_static("7f3a"));
-    let resp = honig::block_on(service.handle(req));
-    assert_eq!(resp.status().as_u16(), 401);
-    assert_eq!(json(&resp)["instance"], "urn:request:7f3a");
-}
-
 // ANCHOR: constant
 const GIFT_NOTE: types::SetGiftNoteBody =
     types::SetGiftNoteBody::from_static("Enjoy your honey!").expect("a gift note");
@@ -243,4 +237,39 @@ fn a_cookie_that_a_browser_hides_is_hidden_and_every_other_arrives() {
         matches!(&missing, Err(api::ClientError::Decode { message, .. }) if message.ends_with("is required")),
         "{missing:?}"
     );
+}
+
+/// The `instance` of a refusal is the trace ID of its request, whether honig or a layer refused it.
+#[test]
+fn a_refusal_names_the_trace_of_its_request() {
+    let trace = "4bf92f3577b34da6a3ce929d0e0e4736";
+    let traced = |mut req: api::Request| {
+        let parent = HeaderValue::try_from(format!("00-{trace}-00f067aa0ba902b7-01")).unwrap();
+        req.headers_mut().insert("traceparent", parent);
+        req
+    };
+    let refuse = tower::filter::FilterLayer::new(|_: api::Request| {
+        Err::<api::Request, _>(api::ApiError::from(Problem::new(StatusCode::TOO_MANY_REQUESTS, "slow down")))
+    });
+    let ((by_honig, by_layer), _) = wide_events::recorded(|| {
+        let by_honig = honig::block_on(api::Server::new(shop()).into_service().handle(traced(request(
+            "GET",
+            "/orders",
+            Creds::default(),
+            None,
+        ))));
+        let by_layer =
+            honig::block_on(api::Server::new(shop()).operation_layer(refuse).into_service().handle(traced(request(
+                "GET",
+                "/deals",
+                Creds::default(),
+                None,
+            ))));
+        (by_honig, by_layer)
+    });
+    assert_eq!(by_honig.status(), 401);
+    assert_eq!(by_layer.status(), 429);
+    for resp in [by_honig, by_layer] {
+        assert_eq!(json(&resp)["instance"], format!("urn:trace:{trace}"));
+    }
 }
