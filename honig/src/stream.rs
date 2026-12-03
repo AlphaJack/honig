@@ -19,6 +19,9 @@ use crate::text::decode_err;
 use crate::transport::Pending;
 use crate::{Body, ClientError, Request, codec::json_seq_encode, codec::jsonl_encode, codec::sse_encode};
 
+mod state;
+use state::State;
+
 /// The byte order mark that an SSE stream may start with. It is not part of the first event.
 const BOM: &str = "\u{feff}";
 
@@ -636,8 +639,10 @@ impl<T> fmt::Debug for ItemStream<T> {
         if let Ok(held) = self.0.lock()
             && let Some(Inner::Decoding(items)) = held.as_ref()
         {
-            d.field("status", &items.status).field("framing", &items.framing);
-            d.field("last_event_id", &items.last_event_id).field("retry", &items.retry);
+            d.field("status", &items.status).field("framing", &items.state.framing());
+            if let State::Sse(sse) = &items.state {
+                d.field("last_event_id", &sse.last_event_id).field("retry", &sse.retry);
+            }
         }
         d.finish_non_exhaustive()
     }
@@ -695,12 +700,12 @@ impl<T> ItemStream<T> {
     /// Returns the `id` of the last event parsed from any block. A reconnection sends it as `Last-Event-ID`. It is
     /// empty before the first one and after an `id` field with no value.
     pub fn last_event_id(&self) -> String {
-        self.decoder(|items| items.last_event_id.clone()).unwrap_or_default()
+        self.decoder(|items| items.state.sse().map(|sse| sse.last_event_id.clone())).flatten().unwrap_or_default()
     }
 
     /// Returns how long the stream waits before it reconnects: 3 seconds until the server sends a `retry` field.
     pub fn retry(&self) -> std::time::Duration {
-        self.decoder(|items| items.retry).unwrap_or(RETRY)
+        self.decoder(|items| items.state.sse().map(|sse| sse.retry)).flatten().unwrap_or(RETRY)
     }
 
     /// Returns the HTTP status of the response. `None` for a request body and for items that your code produces.
@@ -711,14 +716,14 @@ impl<T> ItemStream<T> {
     /// Ends the stream after `n` reconnections in a row fail. Without this it tries for ever.
     #[must_use]
     pub fn max_retries(self, n: u32) -> Self {
-        self.decoder(|items| items.max_retries = Some(n));
+        self.decoder(|items| items.state.sse().map(|sse| sse.max_retries = Some(n)));
         self
     }
 
     /// Ends the stream where the body ends. Do not reconnect.
     #[must_use]
     pub fn no_reconnect(self) -> Self {
-        self.decoder(|items| items.reconnect = None);
+        self.decoder(|items| items.state.sse().map(|sse| sse.reconnect = None));
         self
     }
 
@@ -726,11 +731,11 @@ impl<T> ItemStream<T> {
     #[cfg(feature = "client")]
     pub(crate) fn set_reconnect(&self, reconnect: Box<dyn Reconnect>, last_event_id: Option<&str>) {
         self.decoder(|items| {
-            if items.framing == Framing::Sse {
+            if let Some(sse) = items.state.sse() {
                 if let Some(id) = last_event_id {
-                    id.clone_into(&mut items.last_event_id);
+                    id.clone_into(&mut sse.last_event_id);
                 }
-                items.reconnect = Some(reconnect);
+                sse.reconnect = Some(reconnect);
             }
         });
     }
@@ -756,7 +761,7 @@ impl<T> ItemStream<T> {
 impl<T: DeserializeOwned> ItemStream<T> {
     /// Creates items of `body`. It is a response with this status.
     pub fn new(status: Option<u16>, body: ByteStream, framing: Framing) -> Self {
-        Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, framing))))
+        Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::of(framing)))))
     }
 
     /// Reads each item with the text of its library formats matched against the format first, as `H` says
@@ -793,9 +798,8 @@ impl<T: DeserializeOwned> ItemStream<T> {
     #[cfg(feature = "multipart")]
     #[must_use]
     pub fn multipart(status: Option<u16>, body: ByteStream, content_type: &str) -> Self {
-        let mut items = Decoder::new(status, body, Framing::Multipart);
-        items.boundary = crate::codec::boundary_of(content_type).unwrap_or_default();
-        Self::with(Inner::Decoding(Box::new(items)))
+        let boundary = crate::codec::boundary_of(content_type).unwrap_or_default();
+        Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::Multipart { boundary, closed: false }))))
     }
 }
 
@@ -908,30 +912,11 @@ pub(crate) struct Decoder<T> {
     pos: usize,
     /// Where the search for the next record's end resumes: the bytes from `pos` to here contain none.
     scanned: usize,
-    framing: Framing,
     done: bool,
     /// Whether the first bytes were seen (an SSE stream may start with a BOM).
     started: bool,
-    /// `Framing::Multipart`: the boundary of the `Content-Type` of the response and whether its closing delimiter came.
-    #[cfg(feature = "multipart")]
-    boundary: String,
-    #[cfg(feature = "multipart")]
-    closed: bool,
-    /// JSON Lines and `json-seq`: the frame being parsed and where in it the next record starts. Its records are
-    /// decoded where they lie. Only a record that spans two frames is joined in `buf`. `buf` then contains only that
-    /// record.
-    frame: bytes::Bytes,
-    at: usize,
-    /// SSE: the last `id` parsed and the wait before a reconnection. A reconnection sends the `id` as `Last-Event-ID`.
-    last_event_id: String,
-    retry: std::time::Duration,
-    /// SSE: sends the request again when the stream ends or breaks off; `None` once it may not.
-    reconnect: Option<Box<dyn Reconnect>>,
-    /// The reconnection under way: its wait and then its request.
-    connecting: Option<Connecting>,
-    /// Failed reconnections in a row and how many may fail.
-    failures: u32,
-    max_retries: Option<u32>,
+    /// What its framing alone keeps.
+    state: State,
     /// Reads one record as an item: as `T`, or with the text of its library formats checked first.
     item: ReadItem<T>,
     /// The [`Limits`] of the sequence and what it has seen: `None` without any.
@@ -949,6 +934,19 @@ pub(crate) struct Record<'a> {
     #[cfg(feature = "multipart")]
     boundary: &'a str,
     bytes: &'a [u8],
+}
+
+impl<'a> Record<'a> {
+    /// Returns a record with no boundary: one that is not a multipart part.
+    const fn new(status: Option<u16>, framing: Framing, bytes: &'a [u8]) -> Self {
+        Self {
+            status,
+            framing,
+            #[cfg(feature = "multipart")]
+            boundary: "",
+            bytes,
+        }
+    }
 }
 
 /// Returns `record` decoded as `U`: `T`, or `T` decoded through `__private::formats`.
@@ -981,28 +979,16 @@ fn read_validated<T: DeserializeOwned, H: for<'de> crate::formats::Holds<'de, T>
 }
 
 impl<T: DeserializeOwned> Decoder<T> {
-    fn new(status: Option<u16>, body: ByteStream, framing: Framing) -> Self {
+    fn new(status: Option<u16>, body: ByteStream, state: State) -> Self {
         Self {
             status,
             body,
             buf: vec![],
             pos: 0,
             scanned: 0,
-            framing,
             done: false,
             started: false,
-            #[cfg(feature = "multipart")]
-            boundary: String::new(),
-            #[cfg(feature = "multipart")]
-            closed: false,
-            frame: bytes::Bytes::new(),
-            at: 0,
-            last_event_id: String::new(),
-            retry: RETRY,
-            reconnect: None,
-            connecting: None,
-            failures: 0,
-            max_retries: None,
+            state,
             item: decode::<T>,
             counted: None,
         }
@@ -1022,28 +1008,30 @@ impl<T: DeserializeOwned> Decoder<T> {
 
     /// Returns the bytes received but not yet returned as items. Also the body still to come.
     fn into_unread(self) -> (Vec<u8>, ByteStream) {
-        let Self { mut buf, pos, frame, at, body, .. } = self;
+        let Self { mut buf, pos, state, body, .. } = self;
         buf.drain(..pos.min(buf.len()));
-        buf.extend_from_slice(frame.get(at..).unwrap_or_default());
+        if let State::Lines { frame, at, .. } = state {
+            buf.extend_from_slice(frame.get(at..).unwrap_or_default());
+        }
         (buf, body)
     }
 
     /// Returns the next item or `None` once the body has ended.
     fn poll_item(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<T, ClientError>>> {
-        if matches!(self.framing, Framing::JsonLines | Framing::JsonSeq) {
+        if matches!(self.state, State::Lines { .. }) {
             return self.poll_line(cx);
         }
         loop {
             // A record is decoded where it lies in the buffer. It is never copied out.
             if let Some(at) = self.take_record() {
-                if self.framing == Framing::Sse {
+                if let State::Sse(sse) = &mut self.state {
                     let text = String::from_utf8_lossy(self.buf.get(at.clone()).unwrap_or_default());
                     let (id, retry) = sse_state(&text);
                     if let Some(id) = id {
-                        id.clone_into(&mut self.last_event_id);
+                        id.clone_into(&mut sse.last_event_id);
                     }
                     if let Some(ms) = retry {
-                        self.retry = std::time::Duration::from_millis(ms);
+                        sse.retry = std::time::Duration::from_millis(ms);
                     }
                     if crate::codec::blank_record(text.as_bytes()) || sse_comment_only(&text) {
                         continue;
@@ -1056,7 +1044,7 @@ impl<T: DeserializeOwned> Decoder<T> {
                 }
                 return Poll::Ready(Some((self.item)(&self.record(record))));
             }
-            if self.done && self.framing == Framing::Sse {
+            if self.done && matches!(self.state, State::Sse(_)) {
                 // An event the body ended inside is dropped: the stream broke off before it was whole.
                 self.pos = self.buf.len();
                 self.scanned = self.pos;
@@ -1086,7 +1074,7 @@ impl<T: DeserializeOwned> Decoder<T> {
                     self.buf.extend_from_slice(&chunk);
                 }
                 // A stream that reconnects resumes after a break as after its end.
-                Some(Err(_)) if self.reconnect.is_some() => self.done = true,
+                Some(Err(_)) if matches!(&self.state, State::Sse(sse) if sse.reconnect.is_some()) => self.done = true,
                 Some(Err(e)) => return Poll::Ready(Some(Err(e))),
                 None => self.done = true,
             }
@@ -1095,38 +1083,39 @@ impl<T: DeserializeOwned> Decoder<T> {
 
     /// Sends the request again after the wait. `None` when the stream may not. `Err` when this attempt failed.
     fn poll_reconnect(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<(), ClientError>>> {
-        if self.connecting.is_none() {
-            if self.max_retries.is_some_and(|max| self.failures >= max) {
-                self.reconnect = None;
+        let State::Sse(sse) = &mut self.state else { return Poll::Ready(None) };
+        if sse.connecting.is_none() {
+            if sse.max_retries.is_some_and(|max| sse.failures >= max) {
+                sse.reconnect = None;
             }
-            let Some(again) = self.reconnect.as_mut() else { return Poll::Ready(None) };
-            let wait = crate::transport::sleep(backoff(self.retry, self.failures));
-            let connect = again.connect(&self.last_event_id);
-            self.connecting = Some(Box::pin(async move {
+            let Some(again) = sse.reconnect.as_mut() else { return Poll::Ready(None) };
+            let wait = crate::transport::sleep(backoff(sse.retry, sse.failures));
+            let connect = again.connect(&sse.last_event_id);
+            sse.connecting = Some(Box::pin(async move {
                 wait.await;
                 connect.await
             }));
         }
-        let Some(connecting) = self.connecting.as_mut() else { return Poll::Ready(None) };
+        let Some(connecting) = sse.connecting.as_mut() else { return Poll::Ready(None) };
         let got = ready!(connecting.as_mut().poll(cx));
-        self.connecting = None;
+        sse.connecting = None;
         Poll::Ready(match got {
             Reconnected::Open(body) => {
                 self.body = body;
                 self.buf.clear();
-                (self.pos, self.scanned, self.done, self.started, self.failures) = (0, 0, false, false, 0);
+                (self.pos, self.scanned, self.done, self.started, sse.failures) = (0, 0, false, false, 0);
                 Some(Ok(()))
             }
             Reconnected::Done => {
-                self.reconnect = None;
+                sse.reconnect = None;
                 None
             }
             Reconnected::Retry(e) => {
-                self.failures += 1;
+                sse.failures += 1;
                 Some(Err(e))
             }
             Reconnected::Fatal(e) => {
-                self.reconnect = None;
+                sse.reconnect = None;
                 Some(Err(e))
             }
         })
@@ -1135,20 +1124,26 @@ impl<T: DeserializeOwned> Decoder<T> {
     /// Returns the next item of a line framing. It is decoded where it lies in its frame. A line that spans two frames
     /// is joined in `buf` first. Nothing else is copied.
     fn poll_line(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<T, ClientError>>> {
+        let State::Lines { framing, frame, at } = &mut self.state else { return Poll::Ready(None) };
+        let framing = *framing;
+        // A line carries no item when it is blank.
+        let read = |item: ReadItem<T>, status, bytes: &[u8]| {
+            (!crate::codec::blank_record(bytes)).then(|| item(&Record::new(status, framing, bytes)))
+        };
         loop {
-            let rest = self.frame.get(self.at..).unwrap_or_default();
+            let rest = frame.get(*at..).unwrap_or_default();
             // JSON Lines ends a record at a line break; `json-seq` at the RS that starts the next one (RFC 7464), so a
             // record may span lines.
-            let separator = if self.framing == Framing::JsonSeq { crate::codec::RECORD_SEPARATOR } else { b'\n' };
+            let separator = if framing == Framing::JsonSeq { crate::codec::RECORD_SEPARATOR } else { b'\n' };
             if let Some(end) = memchr::memchr(separator, rest) {
-                let line = self.at..self.at + end;
-                self.at += end + 1;
+                let line = *at..*at + end;
+                *at += end + 1;
                 if !self.buf.is_empty() {
-                    self.buf.extend_from_slice(self.frame.get(line.clone()).unwrap_or_default());
+                    self.buf.extend_from_slice(frame.get(line.clone()).unwrap_or_default());
                 }
                 let record =
-                    if self.buf.is_empty() { self.frame.get(line).unwrap_or_default() } else { self.buf.as_slice() };
-                let item = (!self.skips(record)).then(|| (self.item)(&self.record(record)));
+                    if self.buf.is_empty() { frame.get(line).unwrap_or_default() } else { self.buf.as_slice() };
+                let item = read(self.item, self.status, record);
                 self.buf.clear();
                 match item {
                     Some(item) => return Poll::Ready(Some(item)),
@@ -1156,14 +1151,14 @@ impl<T: DeserializeOwned> Decoder<T> {
                 }
             }
             self.buf.extend_from_slice(rest);
-            self.at = self.frame.len();
+            *at = frame.len();
             if self.done {
-                let item = (!self.skips(&self.buf)).then(|| (self.item)(&self.record(&self.buf)));
+                let item = read(self.item, self.status, &self.buf);
                 self.buf.clear();
                 return Poll::Ready(item);
             }
             match ready!(Pin::new(&mut self.body).poll_next(cx)) {
-                Some(Ok(frame)) => (self.frame, self.at) = (frame, 0),
+                Some(Ok(next)) => (*frame, *at) = (next, 0),
                 Some(Err(e)) => return Poll::Ready(Some(Err(e))),
                 None => self.done = true,
             }
@@ -1173,22 +1168,22 @@ impl<T: DeserializeOwned> Decoder<T> {
     /// Returns a record that carries no item. It is blank or an SSE comment (a heartbeat).
     fn skips(&self, record: &[u8]) -> bool {
         #[cfg(feature = "multipart")]
-        if self.framing == Framing::Multipart {
+        if let State::Multipart { closed, .. } = self.state {
             // After the closing delimiter is the epilogue. It carries no part.
-            return self.closed && record.is_empty();
+            return closed && record.is_empty();
         }
         crate::codec::blank_record(record)
-            || (self.framing == Framing::Sse && sse_comment_only(&String::from_utf8_lossy(record)))
+            || (matches!(self.state, State::Sse(_)) && sse_comment_only(&String::from_utf8_lossy(record)))
     }
 
     /// Returns where the next complete SSE event or multipart part lies in the buffer if it contains one. It counts as
     /// consumed.
     fn take_record(&mut self) -> Option<std::ops::Range<usize>> {
         #[cfg(feature = "multipart")]
-        if self.framing == Framing::Multipart {
+        if matches!(self.state, State::Multipart { .. }) {
             return self.take_part();
         }
-        if self.framing == Framing::Sse && !self.started {
+        if matches!(self.state, State::Sse(_)) && !self.started {
             // The BOM may arrive a byte at a time: decide once it could be whole.
             if self.buf.len() < BOM.len() && !self.done {
                 return None;
@@ -1216,12 +1211,12 @@ impl<T: DeserializeOwned> Decoder<T> {
 
     /// Returns the record at `bytes` with what decoding it needs.
     fn record<'a>(&'a self, bytes: &'a [u8]) -> Record<'a> {
-        Record {
-            status: self.status,
-            framing: self.framing,
+        match &self.state {
             #[cfg(feature = "multipart")]
-            boundary: &self.boundary,
-            bytes,
+            State::Multipart { boundary, .. } => {
+                Record { status: self.status, framing: Framing::Multipart, boundary, bytes }
+            }
+            state => Record::new(self.status, state.framing(), bytes),
         }
     }
 
@@ -1229,12 +1224,13 @@ impl<T: DeserializeOwned> Decoder<T> {
     /// delimiter and the epilogue after the closing one are skipped.
     #[cfg(feature = "multipart")]
     fn take_part(&mut self) -> Option<std::ops::Range<usize>> {
-        if self.closed {
+        let State::Multipart { boundary, closed } = &mut self.state else { return None };
+        if *closed {
             self.pos = self.buf.len();
             self.scanned = self.pos;
             return None;
         }
-        let delimiter = format!("--{}", self.boundary);
+        let delimiter = format!("--{boundary}");
         let pending = self.buf.get(self.pos..)?;
         if !self.started {
             // The first delimiter line. It is at the start or after the preamble.
@@ -1261,7 +1257,9 @@ impl<T: DeserializeOwned> Decoder<T> {
         }
         let record = self.pos..self.pos + next;
         if rest.starts_with(b"--") {
-            self.closed = true;
+            if let State::Multipart { closed, .. } = &mut self.state {
+                *closed = true;
+            }
             self.pos = self.buf.len();
         } else {
             let eol = find(rest, b"\n")?;
