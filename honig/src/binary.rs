@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize, Serializer};
 
 #[cfg(feature = "base64")]
 use crate::base64::{base64, base64url, unbase64};
+use std::cmp::Ordering;
 
 /// Marks a JSON string that carries raw part bytes (base64) inside a
 /// multipart encode or decode. Never leaves this module.
@@ -111,13 +112,13 @@ impl std::hash::Hash for Binary {
 }
 
 impl PartialOrd for Binary {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
 impl Ord for Binary {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+    fn cmp(&self, other: &Self) -> Ordering {
         self.bytes.cmp(&other.bytes)
     }
 }
@@ -264,7 +265,7 @@ mod tests {
     fn binaries_compare_and_hash_by_bytes() {
         use std::hash::{BuildHasher, RandomState};
         let (a, b) = (Binary::from(vec![1]), Binary::from(vec![2]));
-        assert!(a != b && a < b && a.partial_cmp(&b) == Some(std::cmp::Ordering::Less));
+        assert!(a != b && a < b && a.partial_cmp(&b) == Some(Ordering::Less));
         let hasher = RandomState::new();
         assert_ne!(hasher.hash_one(&a), hasher.hash_one(&b));
         assert_eq!(hasher.hash_one(&a), hasher.hash_one(Binary::from(vec![1])));

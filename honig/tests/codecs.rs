@@ -17,6 +17,7 @@ use honig::Items;
 use honig::{ByteStream, InstanceLocation, Violation};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::task::Poll;
 
 /// Any element. There are no declared fields. So children and attributes land in an object by name.
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
@@ -256,13 +257,13 @@ struct Later(bool);
 
 impl Future for Later {
     type Output = ();
-    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<()> {
+    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<()> {
         if self.0 {
-            std::task::Poll::Ready(())
+            Poll::Ready(())
         } else {
             self.0 = true;
             cx.waker().wake_by_ref();
-            std::task::Poll::Pending
+            Poll::Pending
         }
     }
 }
