@@ -32,13 +32,14 @@ use crate::ir::types::{Kind, Ty, TypeId};
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {
     let (doc, name) = (doc_opt(op.doc.as_deref()), snake_ident(&op.name));
     let m = op_path(op);
-    let (params_ty, response_ty) = (quote!(#m::Params), quote!(#m::Result));
+    let response_ty = quote!(#m::Result);
     let (security, unused) = security_arg(op, &m);
+    let (params, used) = params_arg(op, &m);
     // `allow_unimplemented`: operations added to the description
     // answer 501 until implemented instead of failing the build.
     let body = if allow_unimplemented {
         quote!({
-            let _ = (params, #unused ctx);
+            let _ = (#used #unused ctx);
             std::future::ready(Err(::honig::__private::not_implemented()))
         })
     } else {
@@ -46,7 +47,7 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     };
     quote! {
         #doc
-        fn #name(&self, params: #params_ty, #security ctx: &Context<'_>)
+        fn #name(&self, #params #security ctx: &Context<'_>)
             -> impl Future<Output = #response_ty> + Send #body
     }
 }
@@ -57,11 +58,26 @@ pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
     let (name, m) = (snake_ident(&op.name), op_path(op));
     let (module, side) = (ident(module), (!is_path(op)).then(|| quote!(webhooks::)));
     let (security, _) = security_arg(op, &m);
+    let (params, _) = params_arg(op, &m);
     quote! {
-        async fn #name(&self, params: #m::Params, #security ctx: &#module::#side Context<'_>) -> #m::Result {
+        async fn #name(&self, #params #security ctx: &#module::#side Context<'_>) -> #m::Result {
             todo!()
         }
     }
+}
+
+/// Whether `op` has nothing to decode from the request: no parameter, no body and one media type to answer in.
+fn takes_nothing(op: &Operation) -> bool {
+    op.params.is_empty() && op.body.is_none() && !crate::emit::rust::http::shared::chooses_media(op)
+}
+
+/// Returns the `params` argument of a handler of `op` and its name, to mark it used: nothing for an operation that
+/// [`takes_nothing`].
+fn params_arg(op: &Operation, m: &TokenStream) -> (Option<TokenStream>, Option<TokenStream>) {
+    if takes_nothing(op) {
+        return (None, None);
+    }
+    (Some(quote!(params: #m::Params,)), Some(quote!(params,)))
 }
 
 /// Returns the argument of a handler of `op` for who sent the request and its name, to mark it used: nothing for an
@@ -399,7 +415,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let name = snake_ident(&op.name);
     let bx = boxing(space, op);
     let inputs = param_inputs(op);
-    let empty = op.params.is_empty() && op.body.is_none() && !crate::emit::rust::http::shared::chooses_media(op);
+    let empty = takes_nothing(op);
     let security = sec.of(api, op);
     let op_name = lit(&snake(&op.name));
     let tr = ident("Api");
@@ -432,10 +448,11 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let info = op_static(op);
     let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
-    let call = if op.security.is_empty() {
-        quote!(|a, p, (), c| Box::pin(a.#name(p, c)))
-    } else {
-        quote!(|a, p, s, c| Box::pin(a.#name(p, s, c)))
+    let call = match (empty, op.security.is_empty()) {
+        (true, true) => quote!(|a, _, (), c| Box::pin(a.#name(c))),
+        (true, false) => quote!(|a, _, s, c| Box::pin(a.#name(s, c))),
+        (false, true) => quote!(|a, p, (), c| Box::pin(a.#name(p, c))),
+        (false, false) => quote!(|a, p, s, c| Box::pin(a.#name(p, s, c))),
     };
     let serve = if op.security.is_empty() {
         quote!(::honig::__private::serve(routed, call.map(|_| ()), &steps).await)

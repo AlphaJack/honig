@@ -271,7 +271,6 @@ impl api::Api for Shop {
     /// reconnected. The body ends when the shop stops, and its loop ends when the client leaves.
     async fn stream_product_events(
         &self,
-        _: ops::stream_product_events::Params,
         _: ops::stream_product_events::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::stream_product_events::Result {

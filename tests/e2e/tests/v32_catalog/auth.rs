@@ -8,8 +8,20 @@ use std::net::SocketAddr;
 use shop::api::internal::{self as api, operations as ops, types};
 use tower::ServiceExt;
 
-/// The operations that a server of this file does not serve.
+/// The operations that a server of this file does not serve. Those after `;` take no parameters.
 macro_rules! not_here {
+    ($($operation:ident),*; $($bare:ident),*) => {
+        not_here!($($operation),*);
+        $(
+            async fn $bare(
+                &self,
+                _: ops::$bare::Security<Self>,
+                _: &api::Context<'_>,
+            ) -> ops::$bare::Result {
+                Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, &api::types::Error::new("not here")))
+            }
+        )*
+    };
     ($($operation:ident),*) => {$(
         async fn $operation(
             &self,
@@ -66,7 +78,7 @@ impl api::Api for Server {
         create_export,
         delete_product,
         get_product_photo,
-        put_product_photo,
+        put_product_photo;
         stream_product_events
     );
     no_back_office!();
@@ -117,7 +129,7 @@ impl api::Api for Gated {
         create_export,
         delete_product,
         get_product_photo,
-        put_product_photo,
+        put_product_photo;
         stream_product_events
     );
     no_back_office!();
@@ -205,7 +217,7 @@ impl api::Api for Accounts {
         create_export,
         delete_product,
         get_product_photo,
-        put_product_photo,
+        put_product_photo;
         stream_product_events
     );
     no_back_office!();

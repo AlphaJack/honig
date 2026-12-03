@@ -52,7 +52,7 @@ impl api::Api for Fake {
         create_export,
         delete_product,
         get_product_photo,
-        put_product_photo,
+        put_product_photo;
         stream_product_events
     );
     no_back_office!();

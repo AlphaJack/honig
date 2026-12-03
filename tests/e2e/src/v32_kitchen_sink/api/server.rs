@@ -300,7 +300,6 @@ pub mod webhooks {
         ) -> impl Future<Output = ops::on_sold::Result> + Send;
         fn shared(
             &self,
-            params: ops::shared::Params,
             security: ops::shared::Security<Self>,
             ctx: &Context<'_>,
         ) -> impl Future<Output = ops::shared::Result> + Send;
@@ -687,7 +686,7 @@ pub mod webhooks {
         let steps = ::honig::__private::Steps {
             api,
             decode: |_| Ok(ops::shared::Params {}),
-            call: |a, p, s, c| Box::pin(a.shared(p, s, c)),
+            call: |a, _, s, c| Box::pin(a.shared(s, c)),
             encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve_signed_in(

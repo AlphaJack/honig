@@ -12,7 +12,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::get_file::Result> + Send;
     fn admin(
         &self,
-        params: ops::admin::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::admin::Result> + Send;
 }
@@ -230,7 +229,7 @@ async fn admin<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::admin::Params {}),
-        call: |a, p, (), c| Box::pin(a.admin(p, c)),
+        call: |a, _, (), c| Box::pin(a.admin(c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

@@ -15,7 +15,7 @@ fn parcels() -> Vec<types::Parcel> {
 struct Parcels;
 
 impl api::Api for Parcels {
-    async fn list_parcels(&self, _: ops::list_parcels::Params, _: &api::Context<'_>) -> ops::list_parcels::Result {
+    async fn list_parcels(&self, _: &api::Context<'_>) -> ops::list_parcels::Result {
         Ok(ops::list_parcels::Response::Ok(parcels()))
     }
 

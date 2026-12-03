@@ -18,33 +18,25 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn list_orders(
         &self,
-        params: ops::list_orders::Params,
         security: ops::list_orders::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send;
     fn create_order(
         &self,
-        params: ops::create_order::Params,
         security: ops::create_order::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send;
     fn list_refunds(
         &self,
-        params: ops::list_refunds::Params,
         security: ops::list_refunds::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_refunds::Result> + Send;
     fn create_refund(
         &self,
-        params: ops::create_refund::Params,
         security: ops::create_refund::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::create_refund::Result> + Send;
-    fn open(
-        &self,
-        params: ops::open::Params,
-        ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::open::Result> + Send;
+    fn open(&self, ctx: &Context<'_>) -> impl Future<Output = ops::open::Result> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
@@ -271,7 +263,7 @@ async fn list_orders<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_orders::Params {}),
-        call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.list_orders(s, c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -315,7 +307,7 @@ async fn create_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::create_order::Params {}),
-        call: |a, p, s, c| Box::pin(a.create_order(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.create_order(s, c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -359,7 +351,7 @@ async fn list_refunds<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_refunds::Params {}),
-        call: |a, p, s, c| Box::pin(a.list_refunds(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.list_refunds(s, c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -403,7 +395,7 @@ async fn create_refund<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::create_refund::Params {}),
-        call: |a, p, s, c| Box::pin(a.create_refund(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.create_refund(s, c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -444,7 +436,7 @@ async fn open<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::open::Params {}),
-        call: |a, p, (), c| Box::pin(a.open(p, c)),
+        call: |a, _, (), c| Box::pin(a.open(c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

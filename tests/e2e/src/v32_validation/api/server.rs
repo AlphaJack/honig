@@ -5,7 +5,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: Rejection) -> ::honig::Response;
     fn get_mode(
         &self,
-        params: ops::get_mode::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_mode::Result> + Send;
     fn create_customer(
@@ -256,7 +255,7 @@ async fn get_mode<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::get_mode::Params {}),
-        call: |a, p, (), c| Box::pin(a.get_mode(p, c)),
+        call: |a, _, (), c| Box::pin(a.get_mode(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

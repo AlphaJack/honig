@@ -48,19 +48,13 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::get_catalog_params::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::get_catalog_params::Result> + Send;
-    fn ping(
-        &self,
-        params: ops::ping::Params,
-        ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::ping::Result> + Send;
+    fn ping(&self, ctx: &Context<'_>) -> impl Future<Output = ops::ping::Result> + Send;
     fn archive(
         &self,
-        params: ops::archive::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::archive::Result> + Send;
     fn unarchive(
         &self,
-        params: ops::unarchive::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::unarchive::Result> + Send;
     fn add_note(
@@ -820,7 +814,7 @@ async fn ping<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::ping::Params {}),
-        call: |a, p, (), c| Box::pin(a.ping(p, c)),
+        call: |a, _, (), c| Box::pin(a.ping(c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -868,7 +862,7 @@ async fn archive<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::archive::Params {}),
-        call: |a, p, (), c| Box::pin(a.archive(p, c)),
+        call: |a, _, (), c| Box::pin(a.archive(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -916,7 +910,7 @@ async fn unarchive<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::unarchive::Params {}),
-        call: |a, p, (), c| Box::pin(a.unarchive(p, c)),
+        call: |a, _, (), c| Box::pin(a.unarchive(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

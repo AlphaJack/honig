@@ -7,7 +7,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_parcels(
         &self,
-        params: ops::list_parcels::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_parcels::Result> + Send;
     fn label_parcels(
@@ -200,7 +199,7 @@ async fn list_parcels<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_parcels::Params {}),
-        call: |a, p, (), c| Box::pin(a.list_parcels(p, c)),
+        call: |a, _, (), c| Box::pin(a.list_parcels(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
