@@ -57,10 +57,10 @@ fn every_v32_fixture_is_lossless() {
 }
 
 #[test]
-fn kitchen_sink_models_every_32_feature() {
-    let path = super::common::fixtures().join("v32").join("kitchen-sink.yaml");
+fn coverage_models_every_32_feature() {
+    let path = super::common::fixtures().join("v32").join("coverage.yaml");
     let doc = crate::load::load_path(&path).model.unwrap();
-    assert_eq!(doc.self_uri.as_deref(), Some("https://example.com/apis/kitchen-sink.yaml"));
+    assert_eq!(doc.self_uri.as_deref(), Some("https://example.com/apis/coverage.yaml"));
     let products = doc.paths.as_ref().unwrap().get("/products").unwrap();
     let methods: Vec<_> = products.operations().iter().map(|(m, _)| *m).collect();
     assert_eq!(methods, ["GET", "POST", "QUERY", "COPY"]);
