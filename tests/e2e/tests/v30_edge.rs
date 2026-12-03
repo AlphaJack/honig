@@ -230,7 +230,6 @@ fn a_branch_that_takes_any_value_lets_any_value_through() {
 
 #[test]
 fn rejections_use_the_described_error_schema() {
-    let seen = std::sync::Arc::new(Seen::default());
     let mut req = new_request("POST", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
@@ -240,7 +239,7 @@ fn rejections_use_the_described_error_schema() {
         )
         .unwrap(),
     );
-    let r = honig::block_on(api::Server::new(std::sync::Arc::clone(&seen)).into_service().handle(req));
+    let r = honig::block_on(api::Server::new(Seen::default()).into_service().handle(req));
     assert_eq!(
         (r.status().as_u16(), r.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or(""))),
         (400, "application/problem+json")
