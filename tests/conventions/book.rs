@@ -374,3 +374,71 @@ fn a_path_drops_its_generics_and_arguments() {
     let text = "is `api::Nullable<T>`, `api::Nullable::Value(T)`, `honig::object!` and `cargo add`.";
     assert_eq!(paths(text), ["api::Nullable", "api::Nullable::Value", "honig::object"]);
 }
+
+/// Public names of the runtime that the book does not show yet. Each gets one example on the page of its concept.
+const NOT_SHOWN_YET: [&str; 15] = [
+    "Unset",
+    "AuthMetadata",
+    "NoRandomness",
+    "PartTypes",
+    "ErrorBody",
+    "Formatted",
+    "ProblemError",
+    "ProblemMember",
+    "ProblemSchema",
+    "Reason",
+    "ApiService",
+    "ServerUrl",
+    "ByteStream",
+    "Framing",
+    "ItemSink",
+];
+
+/// The text that a page shows: each `{{#include file:anchor}}` replaced by the lines of that anchor.
+fn expanded(text: &str) -> String {
+    let book = root().join("docs").join("book").join("src");
+    let mut out = String::new();
+    for line in text.lines() {
+        let Some(target) = included(line.trim_start()) else {
+            out.push_str(line);
+            out.push('\n');
+            continue;
+        };
+        let (file, anchor) = target.split_once(':').unwrap_or((target, ""));
+        let source = fs::read_to_string(book.join(file)).unwrap_or_default();
+        let lines = source.lines().skip_while(|l| !anchor.is_empty() && !l.contains(&format!("ANCHOR: {anchor}")));
+        for l in lines.take_while(|l| anchor.is_empty() || !l.contains(&format!("ANCHOR_END: {anchor}"))) {
+            out.push_str(l);
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// The names that a `pub use` line of `lib.rs` exports: `a::{B, c}` gives `B` and `c`. A crate that it re-exports
+/// whole (`pub use http;`) gives none.
+fn exported(line: &str) -> Vec<&str> {
+    let Some((_, items)) = line.trim_end_matches(';').rsplit_once("::") else { return vec![] };
+    items.trim_matches(|c| c == '{' || c == '}').split(',').map(str::trim).collect()
+}
+
+/// Every public name of the runtime outside `__private` appears in the book with its includes expanded, or is
+/// `#[doc(hidden)]`: a user writes it, so a page shows it.
+#[test]
+fn the_book_shows_every_public_runtime_name() {
+    let text: String = book_pages().iter().map(|(_, t)| expanded(t)).collect();
+    let words: std::collections::BTreeSet<&str> = text.split(|c: char| !c.is_alphanumeric() && c != '_').collect();
+    let mut hidden = false;
+    let mut unseen = vec![];
+    for line in source("honig/src/lib.rs").lines().take_while(|l| !l.starts_with("pub mod __private")) {
+        if line == "#[doc(hidden)]" {
+            hidden = true;
+        } else if let Some(names) = line.strip_prefix("pub use ").map(exported) {
+            unseen.extend(names.into_iter().filter(|n| !hidden && !words.contains(n)).map(str::to_owned));
+            hidden = false;
+        } else if !line.starts_with("#[") && !line.starts_with("///") {
+            hidden = false;
+        }
+    }
+    assert_eq!(unseen, NOT_SHOWN_YET, "show each in the book, or hide it with `#[doc(hidden)]`");
+}
