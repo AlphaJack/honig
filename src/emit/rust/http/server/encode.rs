@@ -196,3 +196,19 @@ fn encode_fn(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use quote::quote;
+
+    /// A boxed body that the variant carries is moved out of its box. A borrowed boxed one is matched through the box
+    /// only with several media types.
+    #[test]
+    fn a_body_is_reached_through_its_box() {
+        let body = |boxed, carries, media| super::body_of(boxed, carries, media).to_string();
+        assert_eq!(body(true, true, 1), quote!(*body).to_string());
+        assert_eq!(body(true, false, 2), quote!(&**body).to_string());
+        assert_eq!(body(true, false, 1), quote!(body).to_string());
+        assert_eq!(body(false, true, 2), quote!(body).to_string());
+    }
+}
