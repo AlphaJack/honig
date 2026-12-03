@@ -426,3 +426,28 @@ fn deny_warnings_fails_on_a_warning() {
     assert!(!dir.join("src").join("api").exists(), "nothing written");
     assert_eq!(in_crate(&dir, &["generate"]).0, Some(0), "a warning alone writes the module");
 }
+
+/// The two changes of the tutorial (`docs/book/manifests/tutorial`) generate in the shop's internal description: a new
+/// operation, whose handler `generate` prints, and a new response.
+#[test]
+fn the_changes_of_the_tutorial_generate() {
+    let tutorial = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("manifests").join("tutorial");
+    let change = |name: &str| std::fs::read_to_string(tutorial.join(name)).unwrap();
+    let internal = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples").join("shop").join("internal.yaml");
+    let text = std::fs::read_to_string(internal).unwrap();
+    let (head, tail) = text.split_once("operationId: getProduct\n").unwrap();
+    let tail = tail.replacen("      responses:\n", &format!("      responses:\n{}", change("discontinued.yaml")), 1);
+    let text = format!("{head}operationId: getProduct\n{tail}");
+    let dir = scratch_crate("book_tutorial");
+    std::fs::write(dir.join("openapi.yaml"), &text).unwrap();
+    assert_eq!(in_crate(&dir, &["init", "openapi.yaml"]).0, Some(0));
+    add_runtime(&dir, &["client", "server", "oauth", "regress", "base64", "multipart"]);
+    assert_eq!(in_crate(&dir, &["generate"]).0, Some(0));
+    let text = text.replacen("\npaths:\n", &format!("\npaths:\n{}", change("restock.yaml")), 1);
+    std::fs::write(dir.join("openapi.yaml"), text).unwrap();
+    let (code, out, err) = in_crate(&dir, &["generate"]);
+    assert_eq!(code, Some(0), "{out}{err}");
+    assert!(format!("{out}{err}").contains("async fn restock_product("), "{out}{err}");
+    let operations = std::fs::read_to_string(dir.join("src").join("api").join("operations.rs")).unwrap();
+    assert!(operations.contains("Gone"), "no 410 answer of get_product");
+}

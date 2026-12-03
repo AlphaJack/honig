@@ -102,16 +102,7 @@ A recursive generic works in the same way. A `Tree` bound to `string` becomes `S
 
 ## Schemas that refer to themselves
 
-A schema that refers back to itself through `properties` or `items` is a recursive type. One that refers back only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning, because matching a value against it never ends:
-
-```yaml
-Amount:
-  anyOf:
-    - $ref: '#/components/schemas/Amount'
-    - type: integer
-```
-
-`generate` warns here, and `Amount` is `i64`:
+A schema that refers back to itself through `properties` or `items` is a recursive type. One that refers back only through `allOf`, `anyOf`, `then`, `else` or `dependentSchemas` has no defined meaning, because matching a value against it never ends. `generate` warns or fails:
 
 | Description | Result |
 |---|---|
