@@ -119,8 +119,9 @@ impl api::Api for Customers {
     fn create_customer(
         &self,
         p: ops::create_customer::Params,
-        _ctx: &api::Context<'_>,
+        _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::create_customer::Response, api::ApiError>> + Send {
+        tracing::info!(tenant = "acme");
         std::future::ready(if p.body.name.as_str() == "Taken" {
             let body = types::Problem::new(types::ProblemCode::Taken, 409, "the name is taken");
             Err(api::ApiError::new(StatusCode::CONFLICT, &body))
@@ -253,69 +254,9 @@ fn pattern_fields_are_checked_types() {
     assert_eq!(r.status().as_u16(), 400, "the X-Team header has a pattern too");
 }
 
-/// The handler adds its own field to the wide event.
-struct Recording;
-
-impl api::Api for Recording {
-    fn get_mode(
-        &self,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::get_mode::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::get_mode::Response::Ok(types::GetModeOk::On)))
-    }
-    fn error_response(rejection: api::Rejection) -> api::Response {
-        rejection.response()
-    }
-
-    fn login(
-        &self,
-        p: ops::login::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::login::Response, api::ApiError>> + Send {
-        let reply = types::Login { user: p.body.user, token: String::new() };
-        std::future::ready(Ok(ops::login::Response::Created(reply)))
-    }
-    fn create_shipment(
-        &self,
-        _: ops::create_shipment::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::create_shipment::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::create_shipment::Response::Created))
-    }
-    fn create_customer(
-        &self,
-        p: ops::create_customer::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::create_customer::Response, api::ApiError>> + Send {
-        tracing::info!(tenant = "acme");
-        std::future::ready(Ok(ops::create_customer::Response::Created(Box::new(p.body))))
-    }
-    fn add_customer(
-        &self,
-        _: ops::add_customer::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::add_customer::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::add_customer::Response::Created))
-    }
-    fn add_badge(
-        &self,
-        _: ops::add_badge::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::add_badge::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::add_badge::Response::Created))
-    }
-    fn add_closed(
-        &self,
-        _: ops::add_closed::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::add_closed::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::add_closed::Response::Created))
-    }
-}
-
 #[test]
 fn one_wide_event_per_request() {
-    let service = api::Server::new(Recording).into_service();
+    let service = api::Server::new(Customers).into_service();
     let ((), events) = wide_events::recorded(|| {
         for body in [
             json!({"name": "Ann", "tier": "standard"}),
