@@ -32,19 +32,11 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Objects<V> {
     }
 }
 
-macro_rules! forward {
-    ($($method:ident),*) => {$(
-        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, Self::Error> {
-            let Self(inner) = self;
-            inner.$method(v)
-        }
-    )*};
-}
-
 impl<'de, D: Deserializer<'de>> Deserializer<'de> for NoSeq<D> {
     type Error = D::Error;
 
-    forward!(
+    deserialize_through!(
+        |this, v| this.0, v;
         deserialize_any,
         deserialize_bool,
         deserialize_i8,

@@ -18,3 +18,14 @@ macro_rules! forward_serializer {
         }
     )*};
 }
+
+/// Deserializer methods that deserialize through `$inner`, made of `self` as `$this`, with the visitor `$v` as
+/// `$visitor`.
+macro_rules! deserialize_through {
+    (|$this:ident, $v:ident| $inner:expr, $visitor:expr; $($method:ident),* $(,)?) => {$(
+        fn $method<V: serde::de::Visitor<'de>>(self, $v: V) -> Result<V::Value, Self::Error> {
+            let $this = self;
+            $inner.$method($visitor)
+        }
+    )*};
+}
