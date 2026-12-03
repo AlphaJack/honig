@@ -1,7 +1,8 @@
-//! The Rust of the book is compiled and run. Every ```` ```rust ```` block of `docs/book/src` only includes an anchor
-//! of a file that a test builds (`{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:client}}`). So an example cannot
-//! drift from the code that it shows. It comes from the running example, the catalog of `examples/shop`, so the
-//! examples of every page call one API.
+//! The Rust of the book is compiled and run. Every ```` ```rust ````, ```` ```yaml ```` and ```` ```toml ```` block
+//! of `docs/book/src` only includes an anchor of a file that a test builds
+//! (`{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:client}}`). So an example cannot drift from the code
+//! that it shows. It comes from the running example, the catalog of `examples/shop`, so the examples of every page
+//! call one API.
 
 use std::fs;
 
@@ -15,13 +16,15 @@ fn included(line: &str) -> Option<&str> {
     rest.strip_suffix("}}")
 }
 
-/// The `file:line` of each Rust block in `text` that contains anything but `{{#include}}` lines.
+/// The `file:line` of each Rust, YAML or TOML block in `text` that contains anything but `{{#include}}` lines.
 fn hand_written(file: &str, text: &str) -> Vec<String> {
     let mut found = vec![];
     let mut block: Option<(usize, bool)> = None;
     for (i, line) in text.lines().enumerate() {
         match (&mut block, line.trim_start()) {
-            (None, fence) if fence.starts_with("```rust") => block = Some((i + 1, false)),
+            (None, fence) if ["```rust", "```yaml", "```toml"].iter().any(|lang| fence.starts_with(lang)) => {
+                block = Some((i + 1, false))
+            }
             (Some((start, written)), "```") => {
                 if *written {
                     found.push(format!("{file}:{start}"));
@@ -36,11 +39,11 @@ fn hand_written(file: &str, text: &str) -> Vec<String> {
 }
 
 #[test]
-fn rust_in_the_book_comes_from_tested_files() {
+fn code_in_the_book_comes_from_tested_files() {
     let found: Vec<String> = book_pages().iter().flat_map(|(file, text)| hand_written(file, text)).collect();
     assert!(
         found.is_empty(),
-        "Rust blocks written in the book, not included from a tested file:\n{}",
+        "Rust, YAML and TOML blocks written in the book, not included from a tested file:\n{}",
         found.join("\n")
     );
 }
