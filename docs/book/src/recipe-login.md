@@ -61,10 +61,10 @@ An operation with `session` in its `security` gets the shopper in its `security`
 
 ## On the client
 
-A browser sends the cookie by itself. With `honig::CookieJar` the generated client sends no `Cookie` header of its own:
+A browser sends the cookie by itself. With `with_session_from_transport()` the generated client sends no `Cookie` header of its own:
 
 ```rust
-{{#include ../../../tests/e2e/tests/public/main.rs:cookie-jar}}
+{{#include ../../../tests/e2e/tests/public/main.rs:cookie-from-transport}}
 ```
 
 See [Cookie sessions](client.md#cookie-sessions).

@@ -72,56 +72,6 @@ pub trait TokenSource: MaybeSend + MaybeSync {
     fn token(&self, operation: &'static str) -> Pending<'_, Result<String, ClientError>>;
 }
 
-/// A cookie that the browser or the cookie store of the HTTP client holds and sends itself.
-///
-/// `api::Client::new(transport).with_session(honig::CookieJar)`: the client then sends no `Cookie` of its own, which a
-/// browser refuses anyway, and the requirement counts as met.
-#[cfg(feature = "cookie")]
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct CookieJar;
-
-/// The credential of an `apiKey` scheme in a cookie: its value, or [`CookieJar`] when the browser or a cookie store
-/// sends it.
-#[cfg(feature = "cookie")]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CookieCredential {
-    /// The value that the client sends in its `Cookie` header.
-    Value(String),
-    /// The browser or the cookie store of the HTTP client sends the cookie.
-    Jar,
-}
-
-#[cfg(feature = "cookie")]
-impl From<String> for CookieCredential {
-    fn from(value: String) -> Self {
-        Self::Value(value)
-    }
-}
-
-#[cfg(feature = "cookie")]
-impl From<&str> for CookieCredential {
-    fn from(value: &str) -> Self {
-        Self::Value(value.to_owned())
-    }
-}
-
-#[cfg(feature = "cookie")]
-impl From<CookieJar> for CookieCredential {
-    fn from(_: CookieJar) -> Self {
-        Self::Jar
-    }
-}
-
-/// Returns what the client stores for a cookie credential: its value, or `None` when another part sends the cookie.
-#[cfg(feature = "cookie")]
-#[must_use]
-pub fn cookie_value(credential: CookieCredential) -> Option<Credential> {
-    match credential {
-        CookieCredential::Value(value) => Some(Credential::Value(value)),
-        CookieCredential::Jar => None,
-    }
-}
-
 /// Applies the first requirement whose schemes all have credentials. `with` pairs each scheme by name with the client
 /// method that sets its credential. A source gives its credential for `operation`.
 ///

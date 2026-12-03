@@ -34,12 +34,15 @@ impl Client {
     ];
     /// The session of a shopper who signed in
     #[must_use]
-    pub fn with_session(mut self, value: impl Into<::honig::CookieCredential>) -> Self {
-        self.credentials
-            .insert(
-                "session".to_owned(),
-                ::honig::__private::cookie_value(value.into()),
-            );
+    pub fn with_session(mut self, value: impl Into<::honig::Credential>) -> Self {
+        self.credentials.insert("session".to_owned(), Some(value.into()));
+        self
+    }
+    /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
+    /// layers. The client sends no `Cookie` of its own, and the requirement counts as met.
+    #[must_use]
+    pub fn with_session_from_transport(mut self) -> Self {
+        self.credentials.insert("session".to_owned(), None);
         self
     }
     /// The token that the web shop got at sign-in. A form of another site cannot send it
