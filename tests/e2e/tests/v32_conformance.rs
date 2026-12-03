@@ -107,7 +107,7 @@ impl api::Api for Server {
     }
 }
 
-fn send(method: &'static str, path: &str, headers: &[(&str, &str)], body: Option<&str>) -> api::Response {
+async fn send(method: &'static str, path: &str, headers: &[(&str, &str)], body: Option<&str>) -> api::Response {
     let mut r = new_request(method, path.to_owned(), vec![]).unwrap();
     r.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     for (k, v) in headers {
@@ -117,15 +117,15 @@ fn send(method: &'static str, path: &str, headers: &[(&str, &str)], body: Option
         r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
         *r.body_mut() = Body::from(b.as_bytes().to_vec());
     }
-    honig::block_on(api::Server::new(Server).into_service().handle(r))
+    api::Server::new(Server).into_service().handle(r).await
 }
 
 /// JSON Schema 2020-12 section 10.3.2.3: with `additionalProperties: false` an
 /// undeclared property is refused.
-#[test]
-fn additional_properties_false_rejects_an_undeclared_property() {
-    assert_eq!(send("POST", "/closed", &[], Some(r#"{"a":"x"}"#)).status().as_u16(), 204);
-    let r = send("POST", "/closed", &[], Some(r#"{"a":"x","b":1}"#));
+#[tokio::test]
+async fn additional_properties_false_rejects_an_undeclared_property() {
+    assert_eq!(send("POST", "/closed", &[], Some(r#"{"a":"x"}"#)).await.status().as_u16(), 204);
+    let r = send("POST", "/closed", &[], Some(r#"{"a":"x","b":1}"#)).await;
     assert_eq!(r.status().as_u16(), 400, "{}", String::from_utf8_lossy(r.body().bytes()));
     let body: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
     assert_eq!(
@@ -137,65 +137,65 @@ fn additional_properties_false_rejects_an_undeclared_property() {
 /// An exploded form object (`?a=x`) shares the query with the other parameters
 /// of the operation (`page`). They are not its properties even when it is
 /// closed (`additionalProperties: false`).
-#[test]
-fn an_exploded_object_leaves_the_other_query_parameters_alone() {
-    assert_eq!(send("GET", "/filter?a=x&page=2", &[], None).status().as_u16(), 204);
+#[tokio::test]
+async fn an_exploded_object_leaves_the_other_query_parameters_alone() {
+    assert_eq!(send("GET", "/filter?a=x&page=2", &[], None).await.status().as_u16(), 204);
 }
 
 /// 3.2 Request Body Object `required` (default `false`).
-#[test]
-fn a_required_body_is_required_and_an_optional_one_is_not() {
-    assert_eq!(send("POST", "/closed", &[], None).status().as_u16(), 400);
-    assert_eq!(send("POST", "/optional-body", &[], None).status().as_u16(), 204);
+#[tokio::test]
+async fn a_required_body_is_required_and_an_optional_one_is_not() {
+    assert_eq!(send("POST", "/closed", &[], None).await.status().as_u16(), 400);
+    assert_eq!(send("POST", "/optional-body", &[], None).await.status().as_u16(), 204);
 }
 
 /// 3.2 Discriminator Object: the value refers to a schema (implicit mapping). An
 /// unknown one without `defaultMapping` matches nothing.
-#[test]
-fn a_discriminator_value_selects_a_schema_by_name() {
-    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Jar","raw":true}"#)).status().as_u16(), 204);
-    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Soap"}"#)).status().as_u16(), 400);
+#[tokio::test]
+async fn a_discriminator_value_selects_a_schema_by_name() {
+    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Jar","raw":true}"#)).await.status().as_u16(), 204);
+    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Soap"}"#)).await.status().as_u16(), 400);
 }
 
 /// 3.2 Responses Object: `2XX` covers any 2xx status.
-#[test]
-fn a_status_range_answers_with_its_actual_status() {
-    assert_eq!(send("GET", "/items/1", &[], None).status().as_u16(), 201);
+#[tokio::test]
+async fn a_status_range_answers_with_its_actual_status() {
+    assert_eq!(send("GET", "/items/1", &[], None).await.status().as_u16(), 201);
 }
 
 /// 3.2 Security Requirement Object: `security: []` removes the top-level
 /// requirement; an operation without `security` inherits it.
-#[test]
-fn an_empty_security_list_overrides_the_top_level_one() {
+#[tokio::test]
+async fn an_empty_security_list_overrides_the_top_level_one() {
     let mut r = new_request("GET", "/public".to_owned(), vec![]).unwrap();
-    assert_eq!(honig::block_on(api::Server::new(Server).into_service().handle(r)).status().as_u16(), 204);
+    assert_eq!(api::Server::new(Server).into_service().handle(r).await.status().as_u16(), 204);
     r = new_request("GET", "/inherits".to_owned(), vec![]).unwrap();
-    assert_eq!(honig::block_on(api::Server::new(Server).into_service().handle(r)).status().as_u16(), 401);
+    assert_eq!(api::Server::new(Server).into_service().handle(r).await.status().as_u16(), 401);
 }
 
 /// 3.2 Header Object, "Representing the `Set-Cookie` Header": one value per
 /// line because the `Expires` of a cookie contains a comma.
-#[test]
-fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
-    let r = send("GET", "/cookies", &[("Cookie", "SID=s")], None);
+#[tokio::test]
+async fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
+    let r = send("GET", "/cookies", &[("Cookie", "SID=s")], None).await;
     let lines: Vec<&str> = r.headers().get_all("set-cookie").iter().map(|v| v.to_str().unwrap()).collect();
     assert_eq!(lines, ["a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT", "b=2"]);
     let service = api::Server::new(Server).into_service();
     let client = api::Client::new(service).with_cookie_key("s");
-    let resp = honig::block_on(client.cookies()).expect("204");
+    let resp = client.cookies().await.expect("204");
     let ops::cookies::Response::NoContent { set_cookie } = resp;
     let cookies = set_cookie.expect("cookies");
     assert_eq!(cookies.cookies().map(<[String]>::len), Some(2), "the comma inside `Expires` does not split a cookie");
 }
 
 /// RFC 9110 section 5.3 (3.2 Header Object): `X: a` + `X: b` equals `X: a,b`.
-#[test]
-fn a_header_sent_on_two_lines_reads_as_one_list() {
+#[tokio::test]
+async fn a_header_sent_on_two_lines_reads_as_one_list() {
     // `limit` is a query parameter; `Authorization` lines must not merge into
     // anything else either: the request still authenticates.
     let mut r = new_request("GET", "/items/1".to_owned(), vec![]).unwrap();
     r.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
-    assert_eq!(honig::block_on(api::Server::new(Server).into_service().handle(r)).status().as_u16(), 201);
+    assert_eq!(api::Server::new(Server).into_service().handle(r).await.status().as_u16(), 201);
     let mut headers = HeaderMap::new();
     for (k, v) in [("X", "a"), ("x", "b"), ("Y", "c")] {
         headers.append(HeaderName::try_from(k).unwrap(), HeaderValue::from_static(v));

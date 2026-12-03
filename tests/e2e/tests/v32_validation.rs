@@ -16,8 +16,8 @@ mod wide_events;
 
 struct Customers;
 
-fn shipment(body: &serde_json::Value) -> api::Response {
-    post("/shipments", "application/json", serde_json::to_vec(body).unwrap())
+async fn shipment(body: &serde_json::Value) -> api::Response {
+    post("/shipments", "application/json", serde_json::to_vec(body).unwrap()).await
 }
 
 /// Each entry of the RFC 9457 `errors` member of a 400 response: its `pointer` and `detail`.
@@ -31,17 +31,18 @@ fn violations(r: &api::Response) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn untyped_keywords_pass_when_satisfied() {
+#[tokio::test]
+async fn untyped_keywords_pass_when_satisfied() {
     let ok = shipment(
         &json!({"kind":"domestic","parcels":[{"fragile":true},{"fragile":false}],"labels":{"xa":"ab","team":"core"}}),
-    );
+    )
+    .await;
     assert_eq!(ok.status().as_u16(), 201, "{:?}", violations(&ok));
 }
 
 /// Each keyword is reported on its own: a request is refused at its first violation.
-#[test]
-fn untyped_keywords_report_each_failure() {
+#[tokio::test]
+async fn untyped_keywords_report_each_failure() {
     let ok = || json!({"kind":"domestic","parcels":[{"fragile":true}]});
     let with = |key: &str, value: serde_json::Value| {
         let mut body = ok();
@@ -54,7 +55,7 @@ fn untyped_keywords_report_each_failure() {
         (with("labels", json!({"Upper": "x"})), "does not match `^[a-z]+$`"),              // propertyNames
         (with("labels", json!({"xlong": "abcd"})), "at most 3 characters allowed, found 4"), // patternProperties
     ] {
-        let r = shipment(&body);
+        let r = shipment(&body).await;
         assert_eq!(r.status().as_u16(), 400, "{body}");
         let v = violations(&r).join("\n");
         assert!(v.contains(expected), "missing `{expected}` in:\n{v}");
@@ -63,9 +64,9 @@ fn untyped_keywords_report_each_failure() {
 
 /// `if kind == international then required: [customs]` is typed. `customs` is a
 /// `String` in the `International` variant. So a body without it does not decode.
-#[test]
-fn if_then_requirement_is_a_decode_error() {
-    let r = shipment(&json!({"kind": "international", "parcels": [{"fragile": true}]}));
+#[tokio::test]
+async fn if_then_requirement_is_a_decode_error() {
+    let r = shipment(&json!({"kind": "international", "parcels": [{"fragile": true}]})).await;
     assert_eq!(r.status().as_u16(), 400);
     assert!(
         String::from_utf8_lossy(r.body().bytes()).contains("customs"),
@@ -75,12 +76,12 @@ fn if_then_requirement_is_a_decode_error() {
 }
 
 /// A request is refused at its first violation: each value here breaks one keyword.
-#[test]
-fn not_and_max_contains_reject() {
-    let r = shipment(&json!({"kind":"domestic","customs":"none","insurer":"acme","parcels":[{"fragile":true}]}));
+#[tokio::test]
+async fn not_and_max_contains_reject() {
+    let r = shipment(&json!({"kind":"domestic","customs":"none","insurer":"acme","parcels":[{"fragile":true}]})).await;
     let v = violations(&r).join("\n");
     assert!(v.contains("# matches `not`"), "{v}");
-    let r = shipment(&json!({"kind":"domestic","parcels":[{"fragile":true},{"fragile":true},{"fragile":true}]}));
+    let r = shipment(&json!({"kind":"domestic","parcels":[{"fragile":true},{"fragile":true},{"fragile":true}]})).await;
     let v = violations(&r).join("\n");
     assert!(v.contains("contains 3 matching items, more than allowed"), "{v}");
 }
@@ -149,81 +150,87 @@ impl api::Api for Customers {
     }
 }
 
-fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
+async fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
     let mut req = new_request("POST", path.to_owned(), vec![]).unwrap();
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::try_from(media.to_owned()).unwrap());
     *req.body_mut() = Body::from(body);
-    honig::block_on(api::Server::new(Customers).into_service().handle(req))
+    api::Server::new(Customers).into_service().handle(req).await
 }
 
 /// A body declared with several media types is checked whichever one arrives.
-#[test]
-fn every_media_type_of_a_body_is_validated() {
+#[tokio::test]
+async fn every_media_type_of_a_body_is_validated() {
     let ok = post(
         "/customers/import",
         "application/json",
         serde_json::to_vec(&json!({"name":"Ann","tier":"gold"})).unwrap(),
-    );
+    )
+    .await;
     assert_eq!(ok.status().as_u16(), 201, "{}", String::from_utf8_lossy(ok.body().bytes()));
     let json = post(
         "/customers/import",
         "application/json",
         serde_json::to_vec(&json!({"name":"Ann","tier":"gold","age":150})).unwrap(),
-    );
+    )
+    .await;
     assert_eq!(json.status().as_u16(), 400, "{}", String::from_utf8_lossy(json.body().bytes()));
     assert!(violations(&json).join("\n").contains("#/age"), "{:?}", violations(&json));
-    let form = post("/customers/import", "application/x-www-form-urlencoded", b"name=Ann&tier=gold&age=150".to_vec());
+    let form =
+        post("/customers/import", "application/x-www-form-urlencoded", b"name=Ann&tier=gold&age=150".to_vec()).await;
     assert_eq!(form.status().as_u16(), 400, "{}", String::from_utf8_lossy(form.body().bytes()));
     assert!(violations(&form).join("\n").contains("#/age"), "{:?}", violations(&form));
 }
 
 /// Untyped keywords of a several-media-types body are checked too. The
 /// request leaves out the required `readOnly` id.
-#[test]
-fn untyped_keywords_of_a_body_enum_are_checked_without_read_only_fields() {
+#[tokio::test]
+async fn untyped_keywords_of_a_body_enum_are_checked_without_read_only_fields() {
     let body = |v: serde_json::Value| serde_json::to_vec(&v).unwrap();
-    let ok = post("/badges", "application/json", body(json!({"label":"gold","holders":["owner","ann"]})));
+    let ok = post("/badges", "application/json", body(json!({"label":"gold","holders":["owner","ann"]}))).await;
     assert_eq!(ok.status().as_u16(), 201, "{:?}", violations(&ok));
-    let refused = post("/badges", "application/json", body(json!({"label":"gold","holders":["ann"]})));
+    let refused = post("/badges", "application/json", body(json!({"label":"gold","holders":["ann"]}))).await;
     assert_eq!(refused.status().as_u16(), 400, "{}", String::from_utf8_lossy(refused.body().bytes()));
     let v = violations(&refused).join("\n");
     assert!(v.contains("#/holders must contain at least 1"), "{v}");
     assert!(!v.contains("#/id"), "a request has no readOnly id: {v}");
 }
 
-fn send(query: &str, team: &str, body: &serde_json::Value) -> api::Response {
+async fn send(query: &str, team: &str, body: &serde_json::Value) -> api::Response {
     let mut req = new_request("POST", "/customers".to_owned(), vec![query.to_owned()]).unwrap();
     req.headers_mut().append("x-team", HeaderValue::try_from(team.to_owned()).unwrap());
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
-    honig::block_on(api::Server::new(Customers).into_service().handle(req))
+    api::Server::new(Customers).into_service().handle(req).await
 }
 
-#[test]
-fn valid_requests_reach_the_handler() {
-    let r = send("limit=5", "core", &json!({"name":"Ann","tier":"gold","age":30,"score":4.5,"tags":["a","b"]}));
+#[tokio::test]
+async fn valid_requests_reach_the_handler() {
+    let r = send("limit=5", "core", &json!({"name":"Ann","tier":"gold","age":30,"score":4.5,"tags":["a","b"]})).await;
     assert_eq!(r.status().as_u16(), 201, "{}", String::from_utf8_lossy(r.body().bytes()));
 }
 
 /// Decoding stops at the first value that breaks its schema. The request is refused for that value, at its path.
-#[test]
-fn the_first_violation_is_reported_with_its_path() {
-    let first = |query: &str, body: &serde_json::Value| -> serde_json::Value {
-        let r = send(query, "core", body);
+#[tokio::test]
+async fn the_first_violation_is_reported_with_its_path() {
+    let first = async |query: &str, body: &serde_json::Value| -> serde_json::Value {
+        let r = send(query, "core", body).await;
         assert_eq!(r.status().as_u16(), 400);
         let v: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
         v["errors"].clone()
     };
     let ok = json!({"name": "Ann", "tier": "gold"});
-    assert_eq!(first("limit=0", &ok), json!([{"detail": "is less than the minimum 1", "pointer": "#/query/limit"}]));
+    assert_eq!(
+        first("limit=0", &ok).await,
+        json!([{"detail": "is less than the minimum 1", "pointer": "#/query/limit"}])
+    );
     let old = json!({"name": "Ann", "tier": "gold", "age": 150, "score": 1.2});
-    assert_eq!(first("limit=5", &old)[0]["pointer"], "#/age");
+    assert_eq!(first("limit=5", &old).await[0]["pointer"], "#/age");
 }
 
 /// An enum is closed: a value that it does not list fails to decode. The request is refused for that value alone.
-#[test]
-fn an_unlisted_enum_value_is_a_bad_request() {
-    let r = send("limit=5", "core", &json!({"name":"Ann","tier":"platinum","age":150}));
+#[tokio::test]
+async fn an_unlisted_enum_value_is_a_bad_request() {
+    let r = send("limit=5", "core", &json!({"name":"Ann","tier":"platinum","age":150})).await;
     assert_eq!(r.status().as_u16(), 400);
     let v: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
     assert_eq!(v["errors"], json!([{"detail": "is not one of `gold`, `standard`", "pointer": "#/tier"}]));
@@ -232,22 +239,22 @@ fn an_unlisted_enum_value_is_a_bad_request() {
 /// A string with a `pattern` is a type that only `TryFrom` (and decoding) builds.
 /// An invalid value is refused where it is made. A request that carries one is a
 /// `400` and not a list of violations.
-#[test]
-fn pattern_fields_are_checked_types() {
+#[tokio::test]
+async fn pattern_fields_are_checked_types() {
     assert_eq!(types::CustomerName::try_from("Ann").map(types::CustomerName::into_inner), Ok("Ann".to_owned()));
     assert!(types::CustomerName::try_from("ann").is_err(), "must start with an uppercase letter");
     assert!(types::CustomerName::try_from("A").is_err(), "at least 2 characters");
     assert!(types::CustomerName::try_from("Abcdefghijk").is_err(), "at most 10 characters");
     let name = types::CustomerName::try_from("Ann").unwrap();
     assert_eq!(name.as_str(), "Ann", "derefs to `str`");
-    let r = send("limit=5", "core", &json!({"name": "ann", "tier": "gold"}));
+    let r = send("limit=5", "core", &json!({"name": "ann", "tier": "gold"})).await;
     assert_eq!(r.status().as_u16(), 400);
     assert!(
         String::from_utf8_lossy(r.body().bytes()).contains("does not match"),
         "{}",
         String::from_utf8_lossy(r.body().bytes())
     );
-    let r = send("limit=5", "Core1", &json!({"name": "Ann", "tier": "gold"}));
+    let r = send("limit=5", "Core1", &json!({"name": "Ann", "tier": "gold"})).await;
     assert_eq!(r.status().as_u16(), 400, "the X-Team header has a pattern too");
 }
 
@@ -279,15 +286,15 @@ fn one_wide_event_per_request() {
     assert!(refused.get("tenant").is_none(), "the handler must not run");
 }
 
-#[test]
-fn pattern_properties_type_their_values() {
+#[tokio::test]
+async fn pattern_properties_type_their_values() {
     let s: types::Shipment =
         serde_json::from_value(json!({"kind":"domestic","parcels":[{"fragile":true}],"scores":{"speed":3}})).unwrap();
     // `if kind == international then customs is required`: a domestic shipment is the `Else` variant.
     let types::ShipmentVariants::Else(s) = s.into_inner() else { panic!("a domestic shipment") };
     let scores = s.as_ref().scores.as_ref().expect("present");
     assert_eq!(scores.as_ref()["speed"], 3);
-    let refused = shipment(&json!({"kind":"domestic","parcels":[{"fragile":true}],"scores":{"Speed":-1}}));
+    let refused = shipment(&json!({"kind":"domestic","parcels":[{"fragile":true}],"scores":{"Speed":-1}})).await;
     assert_eq!(refused.status().as_u16(), 400, "key pattern and value minimum are both checked");
 }
 
@@ -298,50 +305,50 @@ fn an_object_that_allows_no_property_accepts_only_the_empty_object() {
     assert!(serde_json::from_value::<types::NoOptions>(json!([])).is_err());
 }
 
-#[test]
-fn a_schema_without_type_still_checks_and_an_invalid_default_is_not_filled_in() {
+#[tokio::test]
+async fn a_schema_without_type_still_checks_and_an_invalid_default_is_not_filled_in() {
     let base = json!({"kind":"domestic","parcels":[{"fragile":true}]});
-    assert_eq!(shipment(&base).status().as_u16(), 201, "no `label`: its invalid default is not filled in");
+    assert_eq!(shipment(&base).await.status().as_u16(), 201, "no `label`: its invalid default is not filled in");
     let mut low = base.clone();
     low["rating"] = json!(0);
-    assert_eq!(shipment(&low).status().as_u16(), 400, "`minimum: 1` applies to a number without `type`");
+    assert_eq!(shipment(&low).await.status().as_u16(), 400, "`minimum: 1` applies to a number without `type`");
     low["rating"] = json!("any text");
-    assert_eq!(shipment(&low).status().as_u16(), 201, "`minimum` says nothing about a string");
+    assert_eq!(shipment(&low).await.status().as_u16(), 201, "`minimum` says nothing about a string");
 }
 
-#[test]
-fn properties_without_type_hold_for_an_object_and_any_other_value_passes() {
-    let with = |meta: serde_json::Value| {
+#[tokio::test]
+async fn properties_without_type_hold_for_an_object_and_any_other_value_passes() {
+    let with = async |meta: serde_json::Value| {
         let body = json!({"kind": "domestic", "parcels": [{"fragile": true}], "meta": meta});
-        shipment(&body).status().as_u16()
+        shipment(&body).await.status().as_u16()
     };
-    assert_eq!(with(json!({"count": 2})), 201);
-    assert_eq!(with(json!("free text")), 201, "not an object: `properties` says nothing about it");
-    assert_eq!(with(json!({"count": "two"})), 400, "an object gets the properties");
+    assert_eq!(with(json!({"count": 2})).await, 201);
+    assert_eq!(with(json!("free text")).await, 201, "not an object: `properties` says nothing about it");
+    assert_eq!(with(json!({"count": "two"})).await, 400, "an object gets the properties");
 }
 
-#[test]
-fn the_bounds_of_a_union_branch_are_checked() {
-    let customer = |extra: serde_json::Value| {
+#[tokio::test]
+async fn the_bounds_of_a_union_branch_are_checked() {
+    let customer = async |extra: serde_json::Value| {
         let mut body = json!({"name": "Ann", "tier": "standard"});
         body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
-        violations(&send("limit=5", "core", &body))
+        violations(&send("limit=5", "core", &body).await)
     };
-    assert!(customer(json!({"loyalty": 4, "note": "fine"})).is_empty());
-    assert!(customer(json!({"loyalty": "VIP", "note": null})).is_empty());
-    assert_eq!(customer(json!({"loyalty": 11})), ["#/loyalty is greater than the maximum 10"]);
-    assert_eq!(customer(json!({"loyalty": "GOLD"})), ["#/loyalty at most 3 characters allowed, found 4"]);
-    assert_eq!(customer(json!({"note": "too long"})), ["#/note at most 5 characters allowed, found 8"]);
+    assert!(customer(json!({"loyalty": 4, "note": "fine"})).await.is_empty());
+    assert!(customer(json!({"loyalty": "VIP", "note": null})).await.is_empty());
+    assert_eq!(customer(json!({"loyalty": 11})).await, ["#/loyalty is greater than the maximum 10"]);
+    assert_eq!(customer(json!({"loyalty": "GOLD"})).await, ["#/loyalty at most 3 characters allowed, found 4"]);
+    assert_eq!(customer(json!({"note": "too long"})).await, ["#/note at most 5 characters allowed, found 8"]);
 }
 
-fn login(body: &serde_json::Value) -> api::Response {
-    post("/logins", "application/json", serde_json::to_vec(body).unwrap())
+async fn login(body: &serde_json::Value) -> api::Response {
+    post("/logins", "application/json", serde_json::to_vec(body).unwrap()).await
 }
 
-#[test]
-fn required_write_only_property_is_required_in_requests() {
+#[tokio::test]
+async fn required_write_only_property_is_required_in_requests() {
     // `password` is a plain `String` in `LoginRequest`: a body without it does not decode.
-    let r = login(&json!({"user": "ann"}));
+    let r = login(&json!({"user": "ann"})).await;
     assert_eq!(r.status().as_u16(), 400, "{}", String::from_utf8_lossy(r.body().bytes()));
     assert!(
         String::from_utf8_lossy(r.body().bytes()).contains("password"),
@@ -350,10 +357,10 @@ fn required_write_only_property_is_required_in_requests() {
     );
 }
 
-#[test]
-fn write_only_constraints_still_apply_and_read_only_may_be_omitted() {
-    assert_eq!(login(&json!({"user": "ann", "password": "short"})).status().as_u16(), 400);
-    let r = login(&json!({"user": "ann", "password": "long enough"}));
+#[tokio::test]
+async fn write_only_constraints_still_apply_and_read_only_may_be_omitted() {
+    assert_eq!(login(&json!({"user": "ann", "password": "short"})).await.status().as_u16(), 400);
+    let r = login(&json!({"user": "ann", "password": "long enough"})).await;
     assert_eq!(r.status().as_u16(), 201, "{}", String::from_utf8_lossy(r.body().bytes()));
     let back: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
     assert_eq!(back, json!({"user": "ann", "token": "t0k"}));
@@ -368,14 +375,14 @@ fn a_lone_if_then_types_its_requirement() {
     assert_matches!(s.as_ref(), types::ShipmentVariants::International(i) if i.as_ref().customs == "cn22");
 }
 
-fn create_customer(body: &serde_json::Value) -> api::Response {
-    post("/customers", "application/json", serde_json::to_vec(body).unwrap())
+async fn create_customer(body: &serde_json::Value) -> api::Response {
+    post("/customers", "application/json", serde_json::to_vec(body).unwrap()).await
 }
 
 /// The own error type of the handler goes out as it is at its status.
-#[test]
-fn a_typed_error_is_sent_as_it_is() {
-    let r = create_customer(&json!({"name": "Taken", "tier": "standard"}));
+#[tokio::test]
+async fn a_typed_error_is_sent_as_it_is() {
+    let r = create_customer(&json!({"name": "Taken", "tier": "standard"})).await;
     assert_eq!(
         (r.status().as_u16(), r.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or(""))),
         (409, "application/problem+json")
@@ -387,9 +394,9 @@ fn a_typed_error_is_sent_as_it_is() {
 /// `Problem` requires a `code` from a closed list and accepts no other property. Honig cannot fill it for a
 /// request that it refuses itself. So it answers RFC 9457 and not a body that breaks the schema. Nor does it borrow
 /// `Refusal`, which `createShipment` declares and Honig can fill.
-#[test]
-fn an_unfillable_error_schema_falls_back_to_rfc_9457() {
-    let r = create_customer(&json!({"name": "Ann", "tier": "standard", "age": 200}));
+#[tokio::test]
+async fn an_unfillable_error_schema_falls_back_to_rfc_9457() {
+    let r = create_customer(&json!({"name": "Ann", "tier": "standard", "age": 200})).await;
     assert_eq!(
         (r.status().as_u16(), r.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or(""))),
         (400, "application/problem+json")
@@ -401,14 +408,14 @@ fn an_unfillable_error_schema_falls_back_to_rfc_9457() {
 
 /// `email` and `idn-hostname` are types that only a valid value can be (`honig::EmailStr` and `api::IdnHostnameStr`). A
 /// request that contains another value is refused while decoding.
-#[test]
-fn mail_addresses_and_host_names_are_types() {
+#[tokio::test]
+async fn mail_addresses_and_host_names_are_types() {
     let ok = json!({"name": "Ann", "tier": "standard", "email": "ann@example.com", "site": "bücher.example"});
-    assert_eq!(send("limit=5", "core", &ok).status().as_u16(), 201);
+    assert_eq!(send("limit=5", "core", &ok).await.status().as_u16(), 201);
     for (field, invalid) in [("email", "x"), ("site", "-shop-.example")] {
         let mut body = ok.clone();
         body[field] = json!(invalid);
-        let r = send("limit=5", "core", &body);
+        let r = send("limit=5", "core", &body).await;
         assert_eq!(r.status().as_u16(), 400);
         let text = String::from_utf8_lossy(r.body().bytes());
         assert!(text.contains("is not a valid") && !text.contains(invalid), "{text}");
@@ -426,9 +433,9 @@ fn a_decimal_multiple_passes_although_its_float_is_inexact() {
 }
 
 /// A refusal of the server goes out in the schema that its operation declares, its `const` at its value.
-#[test]
-fn a_refusal_fills_the_declared_schema() {
-    let r = shipment(&json!({"kind": "domestic", "parcels": "none"}));
+#[tokio::test]
+async fn a_refusal_fills_the_declared_schema() {
+    let r = shipment(&json!({"kind": "domestic", "parcels": "none"})).await;
     assert_eq!(
         (r.status().as_u16(), r.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or(""))),
         (400, "application/problem+json")
@@ -557,17 +564,17 @@ fn integer_keywords_are_exact() {
 
 /// `additionalProperties: false` applies in every media type of a body: a field that the schema does not declare is a
 /// `400` as JSON, as a form and as XML.
-#[test]
-fn a_closed_object_refuses_unknown_fields_in_every_media_type() {
+#[tokio::test]
+async fn a_closed_object_refuses_unknown_fields_in_every_media_type() {
     let cases: [(&str, &str, &str); 3] = [
         ("application/json", r#"{"name":"a"}"#, r#"{"name":"a","extra":"b"}"#),
         ("application/x-www-form-urlencoded", "name=a", "name=a&extra=b"),
         ("application/xml", "<closed><name>a</name></closed>", "<closed><name>a</name><extra>b</extra></closed>"),
     ];
     for (media, ok, extra) in cases {
-        let r = post("/closed", media, ok.as_bytes().to_vec());
+        let r = post("/closed", media, ok.as_bytes().to_vec()).await;
         assert_eq!(r.status().as_u16(), 201, "{media}: {}", String::from_utf8_lossy(r.body().bytes()));
-        let r = post("/closed", media, extra.as_bytes().to_vec());
+        let r = post("/closed", media, extra.as_bytes().to_vec()).await;
         assert_eq!(
             r.status().as_u16(),
             400,

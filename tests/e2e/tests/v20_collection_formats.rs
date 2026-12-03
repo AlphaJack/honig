@@ -133,11 +133,11 @@ fn an_optional_property_sent_as_null_is_absent() {
     assert!(serde_json::from_str::<api::types::Key>(r#"{"id": null}"#).is_err(), "required");
 }
 
-#[test]
-fn allow_empty_value_reads_a_bare_flag() {
+#[tokio::test]
+async fn allow_empty_value_reads_a_bare_flag() {
     let seen = Arc::new(Seen::default());
     let req = new_request("GET", "/items/1".to_owned(), vec!["flag".to_owned(), "page=".to_owned()]).unwrap();
-    let r = honig::block_on(api::Server::new(Arc::clone(&seen)).into_service().handle(req));
+    let r = api::Server::new(Arc::clone(&seen)).into_service().handle(req).await;
     assert_eq!(r.status().as_u16(), 200, "{}", String::from_utf8_lossy(r.body().bytes()));
     let p = seen.items.lock().ok().and_then(|mut s| s.take()).expect("the handler ran");
     assert_eq!((p.flag, p.page), (Some(true), None));

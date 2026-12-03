@@ -190,14 +190,14 @@ fn server_decodes_part_headers() {
     assert_eq!(got.meta_x_revision, Some(7));
 }
 
-#[test]
-fn missing_required_part_header_is_rejected() {
+#[tokio::test]
+async fn missing_required_part_header_is_rejected() {
     // The body as the client encodes it without any part header.
     let (ct, body) = multipart_encode(&params().body, &[("image", "image/png"), ("meta", "application/json")]).unwrap();
     let mut req = new_request("POST", "/photos".to_owned(), vec![]).unwrap();
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::try_from(ct).unwrap());
     *req.body_mut() = Body::from(body);
-    let resp = honig::block_on(api::Server::new(Store::default()).into_service().handle(req));
+    let resp = api::Server::new(Store::default()).into_service().handle(req).await;
     assert_eq!(resp.status().as_u16(), 400, "{}", String::from_utf8_lossy(resp.body().bytes()));
 }
 

@@ -63,35 +63,36 @@ fn request(accept: &str) -> api::Request {
     req
 }
 
-fn served(accept: &str) -> api::Response {
+async fn served(accept: &str) -> api::Response {
     let service = api::Server::new(Shipments).into_service();
-    honig::block_on(service.handle(request(accept)))
+    service.handle(request(accept)).await
 }
 
 /// One `Shipment` in either media type. The server writes the one that `Accept` prefers. 406 when it accepts neither.
-#[test]
-fn the_server_writes_the_media_type_accept_prefers() {
+#[tokio::test]
+async fn the_server_writes_the_media_type_accept_prefers() {
     assert_eq!(
-        served("application/xml").headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
+        served("application/xml").await.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
         "application/xml"
     );
     assert_eq!(
-        served("application/json").headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
+        served("application/json").await.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
         "application/json"
     );
     assert_eq!(
         served("application/xml;q=0.1, application/json")
+            .await
             .headers()
             .get("content-type")
             .map_or("", |v| v.to_str().unwrap_or("")),
         "application/json"
     );
     assert_eq!(
-        served("*/*").headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
+        served("*/*").await.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or("")),
         "application/xml",
         "a tie goes to the description's order"
     );
-    assert_eq!(served("text/html").status().as_u16(), 406);
+    assert_eq!(served("text/html").await.status().as_u16(), 406);
 }
 
 /// Keeps the media type the server handed `create_shipment` in `params.media`.
@@ -110,14 +111,14 @@ impl api::Api for MediaSeen {
 }
 
 /// The handler sees in `params.media` the media type that `Accept` chose. Its answer is written in it.
-#[test]
-fn the_handler_sees_the_media_type_accept_chose() {
+#[tokio::test]
+async fn the_handler_sees_the_media_type_accept_chose() {
     for (accept, want) in
         [("application/xml", ops::create_shipment::Media::Xml), ("application/json", ops::create_shipment::Media::Json)]
     {
         let seen = Arc::new(MediaSeen::default());
         let service = api::Server::new(Arc::clone(&seen)).into_service();
-        honig::block_on(service.handle(request(accept)));
+        service.handle(request(accept)).await;
         assert_eq!(*seen.0.lock().unwrap(), Some(want), "{accept}");
     }
 }

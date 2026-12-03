@@ -166,12 +166,12 @@ fn a_cookie_with_explode_false_joins_its_items_with_commas() {
     assert_eq!(COOKIE.with(|c| c.borrow_mut().take()), Some(want), "the server decodes what the client wrote");
 }
 
-#[test]
-fn the_server_applies_parameter_defaults() {
+#[tokio::test]
+async fn the_server_applies_parameter_defaults() {
     let seen = Arc::new(Seen::default());
     let mut req = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
-    honig::block_on(api::Server::new(Arc::clone(&seen)).into_service().handle(req));
+    api::Server::new(Arc::clone(&seen)).into_service().handle(req).await;
     assert_eq!(*seen.0.lock().unwrap(), Some(20));
 }
 
@@ -200,39 +200,40 @@ fn the_client_leaves_out_a_parameter_at_its_default() {
     assert_eq!(*sent.lock().unwrap(), ["/orders", "/orders?limit=5", "/orders?sort=oldest"]);
 }
 
-fn create_order(body: &serde_json::Value) -> u16 {
+async fn create_order(body: &serde_json::Value) -> u16 {
     let mut req = new_request("POST", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
-    honig::block_on(api::Server::new(Seen::default()).into_service().handle(req)).status().as_u16()
+    api::Server::new(Seen::default()).into_service().handle(req).await.status().as_u16()
 }
 
-#[test]
-fn a_number_with_a_zero_fraction_is_an_integer() {
-    let order = |cents: serde_json::Value| {
+#[tokio::test]
+async fn a_number_with_a_zero_fraction_is_an_integer() {
+    let order = async |cents: serde_json::Value| {
         create_order(
             &json!({"status":"draft","total":{"amountCents":cents,"currency":"EUR"},"vehicle":{"kind":"car","seats":2}}),
         )
+        .await
     };
     // JSON Schema 2020-12: 1.0 is an integer. 418: the handler ran.
-    assert_eq!(order(json!(1.0)), 418);
-    assert_eq!(order(json!(1.5)), 400);
+    assert_eq!(order(json!(1.0)).await, 418);
+    assert_eq!(order(json!(1.5)).await, 400);
 }
 
-#[test]
-fn a_branch_that_takes_any_value_lets_any_value_through() {
+#[tokio::test]
+async fn a_branch_that_takes_any_value_lets_any_value_through() {
     let order = json!({"status":"draft","total":{"amountCents":1,"currency":"EUR"},"vehicle":{"kind":"car","seats":2}});
     for discount in [json!(null), json!({"amountCents": 5, "currency": "EUR"}), json!("SUMMER")] {
         let mut body = order.clone();
         body["discount"] = discount.clone();
         // 418: the handler ran. 400 would be a violation.
-        assert_eq!(create_order(&body), 418, "discount {discount}");
+        assert_eq!(create_order(&body).await, 418, "discount {discount}");
     }
 }
 
-#[test]
-fn rejections_use_the_described_error_schema() {
+#[tokio::test]
+async fn rejections_use_the_described_error_schema() {
     let mut req = new_request("POST", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
@@ -242,7 +243,7 @@ fn rejections_use_the_described_error_schema() {
         )
         .unwrap(),
     );
-    let r = honig::block_on(api::Server::new(Seen::default()).into_service().handle(req));
+    let r = api::Server::new(Seen::default()).into_service().handle(req).await;
     assert_eq!(
         (r.status().as_u16(), r.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or(""))),
         (400, "application/problem+json")

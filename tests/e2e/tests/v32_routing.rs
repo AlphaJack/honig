@@ -94,12 +94,9 @@ impl api::Api for Server {
     }
 }
 
-fn send(method: &'static str, path: &str) -> api::Response {
-    honig::block_on(
-        api::Server::new(Server { heavy: false })
-            .into_service()
-            .handle(new_request(method, path.to_owned(), vec![]).unwrap()),
-    )
+async fn send(method: &'static str, path: &str) -> api::Response {
+    let request = new_request(method, path.to_owned(), vec![]).unwrap();
+    api::Server::new(Server { heavy: false }).into_service().handle(request).await
 }
 
 /// Each operation's future is boxed: the future `handle` returns stays small however large a handler's is (64 KiB
@@ -113,44 +110,44 @@ fn a_large_handler_future_stays_off_the_stack() {
     assert_eq!(honig::block_on(answer).status().as_u16(), 204);
 }
 
-#[test]
-fn a_literal_template_shadows_a_variable_one_for_other_methods() {
-    let r = send("POST", "/orders/search");
+#[tokio::test]
+async fn a_literal_template_shadows_a_variable_one_for_other_methods() {
+    let r = send("POST", "/orders/search").await;
     assert_eq!(r.status().as_u16(), 405, "not `update_order` with id `search`");
     assert_eq!(r.headers().get("allow").and_then(|v| v.to_str().ok()), Some("GET, HEAD, OPTIONS"));
 }
 
-#[test]
-fn a_405_lists_only_the_matching_template_methods() {
-    let r = send("POST", "/status/@");
+#[tokio::test]
+async fn a_405_lists_only_the_matching_template_methods() {
+    let r = send("POST", "/status/@").await;
     assert_eq!(r.status().as_u16(), 405);
     assert_eq!(r.headers().get("allow").and_then(|v| v.to_str().ok()), Some("GET, HEAD, OPTIONS"), "not `GET, GET`");
 }
 
 /// RFC 9110 section 9.3.7: an `OPTIONS` of a path that declares none gets `204` with the methods of the path. One
 /// of no path is still `404`.
-#[test]
-fn an_options_lists_the_methods_of_the_path() {
-    let r = send("OPTIONS", "/orders/search");
+#[tokio::test]
+async fn an_options_lists_the_methods_of_the_path() {
+    let r = send("OPTIONS", "/orders/search").await;
     assert_eq!((r.status().as_u16(), r.body().len()), (204, 0));
     assert_eq!(r.headers().get("allow").and_then(|v| v.to_str().ok()), Some("GET, HEAD, OPTIONS"));
-    assert_eq!(send("OPTIONS", "/nowhere/at/all").status().as_u16(), 404);
+    assert_eq!(send("OPTIONS", "/nowhere/at/all").await.status().as_u16(), 404);
 }
 
 /// RFC 9110 section 9.1: a server supports `HEAD` wherever it supports `GET`. A `HEAD` reaches the `GET` operation.
 /// Its answer has the headers without the body, and a body in memory keeps its length as `Content-Length`.
-#[test]
-fn a_head_reaches_the_get_operation_and_gets_no_body() {
-    assert_eq!(send("HEAD", "/orders/search").status().as_u16(), 204);
-    let get = send("GET", "/nowhere");
-    let head = send("HEAD", "/nowhere");
+#[tokio::test]
+async fn a_head_reaches_the_get_operation_and_gets_no_body() {
+    assert_eq!(send("HEAD", "/orders/search").await.status().as_u16(), 204);
+    let get = send("GET", "/nowhere").await;
+    let head = send("HEAD", "/nowhere").await;
     assert_eq!((get.status().as_u16(), head.status().as_u16()), (404, 404));
     assert_eq!(head.body().len(), 0);
     assert_eq!(
         head.headers().get("content-length").and_then(|v| v.to_str().ok()),
         Some(get.body().len().to_string().as_str())
     );
-    let refused = send("HEAD", "/orders/x");
+    let refused = send("HEAD", "/orders/x").await;
     assert_eq!(refused.status().as_u16(), 405, "a path without `GET` has no `HEAD`");
     assert_eq!(
         (refused.headers().get("allow").and_then(|v| v.to_str().ok()), refused.body().len()),
@@ -158,42 +155,42 @@ fn a_head_reaches_the_get_operation_and_gets_no_body() {
     );
 }
 
-#[test]
-fn encoded_unreserved_characters_match_literals() {
-    assert_eq!(send("GET", "/orders/%73earch").status().as_u16(), 204, "`%73` is `s`");
-    assert_eq!(send("POST", "/orders/%73earch").status().as_u16(), 405);
+#[tokio::test]
+async fn encoded_unreserved_characters_match_literals() {
+    assert_eq!(send("GET", "/orders/%73earch").await.status().as_u16(), 204, "`%73` is `s`");
+    assert_eq!(send("POST", "/orders/%73earch").await.status().as_u16(), 405);
     // `@` is reserved. `%40` is data. So it reaches the variable decoded.
-    let r = send("GET", "/status/%40");
+    let r = send("GET", "/status/%40").await;
     assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"@\""[..]));
 }
 
-#[test]
-fn each_template_still_reaches_its_operation() {
-    assert_eq!(send("GET", "/orders/search").status().as_u16(), 204);
-    assert_eq!(send("POST", "/orders/o1").status().as_u16(), 204);
-    assert_eq!(send("GET", "/status/@").status().as_u16(), 204);
-    let r = send("GET", "/status/k1");
+#[tokio::test]
+async fn each_template_still_reaches_its_operation() {
+    assert_eq!(send("GET", "/orders/search").await.status().as_u16(), 204);
+    assert_eq!(send("POST", "/orders/o1").await.status().as_u16(), 204);
+    assert_eq!(send("GET", "/status/@").await.status().as_u16(), 204);
+    let r = send("GET", "/status/k1").await;
     assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"k1\""[..]));
-    assert_eq!(send("GET", "/nowhere").status().as_u16(), 404);
+    assert_eq!(send("GET", "/nowhere").await.status().as_u16(), 404);
 }
 
 /// 3.2 section 4.4 / section 4.8: a request URL is the server URL followed by the path,
 /// so the server's base path comes first on the wire.
-#[test]
-fn requests_under_a_server_base_path_are_routed() {
-    assert_eq!(send("GET", "/api/v1/orders/search").status().as_u16(), 204);
-    assert_eq!(send("GET", "/api/v2/orders/search").status().as_u16(), 204, "every enum value of the variable");
-    assert_eq!(send("GET", "/api/v3/orders/search").status().as_u16(), 404, "not a value of the variable");
+#[tokio::test]
+async fn requests_under_a_server_base_path_are_routed() {
+    assert_eq!(send("GET", "/api/v1/orders/search").await.status().as_u16(), 204);
+    assert_eq!(send("GET", "/api/v2/orders/search").await.status().as_u16(), 204, "every enum value of the variable");
+    assert_eq!(send("GET", "/api/v3/orders/search").await.status().as_u16(), 404, "not a value of the variable");
     // `/orders` is also a base path. Yet `/orders/search` is a spec path itself.
-    assert_eq!(send("GET", "/orders/search").status().as_u16(), 204);
-    assert_eq!(send("GET", "/orders/orders/search").status().as_u16(), 204, "base `/orders` + `/orders/search`");
-    assert_eq!(send("GET", "/apix/v1/orders/search").status().as_u16(), 404, "a prefix must end at a segment");
+    assert_eq!(send("GET", "/orders/search").await.status().as_u16(), 204);
+    assert_eq!(send("GET", "/orders/orders/search").await.status().as_u16(), 204, "base `/orders` + `/orders/search`");
+    assert_eq!(send("GET", "/apix/v1/orders/search").await.status().as_u16(), 404, "a prefix must end at a segment");
 }
 
-#[test]
-fn a_literal_dead_end_falls_back_to_the_variable_beside_it() {
-    assert_eq!(send("GET", "/files/latest/meta").status().as_u16(), 204);
-    let r = send("GET", "/files/latest/raw");
+#[tokio::test]
+async fn a_literal_dead_end_falls_back_to_the_variable_beside_it() {
+    assert_eq!(send("GET", "/files/latest/meta").await.status().as_u16(), 204);
+    let r = send("GET", "/files/latest/raw").await;
     assert_eq!(
         (r.status().as_u16(), r.body().bytes()),
         (200, &b"\"latest\""[..]),
@@ -201,55 +198,55 @@ fn a_literal_dead_end_falls_back_to_the_variable_beside_it() {
     );
 }
 
-#[test]
-fn a_mixed_segment_captures_each_variable() {
-    let r = send("GET", "/files/report.json");
+#[tokio::test]
+async fn a_mixed_segment_captures_each_variable() {
+    let r = send("GET", "/files/report.json").await;
     assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"report|json\""[..]));
     // The first variable is the longest that still lets the rest match.
-    let r = send("GET", "/files/a.b.json");
+    let r = send("GET", "/files/a.b.json").await;
     assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"a.b|json\""[..]));
-    assert_eq!(send("GET", "/files/report").status().as_u16(), 404, "no `.`: neither template matches");
+    assert_eq!(send("GET", "/files/report").await.status().as_u16(), 404, "no `.`: neither template matches");
 }
 
-#[test]
-fn a_variable_never_matches_an_empty_segment() {
-    assert_eq!(send("GET", "/status/").status().as_u16(), 404);
-    assert_eq!(send("GET", "/files//raw").status().as_u16(), 404);
-    assert_eq!(send("GET", "/status/k1/").status().as_u16(), 404, "a trailing `/` is another path");
+#[tokio::test]
+async fn a_variable_never_matches_an_empty_segment() {
+    assert_eq!(send("GET", "/status/").await.status().as_u16(), 404);
+    assert_eq!(send("GET", "/files//raw").await.status().as_u16(), 404);
+    assert_eq!(send("GET", "/status/k1/").await.status().as_u16(), 404, "a trailing `/` is another path");
 }
 
-#[test]
-fn among_mixed_siblings_the_most_specific_template_wins() {
+#[tokio::test]
+async fn among_mixed_siblings_the_most_specific_template_wins() {
     // `/m/{a}.{b}/y-{c}` (mixed, mixed) beats `/m/{a}.json/{c}` (mixed, variable)
     // although `{a}.json` comes first among the siblings.
-    let r = send("GET", "/m/f.json/y-1");
+    let r = send("GET", "/m/f.json/y-1").await;
     assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"f|json|1\""[..]));
-    assert_eq!(send("GET", "/m/f.json/x").status().as_u16(), 204);
-    assert_eq!(send("GET", "/m/f.json/z").status().as_u16(), 202);
+    assert_eq!(send("GET", "/m/f.json/x").await.status().as_u16(), 204);
+    assert_eq!(send("GET", "/m/f.json/z").await.status().as_u16(), 202);
 }
 
 /// Generic tower layers fit between routing and the operations: their `BoxError` becomes an `ApiError`.
-#[test]
-fn generic_tower_layers_fit_between_routing_and_the_operations() {
+#[tokio::test]
+async fn generic_tower_layers_fit_between_routing_and_the_operations() {
     let service = api::Server::new(Server { heavy: false })
         .operation_layer(tower::load_shed::LoadShedLayer::new())
         .operation_layer(tower::limit::ConcurrencyLimitLayer::new(1))
         .into_service();
-    let r = honig::block_on(service.handle(new_request("GET", "/orders/search".to_owned(), vec![]).unwrap()));
+    let r = service.handle(new_request("GET", "/orders/search".to_owned(), vec![]).unwrap()).await;
     assert_eq!(r.status().as_u16(), 204);
 }
 
 /// A request reaches the operation that the server routed and checked, with the path variables that it routed, even
 /// when a layer rewrites its target on the way.
-#[test]
-fn a_layer_that_rewrites_the_target_does_not_reroute() {
+#[tokio::test]
+async fn a_layer_that_rewrites_the_target_does_not_reroute() {
     let rewrite = tower::util::MapRequestLayer::new(|mut r: honig::Request| {
         *r.uri_mut() = "/orders/search".parse().unwrap();
         r
     });
     let service = api::Server::new(Server { heavy: false }).operation_layer(rewrite).into_service();
     let request = new_request("GET", "/status/abc".to_owned(), vec![]).unwrap();
-    let r = honig::block_on(service.handle(request));
+    let r = service.handle(request).await;
     assert_eq!(r.status().as_u16(), 200, "`statusByKey`, as routed, not `searchOrders`");
     assert_eq!(r.body().bytes(), b"\"abc\"");
 }

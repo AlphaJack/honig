@@ -42,28 +42,28 @@ fn request(method: &'static str, path: &str, text: &str) -> api::Request {
     req
 }
 
-fn send(method: &'static str, path: &str, text: &str) -> u16 {
-    honig::block_on(api::Server::new(Notes).into_service().handle(request(method, path, text))).status().as_u16()
+async fn send(method: &'static str, path: &str, text: &str) -> u16 {
+    api::Server::new(Notes).into_service().handle(request(method, path, text)).await.status().as_u16()
 }
 
 /// A handler that panics answers 500 in the error schema. The panic message goes to the wide event and not to the
 /// body, and the server serves the next request.
-#[test]
-fn a_handler_that_panics_answers_500() {
+#[tokio::test]
+async fn a_handler_that_panics_answers_500() {
     let service = api::Server::new(Notes).into_service();
     let (resp, records) = wide_events::recorded(|| honig::block_on(service.handle(request("POST", "/notes", "panic"))));
     assert_eq!(resp.status().as_u16(), 500);
     assert!(!String::from_utf8_lossy(resp.body().bytes()).contains("note store"), "{resp:?}");
     assert!(records[0]["panic"].as_str().is_some_and(|m| m.contains("the note store is gone")), "{records:?}");
-    assert_eq!(honig::block_on(service.handle(request("POST", "/notes", "hi"))).status().as_u16(), 200);
+    assert_eq!(service.handle(request("POST", "/notes", "hi")).await.status().as_u16(), 200);
 }
 
-#[test]
-fn a_text_body_outside_its_schema_is_refused() {
-    assert_eq!(send("POST", "/notes", "hello"), 200);
-    assert_eq!(send("POST", "/notes", "hello!"), 400, "6 characters, maxLength 5");
-    assert_eq!(send("PUT", "/grades", "light"), 204);
-    assert_eq!(send("PUT", "/grades", "amber"), 400, "not one of the enum");
+#[tokio::test]
+async fn a_text_body_outside_its_schema_is_refused() {
+    assert_eq!(send("POST", "/notes", "hello").await, 200);
+    assert_eq!(send("POST", "/notes", "hello!").await, 400, "6 characters, maxLength 5");
+    assert_eq!(send("PUT", "/grades", "light").await, 204);
+    assert_eq!(send("PUT", "/grades", "amber").await, 400, "not one of the enum");
 }
 
 #[test]
@@ -93,12 +93,12 @@ fn a_length_checked_text_is_a_constant() {
 }
 
 /// Text that is not UTF-8 is no text: the server answers 400 instead of replacing the bytes.
-#[test]
-fn a_text_body_that_is_not_utf8_is_refused() {
+#[tokio::test]
+async fn a_text_body_that_is_not_utf8_is_refused() {
     let mut req = new_request("POST", "/notes".to_owned(), vec![]).unwrap();
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain"));
     *req.body_mut() = Body::from(b"hi\xFF".to_vec());
-    assert_eq!(honig::block_on(api::Server::new(Notes).into_service().handle(req)).status().as_u16(), 400);
+    assert_eq!(api::Server::new(Notes).into_service().handle(req).await.status().as_u16(), 400);
 }
 
 /// A header declared as JSON whose text does not parse is a response that does not decode, not an absent header.

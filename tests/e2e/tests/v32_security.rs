@@ -344,7 +344,7 @@ const OPS: [(api::Operation, &str, &str); 9] = [
 ];
 
 /// Sends `creds` to the operation at `path` and returns what the server did.
-fn send(method: &'static str, path: &str, creds: &Creds) -> Outcome {
+async fn send(method: &'static str, path: &str, creds: &Creds) -> Outcome {
     let target = creds.query_key.map_or_else(|| path.to_owned(), |k| format!("{path}?key={k}"));
     let mut req = new_request(method, target, vec![]).unwrap();
     let mut set = |name: &'static str, value: String| {
@@ -365,7 +365,7 @@ fn send(method: &'static str, path: &str, creds: &Creds) -> Outcome {
         set("x-client-verify", c.to_owned());
     }
     let server = Arc::new(Server::default());
-    let resp = honig::block_on(api::Server::new(Arc::clone(&server)).into_service().handle(req));
+    let resp = api::Server::new(Arc::clone(&server)).into_service().handle(req).await;
     let seen = server.seen.lock().unwrap().clone();
     match (resp.status().as_u16(), seen) {
         (204, Some(seen)) => Outcome::Ran(seen),
@@ -379,8 +379,8 @@ fn sender(p: &str) -> Outcome {
 }
 
 /// Each rule on the operation that shows it, with the answer stated by hand.
-#[test]
-fn each_rule_answers_as_stated() {
+#[tokio::test]
+async fn each_rule_answers_as_stated() {
     let bearer = |t| Creds { auth: Auth::Bearer(t), ..NONE };
     let cases: &[(&str, &str, Creds, Outcome)] = &[
         ("GET", "/public", NONE, Outcome::Ran(Seen::Public)),
@@ -414,7 +414,7 @@ fn each_rule_answers_as_stated() {
         ("GET", "/oidc", bearer("i-email"), Outcome::Refused(403)),
     ];
     for (method, path, creds, want) in cases {
-        assert_eq!(&send(method, path, creds), want, "{method} {path} with {creds:?}");
+        assert_eq!(&send(method, path, creds).await, want, "{method} {path} with {creds:?}");
         let op = OPS.iter().find(|(_, _, p)| p == path).unwrap().0;
         assert_eq!(&expected(op.op().security, creds), want, "the model on {method} {path} with {creds:?}");
     }
@@ -451,27 +451,27 @@ proptest! {
     #[test]
     fn the_server_answers_as_the_model(at in 0..OPS.len(), creds in creds()) {
         let (op, method, path) = OPS[at];
-        prop_assert_eq!(send(method, path, &creds), expected(op.op().security, &creds), "{} {} with {:?}", method, path, creds);
+        prop_assert_eq!(honig::block_on(send(method, path, &creds)), expected(op.op().security, &creds), "{} {} with {:?}", method, path, creds);
     }
 }
 
 /// A value of a scheme's type that sits in the extensions before the server, a request id stored as `String`, is not
 /// the sender: an anonymous request reaches the handler as `Anonymous`.
-#[test]
-fn an_extension_of_a_scheme_type_is_not_the_caller() {
+#[tokio::test]
+async fn an_extension_of_a_scheme_type_is_not_the_caller() {
     let mut req = new_request("GET", "/deals".to_owned(), vec![]).unwrap();
     req.extensions_mut().insert("request-id-123".to_owned());
     let server = Arc::new(Server::default());
-    let resp = honig::block_on(api::Server::new(Arc::clone(&server)).into_service().handle(req));
+    let resp = api::Server::new(Arc::clone(&server)).into_service().handle(req).await;
     assert_eq!(resp.status().as_u16(), 204);
     assert_eq!(server.seen.lock().unwrap().clone(), Some(Seen::Anonymous));
 }
 
 /// A handler gets the credentials that a `verify_` method accepted. A forged one beside a valid one of another
 /// alternative is not among them.
-#[test]
-fn a_handler_gets_only_the_credentials_that_passed() {
-    let read = |creds: Creds| {
+#[tokio::test]
+async fn a_handler_gets_only_the_credentials_that_passed() {
+    let read = async |creds: Creds| {
         let mut req = new_request("GET", "/read".to_owned(), vec![]).unwrap();
         if let Auth::Bearer(t) = creds.auth {
             req.headers_mut().append("authorization", HeaderValue::try_from(format!("Bearer {t}")).unwrap());
@@ -480,12 +480,12 @@ fn a_handler_gets_only_the_credentials_that_passed() {
             req.headers_mut().append("x-key", HeaderValue::try_from(k).unwrap());
         }
         let server = Arc::new(Server::default());
-        let resp = honig::block_on(api::Server::new(Arc::clone(&server)).into_service().handle(req));
+        let resp = api::Server::new(Arc::clone(&server)).into_service().handle(req).await;
         let presented = server.presented.lock().unwrap().clone();
         (resp.status().as_u16(), presented)
     };
-    let valid_oauth = read(Creds { auth: Auth::Bearer("o-read"), key: Some("forged"), ..NONE });
+    let valid_oauth = read(Creds { auth: Auth::Bearer("o-read"), key: Some("forged"), ..NONE }).await;
     assert_eq!(valid_oauth, (204, vec![r#"Oauth2("o-read")"#.to_owned()]));
-    let valid_key = read(Creds { auth: Auth::Bearer("forged"), key: Some("k-bob"), ..NONE });
+    let valid_key = read(Creds { auth: Auth::Bearer("forged"), key: Some("k-bob"), ..NONE }).await;
     assert_eq!(valid_key, (204, vec![r#"ApiKey("k-bob")"#.to_owned()]));
 }

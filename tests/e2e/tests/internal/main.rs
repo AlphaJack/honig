@@ -102,32 +102,32 @@ async fn a_label_arrives_with_its_title_and_its_media_type() {
     assert!(label(&client, "acacia", vec![]).await.is_err(), "the SKU is checked before anything is sent");
 }
 
-fn report(headers: &[(&'static str, &'static str)], body: &'static str) -> u16 {
+async fn report(headers: &[(&'static str, &'static str)], body: &'static str) -> u16 {
     let mut req = new_request("POST", "/stock".to_owned(), vec![]).unwrap();
     for (name, value) in headers {
         req.headers_mut().append(*name, HeaderValue::from_static(value));
     }
     req.headers_mut().append("content-type", HeaderValue::from_static("application/json"));
     *req.body_mut() = Body::from(body.as_bytes().to_vec());
-    honig::block_on(api::Server::new(Shop::default()).into_service().handle(req)).status().as_u16()
+    api::Server::new(Shop::default()).into_service().handle(req).await.status().as_u16()
 }
 
-#[test]
-fn only_a_verified_certificate_reports_the_stock() {
+#[tokio::test]
+async fn only_a_verified_certificate_reports_the_stock() {
     let line = r#"{"sku": "ACA-0500", "jars": 7}"#;
     let verified = [("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=warehouse")];
-    assert_eq!(report(&verified, line), 204);
-    assert_eq!(report(&[("x-client-subject", "CN=warehouse")], line), 401, "the terminator did not vouch for it");
-    assert_eq!(report(&[("authorization", "Bearer write")], line), 401, "a token of the staff is no certificate");
-    assert_eq!(report(&verified, r#"{"sku": "ACA-0500", "jars": -1}"#), 400);
+    assert_eq!(report(&verified, line).await, 204);
+    assert_eq!(report(&[("x-client-subject", "CN=warehouse")], line).await, 401, "the terminator did not vouch for it");
+    assert_eq!(report(&[("authorization", "Bearer write")], line).await, 401, "a token of the staff is no certificate");
+    assert_eq!(report(&verified, r#"{"sku": "ACA-0500", "jars": -1}"#).await, 400);
 }
 
-#[test]
-fn a_token_without_the_scope_cannot_import() {
+#[tokio::test]
+async fn a_token_without_the_scope_cannot_import() {
     let mut req = new_request("POST", "/products/import".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::from_static("Bearer read"));
     req.headers_mut().append("content-type", HeaderValue::from_static("application/jsonl"));
     let shop = Shop::default().with_staff_token("read", "ann", &[StaffScope::CatalogRead]);
-    let refused = honig::block_on(api::Server::new(shop).into_service().handle(req));
+    let refused = api::Server::new(shop).into_service().handle(req).await;
     assert_eq!(refused.status(), 403);
 }

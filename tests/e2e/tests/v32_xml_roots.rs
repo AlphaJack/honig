@@ -29,16 +29,16 @@ impl api::Api for Parcels {
 }
 
 /// The body that the server sends for `request`.
-fn answer(request: api::Request) -> String {
-    let response = honig::block_on(api::Server::new(Parcels).into_service().handle(request));
-    let body = honig::block_on(response.into_body().collect()).expect("a body");
+async fn answer(request: api::Request) -> String {
+    let response = api::Server::new(Parcels).into_service().handle(request).await;
+    let body = response.into_body().collect().await.expect("a body");
     String::from_utf8(body.to_vec()).expect("utf-8")
 }
 
 /// A list goes out as one element per item inside the root, and a value as the text of the root.
-#[test]
-fn a_list_and_a_value_travel_inside_their_root_element() {
-    let listed = answer(Request::get("/parcels").body(Body::default()).unwrap());
+#[tokio::test]
+async fn a_list_and_a_value_travel_inside_their_root_element() {
+    let listed = answer(Request::get("/parcels").body(Body::default()).unwrap()).await;
     assert_eq!(
         listed,
         concat!(
@@ -51,7 +51,7 @@ fn a_list_and_a_value_travel_inside_their_root_element() {
         .header("content-type", "application/xml")
         .body(Body::from(labels.as_bytes().to_vec()))
         .unwrap();
-    assert_eq!(answer(request), r#"<?xml version="1.0" encoding="UTF-8"?><labelled>2</labelled>"#);
+    assert_eq!(answer(request).await, r#"<?xml version="1.0" encoding="UTF-8"?><labelled>2</labelled>"#);
 }
 
 /// The client sends a list and decodes a list and a value. A root of another name decodes too.

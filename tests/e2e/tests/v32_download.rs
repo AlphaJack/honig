@@ -124,14 +124,14 @@ fn client() -> api::Client {
     api::Client::new(service)
 }
 
-#[test]
-fn the_server_streams_a_blob_without_buffering_it() {
+#[tokio::test]
+async fn the_server_streams_a_blob_without_buffering_it() {
     let req = new_request("GET", "/exports/big".to_owned(), vec![]).unwrap();
-    let r = honig::block_on(api::Server::new(Server::default()).into_service().handle(req));
+    let r = api::Server::new(Server::default()).into_service().handle(req).await;
     assert_eq!(r.status().as_u16(), 200);
     assert_eq!(r.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("application/zip"));
     assert!(r.body().bytes().is_empty() && r.body().is_streamed(), "the chunks are still to come");
-    assert_eq!(honig::block_on(r.into_body().collect()).unwrap(), CHUNKS.concat());
+    assert_eq!(r.into_body().collect().await.unwrap(), CHUNKS.concat());
 }
 
 /// A body whose stream fails partway reaches the client as an error, whole or as chunks: never as a short body.
