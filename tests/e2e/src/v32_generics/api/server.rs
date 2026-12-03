@@ -179,7 +179,7 @@ async fn list_products<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -212,7 +212,7 @@ async fn tag_tree<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -245,7 +245,7 @@ async fn any_page<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }

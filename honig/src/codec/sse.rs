@@ -30,7 +30,7 @@ pub(crate) fn sse_write<T: Serialize>(out: &mut Vec<u8>, item: &T) -> Result<(),
     // would be a map, and its keys would come out sorted and not in the order that JSON Lines writes them.
     if declared.is_some_and(|d| !d.is_event()) {
         out.extend_from_slice(b"data: ");
-        crate::json::to_writer(out, item).map_err(ClientError::Encode)?;
+        crate::json::to_writer(out, &crate::finite::Finite(item)).map_err(ClientError::Encode)?;
         out.extend_from_slice(b"\n\n");
         return Ok(());
     }

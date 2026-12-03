@@ -473,14 +473,14 @@ async fn get_item<A: Api>(
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::get_item::Response::Default { status, body } => {
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },

@@ -1878,7 +1878,7 @@ impl Client {
                     ::honig::Message::set_body(
                         &mut req,
                         "application/json",
-                        ::honig::__private::json_encode(b)?,
+                        ::honig::__private::json_encode_unchecked(b)?,
                     );
                 }
                 ops::create_user::Body::Xml(b) => {
@@ -2163,7 +2163,7 @@ impl Client {
                     ::honig::Message::set_body(
                         &mut req,
                         "application/json",
-                        ::honig::__private::json_encode(b)?,
+                        ::honig::__private::json_encode_unchecked(b)?,
                     );
                 }
                 ops::get_token::Body::Xml(b) => {

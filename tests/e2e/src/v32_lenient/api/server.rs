@@ -185,7 +185,7 @@ async fn get_order<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }

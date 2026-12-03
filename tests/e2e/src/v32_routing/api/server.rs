@@ -461,7 +461,7 @@ async fn status_by_key<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -541,7 +541,7 @@ async fn file_raw<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -599,7 +599,7 @@ async fn file_ext<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -704,7 +704,7 @@ async fn mix_mixed_tail<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }

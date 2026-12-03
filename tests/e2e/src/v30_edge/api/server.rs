@@ -412,7 +412,7 @@ async fn list_orders<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     );
                     r
                 }
@@ -420,7 +420,7 @@ async fn list_orders<A: Api>(
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/problem+json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -501,21 +501,21 @@ async fn create_order<A: Api>(
                     ::honig::__private::body_response(
                         201,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::create_order::Response::UnprocessableEntity(body) => {
                     ::honig::__private::body_response(
                         422,
                         "application/problem+json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::create_order::Response::Default { status, body } => {
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/problem+json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -606,7 +606,7 @@ async fn get_order<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     );
                     r
                 }
@@ -614,14 +614,14 @@ async fn get_order<A: Api>(
                     ::honig::__private::body_response(
                         404,
                         "application/problem+json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::get_order::Response::Default { status, body } => {
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/problem+json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },

@@ -471,7 +471,7 @@ async fn list_products<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -528,14 +528,14 @@ async fn get_product<A: Api>(
                     ::honig::__private::body_response(
                         200,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::get_product::Response::NotFound(body) => {
                     ::honig::__private::body_response(
                         404,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -675,14 +675,14 @@ async fn token<A: Api>(
                     ::honig::__private::body_response(
                         200,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::token::Response::BadRequest(body) => {
                     ::honig::__private::body_response(
                         400,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -735,7 +735,7 @@ async fn authorize_device<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -787,7 +787,7 @@ async fn create_account<A: Api>(
                     ::honig::__private::body_response(
                         201,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::create_account::Response::Conflict => {
@@ -951,7 +951,7 @@ async fn list_deals<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -1029,14 +1029,14 @@ async fn checkout<A: Api>(
                     ::honig::__private::body_response(
                         201,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::checkout::Response::UnprocessableEntity(body) => {
                     ::honig::__private::body_response(
                         422,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -1098,7 +1098,7 @@ async fn list_orders<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }

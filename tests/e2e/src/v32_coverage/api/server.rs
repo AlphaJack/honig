@@ -342,7 +342,7 @@ async fn search_jars<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -399,7 +399,7 @@ async fn create_receipt<A: Api>(
             ::honig::__private::body_response(
                 201,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -456,7 +456,7 @@ async fn create_tasting<A: Api>(
             ::honig::__private::body_response(
                 201,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -607,14 +607,14 @@ async fn get_stock<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "text/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     );
                 }
                 _ => {
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     );
                 }
             }
@@ -674,14 +674,14 @@ async fn get_report<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(b)?,
+                                ::honig::__private::json_encode_unchecked(b)?,
                             );
                         }
                         ops::get_report::OkBody::HalJson(b) => {
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/hal+json",
-                                ::honig::__private::json_encode(b)?,
+                                ::honig::__private::json_encode_unchecked(b)?,
                             );
                         }
                     }
@@ -853,7 +853,7 @@ async fn archive<A: Api>(
                     ::honig::__private::body_response(
                         409,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -901,7 +901,7 @@ async fn unarchive<A: Api>(
                     ::honig::__private::body_response(
                         409,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -1050,7 +1050,7 @@ async fn find_box<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }

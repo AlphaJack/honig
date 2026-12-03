@@ -885,6 +885,25 @@ fn a_request_decodes_without_a_status() {
     assert!(client.contains("::honig::__private::json_decode(Some(status), &body)"), "{client}");
 }
 
+/// Only a body that holds a float is checked for a float JSON cannot write. Any other skips that walk.
+#[test]
+fn only_a_body_with_a_float_checks_it_is_finite() {
+    let returns = |id: &str, schema: serde_json::Value| {
+        json!({"get": {"operationId": id, "responses": {"200": {"description": "ok",
+            "content": {"application/json": {"schema": schema}}}}}})
+    };
+    let paths = json!({
+        "/count": returns("count", json!({"type": "integer"})),
+        "/price": returns("price", json!({"type": "object", "properties": {"amount": {"type": "number"}}})),
+    });
+    let files = common::generate(&common::spec("3.1.0", &paths, &json!({})), &[], &crate::emit::Options::default())
+        .unwrap()
+        .files;
+    let server = common::file(&files, "server.rs");
+    assert_eq!(server.matches("::honig::__private::json_encode(").count(), 1, "{server}");
+    assert_eq!(server.matches("::honig::__private::json_encode_unchecked(").count(), 1, "{server}");
+}
+
 /// A crate that denies `clippy::allow_attributes` accepts the generated code: every `#[allow]` is an inner `#![allow]`,
 /// which that lint leaves alone. `new` allows its many arguments inside its body, not with an `#[expect]` that a crate
 /// with a higher `too-many-arguments-threshold` would leave unfulfilled.

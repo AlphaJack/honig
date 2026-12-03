@@ -34,7 +34,7 @@ impl Client {
         ::honig::Message::set_body(
             &mut req,
             "application/json",
-            ::honig::__private::json_encode(&p.body)?,
+            ::honig::__private::json_encode_unchecked(&p.body)?,
         );
         ::honig::__private::apply_auth(
                 &mut req,
@@ -93,7 +93,7 @@ impl WebhookClient {
         ::honig::Message::set_body(
             &mut req,
             "application/json",
-            ::honig::__private::json_encode(&p.body)?,
+            ::honig::__private::json_encode_unchecked(&p.body)?,
         );
         ::honig::__private::apply_auth(
                 &mut req,
@@ -131,7 +131,7 @@ impl WebhookClient {
         ::honig::Message::set_body(
             &mut req,
             "application/json",
-            ::honig::__private::json_encode(&p.body)?,
+            ::honig::__private::json_encode_unchecked(&p.body)?,
         );
         ::honig::__private::apply_auth(
                 &mut req,
