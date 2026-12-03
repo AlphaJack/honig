@@ -527,6 +527,75 @@ impl<Id> Rejection<Id> {
 mod tests {
     use super::*;
 
+    /// A path that answers `OPTIONS` itself lists it once.
+    #[test]
+    fn allow_adds_options_once() {
+        assert_eq!(allow_header(&["GET", "POST"]), "GET, POST, OPTIONS");
+        assert_eq!(allow_header(&["OPTIONS", "GET"]), "OPTIONS, GET");
+    }
+
+    /// A body with no `Content-Type` passes. A declared one passes with parameters. Any other is refused with what
+    /// the operation accepts.
+    #[test]
+    fn a_media_type_passes_when_declared_or_absent() {
+        let declared = ["application/json", "text/plain"];
+        assert_eq!(check_media("", &declared), Ok(()));
+        assert_eq!(check_media("application/json; charset=utf-8", &declared), Ok(()));
+        let refused =
+            Reason::UnsupportedMediaType("application/xml".to_owned(), "application/json, text/plain".to_owned());
+        assert_eq!(check_media("application/xml", &declared), Err(refused));
+    }
+
+    /// A body past the limit is `413` with the limit. One that broke off is `400` with the cause.
+    #[test]
+    fn an_unread_body_is_too_large_or_unreadable() {
+        use crate::source::BodyError;
+        assert_eq!(Reason::unread_body(BodyError::TooLarge, 8), Reason::PayloadTooLarge(8));
+        let broken = BodyError::Unreadable("reset".to_owned());
+        assert_eq!(Reason::unread_body(broken, 8), Reason::Unreadable("reset".to_owned()));
+    }
+
+    /// A client error past decoding: a broken transport is unreadable, a size past the limit is `413`, and the rest is
+    /// a body error with its text.
+    #[test]
+    fn a_client_error_maps_to_its_reason() {
+        assert_eq!(Reason::from(ClientError::Transport("reset".to_owned())), Reason::Unreadable("reset".to_owned()));
+        assert_eq!(Reason::from(ClientError::TooLarge(8)), Reason::PayloadTooLarge(8));
+        assert_eq!(
+            Reason::from(ClientError::Encode("no text".to_owned())),
+            Reason::Body("cannot encode request: no text".to_owned())
+        );
+        let response = ClientError::Decode {
+            status: Some(200),
+            message: "expected a number".to_owned(),
+            body: bytes::Bytes::new(),
+            pointer: String::new(),
+        };
+        assert!(matches!(Reason::from(response), Reason::Body(_)), "a response that does not decode");
+    }
+
+    /// Each reason says what went wrong in its own words.
+    #[test]
+    fn each_reason_displays_its_cause() {
+        let shown = [
+            (Reason::NotFound, "no route matches the path"),
+            (Reason::MethodNotAllowed(vec!["GET", "PUT"]), "method not allowed; allowed: GET, PUT"),
+            (Reason::NotAcceptable(vec!["application/json"]), "`Accept` matches none of: application/json"),
+            (Reason::PayloadTooLarge(8), "request body exceeds 8 bytes"),
+            (
+                Reason::UnsupportedMediaType("text/csv".to_owned(), "application/json".to_owned()),
+                "Content-Type `text/csv` is not one of: application/json",
+            ),
+            (Reason::Body("bad json".to_owned()), "bad json"),
+            (Reason::Encode("no text".to_owned()), "no text"),
+            (Reason::Unreadable("reset".to_owned()), "unreadable request body: reset"),
+            (Reason::Unauthorized, "no security requirement is satisfied"),
+        ];
+        for (reason, text) in shown {
+            assert_eq!(reason.to_string(), text);
+        }
+    }
+
     #[test]
     fn a_const_field_gets_its_value() {
         let schema = ProblemSchema {
