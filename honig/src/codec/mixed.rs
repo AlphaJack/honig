@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::multipart::{assemble, boundary_of, media_type, parts};
 use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::json::to_value;
-use crate::media::json_type;
+use crate::media::{json_type, media_essence};
 use crate::text::{decode_err, utf8};
 use crate::{ClientError, coerce::Coerce};
 
@@ -60,7 +60,7 @@ fn mixed_encode_in<T: Serialize>(v: &T, media: &str, types: &[(&str, &str)]) -> 
         };
         parts.push((format!("Content-Type: {}\r\n", media_type(ct)?), data));
     }
-    let base = media.split(';').next().unwrap_or(media).trim();
+    let base = media_essence(media);
     let base = if base.contains('*') { "multipart/mixed" } else { base };
     Ok(assemble(base, &parts))
 }
