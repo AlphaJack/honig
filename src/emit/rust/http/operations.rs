@@ -621,14 +621,16 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
         return None;
     }
     let setter = crate::emit::rust::syntax::builder_setter;
-    let in_builders = |t: TokenStream| if t.to_string() == "Body" { quote!(super::Body) } else { t };
     let mut required: Vec<TokenStream> = Vec::new();
     for (i, p) in new_args(space, op).into_iter().enumerate() {
         let (n, g, t, w) = (snake_ident(&p.name), format_ident!("R{i}"), ty(space, &p.ty, true), lit(&p.wire));
         let set = setter(&p.name);
         required.push(quote!(#n (#set): #g: #t = #w));
     }
-    let body = op.body.as_ref().map(|b| (b.required, in_builders(body_ty(space, &b.contents, "Body"))));
+    let body = op.body.as_ref().map(|b| match &b.contents[..] {
+        [c] => (b.required, content_ty(space, c)),
+        _ => (b.required, quote!(super::Body)),
+    });
     if let Some((true, t)) = &body {
         let g = format_ident!("R{}", required.len());
         required.push(quote!(body (body): #g: #t = "body"));
@@ -653,9 +655,11 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if crate::emit::rust::http::shared::chooses_media(op) {
         fixed.push(quote!(media: super::Media::ALL[0]));
     }
-    let text = quote!(#(#required)* #(#optional)* #(#fixed)*).to_string();
-    let types_import = crate::emit::rust::http::shared::types_import(text.contains("types ::"));
     let bodies = op.body.iter().flat_map(|b| &b.contents).map(|c| &c.ty);
+    // A body of several media types is `super::Body`, which needs no import.
+    let single = op.body.iter().filter_map(|b| if let [c] = &b.contents[..] { Some(&c.ty) } else { None });
+    let uses_types = op.params.iter().map(|p| &p.ty).chain(single).any(|t| mentions(t).0);
+    let types_import = crate::emit::rust::http::shared::types_import(uses_types);
     let parses = op.params.iter().map(|p| &p.ty).chain(bodies).any(|t| crate::emit::rust::types::parses(space, t));
     let plain = (!parses).then(|| quote!(plain));
     Some(quote! {

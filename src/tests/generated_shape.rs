@@ -868,6 +868,22 @@ fn the_module_allows_once() {
     assert_eq!(holders, ["mod.rs"]);
 }
 
+/// The builders of an operation import `types` only for a type it uses, not for a parameter whose name spells
+/// `types ::`.
+#[test]
+fn builders_import_types_by_the_types_they_use() {
+    let query = json!({"name": "types ::list", "in": "query", "schema": {"type": "string"}});
+    let doc = common::spec(
+        "3.1.0",
+        &json!({"/a": {"get": {"operationId": "a", "parameters": [query], "responses": {"204": {"description": "ok"}}}}}),
+        &json!({}),
+    );
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+    let operations = common::file(&files, "operations.rs");
+    assert!(operations.contains("pub mod builders"), "{operations}");
+    assert!(!operations.contains("use super::types;"), "{operations}");
+}
+
 /// A server decodes a request body with no status (`None`), a client a response with its status.
 #[test]
 fn a_request_decodes_without_a_status() {
