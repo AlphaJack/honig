@@ -36,6 +36,16 @@ Every handler has `params` with the decoded parameters and body, and `ctx` with 
 | `ctx.peer()` | The address of the client | [Find the client behind a proxy](recipe-proxy.md) |
 | `ctx.preconditions(..)` | Checks `If-Match` and its siblings against the current version | [Conditional requests](#conditional-requests) |
 
+## Split a large server
+
+Rust takes the methods of one trait in one `impl`. For an API with many operations, keep that `impl` short: each method forwards to a function in the module of its part of the API, and each module is a file of its own:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/split.rs:split}}
+```
+
+honig generates one trait, not one per tag: a tag labels an operation loosely, and an operation may have several or none.
+
 ## How the server processes a request
 
 ```mermaid
