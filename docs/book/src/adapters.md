@@ -55,6 +55,18 @@ The `into_service()` of a server is also a transport. A client built on it sends
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:loopback}}
 ```
 
+To test code that calls the API, serve a fake: your own `Api` that answers what the test needs. Each answer is a variant of the operation's `Response`, so a fake can't answer what the description doesn't allow:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/fake.rs:fake}}
+```
+
+The test builds the client on the fake and calls the code under test:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/fake.rs:fake-test}}
+```
+
 ## Set timeouts and headers
 
 `ReqwestTransport::new` uses a default `reqwest::Client`. For a timeout, a proxy or a header on every request, build your own client and pass it to `with_client`:
