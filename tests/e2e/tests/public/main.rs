@@ -20,6 +20,7 @@ mod wide_events;
 /// Two sessions of the web shop, and one token of an app per set of permissions.
 fn shop() -> Shop {
     Shop::default()
+        .with_deal("Chestnut honey", "7.50".try_into().unwrap(), 10.try_into().unwrap(), 15.try_into().unwrap())
         .with_session("s-ann", "c-ann", "ann")
         .with_session("s-bob", "c-bob", "bob")
         .with_grant("read", "ann", &[AccountScope::OrdersRead])
