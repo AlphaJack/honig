@@ -683,14 +683,14 @@ impl ServerSentEventStreamsBodyItemEventEvent {
 pub type ServerSentEventStreamsBodyItemEventRetry = EventRetry;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct ServerSentEventStreamsBodyItemVariant1 {
+    pub struct ServerSentEventStreamsBodyItemObject1 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub event: Option<ServerSentEventStreamsBodyItemVariant1Event>,
-        pub data: ServerSentEventStreamsBodyItemVariant1Data,
+        pub event: Option<ServerSentEventStreamsBodyItemObject1Event>,
+        pub data: ServerSentEventStreamsBodyItemObject1Data,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -702,12 +702,12 @@ pub type ServerSentEventStreamsBodyItemEventRetry = EventRetry;
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub retry: Option<ServerSentEventStreamsBodyItemVariant1Retry>,
+        pub retry: Option<ServerSentEventStreamsBodyItemObject1Retry>,
     }
 }
-impl ServerSentEventStreamsBodyItemVariant1 {
+impl ServerSentEventStreamsBodyItemObject1 {
     #[must_use]
-    pub fn new(data: impl Into<ServerSentEventStreamsBodyItemVariant1Data>) -> Self {
+    pub fn new(data: impl Into<ServerSentEventStreamsBodyItemObject1Data>) -> Self {
         Self {
             event: None,
             data: data.into(),
@@ -717,23 +717,23 @@ impl ServerSentEventStreamsBodyItemVariant1 {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ServerSentEventStreamsBodyItemVariant1Event;
-impl ServerSentEventStreamsBodyItemVariant1Event {
+pub struct ServerSentEventStreamsBodyItemObject1Event;
+impl ServerSentEventStreamsBodyItemObject1Event {
     pub const VALUE: &'static str = "addInt64";
 }
-::honig::const_impls!(ServerSentEventStreamsBodyItemVariant1Event, VALUE);
-pub type ServerSentEventStreamsBodyItemVariant1Data = String;
-pub type ServerSentEventStreamsBodyItemVariant1Retry = EventRetry;
+::honig::const_impls!(ServerSentEventStreamsBodyItemObject1Event, VALUE);
+pub type ServerSentEventStreamsBodyItemObject1Data = String;
+pub type ServerSentEventStreamsBodyItemObject1Retry = EventRetry;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct ServerSentEventStreamsBodyItemVariant2 {
+    pub struct ServerSentEventStreamsBodyItemObject2 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub event: Option<ServerSentEventStreamsBodyItemVariant2Event>,
-        pub data: ServerSentEventStreamsBodyItemVariant2Data,
+        pub event: Option<ServerSentEventStreamsBodyItemObject2Event>,
+        pub data: ServerSentEventStreamsBodyItemObject2Data,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -745,12 +745,12 @@ pub type ServerSentEventStreamsBodyItemVariant1Retry = EventRetry;
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub retry: Option<ServerSentEventStreamsBodyItemVariant2Retry>,
+        pub retry: Option<ServerSentEventStreamsBodyItemObject2Retry>,
     }
 }
-impl ServerSentEventStreamsBodyItemVariant2 {
+impl ServerSentEventStreamsBodyItemObject2 {
     #[must_use]
-    pub const fn new(data: ServerSentEventStreamsBodyItemVariant2Data) -> Self {
+    pub const fn new(data: ServerSentEventStreamsBodyItemObject2Data) -> Self {
         Self {
             event: None,
             data,
@@ -760,30 +760,30 @@ impl ServerSentEventStreamsBodyItemVariant2 {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ServerSentEventStreamsBodyItemVariant2Event;
-impl ServerSentEventStreamsBodyItemVariant2Event {
+pub struct ServerSentEventStreamsBodyItemObject2Event;
+impl ServerSentEventStreamsBodyItemObject2Event {
     pub const VALUE: &'static str = "addJSON";
 }
-::honig::const_impls!(ServerSentEventStreamsBodyItemVariant2Event, VALUE);
-pub type ServerSentEventStreamsBodyItemVariant2Data = ServerSentEventStreamsBodyItemVariant2Data2;
+::honig::const_impls!(ServerSentEventStreamsBodyItemObject2Event, VALUE);
+pub type ServerSentEventStreamsBodyItemObject2Data = ServerSentEventStreamsBodyItemObject2Data2;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ServerSentEventStreamsBodyItemVariant2Data2(
-    pub ServerSentEventStreamsBodyItemVariant2Data2Content,
+pub struct ServerSentEventStreamsBodyItemObject2Data2(
+    pub ServerSentEventStreamsBodyItemObject2Data2Content,
 );
-::honig::json_text_impls!(ServerSentEventStreamsBodyItemVariant2Data2);
+::honig::json_text_impls!(ServerSentEventStreamsBodyItemObject2Data2);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct ServerSentEventStreamsBodyItemVariant2Data2Content {
+    pub struct ServerSentEventStreamsBodyItemObject2Data2Content {
         pub foo: i64,
     }
 }
-impl ServerSentEventStreamsBodyItemVariant2Data2Content {
+impl ServerSentEventStreamsBodyItemObject2Data2Content {
     #[must_use]
     pub fn new(foo: impl Into<i64>) -> Self {
         Self { foo: foo.into() }
     }
 }
-pub type ServerSentEventStreamsBodyItemVariant2Retry = EventRetry;
+pub type ServerSentEventStreamsBodyItemObject2Retry = EventRetry;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct FormDataCodeAllOf1(pub(super) String);
@@ -966,7 +966,7 @@ impl Not4Object {
         }
     }
 }
-pub use ServerSentEventStreamsBodyItemVariant1Event as Not4ObjectEvent;
+pub use ServerSentEventStreamsBodyItemObject1Event as Not4ObjectEvent;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Not5 {
     Object(Not5Object),
@@ -1014,7 +1014,7 @@ impl Not5Object {
         }
     }
 }
-pub use ServerSentEventStreamsBodyItemVariant2Event as Not5ObjectEvent;
+pub use ServerSentEventStreamsBodyItemObject2Event as Not5ObjectEvent;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Not5ObjectData(pub Not5ObjectDataContent);
 ::honig::json_text_impls!(Not5ObjectData);
@@ -1039,11 +1039,11 @@ impl Not5ObjectDataContent {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerSentEventStreamsBodyItemVariants {
     Event(ServerSentEventStreamsBodyItemEvent),
-    Variant1(ServerSentEventStreamsBodyItemVariant1),
-    Variant2(ServerSentEventStreamsBodyItemVariant2),
+    Object1(ServerSentEventStreamsBodyItemObject1),
+    Object2(ServerSentEventStreamsBodyItemObject2),
 }
 ::honig::union_serialize!(
-    ServerSentEventStreamsBodyItemVariants { Event, Variant1, Variant2 }
+    ServerSentEventStreamsBodyItemVariants { Event, Object1, Object2 }
 );
 impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -1161,10 +1161,10 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
             }
         }
         if fit_1 {
-            match v.decode_ref::<ServerSentEventStreamsBodyItemVariant1>() {
+            match v.decode_ref::<ServerSentEventStreamsBodyItemObject1>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Variant1(x));
+                    found.get_or_insert(Self::Object1(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -1172,10 +1172,10 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
             }
         }
         if fit_2 {
-            match v.decode_ref::<ServerSentEventStreamsBodyItemVariant2>() {
+            match v.decode_ref::<ServerSentEventStreamsBodyItemObject2>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Variant2(x));
+                    found.get_or_insert(Self::Object2(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -1206,16 +1206,16 @@ for ServerSentEventStreamsBodyItemVariants {
         Self::Event(branch)
     }
 }
-impl From<ServerSentEventStreamsBodyItemVariant1>
+impl From<ServerSentEventStreamsBodyItemObject1>
 for ServerSentEventStreamsBodyItemVariants {
-    fn from(branch: ServerSentEventStreamsBodyItemVariant1) -> Self {
-        Self::Variant1(branch)
+    fn from(branch: ServerSentEventStreamsBodyItemObject1) -> Self {
+        Self::Object1(branch)
     }
 }
-impl From<ServerSentEventStreamsBodyItemVariant2>
+impl From<ServerSentEventStreamsBodyItemObject2>
 for ServerSentEventStreamsBodyItemVariants {
-    fn from(branch: ServerSentEventStreamsBodyItemVariant2) -> Self {
-        Self::Variant2(branch)
+    fn from(branch: ServerSentEventStreamsBodyItemObject2) -> Self {
+        Self::Object2(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -1446,31 +1446,31 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ServerSentEventStreamsBodyItemVariant1 => super::ServerSentEventStreamsBodyItemVariant1;
+        ServerSentEventStreamsBodyItemObject1 => super::ServerSentEventStreamsBodyItemObject1;
         required {
-            data(data): R0: types::ServerSentEventStreamsBodyItemVariant1Data = "data",
+            data(data): R0: types::ServerSentEventStreamsBodyItemObject1Data = "data",
         }
         optional {
-            event(event): types::ServerSentEventStreamsBodyItemVariant1Event = "event" => some, None,
+            event(event): types::ServerSentEventStreamsBodyItemObject1Event = "event" => some, None,
             id(id): String = "id" => some, None,
-            retry(retry): types::ServerSentEventStreamsBodyItemVariant1Retry = "retry" => some, None,
+            retry(retry): types::ServerSentEventStreamsBodyItemObject1Retry = "retry" => some, None,
         }
         fixed {}
     }
     ::honig::typestate_builder! {
-        ServerSentEventStreamsBodyItemVariant2 => super::ServerSentEventStreamsBodyItemVariant2;
+        ServerSentEventStreamsBodyItemObject2 => super::ServerSentEventStreamsBodyItemObject2;
         required {
-            data(data): R0: types::ServerSentEventStreamsBodyItemVariant2Data = "data",
+            data(data): R0: types::ServerSentEventStreamsBodyItemObject2Data = "data",
         }
         optional {
-            event(event): types::ServerSentEventStreamsBodyItemVariant2Event = "event" => some, None,
+            event(event): types::ServerSentEventStreamsBodyItemObject2Event = "event" => some, None,
             id(id): String = "id" => some, None,
-            retry(retry): types::ServerSentEventStreamsBodyItemVariant2Retry = "retry" => some, None,
+            retry(retry): types::ServerSentEventStreamsBodyItemObject2Retry = "retry" => some, None,
         }
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain ServerSentEventStreamsBodyItemVariant2Data2Content => super::ServerSentEventStreamsBodyItemVariant2Data2Content;
+        plain ServerSentEventStreamsBodyItemObject2Data2Content => super::ServerSentEventStreamsBodyItemObject2Data2Content;
         required {
             foo(foo): R0: i64 = "foo",
         }
