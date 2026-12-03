@@ -16,9 +16,11 @@ use super::shared::{Boxing, VariantShape};
 use super::shared::{
     blob, boxing, code, is_path, op_path, param_enc, server_url, shape, status_code, variant_shape, wrap,
 };
+use super::shared::{chooses_media, collapses, ops_import, produces, spec_default, status_enum, types_import};
 use crate::emit::rust::names::{pascal_with, snake, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, lit, mentions, ty};
+use crate::emit::rust::syntax::{holds, names_ident};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
 use crate::ir::http::{Location, Operation, Param, Resp, ResponseHeader, Status};
@@ -65,8 +67,8 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     // Methods that stream items spell out their item type.
     let uses_types =
         api.http.operations.iter().filter(called).filter_map(stream_target).any(|(_, item, _)| mentions(item).0);
-    let types_import = crate::emit::rust::http::shared::types_import(uses_types);
-    let ops_import = crate::emit::rust::http::shared::ops_import(api);
+    let types_import = types_import(uses_types);
+    let ops_import = ops_import(api);
     quote! {
         #header
         #ops_import
@@ -211,7 +213,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let bx = boxing(space, op);
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
-    let chooses = crate::emit::rust::http::shared::chooses_media(op);
+    let chooses = chooses_media(op);
     // An operation without parameters, a body or a media type to choose takes no argument.
     let arg = (!op.params.is_empty() || op.body.is_some() || chooses)
         .then(|| quote!(p: impl ::honig::__private::IntoArg<'_, #params_ty>,));
@@ -238,8 +240,8 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         // The success media type asked for, the other success media types at a lower weight and then the own media
         // types of the error responses. A server whose answer depends on the resource (a tile that is PNG or
         // protobuf) then answers one the client decodes and not `406`.
-        let produces = crate::emit::rust::http::shared::produces(op);
-        let errors: String = error_media(op).iter().map(|m| format!(", {m}")).collect();
+        let produces = produces(op);
+        let errors: String = other_media(op).iter().map(|m| format!(", {m}")).collect();
         let arms = produces.iter().map(|(chosen, v)| {
             let others: String =
                 produces.iter().filter(|(o, _)| o != chosen).map(|(o, _)| format!(", {o};q=0.9")).collect();
@@ -293,7 +295,7 @@ fn query_param(space: &Space<'_>, p: &Param) -> TokenStream {
     let (wire, v, e) = (lit(&p.wire), value_expr(p), param_enc(p));
     let encode = quote!(::honig::__private::encode_query(&mut query, #wire, &#v, #e)?;);
     let float = matches!(space.types.unalias(&p.ty), Ty::F32 | Ty::F64);
-    crate::emit::rust::http::shared::spec_default(space, p).map_or_else(
+    spec_default(space, p).map_or_else(
         || encode.clone(),
         |d| {
             // An enum default spells out its type, `types::Kind::User`. The client module does not import `types`.
@@ -311,8 +313,8 @@ fn query_param(space: &Space<'_>, p: &Param) -> TokenStream {
 }
 
 /// The media types of the other responses of an operation (errors, redirects) that its success responses do not use.
-fn error_media(op: &Operation) -> Vec<&str> {
-    let success: Vec<&str> = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| m).collect();
+fn other_media(op: &Operation) -> Vec<&str> {
+    let success: Vec<&str> = produces(op).into_iter().map(|(m, _)| m).collect();
     let mut out: Vec<&str> = vec![];
     for c in op.responses.iter().flat_map(|r| &r.contents) {
         if !success.contains(&c.media.as_str()) && !out.contains(&c.media.as_str()) {
@@ -390,8 +392,7 @@ pub(crate) fn stream_method(
     let Status::Code(status) = op.responses[ri].status else { return None };
     // Each item has the text of its library formats checked before the library parses it, as on the server.
     let multipart = seq.iter().any(|(_, _, kind, _)| *kind == MediaKind::MultipartMixed);
-    let validated =
-        crate::emit::rust::syntax::holds(space, item).filter(|_| !multipart).map(|h| quote!(.validated::<#h>()));
+    let validated = holds(space, item).filter(|_| !multipart).map(|h| quote!(.validated::<#h>()));
     // `minItems`, `maxItems` and `uniqueItems` of the sequence apply to the items as they arrive.
     let limits = op.responses[ri].contents.iter().find(|c| c.kind.is_sequence()).map(|c| c.item_limits);
     let validated = match limits.and_then(super::codec::item_limits) {
@@ -663,7 +664,7 @@ pub(crate) fn client_response(
     // The content type is read where a response chooses by it.
     let ct = arms
         .iter()
-        .any(|(_, _, e)| crate::emit::rust::syntax::names_ident(e, "ct"))
+        .any(|(_, _, e)| names_ident(e, "ct"))
         .then(|| quote!(let ct = ::honig::__private::content_type_of(&head.headers);));
     // A lone `default` matches every status: no match.
     if let [(r, _, only)] = arms.as_slice()
@@ -710,7 +711,7 @@ fn response_arm(
         stream: (streams && r.contents.iter().any(blob)).then(|| quote!(stream)),
     };
     // A body of one type in every media type decodes into it whichever arrived.
-    let collapsed = crate::emit::rust::http::shared::collapses(space, r);
+    let collapsed = collapses(space, r);
     let plan = if collapsed { vec![false; r.contents.len()] } else { bx.resp_enums[i].clone() };
     let path = (!collapsed).then_some(&enum_path);
     let decoded = || wrap(bx.resp[i], decode_contents(space, &r.contents, &plan, path, &decode));
@@ -729,7 +730,7 @@ fn response_arm(
         }
         VariantShape::Struct => {
             let typed = status_code(r).is_none().then(|| {
-                let e = crate::emit::rust::http::shared::status_enum(r);
+                let e = status_enum(r);
                 quote! {
                     let Ok(typed) = #op_mod::#e::try_from(status) else {
                         return Err(::honig::ClientError::UnexpectedStatus { status: head.status, body });
@@ -750,7 +751,7 @@ fn response_arm(
 /// Returns the field of the response header `h` in the response that a client decodes, from `head` and `status`.
 fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
     let (n, wire, s) = (snake_ident(&h.name), lit(&h.wire), shape(space, &h.ty));
-    let at = lit(&format!("/header/{}", h.wire.replace('~', "~0").replace('/', "~1")));
+    let at = lit(&format!("/header/{}", crate::json::escape_token(&h.wire)));
     let failed = quote!(|e| ::honig::ClientError::Decode {
         status: Some(status),
         message: e.to_string(),

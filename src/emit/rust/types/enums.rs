@@ -136,6 +136,10 @@ pub(super) fn union(
 ) {
     let n = type_ident(&def.name);
     let eq = (!u.variants.iter().any(|v| has_float(space, &v.ty))).then(|| quote!(Eq,));
+    if u.mode == UnionMode::Every {
+        items.push(every(space, doc, &n, eq.as_ref(), u));
+        return;
+    }
     let variants = u.variants.iter().map(|v| {
         let (name, t) = (pascal_ident(&v.name), ty(space, &v.ty, false));
         quote!(#name(#t),)
@@ -161,6 +165,52 @@ pub(super) fn union(
     });
 }
 
+/// Returns an `anyOf` whose object branches one value can match together: a struct of one `Option` per branch. A
+/// value decodes into every branch that accepts it and fails when none does. It encodes as the properties of every
+/// branch that is set, and fails when two of them give a property different values.
+fn every(
+    space: &Space<'_>,
+    doc: &TokenStream,
+    n: &proc_macro2::Ident,
+    eq: Option<&TokenStream>,
+    u: &Union,
+) -> TokenStream {
+    let names: Vec<proc_macro2::Ident> =
+        u.variants.iter().map(|v| super::super::syntax::snake_ident(&v.name)).collect();
+    let tys: Vec<TokenStream> = u.variants.iter().map(|v| ty(space, &v.ty, false)).collect();
+    let buffer = if u.variants.iter().any(|v| space.has_decimal(&v.ty)) {
+        quote!(::honig::__private::Content::exact(d)?)
+    } else {
+        quote!(<::honig::__private::Content<'de> as serde::Deserialize>::deserialize(d)?)
+    };
+    quote! {
+        #doc
+        #[derive(Debug, Clone, PartialEq, #eq)]
+        pub struct #n {
+            #(pub #names: Option<#tys>,)*
+        }
+        impl serde::Serialize for #n {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                let mut out = serde_json::Map::new();
+                #(if let Some(x) = &self.#names {
+                    ::honig::__private::merge_branch(&mut out, x).map_err(serde::ser::Error::custom)?;
+                })*
+                serde::Serialize::serialize(&out, s)
+            }
+        }
+        impl<'de> serde::Deserialize<'de> for #n {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                let v = #buffer;
+                let out = Self { #(#names: v.decode_ref::<#tys>().ok(),)* };
+                if #(out.#names.is_none())&&* {
+                    return Err(serde::de::Error::custom("matches no branch of `anyOf`"));
+                }
+                Ok(out)
+            }
+        }
+    }
+}
+
 /// Returns `impl Deserialize`. Tagged unions also implement `::honig::__private::TaggedUnion`. So a
 /// discriminator sent first streams straight into the variant.
 pub(super) fn union_deserialize_impl(
@@ -182,7 +232,7 @@ pub(super) fn union_deserialize_impl(
     }
     let property = match &u.mode {
         UnionMode::Tagged { property, .. } if !exact => property,
-        UnionMode::Tagged { .. } | UnionMode::ByKind | UnionMode::Untagged => {
+        UnionMode::Tagged { .. } | UnionMode::ByKind | UnionMode::Untagged | UnionMode::Every => {
             let buffer = if exact {
                 quote!(::honig::__private::Content::exact(d)?)
             } else {
@@ -314,7 +364,7 @@ pub(super) fn union_serialize(space: &Space<'_>, n: &proc_macro2::Ident, u: &Uni
     direct.extend(other.then(|| ident("Other")));
     let tagged = match &u.mode {
         UnionMode::Tagged { property, .. } if !tagged.is_empty() => quote!(#property { #(#tagged),* }),
-        UnionMode::Tagged { .. } | UnionMode::ByKind | UnionMode::Untagged => TokenStream::new(),
+        UnionMode::Tagged { .. } | UnionMode::ByKind | UnionMode::Untagged | UnionMode::Every => TokenStream::new(),
     };
     quote!(::honig::union_serialize!(#n { #(#direct),* } #tagged);)
 }
@@ -391,7 +441,8 @@ pub(super) fn union_deserialize(space: &Space<'_>, def: &TypeDef, u: &Union, mem
             }
         }
         UnionMode::ByKind => by_kind(space, u),
-        UnionMode::Untagged => untagged(space, u, memo),
+        // [`union`] writes an `Every` union as a struct and never decodes it here.
+        UnionMode::Untagged | UnionMode::Every => untagged(space, u, memo),
     }
 }
 

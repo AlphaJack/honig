@@ -441,11 +441,11 @@ fn evaluated_item_expr(
         let flag = if *decodes { quote!(#flag) } else { quote!(!#flag) };
         parts.push(if branch.all { flag } else { quote!((#flag && (#inner))) });
     }
-    either(&parts)
+    or_expr(&parts)
 }
 
 /// Returns `parts` joined by `||`, or `None` when there are none.
-fn either(parts: &[TokenStream]) -> Option<TokenStream> {
+fn or_expr(parts: &[TokenStream]) -> Option<TokenStream> {
     (!parts.is_empty()).then(|| quote!(#(#parts)||*))
 }
 
@@ -478,7 +478,7 @@ fn evaluated_expr(
         let flag = if *decodes { quote!(#flag) } else { quote!(!#flag) };
         parts.push(if branch.all { flag } else { quote!((#flag && (#inner))) });
     }
-    either(&parts)
+    or_expr(&parts)
 }
 
 /// Returns the checks of a value that no keyword needs to look at, or `None`. A type of yours keeps its own invariants

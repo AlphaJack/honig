@@ -18,7 +18,7 @@ use crate::ir::types::{Kind, Ty};
 pub(crate) fn wire_checks(api: &Api, space: &Space<'_>) -> Vec<TokenStream> {
     let mut out = vec![];
     for p in api.http.operations.iter().flat_map(|op| &op.params) {
-        let inner = if let Ty::Option(t) = &p.ty { t.as_ref() } else { &p.ty };
+        let inner = p.ty.non_null();
         let t = ty(space, inner, true);
         for (at, v, want) in &p.serialized {
             out.extend(wire_check(p, &t, at, v, want));
@@ -107,7 +107,7 @@ pub(crate) fn documented_examples<'a>(
     }
     for op in &api.http.operations {
         for p in &op.params {
-            let inner = if let Ty::Option(t) = &p.ty { t.as_ref() } else { &p.ty };
+            let inner = p.ty.non_null();
             let t = ty(space, inner, true);
             for (at, v) in &p.examples {
                 out.push((at, t.clone(), v, p.content.is_none()));
@@ -115,7 +115,7 @@ pub(crate) fn documented_examples<'a>(
         }
         // Response headers: a header value decoded like a parameter.
         for h in op.responses.iter().flat_map(|r| &r.headers).filter(|h| !h.json && !h.linkset) {
-            let inner = if let Ty::Option(t) = &h.ty { t.as_ref() } else { &h.ty };
+            let inner = h.ty.non_null();
             let t = if super::operations::set_cookie(space, h) {
                 quote!(::honig::SetCookie)
             } else {

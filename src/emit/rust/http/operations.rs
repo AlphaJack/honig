@@ -7,12 +7,18 @@ use quote::{format_ident, quote};
 
 use super::shared::{Boxing, VariantShape};
 use super::shared::{
+    blob, chooses_media, chooses_part_types, collapses, media_enum, media_field, media_init, param_start,
+    part_types_field, part_types_init, resp_body_ty, status_enum, variant_codes,
+};
+use super::shared::{
     body_ty, boxed, boxing, content_ty, eq_derive, param_init, server_url, spec_default, status_code, variant_shape,
 };
 use crate::emit::rust::names::{off_prelude, pascal, pascal_with, snake};
 use crate::emit::rust::space::Space;
+use crate::emit::rust::syntax::{builder_setter, converts};
 use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
+use crate::emit::rust::types::parses;
 use crate::ir::Api;
 use crate::ir::http::{Content, Link, LinkTarget, Location, OpKind, Operation, Param, Resp, ResponseHeader};
 use crate::ir::media::MediaKind;
@@ -66,7 +72,7 @@ fn responses_mod(space: &Space<'_>, ops: &[Operation]) -> Option<TokenStream> {
             let Some(shared) = r
                 .shared
                 .as_ref()
-                .filter(|_| r.contents.len() > 1 && !crate::emit::rust::http::shared::collapses(space, r))
+                .filter(|_| r.contents.len() > 1 && !collapses(space, r))
                 .map(|s| off_prelude(s, "Response"))
             else {
                 continue;
@@ -177,8 +183,7 @@ pub(crate) fn operation_mod(
         op.params.iter().map(|p| &p.ty).chain(op.body.iter().flat_map(|b| b.contents.iter().map(|c| &c.ty))).chain(
             // A shared response's body is typed in `responses`; its headers stay here.
             op.responses.iter().flat_map(|r| {
-                let own =
-                    r.shared.is_none() || r.contents.len() < 2 || crate::emit::rust::http::shared::collapses(space, r);
+                let own = r.shared.is_none() || r.contents.len() < 2 || collapses(space, r);
                 r.contents.iter().filter(move |_| own).map(|c| &c.ty).chain(r.headers.iter().map(|h| &h.ty))
             }),
         );
@@ -346,7 +351,7 @@ pub(crate) fn link_struct<'a>(
 ) -> TokenStream {
     for (key, expr) in &l.params {
         let Some(p) = link_param(target, key) else { continue };
-        let inner = if let Ty::Option(t) = &p.ty { t.as_ref() } else { &p.ty };
+        let inner = p.ty.non_null();
         f.add(space, op, &snake(&p.name), inner, expr);
     }
     // `requestBody`: typed after the linked operation's single-media body.
@@ -524,10 +529,10 @@ fn typed_arg(space: &Space<'_>, field: &impl Field) -> TokenStream {
     quote!(#n: #t)
 }
 
-/// Returns an argument of `Params::new`: it accepts anything that converts into it when [`converts`](crate::emit::rust::syntax::converts).
+/// Returns an argument of `Params::new`: it accepts anything that converts into it when [`converts`].
 fn new_arg(space: &Space<'_>, p: &Param) -> TokenStream {
     let (n, t) = (snake_ident(&p.name), p.rust_ty(space));
-    if crate::emit::rust::syntax::converts(space, &p.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
+    if converts(space, &p.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
 }
 
 /// Returns `Params::new(required...)`: the one constructor that every operation gets. Path
@@ -541,12 +546,9 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
     let body = op.body.as_ref().filter(|b| b.required).map(|b| body_ty(space, &b.contents, "Body"));
     let count = args.len() + usize::from(body.is_some());
     let arg_list = args.iter().map(|p| new_arg(space, p));
-    let blob = op
-        .body
-        .as_ref()
-        .is_some_and(|b| b.required && matches!(&b.contents[..], [c] if crate::emit::rust::http::shared::blob(c)));
+    let blob = op.body.as_ref().is_some_and(|b| b.required && matches!(&b.contents[..], [c] if blob(c)));
     let body_arg = body.as_ref().map(|t| if blob { quote!(body: impl Into<#t>) } else { quote!(body: #t) });
-    let into = |p: &Param| crate::emit::rust::syntax::converts(space, &p.ty);
+    let into = |p: &Param| converts(space, &p.ty);
     let inits = op.params.iter().map(|p| {
         let n = snake_ident(&p.name);
         if is_arg(p) && into(p) {
@@ -562,8 +564,8 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
         (true, false) => quote!(body,),
         (false, _) => quote!(body: None,),
     });
-    let part_types_init = crate::emit::rust::http::shared::part_types_init(op);
-    let media_init = crate::emit::rust::http::shared::media_init(op);
+    let part_types_init = part_types_init(op);
+    let media_init = media_init(op);
     let all_args = arg_list.chain(body_arg);
     // Inside the body: `clippy::allow_attributes` leaves an inner `#![allow]` alone, and an `#[expect]` would fail a
     // crate that raises `too-many-arguments-threshold`.
@@ -620,15 +622,17 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if op.params.is_empty() && op.body.is_none() {
         return None;
     }
-    let setter = crate::emit::rust::syntax::builder_setter;
-    let in_builders = |t: TokenStream| if t.to_string() == "Body" { quote!(super::Body) } else { t };
+    let setter = builder_setter;
     let mut required: Vec<TokenStream> = Vec::new();
     for (i, p) in new_args(space, op).into_iter().enumerate() {
         let (n, g, t, w) = (snake_ident(&p.name), format_ident!("R{i}"), ty(space, &p.ty, true), lit(&p.wire));
         let set = setter(&p.name);
         required.push(quote!(#n (#set): #g: #t = #w));
     }
-    let body = op.body.as_ref().map(|b| (b.required, in_builders(body_ty(space, &b.contents, "Body"))));
+    let body = op.body.as_ref().map(|b| match &b.contents[..] {
+        [c] => (b.required, content_ty(space, c)),
+        _ => (b.required, quote!(super::Body)),
+    });
     if let Some((true, t)) = &body {
         let g = format_ident!("R{}", required.len());
         required.push(quote!(body (body): #g: #t = "body"));
@@ -639,7 +643,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
         let (t, wrap, start) = if p.ty.is_option() {
             (ty(space, p.ty.non_null(), true), quote!(some), quote!(None))
         } else {
-            (ty(space, &p.ty, true), quote!(value), crate::emit::rust::http::shared::param_start(space, p))
+            (ty(space, &p.ty, true), quote!(value), param_start(space, p))
         };
         optional.push(quote!(#n (#set): #t = #w => #wrap, #start));
     }
@@ -647,16 +651,18 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
         optional.push(quote!(body (body): #t = "body" => some, None));
     }
     let mut fixed: Vec<TokenStream> = Vec::new();
-    if crate::emit::rust::http::shared::chooses_part_types(op) {
+    if chooses_part_types(op) {
         fixed.push(quote!(part_types: ::honig::PartTypes::new()));
     }
-    if crate::emit::rust::http::shared::chooses_media(op) {
+    if chooses_media(op) {
         fixed.push(quote!(media: super::Media::ALL[0]));
     }
-    let text = quote!(#(#required)* #(#optional)* #(#fixed)*).to_string();
-    let types_import = crate::emit::rust::http::shared::types_import(text.contains("types ::"));
     let bodies = op.body.iter().flat_map(|b| &b.contents).map(|c| &c.ty);
-    let parses = op.params.iter().map(|p| &p.ty).chain(bodies).any(|t| crate::emit::rust::types::parses(space, t));
+    // A body of several media types is `super::Body`, which needs no import.
+    let single = op.body.iter().filter_map(|b| if let [c] = &b.contents[..] { Some(&c.ty) } else { None });
+    let uses_types = op.params.iter().map(|p| &p.ty).chain(single).any(|t| mentions(t).0);
+    let types_import = super::shared::types_import(uses_types);
+    let parses = op.params.iter().map(|p| &p.ty).chain(bodies).any(|t| parses(space, t));
     let plain = (!parses).then(|| quote!(plain));
     Some(quote! {
         pub mod builders {
@@ -732,9 +738,8 @@ pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: boo
         let t = if body.required { t } else { quote!(Option<#t>) };
         quote!(#doc pub body: #t,)
     });
-    let part_types_field = crate::emit::rust::http::shared::part_types_field(op);
-    let (media_field, media_enum) =
-        (crate::emit::rust::http::shared::media_field(op), crate::emit::rust::http::shared::media_enum(op));
+    let part_types_field = part_types_field(op);
+    let (media_field, media_enum) = (media_field(op), media_enum(op));
     let new = conveniences.then(|| params_new(space, op)).filter(|_| params_new_is_safe(space, op));
     let builder = conveniences.then(|| params_builder(space, op)).flatten();
     let consts = conveniences.then(|| quote!(pub const METHOD: &str = #method; pub const PATH: &str = #path;));
@@ -777,9 +782,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
     let variants = op.responses.iter().enumerate().map(|(i, r)| {
         let doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
         let v = pascal_ident(&r.variant);
-        let body = || {
-            boxed(bx.resp[i], crate::emit::rust::http::shared::resp_body_ty(space, r, &pascal_with(&r.variant, "Body")))
-        };
+        let body = || boxed(bx.resp[i], resp_body_ty(space, r, &pascal_with(&r.variant, "Body")));
         match variant_shape(r) {
             VariantShape::Unit => quote!(#doc #v,),
             VariantShape::Tuple => {
@@ -788,7 +791,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
             }
             VariantShape::Struct => {
                 let status = status_code(r).is_none().then(|| {
-                    let e = crate::emit::rust::http::shared::status_enum(r);
+                    let e = status_enum(r);
                     quote!(status: #e,)
                 });
                 let body_field = (!r.contents.is_empty()).then(|| {
@@ -814,8 +817,8 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
         pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     });
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
-        let name = crate::emit::rust::http::shared::status_enum(r);
-        let variants = crate::emit::rust::http::shared::variant_codes(op, r).into_iter().map(|c| {
+        let name = status_enum(r);
+        let variants = variant_codes(op, r).into_iter().map(|c| {
             let v = format_ident!("{}", pascal(&Name::new(honig::__private::reason(c).unwrap_or_default())));
             let c = proc_macro2::Literal::u16_unsuffixed(c);
             quote!(#v = #c)
@@ -826,7 +829,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
     items.extend(constructors(space, op, bx));
     items.extend(into_result(space, op, bx));
     for (i, r) in op.responses.iter().enumerate() {
-        if r.contents.len() < 2 || crate::emit::rust::http::shared::collapses(space, r) {
+        if r.contents.len() < 2 || collapses(space, r) {
             continue;
         }
         let name = format_ident!("{}", pascal_with(&r.variant, "Body"));
@@ -854,10 +857,10 @@ fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenS
         })
         .map(|(i, r)| {
             let (v, name) = (pascal_ident(&r.variant), snake_ident(&r.variant));
-            let body_ty = crate::emit::rust::http::shared::resp_body_ty(space, r, &pascal_with(&r.variant, "Body"));
+            let body_ty = resp_body_ty(space, r, &pascal_with(&r.variant, "Body"));
             let body = if bx.resp[i] { quote!(Box::new(body)) } else { quote!(body) };
             let has_body = !r.contents.is_empty();
-            let status = status_code(r).is_none().then(|| crate::emit::rust::http::shared::status_enum(r));
+            let status = status_code(r).is_none().then(|| status_enum(r));
             let mut args: Vec<TokenStream> = status.iter().map(|s| quote!(status: #s)).collect();
             args.extend(has_body.then(|| quote!(body: #body_ty)));
             args.extend(r.headers.iter().map(|h| typed_arg(space, h)));
@@ -900,7 +903,7 @@ fn any_of(r: &Resp) -> TokenStream {
 }
 
 /// Returns one pattern that matches any of `patterns`: in parentheses when there are several, as `@` needs.
-fn either(patterns: &[TokenStream]) -> TokenStream {
+fn or_pattern(patterns: &[TokenStream]) -> TokenStream {
     if let [one] = patterns { one.clone() } else { quote!((#(#patterns)|*)) }
 }
 
@@ -961,7 +964,7 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
         [] => return None,
         [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[index]),
         _ => {
-            let patterns = either(&successes.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
+            let patterns = or_pattern(&successes.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
             (quote!(Self), quote!(success @ #patterns => Ok(success),), None)
         }
     };
@@ -983,7 +986,7 @@ fn one_success(space: &Space<'_>, resp: &Resp, boxed_body: bool) -> (TokenStream
     let variant = pascal_ident(&resp.variant);
     let body = || {
         let name = pascal_with(&resp.variant, "Body");
-        boxed(boxed_body, crate::emit::rust::http::shared::resp_body_ty(space, resp, &name))
+        boxed(boxed_body, resp_body_ty(space, resp, &name))
     };
     match variant_shape(resp) {
         VariantShape::Unit => (quote!(()), quote!(Self::#variant => Ok(()),), None),

@@ -75,7 +75,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         upgrade.join("v31_to_v32.rs"),
         root.join("src").join("upgrade.rs"),
     );
-    let kitchen_sink = root.join("tests").join("e2e").join("src").join("v32_kitchen_sink").join("api");
+    let coverage = root.join("tests").join("e2e").join("src").join("v32_coverage").join("api");
     let service = read(&service_rs)?;
     // Layers and Adapters show the methods that have a page of their own.
     let server = methods_page(
@@ -104,7 +104,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         ("upgrade-v30.md", v30.clone(), module_docs(&read(&v30)?)),
         ("upgrade-v31.md", v31.clone(), module_docs(&read(&v31)?)),
         ("upgrade-any.md", any.clone(), module_docs(&read(&any)?)),
-        ("module-files.md", root.join("src").join("emit").join("rust.rs"), module_files_page(&kitchen_sink)?),
+        ("module-files.md", root.join("src").join("emit").join("rust.rs"), module_files_page(&coverage)?),
     ])
 }
 

@@ -1,6 +1,6 @@
 # Unions
 
-A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch.
+A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead: [Objects that overlap](#objects-that-overlap).
 
 ## Use a union in Rust
 
@@ -22,7 +22,7 @@ A union gets `From` for each branch only when no two branches have the same Rust
 
 | Keyword | Rule |
 |---|---|
-| `anyOf` | The branch that keeps the most properties of the value wins. On a tie it is the first of them. |
+| `anyOf` | The branch that keeps the most properties of the value wins. |
 | `oneOf` | Exactly one branch must accept the value. |
 
 ### `anyOf`
@@ -41,6 +41,26 @@ This is `enum Price { Integer(i64), String(String) }`:
 | `900` | `Price::Integer(900)` |
 | `"on request"` | `Price::String("on request")` |
 | `true` | Error: `matches no variant`. |
+
+### Objects that overlap
+
+When every branch of an `anyOf` is an object, and one value can match two branches that each declare a property the other lacks, a value is both. So the type is a struct with one `Option` per branch:
+
+```yaml
+CardOptions:
+  anyOf:
+    - $ref: '#/components/schemas/CardSettings'
+    - $ref: '#/components/schemas/CardClientSettings'
+```
+
+This is `struct CardOptions { settings: Option<CardSettings>, client_settings: Option<CardClientSettings> }`:
+
+| Value | Result |
+|---|---|
+| `{"installments": 3, "setup_future_usage": "off_session"}` | Both are `Some`, each with its own property. |
+| `3` | Error: `matches no branch of anyOf`. |
+
+Encoding writes the properties of every branch that is `Some`. Two branches that give one property different values fail to encode.
 
 ### `oneOf`
 

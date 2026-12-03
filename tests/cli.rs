@@ -412,7 +412,7 @@ fn deny_warnings_fails_on_a_warning() {
     let dir = scratch_crate("cli_deny_warnings");
     std::fs::copy(fixture("coverage.yaml"), dir.join("openapi.yaml")).unwrap();
     in_crate(&dir, &["init", "openapi.yaml"]);
-    add_runtime(&dir, SHOP);
+    add_runtime(&dir, &[SHOP, &["regress"]].concat());
     for args in [&["generate", "--deny-warnings"][..], &["generate", "--check", "--deny-warnings"]] {
         let (code, _, err) = in_crate(&dir, args);
         assert_eq!(code, Some(1), "{args:?}: {err}");
