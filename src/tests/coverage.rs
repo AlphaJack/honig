@@ -466,59 +466,66 @@ fn fields<'k>(doc: &Value, kinds: &'k Kinds) -> BTreeMap<(String, String), Vec<&
     fields
 }
 
+/// `f` of each item, on every core, in the order of the items.
+fn in_parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let next = AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    let mut done: Vec<(usize, R)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut done = vec![];
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(item) = items.get(i) else { break done };
+                        done.push((i, f(item)));
+                    }
+                })
+            })
+            .collect();
+        handles.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, r)| r).collect()
+}
+
 #[test]
 fn every_model_field_reaches_the_generated_code_or_is_explained() {
     let model = model_fields();
     let not_emitted: BTreeMap<(String, String), &str> =
         NOT_EMITTED.iter().map(|(k, f, why)| (((*k).to_owned(), (*f).to_owned()), *why)).collect();
-    // (kind, field) to the fixtures that use it and whether removing it changed the code. Each fixture is regenerated
-    // once per field: the fixtures share the cores. A field that one fixture showed to change the code is not tried
-    // again, so `changes` does not depend on the order.
     let fixtures = fixtures();
-    let next = AtomicUsize::new(0);
-    let changes: Mutex<BTreeSet<(String, String)>> = Mutex::new(BTreeSet::new());
-    let workers = std::thread::available_parallelism().map_or(1, usize::from);
-    let mut used: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
-    let found: Vec<Vec<((String, String), String)>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..workers)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut found = vec![];
-                    while let Some((name, doc, opts, dir, from_v20)) =
-                        fixtures.get(next.fetch_add(1, Ordering::Relaxed))
-                    {
-                        let kinds = Kinds::of(doc);
-                        let externals = crate::resolve::read_externals(doc, crate::resolve::Base::new(Some(dir)));
-                        let base = generate(doc, &externals, opts, *from_v20);
-                        for (key, paths) in fields(doc, &kinds) {
-                            found.push((key.clone(), name.clone()));
-                            if changes.lock().unwrap().contains(&key) {
-                                continue;
-                            }
-                            let mut stripped = doc.clone();
-                            for p in paths {
-                                if let Some(o) = object_mut(&mut stripped, p) {
-                                    o.remove(&key.1);
-                                }
-                            }
-                            if generate(&stripped, &externals, opts, *from_v20) != base {
-                                changes.lock().unwrap().insert(key);
-                            }
-                        }
-                    }
-                    found
-                })
-            })
-            .collect();
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    let prepared = in_parallel(&fixtures, |(_, doc, opts, dir, from_v20)| {
+        let externals = crate::resolve::read_externals(doc, crate::resolve::Base::new(Some(dir)));
+        let base = generate(doc, &externals, opts, *from_v20);
+        (Kinds::of(doc), externals, base)
     });
-    // In the order of the fixtures, as one thread would list them.
-    let mut found: Vec<_> = found.into_iter().flatten().collect();
-    let order: BTreeMap<&str, usize> = fixtures.iter().enumerate().map(|(i, f)| (f.0.as_str(), i)).collect();
-    found.sort_by_key(|(_, name)| order.get(name.as_str()).copied());
-    for (key, name) in found {
-        used.entry(key).or_default().push(name);
+    // (kind, field) to the fixtures that use it, and each field of each fixture to regenerate without it.
+    let mut used: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+    let mut tries = vec![];
+    for (fixture, prepared) in fixtures.iter().zip(&prepared) {
+        for (key, paths) in fields(&fixture.1, &prepared.0) {
+            used.entry(key.clone()).or_default().push(fixture.0.clone());
+            tries.push((fixture, prepared, key, paths));
+        }
     }
+    // One field of one fixture per try, so the tries of a large fixture share the cores. A field that one fixture
+    // showed to change the code is not tried again, so `changes` does not depend on the order.
+    let changes: Mutex<BTreeSet<(String, String)>> = Mutex::new(BTreeSet::new());
+    in_parallel(&tries, |((_, doc, opts, _, from_v20), (_, externals, base), key, paths)| {
+        if changes.lock().unwrap().contains(key) {
+            return;
+        }
+        let mut stripped = doc.clone();
+        for p in paths {
+            if let Some(o) = object_mut(&mut stripped, p) {
+                o.remove(&key.1);
+            }
+        }
+        if generate(&stripped, externals, opts, *from_v20) != *base {
+            changes.lock().unwrap().insert(key.clone());
+        }
+    });
     let changes = changes.into_inner().unwrap();
     let mut problems = vec![];
     for (key, files) in &used {
