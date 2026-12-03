@@ -1,8 +1,8 @@
 //! How the generator's cost grows with the description: a description of `n` bytes, as schemas and the operations
 //! that return them, must not cost more than `n^1.3` in any phase. The shapes: chains of `$ref`, of `anyOf`, of nested
-//! `oneOf`, of `allOf` and of `anyOf` with `unevaluatedProperties`, and the first for a lenient client. One run per
-//! size counts each phase (load, ir, emit, print) apart, so a phase that grows too fast shows by name. Counted by
-//! callgrind: see `tests/bench-support/src/callgrind.rs`.
+//! `oneOf`, of `allOf` and of `anyOf` with `unevaluatedProperties`, the first for a lenient client, and operations that
+//! repeat one nested inline schema. One run per size counts each phase (load, ir, emit, print) apart, so a phase that
+//! grows too fast shows by name. Counted by callgrind: see `tests/bench-support/src/callgrind.rs`.
 
 #![expect(clippy::disallowed_methods, reason = "writes the description the generator loads")]
 
@@ -130,6 +130,29 @@ fn unevaluated_chain(count: usize) -> Value {
     })
 }
 
+/// The inline objects of each order of a [`twin_chain`], from the outside in.
+const TWIN_LEVELS: [&str; 3] = ["line", "product", "price"];
+
+/// A description of `count` operations that each return the same inline order: a line, its product, its price and a
+/// currency code, each an inline object. Every operation's types are twins of the first one's, and finding them takes
+/// one pass per level.
+fn twin_chain(count: usize) -> Value {
+    let mut order = json!({"type": "object", "properties": {"currency": {"type": "string", "maxLength": 3}}});
+    for level in TWIN_LEVELS.iter().rev() {
+        order = json!({"type": "object", "properties": {"id": {"type": "integer"}, *level: order}});
+    }
+    let mut paths = Map::new();
+    for i in 0..count {
+        let ok = json!({"description": "The order", "content": {"application/json": {"schema": order}}});
+        let get = json!({"operationId": format!("getOrder{i}"), "responses": {"200": ok}});
+        paths.insert(format!("/orders{i}"), json!({"get": get}));
+    }
+    json!({"openapi": "3.2.0", "info": {"title": "Shop", "version": "1"}, "paths": paths})
+}
+
+/// About how many bytes of description one operation of [`twin_chain`] needs.
+const TWIN_BYTES: usize = 410;
+
 /// The phases of the generator in the order they run, each counted alone.
 const PHASES: &[&str] = &["load", "ir", "emit", "print"];
 
@@ -181,6 +204,7 @@ const PATHS: &[Phased] = &[
         phases: PHASES,
         prepare: |size| run(|s| unevaluated_chain(s.div_ceil(PRODUCT_BYTES)), size),
     },
+    Phased { name: "twins", phases: PHASES, prepare: |size| run(|s| twin_chain(s.div_ceil(TWIN_BYTES)), size) },
 ];
 
 fn main() -> std::process::ExitCode {

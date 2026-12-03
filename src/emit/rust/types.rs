@@ -22,7 +22,12 @@ use enums::{one_of, reads_added, str_enum, union};
 
 /// Returns `types.rs`. A type spelt out twice is declared once and the others are `pub type` aliases of it
 /// ([`aliases`]).
-pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::Options) -> TokenStream {
+pub(super) fn emit(
+    api: &crate::ir::Api,
+    space: &Space<'_>,
+    aliases: &std::collections::BTreeMap<usize, usize>,
+    opts: &crate::emit::Options,
+) -> TokenStream {
     // Whether any body travels as XML.
     let xml = api
         .http
@@ -31,8 +36,6 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
         .flat_map(crate::ir::http::Operation::contents)
         .any(|c| c.kind == crate::ir::media::MediaKind::Xml);
     let (extra, binary) = (opts.rust.derives.as_slice(), opts.rust.binary);
-    // A type spelt out twice (one inline schema per operation) is declared once; the others alias it.
-    let aliases = &aliases(space, extra);
     let mut items = vec![];
     let mut builders = vec![];
     // Whether a builder refers to a generated type: then the module imports `types`.
@@ -134,7 +137,7 @@ fn type_doc(space: &Space<'_>, id: TypeId) -> TokenStream {
 /// Inlines types declared as an alias of an identical earlier one (one inline schema per operation): index to the
 /// first. A schema of `components/schemas` is never one, nor does an inline one alias it.
 /// A twin with derives of its own or a deprecation keeps its own declaration.
-pub(crate) fn aliases(space: &Space<'_>, extra: &[(String, Vec<String>)]) -> std::collections::BTreeMap<usize, usize> {
+pub(super) fn aliases(space: &Space<'_>, extra: &[(String, Vec<String>)]) -> std::collections::BTreeMap<usize, usize> {
     let mut twins = twins(space);
     twins.retain(|&i, _| extra_derives(&space.types.defs[i], extra).is_none() && !space.types.defs[i].deprecated);
     twins
@@ -223,39 +226,51 @@ fn twins(space: &Space<'_>) -> std::collections::BTreeMap<usize, usize> {
         }
     }
     let last_word = |i: usize| defs[i].name.words().last().cloned().unwrap_or_default();
+    // The key of each type with its hash, and the types it refers to. A pass computes again only the keys of the types
+    // that refer to one whose first changed in the pass before: the others are the same text.
+    let mut keys: Vec<Option<(u64, String)>> = vec![None; defs.len()];
+    let mut refers: Vec<Vec<usize>> = vec![vec![]; defs.len()];
+    let mut changed: Option<Vec<bool>> = None;
     loop {
-        let canon = |id: TypeId| TypeId(first.get(id.0).copied().unwrap_or(id.0));
-        // References to a twin resolve to its first.
-        // The last word of the name is the role (`type`, `usage`, `Ok`): twins with different roles stay apart, so an
-        // order's `type` does not merge with a user's `status` although both are `enum: [0, 1]`. A request copy has
-        // the role of the type it was made from: every one of them ends with `Request`.
-        let key = |i: usize, def: &TypeDef| {
-            let role = base_of[i].map_or_else(|| last_word(i), |base| format!("{} request", last_word(base)));
-            format!("{:?}|{:?}|{}|{role}", canonical_kind(&def.kind, &canon), def.xml, def.json_string)
-        };
-        // Keys by their hash first: keys are long and share a long start, so ordering them by text compares that start
-        // again on every step down the map. The text still decides which keys are equal.
-        let mut seen: std::collections::BTreeMap<u64, Vec<(String, usize)>> = std::collections::BTreeMap::new();
-        let mut next: Vec<usize> = (0..first.len()).collect();
         for (i, def) in defs.iter().enumerate() {
             // A schema of `components/schemas` is its own type: `Kind` and `Mode` may both be `enum: [0, 1]`.
             if def.component || def.rust_type.is_some() || matches!(def.kind, Kind::Pending | Kind::Alias(_)) {
                 continue;
             }
-            let key = key(i, def);
+            if changed.as_ref().is_some_and(|c| !refers[i].iter().any(|&r| c[r])) {
+                continue;
+            }
+            let reached = std::cell::RefCell::new(vec![]);
+            // References to a twin resolve to its first.
+            let canon = |id: TypeId| {
+                reached.borrow_mut().push(id.0);
+                TypeId(first.get(id.0).copied().unwrap_or(id.0))
+            };
+            // The last word of the name is the role (`type`, `usage`, `Ok`): twins with different roles stay apart, so
+            // an order's `type` does not merge with a user's `status` although both are `enum: [0, 1]`. A request copy
+            // has the role of the type it was made from: every one of them ends with `Request`.
+            let role = base_of[i].map_or_else(|| last_word(i), |base| format!("{} request", last_word(base)));
+            let key = format!("{:?}|{:?}|{}|{role}", canonical_kind(&def.kind, &canon), def.xml, def.json_string);
             let mut hasher = std::hash::DefaultHasher::new();
             std::hash::Hash::hash(&key, &mut hasher);
-            let bucket = seen.entry(std::hash::Hasher::finish(&hasher)).or_default();
-            match bucket.iter().find(|(k, _)| *k == key) {
-                Some(&(_, twin)) => {
-                    next[i] = twin;
-                }
+            keys[i] = Some((std::hash::Hasher::finish(&hasher), key));
+            refers[i] = reached.into_inner();
+        }
+        // Keys by their hash first: keys are long and share a long start, so ordering them by text compares that start
+        // again on every step down the map. The text still decides which keys are equal.
+        let mut seen: std::collections::BTreeMap<u64, Vec<(&str, usize)>> = std::collections::BTreeMap::new();
+        let mut next: Vec<usize> = (0..first.len()).collect();
+        for (i, (hash, key)) in keys.iter().enumerate().filter_map(|(i, k)| Some((i, k.as_ref()?))) {
+            let bucket = seen.entry(*hash).or_default();
+            match bucket.iter().find(|(k, _)| k == key) {
+                Some(&(_, twin)) => next[i] = twin,
                 None => bucket.push((key, i)),
             }
         }
         if next == first {
             return first.into_iter().enumerate().filter(|(i, twin)| i != twin).collect();
         }
+        changed = Some(next.iter().zip(&first).map(|(n, f)| n != f).collect());
         first = next;
     }
 }
