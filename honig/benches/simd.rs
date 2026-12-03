@@ -3,11 +3,11 @@
 
 #![expect(clippy::expect_used, reason = "a bench fails loudly on input it built itself")]
 
+use bench_support::timed::{self, SIZES};
 use divan::Bencher;
 use divan::counter::BytesCount;
 use honig::__private as runtime;
 
-const SIZES: [usize; 5] = [256, 8 << 10, 128 << 10, 2 << 20, 16 << 20];
 const BOUNDARY: &str = "boundary-7d1a2c";
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -26,9 +26,7 @@ struct Line {
 }
 
 fn main() {
-    // A time cap per bench and size. A whole run lasts seconds. A slow path shows as few samples and not as a wait.
-    // Options on the command line (`--max-time 30` to profile one) override these.
-    divan::Divan::default().sample_count(20).max_time(std::time::Duration::from_millis(200)).config_with_args().main();
+    timed::main(20);
 }
 
 /// An order of about `size` bytes of JSON with non-ASCII text for the UTF-8 check.
