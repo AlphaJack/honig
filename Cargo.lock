@@ -2941,6 +2941,7 @@ dependencies = [
  "getrandom 0.4.3",
  "honig",
  "mimalloc",
+ "opentelemetry",
  "reqwest",
  "rust_decimal",
  "serde",
@@ -2949,6 +2950,7 @@ dependencies = [
  "subtle",
  "tokio",
  "tracing",
+ "tracing-opentelemetry",
  "tracing-subscriber",
 ]
 

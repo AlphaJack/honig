@@ -35,7 +35,7 @@ use crate::server::event::Event;
 use crate::server::operation::ProblemSchemas;
 use crate::server::range::Ranges;
 use crate::server::route::Spans;
-use crate::server::serve::{Call, Config, challenge, for_method};
+use crate::server::serve::{Call, Config, accept_of, challenge, for_method};
 use crate::trace_context::Remote;
 use crate::{
     ApiError, Body, Passed, Reason, Rejection, Request, Response, Verified, auth::Requirement, auth::Scheme,
@@ -289,12 +289,7 @@ impl<Id: crate::Operation> ErrorResponses<Id> {
     /// `error_response` option.
     #[must_use]
     pub fn response(&self, status: http::StatusCode, detail: impl Into<String>) -> Response {
-        self.config.reject(
-            self.schemas,
-            None,
-            Reason::Denied(ApiError::detailed(status, detail)),
-            http::HeaderMap::new(),
-        )
+        self.config.reject(self.schemas, None, Reason::Denied(ApiError::detailed(status, detail)), None)
     }
 }
 
@@ -464,17 +459,17 @@ where
     let Some(satisfied) =
         crate::server::auth::check_auth(&head.headers, &crate::params::parse_query(raw_query), op.security)
     else {
-        return refused(config, operation, &method, &event, Reason::Unauthorized, head.headers.clone());
+        return refused(config, operation, &method, &event, Reason::Unauthorized, accept_of(&head.headers));
     };
     // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
-    let accept = head.headers.get(http::header::ACCEPT).cloned();
+    let accept = accept_of(&head.headers);
     let uri = head.uri.clone();
     let conditions = Conditions::of(&head);
     let ranges = Ranges::of(&head, op.ranges);
     let mut req = Request::from_parts(head, body);
     let (passed, alternative) = match authorize(&shared.ops, &req, op.security, &satisfied.auth).await {
         Ok(passed) => passed,
-        Err(reason) => return refused(config, operation, &method, &event, reason, req.headers().clone()),
+        Err(reason) => return refused(config, operation, &method, &event, reason, accept),
     };
     let mut satisfied = satisfied;
     satisfied.keep(alternative);
@@ -493,15 +488,7 @@ where
     };
     let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
         Ok(resp) => ranges.answer(conditions.answer(resp)),
-        Err(e) => {
-            let reason = Reason::Denied(e);
-            event.fail(&reason);
-            let mut headers = http::HeaderMap::new();
-            if let Some(accept) = accept {
-                headers.insert(http::header::ACCEPT, accept);
-            }
-            config.reject(op.errors, Some(operation), reason, headers)
-        }
+        Err(e) => return refused(config, operation, &method, &event, Reason::Denied(e), accept),
     };
     // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
     challenge(&mut resp, op.security);
@@ -515,11 +502,11 @@ fn refused<Id: crate::Operation>(
     method: &http::Method,
     event: &Event,
     reason: Reason,
-    headers: http::HeaderMap,
+    accept: Option<http::HeaderValue>,
 ) -> Response {
     let op = operation.op();
     event.fail(&reason);
-    let mut resp = config.reject(op.errors, Some(operation), reason, headers);
+    let mut resp = event.span().in_scope(|| config.reject(op.errors, Some(operation), reason, accept));
     challenge(&mut resp, op.security);
     event.finish(for_method(method, resp))
 }

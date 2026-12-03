@@ -48,12 +48,12 @@ impl<Id: Operation> Config<Id> {
         errors: ProblemSchemas,
         operation: Option<Id>,
         reason: Reason,
-        headers: http::HeaderMap,
+        accept: Option<http::HeaderValue>,
     ) -> Response {
         let status = reason.status().as_u16();
         let schema = errors(operation.map(Operation::name), status);
         let media = operation.map_or(&[][..], |o| (o.op().error_media)(status));
-        (self.errors)(Rejection { reason, operation, schema, media, headers })
+        (self.errors)(Rejection { reason, operation, schema, media, accept })
     }
 
     /// Returns the response to a request that no operation matches (404 or 405) in a span of its own. An `OPTIONS`
@@ -69,7 +69,8 @@ impl<Id: Operation> Config<Id> {
             return event.finish(resp);
         }
         event.fail(&reason);
-        event.finish(for_method(&head.method, self.reject(errors, None, reason, head.headers.clone())))
+        let resp = event.span().in_scope(|| self.reject(errors, None, reason, accept_of(&head.headers)));
+        event.finish(for_method(&head.method, resp))
     }
 }
 
@@ -146,6 +147,11 @@ impl<C, Id: Copy> Call<'_, C, Id> {
     }
 }
 
+/// The `Accept` of a request: all that the error renderer gets of its headers.
+pub(crate) fn accept_of(headers: &http::HeaderMap) -> Option<http::HeaderValue> {
+    headers.get(http::header::ACCEPT).cloned()
+}
+
 /// Returns the response as `method` gets it. A `HEAD` gets the headers of the `GET` without its body (RFC 9110 section
 /// 9.3.2). A body in memory keeps its length as `Content-Length`. A streamed one is never consumed.
 pub(crate) fn for_method(method: &http::Method, resp: Response) -> Response {
@@ -218,13 +224,12 @@ pub async fn serve<C, Id: Operation>(
     let Routed { request, caps, raw_query, query } = routed;
     let Call { config, operation, satisfied, security, event, .. } = call;
     let op = operation.op();
-    // The headers of the request go along for the error renderer. They are moved out at the failure and not up front.
-    let fail = |headers: http::HeaderMap, reason: Reason| {
+    let fail = |accept: Option<http::HeaderValue>, reason: Reason| {
         event.fail(&reason);
-        config.reject(op.errors, Some(operation), reason, headers)
+        config.reject(op.errors, Some(operation), reason, accept)
     };
     if let Err(reason) = crate::params::check_query(raw_query) {
-        return fail(request.headers().clone(), reason);
+        return fail(accept_of(request.headers()), reason);
     }
     // 406 before the body is consumed: no answer the client accepts is worth receiving it for.
     let media = if op.produces.is_empty() {
@@ -233,7 +238,7 @@ pub async fn serve<C, Id: Operation>(
         match crate::media::negotiate(request.header("accept").as_deref(), op.produces) {
             Some(i) => i,
             None => {
-                return fail(request.headers().clone(), Reason::NotAcceptable(op.produces.to_vec()));
+                return fail(accept_of(request.headers()), Reason::NotAcceptable(op.produces.to_vec()));
             }
         }
     };
@@ -242,7 +247,7 @@ pub async fn serve<C, Id: Operation>(
         match unread.read_all(config.max_body_bytes).await {
             Ok(body) => *request.body_mut() = Body::new(body),
             Err(e) => {
-                return fail(request.headers().clone(), Reason::unread_body(e, config.max_body_bytes));
+                return fail(accept_of(request.headers()), Reason::unread_body(e, config.max_body_bytes));
             }
         }
     }
@@ -261,7 +266,7 @@ pub async fn serve<C, Id: Operation>(
     let incoming = Incoming { request, caps, raw_query, query, body, stream, media };
     match steps.run(incoming, security, &ctx).await {
         Ok(resp) => resp,
-        Err(reason) => fail(request.headers().clone(), reason),
+        Err(reason) => fail(accept_of(request.headers()), reason),
     }
 }
 
@@ -276,7 +281,7 @@ pub async fn serve_signed_in<C, Id: Operation>(
     let Some(security) = security else {
         event.fail(&Reason::Unauthorized);
         let errors = operation.op().errors;
-        return config.reject(errors, Some(operation), Reason::Unauthorized, routed.request.headers().clone());
+        return config.reject(errors, Some(operation), Reason::Unauthorized, accept_of(routed.request.headers()));
     };
     serve(routed, Call { config, operation, satisfied, security, event, uri, spans }, steps).await
 }

@@ -70,7 +70,7 @@ Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the sta
 
 `rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Set a member and send it with `into_response()`.
 
-The internal API declares an error body of its own. The [public API](authentication.md#two-credentials-at-once) of the shop declares none, so this example comes from there. It sets `instance` to the request ID of the client:
+The internal API declares an error body of its own. The [public API](authentication.md#two-credentials-at-once) of the shop declares none, so this example comes from there. It sets `instance` to the trace ID of the request. `error_response` runs inside the span of the request, and [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:problem-instance}}
