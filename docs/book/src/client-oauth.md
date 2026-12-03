@@ -32,7 +32,7 @@ The authorization code flow has a recipe of its own: [Sign in with OAuth2](recip
 | Password | `password(&client, client_id, secret, user, password, scopes)` |
 | Implicit | `implicit_url(client_id, ...)` |
 | Refresh | `refresh(&client, client_id, secret, refresh_token)` |
-| OpenID Connect and RFC 8414 | `discover(&client)` returns the token, authorization and device endpoints |
+| OpenID Connect and RFC 8414 | `discover(&client)` returns the token, authorization and device endpoints in an `honig::AuthMetadata` |
 
 Every function accepts the client ID before the secret. A URL function sends nothing, so it accepts no client.
 

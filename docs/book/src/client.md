@@ -6,6 +6,8 @@ The generated `Client` has one method per operation. Each method returns exactly
 
 ## Create a client
 
+`api::client::SERVERS` lists the servers of the description, each a `honig::ServerUrl`. Its `resolve` fills in the server variables and returns the base URL.
+
 A client needs a transport and the credentials of the API:
 
 ```rust

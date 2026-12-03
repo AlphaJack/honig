@@ -12,6 +12,8 @@ When the response of an operation is a sequence, its method returns a `Stream`. 
 
 Read the stream one item at a time with `recv`. It is also a `Stream` for the combinators of `futures-util`.
 
+To decode a body that you already have, such as one in a test, pass it to `api::ItemStream::new` with its `honig::Framing`, such as `Framing::Sse`.
+
 The catalog sends each change as a server-sent event:
 
 ```yaml
@@ -78,7 +80,7 @@ A `multipart/form-data` request body is a struct with one field per part. A file
 {{#include ../../../tests/e2e/tests/internal/main.rs:send-form}}
 ```
 
-Multipart bodies need the `multipart` feature of Honig. [Receive a form with a file](server-streams.md#receive-a-form-with-a-file) shows the server side.
+Multipart bodies need the `multipart` feature of Honig. When the description lists several media types for a part, the `part_types` field of `Params` chooses one, such as `honig::PartTypes::from([("icon", "image/jpeg")])`. A part that it does not name goes out as the first listed type. [Receive a form with a file](server-streams.md#receive-a-form-with-a-file) shows the server side.
 
 ## Send a sequence of items
 

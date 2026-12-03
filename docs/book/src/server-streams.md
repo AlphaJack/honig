@@ -29,7 +29,7 @@ The catalog serves the photo of a product in the format of its upload:
 
 ## Receive an upload
 
-A binary request body reaches your handler as a `Stream` of its chunks, so the server never buffers a whole upload. This handler wants the photo in memory, so it calls `buffered`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`:
+A binary request body reaches your handler as a `Stream` of its chunks, an `honig::ByteStream`, so the server never buffers a whole upload. This handler wants the photo in memory, so it calls `buffered`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:photo-put}}
@@ -68,7 +68,7 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 |---|---|
 | A list in memory | `Items::List(vec)` |
 | Items as they are produced | `Items::stream` with any `Stream` of items |
-| Items that your code sends one at a time | `Items::produce` |
+| Items that your code sends one at a time | `Items::produce`: your producer gets an `honig::ItemSink`, and `send(item).await` sends one |
 | Server-sent events with their fields | `Items::events`, or `Items::produce_events` to send them one at a time |
 
 ## Receive a sequence of items
