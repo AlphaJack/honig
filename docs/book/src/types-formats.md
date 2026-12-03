@@ -2,7 +2,7 @@
 
 Choose the Rust type of a string with a `format`, such as a UUID or a date.
 
-A string with a `format` becomes a type that only a string of that format can have. You choose that type:
+A string with a `format` becomes a type that only a string of that format can have. By default it is a string type of Honig, such as `api::UuidStr`. Turn on the feature of a library when the rest of your code already uses its type. You choose between:
 
 1. A type of a library, such as `uuid::Uuid`.
 2. A string type of Honig, such as `api::UuidStr`.
