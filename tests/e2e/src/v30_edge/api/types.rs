@@ -112,6 +112,7 @@ impl Vehicle {
 ::honig::checked_json!(Vehicle, VehicleVariants);
 ::honig::checked_impls!(Vehicle, VehicleVariants);
 ::honig::object! {
+    /// What a response carries. A request carries [`OrderRequest`], with `secret` (`writeOnly`), without `id`, `createdAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Order {
         #[serde(
@@ -155,6 +156,7 @@ impl Vehicle {
     }
 }
 ::honig::object! {
+    /// What a response carries. A request carries [`OrderPageRequest`].
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderPage {
         pub items: Vec<Order>,
@@ -503,6 +505,7 @@ pub enum UploadDocumentBodyKind {
     }
 }
 ::honig::object! {
+    /// What a request carries. A response carries [`Order`], with `id`, `createdAt` (`readOnly`), without `secret` (`writeOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderRequest {
         pub status: Status,
@@ -539,6 +542,7 @@ pub enum UploadDocumentBodyKind {
     }
 }
 ::honig::object! {
+    /// What a request carries. A response carries [`OrderPage`].
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderPageRequest {
         pub items: Vec<OrderRequest>,
