@@ -239,7 +239,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         // types of the error responses. A server whose answer depends on the resource (a tile that is PNG or
         // protobuf) then answers one the client decodes and not `406`.
         let produces = crate::emit::rust::http::shared::produces(op);
-        let errors: String = error_media(op).iter().map(|m| format!(", {m}")).collect();
+        let errors: String = other_media(op).iter().map(|m| format!(", {m}")).collect();
         let arms = produces.iter().map(|(chosen, v)| {
             let others: String =
                 produces.iter().filter(|(o, _)| o != chosen).map(|(o, _)| format!(", {o};q=0.9")).collect();
@@ -311,7 +311,7 @@ fn query_param(space: &Space<'_>, p: &Param) -> TokenStream {
 }
 
 /// The media types of the other responses of an operation (errors, redirects) that its success responses do not use.
-fn error_media(op: &Operation) -> Vec<&str> {
+fn other_media(op: &Operation) -> Vec<&str> {
     let success: Vec<&str> = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| m).collect();
     let mut out: Vec<&str> = vec![];
     for c in op.responses.iter().flat_map(|r| &r.contents) {
