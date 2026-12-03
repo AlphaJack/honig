@@ -13,6 +13,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 
@@ -84,7 +85,7 @@ const MAX_ADOPTION_PASSES: usize = 16;
 
 /// How long a remote `$ref` may last to download.
 #[cfg(feature = "remote-refs")]
-const FETCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+const FETCH_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Bundles the external file refs of `root` into it. `base` says where they resolve from.
 pub(crate) fn bundle_with(mut root: Value, base: Base<'_>, diags: &mut Diagnostics) -> Value {
@@ -321,7 +322,7 @@ fn is_http(r: &str) -> bool {
 /// Returns an HTTP client that gives up after `timeout`. It checks certificates against the store of the OS with `ring`
 /// as its cryptography. There are no bundled root certificates.
 #[cfg(feature = "remote-refs")]
-fn agent(timeout: std::time::Duration) -> ureq::Agent {
+fn agent(timeout: Duration) -> ureq::Agent {
     let tls = ureq::tls::TlsConfig::builder()
         .root_certs(ureq::tls::RootCerts::PlatformVerifier)
         .unversioned_rustls_crypto_provider(std::sync::Arc::new(rustls::crypto::ring::default_provider()))

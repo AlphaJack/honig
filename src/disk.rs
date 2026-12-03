@@ -1,6 +1,6 @@
 //! The edge: every file the generator opens or writes goes through here. `clippy.toml` bans `std::fs` everywhere else.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::error::Error;
 
@@ -29,7 +29,7 @@ pub(crate) fn is_file(path: &Path) -> bool {
 /// # Errors
 /// The folder cannot be listed. The error has its path.
 #[expect(clippy::disallowed_methods, reason = "the edge lists folders")]
-pub(crate) fn files_in(dir: &Path) -> Result<Vec<std::path::PathBuf>, Error> {
+pub(crate) fn files_in(dir: &Path) -> Result<Vec<PathBuf>, Error> {
     let mut out: Vec<_> = std::fs::read_dir(dir)
         .map_err(failed(dir))?
         .filter_map(Result::ok)
@@ -45,7 +45,7 @@ pub(crate) fn files_in(dir: &Path) -> Result<Vec<std::path::PathBuf>, Error> {
 /// # Errors
 /// The folder cannot be listed. The error has its path.
 #[expect(clippy::disallowed_methods, reason = "the edge lists folders")]
-pub(crate) fn dirs_in(dir: &Path) -> Result<Vec<std::path::PathBuf>, Error> {
+pub(crate) fn dirs_in(dir: &Path) -> Result<Vec<PathBuf>, Error> {
     let mut out: Vec<_> = std::fs::read_dir(dir)
         .map_err(failed(dir))?
         .filter_map(Result::ok)
@@ -100,7 +100,7 @@ pub(crate) fn write_module(dir: &Path, root: &Path, files: &[(String, String)]) 
 pub(crate) const ROOT_FILE: &str = "mod.rs";
 
 /// Returns where the generated file `name` goes: the root at `root`, the others in `dir`.
-pub(crate) fn placed(dir: &Path, root: &Path, name: &str) -> std::path::PathBuf {
+pub(crate) fn placed(dir: &Path, root: &Path, name: &str) -> PathBuf {
     if name == ROOT_FILE { root.to_path_buf() } else { dir.join(name) }
 }
 
@@ -113,7 +113,7 @@ pub(crate) fn is_generated(path: &Path) -> bool {
 
 /// Returns `path` with links, `.` and `..` resolved. As given when it does not exist.
 #[expect(clippy::disallowed_methods, reason = "the edge asks the file system")]
-pub(crate) fn canonical(path: std::path::PathBuf) -> std::path::PathBuf {
+pub(crate) fn canonical(path: PathBuf) -> PathBuf {
     std::fs::canonicalize(&path).unwrap_or(path)
 }
 

@@ -1,6 +1,7 @@
 //! Security schemes and the requirements that operations make of them.
 
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 use super::refs::resolve_value;
 use super::types::Builder;
@@ -125,7 +126,7 @@ pub(crate) fn schemes(b: &mut Builder<'_>) -> Vec<SecurityScheme> {
             deprecated: s.get("deprecated") == Some(&Value::Bool(true)),
             doc: json::string(&s, "description"),
             scopes: {
-                let mut scopes: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+                let mut scopes: BTreeMap<String, String> = BTreeMap::new();
                 for flow in s.get("flows").and_then(Value::as_object).into_iter().flat_map(|f| f.values()) {
                     for (name, d) in flow.get("scopes").and_then(Value::as_object).into_iter().flatten() {
                         scopes.entry(name.clone()).or_insert_with(|| d.as_str().unwrap_or_default().to_owned());
@@ -135,7 +136,7 @@ pub(crate) fn schemes(b: &mut Builder<'_>) -> Vec<SecurityScheme> {
             },
         });
     }
-    let mut seen: std::collections::BTreeMap<String, &str> = std::collections::BTreeMap::new();
+    let mut seen: BTreeMap<String, &str> = BTreeMap::new();
     for s in &out {
         if let Some(other) = seen.insert(Name::new(&s.name).key(), &s.name) {
             let mut pair = [other, s.name.as_str()];
@@ -162,7 +163,7 @@ pub(crate) fn one_variant_per_scope(b: &mut Builder<'_>, schemes: &[SecuritySche
             .map(|(n, _)| n.as_str())
             .chain(used.flat_map(|r| r.scopes.iter().map(String::as_str)))
             .collect();
-        let mut seen: std::collections::BTreeMap<String, &str> = std::collections::BTreeMap::new();
+        let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         for name in names {
             if let Some(first) = seen.insert(Name::new(name).key(), name) {
                 // At the second scope, in the flow that declares it; at the scheme for one that only a requirement
