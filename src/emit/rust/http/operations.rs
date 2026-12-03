@@ -346,7 +346,7 @@ pub(crate) fn link_struct<'a>(
 ) -> TokenStream {
     for (key, expr) in &l.params {
         let Some(p) = link_param(target, key) else { continue };
-        let inner = if let Ty::Option(t) = &p.ty { t.as_ref() } else { &p.ty };
+        let inner = p.ty.non_null();
         f.add(space, op, &snake(&p.name), inner, expr);
     }
     // `requestBody`: typed after the linked operation's single-media body.
