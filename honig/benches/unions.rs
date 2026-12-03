@@ -12,16 +12,15 @@
 
 use assert_matches::assert_matches;
 
+use bench_support::timed::{self, SIZES};
 use divan::Bencher;
 use divan::counter::BytesCount;
 use honig::__private::Content;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
-const SIZES: [usize; 5] = [256, 8 << 10, 128 << 10, 2 << 20, 16 << 20];
-
 fn main() {
-    divan::Divan::default().sample_count(20).max_time(std::time::Duration::from_millis(200)).config_with_args().main();
+    timed::main(20);
 }
 
 #[derive(Debug, Deserialize)]

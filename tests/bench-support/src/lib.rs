@@ -7,5 +7,6 @@ mod functions;
 mod path;
 pub mod results;
 pub mod table;
+pub mod timed;
 
 pub use path::{Path, Phased, Work, phase};
