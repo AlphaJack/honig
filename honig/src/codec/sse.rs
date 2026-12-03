@@ -394,13 +394,6 @@ impl serde::ser::SerializeStruct for FieldList {
     }
 }
 
-/// Every non-struct shape: no field list.
-macro_rules! not_a_struct {
-    ($($f:ident($($t:ty),*)),*) => {
-        $(fn $f(self, $(_: $t),*) -> Result<Shape, FieldsError> { Err(FieldsError(None)) })*
-    };
-}
-
 impl Serializer for FieldNames {
     type Ok = Shape;
     type Error = FieldsError;
@@ -412,7 +405,9 @@ impl Serializer for FieldNames {
     type SerializeStruct = FieldList;
     type SerializeStructVariant = serde::ser::Impossible<Shape, FieldsError>;
 
-    not_a_struct!(
+    // Every non-struct shape: no field list.
+    refuse!(
+        Shape, FieldsError, FieldsError(None);
         serialize_bool(bool),
         serialize_i8(i8),
         serialize_i16(i16),

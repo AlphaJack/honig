@@ -51,14 +51,6 @@ fn not_text() -> serde_json::Error {
 /// The text of a key. JSON object keys are strings.
 struct KeyText;
 
-macro_rules! not_text {
-    ($($method:ident($($arg:ty),*)),*) => {$(
-        fn $method(self, $(_: $arg),*) -> Result<String, serde_json::Error> {
-            Err(not_text())
-        }
-    )*};
-}
-
 impl Serializer for KeyText {
     type Ok = String;
     type Error = serde_json::Error;
@@ -74,7 +66,8 @@ impl Serializer for KeyText {
         Ok(v.to_owned())
     }
 
-    not_text!(
+    refuse!(
+        String, serde_json::Error, not_text();
         serialize_bool(bool),
         serialize_i8(i8),
         serialize_i16(i16),
@@ -152,15 +145,6 @@ impl Serializer for KeyText {
     }
 }
 
-macro_rules! forward {
-    ($($method:ident($($arg:ident: $ty:ty),*)),*) => {$(
-        fn $method(self, $($arg: $ty),*) -> Result<S::Ok, S::Error> {
-            let Self(inner) = self;
-            inner.$method($($arg),*)
-        }
-    )*};
-}
-
 impl<S: Serializer> Serializer for UniqueKeys<S> {
     type Ok = S::Ok;
     type Error = S::Error;
@@ -178,7 +162,7 @@ impl<S: Serializer> Serializer for UniqueKeys<S> {
         Ok(Keys { map: inner.serialize_map(len)?, seen: std::collections::BTreeSet::new(), skip: false })
     }
 
-    forward!(
+    forward_serializer!(
         serialize_bool(v: bool),
         serialize_i8(v: i8),
         serialize_i16(v: i16),
