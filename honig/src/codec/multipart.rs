@@ -13,6 +13,7 @@ use crate::json::push_multi;
 use crate::json::to_value;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
+use crate::media::media_essence;
 use crate::params::{key_order, ordered};
 use crate::text::{decode_err, push_all};
 use crate::{ClientError, base64::unbase64_mime, coerce::Coerce};
@@ -270,7 +271,7 @@ fn part_value(
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => vec![],
         };
         // The enclosing body picks a boundary that this one does not contain.
-        let (ct, body) = assemble(d.split(';').next().unwrap_or(d).trim(), &parts);
+        let (ct, body) = assemble(media_essence(d), &parts);
         return Ok((ct, body, PartKind::Field));
     }
     // An object or a list declared XML is an XML document. Its root has the name of the part.
