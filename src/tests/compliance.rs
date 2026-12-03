@@ -1566,7 +1566,7 @@ fn a_schema_that_applies_itself_ends() {
 }
 
 /// Two schemas that apply each other each keep the other's meaning up to where they meet themselves again:
-/// `T: anyOf [U, integer]` and `U: anyOf [T, string]` both accept a string or an integer.
+/// `T: anyOf [U, integer]` and `U: anyOf [T, string]` both accept a string or an integer, so they are one type.
 #[test]
 fn schemas_that_apply_each_other_keep_both_meanings() {
     let schemas = json!({
@@ -1576,12 +1576,28 @@ fn schemas_that_apply_each_other_keep_both_meanings() {
     let made = common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &Options::default())
         .unwrap_or_else(|d| panic!("{:?}", d.0));
     let types = common::file(&made.files, "types.rs").to_owned();
-    assert!(types.contains("TVariants {\n        Integer => Integer,\n        String => String1,\n    };"), "{types}");
-    assert!(types.contains("UVariants {\n        Integer => Integer1,\n        String => String,\n    };"), "{types}");
+    assert!(types.contains("pub enum T {\n    Integer(i64),\n    String(String),\n}"), "{types}");
+    assert!(types.contains("pub type U = T;"), "{types}");
 }
 
-/// A ring of a dozen schemas that apply each other generates. A dozen that each apply all others would take the
-/// factorial of a dozen copies: an error, at once.
+/// A ring of schemas that are each a union of the next and an integer accepts an integer, in every member: one type,
+/// however long the ring and however often a branch repeats.
+#[test]
+fn a_ring_of_unions_is_one_type() {
+    let to = |i: usize| json!({"$ref": format!("#/components/schemas/S{i}")});
+    let ring: serde_json::Map<String, Value> = (0..3)
+        .map(|i| (format!("S{i}"), json!({"anyOf": [to((i + 1) % 3), {"type": "integer"}, {"type": "integer"}]})))
+        .collect();
+    let made = common::generate(&doc(&json!({}), &json!({"schemas": ring})), &[], &Options::default())
+        .unwrap_or_else(|d| panic!("{:?}", d.0));
+    let types = common::file(&made.files, "types.rs").to_owned();
+    assert!(types.contains("pub type S0 = i64;"), "{types}");
+    assert!(types.contains("pub type S1 = S0;") && types.contains("pub type S2 = S0;"), "{types}");
+}
+
+/// A ring of a dozen schemas that apply each other generates, and so does a dozen that are each a union of all
+/// others. A dozen that each apply all others with a `minimum` beside would take the factorial of a dozen copies: an
+/// error, at once.
 #[test]
 fn many_schemas_that_apply_each_other_end() {
     let to = |i: usize| json!({"$ref": format!("#/components/schemas/S{i}")});
@@ -1592,7 +1608,9 @@ fn many_schemas_that_apply_each_other_end() {
     made(ring.collect()).unwrap_or_else(|d| panic!("{:?}", d.0));
     let all_others =
         |i: usize| (0..12).filter(|j| *j != i).map(to).chain([json!({"type": "integer"})]).collect::<Vec<_>>();
-    let clique = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": all_others(i)})));
+    let unions = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": all_others(i)})));
+    made(unions.collect()).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let clique = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": all_others(i), "minimum": 0})));
     let Err(d) = made(clique.collect()) else { panic!("a dozen schemas that apply each other generate") };
     assert!(d.0.iter().any(|d| d.message.contains("too many ways")), "{:?}", d.0);
 }
