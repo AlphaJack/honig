@@ -102,7 +102,6 @@ impl api::Api for Customers {
     }
     fn get_mode(
         &self,
-        _: ops::get_mode::Params,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::get_mode::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::get_mode::Response::Ok(types::GetModeOk::On)))
@@ -259,7 +258,6 @@ struct Recording;
 impl api::Api for Recording {
     fn get_mode(
         &self,
-        _: ops::get_mode::Params,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::get_mode::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::get_mode::Response::Ok(types::GetModeOk::On)))

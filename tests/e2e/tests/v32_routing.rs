@@ -17,7 +17,6 @@ struct Server {
 impl api::Api for Server {
     fn search_orders(
         &self,
-        _: ops::search_orders::Params,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::search_orders::Response, api::ApiError>> + Send {
         let heavy = self.heavy;
@@ -39,7 +38,6 @@ impl api::Api for Server {
     }
     fn status_at(
         &self,
-        _: ops::status_at::Params,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::status_at::Response, api::ApiError>> + Send {
         ok(ops::status_at::Response::NoContent)
@@ -53,7 +51,6 @@ impl api::Api for Server {
     }
     fn latest_meta(
         &self,
-        _: ops::latest_meta::Params,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::latest_meta::Response, api::ApiError>> + Send {
         ok(ops::latest_meta::Response::NoContent)

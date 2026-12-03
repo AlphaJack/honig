@@ -57,7 +57,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::export_products::Result> + Send;
     fn stream_product_events(
         &self,
-        params: ops::stream_product_events::Params,
         security: ops::stream_product_events::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::stream_product_events::Result> + Send;
@@ -1009,7 +1008,7 @@ async fn stream_product_events<A: Api>(
         api,
         decode: |_| Ok(ops::stream_product_events::Params {
         }),
-        call: |a, p, s, c| Box::pin(a.stream_product_events(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.stream_product_events(s, c)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(

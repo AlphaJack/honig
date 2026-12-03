@@ -28,7 +28,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn list_products(
         &self,
-        params: ops::list_products::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_products::Result> + Send;
     fn get_product(
@@ -63,13 +62,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::sign_in::Result> + Send;
     fn sign_out(
         &self,
-        params: ops::sign_out::Params,
         security: ops::sign_out::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::sign_out::Result> + Send;
     fn list_deals(
         &self,
-        params: ops::list_deals::Params,
         security: ops::list_deals::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_deals::Result> + Send;
@@ -81,13 +78,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::checkout::Result> + Send;
     fn list_orders(
         &self,
-        params: ops::list_orders::Params,
         security: ops::list_orders::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send;
     fn order_events(
         &self,
-        params: ops::order_events::Params,
         security: ops::order_events::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::order_events::Result> + Send;
@@ -483,7 +478,7 @@ async fn list_products<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_products::Params {}),
-        call: |a, p, (), c| Box::pin(a.list_products(p, c)),
+        call: |a, _, (), c| Box::pin(a.list_products(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -903,7 +898,7 @@ async fn sign_out<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::sign_out::Params {}),
-        call: |a, p, s, c| Box::pin(a.sign_out(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.sign_out(s, c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -963,7 +958,7 @@ async fn list_deals<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_deals::Params {}),
-        call: |a, p, s, c| Box::pin(a.list_deals(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.list_deals(s, c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -1110,7 +1105,7 @@ async fn list_orders<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_orders::Params {}),
-        call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.list_orders(s, c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -1179,7 +1174,7 @@ async fn order_events<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::order_events::Params {}),
-        call: |a, p, s, c| Box::pin(a.order_events(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.order_events(s, c)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(

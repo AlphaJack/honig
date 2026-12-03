@@ -518,7 +518,7 @@ impl api::Api for Items {
         })
     }
 
-    async fn get_log(&self, _: ops::get_log::Params, _: &api::Context<'_>) -> Result<ops::get_log::Response, honig::ApiError> {
+    async fn get_log(&self, _: &api::Context<'_>) -> Result<ops::get_log::Response, honig::ApiError> {
         Ok(ops::get_log::Response::Ok(honig::Items::List(vec![])))
     }
 }
@@ -638,7 +638,7 @@ fn declared_security_needs_a_verify_method() {
     let build = |verify: &str| {
         let lib = format!(
             "pub mod api;\npub use api::*;\nstruct Shop;\nimpl api::Api for Shop {{\n    type Key = ();\n{verify}\n\
-             async fn list_items(&self, _: api::operations::list_items::Params, \
+             async fn list_items(&self, \
              _: api::operations::list_items::Security<Self>,
              _: &api::Context<'_>) \
              -> Result<api::operations::list_items::Response, honig::ApiError> {{\n\

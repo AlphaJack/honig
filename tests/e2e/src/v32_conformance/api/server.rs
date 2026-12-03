@@ -15,22 +15,13 @@ pub trait Api: Send + Sync + Sized + 'static {
         credential: &str,
         request: &::honig::Request,
     ) -> impl Future<Output = Result<Option<Self::CookieKey>, ::honig::ApiError>> + Send;
-    fn open(
-        &self,
-        params: ops::open::Params,
-        ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::open::Result> + Send;
+    fn open(&self, ctx: &Context<'_>) -> impl Future<Output = ops::open::Result> + Send;
     fn inherits(
         &self,
-        params: ops::inherits::Params,
         security: ops::inherits::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::inherits::Result> + Send;
-    fn ping(
-        &self,
-        params: ops::ping::Params,
-        ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::ping::Result> + Send;
+    fn ping(&self, ctx: &Context<'_>) -> impl Future<Output = ops::ping::Result> + Send;
     fn get_item(
         &self,
         params: ops::get_item::Params,
@@ -63,7 +54,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::upload::Result> + Send;
     fn cookies(
         &self,
-        params: ops::cookies::Params,
         security: ops::cookies::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::cookies::Result> + Send;
@@ -359,7 +349,7 @@ async fn open<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::open::Params {}),
-        call: |a, p, (), c| Box::pin(a.open(p, c)),
+        call: |a, _, (), c| Box::pin(a.open(c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -390,7 +380,7 @@ async fn inherits<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::inherits::Params {}),
-        call: |a, p, s, c| Box::pin(a.inherits(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.inherits(s, c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -431,7 +421,7 @@ async fn ping<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::ping::Params {}),
-        call: |a, p, (), c| Box::pin(a.ping(p, c)),
+        call: |a, _, (), c| Box::pin(a.ping(c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -785,7 +775,7 @@ async fn cookies<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::cookies::Params {}),
-        call: |a, p, s, c| Box::pin(a.cookies(p, s, c)),
+        call: |a, _, s, c| Box::pin(a.cookies(s, c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(

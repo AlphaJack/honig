@@ -7,7 +7,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn search_orders(
         &self,
-        params: ops::search_orders::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::search_orders::Result> + Send;
     fn update_order(
@@ -17,7 +16,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::update_order::Result> + Send;
     fn status_at(
         &self,
-        params: ops::status_at::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::status_at::Result> + Send;
     fn status_by_key(
@@ -27,7 +25,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::status_by_key::Result> + Send;
     fn latest_meta(
         &self,
-        params: ops::latest_meta::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::latest_meta::Result> + Send;
     fn file_raw(
@@ -350,7 +347,7 @@ async fn search_orders<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::search_orders::Params {}),
-        call: |a, p, (), c| Box::pin(a.search_orders(p, c)),
+        call: |a, _, (), c| Box::pin(a.search_orders(c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -419,7 +416,7 @@ async fn status_at<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::status_at::Params {}),
-        call: |a, p, (), c| Box::pin(a.status_at(p, c)),
+        call: |a, _, (), c| Box::pin(a.status_at(c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -499,7 +496,7 @@ async fn latest_meta<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::latest_meta::Params {}),
-        call: |a, p, (), c| Box::pin(a.latest_meta(p, c)),
+        call: |a, _, (), c| Box::pin(a.latest_meta(c)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

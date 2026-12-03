@@ -7,17 +7,14 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_products(
         &self,
-        params: ops::list_products::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_products::Result> + Send;
     fn tag_tree(
         &self,
-        params: ops::tag_tree::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::tag_tree::Result> + Send;
     fn any_page(
         &self,
-        params: ops::any_page::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::any_page::Result> + Send;
 }
@@ -189,7 +186,7 @@ async fn list_products<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_products::Params {}),
-        call: |a, p, (), c| Box::pin(a.list_products(p, c)),
+        call: |a, _, (), c| Box::pin(a.list_products(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -222,7 +219,7 @@ async fn tag_tree<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::tag_tree::Params {}),
-        call: |a, p, (), c| Box::pin(a.tag_tree(p, c)),
+        call: |a, _, (), c| Box::pin(a.tag_tree(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -255,7 +252,7 @@ async fn any_page<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::any_page::Params {}),
-        call: |a, p, (), c| Box::pin(a.any_page(p, c)),
+        call: |a, _, (), c| Box::pin(a.any_page(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

@@ -44,7 +44,6 @@ impl api::Api for Server {
 
     fn keyed(
         &self,
-        _: ops::keyed::Params,
         _: ops::keyed::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::keyed::Response, api::ApiError>> + Send {
@@ -52,7 +51,6 @@ impl api::Api for Server {
     }
     fn private(
         &self,
-        _: ops::private::Params,
         _: ops::private::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::private::Response, api::ApiError>> + Send {
@@ -60,7 +58,6 @@ impl api::Api for Server {
     }
     fn token(
         &self,
-        _: ops::token::Params,
         _: ops::token::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::token::Response, api::ApiError>> + Send {
@@ -123,7 +120,6 @@ impl api::Api for Strict {
 
     async fn keyed(
         &self,
-        _: ops::keyed::Params,
         security: ops::keyed::Security<Self>,
         _: &api::Context<'_>,
     ) -> Result<ops::keyed::Response, api::ApiError> {
@@ -133,7 +129,6 @@ impl api::Api for Strict {
     }
     async fn private(
         &self,
-        _: ops::private::Params,
         _: ops::private::Security<Self>,
         _: &api::Context<'_>,
     ) -> Result<ops::private::Response, api::ApiError> {
@@ -141,7 +136,6 @@ impl api::Api for Strict {
     }
     async fn token(
         &self,
-        _: ops::token::Params,
         _: ops::token::Security<Self>,
         _: &api::Context<'_>,
     ) -> Result<ops::token::Response, api::ApiError> {

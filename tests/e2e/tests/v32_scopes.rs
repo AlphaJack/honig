@@ -38,7 +38,6 @@ impl api::Api for Server {
 
     fn list_orders(
         &self,
-        _: ops::list_orders::Params,
         _: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
@@ -46,7 +45,6 @@ impl api::Api for Server {
     }
     fn create_order(
         &self,
-        _: ops::create_order::Params,
         _: ops::create_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
@@ -54,7 +52,6 @@ impl api::Api for Server {
     }
     fn list_refunds(
         &self,
-        _: ops::list_refunds::Params,
         _: ops::list_refunds::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_refunds::Result> + Send {
@@ -62,13 +59,12 @@ impl api::Api for Server {
     }
     fn create_refund(
         &self,
-        _: ops::create_refund::Params,
         _: ops::create_refund::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_refund::Result> + Send {
         ok(ops::create_refund::Response::NoContent)
     }
-    fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
+    fn open(&self, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         ok(ops::open::Response::NoContent)
     }
 }
@@ -165,7 +161,6 @@ impl api::Api for Named {
 
     fn list_orders(
         &self,
-        _: ops::list_orders::Params,
         owner: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
@@ -175,7 +170,6 @@ impl api::Api for Named {
     }
     fn create_order(
         &self,
-        _: ops::create_order::Params,
         _: ops::create_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
@@ -183,7 +177,6 @@ impl api::Api for Named {
     }
     fn list_refunds(
         &self,
-        _: ops::list_refunds::Params,
         _: ops::list_refunds::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_refunds::Result> + Send {
@@ -191,13 +184,12 @@ impl api::Api for Named {
     }
     fn create_refund(
         &self,
-        _: ops::create_refund::Params,
         _: ops::create_refund::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_refund::Result> + Send {
         ok(ops::create_refund::Response::NoContent)
     }
-    fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
+    fn open(&self, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         // An operation without `security` sees no sender.
         ok(ops::open::Response::NoContent)
     }
@@ -225,7 +217,6 @@ impl api::Api for Revoked {
 
     fn list_orders(
         &self,
-        _: ops::list_orders::Params,
         _: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_orders::Result> + Send {
@@ -236,7 +227,6 @@ impl api::Api for Revoked {
     }
     fn create_order(
         &self,
-        _: ops::create_order::Params,
         _: ops::create_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_order::Result> + Send {
@@ -244,7 +234,6 @@ impl api::Api for Revoked {
     }
     fn list_refunds(
         &self,
-        _: ops::list_refunds::Params,
         _: ops::list_refunds::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::list_refunds::Result> + Send {
@@ -252,13 +241,12 @@ impl api::Api for Revoked {
     }
     fn create_refund(
         &self,
-        _: ops::create_refund::Params,
         _: ops::create_refund::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = ops::create_refund::Result> + Send {
         ok(ops::create_refund::Response::NoContent)
     }
-    fn open(&self, _: ops::open::Params, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
+    fn open(&self, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
         ok(ops::open::Response::NoContent)
     }
 }

@@ -240,22 +240,16 @@ impl api::Api for Server {
         Ok(Self::check("mtls", request))
     }
 
-    async fn public(&self, _: ops::public::Params, _: &api::Context<'_>) -> Answer<ops::public::Response> {
+    async fn public(&self, _: &api::Context<'_>) -> Answer<ops::public::Response> {
         self.record(Seen::Public);
         Ok(ops::public::Response::NoContent)
     }
-    async fn me(
-        &self,
-        _: ops::me::Params,
-        sender: ops::me::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> Answer<ops::me::Response> {
+    async fn me(&self, sender: ops::me::Security<Self>, _: &api::Context<'_>) -> Answer<ops::me::Response> {
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::me::Response::NoContent)
     }
     async fn list_deals(
         &self,
-        _: ops::list_deals::Params,
         security: ops::list_deals::Security<Self>,
         _: &api::Context<'_>,
     ) -> Answer<ops::list_deals::Response> {
@@ -267,12 +261,7 @@ impl api::Api for Server {
         });
         Ok(ops::list_deals::Response::NoContent)
     }
-    async fn read(
-        &self,
-        _: ops::read::Params,
-        security: ops::read::Security<Self>,
-        ctx: &api::Context<'_>,
-    ) -> Answer<ops::read::Response> {
+    async fn read(&self, security: ops::read::Security<Self>, ctx: &api::Context<'_>) -> Answer<ops::read::Response> {
         let sender = match &security {
             ops::read::Security::Oauth2(account) => account.clone(),
             ops::read::Security::ApiKey(holder) => holder.text(),
@@ -281,21 +270,11 @@ impl api::Api for Server {
         *self.presented.lock().unwrap() = api::server::credentials(ctx).iter().map(|c| format!("{c:?}")).collect();
         Ok(ops::read::Response::NoContent)
     }
-    async fn write(
-        &self,
-        _: ops::write::Params,
-        sender: ops::write::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> Answer<ops::write::Response> {
+    async fn write(&self, sender: ops::write::Security<Self>, _: &api::Context<'_>) -> Answer<ops::write::Response> {
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::write::Response::NoContent)
     }
-    async fn checkout(
-        &self,
-        _: ops::checkout::Params,
-        security: ops::checkout::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> ops::checkout::Result {
+    async fn checkout(&self, security: ops::checkout::Security<Self>, _: &api::Context<'_>) -> ops::checkout::Result {
         // The key of the app and the session of the shopper must belong to one account.
         let ops::checkout::Security::ApiKeyAndCookieKey(app, shopper) = &security;
         if app.account != shopper.account {
@@ -307,31 +286,16 @@ impl api::Api for Server {
         self.record(Seen::Sender(app.text()));
         Ok(ops::checkout::Response::NoContent)
     }
-    async fn login(
-        &self,
-        _: ops::login::Params,
-        security: ops::login::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> Answer<ops::login::Response> {
+    async fn login(&self, security: ops::login::Security<Self>, _: &api::Context<'_>) -> Answer<ops::login::Response> {
         let (ops::login::Security::Basic(sender) | ops::login::Security::QueryKey(sender)) = &security;
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::login::Response::NoContent)
     }
-    async fn cert(
-        &self,
-        _: ops::cert::Params,
-        sender: ops::cert::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> Answer<ops::cert::Response> {
+    async fn cert(&self, sender: ops::cert::Security<Self>, _: &api::Context<'_>) -> Answer<ops::cert::Response> {
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::cert::Response::NoContent)
     }
-    async fn oidc(
-        &self,
-        _: ops::oidc::Params,
-        sender: ops::oidc::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> Answer<ops::oidc::Response> {
+    async fn oidc(&self, sender: ops::oidc::Security<Self>, _: &api::Context<'_>) -> Answer<ops::oidc::Response> {
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::oidc::Response::NoContent)
     }
