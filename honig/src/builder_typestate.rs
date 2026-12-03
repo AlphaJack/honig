@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn a_plain_builder_returns_the_value() {
-        let p: PlainPair = PlainPair::builder().c(3).a("x").build();
+        let p = PlainPair::builder().c(3).a("x").build();
         assert_eq!(p, PlainPair { a: "x".to_owned(), c: Some(3) });
     }
 
