@@ -1,5 +1,7 @@
 # Retries and caching
 
+Retry a failed request or cache a response on the client.
+
 Honig doesn't retry a request and has no cache. A `reqwest-middleware` stack adds both, and `ReqwestMiddlewareTransport` sends through that stack.
 
 One case is built in: a stream of server-sent events reconnects by itself. See [Reconnect a stream of events](client-streams.md#reconnect-a-stream-of-events).
@@ -22,3 +24,5 @@ This stack caches with `http-cache-reqwest` and retries with `reqwest-retry`:
 ## Transports without a middleware stack
 
 `UreqTransport` and the `GlooTransport` of the browser have no middleware stack. They're tower services, so tower layers wrap them. See [Set timeouts and headers](adapters.md#set-timeouts-and-headers).
+
+Next: [the server](server.md).
