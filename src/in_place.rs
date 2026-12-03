@@ -48,7 +48,7 @@ pub(crate) fn cut(root: &mut Value, diags: &mut Diagnostics) {
         if !negated.is_empty() {
             continue;
         }
-        rewritten.extend(least(&doc, &group, diags));
+        rewritten.extend(union(&doc, &group, diags).unwrap_or_else(|| least(&doc, &group, diags)));
     }
     for (p, least) in rewritten {
         if let Some(slot) = root.pointer_mut(&canonical(&p)) {
@@ -135,6 +135,67 @@ fn cycles(graph: &BTreeMap<String, Vec<Edge>>) -> Vec<BTreeSet<String>> {
         .collect()
 }
 
+/// The warning at a `$ref` that leads back to a schema of its group on the same value.
+const CUT: &str = "refers back to the schema that it is in, on the same value: checking it would never end (JSON \
+                   Schema 2020-12 section 9.4.1), so here it accepts no value";
+
+/// Keywords that only describe a schema: a member of a union group may carry them beside its `anyOf`.
+const ANNOTATIONS: [&str; 3] = ["title", "description", "$comment"];
+
+/// Returns each schema of `group` with its least meaning when each member is an `anyOf` whose every branch is a `$ref`
+/// into the group or applies none to the value. Each member then accepts what any branch without such a `$ref`
+/// accepts, once each. The first member gets that meaning and each other member a `$ref` to it, so the group grows
+/// with its size and not its square. `None` for any other group, and for one without such a branch.
+fn union(doc: &Doc, group: &BTreeSet<String>, diags: &mut Diagnostics) -> Option<Vec<(String, Value)>> {
+    let mut branches = vec![];
+    let mut stripped = vec![];
+    let mut back = vec![];
+    for p in group {
+        let o = pointer(&doc.root, p)?.as_object()?;
+        if o.keys().any(|k| k != "anyOf" && !ANNOTATIONS.contains(&k.as_str())) {
+            return None;
+        }
+        for (i, b) in o.get("anyOf")?.as_array()?.iter().enumerate() {
+            let at = join(&join(p, "anyOf"), &i.to_string());
+            let mut out = vec![];
+            edges(doc, b, &at, None, &mut out);
+            let into = out.iter().filter(|e| group.contains(&e.to)).count();
+            let bare = b.as_object().is_some_and(|r| r.len() == 1 && r.contains_key("$ref"));
+            if bare && into == 1 {
+                back.push(join(&at, "$ref"));
+            } else if into > 0 {
+                return None;
+            } else if !stripped.contains(&without_ids(b.clone())) {
+                stripped.push(without_ids(b.clone()));
+                branches.push(b.clone());
+            }
+        }
+    }
+    let first = group.first()?;
+    let annotations = |p: &str| -> Map<String, Value> {
+        let o = pointer(&doc.root, p).and_then(Value::as_object).cloned().unwrap_or_default();
+        o.into_iter().filter(|(k, _)| ANNOTATIONS.contains(&k.as_str())).collect()
+    };
+    let mut meaning = match branches.as_slice() {
+        [] => return None,
+        [Value::Object(one)] => one.clone(),
+        _ => Map::from_iter([("anyOf".to_owned(), Value::Array(branches))]),
+    };
+    for (k, v) in annotations(first) {
+        meaning.entry(k).or_insert(v);
+    }
+    for at in back {
+        diags.warning(at, CUT);
+    }
+    let reference = Value::String(format!("#{first}"));
+    let others = group.iter().skip(1).map(|p| {
+        let mut o = annotations(p);
+        o.insert("$ref".to_owned(), reference.clone());
+        (p.clone(), Value::Object(o))
+    });
+    Some(std::iter::once((first.clone(), Value::Object(meaning))).chain(others).collect())
+}
+
 /// How many copies of a schema one group may inline. Each schema of a group is expanded once per way through the
 /// others, which grows as the factorial of the group: a dozen schemas that each refer to all others would not end.
 const COPIES: usize = 4096;
@@ -169,11 +230,7 @@ fn least(doc: &Doc, group: &BTreeSet<String>, diags: &mut Diagnostics) -> Vec<(S
         out.push((p.clone(), least));
     }
     for at in e.cuts {
-        diags.warning(
-            at,
-            "refers back to the schema that it is in, on the same value: checking it would never end (JSON Schema \
-             2020-12 section 9.4.1), so here it accepts no value",
-        );
+        diags.warning(at, CUT);
     }
     out
 }
