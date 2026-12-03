@@ -95,7 +95,10 @@ impl Shop {
     /// Adds the session `session` of `account`, with its CSRF token `csrf`.
     #[must_use]
     pub fn with_session(self, session: &str, csrf: &str, account: &str) -> Self {
-        let shopper = public::Shopper { session: digest(session), account: account.to_owned(), csrf: digest(csrf) };
+        let expires =
+            honig::jiff::Timestamp::now() + honig::jiff::SignedDuration::from_secs(public::SESSION_SECONDS.into());
+        let shopper =
+            public::Shopper { session: digest(session), account: account.to_owned(), csrf: digest(csrf), expires };
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(shopper.session, shopper);
         self
     }

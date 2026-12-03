@@ -20,6 +20,8 @@ pub struct Shopper {
     pub(crate) account: String,
     /// The CSRF token that the web shop got at sign-in. Only a page of the shop knows it.
     pub(crate) csrf: [u8; 32],
+    /// When the session ends on the server, as the cookie ends in the browser.
+    pub(crate) expires: honig::jiff::Timestamp,
 }
 
 /// The orders by ID, each with the account that placed it. IDs count up from 0 and are never reused.
@@ -77,10 +79,37 @@ fn random_token() -> Result<String, api::ApiError> {
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
 }
 
+/// How long a session lasts, in seconds: one day.
+pub(crate) const SESSION_SECONDS: u32 = 86_400;
+
 fn session_cookie(token: &str, max_age: u32) -> api::SetCookie {
     api::SetCookie::new(format!("session={token}; Max-Age={max_age}; Path=/; HttpOnly; Secure; SameSite=Lax"))
 }
 // ANCHOR_END: session-token
+
+// ANCHOR: password-hash
+/// The Argon2 hash of `password`, computed off the async threads: hashing takes tens of milliseconds.
+async fn hash_password(password: String) -> Result<String, api::ApiError> {
+    let hashing = tokio::task::spawn_blocking(move || {
+        Argon2::default().hash_password(password.as_bytes()).map(|hash| hash.to_string())
+    });
+    hashing.await.map_err(unavailable)?.map_err(unavailable)
+}
+
+/// Does `password` match the stored hash `stored`? A stored hash that does not parse is a fault of the shop, not a
+/// wrong password.
+async fn verify_password(stored: String, password: String) -> Result<bool, api::ApiError> {
+    let verifying = tokio::task::spawn_blocking(move || {
+        let hash = PasswordHash::new(&stored).map_err(unavailable)?;
+        Ok(Argon2::default().verify_password(password.as_bytes(), &hash).is_ok())
+    });
+    verifying.await.map_err(unavailable)?
+}
+
+/// The hash that a sign-in with an unknown email checks, so that it takes as long as one with a known email.
+const NO_ACCOUNT: &str =
+    "$argon2id$v=19$m=19456,t=2,p=1$oiJd/vpHouh1MfKnvYggYQ$n7pMq+WsKT/OKe8Dc/afBWh5tifaztPk+5fGEAR5vJw";
+// ANCHOR_END: password-hash
 
 // ANCHOR: prices
 /// The price of one jar in euros.
@@ -192,8 +221,16 @@ impl api::Api for Shop {
     // ANCHOR_END: problem-instance
 
     // ANCHOR: verify-session
+    /// The shopper of a session cookie. The cookie carries the token that `sign_in` made; the shop stores only its
+    /// SHA-256, so it hashes the cookie and looks up the `Shopper` stored under it. `None` for a token that no session
+    /// has, one that `sign_out` ended or one past its expiry, which is removed: the server then answers 401.
     async fn verify_session(&self, cookie: &str, _: &api::Request) -> Result<Option<Shopper>, api::ApiError> {
-        Ok(lock(&self.sessions)?.get(&digest(cookie)).cloned())
+        let mut sessions = lock(&self.sessions)?;
+        let key = digest(cookie);
+        if sessions.get(&key).is_some_and(|shopper| shopper.expires <= honig::jiff::Timestamp::now()) {
+            sessions.remove(&key);
+        }
+        Ok(sessions.get(&key).cloned())
     }
     // ANCHOR_END: verify-session
 
@@ -313,39 +350,48 @@ impl api::Api for Shop {
         _: &api::Context<'_>,
     ) -> ops::create_account::Result {
         let types::AccountRequest { email, password } = params.body;
-        if lock(&self.accounts)?.iter().any(|account| account.email == email) {
+        let taken = |accounts: &[StoredAccount]| accounts.iter().any(|account| account.email == email);
+        if taken(&lock(&self.accounts)?) {
             return Ok(ops::create_account::Response::Conflict);
         }
-        let hashing = tokio::task::spawn_blocking(move || {
-            Argon2::default().hash_password(password.as_str().as_bytes()).map(|hash| hash.to_string())
-        });
-        let password_hash = hashing.await.map_err(unavailable)?.map_err(unavailable)?;
+        let password_hash = hash_password(password.as_str().to_owned()).await?;
+        // Another sign-up with this email may have finished while the password was hashed.
         let mut accounts = lock(&self.accounts)?;
-        let id = i64::try_from(accounts.len()).unwrap_or(i64::MAX);
+        if taken(&accounts) {
+            return Ok(ops::create_account::Response::Conflict);
+        }
+        let id = i64::try_from(accounts.len()).map_err(unavailable)?;
         accounts.push(StoredAccount { email: email.clone(), password_hash });
         Ok(ops::create_account::Response::Created(types::Account { id, email }))
     }
     // ANCHOR_END: sign-up
 
     // ANCHOR: sign-in
-    async fn sign_in(&self, params: ops::sign_in::Params, _: &api::Context<'_>) -> ops::sign_in::Result {
+    async fn sign_in(&self, params: ops::sign_in::Params, ctx: &api::Context<'_>) -> ops::sign_in::Result {
         let types::Credentials { email, password } = params.body;
         let stored = lock(&self.accounts)?.iter().find(|a| a.email == email).map(|a| a.password_hash.clone());
-        let Some(stored) = stored else {
-            return Ok(ops::sign_in::Response::Unauthorized);
-        };
-        let verifying = tokio::task::spawn_blocking(move || {
-            let hash = PasswordHash::new(&stored)?;
-            Argon2::default().verify_password(password.as_str().as_bytes(), &hash)
-        });
-        if verifying.await.map_err(unavailable)?.is_err() {
+        // An unknown email checks a hash too, so the time of the answer does not tell which emails have an account.
+        let known = stored.is_some();
+        let matches =
+            verify_password(stored.unwrap_or_else(|| NO_ACCOUNT.to_owned()), password.as_str().to_owned()).await?;
+        if !(known && matches) {
             return Ok(ops::sign_in::Response::Unauthorized);
         }
         let token = random_token()?;
         let csrf = random_token()?;
-        let shopper = Shopper { session: digest(&token), account: email.as_str().to_owned(), csrf: digest(&csrf) };
-        lock(&self.sessions)?.insert(shopper.session, shopper);
-        Ok(ops::sign_in::Response::NoContent { set_cookie: session_cookie(&token, 86_400), x_csrf_token: csrf })
+        let expires = honig::jiff::Timestamp::now() + honig::jiff::SignedDuration::from_secs(SESSION_SECONDS.into());
+        let shopper =
+            Shopper { session: digest(&token), account: email.as_str().to_owned(), csrf: digest(&csrf), expires };
+        let mut sessions = lock(&self.sessions)?;
+        // Signing in again ends the session of the cookie that the browser still sends.
+        for old in previous_sessions(ctx.headers()) {
+            sessions.remove(&digest(old));
+        }
+        sessions.insert(shopper.session, shopper);
+        Ok(ops::sign_in::Response::NoContent {
+            set_cookie: session_cookie(&token, SESSION_SECONDS),
+            x_csrf_token: csrf,
+        })
     }
     // ANCHOR_END: sign-in
 
@@ -491,6 +537,12 @@ impl api::Api for Shop {
         }
         Ok(ops::set_gift_note::Response::NoContent)
     }
+}
+
+/// The `session` cookies of a request.
+fn previous_sessions(headers: &honig::http::HeaderMap) -> impl Iterator<Item = &str> {
+    let cookies = headers.get_all(honig::http::header::COOKIE).into_iter().filter_map(|value| value.to_str().ok());
+    cookies.flat_map(|line| line.split(';')).filter_map(|pair| pair.trim().strip_prefix("session="))
 }
 
 // ANCHOR: csrf
