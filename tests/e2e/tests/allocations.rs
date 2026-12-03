@@ -52,19 +52,19 @@ fn no_generated_roundtrip_allocates_much_more_than_its_baseline() {
         let (head, base) = roundtrip::at(size);
         for trip in &roundtrip::TRIPS {
             let (allocs, baseline_allocs) = runtime.block_on(async {
-                roundtrip::same_answer(&head, &base, trip.name).await.unwrap();
+                roundtrip::same_answer(&head, &base, trip.kind).await.unwrap();
                 let ours = cost::heap_of(async || {
-                    roundtrip::head(&head, trip.name).await.ok();
+                    roundtrip::head(&head, trip.kind).await.ok();
                 });
                 let theirs = cost::heap_of(async || {
-                    roundtrip::base(&base, trip.name).await.ok();
+                    roundtrip::base(&base, trip.kind).await.ok();
                 });
                 (ours.await.0, theirs.await.0)
             });
             let allocs = allocs.saturating_sub(ROUNDTRIP_LOCKS * cost::lock_box());
             let ratio = allocs as f64 / baseline_allocs.max(1) as f64;
             let sides = [allocs.to_string(), baseline_allocs.to_string()];
-            rows.push(cost::Measured { path: trip.name, size, sides, ratio, max: trip.max_allocs });
+            rows.push(cost::Measured { path: trip.kind.name(), size, sides, ratio, max: trip.max_allocs });
         }
     }
     failed.extend(cost::print_rows(&table, rows, None));

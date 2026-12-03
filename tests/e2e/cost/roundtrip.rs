@@ -34,9 +34,40 @@ pub enum Seen {
     Shipment(i64, String, Vec<(String, Option<i64>)>),
 }
 
+/// A kind of roundtrip: a kind of path of `cost::paths`.
+#[derive(Clone, Copy)]
+pub enum Kind {
+    Upload,
+    MultipartB64,
+    Download,
+    JsonGet,
+    JsonPut,
+    Sse,
+    Jsonl,
+    Xml,
+    Form,
+}
+
+impl Kind {
+    /// The name of its path in `cost::paths`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Upload => "upload",
+            Self::MultipartB64 => "multipart_b64",
+            Self::Download => "download",
+            Self::JsonGet => "json_get",
+            Self::JsonPut => "json_put",
+            Self::Sse => "sse",
+            Self::Jsonl => "jsonl",
+            Self::Xml => "xml",
+            Self::Form => "form",
+        }
+    }
+}
+
 /// One kind of roundtrip and its budgets against its baseline, set as `cost::Path` sets them.
 pub struct Trip {
-    pub name: &'static str,
+    pub kind: Kind,
     /// At most how many times the allocations of the baseline.
     #[allow(dead_code, reason = "only the allocation bench uses it")]
     pub max_allocs: f64,
@@ -45,21 +76,21 @@ pub struct Trip {
     pub max_time: f64,
 }
 
-const fn trip(name: &'static str, (max_allocs, max_time): (f64, f64)) -> Trip {
-    Trip { name, max_allocs, max_time }
+const fn trip(kind: Kind, (max_allocs, max_time): (f64, f64)) -> Trip {
+    Trip { kind, max_allocs, max_time }
 }
 
 /// Every kind of roundtrip: the kinds of path of `cost::paths`.
 pub const TRIPS: [Trip; 9] = [
-    trip("upload", (1.45, 2.5)),
-    trip("multipart_b64", (2.0, 2.4)),
-    trip("download", (1.65, 2.85)),
-    trip("json_get", (1.35, 1.9)),
-    trip("json_put", (1.35, 1.75)),
-    trip("sse", (1.4, 1.45)),
-    trip("jsonl", (1.15, 2.2)),
-    trip("xml", (0.7, 1.2)),
-    trip("form", (1.8, 2.75)),
+    trip(Kind::Upload, (1.45, 2.5)),
+    trip(Kind::MultipartB64, (2.0, 2.4)),
+    trip(Kind::Download, (1.65, 2.85)),
+    trip(Kind::JsonGet, (1.35, 1.9)),
+    trip(Kind::JsonPut, (1.35, 1.75)),
+    trip(Kind::Sse, (1.4, 1.45)),
+    trip(Kind::Jsonl, (1.15, 2.2)),
+    trip(Kind::Xml, (0.7, 1.2)),
+    trip(Kind::Form, (1.8, 2.75)),
 ];
 
 /// The generated clients, each over the generated router under the prefix of its fixture.
@@ -177,16 +208,16 @@ fn shipment(id: i64, recipient: String, parcels: impl Iterator<Item = (String, O
 }
 
 /// One roundtrip of the generated client.
-pub async fn head(c: &Head, trip: &str) -> Result<Seen, String> {
+pub async fn head(c: &Head, trip: Kind) -> Result<Seen, String> {
     let failed = |e: honig::ClientError| e.to_string();
     Ok(match trip {
-        "upload" => match c.up.put_file(&c.put_file).await.map_err(failed)? {
+        Kind::Upload => match c.up.put_file(&c.put_file).await.map_err(failed)? {
             up::api::operations::put_file::Response::Ok(ok) => Seen::Counted(ok.bytes, ok.chunks),
         },
-        "multipart_b64" => match c.mp.upload_scan(&c.upload_scan).await.map_err(failed)? {
+        Kind::MultipartB64 => match c.mp.upload_scan(&c.upload_scan).await.map_err(failed)? {
             mp::api::operations::upload_scan::Response::NoContent => Seen::Done,
         },
-        "download" => {
+        Kind::Download => {
             let params = dl::api::operations::get_export::Params { id: "x".to_owned() };
             match c.dl.get_export(params).await.map_err(failed)? {
                 dl::api::operations::get_export::Response::Ok(blob) => {
@@ -195,36 +226,35 @@ pub async fn head(c: &Head, trip: &str) -> Result<Seen, String> {
                 dl::api::operations::get_export::Response::NotFound => return Err("not found".to_owned()),
             }
         }
-        "json_get" => {
+        Kind::JsonGet => {
             let params = dl::api::operations::get_manifest::Params::new("x".to_owned());
             match c.dl.get_manifest(params).await.map_err(failed)? {
                 dl::api::operations::get_manifest::Response::Ok { body, .. } => Seen::Names(body),
                 dl::api::operations::get_manifest::Response::NotFound => return Err("not found".to_owned()),
             }
         }
-        "json_put" => match c.dl.replace_manifest(&c.replace_manifest).await.map_err(failed)? {
+        Kind::JsonPut => match c.dl.replace_manifest(&c.replace_manifest).await.map_err(failed)? {
             dl::api::operations::replace_manifest::Response::NoContent => Seen::Done,
             dl::api::operations::replace_manifest::Response::PreconditionFailed => {
                 return Err("precondition failed".to_owned());
             }
         },
-        "sse" => match c.sse.hive_stream().await.map_err(failed)? {
+        Kind::Sse => match c.sse.hive_stream().await.map_err(failed)? {
             Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
-        "jsonl" => match c.sse.hive_lines().await.map_err(failed)? {
+        Kind::Jsonl => match c.sse.hive_lines().await.map_err(failed)? {
             Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
-        "xml" => match c.xml.create_shipment(&c.create_shipment).await.map_err(failed)? {
+        Kind::Xml => match c.xml.create_shipment(&c.create_shipment).await.map_err(failed)? {
             xml::api::operations::create_shipment::Response::Created(b) => {
                 shipment(b.id, b.recipient, b.parcels.into_iter().map(|a| (a.name, a.grams)))
             }
         },
-        "form" => match c.val.add_customer(&c.add_customer).await.map_err(failed)? {
+        Kind::Form => match c.val.add_customer(&c.add_customer).await.map_err(failed)? {
             val::api::operations::add_customer::Response::Created => Seen::Done,
         },
-        other => return Err(format!("no roundtrip {other}")),
     })
 }
 
@@ -269,34 +299,34 @@ fn hives<'a>(records: impl Iterator<Item = &'a [u8]>) -> Result<Seen, String> {
 }
 
 /// One roundtrip of the hand-rolled client: serde and `http` requests, as a client written without a generator.
-pub async fn base(c: &Base, trip: &str) -> Result<Seen, String> {
+pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
     let r = &c.router;
     Ok(match trip {
-        "upload" => {
+        Kind::Upload => {
             let body = call(r, post("PUT", "/up/files/a", "application/octet-stream", c.upload.clone()), 200).await?;
             let counted: Counted = json(&body)?;
             Seen::Counted(counted.bytes, counted.chunks)
         }
-        "multipart_b64" => {
+        Kind::MultipartB64 => {
             call(r, post("POST", "/mp/scans", cost::SCAN_TYPE, cost::scan_form(&c.scan)), 204).await?;
             Seen::Done
         }
-        "download" => Seen::Bytes(call(r, get("/dl/exports/x", "application/zip"), 200).await?.to_vec()),
-        "json_get" => Seen::Names(json(&call(r, get("/dl/exports/x/manifest", "application/json"), 200).await?)?),
-        "json_put" => {
+        Kind::Download => Seen::Bytes(call(r, get("/dl/exports/x", "application/zip"), 200).await?.to_vec()),
+        Kind::JsonGet => Seen::Names(json(&call(r, get("/dl/exports/x/manifest", "application/json"), 200).await?)?),
+        Kind::JsonPut => {
             let body = serde_json::to_vec(&c.manifest).map_err(|e| e.to_string())?;
             call(r, post("PUT", "/dl/exports/x/manifest", "application/json", body), 204).await?;
             Seen::Done
         }
-        "sse" => {
+        Kind::Sse => {
             let body = call(r, get("/sse/hives/stream", "text/event-stream"), 200).await?;
             hives(body.split(|&b| b == b'\n').filter_map(|line| line.strip_prefix(b"data: ")))?
         }
-        "jsonl" => {
+        Kind::Jsonl => {
             let body = call(r, get("/sse/hives/lines", "application/jsonl"), 200).await?;
             hives(body.split(|&b| b == b'\n').filter(|line| !line.is_empty()))?
         }
-        "xml" => {
+        Kind::Xml => {
             let xml = quick_xml::se::to_string(&c.shipment).map_err(|e| e.to_string())?;
             let sent = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>{xml}");
             let body = call(r, post("POST", "/xml/shipments", "application/xml", sent), 201).await?;
@@ -304,18 +334,21 @@ pub async fn base(c: &Base, trip: &str) -> Result<Seen, String> {
             let b: cost::Shipment = quick_xml::de::from_str(text).map_err(|e| e.to_string())?;
             shipment(b.id, b.recipient, b.parcels.parcel.into_iter().map(|a| (a.name, a.grams)))
         }
-        "form" => {
+        Kind::Form => {
             let form = serde_urlencoded::to_string(&c.member).map_err(|e| e.to_string())?;
             call(r, post("POST", "/val/customers/import", "application/x-www-form-urlencoded", form), 201).await?;
             Seen::Done
         }
-        other => return Err(format!("no roundtrip {other}")),
     })
 }
 
 /// Both clients end with the same value. Otherwise their costs compare different work.
-pub async fn same_answer(h: &Head, b: &Base, trip: &str) -> Result<(), String> {
-    let at = format!("{trip} at {}", bench_support::table::size(cost::SIZE.load(std::sync::atomic::Ordering::Relaxed)));
+pub async fn same_answer(h: &Head, b: &Base, trip: Kind) -> Result<(), String> {
+    let at = format!(
+        "{} at {}",
+        trip.name(),
+        bench_support::table::size(cost::SIZE.load(std::sync::atomic::Ordering::Relaxed))
+    );
     let (ours, theirs) = (head(h, trip).await, base(b, trip).await);
     match (ours, theirs) {
         (Ok(ours), Ok(theirs)) if ours == theirs => Ok(()),
