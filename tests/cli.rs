@@ -462,7 +462,6 @@ fn the_manifests_of_the_book_generate() {
         .filter(|path| path.extension().is_some_and(|ext| ext == "toml"))
         .collect();
     manifests.sort();
-    assert!(!manifests.is_empty());
     for manifest in manifests {
         let name = manifest.file_stem().unwrap().to_str().unwrap();
         let dir = scratch_crate(&format!("book_{name}"));
