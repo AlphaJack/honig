@@ -117,10 +117,12 @@ Now every refusal goes out in the error format that your description promises. [
 We're nearly done. `api::Server::new` wraps your `Api`, and `into_service()` turns it into a service that axum serves. The shop serves both APIs from one `Shop`:
 
 ```rust
-{{#include ../../../examples/shop/src/main.rs:server}}
+{{#include ../../../examples/shop/src/cli.rs:server}}
 ```
 
 Each API serves under the path of the `servers` URL of its description: `/api/v1` and `/api/internal/v1`. `nest_service` gives each API its prefix, so the two routers never share a path.
+
+`with_graceful_shutdown` stops the server once `shutdown` resolves. It accepts no new connection and lets the open requests finish. The shop's `main` passes Ctrl+C, and a test passes a channel of its own.
 
 `telemetry` is a small function of the example. It installs a `tracing` layer that prints one line per request. You'll find it in [Observability](observability.md#write-one-record-per-request).
 
