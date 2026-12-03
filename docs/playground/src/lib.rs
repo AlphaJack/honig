@@ -758,4 +758,33 @@ impl Api for MyApi {
             .unwrap();
         assert!(check.status.success(), "{}", String::from_utf8_lossy(&check.stderr));
     }
+
+    /// The tabs of the page list each item of the shop's internal API under its kind, and each impl of a type or an
+    /// operation joins it.
+    #[test]
+    fn the_items_of_the_shop_have_their_kinds() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let description = std::fs::read_to_string(root.join("../../examples/shop/internal.yaml")).unwrap();
+        let settings = "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]\n";
+        let files = serde_json::json!({ "Cargo.toml": settings, "openapi.yaml": description }).to_string();
+        let out: serde_json::Value = serde_json::from_str(&super::generate(&files)).unwrap();
+        let mut found = std::collections::BTreeSet::new();
+        for file in out["files"].as_array().unwrap() {
+            for item in file["items"].as_array().unwrap() {
+                found.insert(format!("{} {} {}", file["name"].as_str().unwrap(), item["kind"], item["name"]));
+            }
+        }
+        for want in [
+            r#"operations.rs "operation" "get_product""#,
+            r#"types.rs "enum" "Product""#,
+            r#"types.rs "struct" "Jar""#,
+            r#"types.rs "enum" "ProductEventEvent""#,
+            r#"server.rs "trait" "Api""#,
+        ] {
+            assert!(found.contains(want), "no {want} in {found:#?}");
+        }
+        let model = |f: &&String| f.starts_with("types.rs ") || f.starts_with("operations.rs ");
+        let other: Vec<&String> = found.iter().filter(model).filter(|f| f.contains(r#" "other" "#)).collect();
+        assert_eq!(other, Vec::<&String>::new(), "items of the model that join no type or operation");
+    }
 }
