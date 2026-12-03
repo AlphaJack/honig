@@ -97,8 +97,8 @@ fn a_request_continues_the_callers_trace() {
 /// An axum router whose every path reaches the server: an undeclared one gets its 404 in the error schema and a wide
 /// event. Routes of your own added with `.route(..)` still win over the fallback.
 fn api_as_fallback() -> axum::Router {
-    let server = api::Server::new(Shop::default());
-    axum::Router::new().fallback_service(server.into_service())
+    let service = api::Server::new(Shop::default()).into_service();
+    axum::Router::new().fallback_service(service)
 }
 // ANCHOR_END: axum-fallback
 

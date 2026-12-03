@@ -253,8 +253,8 @@ fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet
         pub async fn serve(addr: &str) -> std::io::Result<()> {
             let listener = tokio::net::TcpListener::bind(addr).await?;
             println!(#url);
-            let server = api::Server::new(MyApi { db: Db });
-            let router = axum::Router::new().fallback_service(server.into_service());
+            let service = api::Server::new(MyApi { db: Db }).into_service();
+            let router = axum::Router::new().fallback_service(service);
             axum::serve(listener, router).await
         }
 

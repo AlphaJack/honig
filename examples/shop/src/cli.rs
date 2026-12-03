@@ -128,11 +128,11 @@ async fn serve(
 
 /// Both APIs of one shop, each under the path of its description, and the metrics of their requests on `/metrics`.
 fn router(shop: Arc<Shop>, metrics: Metrics) -> axum::Router {
-    let public_server = public::Server::new(Arc::clone(&shop));
-    let internal_server = api::Server::new(shop);
+    let public_service = public::Server::new(Arc::clone(&shop)).into_service();
+    let internal_service = api::Server::new(shop).into_service();
     axum::Router::new()
-        .nest_service("/api/v1", public_server.into_service())
-        .nest_service("/api/internal/v1", internal_server.into_service())
+        .nest_service("/api/v1", public_service)
+        .nest_service("/api/internal/v1", internal_service)
         .route("/metrics", axum::routing::get(move || std::future::ready(metrics.render())))
 }
 // ANCHOR_END: server
