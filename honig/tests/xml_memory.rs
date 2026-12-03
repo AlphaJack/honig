@@ -2,38 +2,10 @@
 //! number is exact and the same on every machine. It is its own test binary because the allocator is process-wide.
 
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
-#![expect(
-    unsafe_code,
-    reason = "a global allocator is an unsafe trait; this one only counts sizes, then calls `System`"
-)]
 
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicUsize, Ordering};
-
+use bench_support::counting::{self, Counting};
 use honig::__private::{XmlField, XmlNode, XmlShape, xml_decode};
 use serde::Deserialize;
-
-/// Live and peak heap bytes.
-struct Counting;
-
-static LIVE: AtomicUsize = AtomicUsize::new(0);
-static PEAK: AtomicUsize = AtomicUsize::new(0);
-
-// SAFETY: every call goes to `System`; the counters only observe sizes.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let live = LIVE.fetch_add(layout.size(), Ordering::Relaxed) + layout.size();
-        PEAK.fetch_max(live, Ordering::Relaxed);
-        // SAFETY: the caller's contract, passed on.
-        unsafe { System.alloc(layout) }
-    }
-
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        LIVE.fetch_sub(layout.size(), Ordering::Relaxed);
-        // SAFETY: the caller's contract, passed on.
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
 
 #[global_allocator]
 static ALLOC: Counting = Counting;
@@ -90,10 +62,9 @@ const LINES: usize = 50_000;
 
 /// Peak heap during the decode beyond what was live before it divided by the size of the body.
 fn overhead(body: &[u8]) -> f64 {
-    let before = LIVE.load(Ordering::Relaxed);
-    PEAK.store(before, Ordering::Relaxed);
+    let mark = counting::start();
     let order = xml_decode::<Order>(Some(200), body).unwrap();
-    let peak = PEAK.load(Ordering::Relaxed) - before;
+    let (_, peak) = mark.stop();
     drop(order);
     #[expect(clippy::cast_precision_loss, reason = "a ratio of sizes far below 2^52")]
     let ratio = peak as f64 / body.len() as f64;

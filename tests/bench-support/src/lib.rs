@@ -3,6 +3,7 @@
 //! than its input allows, and the [`table`] that the benches print.
 
 pub mod callgrind;
+pub mod counting;
 mod functions;
 mod path;
 pub mod results;
