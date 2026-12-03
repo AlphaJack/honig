@@ -3,7 +3,7 @@
 use crate::Shop;
 use crate::api::internal::{self as api, operations as ops, types};
 use crate::api::public;
-use crate::telemetry::WideEvents;
+use crate::telemetry::{Metrics, WideEvents};
 use clap::{Parser, Subcommand};
 use std::io::Write;
 use std::sync::Arc;
@@ -110,27 +110,30 @@ async fn serve(
     out: &mut impl Write,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
-    tracing::subscriber::set_global_default(telemetry()).map_err(std::io::Error::other)?;
+    let metrics = Metrics::default();
+    tracing::subscriber::set_global_default(telemetry(metrics.clone())).map_err(std::io::Error::other)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     writeln!(out, "serving the honey shop on http://{}", listener.local_addr()?)?;
-    axum::serve(listener, router(shop)).with_graceful_shutdown(shutdown).await
+    axum::serve(listener, router(shop, metrics)).with_graceful_shutdown(shutdown).await
 }
 
-/// Both APIs of one shop, each under the path of its description.
-fn router(shop: Shop) -> axum::Router {
+/// Both APIs of one shop, each under the path of its description, and the metrics of their requests on `/metrics`.
+fn router(shop: Shop, metrics: Metrics) -> axum::Router {
     let shop = Arc::new(shop);
     axum::Router::new()
         .nest_service("/api/v1", public::Server::new(Arc::clone(&shop)).into_service())
         .nest_service("/api/internal/v1", api::Server::new(shop).into_service())
+        .route("/metrics", axum::routing::get(move || std::future::ready(metrics.render())))
 }
 // ANCHOR_END: server
 
 // ANCHOR: telemetry
 /// Prints one JSON line per request: every failed request, every request slower than 100 ms and one in ten others.
-fn telemetry() -> impl tracing::Subscriber {
+/// Counts every request in `metrics`.
+fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
     use tracing_subscriber::layer::SubscriberExt as _;
     let wide_events = WideEvents::new(|line| println!("{line}"), Duration::from_millis(100), 10);
-    tracing_subscriber::registry().with(wide_events)
+    tracing_subscriber::registry().with(wide_events).with(metrics)
 }
 // ANCHOR_END: telemetry
 

@@ -49,6 +49,21 @@ async fn the_shop_serves_until_it_is_stopped() {
     let list = args(&["--addr", addr, "--token", "t", "list"]);
     shop::cli::run(list, &mut listed, std::future::pending()).await.unwrap();
     assert_eq!(String::from_utf8(listed).unwrap().trim_end(), "[]");
+    let listed_again = args(&["--addr", addr, "--token", "t", "list"]);
+    shop::cli::run(listed_again, &mut vec![], std::future::pending()).await.unwrap();
+    let missing = args(&["--addr", addr, "--token", "t", "get", "7"]);
+    assert!(shop::cli::run(missing, &mut vec![], std::future::pending()).await.is_err());
+
+    let metrics = reqwest::get(format!("http://{addr}/metrics")).await.unwrap().text().await.unwrap();
+    let count = |labels: &str| format!("http_server_request_duration_seconds_count{{{labels}}} ");
+    assert!(
+        metrics.contains(&(count(r#"operation="list_products",http_response_status_code="200""#) + "2\n")),
+        "{metrics}"
+    );
+    assert!(
+        metrics.contains(&(count(r#"operation="get_product",http_response_status_code="404""#) + "1\n")),
+        "{metrics}"
+    );
 
     stop.send(()).unwrap();
     server.await.unwrap().unwrap();

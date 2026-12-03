@@ -50,6 +50,18 @@ A `tracing` event inside the span adds its fields to the record. Write it in a h
 
 Add the layer with `operation_layer(tower::util::MapRequestLayer::new(record_tenant))`. A layer outside the server runs before the span opens, so its events are not in the record.
 
+## Export metrics
+
+The span of a request has its operation, its status and its duration. So a layer of the same subscriber counts requests with no code in the handlers. The shop's layer adds each closed request span to the histogram `http.server.request.duration` of OpenTelemetry, by operation and status, and writes it in the Prometheus text format:
+
+```rust
+{{#include ../../../examples/shop/src/telemetry.rs:metrics}}
+```
+
+The shop installs it next to the wide events in `telemetry` above, and its router serves `render()` on `/metrics`, outside both APIs. Count business events, such as orders and refunds, with metrics of your own in the handlers.
+
+The `MetricsLayer` of `tracing-opentelemetry` counts only events whose fields start with `histogram.` or `counter.`, so it can't derive a duration from a span.
+
 ## Trace context
 
 The `tracing-opentelemetry` feature connects your services into one trace with W3C Trace Context:
