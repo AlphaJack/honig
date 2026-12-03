@@ -12,23 +12,19 @@
 
 use assert_matches::assert_matches;
 
+#[path = "support/order.rs"]
+mod order;
+
 use bench_support::timed::{self, SIZES};
 use divan::Bencher;
 use divan::counter::BytesCount;
 use honig::__private::Content;
+use order::{Line, Order};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
 fn main() {
     timed::main(20);
-}
-
-#[derive(Debug, Deserialize)]
-struct Line {
-    sku: String,
-    qty: u32,
-    price: f64,
-    note: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -40,13 +36,6 @@ struct Refund {
 #[derive(Debug, Deserialize)]
 struct Quote {
     quote_id: u64,
-    lines: Vec<Line>,
-}
-
-#[derive(Debug, Deserialize)]
-struct Order {
-    id: u64,
-    customer: String,
     lines: Vec<Line>,
 }
 
