@@ -248,7 +248,7 @@ async fn get_mode<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -320,7 +320,7 @@ async fn create_customer<A: Api>(
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/problem+json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -380,7 +380,7 @@ async fn create_shipment<A: Api>(
                     ::honig::__private::body_response(
                         400,
                         "application/problem+json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -433,7 +433,7 @@ async fn login<A: Api>(
             ::honig::__private::body_response(
                 201,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }

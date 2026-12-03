@@ -802,7 +802,7 @@ impl Client {
             ::honig::Message::set_body(
                 &mut req,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             );
         }
         ::honig::__private::apply_auth(

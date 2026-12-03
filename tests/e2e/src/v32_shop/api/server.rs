@@ -1224,7 +1224,7 @@ async fn create_product<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -1244,7 +1244,7 @@ async fn create_product<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -1394,7 +1394,7 @@ async fn query_products<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(&body)?,
+                        ::honig::__private::json_encode_unchecked(&body)?,
                     );
                     r
                 }
@@ -1599,7 +1599,7 @@ async fn get_product<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -1736,7 +1736,7 @@ async fn update_product<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -1756,7 +1756,7 @@ async fn update_product<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -1776,7 +1776,7 @@ async fn update_product<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -1912,7 +1912,7 @@ async fn delete_product<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(&body)?,
+                        ::honig::__private::json_encode_unchecked(&body)?,
                     );
                     r
                 }
@@ -2061,7 +2061,7 @@ async fn copy_product<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(&body)?,
+                        ::honig::__private::json_encode_unchecked(&body)?,
                     );
                     r
                 }
@@ -2232,7 +2232,7 @@ async fn upload_image<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2258,7 +2258,7 @@ async fn upload_image<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2278,7 +2278,7 @@ async fn upload_image<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2298,7 +2298,7 @@ async fn upload_image<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2524,7 +2524,7 @@ async fn upload_photos<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(&body)?,
+                        ::honig::__private::json_encode_unchecked(&body)?,
                     );
                     r
                 }
@@ -2539,7 +2539,7 @@ async fn upload_photos<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(&body)?,
+                        ::honig::__private::json_encode_unchecked(&body)?,
                     );
                     r
                 }
@@ -2548,7 +2548,7 @@ async fn upload_photos<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(&body)?,
+                        ::honig::__private::json_encode_unchecked(&body)?,
                     );
                     r
                 }
@@ -2846,7 +2846,7 @@ async fn create_user<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2872,7 +2872,7 @@ async fn create_user<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2892,7 +2892,7 @@ async fn create_user<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2912,7 +2912,7 @@ async fn create_user<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2932,7 +2932,7 @@ async fn create_user<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -2952,7 +2952,7 @@ async fn create_user<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -3085,7 +3085,7 @@ async fn get_token<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -3111,7 +3111,7 @@ async fn get_token<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -3131,7 +3131,7 @@ async fn get_token<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -3151,7 +3151,7 @@ async fn get_token<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -3212,7 +3212,7 @@ async fn get_token<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -3303,7 +3303,7 @@ async fn get_me<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -3323,7 +3323,7 @@ async fn get_me<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }
@@ -3343,7 +3343,7 @@ async fn get_me<A: Api>(
                             ::honig::Message::set_body(
                                 &mut r,
                                 "application/json",
-                                ::honig::__private::json_encode(&body)?,
+                                ::honig::__private::json_encode_unchecked(&body)?,
                             );
                         }
                     }

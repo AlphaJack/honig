@@ -707,7 +707,7 @@ async fn list_products<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     );
                     r
                 }
@@ -715,7 +715,7 @@ async fn list_products<A: Api>(
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -784,21 +784,21 @@ async fn create_product<A: Api>(
                     ::honig::__private::body_response(
                         201,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::create_product::Response::Forbidden(body) => {
                     ::honig::__private::body_response(
                         403,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
                 ops::create_product::Response::Default { status, body } => {
                     ::honig::__private::body_response(
                         status.as_u16(),
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -864,7 +864,7 @@ async fn create_export<A: Api>(
             ::honig::__private::body_response(
                 202,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
@@ -928,7 +928,7 @@ async fn export_products<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(&b)?,
+                        ::honig::__private::json_encode_unchecked(&b)?,
                     );
                 }
                 ops::export_products::OkBody::Csv(b) => {
@@ -1084,7 +1084,7 @@ async fn get_product<A: Api>(
                     ::honig::Message::set_body(
                         &mut r,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     );
                     r
                 }
@@ -1102,7 +1102,7 @@ async fn get_product<A: Api>(
                     ::honig::__private::body_response(
                         404,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -1177,7 +1177,7 @@ async fn delete_product<A: Api>(
                     ::honig::__private::body_response(
                         404,
                         "application/json",
-                        ::honig::__private::json_encode(body)?,
+                        ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
             },
@@ -1400,7 +1400,7 @@ async fn import_products<A: Api>(
             ::honig::__private::body_response(
                 200,
                 "application/json",
-                ::honig::__private::json_encode(body)?,
+                ::honig::__private::json_encode_unchecked(body)?,
             ),
         )
     }
