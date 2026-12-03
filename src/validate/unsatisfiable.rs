@@ -258,4 +258,19 @@ mod tests {
         }
         assert_eq!(count(&json!({"type": "integer", "format": "uint16", "minimum": 65_535})), 0, "65535 remains");
     }
+
+    /// A schema counts only where a value must meet it: a required property or the one branch of a union. Not where the
+    /// value may be absent or the keyword turns it around.
+    #[test]
+    fn only_a_place_that_a_value_must_meet_counts() {
+        let never = json!({"type": "integer", "minimum": 10, "maximum": 5});
+        let object = |required: &[&str]| json!({"type": "object", "required": required, "properties": {"n": never}});
+        assert_eq!(count(&object(&["n"])), 1, "a required property");
+        assert_eq!(count(&object(&[])), 0, "an optional property");
+        assert_eq!(count(&json!({"oneOf": [never]})), 1, "the one branch");
+        assert_eq!(count(&json!({"oneOf": [never, {"type": "string"}]})), 0, "one branch of two");
+        for keyword in ["not", "items", "additionalProperties", "propertyNames"] {
+            assert_eq!(count(&json!({keyword: never})), 0, "{keyword}");
+        }
+    }
 }
