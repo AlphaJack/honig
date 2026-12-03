@@ -59,22 +59,7 @@ const fn field(
     list: bool,
     child: Option<fn() -> &'static XmlNode>,
 ) -> XmlField<XmlNode> {
-    XmlField {
-        wire,
-        name: wire,
-        prefix: "",
-        attribute,
-        text: false,
-        list,
-        wrapped: false,
-        required: true,
-        item: if list { "line" } else { wire },
-        child,
-        cdata: false,
-        inline: false,
-        nullable: false,
-        object: false,
-    }
+    XmlField { attribute, list, required: true, item: if list { "line" } else { wire }, child, ..XmlField::new(wire) }
 }
 
 static LINE: XmlNode = XmlNode {

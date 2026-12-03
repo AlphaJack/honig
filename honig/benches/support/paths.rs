@@ -39,22 +39,7 @@ fn mixed(size: usize) -> String {
 }
 
 const fn field(wire: &'static str, list: bool, child: Option<fn() -> &'static XmlNode>) -> XmlField<XmlNode> {
-    XmlField {
-        wire,
-        name: wire,
-        prefix: "",
-        attribute: false,
-        text: false,
-        list,
-        wrapped: false,
-        required: true,
-        item: wire,
-        child,
-        cdata: false,
-        inline: false,
-        nullable: false,
-        object: false,
-    }
+    XmlField { list, required: true, child, ..XmlField::new(wire) }
 }
 
 #[derive(Serialize, Deserialize)]
