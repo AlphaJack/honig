@@ -98,15 +98,6 @@ impl SerializeMap for Names {
     }
 }
 
-/// Every kind of value but an object: no names.
-macro_rules! no_object {
-    ($($method:ident($($arg:ty),*)),* $(,)?) => {$(
-        fn $method(self, $(_: $arg),*) -> Result<Vec<(String, serde_json::Value)>, NoObject> {
-            Err(NoObject(None))
-        }
-    )*};
-}
-
 impl Serializer for Keys {
     type Ok = Vec<(String, serde_json::Value)>;
     type Error = NoObject;
@@ -118,7 +109,9 @@ impl Serializer for Keys {
     type SerializeStruct = Names;
     type SerializeStructVariant = Impossible<Vec<(String, serde_json::Value)>, NoObject>;
 
-    no_object!(
+    // Every kind of value but an object: no names.
+    refuse!(
+        Vec<(String, serde_json::Value)>, NoObject, NoObject(None);
         serialize_bool(bool),
         serialize_i8(i8),
         serialize_i16(i16),
