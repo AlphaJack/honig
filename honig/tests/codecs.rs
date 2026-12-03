@@ -40,22 +40,7 @@ static NOTE: XmlNode = XmlNode {
     name: "note",
     namespace: "",
     prefix: "",
-    fields: &[XmlField {
-        wire: "body",
-        name: "body",
-        prefix: "",
-        attribute: false,
-        text: false,
-        list: false,
-        wrapped: false,
-        required: true,
-        item: "body",
-        child: None,
-        cdata: true,
-        inline: false,
-        nullable: false,
-        object: false,
-    }],
+    fields: &[XmlField { required: true, cdata: true, ..XmlField::new("body") }],
 };
 
 impl XmlShape for Note {
@@ -71,27 +56,8 @@ struct Label {
     value: Option<String>,
 }
 
-static LABEL: XmlNode = XmlNode {
-    name: "label",
-    namespace: "",
-    prefix: "",
-    fields: &[XmlField {
-        wire: "value",
-        name: "value",
-        prefix: "",
-        attribute: false,
-        text: true,
-        list: false,
-        wrapped: false,
-        required: false,
-        item: "value",
-        child: None,
-        cdata: false,
-        inline: false,
-        nullable: false,
-        object: false,
-    }],
-};
+static LABEL: XmlNode =
+    XmlNode { name: "label", namespace: "", prefix: "", fields: &[XmlField { text: true, ..XmlField::new("value") }] };
 
 impl XmlShape for Label {
     fn xml() -> &'static XmlNode {

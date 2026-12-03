@@ -28,27 +28,7 @@ struct Order {
     id: Option<String>,
 }
 
-static ORDER: XmlNode = XmlNode {
-    name: "order",
-    namespace: "",
-    prefix: "",
-    fields: &[XmlField {
-        wire: "id",
-        name: "id",
-        prefix: "",
-        attribute: false,
-        text: false,
-        list: false,
-        wrapped: false,
-        required: false,
-        item: "id",
-        child: None,
-        cdata: false,
-        inline: false,
-        nullable: false,
-        object: false,
-    }],
-};
+static ORDER: XmlNode = XmlNode { name: "order", namespace: "", prefix: "", fields: &[XmlField::new("id")] };
 
 impl XmlShape for Order {
     fn xml() -> &'static XmlNode {
