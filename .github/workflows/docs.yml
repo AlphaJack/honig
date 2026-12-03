@@ -60,19 +60,23 @@ jobs:
           (IFS=,; echo "[${entries[*]}]") | jq . > "$site/versions.json"
           echo "LATEST=$latest" >> "$GITHUB_ENV"
       # The playground of the latest release beside its book, and the one of `main` with its commit. A release older than
-      # the playground has none. One target folder: the second build reuses what the first compiled.
+      # the playground gets the one of `main`, so the link of the README always opens one. One target folder: the second
+      # build reuses what the first compiled.
       - name: Build the playgrounds
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/wasm
         run: |
           rustup target add wasm32-unknown-unknown
-          for name in "$LATEST" main; do
-            [ -d "../$name/docs/playground" ] || continue
+          root=$LATEST
+          [ -d "../$LATEST/docs/playground" ] || root=main
+          for out in playground main/playground; do
+            name=main
+            [ "$out" = playground ] && name=$root
             cd "../$name"
-            out=$GITHUB_WORKSPACE/target/site/playground label=""
+            out=$GITHUB_WORKSPACE/target/site/$out label=""
             version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "honig") | .version')
             commit=$(git rev-parse --short HEAD)
-            [ "$name" = main ] && out=$GITHUB_WORKSPACE/target/site/main/playground label=" ($commit)"
+            [ "$name" = main ] && label=" ($commit)"
             cargo build --release --target wasm32-unknown-unknown --manifest-path docs/playground/Cargo.toml
             wasm-bindgen --target web --no-typescript --out-dir "$out/pkg" \
               "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/honig_playground.wasm"
