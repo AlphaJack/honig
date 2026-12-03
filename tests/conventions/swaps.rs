@@ -86,6 +86,24 @@ impl<'ast> Visit<'ast> for Found {
     }
 }
 
+/// The functions of a generated module, given as the text of its files, that take two values of one type by position.
+fn swaps(files: &[String]) -> Vec<String> {
+    let mut found = Found::default();
+    for text in files {
+        found.visit_file(&syn::parse_file(text).unwrap());
+    }
+    let fixed = |name: &str| name.starts_with("with_") || FIXED_ORDER.contains(&name);
+    let mut swaps = vec![];
+    for (name, args) in found.functions.iter().filter(|(name, _)| !fixed(name)) {
+        let mut types: Vec<String> = args.iter().map(|t| expanded(t, &found.aliases)).collect();
+        types.sort();
+        if types.windows(2).any(|w| w.first() == w.get(1)) {
+            swaps.push(format!("fn {name}({})", types.join(", ")));
+        }
+    }
+    swaps
+}
+
 #[test]
 fn no_description_order_swaps_two_values_of_one_type() {
     let mut modules = vec![root().join("examples").join("shop").join("src").join("api")];
@@ -95,23 +113,28 @@ fn no_description_order_swaps_two_values_of_one_type() {
             modules.push(api);
         }
     }
-    let mut swaps = vec![];
+    let mut found = vec![];
     for api in &modules {
-        let mut found = Found::default();
-        for name in ["types.rs", "operations.rs", "client.rs", "server.rs"] {
-            let Ok(text) = fs::read_to_string(api.join(name)) else { continue };
-            let file = syn::parse_file(&text).unwrap();
-            found.visit_file(&file);
-        }
-        for (name, args) in
-            found.functions.iter().filter(|(n, _)| !n.starts_with("with_") && !FIXED_ORDER.contains(&n.as_str()))
-        {
-            let mut types: Vec<String> = args.iter().map(|t| expanded(t, &found.aliases)).collect();
-            types.sort();
-            if types.windows(2).any(|w| w.first() == w.get(1)) {
-                swaps.push(format!("{}: fn {name}({})", api.display(), types.join(", ")));
-            }
-        }
+        let files: Vec<String> = ["types.rs", "operations.rs", "client.rs", "server.rs"]
+            .iter()
+            .filter_map(|name| fs::read_to_string(api.join(name)).ok())
+            .collect();
+        found.extend(swaps(&files).into_iter().map(|swap| format!("{}: {swap}", api.display())));
     }
-    assert!(swaps.is_empty(), "functions that take two values of one type by position:\n{}", swaps.join("\n"));
+    assert!(found.is_empty(), "functions that take two values of one type by position:\n{}", found.join("\n"));
+}
+
+#[test]
+fn two_values_of_one_type_are_found_through_an_alias() {
+    let types = "pub type Sku = String;".to_owned();
+    let client = "fn restock(sku: Sku, note: String) {} fn price(sku: Sku, cents: i64) {}".to_owned();
+    assert_eq!(swaps(&[types, client]), ["fn restock(String, String)"]);
+}
+
+#[test]
+fn a_fixed_order_and_a_trait_impl_are_no_swap() {
+    let client = "fn with_basic(user: String, password: String) {} fn password(user: String, secret: String) {} \
+                  impl Api for Shop { fn route(method: &str, path: &str) {} }"
+        .to_owned();
+    assert_eq!(swaps(&[client]), Vec::<String>::new());
 }
