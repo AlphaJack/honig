@@ -10,7 +10,7 @@ fn main() {
     for (format, check) in CASES {
         assert!(!check("-x-@"), "{format} is not checked: turn on its honig feature");
     }
-    divan::Divan::default().sample_count(50).max_time(std::time::Duration::from_millis(200)).config_with_args().main();
+    bench_support::timed::main(50);
 }
 
 /// A `String` that the crate has no library type for. It is checked as such.
