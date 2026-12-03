@@ -529,7 +529,7 @@ fn typed_arg(space: &Space<'_>, field: &impl Field) -> TokenStream {
     quote!(#n: #t)
 }
 
-/// Returns an argument of `Params::new`: it accepts anything that converts into it when [`converts`](converts).
+/// Returns an argument of `Params::new`: it accepts anything that converts into it when [`converts`].
 fn new_arg(space: &Space<'_>, p: &Param) -> TokenStream {
     let (n, t) = (snake_ident(&p.name), p.rust_ty(space));
     if converts(space, &p.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
