@@ -135,7 +135,12 @@ fn error_response_method(rejection: &TokenStream, filled: bool) -> TokenStream {
     }
 }
 
-pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> TokenStream {
+pub(crate) fn server(
+    api: &Api,
+    space: &Space<'_>,
+    twins: &std::collections::BTreeMap<usize, usize>,
+    opts: &crate::emit::Options,
+) -> TokenStream {
     let allow_unimplemented = opts.allow_unimplemented;
     let header = opts.rust.binary.then(|| quote!(#![allow(dead_code, reason = "a binary serves part of the API: its webhooks and callbacks may go unused")]));
     let methods = api.http.operations.iter().filter(|o| is_path(o)).map(|op| api_method(op, allow_unimplemented));
@@ -162,7 +167,7 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         .then(|| operation_enum("Operation", &path_ops, &[("Context", "Context"), ("Rejection", "Rejection")]));
     let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
-    let error_bodies = error_bodies(api, space, opts);
+    let error_bodies = error_bodies(api, space, twins);
     quote! {
         #header
         #ops_import
@@ -190,8 +195,7 @@ pub(crate) fn server(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
 
 /// Returns `impl ErrorBody` for each object or union that the JSON body of an error response declares: a handler
 /// builds an `ApiError` from one of them. A twin is the type that it aliases.
-fn error_bodies(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> Vec<TokenStream> {
-    let twins = crate::emit::rust::types::aliases(space, &opts.rust.derives);
+fn error_bodies(api: &Api, space: &Space<'_>, twins: &std::collections::BTreeMap<usize, usize>) -> Vec<TokenStream> {
     let mut ids: Vec<TypeId> = (api.http.operations.iter())
         .flat_map(|op| op.responses.iter().filter(|r| r.is_error()))
         .flat_map(|r| r.contents.iter().filter(|c| c.kind == MediaKind::Json))

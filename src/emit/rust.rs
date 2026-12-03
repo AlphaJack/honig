@@ -281,15 +281,17 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     };
     let space = Space::new(types, &opts.rust.libs);
     let space = &space;
+    // A box can make two unions twins: the files find them again in the types as emitted.
+    let aliases = types::aliases(space, &opts.rust.derives);
     let examples = opts.tests.then(|| http::tests(api, space)).flatten();
     let root = root(api, opts, examples.is_some());
-    let mut trees = vec![("types.rs", types::emit(api, space, opts))];
+    let mut trees = vec![("types.rs", types::emit(api, space, &aliases, opts))];
     trees.push(("operations.rs", http::operations(api, space, opts)));
     if opts.client {
         trees.push(("client.rs", http::client(api, space, opts)));
     }
     if opts.server {
-        trees.push(("server.rs", http::server(api, space, opts)));
+        trees.push(("server.rs", http::server(api, space, &aliases, opts)));
     }
     if let Some(examples) = examples {
         trees.push(("documented_examples.rs", examples));
