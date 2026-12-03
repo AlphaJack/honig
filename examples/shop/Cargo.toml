@@ -47,6 +47,11 @@ descriptions = ["internal.yaml"]
 output = "src/api/internal"
 tests = true
 
+# The lab that certifies each batch of honey. Its certificates are PDF files that resume with range requests.
+[package.metadata.honig.lab]
+descriptions = ["lab.yaml"]
+server = false
+
 # The shipping provider that the shop calls. Its XML bodies turn on the `xml` feature of the runtime.
 [package.metadata.honig.shipping]
 descriptions = ["shipping.yaml"]
