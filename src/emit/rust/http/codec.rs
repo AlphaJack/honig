@@ -166,9 +166,9 @@ pub(crate) fn xml_root(space: &Space<'_>, c: &Content) -> Option<TokenStream> {
         } else {
             None
         };
-        quote!(list: true, name: #item, item: #item, #child)
+        quote!(placement: ::honig::__private::Placement::List, name: #item, item: #item, #child)
     } else {
-        quote!(text: true,)
+        quote!(placement: ::honig::__private::Placement::Text,)
     };
     Some(quote!({
         #uses

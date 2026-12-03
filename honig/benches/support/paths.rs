@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::hint::black_box;
 
 use honig::__private as runtime;
-use runtime::{XmlField, XmlNode, XmlShape};
+use runtime::{Placement, XmlField, XmlNode, XmlShape};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -32,8 +32,8 @@ fn mixed(size: usize) -> String {
     MIXED.repeat(size.div_ceil(MIXED.len()))
 }
 
-const fn field(wire: &'static str, list: bool, child: Option<fn() -> &'static XmlNode>) -> XmlField<XmlNode> {
-    XmlField { list, required: true, child, ..XmlField::new(wire) }
+const fn field(wire: &'static str, placement: Placement, child: Option<fn() -> &'static XmlNode>) -> XmlField<XmlNode> {
+    XmlField { placement, required: true, child, ..XmlField::new(wire) }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -55,9 +55,9 @@ static LINE: XmlNode = XmlNode {
     namespace: "",
     prefix: "",
     fields: &[
-        XmlField { attribute: true, ..field("sku", false, None) },
-        field("qty", false, None),
-        field("note", false, None),
+        field("sku", Placement::Attribute, None),
+        field("qty", Placement::Element, None),
+        field("note", Placement::Element, None),
     ],
 };
 
@@ -65,7 +65,11 @@ static ORDER: XmlNode = XmlNode {
     name: "order",
     namespace: "",
     prefix: "",
-    fields: &[field("id", false, None), field("customer", false, None), field("line", true, Some(|| &LINE))],
+    fields: &[
+        field("id", Placement::Element, None),
+        field("customer", Placement::Element, None),
+        field("line", Placement::List, Some(|| &LINE)),
+    ],
 };
 
 /// The lines of an order as a body of their own: a list inside its root element.
@@ -73,7 +77,12 @@ static LINES: XmlNode = XmlNode {
     name: "lines",
     namespace: "",
     prefix: "",
-    fields: &[XmlField { name: "line", item: "line", required: true, ..field("value", true, Some(|| &LINE)) }],
+    fields: &[XmlField {
+        name: "line",
+        item: "line",
+        required: true,
+        ..field("value", Placement::List, Some(|| &LINE))
+    }],
 };
 
 impl XmlShape for Order {

@@ -4,7 +4,7 @@
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
 use bench_support::counting::{self, Counting};
-use honig::__private::{XmlField, XmlNode, XmlShape, xml_decode};
+use honig::__private::{Placement, XmlField, XmlNode, XmlShape, xml_decode};
 use serde::Deserialize;
 
 #[global_allocator]
@@ -25,27 +25,27 @@ struct Line {
     note: String,
 }
 
-const fn field(
-    wire: &'static str,
-    attribute: bool,
-    list: bool,
-    child: Option<fn() -> &'static XmlNode>,
-) -> XmlField<XmlNode> {
-    XmlField { attribute, list, required: true, item: if list { "line" } else { wire }, child, ..XmlField::new(wire) }
+const fn field(wire: &'static str, placement: Placement, child: Option<fn() -> &'static XmlNode>) -> XmlField<XmlNode> {
+    let item = if matches!(placement, Placement::List) { "line" } else { wire };
+    XmlField { placement, required: true, item, child, ..XmlField::new(wire) }
 }
 
 static LINE: XmlNode = XmlNode {
     name: "line",
     namespace: "",
     prefix: "",
-    fields: &[field("sku", true, false, None), field("qty", false, false, None), field("note", false, false, None)],
+    fields: &[
+        field("sku", Placement::Attribute, None),
+        field("qty", Placement::Element, None),
+        field("note", Placement::Element, None),
+    ],
 };
 
 static ORDER: XmlNode = XmlNode {
     name: "order",
     namespace: "",
     prefix: "",
-    fields: &[field("id", true, false, None), field("lines", false, true, Some(|| &LINE))],
+    fields: &[field("id", Placement::Attribute, None), field("lines", Placement::List, Some(|| &LINE))],
 };
 
 impl XmlShape for Order {

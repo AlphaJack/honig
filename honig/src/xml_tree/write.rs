@@ -46,7 +46,7 @@ pub(super) const fn field(f: &XmlField<XmlNode>) -> Tag<'static> {
 /// around items named `item`. An unwrapped one has the items alone, `item` with the field's prefix. Any other value is
 /// the field's element once per item.
 pub(super) const fn items(f: &XmlField<XmlNode>) -> (Tag<'static>, Option<Tag<'static>>) {
-    match (f.list, f.wrapped) {
+    match (f.list(), f.wrapped()) {
         (true, true) => (Tag::plain(f.item), Some(field(f))),
         (true, false) => (Tag { prefix: f.prefix, name: f.item }, None),
         (false, _) => (field(f), None),

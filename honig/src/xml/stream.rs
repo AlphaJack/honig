@@ -45,7 +45,7 @@ pub(super) fn decode<T: DeserializeOwned>(text: &str, root: &'static XmlNode) ->
 /// Returns whether `name` is an element that a `nodeType: none` field of `node` inlines, here or deeper. The
 /// tree decodes those.
 fn inline_element(node: &XmlNode, name: &str) -> bool {
-    node.fields.iter().filter(|f| f.inline).any(|f| {
+    node.fields.iter().filter(|f| f.inline()).any(|f| {
         f.name == name
             || f.child.is_some_and(|c| {
                 let c = c();
@@ -59,10 +59,10 @@ fn inline_element(node: &XmlNode, name: &str) -> bool {
 fn inline_takes_parent(node: &XmlNode) -> bool {
     node.fields
         .iter()
-        .filter(|f| f.inline)
+        .filter(|f| f.inline())
         .filter_map(|f| f.child)
         .map(|c| c())
-        .any(|c| c.fields.iter().any(|g| g.attribute || g.text) || inline_takes_parent(c))
+        .any(|c| c.fields.iter().any(|g| g.attribute() || g.text()) || inline_takes_parent(c))
 }
 
 /// Returns the error that makes the stream give up: the body is decoded through the tree instead.
@@ -361,7 +361,7 @@ impl<'de> Deserializer<'de> for Element<'_, '_> {
                     return Err(give_up());
                 }
                 let mut queue = vec![];
-                for f in node.fields.iter().filter(|f| f.attribute) {
+                for f in node.fields.iter().filter(|f| f.attribute()) {
                     // 3.2 "Handling `null` Values": an omitted attribute is `null` where the schema allows it.
                     match attrs.iter().find(|(k, _)| k == f.name) {
                         Some((_, value)) => queue.push((f.wire, Xml::Text(value.clone()))),
@@ -479,11 +479,11 @@ impl<'a> Fields<'_, 'a> {
     fn child(&self, start: BytesStart<'a>, empty: bool) -> (Cow<'static, str>, Pending<'a>) {
         let name = name_of(&start);
         for f in self.node.fields.iter().filter(|f| f.is_element()) {
-            if f.list && !f.wrapped && f.item == name {
+            if f.list() && !f.wrapped() && f.item == name {
                 return (Cow::Borrowed(f.wire), Pending::List(f, start, empty));
             }
-            if f.name == name && (!f.list || f.wrapped) {
-                let role = match (f.list, f.child) {
+            if f.name == name && (!f.list() || f.wrapped()) {
+                let role = match (f.list(), f.child) {
                     (true, _) => Role::Wrapper(f),
                     (false, Some(c)) => Role::Shaped(c()),
                     (false, None) => Role::Text { object: f.object },
@@ -499,14 +499,14 @@ impl<'a> Fields<'_, 'a> {
     fn end(&mut self) {
         let mut text = Some(std::mem::take(&mut self.text));
         for f in self.node.fields {
-            if f.text {
+            if f.text() {
                 // No text. An optional text field stays absent. A required one is empty.
                 let t = text.take().unwrap_or_default();
                 let t = if f.cdata { self.cdata.take().unwrap_or(t) } else { t };
                 if f.required || !t.is_empty() {
                     self.queue.push((f.wire, Xml::Text(t)));
                 }
-            } else if f.list && !f.wrapped && f.required && !self.seen.contains(self.node, f.wire) {
+            } else if f.list() && !f.wrapped() && f.required && !self.seen.contains(self.node, f.wire) {
                 self.queue.push((f.wire, Xml::List(Vec::new())));
             }
         }
@@ -661,7 +661,7 @@ mod tests {
 
     use super::super::XmlDe;
     use super::decode;
-    use crate::xml_tree::{Role as TreeRole, XmlField, XmlNode, parse};
+    use crate::xml_tree::{Placement, Role as TreeRole, XmlField, XmlNode, parse};
 
     /// A field as the generator writes one. It has the same name in XML and JSON.
     const fn field(name: &'static str) -> XmlField<XmlNode> {
@@ -679,9 +679,9 @@ mod tests {
         namespace: "",
         prefix: "",
         fields: &[
-            XmlField { attribute: true, ..field("id") },
-            XmlField { list: true, item: "line", child: Some(line), ..field("lines") },
-            XmlField { list: true, wrapped: true, item: "tag", ..field("tags") },
+            XmlField { placement: Placement::Attribute, ..field("id") },
+            XmlField { placement: Placement::List, item: "line", child: Some(line), ..field("lines") },
+            XmlField { placement: Placement::Wrapped, item: "tag", ..field("tags") },
             field("note"),
         ],
     };
@@ -764,13 +764,17 @@ mod tests {
         assert_eq!(decode::<Order>(&deep(super::MAX_DEPTH), &ORDER), None, "deeper: the tree says why");
     }
 
-    static ID: XmlNode =
-        XmlNode { name: "held", namespace: "", prefix: "", fields: &[XmlField { attribute: true, ..field("id") }] };
+    static ID: XmlNode = XmlNode {
+        name: "held",
+        namespace: "",
+        prefix: "",
+        fields: &[XmlField { placement: Placement::Attribute, ..field("id") }],
+    };
     static X: XmlNode = XmlNode {
         name: "held",
         namespace: "",
         prefix: "",
-        fields: &[field("x"), XmlField { list: true, item: "y", ..field("ys") }],
+        fields: &[field("x"), XmlField { placement: Placement::List, item: "y", ..field("ys") }],
     };
     static HOLDS_ID: XmlNode = XmlNode { name: "h", namespace: "", prefix: "", fields: &[held(|| &ID), field("note")] };
     static HOLDS_X: XmlNode = XmlNode { name: "h", namespace: "", prefix: "", fields: &[held(|| &X), field("note")] };
@@ -780,8 +784,8 @@ mod tests {
         namespace: "",
         prefix: "",
         fields: &[
-            XmlField { attribute: true, nullable: true, ..field("id") },
-            XmlField { list: true, item: "line", child: Some(line), required: true, ..field("lines") },
+            XmlField { placement: Placement::Attribute, nullable: true, ..field("id") },
+            XmlField { placement: Placement::List, item: "line", child: Some(line), required: true, ..field("lines") },
         ],
     };
 
@@ -789,7 +793,7 @@ mod tests {
 
     /// A `nodeType: none` field `held`.
     const fn held(child: fn() -> &'static XmlNode) -> XmlField<XmlNode> {
-        XmlField { inline: true, child: Some(child), ..field("held") }
+        XmlField { placement: Placement::Inline, child: Some(child), ..field("held") }
     }
 
     #[derive(Debug, PartialEq, Deserialize)]
@@ -851,7 +855,7 @@ mod tests {
         name: "n",
         namespace: "",
         prefix: "",
-        fields: &[XmlField { text: true, cdata: true, ..field("note") }],
+        fields: &[XmlField { placement: Placement::Text, cdata: true, ..field("note") }],
     };
 
     /// The text of an element in a `nodeType: cdata` field is its CDATA sections alone: the whitespace that pretty-prints

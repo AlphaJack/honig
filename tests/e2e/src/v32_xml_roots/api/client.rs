@@ -57,7 +57,7 @@ impl Client {
                                 prefix: "",
                                 fields: &[
                                     ::honig::__private::XmlField {
-                                        list: true,
+                                        placement: ::honig::__private::Placement::List,
                                         name: "parcel",
                                         item: "parcel",
                                         child: Some(
@@ -101,7 +101,7 @@ impl Client {
                         prefix: "",
                         fields: &[
                             ::honig::__private::XmlField {
-                                list: true,
+                                placement: ::honig::__private::Placement::List,
                                 name: "label",
                                 item: "label",
                                 required: true,
@@ -139,7 +139,7 @@ impl Client {
                                 prefix: "",
                                 fields: &[
                                     ::honig::__private::XmlField {
-                                        text: true,
+                                        placement: ::honig::__private::Placement::Text,
                                         required: true,
                                         ..::honig::__private::XmlField::new("value")
                                     },
