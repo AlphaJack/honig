@@ -3080,7 +3080,7 @@ impl Crop {
         {
             let out = &mut violations;
             {
-                let hits = [json.matches::<String>(), json.matches::<CropValue1>()]
+                let hits = [json.matches::<String>(), json.matches::<CropOffset>()]
                     .into_iter()
                     .filter(|hit| *hit)
                     .count();
@@ -3102,10 +3102,10 @@ impl Crop {
 ::honig::checked_impls!(Crop, CropVariants);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Overlap {
-    Name(OverlapName),
-    Object1(OverlapObject1),
+    Named(OverlapNamed),
+    Priced(OverlapPriced),
 }
-::honig::union_serialize!(Overlap { Name, Object1 });
+::honig::union_serialize!(Overlap { Named, Priced });
 impl<'de> serde::Deserialize<'de> for Overlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -3157,16 +3157,16 @@ impl<'de> serde::Deserialize<'de> for Overlap {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.decode_ref::<OverlapName>() {
-                        Ok(x) => return Ok(Self::Name(x)),
+                    match v.decode_ref::<OverlapNamed>() {
+                        Ok(x) => return Ok(Self::Named(x)),
                         Err(e) => {
                             first.get_or_insert(e.to_string());
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.decode_ref::<OverlapObject1>() {
-                        Ok(x) => return Ok(Self::Object1(x)),
+                    match v.decode_ref::<OverlapPriced>() {
+                        Ok(x) => return Ok(Self::Priced(x)),
                         Err(e) => {
                             first.get_or_insert(e.to_string());
                         }
@@ -3182,22 +3182,22 @@ impl<'de> serde::Deserialize<'de> for Overlap {
         )
     }
 }
-impl From<OverlapName> for Overlap {
-    fn from(branch: OverlapName) -> Self {
-        Self::Name(branch)
+impl From<OverlapNamed> for Overlap {
+    fn from(branch: OverlapNamed) -> Self {
+        Self::Named(branch)
     }
 }
-impl From<OverlapObject1> for Overlap {
-    fn from(branch: OverlapObject1) -> Self {
-        Self::Object1(branch)
+impl From<OverlapPriced> for Overlap {
+    fn from(branch: OverlapPriced) -> Self {
+        Self::Priced(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PricedOverlap {
-    Name(PricedOverlapName),
-    Object1(PricedOverlapObject1),
+    NamedAmount(PricedOverlapNamedAmount),
+    Amount(PricedOverlapAmount),
 }
-::honig::union_serialize!(PricedOverlap { Name, Object1 });
+::honig::union_serialize!(PricedOverlap { Amount, NamedAmount });
 impl<'de> serde::Deserialize<'de> for PricedOverlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = ::honig::__private::Content::exact(d)?;
@@ -3231,23 +3231,23 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
             );
         let mut first: Option<String> = None;
         let mut ranked = [
-            (::honig::__private::kept(&v, &["name"], false), 0),
-            (::honig::__private::kept(&v, &["name", "amount"], false), 1),
+            (::honig::__private::kept(&v, &["name", "amount"], false), 0),
+            (::honig::__private::kept(&v, &["name"], false), 1),
         ];
         ranked.sort_by_key(|(kept, _)| ::std::cmp::Reverse(*kept));
         for (_, branch) in ranked {
             match branch {
-                0 if fit_0 => {
-                    match v.decode_ref::<PricedOverlapName>() {
-                        Ok(x) => return Ok(Self::Name(x)),
+                0 if fit_1 => {
+                    match v.decode_ref::<PricedOverlapAmount>() {
+                        Ok(x) => return Ok(Self::Amount(x)),
                         Err(e) => {
                             first.get_or_insert(e.to_string());
                         }
                     }
                 }
-                1 if fit_1 => {
-                    match v.decode_ref::<PricedOverlapObject1>() {
-                        Ok(x) => return Ok(Self::Object1(x)),
+                1 if fit_0 => {
+                    match v.decode_ref::<PricedOverlapNamedAmount>() {
+                        Ok(x) => return Ok(Self::NamedAmount(x)),
                         Err(e) => {
                             first.get_or_insert(e.to_string());
                         }
@@ -3263,22 +3263,22 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
         )
     }
 }
-impl From<PricedOverlapName> for PricedOverlap {
-    fn from(branch: PricedOverlapName) -> Self {
-        Self::Name(branch)
+impl From<PricedOverlapNamedAmount> for PricedOverlap {
+    fn from(branch: PricedOverlapNamedAmount) -> Self {
+        Self::NamedAmount(branch)
     }
 }
-impl From<PricedOverlapObject1> for PricedOverlap {
-    fn from(branch: PricedOverlapObject1) -> Self {
-        Self::Object1(branch)
+impl From<PricedOverlapAmount> for PricedOverlap {
+    fn from(branch: PricedOverlapAmount) -> Self {
+        Self::Amount(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OneOfOverlap {
-    Name(OneOfOverlapName),
-    Object1(OneOfOverlapObject1),
+    NamedOnly(OneOfOverlapNamedOnly),
+    PricedOnly(OneOfOverlapPricedOnly),
 }
-::honig::union_serialize!(OneOfOverlap { Name, Object1 });
+::honig::union_serialize!(OneOfOverlap { NamedOnly, PricedOnly });
 impl<'de> serde::Deserialize<'de> for OneOfOverlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -3325,10 +3325,10 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<OneOfOverlapName>() {
+            match v.decode_ref::<OneOfOverlapNamedOnly>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Name(x));
+                    found.get_or_insert(Self::NamedOnly(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -3336,10 +3336,10 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
             }
         }
         if fit_1 {
-            match v.decode_ref::<OneOfOverlapObject1>() {
+            match v.decode_ref::<OneOfOverlapPricedOnly>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Object1(x));
+                    found.get_or_insert(Self::PricedOnly(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -3364,14 +3364,14 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
         )
     }
 }
-impl From<OneOfOverlapName> for OneOfOverlap {
-    fn from(branch: OneOfOverlapName) -> Self {
-        Self::Name(branch)
+impl From<OneOfOverlapNamedOnly> for OneOfOverlap {
+    fn from(branch: OneOfOverlapNamedOnly) -> Self {
+        Self::NamedOnly(branch)
     }
 }
-impl From<OneOfOverlapObject1> for OneOfOverlap {
-    fn from(branch: OneOfOverlapObject1) -> Self {
-        Self::Object1(branch)
+impl From<OneOfOverlapPricedOnly> for OneOfOverlap {
+    fn from(branch: OneOfOverlapPricedOnly) -> Self {
+        Self::PricedOnly(branch)
     }
 }
 /// TextNote
@@ -4003,32 +4003,34 @@ pub type ImageNoteFrame = NoteImageNoteFrame;
 pub type ImageNotePublic = bool;
 pub use NoteImageNoteEncoding as ImageNoteEncoding;
 pub use NoteImageNoteSource as ImageNoteSource;
+/// Offset
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CropValue1 {
+pub enum CropOffset {
     Integer(i64),
-    Object1(CropValue1Object1),
+    Point(CropOffsetPoint),
 }
-::honig::union_serialize!(CropValue1 { Integer, Object1 });
+::honig::union_serialize!(CropOffset { Integer, Point });
 ::honig::by_kind_deserialize!(
-    CropValue1 {
+    CropOffset {
         Integer => Integer,
-        Object => Object1,
+        Object => Point,
     };
     Null | Bool | Number | String | Array => none
 );
-impl From<i64> for CropValue1 {
+impl From<i64> for CropOffset {
     fn from(branch: i64) -> Self {
         Self::Integer(branch)
     }
 }
-impl From<CropValue1Object1> for CropValue1 {
-    fn from(branch: CropValue1Object1) -> Self {
-        Self::Object1(branch)
+impl From<CropOffsetPoint> for CropOffset {
+    fn from(branch: CropOffsetPoint) -> Self {
+        Self::Point(branch)
     }
 }
 ::honig::object! {
+    /// Point
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct CropValue1Object1 {
+    pub struct CropOffsetPoint {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4043,15 +4045,16 @@ impl From<CropValue1Object1> for CropValue1 {
         pub y: Option<i64>,
     }
 }
-impl CropValue1Object1 {
+impl CropOffsetPoint {
     #[must_use]
     pub const fn new() -> Self {
         Self { x: None, y: None }
     }
 }
 ::honig::object! {
+    /// Named
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct OverlapName {
+    pub struct OverlapNamed {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4060,15 +4063,16 @@ impl CropValue1Object1 {
         pub name: Option<String>,
     }
 }
-impl OverlapName {
+impl OverlapNamed {
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None }
     }
 }
 ::honig::object! {
+    /// Priced
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct OverlapObject1 {
+    pub struct OverlapPriced {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4083,16 +4087,34 @@ impl OverlapName {
         pub price: Option<i64>,
     }
 }
-impl OverlapObject1 {
+impl OverlapPriced {
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None, price: None }
     }
 }
-pub type PricedOverlapName = OverlapName;
 ::honig::object! {
+    /// NamedAmount
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct PricedOverlapObject1 {
+    pub struct PricedOverlapNamedAmount {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
+    }
+}
+impl PricedOverlapNamedAmount {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { name: None }
+    }
+}
+::honig::object! {
+    /// Amount
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct PricedOverlapAmount {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -4107,14 +4129,54 @@ pub type PricedOverlapName = OverlapName;
         pub amount: Option<::honig::Decimal>,
     }
 }
-impl PricedOverlapObject1 {
+impl PricedOverlapAmount {
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None, amount: None }
     }
 }
-pub type OneOfOverlapName = OverlapName;
-pub type OneOfOverlapObject1 = OverlapObject1;
+::honig::object! {
+    /// NamedOnly
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct OneOfOverlapNamedOnly {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
+    }
+}
+impl OneOfOverlapNamedOnly {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { name: None }
+    }
+}
+::honig::object! {
+    /// PricedOnly
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct OneOfOverlapPricedOnly {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub price: Option<i64>,
+    }
+}
+impl OneOfOverlapPricedOnly {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { name: None, price: None }
+    }
+}
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetReportOk {
@@ -4497,9 +4559,9 @@ impl PageProperties {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CropVariants {
     String(String),
-    Value1(CropValue1),
+    Offset(CropOffset),
 }
-::honig::union_serialize!(CropVariants { String, Value1 });
+::honig::union_serialize!(CropVariants { Offset, String });
 impl<'de> serde::Deserialize<'de> for CropVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <::honig::__private::Content<
@@ -4509,22 +4571,22 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
         let mut first: Option<String> = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
-        if fit_0 {
-            match v.decode_ref::<String>() {
+        {
+            match v.decode_ref::<CropOffset>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::String(x));
+                    found.get_or_insert(Self::Offset(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
                 }
             }
         }
-        {
-            match v.decode_ref::<CropValue1>() {
+        if fit_0 {
+            match v.decode_ref::<String>() {
                 Ok(x) => {
                     matches += 1;
-                    found.get_or_insert(Self::Value1(x));
+                    found.get_or_insert(Self::String(x));
                 }
                 Err(e) => {
                     first.get_or_insert(e.to_string());
@@ -4554,9 +4616,9 @@ impl From<String> for CropVariants {
         Self::String(branch)
     }
 }
-impl From<CropValue1> for CropVariants {
-    fn from(branch: CropValue1) -> Self {
-        Self::Value1(branch)
+impl From<CropOffset> for CropVariants {
+    fn from(branch: CropOffset) -> Self {
+        Self::Offset(branch)
     }
 }
 ::honig::object! {
@@ -5057,7 +5119,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain CropValue1Object1 => super::CropValue1Object1;
+        plain CropOffsetPoint => super::CropOffsetPoint;
         required {}
         optional {
             x(x): i64 = "x" => some, None,
@@ -5066,7 +5128,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain OverlapName => super::OverlapName;
+        plain OverlapNamed => super::OverlapNamed;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -5074,7 +5136,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain OverlapObject1 => super::OverlapObject1;
+        plain OverlapPriced => super::OverlapPriced;
         required {}
         optional {
             name(name): String = "name" => some, None,
@@ -5083,11 +5145,36 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        PricedOverlapObject1 => super::PricedOverlapObject1;
+        plain PricedOverlapNamedAmount => super::PricedOverlapNamedAmount;
+        required {}
+        optional {
+            name(name): String = "name" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        PricedOverlapAmount => super::PricedOverlapAmount;
         required {}
         optional {
             name(name): String = "name" => some, None,
             amount(amount): ::honig::Decimal = "amount" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain OneOfOverlapNamedOnly => super::OneOfOverlapNamedOnly;
+        required {}
+        optional {
+            name(name): String = "name" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain OneOfOverlapPricedOnly => super::OneOfOverlapPricedOnly;
+        required {}
+        optional {
+            name(name): String = "name" => some, None,
+            price(price): i64 = "price" => some, None,
         }
         fixed {}
     }
