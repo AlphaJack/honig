@@ -354,3 +354,13 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
         }
     })
 }
+
+#[cfg(test)]
+mod tests {
+    /// The check of a scheme is `verify_` and the snake case of its variant.
+    #[test]
+    fn a_verify_method_is_named_after_its_variant() {
+        assert_eq!(super::verify_name("Pat").to_string(), "verify_pat");
+        assert_eq!(super::verify_name("ApiKey").to_string(), "verify_api_key");
+    }
+}
