@@ -88,4 +88,4 @@ Where does the name `Gone` come from? From the status. `410` has the reason phra
 
 Edit the description, generate, fix the compile errors. That's all there is to it.
 
-From here, the [guides](types.md) explain each part in depth. Pick the one you need.
+Next: the [guides](types.md) explain each part in depth. Pick the one you need.
