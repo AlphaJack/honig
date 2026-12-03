@@ -62,7 +62,7 @@ async fn every_product(
 async fn serve(shop: Shop) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    let app = api::Server::new(shop).into_router();
+    let app = axum::Router::new().fallback_service(api::Server::new(shop).into_service());
     tokio::spawn(async move { axum::serve(listener, app).await });
     base_url
 }

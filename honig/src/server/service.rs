@@ -194,7 +194,7 @@ impl<O: Operations, L> Server<O, L> {
     /// The layer goes inside the layers added before. The first one added is the outermost, as with the
     /// `ServiceBuilder` of tower. Pass one `ServiceBuilder` to see the order top to bottom.
     ///
-    /// A layer added here and a layer on the axum `Router` that `into_router` returns differ:
+    /// A layer added here and a layer on the axum `Router` that serves the server differ:
     ///
     /// | | `operation_layer` | `Router::layer` of axum |
     /// |---|---|---|
@@ -249,25 +249,6 @@ impl<O: Operations, L> Server<O, L> {
         let shared = Arc::new(Shared { ops: self.ops, config: self.config });
         let stack = self.layer.layer(Endpoint { shared: Arc::clone(&shared) });
         ApiService { shared, stack }
-    }
-
-    /// Returns an axum `Router` with a route per path template. Merge it next to your own routes or `nest` it under a
-    /// prefix. Paths that it does not declare fall through to the fallback of your router.
-    #[cfg(feature = "axum")]
-    pub fn into_router(self) -> axum::Router
-    where
-        L: Layer<Endpoint<O>>,
-        L::Service: Service<Request, Response = Response> + Clone + Send + Sync + 'static,
-        <L::Service as Service<Request>>::Error: Into<ApiError>,
-        <L::Service as Service<Request>>::Future: Send + 'static,
-    {
-        let service = self.into_service();
-        service
-            .shared
-            .ops
-            .paths()
-            .iter()
-            .fold(axum::Router::new(), |router, path| router.route_service(path, service.clone()))
     }
 }
 

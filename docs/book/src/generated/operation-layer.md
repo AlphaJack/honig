@@ -5,7 +5,7 @@ Adds a tower layer between routing and the operations.
 The layer goes inside the layers added before. The first one added is the outermost, as with the
 `ServiceBuilder` of tower. Pass one `ServiceBuilder` to see the order top to bottom.
 
-A layer added here and a layer on the axum `Router` that `into_router` returns differ:
+A layer added here and a layer on the axum `Router` that serves the server differ:
 
 | | `operation_layer` | `Router::layer` of axum |
 |---|---|---|

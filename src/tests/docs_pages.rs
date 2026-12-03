@@ -82,7 +82,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         &service,
         "pub struct Server",
         "impl<O: Operations, L> Server<O, L> {",
-        &["operation_layer", "into_service", "into_router"],
+        &["operation_layer", "into_service"],
     )?;
     let runtime = read(&runtime_toml)?;
     let reconnect = read(&reconnect_rs)?;
