@@ -665,22 +665,7 @@ mod tests {
 
     /// A field as the generator writes one. It has the same name in XML and JSON.
     const fn field(name: &'static str) -> XmlField<XmlNode> {
-        XmlField {
-            wire: name,
-            name,
-            prefix: "",
-            attribute: false,
-            text: false,
-            list: false,
-            wrapped: false,
-            required: false,
-            item: name,
-            child: None,
-            cdata: false,
-            inline: false,
-            nullable: false,
-            object: false,
-        }
+        XmlField::new(name)
     }
 
     static LINE: XmlNode = XmlNode { name: "line", namespace: "", prefix: "", fields: &[field("sku"), field("qty")] };
@@ -852,5 +837,47 @@ mod tests {
         }
         let boxed: Boxed = agreed("<box/>", &BOX).expect("streamed");
         assert_eq!(boxed, Boxed { id: serde_json::Value::Null, lines: vec![] });
+    }
+
+    /// Character and predefined references are their text. An entity that a DTD would define stays as written.
+    #[test]
+    fn references_are_their_text() {
+        let o: Order =
+            agreed(r#"<order id="1"><note>&lt;&#x41;&#66;&amp;&custom;</note></order>"#, &ORDER).expect("streamed");
+        assert_eq!(o.note.as_deref(), Some("<AB&&custom;"));
+    }
+
+    static NOTE: XmlNode = XmlNode {
+        name: "n",
+        namespace: "",
+        prefix: "",
+        fields: &[XmlField { text: true, cdata: true, ..field("note") }],
+    };
+
+    /// The text of an element in a `nodeType: cdata` field is its CDATA sections alone: the whitespace that pretty-prints
+    /// them is no text.
+    #[test]
+    fn a_cdata_field_keeps_only_its_sections() {
+        #[derive(Debug, PartialEq, Deserialize)]
+        struct Note {
+            note: String,
+        }
+        let body = "<n>\n  <![CDATA[a<b]]>\n  <![CDATA[ & c]]>\n</n>";
+        assert_eq!(agreed::<Note>(body, &NOTE).expect("streamed").note, "a<b & c");
+    }
+
+    /// A shape of more fields than one bit each can mark: a field past the 128th still counts once, and its repeat
+    /// still gives up.
+    #[test]
+    fn a_field_past_the_128th_is_seen_too() {
+        let names: Vec<&'static str> = (0..130).map(|i| &*format!("f{i}").leak()).collect();
+        let fields: Vec<XmlField<XmlNode>> = names.iter().map(|n| field(n)).collect();
+        let node: &'static XmlNode =
+            Box::leak(Box::new(XmlNode { name: "m", namespace: "", prefix: "", fields: fields.leak() }));
+        let body = |last: &str| {
+            format!("<m>{}{last}</m>", names.iter().map(|n| ["<", n, ">1</", n, ">"].concat()).collect::<String>())
+        };
+        assert_eq!(agreed::<Bag>(&body(""), node).map(|b| b.len()), Some(130));
+        assert_eq!(agreed::<Bag>(&body("<f129>2</f129>"), node), None, "a repeat past the 128th");
     }
 }
