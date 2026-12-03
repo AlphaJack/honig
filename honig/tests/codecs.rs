@@ -186,14 +186,8 @@ fn unique_items_compare_as_json_values() {
     assert!(unique(&[json!([1, 2]), json!([2, 1])]), "array order matters");
 }
 
-/// A body that arrives one byte at a time: every split point a network can produce.
-fn byte_by_byte(body: &[u8]) -> ByteStream {
-    let bytes: Vec<_> = body.iter().map(|b| Ok(Bytes::from(vec![*b]))).collect();
-    ByteStream::chunks(futures_util::stream::iter(bytes), None)
-}
-
 fn streamed(body: &[u8], framing: Framing) -> Vec<Value> {
-    let mut items = ItemStream::<Value>::new(Some(200), byte_by_byte(body), framing);
+    let mut items = ItemStream::<Value>::new(Some(200), arriving(body.iter().map(|b| vec![*b]), false), framing);
     let mut out = vec![];
     while let Some(item) = block_on(items.next()) {
         out.push(item.unwrap());
@@ -217,7 +211,7 @@ fn multipart_split_at_every_byte_matches_the_whole_body() {
     let body = b"preamble\r\n--b0und\r\nContent-Type: application/json\r\n\r\n{\"n\":1}\r\n--b0und\r\n\
                  Content-Type: text/plain\r\n\r\ntwo\r\n--b0und\r\nContent-Type: application/json\r\n\r\n[3]\r\n\
                  --b0und--\r\nepilogue";
-    let mut items = ItemStream::<Value>::multipart(Some(200), byte_by_byte(body), ct);
+    let mut items = ItemStream::<Value>::multipart(Some(200), arriving(body.iter().map(|b| vec![*b]), false), ct);
     let mut streamed = vec![];
     while let Some(item) = block_on(items.next()) {
         streamed.push(item.unwrap());
@@ -466,8 +460,9 @@ fn a_decimal_keeps_its_digits_in_a_form_and_a_multipart_part() {
 }
 
 /// Body pieces and then, when `open`, a connection that stays open.
-fn arriving(pieces: Vec<String>, open: bool) -> ByteStream {
-    let pieces = futures_util::stream::iter(pieces.into_iter().map(|p| Ok(Bytes::from(p))));
+fn arriving(pieces: impl IntoIterator<Item = impl Into<Bytes>>, open: bool) -> ByteStream {
+    let pieces: Vec<_> = pieces.into_iter().map(|p| Ok(p.into())).collect();
+    let pieces = futures_util::stream::iter(pieces);
     if open {
         ByteStream::chunks(pieces.chain(futures_util::stream::pending()), None)
     } else {
