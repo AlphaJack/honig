@@ -20,7 +20,7 @@ Depend on the same major version of a library as Honig does. [Cargo features](fe
 `into_router()` returns an axum `Router` with one route per path template. Merge it next to your own routes or nest it under a prefix.
 
 ```rust
-{{#include ../../../examples/shop/src/main.rs:server}}
+{{#include ../../../examples/shop/src/cli.rs:server}}
 ```
 
 A path that the description doesn't declare falls through to the fallback of the router, which answers a bare `404` outside the span of a request. To answer such a path in your error schema, serve the whole server as the fallback of a router. One server is enough: routes of your own added with `.route(..)` still win over it.

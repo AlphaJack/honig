@@ -2,6 +2,7 @@
 //! handles the internal API and `public.rs` the public one.
 
 pub mod api;
+pub mod cli;
 mod internal;
 mod public;
 

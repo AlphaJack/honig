@@ -74,9 +74,9 @@ Generate and build again:
 $ cargo honig generate
 $ cargo check --all-targets
 error[E0004]: non-exhaustive patterns: `shop::api::internal::operations::get_product::Response::Gone` not covered
-   --> examples/shop/src/main.rs:165:11
+   --> examples/shop/src/cli.rs:169:11
     |
-165 |     match client.get_product(ops::get_product::Params::new(id)).await? {
+169 |     match client.get_product(ops::get_product::Params::new(id)).await? {
     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `shop::api::internal::operations::get_product::Response::Gone` not covered
 ```
 

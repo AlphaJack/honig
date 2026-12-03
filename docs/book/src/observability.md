@@ -35,7 +35,7 @@ The shop's layer keeps the fields of the span and of every event inside it, and 
 The shop's server installs it once:
 
 ```rust
-{{#include ../../../examples/shop/src/main.rs:telemetry}}
+{{#include ../../../examples/shop/src/cli.rs:telemetry}}
 ```
 
 The [tutorial](tutorial-server.md#run-it) shows a record.
