@@ -3,13 +3,13 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
-use super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
+use super::syntax::{doc_opt, docs, has_float, holds, ident, lit, ty};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::Name;
-use crate::ir::types::{Checked, Field, Format, Kind, Struct, Ty, TypeDef, TypeId};
+use crate::ir::types::{Access, Checked, Field, Format, Kind, Struct, Ty, TypeDef, TypeId};
 
 mod access;
 mod defaults;
@@ -44,8 +44,9 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
             continue;
         }
         let name = type_ident(&def.name);
+        let doc = type_doc(space, id);
         if let Some(&first) = aliases.get(&i) {
-            let (doc, first) = (doc_opt(def.doc.as_deref()), type_ident(&space.types.defs[first].name));
+            let first = type_ident(&space.types.defs[first].name);
             // A unit struct is a value too: `use` brings in both, where `type` brings in only the type.
             if matches!(def.kind, Kind::Const(_)) {
                 items.push(quote! { #doc pub use #first as #name; });
@@ -62,32 +63,31 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
         let attrs = quote!(#derive #deprecated);
         match &def.kind {
             Kind::Struct(s) => {
-                structure(&mut items, space, id, s, &attrs);
+                structure(&mut items, &doc, space, id, s, &attrs);
                 builders.push(builder(space, &name, &name, s));
                 builders_name_types |= names_types(space, s);
                 if xml {
                     items.push(xml_shape(space, def, s));
                 }
             }
-            Kind::StrEnum(values) => str_enum(&mut items, def, values),
-            Kind::IntEnum(values) => int_enum(&mut items, def, values),
-            Kind::Const(value) => constant(&mut items, def, value),
+            Kind::StrEnum(values) => str_enum(&mut items, &doc, def, values),
+            Kind::IntEnum(values) => int_enum(&mut items, &doc, def, values),
+            Kind::Const(value) => constant(&mut items, &doc, def, value),
             Kind::Checked(c) => {
-                checked_type(&mut items, space, id, def, c);
+                checked_type(&mut items, &doc, space, id, def, c);
                 if let Some((b, names_types)) = checked_builder(space, &name, c) {
                     builders.push(b);
                     builders_name_types |= names_types;
                 }
             }
-            Kind::Union(u) => union(&mut items, space, space.cyclic(id), def, u),
+            Kind::Union(u) => union(&mut items, &doc, space, space.cyclic(id), def, u),
             Kind::Alias(t) => {
-                let doc = doc_opt(def.doc.as_deref());
                 let t = ty(space, t, false);
                 items.push(quote! { #doc pub type #name = #t; });
             }
-            Kind::Newtype(t) if def.json_string => json_string(&mut items, space, def, t),
+            Kind::Newtype(t) if def.json_string => json_string(&mut items, &doc, space, def, t),
             Kind::Newtype(t) => {
-                newtype(&mut items, space, id, def, t);
+                newtype(&mut items, &doc, space, id, def, t);
             }
             Kind::Pending => {}
         }
@@ -102,6 +102,33 @@ pub(super) fn emit(api: &crate::ir::Api, space: &Space<'_>, opts: &crate::emit::
     let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary may build none of the types by hand")]));
     let builders = builders_mod(&builders, builders_name_types);
     quote! { #header #(#items)* #builders }
+}
+
+/// The doc of type `id`: for a type that splits by direction, a line that says its direction and links the other type
+/// with the properties that only one of them has, then the text of the description.
+fn type_doc(space: &Space<'_>, id: TypeId) -> TokenStream {
+    let own = doc_opt(space.types.get(id).doc.as_deref());
+    let Some((twin, request)) = space.twin(id) else { return own };
+    let (base, req) = if request { (twin, id) } else { (id, twin) };
+    let only = |of: TypeId, access: Access| -> Vec<String> {
+        let Kind::Struct(s) = &space.types.get(of).kind else { return vec![] };
+        s.fields.iter().filter(|f| f.access == access).map(|f| format!("`{}`", f.wire)).collect()
+    };
+    let (read_only, write_only) = (only(base, Access::ReadOnly), only(req, Access::WriteOnly));
+    // What the other type has that this one lacks, and the reverse.
+    let (more, fewer) = if request { (read_only, write_only) } else { (write_only, read_only) };
+    let mut differences = vec![];
+    for (has, names) in [("with", &more), ("without", &fewer)] {
+        if let Some(access) = names.first().map(|_| if (has == "with") == request { "readOnly" } else { "writeOnly" }) {
+            differences.push(format!(", {has} {} (`{access}`)", names.join(", ")));
+        }
+    }
+    let (this, other) = if request { ("request", "A response") } else { ("response", "A request") };
+    let other_name = type_name(&space.types.get(twin).name);
+    let paragraph = if own.is_empty() { "" } else { "\n\n" };
+    let line =
+        docs(&format!("What a {this} carries. {other} carries [`{other_name}`]{}.{paragraph}", differences.concat()));
+    quote!(#line #own)
 }
 
 /// Inlines types declared as an alias of an identical earlier one (one inline schema per operation): index to the
@@ -673,10 +700,16 @@ fn extra_inits(s: &Struct, extra: &proc_macro2::Ident) -> Option<TokenStream> {
 }
 
 /// Adds the struct of the object type `id` with `attrs`, and the items that go with it.
-fn structure(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, s: &Struct, attrs: &TokenStream) {
+fn structure(
+    items: &mut Vec<TokenStream>,
+    doc: &TokenStream,
+    space: &Space<'_>,
+    id: TypeId,
+    s: &Struct,
+    attrs: &TokenStream,
+) {
     let def = space.types.get(id);
     let name = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     // `..Default::default()` keeps struct literals compiling when a later
     // description adds an optional field.
     // Spec defaults: a `default_<field>` per field for serde and a `Default`
@@ -957,9 +990,8 @@ fn many_arguments(count: usize) -> Option<TokenStream> {
 }
 
 /// Emits a newtype carried as JSON text inside a string.
-fn json_string(items: &mut Vec<TokenStream>, space: &Space<'_>, def: &TypeDef, t: &Ty) {
+fn json_string(items: &mut Vec<TokenStream>, doc: &TokenStream, space: &Space<'_>, def: &TypeDef, t: &Ty) {
     let name = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     let eq = (!has_float(space, t)).then(|| quote!(Eq,));
     let t = ty(space, t, false);
     items.push(quote! {
@@ -971,9 +1003,8 @@ fn json_string(items: &mut Vec<TokenStream>, space: &Space<'_>, def: &TypeDef, t
 }
 
 /// Emits a closed integer enum with one variant per listed value. Any other value fails to parse or decode.
-fn int_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[(Name, i64)]) {
+fn int_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &TypeDef, values: &[(Name, i64)]) {
     let n = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     let names: Vec<_> = values.iter().map(|(v, _)| pascal_ident(v)).collect();
     let nums: Vec<_> = values.iter().map(|(_, x)| proc_macro2::Literal::i64_unsuffixed(*x)).collect();
     let allowed = lit(&one_of(values.iter().map(|(_, v)| v.to_string())));
@@ -1013,9 +1044,8 @@ fn int_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[(Name, i64)])
 }
 
 /// Emits `pub struct Name(pub T);` that is transparent on the wire.
-fn newtype(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, def: &TypeDef, t: &Ty) {
+fn newtype(items: &mut Vec<TokenStream>, doc: &TokenStream, space: &Space<'_>, id: TypeId, def: &TypeDef, t: &Ty) {
     let name = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     let derive = derives(space, id, false);
     // A library type has its text checked before the library parses it.
     let read = holds_text(space, t).map(|h| {
@@ -1122,9 +1152,15 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constra
 /// Emits a checked newtype: a scalar that only `TryFrom` and decoding build. Both check the keywords of its schema and
 /// return the first that the value breaks. The impls shared by every checked type of one base are a macro (see
 /// `checked_macros`).
-fn checked_type(items: &mut Vec<TokenStream>, space: &Space<'_>, id: TypeId, def: &TypeDef, c: &Checked) {
+fn checked_type(
+    items: &mut Vec<TokenStream>,
+    doc: &TokenStream,
+    space: &Space<'_>,
+    id: TypeId,
+    def: &TypeDef,
+    c: &Checked,
+) {
     let n = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     let path = quote!(&::honig::InstanceLocation::Root);
     let base = ty(space, &c.base, false);
     let kind = Base::of(c);
@@ -1276,9 +1312,8 @@ fn reads_json(subschemas: Option<&TokenStream>, checks: &TokenStream) -> bool {
 }
 
 /// Returns a `const`. It is a unit struct that encodes to the value and decodes only it.
-fn constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serde_json::Value) {
+fn constant(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &TypeDef, value: &serde_json::Value) {
     let n = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     let (ty, v) = match value {
         serde_json::Value::String(x) => {
             let x = lit(x);

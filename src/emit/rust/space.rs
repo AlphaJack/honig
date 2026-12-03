@@ -20,6 +20,20 @@ pub(crate) struct Space<'a> {
     sizes: Vec<usize>,
     /// Which definitions lie on a cycle of references by `TypeId`.
     cyclic: Vec<bool>,
+    /// The other type of each definition that splits by direction, by `TypeId`, and whether this one is the request's.
+    twins: Vec<Option<(TypeId, bool)>>,
+}
+
+/// The other type of each definition that splits by direction, and whether it is the request's: see [`Space::twin`].
+fn twins(types: &TypeSpace) -> Vec<Option<(TypeId, bool)>> {
+    let mut twins = vec![None; types.defs.len()];
+    for (base, request) in types.request_of.iter().enumerate() {
+        if let Some(request) = *request {
+            twins[base] = Some((request, false));
+            twins[request.0] = Some((TypeId(base), true));
+        }
+    }
+    twins
 }
 
 /// Returns the mark of the definition `id` in `marks`, one per `TypeId`.
@@ -72,7 +86,14 @@ impl<'a> Space<'a> {
             kinds: types.kinds(),
             sizes: def_sizes(types),
             cyclic: on_cycle(&types.defs),
+            twins: twins(types),
         }
+    }
+
+    /// The other type of `id` when it splits by direction ([`TypeSpace::split_directions`]), and whether `id` is the
+    /// type of a request.
+    pub(crate) fn twin(&self, id: TypeId) -> Option<(TypeId, bool)> {
+        self.twins.get(id.0).copied().flatten()
     }
 
     /// Returns `ty` with every alias in it replaced by the type that it names: `Vec<Sku>` is `Vec<String>` when
