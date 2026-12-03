@@ -66,17 +66,15 @@ async fn one_struct_owns_clients_of_different_transports() {
 }
 
 // ANCHOR: not-modified
-/// The product `id` or `None` when the copy tagged `etag` is still current.
+/// The product `id`, or `NotModified` when the copy tagged `etag` is still current.
 async fn product_if_changed(
     client: &api::Client,
     id: i64,
-    etag: &str,
-) -> Result<Option<ops::get_product::Response>, api::ClientError> {
-    let params = ops::get_product::Params { if_none_match: Some(etag.to_owned()), ..ops::get_product::Params::new(id) };
-    Ok(match client.get_product(params).await? {
-        ops::get_product::Response::NotModified { .. } => None,
-        other => Some(other),
-    })
+    etag: String,
+) -> Result<ops::get_product::Response, api::ClientError> {
+    let mut params = ops::get_product::Params::new(id);
+    params.if_none_match = Some(etag);
+    client.get_product(params).await
 }
 // ANCHOR_END: not-modified
 
@@ -99,21 +97,26 @@ async fn a_304_says_the_held_copy_is_current() {
     let id = added(&client).await.id();
     let read = client.get_product(ops::get_product::Params::new(id)).await.unwrap();
     let ops::get_product::Response::Ok { etag: Some(etag), .. } = read else { panic!("no ETag: {read:?}") };
-    assert_eq!(product_if_changed(&client, id, &etag).await.unwrap(), None);
-    assert!(product_if_changed(&client, id, r#""other""#).await.unwrap().is_some(), "another version");
+    let current = product_if_changed(&client, id, etag).await.unwrap();
+    assert_matches!(current, ops::get_product::Response::NotModified { .. });
+    let changed = product_if_changed(&client, id, r#""other""#.to_owned()).await.unwrap();
+    assert_matches!(changed, ops::get_product::Response::Ok { .. }, "another version");
 }
 
 // ANCHOR: params
-/// At most ten products from `cursor` on. The builder sets each parameter by its name. Each call borrows `params`,
-/// so the second attempt after a failed connection sends the same value.
+/// At most `limit` products from `cursor` on. Each call borrows `params`, so the second attempt after a failed
+/// connection sends the same value.
 async fn page(
     client: &api::Client,
-    cursor: &str,
-) -> Result<ops::list_products::Response, Box<dyn std::error::Error + Send + Sync>> {
-    let params = ops::list_products::Params::builder().limit(10).cursor(cursor).build()?;
+    limit: types::ListProductsLimit,
+    cursor: String,
+) -> Result<ops::list_products::Response, api::ClientError> {
+    let mut params = ops::list_products::Params::new();
+    params.limit = Some(limit);
+    params.cursor = Some(cursor);
     match client.list_products(&params).await {
-        Err(api::ClientError::Transport(_)) => Ok(client.list_products(&params).await?),
-        other => Ok(other?),
+        Err(api::ClientError::Transport(_)) => client.list_products(&params).await,
+        other => other,
     }
 }
 // ANCHOR_END: params
@@ -124,7 +127,7 @@ async fn the_builder_sets_each_parameter_by_its_name() {
         assert_eq!(req.uri().query(), Some("cursor=5&limit=10"));
         std::future::ready(json(200, &serde_json::json!([])))
     });
-    let listed = page(&client, "5").await.unwrap();
+    let listed = page(&client, 10.try_into().unwrap(), "5".to_owned()).await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
 }
 
