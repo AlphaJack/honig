@@ -18,7 +18,7 @@ use e2e::{
     v32_xml as xml,
 };
 
-use super::cost;
+use crate as cost;
 
 /// What a client ends with, the same for both sides. Only [`same_answer`] compares it.
 #[derive(Debug, PartialEq)]
@@ -69,10 +69,8 @@ impl Kind {
 pub struct Trip {
     pub kind: Kind,
     /// At most how many times the allocations of the baseline.
-    #[allow(dead_code, reason = "only the allocation bench uses it")]
     pub max_allocs: f64,
     /// At most how many times the time of the baseline in a release build.
-    #[allow(dead_code, reason = "only the time bench uses it")]
     pub max_time: f64,
 }
 

@@ -5,8 +5,8 @@
 
 use std::time::{Duration, Instant};
 
-#[path = "../cost/mod.rs"]
-mod cost;
+#[global_allocator]
+static GLOBAL: bench_support::counting::Counting = bench_support::counting::Counting;
 
 /// Pairs of rounds, one of each side in turn. The median ratio of a pair counts: a stall moves it least.
 const ROUNDS: usize = 15;

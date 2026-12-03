@@ -10,10 +10,9 @@ use honig::Bytes;
 use honig::ReqwestTransport;
 use honig::http::Request;
 
-#[path = "../cost/mod.rs"]
-mod cost;
-#[path = "../cost/roundtrip.rs"]
-mod roundtrip;
+#[global_allocator]
+static GLOBAL: bench_support::counting::Counting = bench_support::counting::Counting;
+use cost::roundtrip;
 
 /// Those of a roundtrip: the slot of the body that the generated client sends too.
 const ROUNDTRIP_LOCKS: u64 = cost::SERVER_LOCKS + 1;
