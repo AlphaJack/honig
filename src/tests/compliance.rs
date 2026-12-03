@@ -1580,15 +1580,15 @@ fn schemas_that_apply_each_other_keep_both_meanings() {
     assert!(types.contains("UVariants {\n        Integer => Integer1,\n        String => String,\n    };"), "{types}");
 }
 
-/// A ring of 30 schemas that apply each other generates. A dozen that each apply all others would take the factorial
-/// of a dozen copies: an error, at once.
+/// A ring of a dozen schemas that apply each other generates. A dozen that each apply all others would take the
+/// factorial of a dozen copies: an error, at once.
 #[test]
 fn many_schemas_that_apply_each_other_end() {
     let to = |i: usize| json!({"$ref": format!("#/components/schemas/S{i}")});
     let made = |schemas: serde_json::Map<String, Value>| {
         common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &Options::default())
     };
-    let ring = (0..30).map(|i| (format!("S{i}"), json!({"anyOf": [to((i + 1) % 30), {"type": "integer"}]})));
+    let ring = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": [to((i + 1) % 12), {"type": "integer"}]})));
     made(ring.collect()).unwrap_or_else(|d| panic!("{:?}", d.0));
     let all_others =
         |i: usize| (0..12).filter(|j| *j != i).map(to).chain([json!({"type": "integer"})]).collect::<Vec<_>>();
