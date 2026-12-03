@@ -1,5 +1,7 @@
 //! The cost of a roundtrip: business code calls a client, the request crosses a server to its handler and the answer
-//! comes back decoded into a value. The generated client over the generated server (`head`) against a hand-rolled
+//! comes back decoded into a value.
+//!
+//! The generated client over the generated server (`head`) against a hand-rolled
 //! client over the hand-rolled baseline (`base`). Each client sends through the axum router of its server, in the
 //! process: no socket adds noise. The values that the clients send are built once, before any call, as business code
 //! keeps them.
@@ -21,30 +23,42 @@ use e2e::{
 use crate as cost;
 
 /// What a client ends with, the same for both sides. Only [`same_answer`] compares it.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum Seen {
     /// A status without a body.
     Done,
     /// The bytes and chunks that an upload counted.
     Counted(i64, i64),
+    /// The body of a download.
     Bytes(Vec<u8>),
+    /// The entries of a manifest.
     Names(Vec<String>),
+    /// The hive and jars of each event.
     Hives(Vec<(String, i64)>),
     /// The id, recipient and parcels of a shipment.
     Shipment(i64, String, Vec<(String, Option<i64>)>),
 }
 
 /// A kind of roundtrip: a kind of path of `cost::paths`.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum Kind {
+    /// A file streamed up.
     Upload,
+    /// A scan in a multipart form, its part in base64.
     MultipartB64,
+    /// A file streamed down.
     Download,
+    /// The manifest fetched as JSON.
     JsonGet,
+    /// The manifest replaced as JSON.
     JsonPut,
+    /// Hive events as server-sent events.
     Sse,
+    /// Hive events as JSON Lines.
     Jsonl,
+    /// A shipment sent as XML and echoed.
     Xml,
+    /// A customer added from a URL-encoded form.
     Form,
 }
 
@@ -66,7 +80,9 @@ impl Kind {
 }
 
 /// One kind of roundtrip and its budgets against its baseline, set as `cost::Path` sets them.
+#[derive(Debug)]
 pub struct Trip {
+    /// The kind of roundtrip.
     pub kind: Kind,
     /// At most how many times the allocations of the baseline.
     pub max_allocs: f64,
@@ -106,6 +122,12 @@ pub struct Head {
     replace_manifest: dl::api::operations::replace_manifest::Params,
 }
 
+impl std::fmt::Debug for Head {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Head").finish_non_exhaustive()
+    }
+}
+
 /// The hand-rolled client: the baseline router and the values that it sends.
 pub struct Base {
     router: Router,
@@ -114,6 +136,12 @@ pub struct Base {
     shipment: cost::Shipment,
     member: Member,
     manifest: Vec<String>,
+}
+
+impl std::fmt::Debug for Base {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Base").finish_non_exhaustive()
+    }
 }
 
 #[derive(serde::Serialize)]
@@ -140,6 +168,10 @@ fn parcels(size: usize) -> impl Iterator<Item = (String, i64)> {
 }
 
 /// Both clients with [`cost::SIZE`] set to `size`.
+///
+/// # Panics
+///
+/// When a client or a value that it sends cannot be built.
 pub fn at(size: usize) -> (Head, Base) {
     let (generated, baseline) = cost::at(size);
     let over = |prefix: &str| TowerTransport::new(generated.clone(), prefix).expect("a base URL");

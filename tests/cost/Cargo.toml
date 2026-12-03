@@ -5,8 +5,8 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
-# The default lints, as in `tests/e2e`, whose tests and benches it serves.
 [lints]
+workspace = true
 
 [dependencies]
 e2e = { path = "../e2e" }
