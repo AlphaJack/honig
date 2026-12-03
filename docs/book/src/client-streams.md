@@ -70,7 +70,7 @@ A description that declares a `Range` header and a `206` response lets a client 
 The `206` variant has the `Content-Range` that says which bytes came:
 
 ```rust
-{{#include ../../../tests/e2e/tests/lab.rs:resume}}
+{{#include ../../../tests/e2e/tests/internal/lab.rs:resume}}
 ```
 
 ### Upload

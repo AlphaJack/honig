@@ -13,6 +13,8 @@ use shop::api::internal::{self as api, operations as ops, server::StaffScope, ty
 use shop::api::public;
 use shop::{Label, Shop};
 
+mod lab;
+
 // ANCHOR: device-flow
 /// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile this polls until
 /// they did. Returns a client that sends their token.
