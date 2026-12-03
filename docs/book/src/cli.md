@@ -1,5 +1,7 @@
 # Command line
 
+Look up what each `cargo honig` command and option does.
+
 `cargo honig` has three commands. You'll use `generate` every day, `init` once per module and `validate` when a description misbehaves.
 
 ```text
@@ -104,3 +106,5 @@ Each diagnostic starts with a JSON pointer into the document, so you know where 
 Two options work with every command: `--manifest <PATH>` selects another `Cargo.toml`, and `--quiet` prints only errors.
 
 `--deny-warnings` is an option of `validate` and `generate`. It makes them fail on a warning as on an error, which is handy in CI. [OpenAPI upgrades](upgrading.md) lists the warnings that `--quiet` hides during an upgrade.
+
+Next: [descriptions and modules](project.md).

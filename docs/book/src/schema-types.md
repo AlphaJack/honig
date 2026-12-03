@@ -38,3 +38,5 @@ The Rust type of each schema. [Types](types.md) explains how to use them.
 | A type with `"null"`, such as `type: [string, "null"]` | `Option<T>`. See [Optional and nullable properties](types.md#optional-and-nullable-properties). |
 | A named schema of a single value, such as `Name: {type: string}` | A type alias: `type Name = String`. |
 | An empty schema `{}` | `serde_json::Value`. See [Untyped JSON](schema-rules.md#untyped-json). |
+
+Next: [schema rules](schema-rules.md).

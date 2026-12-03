@@ -19,3 +19,5 @@ This page lists what does change. `cargo honig generate` prints a warning for ea
 ## Every version
 
 {{#include generated/upgrade-any.md}}
+
+Next: [troubleshooting](troubleshooting.md).

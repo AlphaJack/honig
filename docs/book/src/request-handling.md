@@ -1,5 +1,7 @@
 # Request handling
 
+Find out what the server or the client does on its own in a given case.
+
 What the server and the client do by themselves, step by step and case by case.
 
 ## The steps of a request
@@ -27,3 +29,5 @@ An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme for a challe
 The stream behaves as the `EventSource` of a browser does. `ItemStream` is its type.
 
 {{#include generated/reconnect.md:5:}}
+
+Next: [server options](server-options.md).

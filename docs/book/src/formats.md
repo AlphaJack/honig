@@ -29,3 +29,5 @@ With `jiff` on, `time()` and `offset()` return the parts as `jiff` types.
 | `P0D` | accepts | writes it as `PT0S` |
 
 To calculate with a duration, parse its text with `jiff::Span`.
+
+Next: [request handling](request-handling.md).
