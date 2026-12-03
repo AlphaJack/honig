@@ -47,20 +47,11 @@ fn decode_as<T: DeserializeOwned>(status: Option<u16>, body: &[u8], node: &'stat
 /// or a boolean in the text of an element decodes the same. Objects and lists are decoded without a `Value`.
 struct XmlDe(Xml);
 
-/// A method for which only the text of an element has a meaning. `Coerce` decodes a leaf. An object or list goes
-/// through a `Value`. The `Value` reports why it does not fit.
-macro_rules! through_coerce {
-    ($($method:ident),*) => {$(
-        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
-            Coerce(self.0.into_value()).$method(v)
-        }
-    )*};
-}
-
 impl<'de> Deserializer<'de> for XmlDe {
     type Error = CoerceError;
 
-    through_coerce!(
+    deserialize_through!(
+        |this, v| Coerce(this.0.into_value()), v;
         deserialize_bool,
         deserialize_i8,
         deserialize_i16,

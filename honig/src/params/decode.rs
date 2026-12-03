@@ -442,14 +442,6 @@ macro_rules! text_num {
     };
 }
 
-macro_rules! text_forward {
-    ($($method:ident),*) => {
-        $(fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
-            self.coerce().$method(v)
-        })*
-    };
-}
-
 impl<'de> Deserializer<'de> for Text<'_> {
     type Error = CoerceError;
 
@@ -463,7 +455,8 @@ impl<'de> Deserializer<'de> for Text<'_> {
         v.visit_some(self)
     }
 
-    text_forward!(
+    deserialize_through!(
+        |this, v| this.coerce(), v;
         deserialize_any,
         deserialize_i128,
         deserialize_u128,

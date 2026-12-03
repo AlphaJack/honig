@@ -219,15 +219,6 @@ impl Form<'_> {
     }
 }
 
-/// A method for which a form is no object. The object of its fields says why it does not fit.
-macro_rules! through_object {
-    ($($method:ident),*) => {$(
-        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
-            self.object().$method(v)
-        }
-    )*};
-}
-
 impl<'de> Deserializer<'de> for Form<'_> {
     type Error = CoerceError;
 
@@ -286,7 +277,8 @@ impl<'de> Deserializer<'de> for Form<'_> {
         self.object().deserialize_enum(name, variants, v)
     }
 
-    through_object!(
+    deserialize_through!(
+        |this, v| this.object(), v;
         deserialize_bool,
         deserialize_i8,
         deserialize_i16,
