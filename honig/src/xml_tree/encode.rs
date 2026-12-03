@@ -1162,8 +1162,7 @@ mod tests {
                 if reversed {
                     fields.reverse();
                 }
-                let node: &'static XmlNode =
-                    Box::leak(Box::new(XmlNode { name: "k", namespace: "", prefix: "", fields: fields.leak() }));
+                let node = node_k(fields);
                 let mut written: Vec<&(&str, String, &str)> = pieces.iter().collect();
                 if reversed {
                     written.reverse();
@@ -1180,6 +1179,11 @@ mod tests {
         }
     }
 
+    /// The element `k` with `fields`, for as long as the test runs.
+    fn node_k(fields: Vec<XmlField<XmlNode>>) -> &'static XmlNode {
+        Box::leak(Box::new(XmlNode { name: "k", namespace: "", prefix: "", fields: fields.leak() }))
+    }
+
     /// A field that comes before one that the shape lists earlier, and an attribute after an element, stop the
     /// streamed writing: the element is written again in the order of the shape.
     #[test]
@@ -1190,11 +1194,7 @@ mod tests {
             a: i64,
         }
         let pair = Pair { b: "x".into(), a: 1 };
-        let written = |fields: Vec<XmlField<XmlNode>>| {
-            let node = XmlNode { name: "k", namespace: "", prefix: "", fields: fields.leak() };
-            let node: &'static XmlNode = Box::leak(Box::new(node));
-            super::body(&pair, node).unwrap()
-        };
+        let written = |fields: Vec<XmlField<XmlNode>>| super::body(&pair, node_k(fields)).unwrap();
         let declared = r#"<?xml version="1.0" encoding="UTF-8"?>"#;
         assert_eq!(written(vec![field("a"), field("b")]), format!("{declared}<k><a>1</a><b>x</b></k>"));
         let attribute = vec![XmlField { attribute: true, ..field("a") }, field("b")];
