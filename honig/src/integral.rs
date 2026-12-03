@@ -224,19 +224,11 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for Ints<A> {
     }
 }
 
-macro_rules! wrap {
-    ($($method:ident),*) => {$(
-        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, Self::Error> {
-            let Self(d) = self;
-            d.$method(Visit(v))
-        }
-    )*};
-}
-
 impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
     type Error = D::Error;
 
-    wrap!(
+    deserialize_through!(
+        |this, v| this.0, Visit(v);
         deserialize_any,
         deserialize_bool,
         deserialize_i8,
