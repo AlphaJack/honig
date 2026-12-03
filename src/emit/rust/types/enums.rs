@@ -780,20 +780,21 @@ pub(super) mod rtkind {
 
         /// The variant name of `::honig::__private::Kind`.
         pub(super) fn name(self) -> proc_macro2::Ident {
-            let path = self.path().to_string();
-            quote::format_ident!("{}", path.rsplit(' ').next().unwrap_or_default())
+            let name = match self {
+                Self::Null => "Null",
+                Self::Bool => "Bool",
+                Self::Integer => "Integer",
+                Self::Number => "Number",
+                Self::String => "String",
+                Self::Array => "Array",
+                Self::Object => "Object",
+            };
+            quote::format_ident!("{name}")
         }
 
         pub(super) fn path(self) -> TokenStream {
-            match self {
-                Self::Null => quote!(::honig::__private::Kind::Null),
-                Self::Bool => quote!(::honig::__private::Kind::Bool),
-                Self::Integer => quote!(::honig::__private::Kind::Integer),
-                Self::Number => quote!(::honig::__private::Kind::Number),
-                Self::String => quote!(::honig::__private::Kind::String),
-                Self::Array => quote!(::honig::__private::Kind::Array),
-                Self::Object => quote!(::honig::__private::Kind::Object),
-            }
+            let name = self.name();
+            quote!(::honig::__private::Kind::#name)
         }
     }
 }
