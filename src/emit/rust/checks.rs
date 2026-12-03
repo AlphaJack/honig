@@ -1337,4 +1337,42 @@ mod tests {
         assert_eq!(super::receiver(&quote!(a.b())).to_string(), "(a . b ())");
         assert_eq!(super::receiver(&quote!(*x)).to_string(), "(* x)");
     }
+
+    /// A `Copy` value behind a borrow drops its `&`. Any other expression is dereferenced.
+    #[test]
+    fn deref_drops_a_borrow() {
+        assert_eq!(super::deref(&quote!(&value)).to_string(), "value");
+        assert_eq!(super::deref(&quote!(self.n)).to_string(), quote!(*self.n).to_string());
+    }
+
+    /// An integer bound stays as written. A fraction rounds the way the bound needs, and one past every integer type
+    /// stays past it.
+    #[test]
+    fn a_bound_rounds_toward_its_integers() {
+        let n = |v: serde_json::Value| serde_json::from_value::<serde_json::Number>(v).unwrap();
+        assert_eq!(super::whole_bound(&n(serde_json::json!(-3)), true), -3);
+        assert_eq!(super::whole_bound(&n(serde_json::json!(2.5)), true), 3);
+        assert_eq!(super::whole_bound(&n(serde_json::json!(2.5)), false), 2);
+        assert_eq!(super::whole_bound(&n(serde_json::json!(1e40)), false), i128::MAX);
+        assert_eq!(super::whole_bound(&n(serde_json::json!(-1e40)), true), i128::MIN);
+    }
+
+    /// The integer multiples of a `multipleOf`: `2.5` allows the multiples of 5, `0.1` every integer and `30` its own.
+    /// Zero allows none.
+    #[test]
+    fn an_integer_modulus_keeps_the_factors_of_ten_it_needs() {
+        let modulus = |v: serde_json::Value| super::integer_modulus(&serde_json::from_value(v).unwrap());
+        assert_eq!(modulus(serde_json::json!(2.5)), Some(5));
+        assert_eq!(modulus(serde_json::json!(0.1)), Some(1));
+        assert_eq!(modulus(serde_json::json!(30)), Some(30));
+        assert_eq!(modulus(serde_json::json!(0)), None);
+    }
+
+    /// A `multipleOf` counts only when it is a positive number.
+    #[test]
+    fn only_a_positive_multiple_counts() {
+        let positive = |v: serde_json::Value| super::positive(Some(&serde_json::from_value(v).unwrap())).is_some();
+        assert!(positive(serde_json::json!(0.5)));
+        assert!(!positive(serde_json::json!(0)) && !positive(serde_json::json!(-2)));
+    }
 }
