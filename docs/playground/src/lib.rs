@@ -251,13 +251,16 @@ fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet
         pub async fn serve(addr: &str) -> std::io::Result<()> {
             let listener = tokio::net::TcpListener::bind(addr).await?;
             println!(#url);
-            let app = api::Server::new(MyApi::default()).into_router();
+            let app = api::Server::new(MyApi { db: Db }).into_router();
             axum::serve(listener, app).await
         }
 
-        /// The state that the handlers share, such as a database pool.
-        #[derive(Default)]
-        struct MyApi;
+        /// The state that the handlers share: each one reaches the database as `self.db`.
+        struct MyApi {
+            db: Db,
+        }
+
+        struct Db;
 
         impl api::Api for MyApi {
             #(#items)*
@@ -641,7 +644,14 @@ fn after_keyword(tokens: TokenStream) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::space_items;
+    use super::{server_code, space_items};
+
+    #[test]
+    fn the_server_state_holds_a_database_pool() {
+        let code = server_code(&syn::parse_quote!(pub trait Api {}), &[], &Default::default(), "");
+        assert!(code.contains("api::Server::new(MyApi { db: Db })"), "{code}");
+        assert!(code.contains("struct MyApi {\n    db: Db,\n}"), "{code}");
+    }
 
     #[test]
     fn a_blank_line_parts_the_items_of_an_impl() {
