@@ -882,4 +882,52 @@ mod tests {
         assert!(Body::from("").is_end_stream() && !Body::from("a").is_end_stream());
         assert!(!Body::from(pieces(&["a"])).is_end_stream());
     }
+
+    /// A failed chunk fails the whole body: a receiver never takes a short body for a whole one.
+    #[test]
+    fn a_failed_chunk_fails_the_body() {
+        let chunks = futures_util::stream::iter([Ok("ab"), Err("disk gone")]);
+        let collected = crate::block_on(Blob::try_stream(chunks).collect());
+        assert!(matches!(&collected, Err(crate::ClientError::Encode(e)) if e == "disk gone"), "{collected:?}");
+    }
+
+    /// A body with bytes in memory and more to come: the bytes come first, in a stream and in one buffer. Its size is
+    /// exact when the rest knows its length, else at least the bytes in memory.
+    #[test]
+    fn bytes_in_memory_come_before_the_rest() {
+        use http_body::Body as _;
+        let body = |rest: ByteStream| Body { bytes: bytes::Bytes::from_static(b"ab"), stream: rest };
+        assert_eq!(crate::block_on(body(pieces(&["c", "d"])).collect()).unwrap(), &b"abcd"[..]);
+        assert_eq!(crate::block_on(body(pieces(&["c"])).into_stream().collect_bytes()).unwrap(), &b"abc"[..]);
+        let hint = body(pieces(&["c"])).size_hint();
+        assert_eq!((hint.lower(), hint.upper()), (2, None));
+        let sized = Body {
+            bytes: bytes::Bytes::from_static(b"ab"),
+            stream: Blob::sized(1, futures_util::stream::iter(["c"])).into_body().into_stream(),
+        };
+        assert_eq!(sized.size_hint().exact(), Some(3));
+    }
+
+    /// A download that arrived in part with its head: those bytes first, then the rest, and the size of both.
+    #[test]
+    fn an_arrived_body_puts_its_first_bytes_first() {
+        let first = || bytes::Bytes::from_static(b"ab");
+        let sized = || ByteStream::chunks(futures_util::stream::iter([Ok(bytes::Bytes::from_static(b"c"))]), Some(1));
+        let blob = Blob::arrived(first(), sized());
+        assert_eq!(blob.clone().into_body().chunks().size(), Some(3));
+        assert_eq!(crate::block_on(blob.collect()).unwrap(), b"abc");
+        assert_eq!(Blob::arrived(first(), ByteStream::default()).into_bytes(), Some(b"ab".to_vec()), "all arrived");
+        assert!(Blob::arrived(bytes::Bytes::new(), sized()).is_streamed());
+    }
+
+    /// A request body that the adapter left unread arrives as a stream. Otherwise it is the bytes.
+    #[test]
+    fn a_received_body_streams_only_what_is_unread() {
+        let unread = pieces(&["a", "b"]);
+        let blob = Blob::received(std::borrow::Cow::Borrowed(b""), &unread);
+        assert_eq!(crate::block_on(blob.collect()).unwrap(), b"ab");
+        assert!(!unread.is_some(), "the source moved to the blob");
+        let read = Blob::received(std::borrow::Cow::Borrowed(b"ab"), &ByteStream::default());
+        assert_eq!(read.into_bytes(), Some(b"ab".to_vec()));
+    }
 }
