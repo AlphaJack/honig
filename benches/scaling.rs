@@ -1,8 +1,9 @@
 //! How the generator's cost grows with the description: a description of `n` bytes, as schemas and the operations
 //! that return them, must not cost more than `n^1.3` in any phase. The shapes: chains of `$ref`, of `anyOf`, of nested
-//! `oneOf`, of `allOf` and of `anyOf` with `unevaluatedProperties`, the first for a lenient client, and operations that
-//! repeat one nested inline schema. One run per size counts each phase (load, ir, emit, print) apart, so a phase that
-//! grows too fast shows by name. Counted by callgrind: see `tests/bench-support/src/callgrind.rs`.
+//! `oneOf`, of `allOf` and of `anyOf` with `unevaluatedProperties`, a ring of `anyOf`, the first for a lenient client,
+//! and operations that repeat one nested inline schema. One run per size counts each phase (load, ir, emit, print)
+//! apart, so a phase that grows too fast shows by name. Counted by callgrind: see
+//! `tests/bench-support/src/callgrind.rs`.
 
 #![expect(clippy::disallowed_methods, reason = "writes the description the generator loads")]
 
@@ -153,6 +154,18 @@ fn twin_chain(count: usize) -> Value {
 /// About how many bytes of description one operation of [`twin_chain`] needs.
 const TWIN_BYTES: usize = 410;
 
+/// Products whose `anyOf` contains the next product and an integer, the last the first: one ring as long as the
+/// description. Each applies the next on the same value, so the meaning of each comes from the whole ring.
+fn any_of_ring(count: usize) -> Value {
+    products(count, |i| {
+        let next = format!("#/components/schemas/Product{}", (i + 1) % count);
+        json!({"anyOf": [{"$ref": next}, {"type": "integer"}]})
+    })
+}
+
+/// About how many bytes of description one product of [`any_of_ring`] and its operation need.
+const RING_PRODUCT_BYTES: usize = 275;
+
 /// The phases of the generator in the order they run, each counted alone.
 const PHASES: &[&str] = &["load", "ir", "emit", "print"];
 
@@ -199,6 +212,11 @@ const PATHS: &[Phased] = &[
     Phased { name: "one_of", phases: PHASES, prepare: |size| run(|s| one_of_chain(s.div_ceil(PRODUCT_BYTES)), size) },
     Phased { name: "all_of", phases: PHASES, prepare: |size| run(|s| all_of_chain(s.div_ceil(PRODUCT_BYTES)), size) },
     Phased { name: "lenient_ref", phases: PHASES, prepare: |size| run_with(sized_ref, size, false) },
+    Phased {
+        name: "any_of_ring",
+        phases: PHASES,
+        prepare: |size| run(|s| any_of_ring(s.div_ceil(RING_PRODUCT_BYTES)), size),
+    },
     Phased {
         name: "unevaluated",
         phases: PHASES,
