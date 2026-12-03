@@ -17,6 +17,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use api::internal::operations::StaffScope;
 use api::public::operations::AccountScope;
+use std::sync::PoisonError;
 
 /// The bearer token of the staff when the shop is given no other: see [`Shop::with_token`].
 pub const TOKEN: &str = "secret";
@@ -95,7 +96,7 @@ impl Shop {
     #[must_use]
     pub fn with_session(self, session: &str, csrf: &str, account: &str) -> Self {
         let shopper = public::Shopper { session: digest(session), account: account.to_owned(), csrf: digest(csrf) };
-        self.sessions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(shopper.session, shopper);
+        self.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(shopper.session, shopper);
         self
     }
 
@@ -103,7 +104,7 @@ impl Shop {
     #[must_use]
     pub fn with_grant(self, token: &str, account: &str, scopes: &[AccountScope]) -> Self {
         let granted = Granted { value: account.to_owned(), scopes: scopes.to_vec() };
-        self.tokens.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(digest(token), granted);
+        self.tokens.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), granted);
         self
     }
 
@@ -111,7 +112,7 @@ impl Shop {
     #[must_use]
     pub fn with_staff_token(self, token: &str, member: &str, scopes: &[StaffScope]) -> Self {
         let granted = Granted { value: member.to_owned(), scopes: scopes.to_vec() };
-        self.staff.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(digest(token), granted);
+        self.staff.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), granted);
         self
     }
 
@@ -119,7 +120,7 @@ impl Shop {
     #[must_use]
     pub fn with_promo(self, code: &str, percent_off: u8, ends: honig::jiff::Timestamp) -> Self {
         let promo = public::Promo { percent_off, ends };
-        self.promos.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(code.to_owned(), promo);
+        self.promos.lock().unwrap_or_else(PoisonError::into_inner).insert(code.to_owned(), promo);
         self
     }
 
@@ -150,12 +151,12 @@ impl Shop {
 
     /// The jars in stock of each SKU.
     pub fn stock(&self) -> BTreeMap<String, i32> {
-        self.stock.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+        self.stock.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// The label of each SKU.
     pub fn labels(&self) -> BTreeMap<String, Label> {
-        self.labels.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+        self.labels.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 }
 

@@ -4,6 +4,7 @@ use std::pin::Pin;
 use std::task::{Context, Poll, ready};
 
 use crate::{ClientError, source::BodyError, source::BodySource, source::ReadAll};
+use std::fmt;
 
 /// Returns the `Content-Length` that a request declares. It sizes the buffer of its body.
 pub(crate) fn content_length(headers: &http::HeaderMap) -> Option<usize> {
@@ -72,7 +73,7 @@ pub(crate) struct Unread<B> {
 pub(crate) fn unread<B>(body: B, headers: &http::HeaderMap, limit: usize, http1: bool) -> crate::ByteStream
 where
     B: http_body::Body<Data = bytes::Bytes> + Send + Unpin + 'static,
-    B::Error: std::fmt::Display,
+    B::Error: fmt::Display,
 {
     let drain = Drain::new(if http1 { limit.saturating_mul(DRAIN_LIMITS) } else { 0 });
     crate::ByteStream::new(Unread { body, hint: content_length(headers), limit, seen: 0, drain })
@@ -81,7 +82,7 @@ where
 impl<B> BodySource for Unread<B>
 where
     B: http_body::Body<Data = bytes::Bytes> + Send + Unpin + 'static,
-    B::Error: std::fmt::Display,
+    B::Error: fmt::Display,
 {
     fn poll_piece(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<bytes::Bytes, ClientError>>> {
         let this = self.get_mut();
@@ -125,7 +126,7 @@ async fn read_body<B>(
 ) -> Result<bytes::Bytes, BodyError>
 where
     B: http_body::Body<Data = bytes::Bytes> + Unpin,
-    B::Error: std::fmt::Display,
+    B::Error: fmt::Display,
 {
     let known = hint.or_else(|| http_body::Body::size_hint(&body).exact().and_then(|n| usize::try_from(n).ok()));
     let (mut frames, mut joined, mut read) = (Vec::<bytes::Bytes>::new(), None::<Vec<u8>>, 0);
