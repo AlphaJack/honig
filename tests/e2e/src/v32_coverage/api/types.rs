@@ -655,6 +655,7 @@ impl From<PaymentLoan> for Payment {
     }
 }
 ::honig::object! {
+    /// What a response carries. A request carries [`ReceiptRequest`], without `number` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Receipt {
         pub number: String,
@@ -2916,6 +2917,7 @@ pub enum StoreCode {
     }
 );
 ::honig::object! {
+    /// What a response carries. A request carries [`TastingRequest`].
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Tasting {
         #[serde(
@@ -3735,6 +3737,7 @@ impl PaymentLoan {
     }
 }
 ::honig::object! {
+    /// What a response carries. A request carries [`TastingJudgesValueRequest`], without `signedAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingJudgesValue {
         #[serde(rename = "signedAt")]
@@ -3753,6 +3756,7 @@ impl TastingJudgesValue {
     }
 }
 ::honig::object! {
+    /// What a response carries. A request carries [`TastingLotRequest`], without `bottledAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingLot {
         #[serde(rename = "bottledAt")]
@@ -4421,6 +4425,7 @@ impl SealAllOf0 {
     }
 }
 ::honig::object! {
+    /// What a request carries. A response carries [`Receipt`], with `number` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ReceiptRequest {}
 }
@@ -4431,6 +4436,7 @@ impl ReceiptRequest {
     }
 }
 ::honig::object! {
+    /// What a request carries. A response carries [`Tasting`].
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingRequest {
         #[serde(
@@ -4454,6 +4460,7 @@ impl TastingRequest {
     }
 }
 ::honig::object! {
+    /// What a request carries. A response carries [`TastingJudgesValue`], with `signedAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingJudgesValueRequest {}
 }
@@ -4464,6 +4471,7 @@ impl TastingJudgesValueRequest {
     }
 }
 ::honig::object! {
+    /// What a request carries. A response carries [`TastingLot`], with `bottledAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingLotRequest {}
 }

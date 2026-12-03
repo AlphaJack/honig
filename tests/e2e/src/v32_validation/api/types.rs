@@ -1294,6 +1294,7 @@ impl ::honig::__private::XmlShape for NoOptions {
     }
 }
 ::honig::object! {
+    /// What a response carries. A request carries [`BadgeRequest`], without `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Badge {
         pub id: i64,
@@ -1326,6 +1327,7 @@ impl ::honig::__private::XmlShape for Badge {
     }
 }
 ::honig::object! {
+    /// What a response carries. A request carries [`LoginRequest`], with `password` (`writeOnly`), without `token` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Login {
         pub user: String,
@@ -3918,6 +3920,7 @@ impl ::honig::__private::XmlShape for VoucherDependentSchemasCodeObject {
     }
 }
 ::honig::object! {
+    /// What a request carries. A response carries [`Badge`], with `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct BadgeRequest {
         pub label: BadgeLabel,
@@ -3945,6 +3948,7 @@ impl ::honig::__private::XmlShape for BadgeRequest {
     }
 }
 ::honig::object! {
+    /// What a request carries. A response carries [`Login`], with `token` (`readOnly`), without `password` (`writeOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct LoginRequest {
         pub user: String,

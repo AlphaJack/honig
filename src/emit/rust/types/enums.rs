@@ -14,12 +14,11 @@ use crate::ir::types::{EnumValue, JsonKind, Kind, Ty, TypeDef, Union, UnionMode}
 
 /// Adds the enum of the string values of `def`: one variant per value, and a variant for any other value when
 /// `def` is lenient.
-pub(super) fn str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[EnumValue]) {
+pub(super) fn str_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &TypeDef, values: &[EnumValue]) {
     if def.lenient {
-        return open_str_enum(items, def, values);
+        return open_str_enum(items, doc, def, values);
     }
     let n = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     let variants = values.iter().map(|v| {
         let d = doc_opt(v.doc.as_deref());
 
@@ -43,9 +42,8 @@ pub(super) fn str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[En
 
 /// Emits the string enum of a lenient client's response: a value that it does not list is `Other`, so a value that
 /// the server added decodes instead of failing the response. Its request copy is closed.
-pub(super) fn open_str_enum(items: &mut Vec<TokenStream>, def: &TypeDef, values: &[EnumValue]) {
+pub(super) fn open_str_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &TypeDef, values: &[EnumValue]) {
     let n = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     let variants = values.iter().map(|v| {
         let (d, name) = (doc_opt(v.doc.as_deref()), pascal_ident(&v.name));
         quote!(#d #name,)
@@ -128,9 +126,15 @@ pub(super) fn no_variant(u: &Union) -> TokenStream {
 }
 
 /// `cyclic`: a value of the union can contain another one, so an untagged one keeps its decisions ([`untagged`]).
-pub(super) fn union(items: &mut Vec<TokenStream>, space: &Space<'_>, cyclic: bool, def: &TypeDef, u: &Union) {
+pub(super) fn union(
+    items: &mut Vec<TokenStream>,
+    doc: &TokenStream,
+    space: &Space<'_>,
+    cyclic: bool,
+    def: &TypeDef,
+    u: &Union,
+) {
     let n = type_ident(&def.name);
-    let doc = doc_opt(def.doc.as_deref());
     let eq = (!u.variants.iter().any(|v| has_float(space, &v.ty))).then(|| quote!(Eq,));
     let variants = u.variants.iter().map(|v| {
         let (name, t) = (pascal_ident(&v.name), ty(space, &v.ty, false));
