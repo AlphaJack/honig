@@ -322,6 +322,16 @@ pub(crate) fn router(api: &Api) -> TokenStream {
     let dispatch = dispatch_fns(&path_ops);
     let verify = super::verify_fn(api, &path_ops, &quote!(&*self.0), &quote!(SchemeValue));
     let value = super::value_type(api, &path_ops, "SchemeValue");
+    let route = quote! {
+        fn route(
+            &self,
+            method: &str,
+            target: &str,
+        ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
+            #route
+        }
+    };
+    let operations_impl = operations_impl(&value, &quote!(PATHS), &route, &verify, &call);
     quote! {
         static METHODS: &[&[(&str, Operation)]] = &[#(#groups),*];
 
@@ -347,6 +357,22 @@ pub(crate) fn router(api: &Api) -> TokenStream {
             }
         }
 
+        #operations_impl
+
+        #dispatch
+    }
+}
+
+/// Returns the `Operations` impl of `Routes<A>`: `paths`, `route`, the `verify` or dispatch items and the body of
+/// `call` differ between the API and its webhooks.
+pub(crate) fn operations_impl(
+    value: &TokenStream,
+    paths: &TokenStream,
+    route: &TokenStream,
+    verify: &TokenStream,
+    call: &TokenStream,
+) -> TokenStream {
+    quote! {
         impl<A: Api> ::honig::__private::Operations for Routes<A> {
             type Value = #value;
             type Operation = Operation;
@@ -356,16 +382,10 @@ pub(crate) fn router(api: &Api) -> TokenStream {
             }
 
             fn paths(&self) -> &'static [&'static str] {
-                PATHS
+                #paths
             }
 
-            fn route(
-                &self,
-                method: &str,
-                target: &str,
-            ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
-                #route
-            }
+            #route
 
             fn errors(&self) -> ::honig::__private::ProblemSchemas {
                 error_schema
@@ -381,8 +401,6 @@ pub(crate) fn router(api: &Api) -> TokenStream {
                 #call
             }
         }
-
-        #dispatch
     }
 }
 
