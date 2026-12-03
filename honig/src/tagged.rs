@@ -159,7 +159,7 @@ impl<'de> Content<'de> {
     /// Returns the value as written when `d` is `serde_json` that parses a slice or a string. Otherwise it is buffered.
     /// A union whose branches contain a `Decimal` decodes from it. So the decimal keeps its digits. Errors: `d` fails.
     pub fn exact<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, ExactVisitor)
+        d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, ContentVisitor { exact: true })
     }
 
     /// Decodes `T` from the buffered value.
@@ -232,7 +232,15 @@ pub enum Kind {
     Object,
 }
 
-struct ContentVisitor;
+/// Buffers any value. With `exact`, for [`Content::exact`]: `serde_json` asked for the raw text answers with a
+/// one-entry map that contains it. Any other deserializer gives the value buffered as usual.
+#[derive(Clone, Copy)]
+struct ContentVisitor {
+    exact: bool,
+}
+
+/// Buffers any value as it decodes.
+const BUFFERED: ContentVisitor = ContentVisitor { exact: false };
 
 impl<'de> Visitor<'de> for ContentVisitor {
     type Value = Content<'de>;
@@ -278,11 +286,11 @@ impl<'de> Visitor<'de> for ContentVisitor {
     }
 
     fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Content<'de>, D::Error> {
-        d.deserialize_any(self)
+        d.deserialize_any(BUFFERED)
     }
 
     fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Content<'de>, D::Error> {
-        d.deserialize_any(self)
+        d.deserialize_any(BUFFERED)
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Content<'de>, A::Error> {
@@ -295,6 +303,21 @@ impl<'de> Visitor<'de> for ContentVisitor {
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Content<'de>, A::Error> {
         let mut out = Vec::with_capacity(map.size_hint().unwrap_or(0).min(PREALLOCATE));
+        if self.exact {
+            let Some(Key(first)) = map.next_key()? else { return Ok(Content::Map(out)) };
+            if first == crate::raw_value::RAW_VALUE {
+                // Text `serde_json` had to copy (a reader) does not live long enough to borrow: buffered instead.
+                let Key(text) = map.next_value()?;
+                return match text {
+                    Cow::Borrowed(text) => Ok(Content::Raw(text)),
+                    Cow::Owned(text) => serde_json::from_str::<Value>(&text)
+                        .map_err(de::Error::custom)?
+                        .deserialize_any(BUFFERED)
+                        .map_err(de::Error::custom),
+                };
+            }
+            out.push((first, map.next_value()?));
+        }
         while let Some(Key(k)) = map.next_key()? {
             out.push((k, map.next_value()?));
         }
@@ -462,86 +485,6 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
     }
 }
 
-/// [`Content::exact`]: `serde_json` asked for the raw text answers with a one-entry map that contains it. Any other
-/// deserializer gives the value buffered as usual.
-struct ExactVisitor;
-
-impl<'de> Visitor<'de> for ExactVisitor {
-    type Value = Content<'de>;
-
-    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("a JSON value")
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Content<'de>, A::Error> {
-        let Some(Key(first)) = map.next_key()? else { return Ok(Content::Map(vec![])) };
-        if first == crate::raw_value::RAW_VALUE {
-            // Text `serde_json` had to copy (a reader) does not live long enough to borrow: buffered instead.
-            let Key(text) = map.next_value()?;
-            return match text {
-                Cow::Borrowed(text) => Ok(Content::Raw(text)),
-                Cow::Owned(text) => serde_json::from_str::<Value>(&text)
-                    .map_err(de::Error::custom)?
-                    .deserialize_any(ContentVisitor)
-                    .map_err(de::Error::custom),
-            };
-        }
-        let mut out = vec![(first, map.next_value()?)];
-        while let Some(Key(k)) = map.next_key()? {
-            out.push((k, map.next_value()?));
-        }
-        Ok(Content::Map(out))
-    }
-
-    fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Content<'de>, D::Error> {
-        Content::deserialize(d)
-    }
-
-    fn visit_bool<E: de::Error>(self, v: bool) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_bool(v)
-    }
-
-    fn visit_u64<E: de::Error>(self, v: u64) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_u64(v)
-    }
-
-    fn visit_i64<E: de::Error>(self, v: i64) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_i64(v)
-    }
-
-    fn visit_f64<E: de::Error>(self, v: f64) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_f64(v)
-    }
-
-    fn visit_borrowed_str<E: de::Error>(self, v: &'de str) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_borrowed_str(v)
-    }
-
-    fn visit_str<E: de::Error>(self, v: &str) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_str(v)
-    }
-
-    fn visit_string<E: de::Error>(self, v: String) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_string(v)
-    }
-
-    fn visit_unit<E: de::Error>(self) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_unit()
-    }
-
-    fn visit_none<E: de::Error>(self) -> Result<Content<'de>, E> {
-        ContentVisitor.visit_none()
-    }
-
-    fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Content<'de>, D::Error> {
-        ContentVisitor.visit_some(d)
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Content<'de>, A::Error> {
-        ContentVisitor.visit_seq(seq)
-    }
-}
-
 /// A union told apart by a discriminator property. Generated for tagged
 /// `oneOf`/`anyOf`; [`tagged`] decodes it.
 pub trait TaggedUnion<'de>: Sized {
@@ -691,7 +634,7 @@ impl<'de, E: de::Error> Deserializer<'de> for TagValue<'de, E> {
 
 impl<'de> Deserialize<'de> for Content<'de> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        d.deserialize_any(ContentVisitor)
+        d.deserialize_any(BUFFERED)
     }
 }
 
