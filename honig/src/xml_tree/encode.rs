@@ -17,9 +17,8 @@ use super::name::is_name;
 use super::write::{self, Tag};
 use super::{XmlField, XmlNode};
 use crate::ClientError;
+use crate::raw_value::RAW_VALUE;
 
-/// The name under which `serde_json` encodes a raw value. Only its own serializer writes one as written.
-const RAW_VALUE: &str = "$serde_json::private::RawValue";
 /// The most bytes of one `char` in UTF-8.
 const CHAR_BYTES: usize = 4;
 
