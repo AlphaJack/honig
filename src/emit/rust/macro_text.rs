@@ -282,4 +282,24 @@ mod tests {
             "Product => super::Product, try_from super::P;"
         );
     }
+
+    /// Only a two-segment path under `::honig` is a Honig macro.
+    #[test]
+    fn a_honig_macro_is_a_rooted_path_under_honig() {
+        let macro_path = |tokens: proc_macro2::TokenStream| super::honig_macro(&syn::parse2(tokens).unwrap());
+        assert!(macro_path(quote::quote!(::honig::object)));
+        assert!(!macro_path(quote::quote!(honig::object)), "not rooted");
+        assert!(!macro_path(quote::quote!(::serde::object)));
+        assert!(!macro_path(quote::quote!(::honig::object::inner)));
+    }
+
+    /// A string with a quote prints as a raw string.
+    #[test]
+    fn a_quoted_string_prints_raw() {
+        let file: syn::File = syn::parse2(quote::quote!(
+            const PATTERN: &str = "say \"hi\"";
+        ))
+        .unwrap();
+        assert!(super::unparse(file).contains("r#\"say \"hi\"\"#"));
+    }
 }
