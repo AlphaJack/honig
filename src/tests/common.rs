@@ -16,26 +16,6 @@ pub(crate) fn spec(version: &str, paths: &Value, components: &Value) -> Value {
     })
 }
 
-/// An empty directory of its own for `test`. The test name keeps two tests of one run apart and the process id
-/// two runs.
-pub(crate) fn scratch(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("honig-{test}-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("temp dir");
-    dir
-}
-
-/// Writes `doc` as `openapi.json` and each extra file as JSON into a directory of its own. Returns the path of the
-/// description.
-pub(crate) fn write(test: &str, doc: &Value, files: &[(&str, &Value)]) -> PathBuf {
-    let dir = scratch(test);
-    for (name, v) in files {
-        std::fs::write(dir.join(name), serde_json::to_vec_pretty(v).expect("serializes")).expect("writes");
-    }
-    let path = dir.join("openapi.json");
-    std::fs::write(&path, serde_json::to_vec_pretty(doc).expect("serializes")).expect("writes");
-    path
-}
-
 /// Files that the generator reads from memory, as it reads them from disk.
 pub(crate) struct Memory(BTreeMap<PathBuf, String>);
 

@@ -1,7 +1,5 @@
 //! Text to `serde_json::Value`. JSON and YAML are both accepted.
 
-use std::path::Path;
-
 use serde_json::Value;
 
 use crate::diag::Diagnostic;
@@ -128,12 +126,6 @@ fn parse_yaml(text: &str) -> Result<Value, Diagnostic> {
     };
     serde_saphyr::from_str_with_options::<Value>(text, options)
         .map_err(|e| Diagnostic::error("", format!("invalid YAML: {e}")))
-}
-
-/// Reads and parses a JSON or YAML file.
-pub(crate) fn load_file(path: &Path) -> Result<(Value, Format), Diagnostic> {
-    let text = crate::disk::read(path).map_err(|e| Diagnostic::error("", format!("cannot open {e}")))?;
-    parse_str(&text)
 }
 
 #[cfg(test)]
