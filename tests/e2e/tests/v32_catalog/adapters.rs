@@ -251,17 +251,16 @@ fn request_id() -> tower::util::MapRequestLayer<fn(api::Request) -> api::Request
 async fn the_client_sends_its_request_id() -> Result<(), Box<dyn std::error::Error>> {
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
-    let server = api::Server::new(Shop::default()).operation_layer(tower::util::MapRequestLayer::new(
-        move |req: api::Request| {
+    let service = api::Server::new(Shop::default())
+        .operation_layer(tower::util::MapRequestLayer::new(move |req: api::Request| {
             *record.lock().unwrap() = req.headers().get("x-request-id").cloned();
             req
-        },
-    ));
+        }))
+        .into_service();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    tokio::spawn(
-        async move { axum::serve(listener, axum::Router::new().fallback_service(server.into_service())).await },
-    );
+    let router = axum::Router::new().fallback_service(service);
+    tokio::spawn(async move { axum::serve(listener, router).await });
     // ANCHOR: client-call
     let found = client(&base_url)?.get_product(ops::get_product::Params::new(0)).await?;
     assert_matches!(found, ops::get_product::Response::NotFound(_));

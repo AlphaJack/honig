@@ -61,8 +61,8 @@ impl api::Api for SingleJar {
 // ANCHOR: stub-test
 #[tokio::test]
 async fn the_name_of_a_product_comes_from_the_catalog() {
-    let server = api::Server::new(SingleJar);
-    let client = api::Client::new(server.into_service()).with_bearer("any");
+    let service = api::Server::new(SingleJar).into_service();
+    let client = api::Client::new(service).with_bearer("any");
     assert_eq!(product_name(&client, 7).await.unwrap().as_deref(), Some("Acacia honey"));
     assert_eq!(product_name(&client, 8).await.unwrap(), None);
 }
