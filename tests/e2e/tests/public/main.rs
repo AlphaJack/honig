@@ -7,6 +7,7 @@ use honig::Body;
 use honig::Problem;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
+use honig::jiff::{SignedDuration, Timestamp};
 use std::sync::{Arc, Mutex};
 
 use shop::Shop;
@@ -186,7 +187,7 @@ async fn two_sign_ups_with_one_email_at_once_create_one_account() {
 /// A session past its end answers 401 like one that never existed.
 #[tokio::test]
 async fn a_session_past_its_end_is_refused() {
-    let yesterday = honig::jiff::Timestamp::now() - honig::jiff::SignedDuration::from_hours(24);
+    let yesterday = Timestamp::now() - SignedDuration::from_hours(24);
     let service = api::Server::new(shop().with_session_until("s-old", "c-old", "ann", yesterday)).into_service();
     let old = Creds { session: Some("s-old"), csrf: Some("c-old"), ..Creds::default() };
     assert_eq!(service.handle(request("DELETE", "/session", old, None)).await.status(), 401);
