@@ -8,6 +8,11 @@ use super::common;
 use crate::emit::Options;
 use serde_json::{Value, json};
 
+/// The options of a crate with a client and no server and no tests.
+fn client_only() -> Options {
+    Options { server: false, tests: false, ..Options::default() }
+}
+
 fn doc(paths: &Value, components: &Value) -> Value {
     common::spec("3.2.0", paths, components)
 }
@@ -108,8 +113,7 @@ fn unresolvable_security_scheme_fails_generation() {
     let d = doc(&secured_op(&json!([{"missing.json#/components/securitySchemes/x": []}])), &bearer());
     let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
     assert!(err.iter().any(|d| d.message.contains("does not resolve")), "{:#?}", err.0);
-    let client_only = Options { server: false, tests: false, ..Options::default() };
-    common::generate(&d, &[], &client_only).expect_err("a client would not send the credential");
+    common::generate(&d, &[], &client_only()).expect_err("a client would not send the credential");
 }
 
 /// Every combination of known names, URIs, unknown names, AND, OR and
@@ -166,7 +170,7 @@ fn two_urls_of_one_callback_and_method_fail_generation() {
     let paths = json!({"/a": {"get": op}});
     let err = common::generate(&doc(&paths, &bearer()), &[], &Options::default()).expect_err("must refuse");
     assert!(err.iter().any(|d| d.message.contains("also described by")), "{:#?}", err.0);
-    let client = Options { server: false, tests: false, ..Options::default() };
+    let client = client_only();
     common::generate(&doc(&paths, &bearer()), &[], &client).expect_err("a client fails too");
 }
 
@@ -189,7 +193,7 @@ fn a_description_with_an_unknown_field_fails_generation() {
     for (d, ptr) in [(root, "/paths/~1a/get/securty"), (capital, "/Security"), (item, "/paths/~1a/security")] {
         let err = common::generate(&d, &[], &Options::default()).expect_err(ptr);
         assert!(err.iter().any(|d| d.pointer == *ptr), "{ptr}: {:#?}", err.0);
-        let client = Options { server: false, tests: false, ..Options::default() };
+        let client = client_only();
         common::generate(&d, &[], &client).expect_err("a client fails too");
     }
 }
@@ -209,7 +213,7 @@ fn two_names_of_one_rust_item_fail_generation() {
     for (name, d) in
         [("same-item-operations", doc(&operations, &json!({}))), ("same-item-components", doc(&json!({}), &components))]
     {
-        for options in [Options::default(), Options { server: false, tests: false, ..Options::default() }] {
+        for options in [Options::default(), client_only()] {
             let err = common::generate(&d, &[], &options).expect_err(name);
             assert!(err.iter().any(|d| d.message.contains("map to the same item in Rust")), "{name}: {:#?}", err.0);
         }
@@ -231,7 +235,7 @@ fn two_templated_paths_that_are_the_same_fail_generation() {
     for (name, paths, pointer) in
         [("same-template", same, "/paths/~1a~1{y}"), ("repeated-variable", repeated, "/paths/~1a~1{x}~1b~1{x}")]
     {
-        for options in [Options::default(), Options { server: false, tests: false, ..Options::default() }] {
+        for options in [Options::default(), client_only()] {
             let err = common::generate(&doc(&paths, &bearer()), &[], &options).expect_err(name);
             assert!(err.iter().any(|d| d.pointer == pointer), "{name}: {:#?}", err.0);
         }
@@ -243,7 +247,7 @@ fn two_templated_paths_that_are_the_same_fail_generation() {
 #[test]
 fn any_error_fails_generation() {
     let paths = json!({"/a/{x}": {"get": {"operationId": "a", "responses": {"204": {"description": "ok"}}}}});
-    for options in [Options::default(), Options { server: false, tests: false, ..Options::default() }] {
+    for options in [Options::default(), client_only()] {
         let err = common::generate(&doc(&paths, &json!({})), &[], &options).expect_err("an error stops generation");
         assert!(err.iter().any(|d| d.pointer == "/paths/~1a~1{x}/get"), "{:#?}", err.0);
     }
@@ -638,7 +642,7 @@ fn a_security_scheme_that_is_read_as_another_fails_generation() {
         let d = doc(&secured_op(&json!([{"local": []}])), &components);
         let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
         assert!(err.iter().any(|d| d.pointer == "/components/securitySchemes/local"), "{i}: {:#?}", err.0);
-        let client = Options { server: false, tests: false, ..Options::default() };
+        let client = client_only();
         common::generate(&d, &[], &client).expect_err("a client fails too");
     }
 }
