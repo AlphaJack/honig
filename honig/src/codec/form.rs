@@ -13,7 +13,7 @@ use crate::json::push_multi;
 use crate::media::is_xml_media;
 use crate::params::encode_query_value;
 use crate::scalar::scalar;
-use crate::text::{decode_err, utf8_text};
+use crate::text::{decode_err, decode_err_at, utf8_text};
 use crate::{
     ClientError, coerce::Coerce, params::Enc, params::Shape, params::Style, params::decode_query, params::parse_query,
 };
@@ -142,12 +142,7 @@ pub fn form_decode_with<T: DeserializeOwned>(
             .and_then(|fields| crate::path::deserialize::<_, T>(Coerce(Value::Object(fields))).err())
             .map(|(pointer, _)| pointer)
             .unwrap_or_default();
-        ClientError::Decode {
-            status,
-            message: crate::text::without_value(e),
-            body: bytes::Bytes::copy_from_slice(body),
-            pointer,
-        }
+        decode_err_at(status, body, e, pointer)
     })
 }
 
@@ -199,12 +194,7 @@ pub fn form_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Res
             .err()
             .map(|(pointer, _)| pointer)
             .unwrap_or_default();
-        ClientError::Decode {
-            status,
-            message: crate::text::without_value(e),
-            body: bytes::Bytes::copy_from_slice(body),
-            pointer,
-        }
+        decode_err_at(status, body, e, pointer)
     })
 }
 

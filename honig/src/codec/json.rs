@@ -48,12 +48,7 @@ pub fn json_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Res
     let mut de = serde_json::Deserializer::from_slice(body);
     let value = crate::path::deserialize(crate::integral::Ints(&mut de))
         .and_then(|v| de.end().map(|()| v).map_err(|e| (String::new(), e)));
-    value.map_err(|(pointer, e)| ClientError::Decode {
-        status,
-        message: crate::text::without_value(e),
-        body: bytes::Bytes::copy_from_slice(body),
-        pointer,
-    })
+    value.map_err(|(pointer, e)| crate::text::decode_err_at(status, body, e, pointer))
 }
 
 /// Decodes a `const`: only `want` or a string that spells a number or bool `want`.
