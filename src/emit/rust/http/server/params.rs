@@ -74,7 +74,7 @@ pub(crate) fn param_pointer(p: &Param) -> String {
         // `/body/<property>/<header>`: the part the header travels in.
         Location::Part => "body",
     };
-    let key = |k: &str| k.replace('~', "~0").replace('/', "~1");
+    let key = crate::json::escape_token;
     match p.part.as_deref() {
         Some(part) => format!("/{loc}/{}/{}", key(part), key(&p.wire)),
         None => format!("/{loc}/{}", key(&p.wire)),
