@@ -374,25 +374,6 @@ fn a_path_drops_its_generics_and_arguments() {
     assert_eq!(paths(text), ["api::Nullable", "api::Nullable::Value", "honig::object"]);
 }
 
-/// Public names of the runtime that the book does not show yet. Each gets one example on the page of its concept.
-const NOT_SHOWN_YET: [&str; 15] = [
-    "Unset",
-    "AuthMetadata",
-    "NoRandomness",
-    "PartTypes",
-    "ErrorBody",
-    "Formatted",
-    "ProblemError",
-    "ProblemMember",
-    "ProblemSchema",
-    "Reason",
-    "ApiService",
-    "ServerUrl",
-    "ByteStream",
-    "Framing",
-    "ItemSink",
-];
-
 /// The text that a page shows: each `{{#include file:anchor}}` replaced by the lines of that anchor.
 fn expanded(text: &str) -> String {
     let book = root().join("docs").join("book").join("src");
@@ -439,5 +420,5 @@ fn the_book_shows_every_public_runtime_name() {
             hidden = false;
         }
     }
-    assert_eq!(unseen, NOT_SHOWN_YET, "show each in the book, or hide it with `#[doc(hidden)]`");
+    assert!(unseen.is_empty(), "show each in the book, or hide it with `#[doc(hidden)]`: {unseen:?}");
 }

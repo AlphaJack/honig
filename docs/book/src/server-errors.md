@@ -46,9 +46,11 @@ The catalog declares its own `Error` with a `message`:
 
 `rejection.json(&body)` sends the body as `application/json`. Use a media type that the description declares: a strict client refuses any other.
 
+`rejection.reason` is the `honig::Reason` of the refusal, such as `NotFound`. `rejection.schema` is the `honig::ProblemSchema` of the error body, when the server can fill that body by the names of its properties.
+
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the status and the body: a type of an error schema of your description, or `honig::Problem`. The body goes out as JSON, in the media type that the description declares for the operation and status, the one that `Accept` prefers of several, and `application/json` when it declares none. The span of the request records it as `error.detail`:
+Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the status and the body: a type of an error schema of your description, or `honig::Problem`. Both implement `honig::ErrorBody`, so a plain text is no body. The body goes out as JSON, in the media type that the description declares for the operation and status, the one that `Accept` prefers of several, and `application/json` when it declares none. The span of the request records it as `error.detail`:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:with-body}}
@@ -70,7 +72,7 @@ Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the sta
 
 ## Change the default problem body
 
-`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Set a member and send it with `into_response()`.
+`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Its `errors` member lists one `honig::ProblemError` per invalid value: a `pointer` into the request and a `detail`. Set a member and send it with `into_response()`.
 
 The internal API declares an error body of its own. The [public API](authentication.md#two-credentials-at-once) of the shop declares none, so this example comes from there. It sets `instance` to the trace ID of the request. `error_response` runs inside the span of the request, and [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header:
 

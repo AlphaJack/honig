@@ -37,7 +37,7 @@ So Honig matches the string against the format first and lets the library parse 
 
 ## Honig string types
 
-Without its feature a format is a string type of Honig, such as `api::UuidStr` or `api::DateTimeStr`:
+Without its feature a format is a string type of Honig, such as `api::UuidStr` or `api::DateTimeStr`. Each is `honig::Formatted` with its format as the type parameter:
 
 - `try_from`, `parse` and decoding accept the same strings as the library type.
 - `as_str` returns the text.

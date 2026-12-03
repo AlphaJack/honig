@@ -113,7 +113,9 @@ pub use links::Exchange;
 pub use message::Message;
 pub use message::{Request, Response};
 pub use nullable::Nullable;
-pub use reject::{Problem, ProblemError, ProblemMember, ProblemSchema, Reason, Rejection};
+#[doc(hidden)]
+pub use reject::ProblemMember;
+pub use reject::{Problem, ProblemError, ProblemSchema, Reason, Rejection};
 #[cfg(feature = "server")]
 #[doc(hidden)]
 pub use server::auth::Verified;

@@ -19,7 +19,7 @@ Depend on the same major version of a library as Honig does. [Cargo features](fe
 
 ## Serve with axum
 
-`into_service()` returns a tower `Service`. Give it the base path of its description with `nest_service`. Routes of your own sit beside it, and a fallback of your own answers every other path, such as the web app of [Layers](layers.md):
+`into_service()` returns a tower `Service`, an `honig::ApiService`. Give it the base path of its description with `nest_service`. Routes of your own sit beside it, and a fallback of your own answers every other path, such as the web app of [Layers](layers.md):
 
 ```rust
 {{#include ../../../examples/shop/src/cli.rs:server}}
