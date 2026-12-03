@@ -3,6 +3,9 @@
 // `String` per piece. The workspace allows both for code that runs once; `codec::push_all` appends without one.
 #![warn(clippy::format_push_string, clippy::format_collect)]
 
+#[macro_use]
+mod ser;
+
 mod auth;
 #[cfg(feature = "base64")]
 mod base64;
