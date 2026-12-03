@@ -190,4 +190,16 @@ mod tests {
         assert!(is_reference("http://[v1.x]/", Chars::Uri, true));
         assert!(!is_reference("http://[v1.]/", Chars::Uri, true));
     }
+
+    /// RFC 3986 `authority`: the userinfo has no `@` or `/` of its own, the host may be empty and so may the port after
+    /// its `:`.
+    #[test]
+    fn an_authority_may_have_an_empty_host_or_port() {
+        for valid in ["file:///etc/hosts", "http://", "http://host:/", "http://:8080/", "http://u:p;w@[::1]:/"] {
+            assert!(is_reference(valid, Chars::Uri, true), "{valid}");
+        }
+        for invalid in ["http://a b@host/", "http://u@v@host/", "http://u[x]@host/", "http://host:80:81/"] {
+            assert!(!is_reference(invalid, Chars::Uri, true), "{invalid}");
+        }
+    }
 }
