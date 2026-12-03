@@ -407,9 +407,14 @@ fn options(
 /// Returns the first module of a crate given as files in memory by path: its `Cargo.toml` and the descriptions and
 /// overlays that it lists. `Cargo.toml` is read alone: no workspace, no `cargo metadata`.
 ///
+/// Beside the module and its output it returns why the `honig` dependency does not fit the module, as `generate`
+/// would refuse it: a page that fills in the features needs no second run.
+///
 /// # Errors
 /// A setting is wrong or a file is missing, reported against `Cargo.toml`. Otherwise as [`generate_all`].
-pub fn generate_files(files: &[(String, String)]) -> Result<(generate::Generated, PathBuf), Diagnostics> {
+pub fn generate_files(
+    files: &[(String, String)],
+) -> Result<(generate::Generated, PathBuf, Option<crate::error::Error>), Diagnostics> {
     let path = Path::new("Cargo.toml");
     let read = |p: &Path| {
         files.iter().find(|(name, _)| Path::new(name) == p).map(|(_, text)| text.clone()).ok_or_else(|| {
@@ -430,14 +435,12 @@ pub fn generate_files(files: &[(String, String)]) -> Result<(generate::Generated
     let cfg = settings::settings(module, path).map_err(refused)?;
     let opts = options(&cfg, module, &manifest).map_err(refused)?;
     let mut generated = generate::generate_from(&cfg.spec, &opts, &read)?;
-    // As `generate` would refuse it: the `honig` dependency lacks a feature, or serde is missing.
-    if let Err(e) = crate::manifest::check_runtime(&manifest, &generated.runtime_features) {
-        generated.diagnostics.error("", e.to_string());
-    }
+    // As `generate` would refuse it: serde is missing.
     for line in serde_lines(&manifest) {
         generated.diagnostics.error("", format!("Cargo.toml: generated code needs this dependency. Run:\n\n{line}"));
     }
-    Ok((generated, cfg.output))
+    let runtime = crate::manifest::check_runtime(&manifest, &generated.runtime_features).err();
+    Ok((generated, cfg.output, runtime))
 }
 
 fn module_name(cfg: &settings::Settings) -> String {
@@ -532,7 +535,7 @@ pub fn usage() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{serde_lines, undeclared};
+    use super::{generate_files, serde_lines, undeclared};
     use crate::settings::{Manifest, Settings};
 
     /// A nested output is declared in its parent module, not in `src/lib.rs`.
@@ -548,6 +551,23 @@ mod tests {
         let top = Settings { root: root.clone(), output: "src/api".into(), ..Settings::default() };
         assert_eq!(undeclared(&top).as_deref(), Some("hint: add `pub mod api;` to src/lib.rs (or src/main.rs)"));
         std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn a_crate_in_memory_gets_the_dependency_error_beside_its_module() {
+        let version = crate::emit::rust::RUNTIME_VERSION;
+        let manifest = format!(
+            "[dependencies]\nhonig = {{ version = \"={version}\", features = [] }}\nserde = \"1\"\nserde_json = \"1\"\n\n\
+            [package.metadata.honig.api]\ndescriptions = [\"shop.yaml\"]\n"
+        );
+        let description = "openapi: 3.2.0\ninfo: { title: Shop, version: '1' }\npaths:\n  /products:\n    get:\n      \
+            operationId: listProducts\n      responses:\n        '204': { description: none }\n";
+        let files = [("Cargo.toml".to_owned(), manifest), ("shop.yaml".to_owned(), description.to_owned())];
+        let (generated, _, runtime) = generate_files(&files).unwrap();
+        assert!(generated.files.iter().any(|(name, _)| name == "mod.rs"));
+        assert!(generated.diagnostics.0.is_empty(), "{:?}", generated.diagnostics);
+        let runtime = runtime.map(|e| e.to_string()).unwrap_or_default();
+        assert!(runtime.contains("lacks the features that generated code needs"), "{runtime}");
     }
 
     #[test]

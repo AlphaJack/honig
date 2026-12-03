@@ -14,10 +14,11 @@ use wasm_bindgen::prelude::wasm_bindgen;
 ///
 /// ```json
 /// { "files": [{ "name", "code", "items": [{ "kind", "name", "line", "code" }] }], "output": "src/api",
-///   "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0 }
+///   "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0, "runtime": null }
 /// ```
 ///
-/// `files` is empty when a file or a setting has an error.
+/// `files` is empty when a file or a setting has an error. `runtime` is why the `honig` dependency does not fit the
+/// module: the page fills in the features of a fresh crate, and shows it as an error otherwise.
 #[wasm_bindgen]
 #[must_use]
 pub fn generate(files: &str) -> String {
@@ -26,13 +27,14 @@ pub fn generate(files: &str) -> String {
         Err(e) => return json!({ "files": [], "diagnostics": [{ "level": "error", "pointer": "", "message": e.to_string() }] }).to_string(),
     };
     let blocking = honig_features(&files).is_some_and(|f| f.contains(&"ureq") && !f.contains(&"reqwest"));
-    let (files, diagnostics, operations, types, yours, output, needed) = match generate_files(&files) {
-        Ok((g, output)) => {
+    let (files, diagnostics, operations, types, yours, output, needed, runtime) = match generate_files(&files) {
+        Ok((g, output, runtime)) => {
             let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
             let yours = your_code(&g.files, &handlers, blocking);
-            (g.files, g.diagnostics, g.operations, g.types, yours, output.display().to_string(), g.runtime_features)
+            let (output, runtime) = (output.display().to_string(), runtime.map(|e| e.to_string()));
+            (g.files, g.diagnostics, g.operations, g.types, yours, output, g.runtime_features, runtime)
         }
-        Err(d) => (vec![], d, 0, 0, json!({}), String::new(), vec![]),
+        Err(d) => (vec![], d, 0, 0, json!({}), String::new(), vec![], None),
     };
     let files: Vec<Value> =
         files.into_iter().map(|(name, code)| json!({ "name": name, "items": items(&code), "code": code })).collect();
@@ -43,7 +45,7 @@ pub fn generate(files: &str) -> String {
             |d| json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message }),
         )
         .collect();
-    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "needed": needed })
+    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "needed": needed, "runtime": runtime })
         .to_string()
 }
 
