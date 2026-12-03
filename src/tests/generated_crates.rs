@@ -227,8 +227,8 @@ jiff = { version = "1", features = ["serde"] }
         rust: crate::emit::rust::Options { libs, ..Default::default() },
         ..crate::emit::Options::default()
     };
-    let spec = super::common::write("jiff-dates", &doc, &[]);
-    let generated = crate::generate::generate(&spec, &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
+    let generated =
+        super::common::generate(&doc, &[], &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
     let api = out.join("src").join("api");
     crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
     std::fs::write(out.join("Cargo.toml"), super::common::with_runtime(manifest, &generated, &opts.rust.libs, &[]))
@@ -408,8 +408,8 @@ fn build_validated(name: &str, lib: &str, libs: crate::settings::FormatLibs, kra
         ..crate::emit::Options::default()
     };
     let doc = super::common::spec("3.2.0", &krate.paths, &serde_json::json!({"schemas": krate.schemas}));
-    let spec = super::common::write(name, &doc, &[]);
-    let generated = crate::generate::generate(&spec, &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
+    let generated =
+        super::common::generate(&doc, &[], &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
     let api = out.join("src").join("api");
     crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
     let manifest = super::common::with_runtime(&manifest, &generated, &opts.rust.libs, &[]);

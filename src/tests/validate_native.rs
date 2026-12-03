@@ -5,8 +5,9 @@ use super::common;
 
 use serde_json::{Value, json};
 
-fn check(test: &str, doc: &Value) -> Vec<String> {
-    let d = crate::load::validate_path(&common::write(test, doc, &[]));
+fn check(doc: &Value) -> Vec<String> {
+    let (memory, path) = common::Memory::new(doc, &[]);
+    let d = crate::load::validate_path(&path, &|p| memory.read(p));
     d.iter().map(|x| format!("{:?} {}: {}", x.level, x.pointer, x.message)).collect()
 }
 
@@ -19,7 +20,7 @@ fn newer_fields_are_errors_at_their_own_pointer() {
             "schemas": {"U": {"oneOf": [{}], "discriminator": {"propertyName": "k", "defaultMapping": "U"}}}}),
     );
     doc["tags"] = json!([{"name": "a", "parent": "b"}]);
-    let out = check("native-a31", &doc);
+    let out = check(&doc);
     let at: Vec<&str> = out.iter().filter(|m| m.contains("OpenAPI 3.2")).filter_map(|m| m.split(':').next()).collect();
     assert_eq!(
         at,
@@ -43,7 +44,7 @@ fn a_newer_field_inside_a_callback_is_an_error() {
         &json!({"/x": {"post": {"responses": {"204": {"description": "ok"}}, "callbacks": {"seen": callback}}}}),
         &json!({"callbacks": {"shared": callback}}),
     );
-    let out = check("native-callback", &doc);
+    let out = check(&doc);
     let at: Vec<&str> = out.iter().filter(|m| m.contains("OpenAPI 3.2")).filter_map(|m| m.split(':').next()).collect();
     assert_eq!(
         at,
@@ -63,7 +64,7 @@ fn a_dangling_ref_and_an_incomplete_scheme_are_errors() {
         &json!({"/a": {"get": {"responses": {"200": {"$ref": "#/components/responses/Missing"}}}}}),
         &json!({"securitySchemes": {"key": {"type": "apiKey", "in": "header"}}}),
     );
-    let out = check("native-dangling", &doc);
+    let out = check(&doc);
     assert!(out.iter().any(|m| m.contains("`#/components/responses/Missing` does not resolve")), "{out:#?}");
     assert!(out.iter().any(|m| m.contains("`name` is required for this security scheme type")), "{out:#?}");
     let doc = common::spec(
@@ -71,7 +72,7 @@ fn a_dangling_ref_and_an_incomplete_scheme_are_errors() {
         &json!({"/a/{id}": {"get": {"security": [{"nope": []}], "responses": {"200": {"description": "ok"}}}}}),
         &json!({}),
     );
-    let out = check("native-undeclared", &doc);
+    let out = check(&doc);
     assert!(out.iter().any(|m| m.contains("security scheme `nope` is not defined")), "{out:#?}");
     assert!(out.iter().any(|m| m.contains("path parameter `id` is not declared")), "{out:#?}");
 }
@@ -88,7 +89,7 @@ fn component_names_tag_loops_ref_siblings_and_querystrings() {
         &json!({"schemas": {"two words": {"type": "string"}}, "responses": {"Ok": {"description": "ok"}}}),
     );
     doc["tags"] = json!([{"name": "a", "parent": "b"}, {"name": "b", "parent": "a"}]);
-    let out = check("native-rules", &doc);
+    let out = check(&doc);
     let has = |text: &str| out.iter().any(|m| m.contains(text));
     assert!(has("component names may only use"), "{out:#?}");
     assert!(has("tag `a` is its own ancestor"), "{out:#?}");
@@ -103,20 +104,15 @@ fn file_parameters_empty_values_and_nested_arrays_in_v20() {
     let file = json!({"name": "f", "in": "formData", "type": "file"});
     let op = |consumes: &str, params: Value| json!({"/a": {"post": {"consumes": [consumes], "parameters": params, "responses": {"200": {"description": "ok"}}}}});
     for media in ["multipart/form-data", "application/x-www-form-urlencoded"] {
-        assert_eq!(
-            check("native-file-form", &swagger(&op(media, json!([file])), &json!({}))),
-            Vec::<String>::new(),
-            "{media}"
-        );
+        assert_eq!(check(&swagger(&op(media, json!([file])), &json!({}))), Vec::<String>::new(), "{media}");
     }
     let empty = |at: &str| json!({"name": "e", "in": at, "type": "string", "allowEmptyValue": true});
-    let out =
-        check("native-empty", &swagger(&op("application/json", json!([empty("query"), empty("header")])), &json!({})));
+    let out = check(&swagger(&op("application/json", json!([empty("query"), empty("header")])), &json!({})));
     assert_eq!(out.len(), 1, "{out:#?}");
     assert!(out[0].contains("parameters/1/allowEmptyValue"), "{out:#?}");
     let nested = |inner: Value| {
         let p = json!({"name": "n", "in": "query", "type": "array", "items": {"type": "array", "items": inner}});
-        check("native-nested", &swagger(&op("application/json", json!([p])), &json!({})))
+        check(&swagger(&op("application/json", json!([p])), &json!({})))
     };
     assert_eq!(nested(json!({"type": "string"})), Vec::<String>::new());
     assert!(nested(json!({"type": "date"})).iter().any(|m| m.contains("parameters/0/items/items")));
@@ -126,7 +122,7 @@ fn file_parameters_empty_values_and_nested_arrays_in_v20() {
 fn version_features_are_not_upgrade_noise() {
     // `nullable` is valid 3.0: nothing to report.
     let doc = common::spec("3.0.3", &json!({}), &json!({"schemas": {"A": {"type": "string", "nullable": true}}}));
-    let out = check("native-a30", &doc);
+    let out = check(&doc);
     assert_eq!(out, Vec::<String>::new());
 }
 
@@ -147,12 +143,12 @@ fn one_body_parameter_is_fine_in_v20() {
         &json!({"/a": {"post": {"parameters": [body("a")], "responses": {"200": {"description": "ok"}}}}}),
         &json!({}),
     );
-    assert_eq!(check("native-one-body", &one), Vec::<String>::new());
+    assert_eq!(check(&one), Vec::<String>::new());
     let two = swagger(
         &json!({"/a": {"post": {"parameters": [body("a"), body("b")], "responses": {"200": {"description": "ok"}}}}}),
         &json!({}),
     );
-    assert!(check("native-two-bodies", &two).iter().any(|m| m.contains("at most one `body` parameter")));
+    assert!(check(&two).iter().any(|m| m.contains("at most one `body` parameter")));
 }
 
 /// A valid 2.0 document using most of 2.0: nothing to report.
@@ -190,13 +186,13 @@ fn a_valid_v20_document_is_clean() {
             "tags": [{"name": "products"}]
         }),
     );
-    assert_eq!(check("native-s20-ok", &doc), Vec::<String>::new());
+    assert_eq!(check(&doc), Vec::<String>::new());
 }
 
 /// Each case breaks one Swagger 2.0 rule. It is reported as an error at its pointer.
 fn assert_rules(cases: Vec<(&str, Value, &str)>) {
     for (name, doc, want) in cases {
-        let out = check(&format!("native-s20-{name}"), &doc);
+        let out = check(&doc);
         assert!(out.iter().any(|m| m.starts_with("Error") && m.contains(want)), "{name}: want `{want}` in {out:#?}");
     }
 }
@@ -389,7 +385,7 @@ fn a_v20_discriminator_outside_required_is_a_warning() {
         &json!({}),
         &json!({"definitions": {"Product": {"type": "object", "discriminator": "kind", "properties": {"kind": {"type": "string"}}}}}),
     );
-    let out = check("native-s20-disc", &doc);
+    let out = check(&doc);
     assert_eq!(out.len(), 1, "{out:#?}");
     assert!(out[0].starts_with("Warning /definitions/Product/discriminator:"), "{out:#?}");
 }
@@ -406,7 +402,7 @@ fn a_cookie_list_behind_a_long_ref_chain_is_refused() {
         "parameters": [{"name": "ids", "in": "cookie", "explode": false, "schema": {"$ref": "#/components/schemas/L0"}}],
         "responses": {"204": {"description": "ok"}}
     }}});
-    let out = check("cookie-ref-chain", &common::spec("3.2.0", &paths, &json!({"schemas": schemas})));
+    let out = check(&common::spec("3.2.0", &paths, &json!({"schemas": schemas})));
     assert_eq!(out.len(), 1, "{out:#?}");
     assert!(out[0].contains("commas"), "{out:#?}");
 }
@@ -426,18 +422,15 @@ fn a_cookie_list_without_explode_is_refused_in_v32_and_warned_before() {
     let components = json!({"schemas": {"Prefs": {"type": "object"}}});
     let at = "/paths/~1d/get/parameters/0/explode";
     for (version, level) in [("3.2.0", "Error"), ("3.2.1", "Error"), ("3.1.1", "Warning")] {
-        let out = check(
-            &format!("cookie-explode-{version}"),
-            &common::spec(version, &cookie(list.clone(), false), &components),
-        );
+        let out = check(&common::spec(version, &cookie(list.clone(), false), &components));
         assert_eq!(out.len(), 1, "{version}: {out:#?}");
         assert!(out[0].starts_with(&format!("{level} {at}")) && out[0].contains("commas"), "{version}: {out:#?}");
     }
     let by_ref = common::spec("3.2.0", &cookie(json!({"$ref": "#/components/schemas/Prefs"}), false), &components);
-    assert_eq!(check("cookie-explode-ref", &by_ref).len(), 1, "an object behind a `$ref`");
+    assert_eq!(check(&by_ref).len(), 1, "an object behind a `$ref`");
     for (name, schema, explode) in [("scalar", json!({"type": "string"}), false), ("exploded", list, true)] {
         let doc = common::spec("3.2.0", &cookie(schema, explode), &components);
-        assert_eq!(check(&format!("cookie-explode-{name}"), &doc), Vec::<String>::new(), "{name}");
+        assert_eq!(check(&doc), Vec::<String>::new(), "{name}");
     }
 }
 

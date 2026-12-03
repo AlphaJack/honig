@@ -615,16 +615,11 @@ fn a_derives_key_that_names_an_alias_or_a_checked_type_warns() {
 /// `"007"`. `generate` fails and points at the value.
 #[test]
 fn an_enum_value_outside_the_type_fails_generation() {
-    let dir = common::scratch("enum-type");
-    let spec = dir.join("openapi.yaml");
-    std::fs::write(
-        &spec,
-        "openapi: 3.1.0\ninfo: {title: t, version: '1'}\npaths: {}\ncomponents:\n  schemas:\n    Code:\n      type: string\n      enum: [007, 1.10]\n",
-    )
-    .unwrap();
-    let err = crate::generate::generate(&spec, &Options::default()).expect_err("must fail");
+    let yaml = "openapi: 3.1.0\ninfo: {title: t, version: '1'}\npaths: {}\ncomponents:\n  schemas:\n    Code:\n      type: string\n      enum: [007, 1.10]\n";
+    let spec = std::path::Path::new(common::Memory::DIR).join("openapi.yaml");
+    let err =
+        crate::generate::generate_from(&[spec], &Options::default(), &|_| Ok(yaml.to_owned())).expect_err("must fail");
     assert!(err.iter().any(|d| d.pointer == "/components/schemas/Code/enum"), "{:#?}", err.0);
-    std::fs::remove_dir_all(&dir).ok();
 }
 
 /// A scheme that the generator would read as another fails generation: an API key `in` another place than `header`,

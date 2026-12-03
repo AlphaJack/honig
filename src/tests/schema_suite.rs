@@ -163,9 +163,8 @@ fn generable(i: usize, case: &Case) -> Result<(), String> {
         return Err("refers to another document".to_owned());
     }
     let doc = super::common::spec("3.2.0", &json!({}), &json!({"schemas": {format!("Case{i}"): component(i, case)}}));
-    let spec = super::common::write(&format!("suite-{i}"), &doc, &[]);
     // An error stops generation, also when files come out anyway.
-    let diagnostics = match crate::generate::generate(&spec, &crate::emit::Options::default()) {
+    let diagnostics = match super::common::generate(&doc, &[], &crate::emit::Options::default()) {
         Ok(generated) => generated.diagnostics,
         Err(d) => d,
     };
