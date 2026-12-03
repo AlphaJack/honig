@@ -257,11 +257,7 @@ pub fn path_and_query(uri: &http::Uri) -> &str {
 
 /// Returns where a request goes. A target that is a whole URL stays as it is. Any other goes after `base_url`.
 pub fn target(base_url: &str, uri: &http::Uri) -> String {
-    if uri.scheme().is_some() {
-        uri.to_string()
-    } else {
-        format!("{base_url}{}", uri.path_and_query().map_or("/", http::uri::PathAndQuery::as_str))
-    }
+    if uri.scheme().is_some() { uri.to_string() } else { format!("{base_url}{}", path_and_query(uri)) }
 }
 
 #[cfg(test)]

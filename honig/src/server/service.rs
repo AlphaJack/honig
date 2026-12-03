@@ -39,7 +39,7 @@ use crate::server::serve::{Call, Config, accept_of, challenge, for_method};
 use crate::trace_context::Remote;
 use crate::{
     ApiError, Body, Passed, Reason, Rejection, Request, Response, Verified, auth::Requirement, auth::Scheme,
-    server::auth::SatisfiedSecurity,
+    message::path_and_query, server::auth::SatisfiedSecurity,
 };
 
 /// A boxed future the server's services return. It is the one `futures_util` names.
@@ -446,7 +446,7 @@ where
     S::Error: Into<ApiError>,
 {
     let config = &shared.config;
-    let target = head.uri.path_and_query().map_or("/", http::uri::PathAndQuery::as_str);
+    let target = path_and_query(&head.uri);
     let (operation, spans) = match shared.ops.route(head.method.as_str(), target) {
         Ok(routed) => routed,
         Err(rejection) => return config.unrouted(shared.ops.errors(), &head, rejection),
