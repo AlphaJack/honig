@@ -26,8 +26,8 @@ fn a_non_array_schema_types_each_item() {
     let _ = ops::hive_lines::Response::Ok(api::Items::List(vec![hive("a", 1)]));
 }
 
-#[test]
-fn heartbeats_are_skipped_while_streaming() {
+#[tokio::test]
+async fn heartbeats_are_skipped_while_streaming() {
     let chunks: Vec<&'static [u8]> = vec![
         b":heartbeat\n\n",
         b"data: {\"hive\":\"a\",\"jars\":1}\n\n: keep-alive\n",
@@ -36,7 +36,7 @@ fn heartbeats_are_skipped_while_streaming() {
     ];
     let mut stream = api::ItemStream::<types::HiveEvent>::new(Some(200), pieces(chunks), api::Framing::Sse);
     let mut got = vec![];
-    while let Some(item) = honig::block_on(stream.next()) {
+    while let Some(item) = stream.next().await {
         got.push(item.expect("every block left is an event"));
     }
     assert_eq!(got, vec![hive("a", 1), hive("b", 2)]);
@@ -84,30 +84,31 @@ impl api::Api for Hives {
 
 /// `minItems`, `maxItems` and `uniqueItems` of a sequence apply on both sides: the server refuses a request body past
 /// them, and a client decoding a response as it arrives gets an `Err` at the item past `maxItems`.
-#[test]
-fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
+#[tokio::test]
+async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
     let service = api::Server::new(Hives).into_service();
     let client = api::Client::new(service);
-    let batch = |hives: Vec<types::HiveEvent>| {
-        honig::block_on(client.hive_batch(ops::hive_batch::Params { body: api::Items::List(hives) }))
+    let batch = async |hives: Vec<types::HiveEvent>| {
+        client.hive_batch(ops::hive_batch::Params { body: api::Items::List(hives) }).await
     };
-    assert!(matches!(batch(vec![hive("a", 1), hive("b", 2)]), Ok(ops::hive_batch::Response::NoContent)));
+    assert!(matches!(batch(vec![hive("a", 1), hive("b", 2)]).await, Ok(ops::hive_batch::Response::NoContent)));
     for (hives, why) in [
         (vec![hive("a", 1)], "at least 2 items required"),
         (vec![hive("a", 1), hive("b", 2), hive("c", 3), hive("d", 4)], "at most 3 items allowed"),
         (vec![hive("a", 1), hive("a", 1)], "items must be unique"),
     ] {
-        let refused = batch(hives).expect_err(why).to_string();
+        let refused = batch(hives).await.expect_err(why).to_string();
         assert!(refused.contains("400") && refused.contains(why), "{refused}");
     }
-    let read = honig::block_on(async {
+    let read = (async {
         let Ok(api::Streamed::Ok(mut items)) = client.hive_top().await else { panic!("the stream") };
         let mut read = vec![];
         while let Some(item) = items.next().await {
             read.push(item.map_err(|e| e.to_string()));
         }
         read
-    });
+    })
+    .await;
     assert_eq!(read.len(), 3, "{read:?}");
     assert_eq!(read[1], Ok(hive("b", 2)));
     assert!(read[2].as_ref().is_err_and(|e| e.contains("at most 2 items allowed")), "{read:?}");
@@ -115,12 +116,12 @@ fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
 
 /// A feed that ends with `data: [DONE]`: the end marker is no event, so it is a decode error whose body a client
 /// checks to stop.
-#[test]
-fn a_done_marker_ends_the_feed() {
+#[tokio::test]
+async fn a_done_marker_ends_the_feed() {
     let chunks: Vec<&'static [u8]> = vec![b"data: {\"hive\":\"a\",\"jars\":1}\n\n", b"data: [DONE]\n\n"];
     let mut stream = api::ItemStream::<types::HiveEvent>::new(Some(200), pieces(chunks), api::Framing::Sse);
     let mut events = vec![];
-    while let Some(item) = honig::block_on(stream.next()) {
+    while let Some(item) = stream.next().await {
         match item {
             Ok(event) => events.push(event),
             Err(api::ClientError::Decode { body, .. }) if body.ends_with(b"[DONE]") => break,

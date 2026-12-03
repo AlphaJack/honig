@@ -40,43 +40,41 @@ fn sender(receiver: &Arc<Receiver>, webhook: api::webhooks::Webhook) -> WebhookC
     WebhookClient::new(service)
 }
 
-#[test]
-fn a_webhook_reaches_its_receiver_and_its_answer_comes_back() {
+#[tokio::test]
+async fn a_webhook_reaches_its_receiver_and_its_answer_comes_back() {
     let receiver = Arc::new(Receiver::default());
     let client = sender(&receiver, api::webhooks::Webhook::NewProduct);
     let honey = types::Product { id: 1, name: "Honey".to_owned() };
-    let got = honig::block_on(
-        client.new_product("https://hooks.example/products", ops::new_product::Params::new(honey.clone())),
-    );
+    let got = client.new_product("https://hooks.example/products", ops::new_product::Params::new(honey.clone())).await;
     assert_eq!(got.ok(), Some(ops::new_product::Response::Ok));
     let stop = types::Product { id: 2, name: "stop".to_owned() };
-    let got = honig::block_on(
-        client.new_product("https://hooks.example/products", ops::new_product::Params::new(stop.clone())),
-    );
+    let got = client.new_product("https://hooks.example/products", ops::new_product::Params::new(stop.clone())).await;
     assert_eq!(got.ok(), Some(ops::new_product::Response::Gone), "410 is a declared answer, not an error");
     assert_eq!(*receiver.products.lock().unwrap(), [honey, stop]);
 }
 
-#[test]
-fn a_callback_reaches_its_receiver() {
+#[tokio::test]
+async fn a_callback_reaches_its_receiver() {
     let receiver = Arc::new(Receiver::default());
     let client = sender(&receiver, api::webhooks::Webhook::OnEvent);
     let event: types::Event = serde_json::from_value(serde_json::json!({"kind": "created"})).unwrap();
-    let got = honig::block_on(client.on_event("https://app.example/cb", ops::on_event::Params::new(event.clone())));
+    let got = client.on_event("https://app.example/cb", ops::on_event::Params::new(event.clone())).await;
     assert_eq!(got.ok(), Some(ops::on_event::Response::NoContent));
     assert_eq!(*receiver.events.lock().unwrap(), [event]);
 }
 
 /// A server from `server::webhook` serves its one webhook at whatever URL it is mounted on. The body of another
 /// webhook does not decode as its body and reaches no method.
-#[test]
-fn a_webhook_server_reads_every_request_as_its_own_webhook() {
+#[tokio::test]
+async fn a_webhook_server_reads_every_request_as_its_own_webhook() {
     let receiver = Arc::new(Receiver::default());
     let client = sender(&receiver, api::webhooks::Webhook::OnEvent);
-    let got = honig::block_on(client.new_product(
-        "https://hooks.example/products",
-        ops::new_product::Params::new(types::Product { id: 1, name: "Honey".to_owned() }),
-    ));
+    let got = client
+        .new_product(
+            "https://hooks.example/products",
+            ops::new_product::Params::new(types::Product { id: 1, name: "Honey".to_owned() }),
+        )
+        .await;
     assert_matches!(got, Err(api::ClientError::UnexpectedStatus { status: StatusCode::BAD_REQUEST, .. }), "{got:?}");
     assert!(receiver.products.lock().unwrap().is_empty() && receiver.events.lock().unwrap().is_empty());
 }

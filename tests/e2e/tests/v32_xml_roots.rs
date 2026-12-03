@@ -29,16 +29,16 @@ impl api::Api for Parcels {
 }
 
 /// The body that the server sends for `request`.
-fn answer(request: api::Request) -> String {
-    let response = honig::block_on(api::Server::new(Parcels).into_service().handle(request));
-    let body = honig::block_on(response.into_body().collect()).expect("a body");
+async fn answer(request: api::Request) -> String {
+    let response = api::Server::new(Parcels).into_service().handle(request).await;
+    let body = response.into_body().collect().await.expect("a body");
     String::from_utf8(body.to_vec()).expect("utf-8")
 }
 
 /// A list goes out as one element per item inside the root, and a value as the text of the root.
-#[test]
-fn a_list_and_a_value_travel_inside_their_root_element() {
-    let listed = answer(Request::get("/parcels").body(Body::default()).unwrap());
+#[tokio::test]
+async fn a_list_and_a_value_travel_inside_their_root_element() {
+    let listed = answer(Request::get("/parcels").body(Body::default()).unwrap()).await;
     assert_eq!(
         listed,
         concat!(
@@ -51,28 +51,27 @@ fn a_list_and_a_value_travel_inside_their_root_element() {
         .header("content-type", "application/xml")
         .body(Body::from(labels.as_bytes().to_vec()))
         .unwrap();
-    assert_eq!(answer(request), r#"<?xml version="1.0" encoding="UTF-8"?><labelled>2</labelled>"#);
+    assert_eq!(answer(request).await, r#"<?xml version="1.0" encoding="UTF-8"?><labelled>2</labelled>"#);
 }
 
 /// The client sends a list and decodes a list and a value. A root of another name decodes too.
-#[test]
-fn the_client_sends_and_reads_a_list_and_a_value() {
+#[tokio::test]
+async fn the_client_sends_and_reads_a_list_and_a_value() {
     let service = api::Server::new(Parcels).into_service();
     let client = api::Client::new(support::loopback(move |req| service.handle(req)));
-    let listed = honig::block_on(client.list_parcels()).unwrap();
+    let listed = client.list_parcels().await.unwrap();
     assert_eq!(listed, ops::list_parcels::Response::Ok(parcels()));
     let labels = vec!["fragile".to_owned(), "this side up".to_owned(), String::new()];
-    let labelled = honig::block_on(client.label_parcels(ops::label_parcels::Params::new(labels))).unwrap();
+    let labelled = client.label_parcels(ops::label_parcels::Params::new(labels)).await.unwrap();
     assert_eq!(labelled, ops::label_parcels::Response::Ok(3));
-    let other = honig::block_on(
-        api::Client::new(support::loopback(|_| async {
-            let mut response = new_response(200);
-            let body = "<shipment><parcel><name>Honeycomb</name></parcel></shipment>";
-            Message::set_body(&mut response, "application/xml", body.as_bytes().to_vec());
-            response
-        }))
-        .list_parcels(),
-    )
+    let other = api::Client::new(support::loopback(|_| async {
+        let mut response = new_response(200);
+        let body = "<shipment><parcel><name>Honeycomb</name></parcel></shipment>";
+        Message::set_body(&mut response, "application/xml", body.as_bytes().to_vec());
+        response
+    }))
+    .list_parcels()
+    .await
     .unwrap();
     assert_eq!(
         other,

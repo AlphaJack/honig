@@ -5,7 +5,7 @@ use honig::Body;
 use honig::http::Request;
 
 /// The body of the catalog's answer to a request with the API key of the staff.
-fn answer(method: &str, uri: &str, body: &'static str) -> String {
+async fn answer(method: &str, uri: &str, body: &'static str) -> String {
     let req = Request::builder()
         .method(method)
         .uri(uri)
@@ -13,14 +13,14 @@ fn answer(method: &str, uri: &str, body: &'static str) -> String {
         .header("content-type", "application/json")
         .body(Body::from(body.as_bytes().to_vec()))
         .unwrap();
-    let resp = honig::block_on(api::Server::new(Shop::default()).into_service().handle(req));
+    let resp = api::Server::new(Shop::default()).into_service().handle(req).await;
     String::from_utf8_lossy(resp.body().bytes()).into_owned()
 }
 
 /// A wrong JSON type, a query value that is not a number and a number past its bound: each body has the pointer and
 /// the rule. The value with its marker word stays out: it can be a password sent in the wrong field.
-#[test]
-fn a_refusal_never_repeats_the_refused_value() {
+#[tokio::test]
+async fn a_refusal_never_repeats_the_refused_value() {
     for (method, uri, body, rule) in [
         (
             "POST",
@@ -31,7 +31,7 @@ fn a_refusal_never_repeats_the_refused_value() {
         ("GET", "/api/internal/v1/products?limit=SECRET-9999", "", "is not a number in the range of `int32`"),
         ("GET", "/api/internal/v1/products?limit=5000", "", "is greater than the maximum 100"),
     ] {
-        let refused = answer(method, uri, body);
+        let refused = answer(method, uri, body).await;
         assert!(refused.contains(rule), "{refused}");
         assert!(!refused.contains("SECRET") && !refused.contains("5000"), "{refused}");
     }

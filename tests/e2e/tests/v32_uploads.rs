@@ -48,37 +48,37 @@ impl http_body::Body for Frames {
 }
 
 #[cfg(feature = "axum")]
-fn put(limit: usize, frames: &[&'static [u8]]) -> (u16, String) {
+async fn put(limit: usize, frames: &[&'static [u8]]) -> (u16, String) {
     use tower::ServiceExt;
     let body = axum::body::Body::new(Frames(frames.iter().map(|f| bytes::Bytes::from_static(f)).collect()));
     let req = axum::http::Request::put("/files/a.bin").header("content-type", "application/octet-stream").body(body);
     let service = api::Server::new(Server).max_body_bytes(limit).into_service();
     let router = axum::Router::new().fallback_service(service);
-    let resp = honig::block_on(router.oneshot(req.unwrap())).unwrap();
+    let resp = router.oneshot(req.unwrap()).await.unwrap();
     let status = resp.status().as_u16();
-    let bytes = honig::block_on(http_body_util::BodyExt::collect(resp.into_body())).unwrap().to_bytes();
+    let bytes = http_body_util::BodyExt::collect(resp.into_body()).await.unwrap().to_bytes();
     (status, String::from_utf8_lossy(&bytes).into_owned())
 }
 
 #[cfg(feature = "axum")]
-#[test]
-fn an_axum_upload_reaches_the_handler_frame_by_frame() {
-    assert_eq!(put(1 << 20, &[b"abc", b"de", b"f"]), (200, r#"{"bytes":6,"chunks":3}"#.to_owned()));
+#[tokio::test]
+async fn an_axum_upload_reaches_the_handler_frame_by_frame() {
+    assert_eq!(put(1 << 20, &[b"abc", b"de", b"f"]).await, (200, r#"{"bytes":6,"chunks":3}"#.to_owned()));
 }
 
 #[cfg(feature = "axum")]
-#[test]
-fn an_upload_past_the_limit_fails_where_it_crosses_it() {
-    let (status, _) = put(4, &[b"abc", b"de"]);
+#[tokio::test]
+async fn an_upload_past_the_limit_fails_where_it_crosses_it() {
+    let (status, _) = put(4, &[b"abc", b"de"]).await;
     assert_eq!(status, 413);
 }
 
-#[test]
-fn a_streamed_client_upload_reaches_the_handler_streamed() {
+#[tokio::test]
+async fn a_streamed_client_upload_reaches_the_handler_streamed() {
     let service = api::Server::new(Server).into_service();
     let client = api::Client::new(service);
     let pieces = futures_util::stream::iter(vec![b"ab".to_vec(), b"cd".to_vec()]);
     let params = ops::put_file::Params::new("a.bin", api::Blob::stream(pieces));
-    let resp = honig::block_on(client.put_file(params)).unwrap();
+    let resp = client.put_file(params).await.unwrap();
     assert_eq!(resp, ops::put_file::Response::Ok(types::PutFileOk { bytes: 4, chunks: 2 }));
 }

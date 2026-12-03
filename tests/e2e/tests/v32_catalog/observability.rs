@@ -11,11 +11,12 @@ use shop::telemetry::WideEvents;
 use super::Shop;
 use crate::wide_events::recorded;
 
-#[test]
-fn every_request_has_one_wide_event() {
+#[tokio::test]
+async fn every_request_has_one_wide_event() {
     let service = api::Server::new(Shop::default()).into_service();
     let client = api::Client::new(service).with_bearer("secret");
-    let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap());
+    let (_, records) =
+        recorded(async move { client.get_product(ops::get_product::Params::new(7)).await.unwrap() }).await;
     assert_eq!(records.len(), 1, "{records:?}");
     assert_eq!(records[0]["operation"], "get_product");
     assert_eq!(records[0]["http.route"], "/products/{productId}");
@@ -31,13 +32,14 @@ fn record_tenant(req: api::Request) -> api::Request {
 }
 // ANCHOR_END: event-field
 
-#[test]
-fn a_layer_adds_a_field_to_the_event() {
+#[tokio::test]
+async fn a_layer_adds_a_field_to_the_event() {
     let service = api::Server::new(Shop::default())
         .operation_layer(tower::util::MapRequestLayer::new(record_tenant))
         .into_service();
     let client = api::Client::new(service).with_bearer("secret");
-    let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap());
+    let (_, records) =
+        recorded(async move { client.get_product(ops::get_product::Params::new(7)).await.unwrap() }).await;
     assert_eq!(records[0]["tenant"], "none");
 }
 
@@ -57,7 +59,7 @@ fn telemetry() -> impl tracing::Subscriber {
 #[test]
 fn the_telemetry_records_a_request_span() {
     let (_, records) = tracing::subscriber::with_default(telemetry(), || {
-        recorded(|| tracing::info_span!("elsewhere").in_scope(|| ()))
+        honig::block_on(recorded(async { tracing::info_span!("elsewhere").in_scope(|| ()) }))
     });
     assert!(records.is_empty(), "a span of another name is no request: {records:?}");
 }
@@ -68,8 +70,8 @@ fn trace_id(span: &tracing::Span) -> opentelemetry::trace::TraceId {
     span.context().span().span_context().trace_id()
 }
 
-#[test]
-fn a_request_continues_the_callers_trace() {
+#[tokio::test]
+async fn a_request_continues_the_callers_trace() {
     use tracing::Instrument as _;
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
@@ -87,12 +89,13 @@ fn a_request_continues_the_callers_trace() {
         service.handle(req).instrument(tracing::info_span!(parent: None, "elsewhere"))
     }))
     .with_bearer("secret");
-    let (sender, _) = recorded(|| {
+    let (sender, _) = recorded(async {
         let checkout = tracing::info_span!("checkout");
         let sender = trace_id(&checkout);
-        honig::block_on(client.get_product(ops::get_product::Params::new(7)).instrument(checkout)).unwrap();
+        client.get_product(ops::get_product::Params::new(7)).instrument(checkout).await.unwrap();
         sender
-    });
+    })
+    .await;
     assert_eq!(*seen.lock().unwrap(), Some(sender));
 }
 
@@ -105,11 +108,11 @@ fn api_as_fallback() -> axum::Router {
 }
 // ANCHOR_END: axum-fallback
 
-#[test]
-fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
+#[tokio::test]
+async fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
     use tower::ServiceExt as _;
     let req = axum::http::Request::get("/nowhere").body(axum::body::Body::empty()).unwrap();
-    let (resp, records) = recorded(|| honig::block_on(api_as_fallback().oneshot(req)).unwrap());
+    let (resp, records) = recorded(async move { api_as_fallback().oneshot(req).await.unwrap() }).await;
     assert_eq!(resp.status(), 404);
     assert_eq!(
         (&records[0]["error.type"], &records[0]["http.response.status_code"]),
@@ -117,19 +120,20 @@ fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
     );
     assert!(records[0].get("operation").is_none(), "{records:?}");
     let declared = axum::http::Request::get("/products/7").body(axum::body::Body::empty()).unwrap();
-    let resp = honig::block_on(api_as_fallback().oneshot(declared)).unwrap();
+    let resp = api_as_fallback().oneshot(declared).await.unwrap();
     assert_ne!(resp.status(), 404, "a declared path reaches its operation");
 }
 
 /// The event records why the request was refused and the body of the error. A layer's 401 is `unauthorized`.
-#[test]
-fn the_event_records_the_reason_and_the_body_of_a_refusal() {
+#[tokio::test]
+async fn the_event_records_the_reason_and_the_body_of_a_refusal() {
     let refusing = tower::filter::FilterLayer::new(|_: api::Request| {
         Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("expired session")))
     });
     let service = api::Server::new(Shop::default()).operation_layer(refusing).into_service();
     let client = api::Client::new(service).with_bearer("secret");
-    let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap_err());
+    let (_, records) =
+        recorded(async move { client.get_product(ops::get_product::Params::new(7)).await.unwrap_err() }).await;
     assert_eq!(records[0]["error.type"], "unauthorized");
     assert_eq!(records[0]["error.detail"], r#"{"message":"expired session"}"#);
     assert_eq!(records[0]["http.response.status_code"], 401);
