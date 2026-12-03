@@ -419,7 +419,7 @@ fn generate(doc: &Value, externals: &crate::json::Externals, opts: &crate::emit:
     let mut d = crate::json::Doc::new(doc.clone());
     d.externals = externals.clone();
     let api = crate::generate::build_ir(&d, from_v20, opts, &mut diags);
-    crate::emit::rust::print(crate::emit::rust::trees(&api, opts), opts.rust.binary)
+    crate::emit::rust::print(crate::emit::rust::trees(&api, opts))
         .map(|files| files.into_iter().map(|(_, t)| t).collect())
         .unwrap_or_default()
 }
