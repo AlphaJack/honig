@@ -1,45 +1,17 @@
 //! The number checks that generated code runs on every value allocate nothing when the value passes. A global
 //! allocator counts the allocations. It is its own test binary because the allocator is process-wide.
 
-#![expect(
-    unsafe_code,
-    reason = "a global allocator is an unsafe trait; this one only counts calls, then calls `System`"
-)]
-
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
-
+use bench_support::counting::{self, Counting};
 use honig::__private::{Bounds, InstanceLocation, check_decimal_range, check_multiple, check_multiple_text};
-
-/// Allocations of this thread. The test harness allocates on threads of its own.
-struct Counting;
-
-thread_local! {
-    static ALLOCATIONS: Cell<usize> = const { Cell::new(0) };
-}
-
-// SAFETY: every call goes to `System`; the counter only observes calls.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        ALLOCATIONS.with(|n| n.set(n.get() + 1));
-        // SAFETY: the caller's contract, passed on.
-        unsafe { System.alloc(layout) }
-    }
-
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        // SAFETY: the caller's contract, passed on.
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
 
 #[global_allocator]
 static ALLOC: Counting = Counting;
 
 /// The allocations that `run` makes on this thread.
-fn allocations(run: impl FnOnce()) -> usize {
-    let before = ALLOCATIONS.with(Cell::get);
+fn allocations(run: impl FnOnce()) -> u64 {
+    let mark = counting::start();
     run();
-    ALLOCATIONS.with(Cell::get) - before
+    mark.stop().0
 }
 
 #[test]
