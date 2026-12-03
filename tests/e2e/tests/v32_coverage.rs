@@ -899,3 +899,16 @@ fn an_any_of_of_overlapping_objects_keeps_every_branch() {
     assert!(serde_json::to_value(&different).is_err(), "two branches give capture_method different values");
     assert!(serde_json::from_value::<types::CardOptions>(json!(3)).is_err(), "no branch");
 }
+
+/// A response link fills the linked operation's parameters from a response pointer, a request parameter and a
+/// constant. A pointer to nothing stays `None`.
+#[test]
+fn links_read_pointers_requests_and_constants() {
+    let limit = types::ListProductsLimit::try_from(25).unwrap();
+    let request = ops::list_products::Params { limit: Some(limit), ..Default::default() };
+    let body = json!([{"id": 3}]);
+    assert_eq!(ops::list_products::links::First::new(&request, &body).product_id, Some(3));
+    let again = ops::list_products::links::Again::new(&request, &body);
+    assert_eq!((again.limit, again.empty.as_deref()), (Some(limit), Some("all")));
+    assert_eq!(ops::list_products::links::First::new(&request, &json!([])).product_id, None);
+}

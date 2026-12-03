@@ -38,6 +38,11 @@ fn tree() -> types::StringTree {
     }
 }
 
+/// A page bound inline: its items are products.
+fn orders() -> types::OrderPageOk {
+    types::OrderPageOk { data: Some(vec![types::Product { name: "Honey".to_owned() }]) }
+}
+
 fn any() -> types::Page {
     serde_json::from_value(json!({"items": [1, "two", {"three": 3}]})).expect("anything goes")
 }
@@ -54,6 +59,10 @@ impl api::Api for Fixed {
     async fn any_page(&self, _: &api::Context<'_>) -> Result<ops::any_page::Response, api::ApiError> {
         Ok(ops::any_page::Response::Ok(any()))
     }
+
+    async fn order_page(&self, _: &api::Context<'_>) -> Result<ops::order_page::Response, api::ApiError> {
+        Ok(ops::order_page::Response::Ok(orders()))
+    }
 }
 
 /// Each monomorphized type goes out from the server and comes back from the client as it was.
@@ -64,4 +73,5 @@ fn generic_bodies_round_trip() {
     assert_eq!(honig::block_on(client.list_products()).ok(), Some(ops::list_products::Response::Ok(page())));
     assert_eq!(honig::block_on(client.tag_tree()).ok(), Some(ops::tag_tree::Response::Ok(tree())));
     assert_eq!(honig::block_on(client.any_page()).ok(), Some(ops::any_page::Response::Ok(any())));
+    assert_eq!(honig::block_on(client.order_page()).ok(), Some(ops::order_page::Response::Ok(orders())));
 }

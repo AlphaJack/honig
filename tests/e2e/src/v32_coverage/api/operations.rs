@@ -452,6 +452,7 @@ pub mod list_products {
         }
     }
     pub mod links {
+        use super::super::super::types;
         /// First product
         #[derive(Debug, Clone, Default, PartialEq, Eq)]
         pub struct First {
@@ -463,6 +464,27 @@ pub mod list_products {
             pub fn new(_request: &super::Params, body: &serde_json::Value) -> Self {
                 Self {
                     product_id: (body.pointer("/0/id").cloned())
+                        .and_then(::honig::__private::link_value),
+                }
+            }
+        }
+        /// The same page size
+        #[derive(Debug, Clone, Default, PartialEq, Eq)]
+        pub struct Again {
+            pub limit: Option<types::ListProductsLimit>,
+            pub empty: Option<String>,
+        }
+        impl Again {
+            #[must_use]
+            pub fn new(request: &super::Params, _body: &serde_json::Value) -> Self {
+                Self {
+                    limit: (serde::Serialize::serialize(
+                            &request.limit,
+                            serde_json::value::Serializer,
+                        )
+                        .ok())
+                        .and_then(::honig::__private::link_value),
+                    empty: (Some(serde_json::Value::String("all".to_owned())))
                         .and_then(::honig::__private::link_value),
                 }
             }
@@ -1254,6 +1276,7 @@ pub mod search_jars {
         }
     }
 }
+/// Records a receipt of the shop.
 pub mod create_receipt {
     use super::super::types;
     pub const METHOD: &str = "POST";

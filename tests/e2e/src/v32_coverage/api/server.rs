@@ -128,6 +128,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         security: ops::search_jars::Security<Self>,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::search_jars::Result> + Send;
+    /// Records a receipt of the shop.
     fn create_receipt(
         &self,
         params: ops::create_receipt::Params,
