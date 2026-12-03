@@ -140,39 +140,10 @@ impl Serializer for ScalarText {
     ) -> Result<Option<String>, NotScalar> {
         Err(NotScalar)
     }
-    fn serialize_seq(self, _: Option<usize>) -> Result<Self::SerializeSeq, NotScalar> {
-        Err(NotScalar)
-    }
-    fn serialize_tuple(self, _: usize) -> Result<Self::SerializeTuple, NotScalar> {
-        Err(NotScalar)
-    }
-    fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Self::SerializeTupleStruct, NotScalar> {
-        Err(NotScalar)
-    }
-    fn serialize_tuple_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Self::SerializeTupleVariant, NotScalar> {
-        Err(NotScalar)
-    }
-    fn serialize_map(self, _: Option<usize>) -> Result<Self::SerializeMap, NotScalar> {
-        Err(NotScalar)
-    }
+    refuse_compound!(NotScalar; seq tuple tuple_struct tuple_variant map struct_variant);
     // The raw value of serde_json (a `format: decimal` number). Its text as written and never through an `f64`.
     fn serialize_struct(self, name: &'static str, _: usize) -> Result<RawText, NotScalar> {
         if name == crate::raw_value::RAW_VALUE { Ok(RawText(None)) } else { Err(NotScalar) }
-    }
-    fn serialize_struct_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Self::SerializeStructVariant, NotScalar> {
-        Err(NotScalar)
     }
 }
 

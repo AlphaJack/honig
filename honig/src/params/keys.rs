@@ -153,37 +153,11 @@ impl Serializer for Keys {
     ) -> Result<Vec<(String, serde_json::Value)>, NoObject> {
         Err(NoObject(None))
     }
-    fn serialize_seq(self, _: Option<usize>) -> Result<Self::SerializeSeq, NoObject> {
-        Err(NoObject(None))
-    }
-    fn serialize_tuple(self, _: usize) -> Result<Self::SerializeTuple, NoObject> {
-        Err(NoObject(None))
-    }
-    fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Self::SerializeTupleStruct, NoObject> {
-        Err(NoObject(None))
-    }
-    fn serialize_tuple_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Self::SerializeTupleVariant, NoObject> {
-        Err(NoObject(None))
-    }
+    refuse_compound!(NoObject(None); seq tuple tuple_struct tuple_variant struct_variant);
     fn serialize_map(self, len: Option<usize>) -> Result<Names, NoObject> {
         Ok(Names { values: self.values, members: Vec::with_capacity(len.unwrap_or_default()) })
     }
     fn serialize_struct(self, _: &'static str, len: usize) -> Result<Names, NoObject> {
         Ok(Names { values: self.values, members: Vec::with_capacity(len) })
-    }
-    fn serialize_struct_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        _: &'static str,
-        _: usize,
-    ) -> Result<Self::SerializeStructVariant, NoObject> {
-        Err(NoObject(None))
     }
 }
