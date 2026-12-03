@@ -29,8 +29,9 @@ pub(super) fn router(catalog: Arc<Shop>, settings: Settings) -> axum::Router {
         .operation_layer(rate_limit(settings.store, settings.per_minute));
     // ANCHOR_END: inside
     let errors = server.errors();
+    let service = server.into_service();
     axum::Router::new()
-        .nest_service("/api/internal/v1", server.into_service())
+        .nest_service("/api/internal/v1", service)
         .route("/live", super::websocket::live(catalog))
         .fallback(web_app)
         // ANCHOR: outside
