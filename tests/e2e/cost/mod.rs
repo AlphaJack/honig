@@ -10,10 +10,8 @@
 
 use honig::Blob;
 use honig::Problem;
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 use std::future::Future;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use axum::Router;
@@ -23,6 +21,7 @@ use axum::http::{Request, StatusCode, header};
 use axum::response::{IntoResponse, Response, Sse, sse::Event};
 use axum::routing::{get, post, put};
 use base64::Engine;
+use bench_support::counting::{self, Counting};
 use bench_support::results::Results;
 use bench_support::table::{self, Column, Table};
 use futures_util::StreamExt;
@@ -715,61 +714,6 @@ pub async fn same_answer(generated: &Router, baseline: &Router, path: &Path) -> 
     Ok(())
 }
 
-// The allocations of this thread, the bytes it keeps and the most it kept. Requests are served on one thread.
-thread_local! {
-    static ALLOCS: Cell<u64> = const { Cell::new(0) };
-    static LIVE: Cell<isize> = const { Cell::new(0) };
-    static PEAK: Cell<isize> = const { Cell::new(0) };
-}
-
-/// Whether allocations are counted: only while [`heap`] measures one request. Timed rounds pay one atomic load per
-/// allocation and no thread-local, so counting does not tilt the time of the side that allocates more.
-static COUNTING: AtomicBool = AtomicBool::new(false);
-
-fn held(change: isize, allocation: bool) {
-    if !COUNTING.load(Ordering::Relaxed) {
-        return;
-    }
-    let _ = LIVE.try_with(|live| {
-        let now = live.get() + change;
-        live.set(now);
-        let _ = PEAK.try_with(|peak| peak.set(peak.get().max(now)));
-    });
-    if allocation {
-        let _ = ALLOCS.try_with(|n| n.set(n.get() + 1));
-    }
-}
-
-fn signed(n: usize) -> isize {
-    isize::try_from(n).unwrap_or(isize::MAX)
-}
-
-struct Counting;
-
-// SAFETY: every call goes to `System` as it is.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        held(signed(layout.size()), true);
-        // SAFETY: the caller keeps the contract of `GlobalAlloc::alloc`.
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        held(-signed(layout.size()), false);
-        // SAFETY: the caller keeps the contract of `GlobalAlloc::dealloc`.
-        unsafe { System.dealloc(ptr, layout) }
-    }
-    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        held(signed(layout.size()), true);
-        // SAFETY: the caller keeps the contract of `GlobalAlloc::alloc_zeroed`.
-        unsafe { System.alloc_zeroed(layout) }
-    }
-    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        held(signed(new_size) - signed(layout.size()), true);
-        // SAFETY: the caller keeps the contract of `GlobalAlloc::realloc`.
-        unsafe { System.realloc(ptr, layout, new_size) }
-    }
-}
-
 #[global_allocator]
 static GLOBAL: Counting = Counting;
 
@@ -783,11 +727,9 @@ pub const SERVER_LOCKS: u64 = 1;
 #[allow(dead_code, reason = "the time bench does not count allocations")]
 pub fn lock_box() -> u64 {
     let lock = std::sync::Mutex::new(());
-    let before = ALLOCS.with(Cell::get);
-    COUNTING.store(true, Ordering::Relaxed);
+    let mark = counting::start();
     drop(std::hint::black_box(&lock).lock());
-    COUNTING.store(false, Ordering::Relaxed);
-    ALLOCS.with(Cell::get) - before
+    mark.stop().0
 }
 
 /// Tries of one request whose allocations and heap count: the fewest of them. A first request also builds what is
@@ -808,14 +750,11 @@ pub async fn heap(router: &Router, path: &Path) -> (u64, isize) {
 pub async fn heap_of(once: impl AsyncFn()) -> (u64, isize) {
     let (mut allocs, mut peak) = (u64::MAX, isize::MAX);
     for _ in 0..TRIES {
-        let before = ALLOCS.with(Cell::get);
-        let base = LIVE.with(Cell::get);
-        PEAK.with(|p| p.set(base));
-        COUNTING.store(true, Ordering::Relaxed);
+        let mark = counting::start();
         once().await;
-        COUNTING.store(false, Ordering::Relaxed);
-        allocs = allocs.min(ALLOCS.with(Cell::get) - before);
-        peak = peak.min(PEAK.with(Cell::get) - base);
+        let (a, p) = mark.stop();
+        allocs = allocs.min(a);
+        peak = peak.min(p);
     }
     (allocs, peak >> 10)
 }
