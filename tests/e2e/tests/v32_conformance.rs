@@ -180,8 +180,8 @@ fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
     let r = send("GET", "/cookies", &[("Cookie", "SID=s")], None);
     let lines: Vec<&str> = r.headers().get_all("set-cookie").iter().map(|v| v.to_str().unwrap()).collect();
     assert_eq!(lines, ["a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT", "b=2"]);
-    let client =
-        Client::new(api::Server::new(Server).into_service()).with_cookie_key("s");
+    let service = api::Server::new(Server).into_service();
+    let client = Client::new(service).with_cookie_key("s");
     let resp = honig::block_on(client.cookies()).expect("204");
     let ops::cookies::Response::NoContent { set_cookie } = resp;
     let cookies = set_cookie.expect("cookies");
@@ -265,7 +265,8 @@ fn the_client_reads_a_status_range_with_its_actual_status() {
 /// `into_result` of a `2XX` range gives the response itself: its status is part of the success.
 #[test]
 fn into_result_of_a_status_range_keeps_the_status() {
-    let client = Client::new(api::Server::new(Server).into_service());
+    let service = api::Server::new(Server).into_service();
+    let client = Client::new(service);
     let got = honig::block_on(client.ping()).and_then(ops::ping::Response::into_result);
     assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted }));
 }

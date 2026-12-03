@@ -120,7 +120,8 @@ fn server() -> impl Fn(api::Request) -> Pending + Send + Sync {
 }
 
 fn client() -> Client {
-    Client::new(api::Server::new(Server::default()).into_service())
+    let service = api::Server::new(Server::default()).into_service();
+    Client::new(service)
 }
 
 #[test]

@@ -80,7 +80,8 @@ async fn product_if_changed(
 
 /// A client of the shop itself, which runs in memory.
 fn shop() -> api::Client {
-    api::Client::new(api::Server::new(Shop::default()).into_service()).with_bearer("secret")
+    let service = api::Server::new(Shop::default()).into_service();
+    api::Client::new(service).with_bearer("secret")
 }
 
 /// Adds a product to the shop of `client` and returns it.

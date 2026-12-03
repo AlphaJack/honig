@@ -575,7 +575,8 @@ fn each_method_reaches_its_operation() {
 #[test]
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 fn the_span_names_an_additional_method() {
-    let client = Client::new(api::Server::new(Products::default()).into_service()).with_oauth2("t");
+    let service = api::Server::new(Products::default()).into_service();
+    let client = Client::new(service).with_oauth2("t");
     let copy = ops::copy_products::Params { x_trace: None };
     let (answer, records) = wide_events::recorded(|| honig::block_on(client.copy_products(copy)).ok());
     assert_eq!(answer, Some(ops::copy_products::Response::NoContent));

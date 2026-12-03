@@ -69,7 +69,8 @@ fn a_text_body_outside_its_schema_is_refused() {
 #[test]
 fn the_client_builds_and_decodes_text_bodies_of_their_types() {
     assert!(types::AddNoteBody::try_from("hello!").is_err(), "the client cannot build a body outside its limits");
-    let client = Client::new(api::Server::new(Notes).into_service());
+    let service = api::Server::new(Notes).into_service();
+    let client = Client::new(service);
     let body = types::AddNoteBody::try_from("hi!").expect("3 characters");
     let note = honig::block_on(client.add_note(ops::add_note::Params::new(body))).expect("sent").into_result();
     assert_eq!(note.expect("200").body.as_ref(), "HI!");

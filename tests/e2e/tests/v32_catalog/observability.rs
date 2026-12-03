@@ -13,7 +13,8 @@ use crate::wide_events::recorded;
 
 #[test]
 fn every_request_has_one_wide_event() {
-    let client = api::Client::new(api::Server::new(Shop::default()).into_service()).with_bearer("secret");
+    let service = api::Server::new(Shop::default()).into_service();
+    let client = api::Client::new(service).with_bearer("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap());
     assert_eq!(records.len(), 1, "{records:?}");
     assert_eq!(records[0]["operation"], "get_product");

@@ -86,7 +86,8 @@ impl api::Api for Hives {
 /// them, and a client decoding a response as it arrives gets an `Err` at the item past `maxItems`.
 #[test]
 fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
-    let client = api::Client::new(api::Server::new(Hives).into_service());
+    let service = api::Server::new(Hives).into_service();
+    let client = api::Client::new(service);
     let batch = |hives: Vec<types::HiveEvent>| {
         honig::block_on(client.hive_batch(ops::hive_batch::Params { body: api::Items::List(hives) }))
     };

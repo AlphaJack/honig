@@ -66,7 +66,8 @@ impl api::Api for Split {
 /// A request reaches the handler in its module.
 #[tokio::test]
 async fn an_operation_reaches_its_module() {
-    let client = api::Client::new(api::Server::new(Split::default()).into_service()).with_bearer("any");
+    let service = api::Server::new(Split::default()).into_service();
+    let client = api::Client::new(service).with_bearer("any");
     let answer = client.get_product(ops::get_product::Params::new(7)).await.unwrap();
     assert!(matches!(answer, ops::get_product::Response::NotFound(_)), "{answer:?}");
 }
