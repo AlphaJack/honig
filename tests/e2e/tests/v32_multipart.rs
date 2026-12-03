@@ -183,7 +183,7 @@ fn part_headers_travel_in_their_part() {
 fn server_decodes_part_headers() {
     let store = Arc::new(Store::default());
     let service = api::Server::new(Arc::clone(&store)).into_service();
-    let client = Client::new(support::loopback(move |req: api::Request| service.handle(req)));
+    let client = Client::new(service);
     honig::block_on(client.upload(params())).unwrap();
     let got = store.upload.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.image_x_checksum, "sha1-abcd");
@@ -225,7 +225,7 @@ fn a_multipart_part_nests_its_own_parts() {
 fn nested_parts_decode_back() {
     let store = Arc::new(Store::default());
     let service = api::Server::new(Arc::clone(&store)).into_service();
-    let client = Client::new(support::loopback(move |req: api::Request| service.handle(req)));
+    let client = Client::new(service);
     honig::block_on(client.upload(params())).unwrap();
     let got = store.upload.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.body.bundle, params().body.bundle);

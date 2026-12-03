@@ -181,7 +181,7 @@ fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
     let lines: Vec<&str> = r.headers().get_all("set-cookie").iter().map(|v| v.to_str().unwrap()).collect();
     assert_eq!(lines, ["a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT", "b=2"]);
     let client =
-        Client::new(support::loopback(|req| api::Server::new(Server).into_service().handle(req))).with_cookie_key("s");
+        Client::new(api::Server::new(Server).into_service()).with_cookie_key("s");
     let resp = honig::block_on(client.cookies()).expect("204");
     let ops::cookies::Response::NoContent { set_cookie } = resp;
     let cookies = set_cookie.expect("cookies");
@@ -210,9 +210,10 @@ fn a_header_sent_on_two_lines_reads_as_one_list() {
 fn multipart_parts_get_the_default_content_types_in_schema_order() {
     use std::sync::Mutex;
     static BODY: Mutex<String> = Mutex::new(String::new());
-    let client = Client::new(support::loopback(|req: api::Request| {
+    let service = api::Server::new(Server).into_service();
+    let client = Client::new(support::loopback(move |req: api::Request| {
         *BODY.lock().unwrap() = String::from_utf8_lossy(req.body().bytes()).into_owned();
-        api::Server::new(Server).into_service().handle(req)
+        service.handle(req)
     }))
     .with_bearer("t");
     let body = serde_json::from_value(serde_json::json!({"name": "n", "count": 3, "meta": {"x": 1}})).expect("body");

@@ -140,9 +140,10 @@ thread_local! {
 fn cookie_client() -> (api::Client, std::sync::Arc<Mutex<Option<String>>>) {
     let sent = std::sync::Arc::new(Mutex::new(None::<String>));
     let log = std::sync::Arc::clone(&sent);
+    let service = api::Server::new(Seen::default()).into_service();
     let client = api::Client::new(support::loopback(move |req: api::Request| {
         *log.lock().unwrap() = req.headers().get("cookie").and_then(|v| v.to_str().ok()).map(String::from);
-        api::Server::new(Seen::default()).into_service().handle(req)
+        service.handle(req)
     }));
     (client, sent)
 }
@@ -177,9 +178,10 @@ fn the_server_applies_parameter_defaults() {
 fn the_client_leaves_out_a_parameter_at_its_default() {
     let sent = std::sync::Arc::new(Mutex::new(Vec::<String>::new()));
     let log = std::sync::Arc::clone(&sent);
+    let service = api::Server::new(Seen::default()).into_service();
     let client = api::Client::new(support::loopback(move |req: api::Request| {
         log.lock().unwrap().push(req.uri().to_string());
-        api::Server::new(Seen::default()).into_service().handle(req)
+        service.handle(req)
     }))
     .with_bearer("t");
     for limit in [20, 5] {

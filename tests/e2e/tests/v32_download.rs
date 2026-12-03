@@ -4,8 +4,6 @@
 //! `GET` of an export whose length is known gets only those bytes with `206`. So a broken download resumes. An export
 //! from `Blob::ranged` is opened at the range.
 
-mod support;
-
 use assert_matches::assert_matches;
 use honig::__private::new_request;
 use honig::Body;
@@ -122,7 +120,7 @@ fn server() -> impl Fn(api::Request) -> Pending + Send + Sync {
 }
 
 fn client() -> Client {
-    Client::new(support::loopback(server()))
+    Client::new(api::Server::new(Server::default()).into_service())
 }
 
 #[test]
