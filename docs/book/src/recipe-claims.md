@@ -24,4 +24,4 @@ Your handlers then get the claims in their `security` argument, like any other v
 
 Declare the scheme that your layer checks, here `type: http, scheme: bearer`. The request still needs that credential. Without it the server answers `401` before the method runs.
 
-Add your auth layer outside the server, as in [Order a middleware stack](recipe-stack.md).
+Add your auth layer outside the server, as in [Layers](layers.md#build-the-router).

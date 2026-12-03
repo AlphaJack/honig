@@ -4,8 +4,7 @@ use honig::__private::HidesSetCookie;
 use honig::__private::new_request;
 use honig::__private::new_response;
 use honig::Body;
-use honig::Problem;
-use honig::http::{HeaderValue, StatusCode};
+use honig::http::HeaderValue;
 use std::sync::{Arc, Mutex};
 
 use shop::Shop;
@@ -160,33 +159,6 @@ async fn an_account_signs_up_signs_in_buys_and_signs_out() {
     assert_eq!(signed_out.status(), 204);
     assert!(signed_out.headers().get("set-cookie").is_some_and(|v| v.as_bytes().starts_with(b"session=; Max-Age=0")));
     assert_eq!(with_session("POST", "/checkout", Some(CART)).await.status(), 401, "the session has ended");
-}
-
-// ANCHOR: optional-rate-limit
-/// Anonymous visitors of `/deals` get at most `limit` requests. A shopper whose session passed is never limited.
-fn limit_anonymous(
-    limit: u32,
-) -> tower::filter::FilterLayer<impl Fn(api::Request) -> Result<api::Request, api::ApiError> + Clone> {
-    let used = Arc::new(std::sync::atomic::AtomicU32::new(0));
-    tower::filter::FilterLayer::new(move |req: api::Request| {
-        let signed_in = req.extensions().get::<api::Passed<api::server::SchemeValue<Shop>>>().is_some();
-        if !signed_in && used.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= limit {
-            return Err(api::ApiError::from(Problem::new(StatusCode::TOO_MANY_REQUESTS, "sign in for more requests")));
-        }
-        Ok(req)
-    })
-}
-// ANCHOR_END: optional-rate-limit
-
-#[test]
-fn anonymous_visitors_are_limited_and_signed_in_ones_are_not() {
-    let service = api::Server::new(shop()).operation_layer(limit_anonymous(2)).into_service();
-    let get = |session: Option<&'static str>| {
-        let creds = Creds { session, ..Creds::default() };
-        honig::block_on(service.handle(request("GET", "/deals", creds, None))).status().as_u16()
-    };
-    assert_eq!([get(None), get(None), get(None)], [200, 200, 429], "the third anonymous request is over the limit");
-    assert_eq!([get(Some("s-ann")), get(Some("s-ann"))], [200, 200], "a signed-in sender is not counted");
 }
 
 #[test]
