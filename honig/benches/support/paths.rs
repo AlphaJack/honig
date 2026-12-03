@@ -15,19 +15,13 @@ use runtime::{XmlField, XmlNode, XmlShape};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use bench_support::{Path, Work};
+use bench_support::{Path, Work, built};
 
 const BOUNDARY: &str = "boundary-7d1a2c";
 /// Text with every class that a codec treats apart: unreserved, reserved, space, markup and non-ASCII.
 const MIXED: &str = "fragile & <keep> \"upright\"; 50% off=yes/no \u{fc}n\u{ef}c\u{f6}d\u{e9} ";
 /// How a streamed body arrives: 1 KiB at a time as a network delivers it.
 const PIECE: usize = 1 << 10;
-
-/// A path's input could not be built: the bench's own data is wrong.
-#[expect(clippy::panic, reason = "a bench fails loudly on input it built itself")]
-fn built<T, E: std::fmt::Display>(r: Result<T, E>) -> T {
-    r.unwrap_or_else(|e| panic!("bench input: {e}"))
-}
 
 fn raw(size: usize) -> Vec<u8> {
     (0..size).map(|i| u8::try_from(i * 31 % 251).unwrap_or(0)).collect::<Vec<_>>()

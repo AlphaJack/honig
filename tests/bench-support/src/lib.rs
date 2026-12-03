@@ -10,3 +10,11 @@ pub mod table;
 pub mod timed;
 
 pub use path::{Path, Phased, Work, phase};
+
+/// Returns the input that a bench built for itself.
+///
+/// # Panics
+/// `r` is an error: a bug of the bench.
+pub fn built<T, E: std::fmt::Debug>(r: Result<T, E>) -> T {
+    r.unwrap_or_else(|e| panic!("bench input: {e:?}"))
+}

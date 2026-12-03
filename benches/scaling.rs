@@ -11,7 +11,7 @@ extern crate cargo_honig as generator;
 
 use serde_json::{Map, Value, json};
 
-use bench_support::{Phased, Work, callgrind, phase};
+use bench_support::{Phased, Work, built, callgrind, phase};
 
 /// Description sizes in bytes, each 4 times the one before. Small: each function is judged on its own cost, which shows
 /// a quadratic one long before it outweighs the rest of its phase.
@@ -50,9 +50,7 @@ fn ref_chain(count: usize) -> Value {
 /// operation that returns it. Two branches of one type: the union is checked whole at run time. So a schema is reached
 /// by many paths, and a check reaches every schema before it.
 fn any_of_chain(count: usize) -> Value {
-    let mut schemas = Map::new();
-    let mut paths = Map::new();
-    for i in 0..count {
+    products(count, |i| {
         let refs: Vec<Value> = [i.checked_sub(1), i.checked_sub(2)]
             .into_iter()
             .flatten()
@@ -64,22 +62,13 @@ fn any_of_chain(count: usize) -> Value {
         }
         let required: Vec<String> = (0..refs.len()).map(|k| format!("r{k}")).collect();
         let own = json!({"type": "object", "required": required, "properties": properties});
-        let schema = if refs.is_empty() {
+        if refs.is_empty() {
             own
         } else {
             let branches: Vec<Value> = refs.into_iter().chain([own]).collect();
             json!({"anyOf": branches})
-        };
-        schemas.insert(format!("Product{i}"), schema);
-        let ok = json!({"description": "The product", "content": {"application/json": {"schema":
-            {"$ref": format!("#/components/schemas/Product{i}")}}}});
-        paths.insert(
-            format!("/products{i}"),
-            json!({"get": {"operationId": format!("getProduct{i}"), "responses": {"200": ok}}}),
-        );
-    }
-    json!({"openapi": "3.2.0", "info": {"title": "Shop", "version": "1"}, "paths": paths,
-        "components": {"schemas": schemas}})
+        }
+    })
 }
 
 /// A description of `count` schemas, each made by `schema` from its index, and an operation that returns each.
@@ -166,12 +155,6 @@ fn run_with(shape: fn(usize) -> Value, size: usize, strict: bool) -> (usize, Wor
         built(phase(|| phases::print(&loaded, ir, trees, &opts)));
     });
     (text.len(), work)
-}
-
-/// The bench builds its own description: one that does not generate is a bug of the bench, said as such.
-#[expect(clippy::panic, reason = "a bench fails loudly on input it built itself")]
-fn built<T, E: std::fmt::Debug>(r: Result<T, E>) -> T {
-    r.unwrap_or_else(|e| panic!("bench description: {e:?}"))
 }
 
 /// [`ref_chain`] of about `size` bytes.
