@@ -6,7 +6,7 @@ use shop::api::public as api;
 // ANCHOR: cookie-from-transport
 /// A client of the shop in the browser. The browser sends the `session` cookie by itself, so the client sends no
 /// `Cookie` of its own. `csrf` is the token that the session gave at sign-in.
-fn client(csrf: String) -> Result<api::Client<honig::browser::GlooTransport>, api::ClientError> {
+fn client(csrf: String) -> Result<api::Client, api::ClientError> {
     let transport = honig::browser::GlooTransport::new("/api")?;
     Ok(api::Client::new(transport).with_session_from_transport().with_csrf(csrf))
 }
