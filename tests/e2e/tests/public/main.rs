@@ -244,8 +244,8 @@ fn a_cookie_that_a_browser_hides_is_hidden_and_every_other_arrives() {
 }
 
 /// The `instance` of a refusal is the trace ID of its request, whether honig or a layer refused it.
-#[test]
-fn a_refusal_names_the_trace_of_its_request() {
+#[tokio::test]
+async fn a_refusal_names_the_trace_of_its_request() {
     let trace = "4bf92f3577b34da6a3ce929d0e0e4736";
     let traced = |mut req: api::Request| {
         let parent = HeaderValue::try_from(format!("00-{trace}-00f067aa0ba902b7-01")).unwrap();
@@ -255,22 +255,14 @@ fn a_refusal_names_the_trace_of_its_request() {
     let refuse = tower::filter::FilterLayer::new(|_: api::Request| {
         Err::<api::Request, _>(api::ApiError::from(Problem::new(StatusCode::TOO_MANY_REQUESTS, "slow down")))
     });
-    let ((by_honig, by_layer), _) = wide_events::recorded(|| {
-        let by_honig = honig::block_on(api::Server::new(shop()).into_service().handle(traced(request(
-            "GET",
-            "/orders",
-            Creds::default(),
-            None,
-        ))));
-        let by_layer =
-            honig::block_on(api::Server::new(shop()).operation_layer(refuse).into_service().handle(traced(request(
-                "GET",
-                "/deals",
-                Creds::default(),
-                None,
-            ))));
+    let ((by_honig, by_layer), _) = wide_events::recorded(async {
+        let orders = traced(request("GET", "/orders", Creds::default(), None));
+        let by_honig = api::Server::new(shop()).into_service().handle(orders).await;
+        let deals = traced(request("GET", "/deals", Creds::default(), None));
+        let by_layer = api::Server::new(shop()).operation_layer(refuse).into_service().handle(deals).await;
         (by_honig, by_layer)
-    });
+    })
+    .await;
     assert_eq!(by_honig.status(), 401);
     assert_eq!(by_layer.status(), 429);
     for resp in [by_honig, by_layer] {

@@ -51,7 +51,7 @@ async fn send(method: &'static str, path: &str, text: &str) -> u16 {
 #[tokio::test]
 async fn a_handler_that_panics_answers_500() {
     let service = api::Server::new(Notes).into_service();
-    let (resp, records) = wide_events::recorded(|| honig::block_on(service.handle(request("POST", "/notes", "panic"))));
+    let (resp, records) = wide_events::recorded(service.handle(request("POST", "/notes", "panic"))).await;
     assert_eq!(resp.status().as_u16(), 500);
     assert!(!String::from_utf8_lossy(resp.body().bytes()).contains("note store"), "{resp:?}");
     assert!(records[0]["panic"].as_str().is_some_and(|m| m.contains("the note store is gone")), "{records:?}");

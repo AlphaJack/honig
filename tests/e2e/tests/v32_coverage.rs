@@ -573,13 +573,14 @@ fn each_method_reaches_its_operation() {
 }
 
 /// The span of a method that the description adds (`COPY`) records that method and not `_OTHER`.
-#[test]
+#[tokio::test]
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
-fn the_span_names_an_additional_method() {
+async fn the_span_names_an_additional_method() {
     let service = api::Server::new(Products::default()).into_service();
     let client = api::Client::new(service).with_oauth2("t");
     let copy = ops::copy_products::Params { x_trace: None };
-    let (answer, records) = wide_events::recorded(|| honig::block_on(client.copy_products(copy)).ok());
+    let (answer, records) = wide_events::recorded(client.copy_products(copy)).await;
+    let answer = answer.ok();
     assert_eq!(answer, Some(ops::copy_products::Response::NoContent));
     assert_eq!(records.len(), 1);
     assert_eq!(records[0]["http.request.method"], "COPY");

@@ -258,10 +258,10 @@ async fn pattern_fields_are_checked_types() {
     assert_eq!(r.status().as_u16(), 400, "the X-Team header has a pattern too");
 }
 
-#[test]
-fn one_wide_event_per_request() {
+#[tokio::test]
+async fn one_wide_event_per_request() {
     let service = api::Server::new(Customers).into_service();
-    let ((), events) = wide_events::recorded(|| {
+    let ((), events) = wide_events::recorded(async {
         for body in [
             json!({"name": "Ann", "tier": "standard"}),
             json!({"name": "Ann", "tier": "standard", "age": 150, "score": 1.2}),
@@ -269,9 +269,10 @@ fn one_wide_event_per_request() {
             let mut req = new_request("POST", "/customers".to_owned(), vec![]).unwrap();
             req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
             *req.body_mut() = Body::from(serde_json::to_vec(&body).unwrap());
-            honig::block_on(service.handle(req));
+            service.handle(req).await;
         }
-    });
+    })
+    .await;
     assert_eq!(events.len(), 2);
     let created = &events[0];
     assert_eq!(created["operation"], "create_customer");
