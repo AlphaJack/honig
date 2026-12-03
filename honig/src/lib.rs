@@ -65,6 +65,7 @@ mod xml;
 #[cfg(feature = "xml")]
 mod xml_tree;
 
+#[doc(hidden)]
 pub use auth::Presented;
 #[cfg(feature = "base64")]
 pub use binary::Base64Url;
@@ -72,6 +73,7 @@ pub use binary::Binary;
 pub use builder::BuildError;
 pub use builder_typestate::{Given, Set, Unset, put};
 pub use bytes::Bytes;
+#[doc(hidden)]
 pub use checks::{InstanceLocation, Violation};
 #[cfg(feature = "client")]
 pub use client::auth::{Credential, TokenSource};
@@ -80,7 +82,10 @@ pub use client::oauth::{AuthMetadata, DeviceCode, DevicePoll, Refreshing, Token}
 #[cfg(feature = "pkce")]
 pub use client::oauth::{NoRandomness, Pkce};
 #[cfg(feature = "client")]
-pub use client::transport::{Transport, send, send_streaming};
+#[doc(hidden)]
+pub use client::transport::send_streaming;
+#[cfg(feature = "client")]
+pub use client::transport::{Transport, send};
 #[cfg(feature = "multipart")]
 pub use codec::PartTypes;
 pub use decimal::{Decimal, Decimal128};
@@ -107,7 +112,10 @@ pub use message::{Request, Response};
 pub use nullable::Nullable;
 pub use reject::{Problem, ProblemError, ProblemMember, ProblemSchema, Reason, Rejection};
 #[cfg(feature = "server")]
-pub use server::auth::{Basic, Granted, Passed, Verified};
+#[doc(hidden)]
+pub use server::auth::Verified;
+#[cfg(feature = "server")]
+pub use server::auth::{Basic, Granted, Passed};
 #[cfg(feature = "server")]
 pub use server::conditional::CacheValidators;
 #[cfg(feature = "server")]
@@ -117,15 +125,20 @@ pub use server::event::{ClientAddr, peer};
 #[cfg(feature = "server")]
 pub use server::operation::Operation;
 #[cfg(feature = "server")]
-pub use server::service::{ApiService, Endpoint, ErrorResponses, Secured, Server, read_body};
+#[doc(hidden)]
+pub use server::service::Endpoint;
+#[cfg(feature = "server")]
+pub use server::service::{ApiService, ErrorResponses, Secured, Server, read_body};
 pub use servers::ServerUrl;
 pub use set_cookie::SetCookie;
 pub use source::{Blob, Body, ByteStream, Sse};
 pub use stream::{Framing, ItemSink, ItemStream, Items, Streamed};
 #[cfg(any(feature = "client", feature = "server"))]
 pub use tower_service::Service;
+#[doc(hidden)]
+pub use transport::MaybeSync;
 pub use transport::browser;
-pub use transport::{MaybeSend, MaybeSync, Pending, block_on};
+pub use transport::{MaybeSend, Pending, block_on};
 #[cfg(feature = "url")]
 pub use url;
 #[cfg(feature = "uuid")]
