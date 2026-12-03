@@ -319,11 +319,13 @@ paths:
   # ANCHOR_END: gift-note
 components:
   securitySchemes:
+    # ANCHOR: session
     session:
       type: apiKey
       in: cookie
       name: session
       description: The session of a shopper who signed in
+    # ANCHOR_END: session
     csrf:
       type: apiKey
       in: header

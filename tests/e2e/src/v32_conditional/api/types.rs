@@ -74,14 +74,14 @@ impl From<SmsRequest> for Discriminated {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum IfThen {
-    Email(IfThenEmail),
-    Sms(IfThenSms),
-    Else(IfThenElse),
+pub enum Notify {
+    Email(NotifyEmail),
+    Sms(NotifySms),
+    Else(NotifyElse),
 }
-::honig::union_serialize!(IfThen { Else, Email, Sms });
-::honig::tagged_deserialize!(IfThen);
-impl<'de> ::honig::__private::TaggedUnion<'de> for IfThen {
+::honig::union_serialize!(Notify { Else, Email, Sms });
+::honig::tagged_deserialize!(Notify);
+impl<'de> ::honig::__private::TaggedUnion<'de> for Notify {
     const TAG: &'static str = "type";
     fn knows(tag: &str) -> bool {
         matches!(tag, "email" | "sms")
@@ -89,9 +89,9 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for IfThen {
     fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
         match tag {
             "email" => {
-                <IfThenEmail as serde::Deserialize>::deserialize(d).map(Self::Email)
+                <NotifyEmail as serde::Deserialize>::deserialize(d).map(Self::Email)
             }
-            "sms" => <IfThenSms as serde::Deserialize>::deserialize(d).map(Self::Sms),
+            "sms" => <NotifySms as serde::Deserialize>::deserialize(d).map(Self::Sms),
             _ => Err(serde::de::Error::custom("unknown discriminator")),
         }
     }
@@ -110,18 +110,18 @@ impl<'de> ::honig::__private::TaggedUnion<'de> for IfThen {
         }
     }
 }
-impl From<IfThenEmail> for IfThen {
-    fn from(branch: IfThenEmail) -> Self {
+impl From<NotifyEmail> for Notify {
+    fn from(branch: NotifyEmail) -> Self {
         Self::Email(branch)
     }
 }
-impl From<IfThenSms> for IfThen {
-    fn from(branch: IfThenSms) -> Self {
+impl From<NotifySms> for Notify {
+    fn from(branch: NotifySms) -> Self {
         Self::Sms(branch)
     }
 }
-impl From<IfThenElse> for IfThen {
-    fn from(branch: IfThenElse) -> Self {
+impl From<NotifyElse> for Notify {
+    fn from(branch: NotifyElse) -> Self {
         Self::Else(branch)
     }
 }
@@ -454,39 +454,39 @@ impl SmsType {
 ::honig::const_impls!(SmsType, VALUE);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct IfThenEmail {
+    pub struct NotifyEmail {
         #[serde(rename = "type")]
-        pub type_: IfThenEmailType,
+        pub type_: NotifyEmailType,
         pub email: ::honig::EmailStr,
     }
 }
-pub use EmailType as IfThenEmailType;
+pub use EmailType as NotifyEmailType;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct IfThenSms {
+    pub struct NotifySms {
         #[serde(rename = "type")]
-        pub type_: IfThenSmsType,
+        pub type_: NotifySmsType,
         pub phone: String,
     }
 }
-impl IfThenSms {
+impl NotifySms {
     #[must_use]
     pub fn new(phone: impl Into<String>) -> Self {
         Self {
-            type_: IfThenSmsType {},
+            type_: NotifySmsType {},
             phone: phone.into(),
         }
     }
 }
-pub use SmsType as IfThenSmsType;
+pub use SmsType as NotifySmsType;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct IfThenElse {
+    pub struct NotifyElse {
         #[serde(rename = "type")]
         pub type_: String,
     }
 }
-impl IfThenElse {
+impl NotifyElse {
     #[must_use]
     pub fn new(type_: impl Into<String>) -> Self {
         Self { type_: type_.into() }
@@ -510,7 +510,7 @@ impl ConstOneOfEmail {
     }
 }
 pub use EmailType as ConstOneOfEmailType;
-pub type ConstOneOfSms = IfThenSms;
+pub type ConstOneOfSms = NotifySms;
 pub use SmsType as ConstOneOfSmsType;
 ::honig::object! {
     /// pickup
@@ -680,27 +680,27 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        IfThenEmail => super::IfThenEmail;
+        NotifyEmail => super::NotifyEmail;
         required {
             email(email): R0: ::honig::EmailStr = "email",
         }
         optional {}
         fixed {
-            type_: types::IfThenEmailType {},
+            type_: types::NotifyEmailType {},
         }
     }
     ::honig::typestate_builder! {
-        plain IfThenSms => super::IfThenSms;
+        plain NotifySms => super::NotifySms;
         required {
             phone(phone): R0: String = "phone",
         }
         optional {}
         fixed {
-            type_: types::IfThenSmsType {},
+            type_: types::NotifySmsType {},
         }
     }
     ::honig::typestate_builder! {
-        plain IfThenElse => super::IfThenElse;
+        plain NotifyElse => super::NotifyElse;
         required {
             type_(type_): R0: String = "type",
         }

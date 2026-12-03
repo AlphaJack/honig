@@ -12,13 +12,13 @@ use serde_json::json;
 
 #[test]
 fn if_then_decodes_into_variants() {
-    let email: types::IfThen = serde_json::from_value(json!({"type":"email","email":"a@example.com"})).unwrap();
-    assert_matches!(&email, types::IfThen::Email(e) if e.email.as_str() == "a@example.com");
-    let sms: types::IfThen = serde_json::from_value(json!({"type":"sms","phone":"+49"})).unwrap();
-    assert_matches!(sms, types::IfThen::Sms(_));
+    let email: types::Notify = serde_json::from_value(json!({"type":"email","email":"a@example.com"})).unwrap();
+    assert_matches!(&email, types::Notify::Email(e) if e.email.as_str() == "a@example.com");
+    let sms: types::Notify = serde_json::from_value(json!({"type":"sms","phone":"+49"})).unwrap();
+    assert_matches!(sms, types::Notify::Sms(_));
     // Values that no `if` tests fall back to a typed `Else` and not an untyped `Other`.
-    let fax: types::IfThen = serde_json::from_value(json!({"type":"fax"})).unwrap();
-    assert_matches!(&fax, types::IfThen::Else(o) if o.type_ == "fax");
+    let fax: types::Notify = serde_json::from_value(json!({"type":"fax"})).unwrap();
+    assert_matches!(&fax, types::Notify::Else(o) if o.type_ == "fax");
     assert_eq!(serde_json::to_value(&email).unwrap(), serde_json::json!({"type": "email", "email": "a@example.com"}));
 }
 

@@ -337,10 +337,12 @@ webhooks:
 components:
   schemas:
     # One value can match both branches, and each declares a property that the other does not.
+    # ANCHOR: card-options
     CardOptions:
       anyOf:
         - $ref: '#/components/schemas/CardSettings'
         - $ref: '#/components/schemas/CardClientSettings'
+    # ANCHOR_END: card-options
     CardSettings:
       type: object
       properties:
