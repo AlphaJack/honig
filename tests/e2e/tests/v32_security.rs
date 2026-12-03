@@ -18,7 +18,6 @@ use e2e::v32_security::api::{
     server::{Oauth2Scope, OidcScope},
 };
 use honig::Operation as _;
-use proptest::prelude::*;
 
 /// What a handler saw of who sent the request.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -420,38 +419,37 @@ async fn each_rule_answers_as_stated() {
     }
 }
 
-fn auth() -> impl Strategy<Value = Auth> {
-    prop_oneof![
-        Just(Auth::None),
-        prop::sample::select(vec!["b-ann", "b-bob", "o-read", "o-write", "o-read+write", "i-profile", "i-email", "x"])
-            .prop_map(Auth::Bearer),
-        prop::sample::select(vec!["ann:pw", "ann:guess", "bob:pw"]).prop_map(Auth::Basic),
-    ]
+/// Every credential that a case may present: each scheme with a valid, a forged and no value.
+fn all_creds() -> Vec<Creds> {
+    let bearers = ["b-ann", "b-bob", "o-read", "o-write", "o-read+write", "i-profile", "i-email", "x"];
+    let auths = [Auth::None]
+        .into_iter()
+        .chain(bearers.map(Auth::Bearer))
+        .chain(["ann:pw", "ann:guess", "bob:pw"].map(Auth::Basic));
+    let value = |valid| [None, Some(valid), Some("forged")];
+    let mut all = vec![];
+    for auth in auths {
+        for key in value("k-bob") {
+            for query_key in value("q-wax") {
+                for session in value("s-bob") {
+                    for cert in [None, Some("SUCCESS"), Some("FAILED")] {
+                        all.push(Creds { auth, key, query_key, session, cert });
+                    }
+                }
+            }
+        }
+    }
+    all
 }
 
-fn value(valid: &'static str) -> impl Strategy<Value = Option<&'static str>> {
-    prop::option::of(prop::sample::select(vec![valid, "forged"]))
-}
-
-fn creds() -> impl Strategy<Value = Creds> {
-    (
-        auth(),
-        value("k-bob"),
-        value("q-wax"),
-        value("s-bob"),
-        prop::option::of(prop::sample::select(vec!["SUCCESS", "FAILED"])),
-    )
-        .prop_map(|(auth, key, query_key, session, cert)| Creds { auth, key, query_key, session, cert })
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig { cases: 512, failure_persistence: None, ..ProptestConfig::default() })]
-
-    /// Any operation, any credentials: the server answers as the model.
-    #[test]
-    fn the_server_answers_as_the_model(at in 0..OPS.len(), creds in creds()) {
-        let (op, method, path) = OPS[at];
-        prop_assert_eq!(honig::block_on(send(method, path, &creds)), expected(op.op().security, &creds), "{} {} with {:?}", method, path, creds);
+/// Every operation with every credential: the server answers as the model.
+#[tokio::test]
+async fn the_server_answers_as_the_model() {
+    for (op, method, path) in OPS {
+        for creds in all_creds() {
+            let want = expected(op.op().security, &creds);
+            assert_eq!(send(method, path, &creds).await, want, "{method} {path} with {creds:?}");
+        }
     }
 }
 
