@@ -1,6 +1,6 @@
 //! The generator as one JavaScript function: the text of a description in, the items of its module out.
 
-use cargo_honig::__private::generate_files;
+use cargo_honig::__private::{RUNTIME_VERSION, generate_files};
 use std::collections::BTreeSet;
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -14,11 +14,13 @@ use wasm_bindgen::prelude::wasm_bindgen;
 ///
 /// ```json
 /// { "files": [{ "name", "code", "items": [{ "kind", "name", "line", "code" }] }], "output": "src/api",
-///   "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0, "runtime": null }
+///   "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0, "runtime": null,
+///   "version": "x.y.z" }
 /// ```
 ///
 /// `files` is empty when a file or a setting has an error. `runtime` is why the `honig` dependency does not fit the
-/// module: the page fills in the features of a fresh crate, and shows it as an error otherwise.
+/// module: the page fills in the version and the features of a fresh crate, and shows it as an error otherwise.
+/// `version` is the one of Honig that generated code needs.
 #[wasm_bindgen]
 #[must_use]
 pub fn generate(files: &str) -> String {
@@ -45,7 +47,7 @@ pub fn generate(files: &str) -> String {
             |d| json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message }),
         )
         .collect();
-    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "needed": needed, "runtime": runtime })
+    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "needed": needed, "runtime": runtime, "version": RUNTIME_VERSION })
         .to_string()
 }
 
@@ -703,5 +705,14 @@ impl Api for MyApi {
 }
 ";
         assert_eq!(space_items(code), spaced);
+    }
+
+    /// A fresh crate of the page asks for the Honig of the workspace, the version that generated code pins.
+    #[test]
+    fn the_page_gets_the_version_of_the_workspace() {
+        let workspace = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Cargo.toml")).unwrap();
+        let version = workspace.lines().find_map(|line| line.strip_prefix("version = ")).unwrap().trim_matches('"');
+        let out: serde_json::Value = serde_json::from_str(&super::generate("{}")).unwrap();
+        assert_eq!(out["version"], version);
     }
 }

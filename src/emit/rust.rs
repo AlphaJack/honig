@@ -27,7 +27,7 @@ use crate::ir::Api;
 use space::Space;
 
 /// Version of Honig the generated code needs: always the generator's own.
-pub(crate) const RUNTIME_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const RUNTIME_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// What only Rust output needs. It comes from the `Cargo.toml` of the target crate.
 #[derive(Debug, Clone, Default)]
