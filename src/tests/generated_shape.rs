@@ -884,6 +884,20 @@ fn builders_import_types_by_the_types_they_use() {
     assert!(!operations.contains("use super::types;"), "{operations}");
 }
 
+/// An `anyOf` of objects that tie loses nothing, so it gets no warning. Beside a branch of another kind it is still an
+/// enum that keeps one of them, and the warning stays.
+#[test]
+fn only_an_any_of_that_loses_a_branch_warns_of_a_tie() {
+    let object =
+        |extra: &str| json!({"type": "object", "properties": {"sku": {"type": "string"}, extra: {"type": "string"}}});
+    let warned = |branches: serde_json::Value| {
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Listing": {"anyOf": branches}}}));
+        common::build(&doc, &[]).1.iter().any(|m| m.contains("can match both"))
+    };
+    assert!(!warned(json!([object("color"), object("price")])));
+    assert!(warned(json!([object("color"), object("price"), {"type": "string"}])));
+}
+
 /// A server decodes a request body with no status (`None`), a client a response with its status.
 #[test]
 fn a_request_decodes_without_a_status() {

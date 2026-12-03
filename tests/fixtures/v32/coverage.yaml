@@ -334,6 +334,21 @@ webhooks:
       responses: {'200': {description: ok}}
 components:
   schemas:
+    # One value can match both branches, and each declares a property that the other does not.
+    CardOptions:
+      anyOf:
+        - $ref: '#/components/schemas/CardSettings'
+        - $ref: '#/components/schemas/CardClientSettings'
+    CardSettings:
+      type: object
+      properties:
+        capture_method: {type: string}
+        installments: {type: integer}
+    CardClientSettings:
+      type: object
+      properties:
+        capture_method: {type: string}
+        setup_future_usage: {type: string}
     # ANCHOR: product
     Product:
       $id: https://example.com/schemas/product

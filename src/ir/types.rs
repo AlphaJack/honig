@@ -560,6 +560,9 @@ pub(crate) enum UnionMode {
     ByKind,
     /// Try each variant in order.
     Untagged,
+    /// `anyOf` of objects that one value can match together: every variant that decodes is kept. The type is a
+    /// struct of one `Option` per variant.
+    Every,
 }
 
 /// Coarse JSON kind of a type. It tells unions and parameters apart.

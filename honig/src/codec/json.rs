@@ -46,6 +46,25 @@ thread_local! {
 /// An encoded body larger than this leaves with its buffer; a smaller one is copied out so the buffer stays warm.
 const KEEP_BUFFER: usize = 1 << 16;
 
+/// Adds the properties of `part`, the value of one branch of an `anyOf` struct, to `out`.
+///
+/// # Errors
+/// `part` is no object, or gives a property of `out` another value.
+pub fn merge_branch<T: Serialize>(out: &mut serde_json::Map<String, Value>, part: &T) -> Result<(), String> {
+    let Value::Object(fields) = serde_json::to_value(crate::finite::Finite(part)).map_err(|e| e.to_string())? else {
+        return Err("a branch of `anyOf` is not an object".to_owned());
+    };
+    for (k, v) in fields {
+        match out.get(&k) {
+            Some(set) if *set != v => return Err(format!("two branches of `anyOf` give `{k}` different values")),
+            _ => {
+                out.insert(k, v);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Decodes a JSON body of a response with this status.
 pub fn json_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<T, ClientError> {
     // An empty body decodes as `null` (valid for Option and unit types).
