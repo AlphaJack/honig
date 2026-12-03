@@ -4,7 +4,7 @@
 //! again with each field rendered alone and then put in order. That is the attributes, the text and the elements in the
 //! order of the shape, then the properties that the shape does not list in the order of a `serde_json::Map`. That
 //! covers a field out of order, an unlisted property, a map and a `nodeType: none` field. A leaf that is not text, a
-//! number or a boolean is written from its `serde_json::Value`, as JSON represents it. Examples are an `f32`, bytes, a
+//! number or a boolean is written from its `serde_json::Value`, as JSON represents it. Examples are bytes, a
 //! tuple, an enum variant with data and a raw JSON value such as a `Decimal`.
 
 use std::fmt::{self, Write as _};
@@ -222,8 +222,8 @@ impl<'o, 'n> ser::Serializer for Element<'o, 'n> {
             Ok(())
         })
     }
-    fn serialize_f32(self, _: f32) -> Result {
-        other_way()
+    fn serialize_f32(self, v: f32) -> Result {
+        self.serialize_f64(f64::from(v))
     }
     fn serialize_f64(self, v: f64) -> Result {
         self.leaf(|out| float(out, v))
@@ -775,8 +775,9 @@ impl ser::Serializer for Scalar<'_> {
     fn serialize_bool(self, v: bool) -> Result<bool> {
         Ok(self.text(if v { "true" } else { "false" }))
     }
-    fn serialize_f32(self, _: f32) -> Result<bool> {
-        other_way()
+    fn serialize_f32(self, v: f32) -> Result<bool> {
+        float(self.out, f64::from(v))?;
+        Ok(true)
     }
     fn serialize_f64(self, v: f64) -> Result<bool> {
         float(self.out, v)?;
@@ -825,6 +826,17 @@ impl ser::Serializer for Scalar<'_> {
 mod tests {
     use serde::Serialize;
     use serde_json::json;
+
+    /// An `f32` is written as its `f64` is: the text that the slow path through a `Value` gave, in one pass.
+    #[test]
+    fn an_f32_writes_in_one_pass() {
+        let mut out = String::new();
+        assert_eq!(
+            serde::Serializer::serialize_f32(super::Scalar { out: &mut out, cdata: false }, 0.1).ok(),
+            Some(true)
+        );
+        assert_eq!(out, serde_json::to_value(0.1_f32).unwrap().to_string());
+    }
 
     #[cfg(feature = "multipart")]
     use super::super::xml_document;
