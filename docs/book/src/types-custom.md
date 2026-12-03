@@ -7,8 +7,7 @@ You can add derives to the generated types and replace a generated type with one
 The `derives` setting adds derives to every type (`"*"`) or to one type by its Rust name:
 
 ```toml
-[package.metadata.honig.api]
-derives = { "*" = ["Hash"], Order = ["sqlx::FromRow"] }
+{{#include ../manifests/derives.toml}}
 ```
 
 Honig skips a derive that the generator already emits. String and integer enums have only unit variants, so derives such as `sqlx::Type` fit them.

@@ -336,6 +336,18 @@ webhooks:
       responses: {'200': {description: ok}}
 components:
   schemas:
+    # ANCHOR: price
+    Price:
+      anyOf:
+        - type: integer
+        - type: string
+    # ANCHOR_END: price
+    # ANCHOR: remark
+    Remark:
+      anyOf:
+        - type: integer
+        - {}
+    # ANCHOR_END: remark
     # One value can match both branches, and each declares a property that the other does not.
     # ANCHOR: card-options
     CardOptions:

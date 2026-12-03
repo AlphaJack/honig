@@ -1,0 +1,4 @@
+[package.metadata.honig.api]
+descriptions = ["openapi.yaml"]
+client = true
+server = true

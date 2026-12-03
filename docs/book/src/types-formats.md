@@ -12,12 +12,7 @@ A string with a `format` becomes a type that only a string of that format can ha
 
 ## Use a type of a library
 
-Turn on the `uuid`, `url`, `ipnet` or `jiff` feature of the `honig` dependency:
-
-```toml
-[dependencies]
-honig = { version = "=x.y.z", features = ["client", "server", "uuid", "url", "ipnet", "jiff"] }
-```
+Turn on the `uuid`, `url`, `ipnet` or `jiff` feature of the `honig` dependency.
 
 With the `uuid` feature a `format: uuid` string is a `uuid::Uuid`. Without the feature it is the string type `api::UuidStr`.
 
@@ -55,8 +50,7 @@ Mail addresses and host names are always string types of Honig. They need the `i
 The `formats` setting maps a format to a type of yours:
 
 ```toml
-[package.metadata.honig.api]
-formats = { date-time = "crate::Stamp", uuid = "crate::ids::OrderId" }
+{{#include ../manifests/formats.toml}}
 ```
 
 The key is the format. The value is the path of a type without generic arguments.

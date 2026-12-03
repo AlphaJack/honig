@@ -5,10 +5,7 @@ Set up which description becomes which module, in one crate or a workspace.
 You tell Honig what to generate in your `Cargo.toml`. Each table `[package.metadata.honig.<module>]` is one generated module. `cargo honig init openapi.yaml` writes the first one for you, the module `api`:
 
 ```toml
-[package.metadata.honig.api]
-descriptions = ["openapi.yaml"]
-client = true
-server = true
+{{#include ../manifests/init.toml}}
 ```
 
 Most projects never need more than this. This page covers the cases where you do. [Settings](settings.md) lists every setting.
@@ -31,9 +28,7 @@ You call an API but don't serve it? Turn the server off. `client` and `server` e
 A large description and you need two operations of it? List them by their `operationId`:
 
 ```toml
-[package.metadata.honig.api]
-descriptions = ["openapi.yaml"]
-operations = ["getOrder"]
+{{#include ../manifests/subset.toml}}
 ```
 
 The setting applies to the client and the server. The module then contains only the types that those operations reach, so it stays small.
@@ -43,8 +38,7 @@ The setting applies to the client and the server. The module then contains only 
 Some APIs describe themselves in many complete documents, one per area. A `*` matches the files of a directory:
 
 ```toml
-[package.metadata.honig.api]
-descriptions = ["specs/*.yaml"]
+{{#include ../manifests/merge.toml}}
 ```
 
 Honig merges the paths, webhooks, components and tags into one module. Here's how it treats the servers and the conflicts:
@@ -60,21 +54,13 @@ Overlays apply to the merged document.
 Sometimes a description that you don't own is wrong or has more than you want. Don't edit it: your changes would be lost with the next version. Write an [Overlay](https://spec.openapis.org/overlay/latest.html) instead and list it in the module table:
 
 ```toml
-[package.metadata.honig.api]
-descriptions = ["vendor/openapi.yaml"]
-overlays = ["errata.overlay.yaml"]
+{{#include ../manifests/overlay.toml}}
 ```
 
 This overlay removes one path and sets one `operationId`:
 
 ```yaml
-overlay: 1.2.0
-info: {title: Public operations, version: "1"}
-actions:
-  - target: $.paths['/internal']
-    remove: true
-  - target: $.paths['/products'].get
-    update: {operationId: listProducts}
+{{#include ../manifests/errata.overlay.yaml}}
 ```
 
 A few things to know:
@@ -89,14 +75,7 @@ A few things to know:
 Your crate serves its own API and calls the API of a provider? Add one table per module:
 
 ```toml
-[package.metadata.honig.api]
-descriptions = ["own.yaml"]
-client = false
-
-[package.metadata.honig.billing]
-descriptions = ["vendor/billing.yaml"]
-server = false
-operations = ["createInvoice", "getInvoice"]
+{{#include ../manifests/several.toml}}
 ```
 
 Then declare each module with `mod api;` and `mod billing;`. `cargo honig init billing.yaml --module billing` adds the table of a second module for you.

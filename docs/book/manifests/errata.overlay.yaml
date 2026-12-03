@@ -1,0 +1,7 @@
+overlay: 1.2.0
+info: {title: Public operations, version: "1"}
+actions:
+  - target: $.paths['/orders']
+    remove: true
+  - target: $.paths['/products'].get
+    update: {operationId: listJars}

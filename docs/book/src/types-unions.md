@@ -30,10 +30,7 @@ A union gets `From` for each branch only when no two branches have the same Rust
 ### `anyOf`
 
 ```yaml
-Price:
-  anyOf:
-    - type: integer
-    - type: string
+{{#include ../../../tests/fixtures/v32/coverage.yaml:price}}
 ```
 
 This is `enum Price { Integer(i64), String(String) }`:
@@ -76,13 +73,10 @@ A value with `"kind": "course"` is `Product::Course`. A value with another `kind
 A value that no branch accepts fails decoding, as `true` does above. A union has an `Other(serde_json::Value)` variant only when the schema itself accepts any value, as a branch of `{}` does:
 
 ```yaml
-Note:
-  anyOf:
-    - type: integer
-    - {}
+{{#include ../../../tests/fixtures/v32/coverage.yaml:remark}}
 ```
 
-This is `enum Note { Integer(i64), Other(serde_json::Value) }`. The value `true` decodes as `Note::Other`.
+This is `enum Remark { Integer(i64), Other(serde_json::Value) }`. The value `true` decodes as `Remark::Other`.
 
 ## Find more rules of unions
 
