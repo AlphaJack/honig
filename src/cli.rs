@@ -140,7 +140,7 @@ fn validate(target: Option<&str>, args: &Args) -> Result<ExitCode, Failure> {
     };
     let mut failed = false;
     for spec in specs {
-        let mut diagnostics = crate::load::validate_path(&spec);
+        let mut diagnostics = crate::load::validate_path(&spec, &crate::disk::read);
         if args.deny_warnings {
             diagnostics.deny_warnings();
         }

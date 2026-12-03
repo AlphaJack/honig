@@ -3,7 +3,7 @@
 //! become. Also the generator that loads a description through one.
 
 use crate::diag::Diagnostics;
-use crate::parse::load_file;
+use crate::parse::{Format, parse_str};
 use serde_json::{Value, json};
 
 fn apply(doc: &mut Value, overlay: &Value) -> Diagnostics {
@@ -19,9 +19,9 @@ fn compliant_sets_give_their_output() {
     sets.sort();
     assert!(!sets.is_empty(), "no set in {}", root.display());
     for set in sets {
-        let (mut doc, _) = load_file(&set.join("openapi.yaml")).unwrap();
-        let (overlay, _) = load_file(&set.join("overlay.yaml")).unwrap();
-        let (output, _) = load_file(&set.join("output.yaml")).unwrap();
+        let (mut doc, _) = load(&set.join("openapi.yaml")).unwrap();
+        let (overlay, _) = load(&set.join("overlay.yaml")).unwrap();
+        let (output, _) = load(&set.join("output.yaml")).unwrap();
         let d = apply(&mut doc, &overlay);
         assert!(d.is_empty(), "{}: {d:?}", set.display());
         assert_eq!(doc, output, "{}", set.display());
@@ -221,4 +221,9 @@ fn every_own_overlay_is_version_1_2() {
         }
     }
     assert!(old.is_empty(), "{}", old.join("\n"));
+}
+
+/// The description in `path`.
+fn load(path: &std::path::Path) -> Result<(Value, Format), crate::diag::Diagnostic> {
+    parse_str(&crate::disk::read(path).unwrap())
 }

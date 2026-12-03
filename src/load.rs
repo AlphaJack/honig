@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::diag::Diagnostics;
 use crate::json::{Doc, Externals};
 use crate::spec::OpenApi;
-use crate::{parse, resolve, spec, upgrade, validate};
+use crate::{resolve, spec, upgrade, validate};
 
 /// Result of loading a document: the model if it parsed and every diagnostic.
 #[derive(Debug)]
@@ -43,7 +43,7 @@ impl Loaded {
 #[cfg(test)]
 pub(crate) fn load_str(text: &str) -> Loaded {
     let mut diagnostics = Diagnostics::default();
-    match parse::parse_str(text) {
+    match crate::parse::parse_str(text) {
         Ok((v, _)) => process(v, resolve::Base::new(None), diagnostics),
         Err(d) => {
             diagnostics.push(d);
@@ -123,9 +123,10 @@ fn apply_overlay(_: &mut Value, _: &Value, file: &Path, diags: &mut Diagnostics)
 /// pointers into it. It does not report what an upgrade would translate.
 ///
 /// Swagger 2.0 documents are checked against the 2.0 rules (`validate::v20`).
-pub(crate) fn validate_path(path: &Path) -> Diagnostics {
+pub(crate) fn validate_path(path: &Path, read: resolve::Read<'_>) -> Diagnostics {
     let mut diagnostics = Diagnostics::default();
-    let original = match parse::load_file(path) {
+    let base = resolve::Base::new(path.parent()).reading(read);
+    let original = match base.load(path) {
         Ok((v, _)) => v,
         Err(d) => {
             diagnostics.push(d);
@@ -137,7 +138,7 @@ pub(crate) fn validate_path(path: &Path) -> Diagnostics {
         validate::v20::validate(&original, &mut diagnostics);
         return diagnostics;
     }
-    let bundled = resolve::bundle_with(original, resolve::Base::new(path.parent()), &mut diagnostics);
+    let bundled = resolve::bundle_with(original, base, &mut diagnostics);
     validate::newer_fields(&bundled, version, &mut diagnostics);
     // Upgrading is internal here: only its errors are problems of the document.
     let mut upgrade_notes = Diagnostics::default();
