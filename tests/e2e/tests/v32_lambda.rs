@@ -44,8 +44,9 @@ impl api::Api for Server {
 
 /// The response that API Gateway gets for `event` as JSON.
 fn invoke(event: Value) -> Value {
-    let mut adapter =
-        lambda_http::Adapter::from(axum::Router::new().fallback_service(api::Server::new(Server).into_service()));
+    let service = api::Server::new(Server).into_service();
+    let router = axum::Router::new().fallback_service(service);
+    let mut adapter = lambda_http::Adapter::from(router);
     let payload: LambdaRequest = serde_json::from_value(event).unwrap();
     let event = lambda_http::LambdaEvent::new(payload, lambda_http::Context::default());
     serde_json::to_value(honig::block_on(adapter.call(event)).unwrap()).unwrap()

@@ -50,12 +50,12 @@ fn send(method: &'static str, path: &str, text: &str) -> u16 {
 /// body, and the server serves the next request.
 #[test]
 fn a_handler_that_panics_answers_500() {
-    let server = api::Server::new(Notes).into_service();
-    let (resp, records) = wide_events::recorded(|| honig::block_on(server.handle(request("POST", "/notes", "panic"))));
+    let service = api::Server::new(Notes).into_service();
+    let (resp, records) = wide_events::recorded(|| honig::block_on(service.handle(request("POST", "/notes", "panic"))));
     assert_eq!(resp.status().as_u16(), 500);
     assert!(!String::from_utf8_lossy(resp.body().bytes()).contains("note store"), "{resp:?}");
     assert!(records[0]["panic"].as_str().is_some_and(|m| m.contains("the note store is gone")), "{records:?}");
-    assert_eq!(honig::block_on(server.handle(request("POST", "/notes", "hi"))).status().as_u16(), 200);
+    assert_eq!(honig::block_on(service.handle(request("POST", "/notes", "hi"))).status().as_u16(), 200);
 }
 
 #[test]

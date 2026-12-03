@@ -88,7 +88,7 @@ struct Recorded {
 /// Serves the shop and a token endpoint with fixed tokens. A token request waits a turn of the executor, as a call over the
 /// network does.
 fn served(challenge: String) -> Recorded {
-    let shop = api::Server::new(shop()).into_service();
+    let service = api::Server::new(shop()).into_service();
     let (bearer, refreshes) = (Arc::new(Mutex::new(vec![])), Arc::new(AtomicU32::new(0)));
     let (seen, refreshed) = (Arc::clone(&bearer), Arc::clone(&refreshes));
     let transport = tower::service_fn(move |req: api::Request| {
@@ -100,7 +100,7 @@ fn served(challenge: String) -> Recorded {
             Err(token_endpoint(&challenge, &form))
         } else {
             seen.lock().unwrap().push(req.headers().get("authorization").cloned());
-            Ok(shop.handle(req))
+            Ok(service.handle(req))
         };
         async move {
             Ok::<_, std::convert::Infallible>(match answered {

@@ -52,7 +52,8 @@ fn put(limit: usize, frames: &[&'static [u8]]) -> (u16, String) {
     use tower::ServiceExt;
     let body = axum::body::Body::new(Frames(frames.iter().map(|f| bytes::Bytes::from_static(f)).collect()));
     let req = axum::http::Request::put("/files/a.bin").header("content-type", "application/octet-stream").body(body);
-    let router = axum::Router::new().fallback_service(api::Server::new(Server).max_body_bytes(limit).into_service());
+    let service = api::Server::new(Server).max_body_bytes(limit).into_service();
+    let router = axum::Router::new().fallback_service(service);
     let resp = honig::block_on(router.oneshot(req.unwrap())).unwrap();
     let status = resp.status().as_u16();
     let bytes = honig::block_on(http_body_util::BodyExt::collect(resp.into_body())).unwrap().to_bytes();
@@ -74,8 +75,8 @@ fn an_upload_past_the_limit_fails_where_it_crosses_it() {
 
 #[test]
 fn a_streamed_client_upload_reaches_the_handler_streamed() {
-    let server = api::Server::new(Server).into_service();
-    let client = Client::new(server);
+    let service = api::Server::new(Server).into_service();
+    let client = Client::new(service);
     let pieces = futures_util::stream::iter(vec![b"ab".to_vec(), b"cd".to_vec()]);
     let params = ops::put_file::Params::new("a.bin", api::Blob::stream(pieces));
     let resp = honig::block_on(client.put_file(params)).unwrap();

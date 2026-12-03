@@ -142,7 +142,8 @@ impl api::Api for Gated {
 }
 
 fn serve() -> axum::Router {
-    axum::Router::new().fallback_service(api::Server::new(Server(user_from_layer)).into_service())
+    let service = api::Server::new(Server(user_from_layer)).into_service();
+    axum::Router::new().fallback_service(service)
 }
 
 fn list(router: axum::Router) -> axum::http::Response<axum::body::Body> {
@@ -240,7 +241,8 @@ fn accounts() -> axum::Router {
         [("ann".to_owned(), vec![product(0, "Acacia honey")]), ("bob".to_owned(), vec![product(1, "Chestnut honey")])];
     let tokens = [(digest("token-of-ann"), "ann".to_owned()), (digest("token-of-bob"), "bob".to_owned())];
     let shop = Accounts { tokens: tokens.into(), products: products.into() };
-    axum::Router::new().fallback_service(api::Server::new(shop).into_service())
+    let service = api::Server::new(shop).into_service();
+    axum::Router::new().fallback_service(service)
 }
 
 /// The status and the products that `GET /api/internal/v1/products` answers to this token.
