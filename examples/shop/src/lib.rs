@@ -48,6 +48,7 @@ pub struct Shop {
     promos: Mutex<BTreeMap<String, public::Promo>>,
     /// Each status change of an order, with the account that placed it.
     events: tokio::sync::broadcast::Sender<(String, api::public::types::OrderStatusChange)>,
+    deals: Vec<public::Offer>,
 }
 // ANCHOR_END: shop
 
@@ -77,6 +78,7 @@ impl Default for Shop {
             orders: Mutex::default(),
             promos: Mutex::default(),
             events: tokio::sync::broadcast::channel(64).0,
+            deals: Vec::new(),
         }
     }
 }
@@ -118,6 +120,19 @@ impl Shop {
     pub fn with_promo(self, code: &str, percent_off: u8, ends: honig::jiff::Timestamp) -> Self {
         let promo = public::Promo { percent_off, ends };
         self.promos.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(code.to_owned(), promo);
+        self
+    }
+
+    /// Offers `name` at `price`, with `anonymous` percent off for a visitor and `signed_in` for an account.
+    #[must_use]
+    pub fn with_deal(
+        mut self,
+        name: &str,
+        price: honig::DecimalStr,
+        anonymous: api::public::types::DealPercentOff,
+        signed_in: api::public::types::DealPercentOff,
+    ) -> Self {
+        self.deals.push(public::Offer { name: name.to_owned(), price, anonymous, signed_in });
         self
     }
 
