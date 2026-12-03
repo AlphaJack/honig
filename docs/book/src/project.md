@@ -1,5 +1,7 @@
 # Descriptions and modules
 
+Set up which description becomes which module, in one crate or a workspace.
+
 You tell Honig what to generate in your `Cargo.toml`. Each table `[package.metadata.honig.<module>]` is one generated module. `cargo honig init openapi.yaml` writes the first one for you, the module `api`:
 
 ```toml
@@ -118,3 +120,5 @@ Each member of a workspace keeps its own `[package.metadata.honig.<module>]` tab
 | `cargo honig generate billing` | Runs for each member with the module `billing`. |
 
 A member with `honig = { workspace = true }` still manages its own Honig features. The `[workspace.dependencies]` table of the root pins the version.
+
+Next: [settings](settings.md).
