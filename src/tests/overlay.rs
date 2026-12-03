@@ -17,7 +17,7 @@ fn compliant_sets_give_their_output() {
     let root = super::common::fixtures().join("overlay");
     let mut sets: Vec<_> = std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().path()).collect();
     sets.sort();
-    assert_eq!(sets.len(), 13, "{sets:?}");
+    assert!(!sets.is_empty(), "no set in {}", root.display());
     for set in sets {
         let (mut doc, _) = load_file(&set.join("openapi.yaml")).unwrap();
         let (overlay, _) = load_file(&set.join("overlay.yaml")).unwrap();

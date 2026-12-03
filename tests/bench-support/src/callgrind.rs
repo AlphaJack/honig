@@ -352,3 +352,49 @@ fn instructions(program: &str, target: &Target, size: usize) -> Result<Vec<Repor
 fn exponent((x0, y0): (f64, f64), (x1, y1): (f64, f64)) -> f64 {
     (y1 / y0).log(x1 / x0)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A target whose input is `size` bytes and whose work does nothing.
+    const TARGET: Target = Target { name: "t", phases: &[], prepare: |size| (size, Box::new(|| ())) };
+
+    /// One run that counted `total` instructions.
+    fn ran(total: u64) -> Vec<Report> {
+        vec![Report { total, functions: std::collections::BTreeMap::new() }]
+    }
+
+    #[test]
+    fn the_exponent_of_linear_and_quadratic_growth() {
+        assert!((exponent((10.0, 50.0), (100.0, 500.0)) - 1.0).abs() < 1e-9);
+        assert!((exponent((10.0, 50.0), (100.0, 5000.0)) - 2.0).abs() < 1e-9);
+    }
+
+    /// The steepest step counts, not the average: linear, then quadratic.
+    #[test]
+    fn growth_keeps_the_steepest_step() {
+        let [g] = growth(&TARGET, &[10, 100, 1000], &[Some(Ok(ran(10))), Some(Ok(ran(100))), Some(Ok(ran(10_000)))])
+            .unwrap()[..]
+        else {
+            panic!("one phase")
+        };
+        assert!((g.steepest - 2.0).abs() < 1e-9 && !g.stopped && (g.last - 10_000.0).abs() < 1e-9);
+    }
+
+    /// A run that did not count stops the target: no step after it is guessed.
+    #[test]
+    fn a_missing_run_stops_the_target() {
+        let [g] = growth(&TARGET, &[10, 100, 1000], &[Some(Ok(ran(10))), None, Some(Ok(ran(1_000_000)))]).unwrap()[..]
+        else {
+            panic!("one phase")
+        };
+        assert!(g.stopped && g.steepest.abs() < 1e-9 && (g.last - 10.0).abs() < 1e-9);
+    }
+
+    /// A failed run is an error and no growth.
+    #[test]
+    fn a_failed_run_is_an_error() {
+        assert!(growth(&TARGET, &[10, 100], &[Some(Ok(ran(10))), Some(Err("no valgrind".to_owned()))]).is_err());
+    }
+}
