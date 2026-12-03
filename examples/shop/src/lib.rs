@@ -94,14 +94,27 @@ impl Shop {
         self
     }
 
-    /// Adds the session `session` of `account`, with its CSRF token `csrf`.
+    /// Adds the session `session` of `account`, with its CSRF token `csrf`, for a day.
     #[must_use]
     pub fn with_session(self, session: &str, csrf: &str, account: &str) -> Self {
-        let expires =
-            honig::jiff::Timestamp::now() + honig::jiff::SignedDuration::from_secs(public::SESSION_SECONDS.into());
+        let day = honig::jiff::SignedDuration::from_secs(public::SESSION_SECONDS.into());
+        self.with_session_until(session, csrf, account, honig::jiff::Timestamp::now() + day)
+    }
+
+    /// Adds the session `session` of `account`, with its CSRF token `csrf`, that ends at `expires`.
+    #[must_use]
+    pub fn with_session_until(self, session: &str, csrf: &str, account: &str, expires: honig::jiff::Timestamp) -> Self {
         let shopper =
             public::Shopper { session: digest(session), account: account.to_owned(), csrf: digest(csrf), expires };
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(shopper.session, shopper);
+        self
+    }
+
+    /// Adds the account of `email` with the stored hash `password_hash` of its password.
+    #[must_use]
+    pub fn with_account(self, email: honig::EmailStr, password_hash: String) -> Self {
+        let account = public::StoredAccount { email, password_hash };
+        self.accounts.lock().unwrap_or_else(PoisonError::into_inner).push(account);
         self
     }
 

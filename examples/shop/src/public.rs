@@ -48,8 +48,8 @@ pub(crate) struct Promo {
 
 // ANCHOR: stored-account
 pub(crate) struct StoredAccount {
-    email: honig::EmailStr,
-    password_hash: String,
+    pub(crate) email: honig::EmailStr,
+    pub(crate) password_hash: String,
 }
 // ANCHOR_END: stored-account
 

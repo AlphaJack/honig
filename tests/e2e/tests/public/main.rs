@@ -183,6 +183,24 @@ async fn two_sign_ups_with_one_email_at_once_create_one_account() {
     assert_eq!(statuses, [201, 409]);
 }
 
+/// A session past its end answers 401 like one that never existed.
+#[tokio::test]
+async fn a_session_past_its_end_is_refused() {
+    let yesterday = honig::jiff::Timestamp::now() - honig::jiff::SignedDuration::from_hours(24);
+    let service = api::Server::new(shop().with_session_until("s-old", "c-old", "ann", yesterday)).into_service();
+    let old = Creds { session: Some("s-old"), csrf: Some("c-old"), ..Creds::default() };
+    assert_eq!(service.handle(request("DELETE", "/session", old, None)).await.status(), 401);
+}
+
+/// A stored hash that does not parse is a fault of the shop: 500, not a wrong password.
+#[tokio::test]
+async fn a_corrupt_password_hash_answers_500() {
+    let shop = shop().with_account("ann@example.com".try_into().unwrap(), "not a hash".to_owned());
+    let service = api::Server::new(shop).into_service();
+    let ann = r#"{"email": "ann@example.com", "password": "a long passphrase"}"#;
+    assert_eq!(service.handle(request("POST", "/session", Creds::default(), Some(ann))).await.status(), 500);
+}
+
 /// Signing in again ends the session of the cookie that the browser sent, so an old cookie stops working.
 #[tokio::test]
 async fn signing_in_again_ends_the_session_of_the_old_cookie() {
