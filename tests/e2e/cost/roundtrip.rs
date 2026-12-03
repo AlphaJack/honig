@@ -7,6 +7,9 @@
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, header};
+use honig::Nullable;
+use honig::Streamed;
+use honig::TowerTransport;
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
@@ -110,7 +113,7 @@ fn parcels(size: usize) -> impl Iterator<Item = (String, i64)> {
 /// Both clients with [`cost::SIZE`] set to `size`.
 pub fn at(size: usize) -> (Head, Base) {
     let (generated, baseline) = cost::at(size);
-    let over = |prefix: &str| honig::TowerTransport::new(generated.clone(), prefix).expect("a base URL");
+    let over = |prefix: &str| TowerTransport::new(generated.clone(), prefix).expect("a base URL");
     let raw = cost::upload_body(size);
     let shipment = xml::api::types::Shipment::new(
         1,
@@ -128,7 +131,7 @@ pub fn at(size: usize) -> (Head, Base) {
         site: None,
         meta: None,
         loyalty: None,
-        note: honig::Nullable::Absent,
+        note: Nullable::Absent,
     };
     let head = Head {
         up: up::api::Client::new(over("/up")),
@@ -206,12 +209,12 @@ pub async fn head(c: &Head, trip: &str) -> Result<Seen, String> {
             }
         },
         "sse" => match c.sse.hive_stream().await.map_err(failed)? {
-            honig::Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
-            honig::Streamed::Whole(_) => return Err("a whole response".to_owned()),
+            Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
+            Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
         "jsonl" => match c.sse.hive_lines().await.map_err(failed)? {
-            honig::Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
-            honig::Streamed::Whole(_) => return Err("a whole response".to_owned()),
+            Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
+            Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
         "xml" => match c.xml.create_shipment(&c.create_shipment).await.map_err(failed)? {
             xml::api::operations::create_shipment::Response::Created(b) => {

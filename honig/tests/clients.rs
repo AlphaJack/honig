@@ -6,6 +6,15 @@
 #![cfg(any(feature = "reqwest", feature = "ureq"))]
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
+use honig::__private::new_request;
+use honig::Body;
+use honig::Bytes;
+#[cfg(feature = "reqwest-middleware")]
+use honig::ReqwestMiddlewareTransport;
+#[cfg(feature = "reqwest")]
+use honig::ReqwestTransport;
+#[cfg(feature = "ureq")]
+use honig::UreqTransport;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 
@@ -98,10 +107,10 @@ fn pattern(n: usize) -> Vec<u8> {
 
 fn request(size: usize) -> Request {
     let query = vec!["q=1".to_owned(), "r=two".to_owned()];
-    let mut req = honig::__private::new_request("POST", "/echo/a%20b".to_owned(), query).unwrap();
+    let mut req = new_request("POST", "/echo/a%20b".to_owned(), query).unwrap();
     req.headers_mut().append("x-test", http::HeaderValue::try_from(format!("size {size}")).unwrap());
     req.headers_mut().insert(http::header::CONTENT_TYPE, http::HeaderValue::from_static("application/octet-stream"));
-    *req.body_mut() = honig::Body::from(pattern(size));
+    *req.body_mut() = Body::from(pattern(size));
     req
 }
 
@@ -145,7 +154,7 @@ async fn roundtrips(transport: &impl Transport) {
         );
 
         // A buffer that another `Blob` still shares goes out as it is with its length and not in chunks.
-        let shared = Blob::from(honig::Bytes::from(want.clone()));
+        let shared = Blob::from(Bytes::from(want.clone()));
         let kept = shared.clone();
         let mut up = request(size);
         up.headers_mut().remove("content-type");
@@ -191,7 +200,7 @@ fn held_server(read: std::sync::mpsc::Receiver<()>) -> String {
 
 /// A transport gives the first piece while the server still keeps the rest. An event stream needs this.
 async fn streams_as_it_arrives(transport: &impl Transport, read: std::sync::mpsc::Sender<()>) {
-    let events = honig::__private::new_request("GET", "/events".to_owned(), vec![]).unwrap();
+    let events = new_request("GET", "/events".to_owned(), vec![]).unwrap();
     let resp = honig::send_streaming(transport, events).await.unwrap();
     assert_eq!(resp.status(), 200);
     let mut streaming = resp.into_body().into_stream();
@@ -209,7 +218,7 @@ fn run<F: Future>(fut: F) -> F::Output {
 #[cfg(feature = "reqwest")]
 #[test]
 fn reqwest_sends_and_reads_back_every_body() {
-    let transport = honig::ReqwestTransport::new(echo_server()).expect("a base URL");
+    let transport = ReqwestTransport::new(echo_server()).expect("a base URL");
     run(roundtrips(&transport));
 }
 
@@ -217,8 +226,8 @@ fn reqwest_sends_and_reads_back_every_body() {
 #[cfg(feature = "reqwest")]
 #[test]
 fn a_base_url_without_a_scheme_is_refused_when_the_transport_is_built() {
-    assert!(honig::ReqwestTransport::new("localhost:3000").is_err());
-    let transport = honig::ReqwestTransport::new("https://api.example.com/v1/").expect("a base URL");
+    assert!(ReqwestTransport::new("localhost:3000").is_err());
+    let transport = ReqwestTransport::new("https://api.example.com/v1/").expect("a base URL");
     assert_eq!(transport.base_url(), "https://api.example.com/v1");
 }
 
@@ -226,14 +235,14 @@ fn a_base_url_without_a_scheme_is_refused_when_the_transport_is_built() {
 #[test]
 fn reqwest_middleware_sends_and_reads_back_every_body() {
     let stack = reqwest_middleware::ClientBuilder::new(reqwest::Client::new()).build();
-    let transport = honig::ReqwestMiddlewareTransport::with_client(stack, echo_server()).expect("a base URL");
+    let transport = ReqwestMiddlewareTransport::with_client(stack, echo_server()).expect("a base URL");
     run(roundtrips(&transport));
 }
 
 #[cfg(feature = "ureq")]
 #[test]
 fn ureq_sends_and_reads_back_every_body() {
-    let transport = honig::UreqTransport::new(echo_server()).expect("a base URL");
+    let transport = UreqTransport::new(echo_server()).expect("a base URL");
     run(roundtrips(&transport));
 }
 
@@ -241,7 +250,7 @@ fn ureq_sends_and_reads_back_every_body() {
 #[test]
 fn reqwest_streams_a_response_as_it_arrives() {
     let (read, held) = std::sync::mpsc::channel();
-    let transport = honig::ReqwestTransport::new(held_server(held)).expect("a base URL");
+    let transport = ReqwestTransport::new(held_server(held)).expect("a base URL");
     run(streams_as_it_arrives(&transport, read));
 }
 
@@ -249,6 +258,6 @@ fn reqwest_streams_a_response_as_it_arrives() {
 #[test]
 fn ureq_streams_a_response_as_it_arrives() {
     let (read, held) = std::sync::mpsc::channel();
-    let transport = honig::UreqTransport::new(held_server(held)).expect("a base URL");
+    let transport = UreqTransport::new(held_server(held)).expect("a base URL");
     run(streams_as_it_arrives(&transport, read));
 }

@@ -3,12 +3,16 @@
 
 use e2e::v32_sse_items::api::{self, operations as ops, types};
 use futures_util::StreamExt;
+use honig::__private::sse_decode;
+use honig::ByteStream;
+use honig::Bytes;
+use honig::Problem;
 use honig::http::StatusCode;
 
 /// Bytes in the pieces a server flushes them in.
 fn pieces(pieces: Vec<&'static [u8]>) -> honig::ByteStream {
-    let pieces = pieces.into_iter().map(|p| Ok(honig::Bytes::from_static(p)));
-    honig::ByteStream::chunks(futures_util::stream::iter(pieces), None)
+    let pieces = pieces.into_iter().map(|p| Ok(Bytes::from_static(p)));
+    ByteStream::chunks(futures_util::stream::iter(pieces), None)
 }
 
 fn hive(hive: &str, jars: i64) -> types::HiveEvent {
@@ -41,7 +45,7 @@ fn heartbeats_are_skipped_while_streaming() {
 #[test]
 fn heartbeats_are_skipped_in_a_buffered_body() {
     let body = b":heartbeat\n\ndata: {\"hive\":\"a\",\"jars\":1}\n\n:heartbeat\n\n";
-    let got: Vec<types::HiveEvent> = honig::__private::sse_decode(Some(200), body).expect("decodes");
+    let got: Vec<types::HiveEvent> = sse_decode(Some(200), body).expect("decodes");
     assert_eq!(got, vec![hive("a", 1)]);
 }
 
@@ -50,16 +54,16 @@ struct Hives;
 
 impl api::Api for Hives {
     async fn hive_stream(&self, _: &api::Context<'_>) -> Result<ops::hive_stream::Response, api::ApiError> {
-        Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
+        Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     async fn hive_lines(&self, _: &api::Context<'_>) -> Result<ops::hive_lines::Response, api::ApiError> {
-        Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
+        Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     async fn hive_updates(&self, _: &api::Context<'_>) -> Result<ops::hive_updates::Response, api::ApiError> {
-        Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
+        Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     async fn support_stream(&self, _: &api::Context<'_>) -> Result<ops::support_stream::Response, api::ApiError> {
-        Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
+        Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     /// Decodes the hive readings of a JSON Lines body one at a time. An item that does not parse, or one past a limit
     /// of the sequence, is an `Err`, and `?` refuses the request.

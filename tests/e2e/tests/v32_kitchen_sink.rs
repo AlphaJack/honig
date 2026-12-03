@@ -4,6 +4,16 @@ mod support;
 #[path = "support/wide_events.rs"]
 mod wide_events;
 
+use honig::__private::Requirement;
+use honig::__private::check_auth;
+use honig::__private::json_decode;
+use honig::__private::new_request;
+use honig::__private::new_response;
+use honig::__private::operation_path;
+use honig::Body;
+use honig::http::HeaderName;
+use honig::http::HeaderValue;
+use honig::http::header;
 use std::sync::Mutex;
 
 use e2e::v32_kitchen_sink::api::{self, Client, operations as ops, types};
@@ -22,7 +32,7 @@ fn form_fields_follow_their_encoding_style() {
             if let Ok(mut s) = seen.lock() {
                 *s = String::from_utf8_lossy(req.body().bytes()).into_owned();
             }
-            honig::__private::new_response(204)
+            new_response(204)
         }
     }));
     let body = types::SubmitFormBody {
@@ -61,7 +71,7 @@ fn integer_enum_values_are_checked() {
 /// Of several path servers the caller picks one: a reorder in the description changes no request.
 #[test]
 fn path_servers_expand_their_variables() {
-    let path = |s: ops::put_blob::Server| honig::__private::operation_path(&[s.url()], "/blobs/1".to_owned());
+    let path = |s: ops::put_blob::Server| operation_path(&[s.url()], "/blobs/1".to_owned());
     assert_eq!(path(ops::put_blob::Server::Regional), "https://eu.blobs.example.com/blobs/1");
     assert_eq!(path(ops::put_blob::Server::Archive), "https://archive.blobs.example.com/blobs/1");
     assert_eq!(honig::__private::split_target("https://eu.blobs.example.com/blobs/1?x=1"), ("/blobs/1", "x=1"));
@@ -78,16 +88,12 @@ fn api_servers_expand_their_variables() {
 
 /// The `createProduct` request a server received: the callback URLs use its body and its query.
 fn received() -> api::Request {
-    let mut req = honig::__private::new_request(
-        "POST",
-        "/products".to_owned(),
-        vec!["url=https%3A%2F%2Fhooks.example.com%2Fshared".to_owned()],
-    )
-    .unwrap();
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
+    let mut req =
+        new_request("POST", "/products".to_owned(), vec!["url=https%3A%2F%2Fhooks.example.com%2Fshared".to_owned()])
+            .unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     *req.body_mut() =
-        honig::Body::from(br#"{"name":"Honey","kind":"jar","callbackUrl":"https://hooks.example.com/sold"}"#.to_vec());
+        Body::from(br#"{"name":"Honey","kind":"jar","callbackUrl":"https://hooks.example.com/sold"}"#.to_vec());
     req
 }
 
@@ -153,16 +159,13 @@ fn each_scheme_hands_the_operation_its_typed_credential() {
         (Scheme::Bearer("oauth2"), Some(("Authorization", "Bearer at")), Credential::Oauth2("at")),
     ];
     for (scheme, header, want) in cases {
-        let mut req = honig::__private::new_request("GET", "/products".to_owned(), vec![]).unwrap();
+        let mut req = new_request("GET", "/products".to_owned(), vec![]).unwrap();
         if let Some((name, value)) = header {
-            req.headers_mut().append(
-                honig::http::HeaderName::try_from(name).unwrap(),
-                honig::http::HeaderValue::try_from(value.to_owned()).unwrap(),
-            );
+            req.headers_mut()
+                .append(HeaderName::try_from(name).unwrap(), HeaderValue::try_from(value.to_owned()).unwrap());
         }
-        let requirements: &[&[honig::__private::Requirement]] = &[&[(scheme, &[])]];
-        let satisfied = honig::__private::check_auth(req.headers(), &[], requirements)
-            .unwrap_or_else(|| panic!("{scheme:?} satisfied"));
+        let requirements: &[&[Requirement]] = &[&[(scheme, &[])]];
+        let satisfied = check_auth(req.headers(), &[], requirements).unwrap_or_else(|| panic!("{scheme:?} satisfied"));
         let ctx = api::Context::new(&req, api::Operation::ListProducts, satisfied);
         assert_eq!(credentials(&ctx), [want], "{scheme:?}");
     }
@@ -586,7 +589,7 @@ proptest::proptest! {
 /// every nested checked type on the way.
 #[test]
 fn an_error_inside_a_checked_value_keeps_its_pointer() {
-    let pointer = |body: &[u8]| match honig::__private::json_decode::<types::ProductRequest>(Some(200), body) {
+    let pointer = |body: &[u8]| match json_decode::<types::ProductRequest>(Some(200), body) {
         Err(api::ClientError::Decode { pointer, .. }) => pointer,
         other => panic!("{other:?}"),
     };

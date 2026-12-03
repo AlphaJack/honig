@@ -2,6 +2,12 @@
 //! URLs. Each runs against a server in memory that answers as the shop would.
 
 use assert_matches::assert_matches;
+use honig::__private::body_response;
+use honig::__private::new_request;
+use honig::__private::new_response;
+use honig::Body;
+use honig::http::HeaderValue;
+use honig::http::header;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
@@ -32,7 +38,7 @@ async fn product_as_xml(client: &api::Client) -> Result<ops::get_product::Respon
 async fn the_client_asks_for_the_media_type_it_picks() {
     let client = shop(|req| {
         assert_eq!(header(&req, "Accept"), Some("application/xml, application/json;q=0.9"));
-        std::future::ready(honig::__private::body_response(500, "text/plain", b"down".to_vec()))
+        std::future::ready(body_response(500, "text/plain", b"down".to_vec()))
     });
     assert_matches!(product_as_xml(&client).await, Err(api::ClientError::UnexpectedStatus { .. }));
 }
@@ -53,8 +59,8 @@ async fn product_if_changed(
 async fn a_304_says_the_held_copy_is_current() {
     let client = shop(|req| {
         assert_eq!(header(&req, "If-None-Match"), Some(r#""v1""#));
-        let mut not_modified = honig::__private::new_response(304);
-        not_modified.headers_mut().append("etag", honig::http::HeaderValue::try_from(r#""v1""#).unwrap());
+        let mut not_modified = new_response(304);
+        not_modified.headers_mut().append("etag", HeaderValue::try_from(r#""v1""#).unwrap());
         std::future::ready(not_modified)
     });
     assert_eq!(product_if_changed(&client, r#""v1""#).await.unwrap(), None);
@@ -80,9 +86,8 @@ async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> 
 #[tokio::test]
 async fn the_device_flow_polls_until_the_token_is_ready() {
     let polls = AtomicU32::new(0);
-    let json = |status, body: serde_json::Value| {
-        honig::__private::body_response(status, "application/json", body.to_string().into_bytes())
-    };
+    let json =
+        |status, body: serde_json::Value| body_response(status, "application/json", body.to_string().into_bytes());
     let client = shop(move |req| {
         std::future::ready(if req.uri().to_string().ends_with("/oauth/device") {
             json(
@@ -121,7 +126,7 @@ async fn the_feed_is_read_until_done() {
     let client = shop(|_| {
         let event = serde_json::json!({"event": "created", "product": {"id": 1, "name": "Acacia honey"}});
         let body = format!("data: {event}\n\ndata: [DONE]\n\n");
-        std::future::ready(honig::__private::body_response(200, "text/event-stream", body.into_bytes()))
+        std::future::ready(body_response(200, "text/event-stream", body.into_bytes()))
     });
     let events = product_events(&client).await.unwrap();
     assert_eq!(events.len(), 1);
@@ -135,24 +140,22 @@ fn created_callback(request: &api::Request) -> Option<String> {
 
 #[test]
 fn the_callback_goes_where_the_request_says() {
-    let mut request = honig::__private::new_request("POST", "/products".to_owned(), vec![]).unwrap();
-    request
-        .headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
+    let mut request = new_request("POST", "/products".to_owned(), vec![]).unwrap();
+    request.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     *request.body_mut() =
-        honig::Body::from(br#"{"name": "Acacia honey", "successCallbackUrl": "https://hooks.example.com/a"}"#.to_vec());
+        Body::from(br#"{"name": "Acacia honey", "successCallbackUrl": "https://hooks.example.com/a"}"#.to_vec());
     assert_eq!(created_callback(&request).as_deref(), Some("https://hooks.example.com/a"));
 }
 
 /// `into_result` gives the success and any other response as a `ClientError` that keeps the typed response.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), Box<dyn std::error::Error>> {
-    let gone = shop(|_| std::future::ready(honig::__private::new_response(204)));
+    let gone = shop(|_| std::future::ready(new_response(204)));
     gone.delete_product(ops::delete_product::Params { product_id: 7 }).await?.into_result()?;
     let missing = shop(|_| {
-        let mut r = honig::__private::new_response(404);
-        r.headers_mut().insert("content-type", honig::http::HeaderValue::from_static("application/json"));
-        *r.body_mut() = honig::Body::from(b"{}".to_vec());
+        let mut r = new_response(404);
+        r.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
+        *r.body_mut() = Body::from(b"{}".to_vec());
         std::future::ready(r)
     });
     let err = missing.delete_product(ops::delete_product::Params { product_id: 7 }).await?.into_result().unwrap_err();

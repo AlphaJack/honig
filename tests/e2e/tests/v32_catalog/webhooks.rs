@@ -1,5 +1,6 @@
 //! The callback of the catalog: the shop sends `exportReady` and the server of a partner receives it.
 
+use honig::ReqwestTransport;
 use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 use subtle::ConstantTimeEq as _;
@@ -72,11 +73,11 @@ async fn the_callback_reaches_the_inbox_of_the_partner() {
     let url = format!("http://{}/hooks/exports", listener.local_addr().unwrap());
     let app = inbox(Arc::clone(&received));
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
+    let transport = ReqwestTransport::new("http://unused.invalid").unwrap();
     let sender = api::WebhookClient::new(transport).with_bearer("from-the-shop");
     notify(&sender, &url, ready()).await.unwrap();
     assert_eq!(*received.exports.lock().unwrap(), [ready()]);
-    let stranger = api::WebhookClient::new(honig::ReqwestTransport::new("http://unused.invalid").unwrap());
+    let stranger = api::WebhookClient::new(ReqwestTransport::new("http://unused.invalid").unwrap());
     let refused = notify(&stranger.with_bearer("guess"), &url, ready()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
 }
@@ -96,7 +97,7 @@ async fn a_poisoned_inbox_answers_500() {
     let url = format!("http://{}/hooks/exports", listener.local_addr().unwrap());
     let app = inbox(received);
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let transport = honig::ReqwestTransport::new("http://unused.invalid").unwrap();
+    let transport = ReqwestTransport::new("http://unused.invalid").unwrap();
     let sender = api::WebhookClient::new(transport).with_bearer("from-the-shop");
     let answer = notify(&sender, &url, ready()).await;
     let Err(api::ClientError::UnexpectedStatus { status, body }) = answer else { panic!("{answer:?}") };

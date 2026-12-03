@@ -3,6 +3,11 @@
 
 mod support;
 
+use honig::__private::new_request;
+use honig::__private::new_response;
+use honig::Pkce;
+use honig::http::HeaderName;
+use honig::http::HeaderValue;
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 
@@ -66,12 +71,9 @@ impl api::Api for Server {
 }
 
 fn get(path: &str, headers: &[(&str, &str)]) -> u16 {
-    let mut req = honig::__private::new_request("GET", path.to_owned(), vec![]).unwrap();
+    let mut req = new_request("GET", path.to_owned(), vec![]).unwrap();
     for (k, v) in headers {
-        req.headers_mut().append(
-            honig::http::HeaderName::try_from(*k).unwrap(),
-            honig::http::HeaderValue::try_from((*v).to_owned()).unwrap(),
-        );
+        req.headers_mut().append(HeaderName::try_from(*k).unwrap(), HeaderValue::try_from((*v).to_owned()).unwrap());
     }
     honig::block_on(api::Server::new(Server).into_service().handle(req)).status().as_u16()
 }
@@ -148,9 +150,9 @@ impl api::Api for Strict {
 fn an_and_requirement_needs_every_credential_valid() {
     let keyed = |key: &str, login: &str| {
         let path = format!("/keyed?key={key}");
-        let mut req = honig::__private::new_request("GET", path, vec![]).unwrap();
+        let mut req = new_request("GET", path, vec![]).unwrap();
         let basic = format!("Basic {}", honig::__private::base64(login.as_bytes()));
-        req.headers_mut().append("authorization", honig::http::HeaderValue::try_from(basic).unwrap());
+        req.headers_mut().append("authorization", HeaderValue::try_from(basic).unwrap());
         honig::block_on(api::Server::new(Strict).into_service().handle(req)).status().as_u16()
     };
     assert_eq!(keyed("k1", "ann:pw"), 204);
@@ -161,14 +163,14 @@ fn an_and_requirement_needs_every_credential_valid() {
 /// RFC 7636, Appendix B: the PKCE challenge is the own SHA-256 of honig.
 #[test]
 fn pkce_challenge_matches_the_rfc() {
-    let p = honig::Pkce::from_verifier("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk");
+    let p = Pkce::from_verifier("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk");
     assert_eq!(p.challenge, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
 }
 
 /// A verifier longer than one 64-byte block exercises the block loop.
 #[test]
 fn pkce_challenge_of_a_long_verifier() {
-    let p = honig::Pkce::from_verifier(&"x".repeat(200));
+    let p = Pkce::from_verifier(&"x".repeat(200));
     assert_eq!(p.challenge, "qiDCPjIBg0BQZ54diJQbmm_tBVfJpwXLLDFeLmP9SG0");
 }
 
@@ -198,7 +200,7 @@ fn recorder(seen: &Seen) -> impl api::Transport {
     let keep = seen.clone();
     support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = Some(req);
-        std::future::ready(honig::__private::new_response(204))
+        std::future::ready(new_response(204))
     })
 }
 

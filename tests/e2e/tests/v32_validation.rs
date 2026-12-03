@@ -1,6 +1,10 @@
 //! Hand-written checks for the `validation` fixture. They run against the module that `tests/regen.rs` keeps fresh.
 
 use assert_matches::assert_matches;
+use honig::__private::new_request;
+use honig::Body;
+use honig::http::HeaderValue;
+use honig::http::header;
 use std::future::Future;
 
 use e2e::v32_validation::api::{self, operations as ops, types};
@@ -13,10 +17,9 @@ mod wide_events;
 struct Customers;
 
 fn shipment(body: &serde_json::Value) -> api::Response {
-    let mut req = honig::__private::new_request("POST", "/shipments".to_owned(), vec![]).unwrap();
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(serde_json::to_vec(body).unwrap());
+    let mut req = new_request("POST", "/shipments".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
     honig::block_on(api::Server::new(Customers).into_service().handle(req))
 }
 
@@ -149,10 +152,9 @@ impl api::Api for Customers {
 }
 
 fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
-    let mut req = honig::__private::new_request("POST", path.to_owned(), vec![]).unwrap();
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::try_from(media.to_owned()).unwrap());
-    *req.body_mut() = honig::Body::from(body);
+    let mut req = new_request("POST", path.to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::try_from(media.to_owned()).unwrap());
+    *req.body_mut() = Body::from(body);
     honig::block_on(api::Server::new(Customers).into_service().handle(req))
 }
 
@@ -192,11 +194,10 @@ fn untyped_keywords_of_a_body_enum_are_checked_without_read_only_fields() {
 }
 
 fn send(query: &str, team: &str, body: &serde_json::Value) -> api::Response {
-    let mut req = honig::__private::new_request("POST", "/customers".to_owned(), vec![query.to_owned()]).unwrap();
-    req.headers_mut().append("x-team", honig::http::HeaderValue::try_from(team.to_owned()).unwrap());
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(serde_json::to_vec(body).unwrap());
+    let mut req = new_request("POST", "/customers".to_owned(), vec![query.to_owned()]).unwrap();
+    req.headers_mut().append("x-team", HeaderValue::try_from(team.to_owned()).unwrap());
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
     honig::block_on(api::Server::new(Customers).into_service().handle(req))
 }
 
@@ -320,10 +321,9 @@ fn one_wide_event_per_request() {
             json!({"name": "Ann", "tier": "standard"}),
             json!({"name": "Ann", "tier": "standard", "age": 150, "score": 1.2}),
         ] {
-            let mut req = honig::__private::new_request("POST", "/customers".to_owned(), vec![]).unwrap();
-            req.headers_mut()
-                .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-            *req.body_mut() = honig::Body::from(serde_json::to_vec(&body).unwrap());
+            let mut req = new_request("POST", "/customers".to_owned(), vec![]).unwrap();
+            req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+            *req.body_mut() = Body::from(serde_json::to_vec(&body).unwrap());
             honig::block_on(service.handle(req));
         }
     });
@@ -397,10 +397,9 @@ fn the_bounds_of_a_union_branch_are_checked() {
 }
 
 fn login(body: &serde_json::Value) -> api::Response {
-    let mut req = honig::__private::new_request("POST", "/logins".to_owned(), vec![]).unwrap();
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(serde_json::to_vec(body).unwrap());
+    let mut req = new_request("POST", "/logins".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
     honig::block_on(api::Server::new(Customers).into_service().handle(req))
 }
 
@@ -435,10 +434,9 @@ fn a_lone_if_then_types_its_requirement() {
 }
 
 fn create_customer(body: &serde_json::Value) -> api::Response {
-    let mut req = honig::__private::new_request("POST", "/customers".to_owned(), vec![]).unwrap();
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(serde_json::to_vec(body).unwrap());
+    let mut req = new_request("POST", "/customers".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
     honig::block_on(api::Server::new(Customers).into_service().handle(req))
 }
 

@@ -1,6 +1,10 @@
 //! `if`/`then` on a property's constant becomes a native enum.
 
 use assert_matches::assert_matches;
+use honig::__private::new_request;
+use honig::Body;
+use honig::http::HeaderValue;
+use honig::http::header;
 use std::future::Future;
 
 use e2e::v32_conditional::api::{self, operations as ops, types};
@@ -54,10 +58,9 @@ impl api::Api for Accept {
 }
 
 fn post_b(body: &serde_json::Value) -> api::Response {
-    let mut req = honig::__private::new_request("POST", "/b".to_owned(), vec![]).unwrap();
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(serde_json::to_vec(body).unwrap());
+    let mut req = new_request("POST", "/b".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
     honig::block_on(api::Server::new(Accept).into_service().handle(req))
 }
 

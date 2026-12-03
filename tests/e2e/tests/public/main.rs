@@ -1,5 +1,10 @@
 //! The public API of the honey shop, with the snippets that the book quotes from it.
 
+use honig::__private::HidesSetCookie;
+use honig::__private::new_request;
+use honig::__private::new_response;
+use honig::Body;
+use honig::Problem;
 use honig::http::{HeaderValue, StatusCode};
 use std::sync::{Arc, Mutex};
 
@@ -27,7 +32,7 @@ struct Creds {
 }
 
 fn request(method: &'static str, path: &str, creds: Creds, body: Option<&'static str>) -> api::Request {
-    let mut req = honig::__private::new_request(method, path.to_owned(), vec![]).unwrap();
+    let mut req = new_request(method, path.to_owned(), vec![]).unwrap();
     let headers = req.headers_mut();
     if let Some(token) = creds.token {
         headers.append("authorization", HeaderValue::try_from(format!("Bearer {token}")).unwrap());
@@ -40,7 +45,7 @@ fn request(method: &'static str, path: &str, creds: Creds, body: Option<&'static
     }
     if let Some(body) = body {
         headers.append("content-type", HeaderValue::from_static("application/json"));
-        *req.body_mut() = honig::Body::from(body.as_bytes().to_vec());
+        *req.body_mut() = Body::from(body.as_bytes().to_vec());
     }
     req
 }
@@ -166,10 +171,7 @@ fn limit_anonymous(
     tower::filter::FilterLayer::new(move |req: api::Request| {
         let signed_in = req.extensions().get::<api::Passed<api::server::SchemeValue<Shop>>>().is_some();
         if !signed_in && used.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= limit {
-            return Err(api::ApiError::from(honig::Problem::new(
-                StatusCode::TOO_MANY_REQUESTS,
-                "sign in for more requests",
-            )));
+            return Err(api::ApiError::from(Problem::new(StatusCode::TOO_MANY_REQUESTS, "sign in for more requests")));
         }
         Ok(req)
     })
@@ -229,7 +231,7 @@ fn a_constant_is_checked_when_the_crate_builds() {
     assert_eq!(honig::block_on(service.handle(request("POST", "/checkout", both, Some(CART)))).status(), 201);
     let with = Creds { token: Some("write"), ..Creds::default() };
     let mut req = request("PUT", "/orders/0/gift-note", with, None);
-    *req.body_mut() = honig::Body::from(GIFT_NOTE.as_str().as_bytes().to_vec());
+    *req.body_mut() = Body::from(GIFT_NOTE.as_str().as_bytes().to_vec());
     req.headers_mut().append("content-type", HeaderValue::from_static("text/plain"));
     let stored = honig::block_on(service.handle(req));
     assert_eq!(stored.status(), 204);
@@ -238,13 +240,13 @@ fn a_constant_is_checked_when_the_crate_builds() {
 /// The answer to a sign-in that carries `lines` as `Set-Cookie`, as a browser reads it when `browser`.
 fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops::sign_in::Response, api::ClientError> {
     let transport = tower::service_fn(move |_: api::Request| {
-        let mut resp = honig::__private::new_response(204);
+        let mut resp = new_response(204);
         resp.headers_mut().insert("x-csrf-token", HeaderValue::from_static("c-ann"));
         for line in lines {
             resp.headers_mut().append("set-cookie", HeaderValue::from_static(line));
         }
         if browser {
-            resp.extensions_mut().insert(honig::__private::HidesSetCookie);
+            resp.extensions_mut().insert(HidesSetCookie);
         }
         std::future::ready(Ok::<_, std::convert::Infallible>(resp))
     });

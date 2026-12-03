@@ -6,6 +6,10 @@
 //! the `Api` refuses is 401, also on an operation that accepts anonymous requests. A missing scope is 403. An operation
 //! with `security: []` needs nothing.
 
+use honig::__private::Requirement;
+use honig::__private::new_request;
+use honig::__private::unbase64;
+use honig::Problem;
 use honig::http::{HeaderValue, StatusCode};
 use std::sync::{Arc, Mutex};
 
@@ -110,7 +114,7 @@ fn verdict(scheme: &str, creds: &Creds) -> Verdict {
 }
 
 /// The reference model: what the server answers `creds` on an operation with these requirements.
-fn expected(requirements: &[&[honig::__private::Requirement]], creds: &Creds) -> Outcome {
+fn expected(requirements: &[&[Requirement]], creds: &Creds) -> Outcome {
     if requirements.is_empty() {
         return Outcome::Ran(Seen::Public);
     }
@@ -278,7 +282,7 @@ impl api::Api for Server {
         // The key of the app and the session of the shopper must belong to one account.
         let ops::checkout::Security::ApiKeyAndCookieKey(app, shopper) = &security;
         if app.account != shopper.account {
-            return Err(api::ApiError::from(honig::Problem::new(
+            return Err(api::ApiError::from(Problem::new(
                 StatusCode::UNAUTHORIZED,
                 "the key and the session are of two accounts",
             )));
@@ -308,7 +312,7 @@ fn creds_of(request: &api::Request) -> Creds {
         Some(a) => match a.split_once(' ') {
             Some(("Bearer", t)) => Auth::Bearer(t),
             Some(("Basic", b)) => {
-                let bytes = honig::__private::unbase64(b).unwrap_or_default();
+                let bytes = unbase64(b).unwrap_or_default();
                 Auth::Basic(leak(&String::from_utf8(bytes).unwrap_or_default()))
             }
             _ => Auth::None,
@@ -342,7 +346,7 @@ const OPS: [(api::Operation, &str, &str); 9] = [
 /// Sends `creds` to the operation at `path` and returns what the server did.
 fn send(method: &'static str, path: &str, creds: &Creds) -> Outcome {
     let target = creds.query_key.map_or_else(|| path.to_owned(), |k| format!("{path}?key={k}"));
-    let mut req = honig::__private::new_request(method, target, vec![]).unwrap();
+    let mut req = new_request(method, target, vec![]).unwrap();
     let mut set = |name: &'static str, value: String| {
         req.headers_mut().append(name, HeaderValue::try_from(value).unwrap());
     };
@@ -455,7 +459,7 @@ proptest! {
 /// the sender: an anonymous request reaches the handler as `Anonymous`.
 #[test]
 fn an_extension_of_a_scheme_type_is_not_the_caller() {
-    let mut req = honig::__private::new_request("GET", "/deals".to_owned(), vec![]).unwrap();
+    let mut req = new_request("GET", "/deals".to_owned(), vec![]).unwrap();
     req.extensions_mut().insert("request-id-123".to_owned());
     let server = Arc::new(Server::default());
     let resp = honig::block_on(api::Server::new(Arc::clone(&server)).into_service().handle(req));
@@ -468,7 +472,7 @@ fn an_extension_of_a_scheme_type_is_not_the_caller() {
 #[test]
 fn a_handler_gets_only_the_credentials_that_passed() {
     let read = |creds: Creds| {
-        let mut req = honig::__private::new_request("GET", "/read".to_owned(), vec![]).unwrap();
+        let mut req = new_request("GET", "/read".to_owned(), vec![]).unwrap();
         if let Auth::Bearer(t) = creds.auth {
             req.headers_mut().append("authorization", HeaderValue::try_from(format!("Bearer {t}")).unwrap());
         }

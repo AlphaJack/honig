@@ -1,6 +1,8 @@
 //! Response links: typed structs that fill the linked operation's parameters from a request and its response.
 
 use e2e::v32_shop::api::operations as ops;
+use honig::__private::mixed_decode;
+use honig::__private::mixed_encode;
 
 #[test]
 fn create_product_links_carry_the_new_id() {
@@ -35,8 +37,7 @@ fn mixed_multipart_sends_one_part_per_item() {
     let meta = types::PhotoBatchMeta { photographer: "Studio North".to_owned(), taken_at: None, count: None };
     let body = (meta, vec![api::Binary::from(vec![0xff, 0xd8, 0x00]), api::Binary::from(vec![1, 2])]);
     let types = [("0", "application/json"), ("*", "image/jpeg"), ("prefix", "1")];
-    let (ct, bytes) =
-        honig::__private::mixed_encode(&body, "multipart/mixed", &types).unwrap_or_else(|e| panic!("{e}"));
+    let (ct, bytes) = mixed_encode(&body, "multipart/mixed", &types).unwrap_or_else(|e| panic!("{e}"));
     assert!(ct.starts_with("multipart/mixed; boundary="));
     let text = String::from_utf8_lossy(&bytes);
     assert_eq!(text.matches("Content-Type: image/jpeg").count(), 2, "{text}");
@@ -44,6 +45,6 @@ fn mixed_multipart_sends_one_part_per_item() {
     assert!(text.contains(&serde_json::json!({"photographer": "Studio North"}).to_string()), "{text}");
     assert!(bytes.windows(3).any(|w| w == [0xff, 0xd8, 0x00]), "raw image bytes, not base64");
     let back: (types::PhotoBatchMeta, Vec<api::Binary>) =
-        honig::__private::mixed_decode(Some(200), &ct, &bytes, Some(1)).unwrap_or_else(|e| panic!("{e}"));
+        mixed_decode(Some(200), &ct, &bytes, Some(1)).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(back, body);
 }

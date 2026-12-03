@@ -3,6 +3,11 @@
 mod support;
 
 use assert_matches::assert_matches;
+use honig::__private::new_request;
+use honig::Body;
+use honig::Problem;
+use honig::http::HeaderValue;
+use honig::http::header;
 use std::future::Future;
 use std::sync::Mutex;
 
@@ -82,7 +87,7 @@ impl api::Api for Seen {
         if let Ok(mut s) = self.0.lock() {
             *s = Some(p.limit.get());
         }
-        std::future::ready(Err(api::ApiError::from(honig::Problem::new(StatusCode::IM_A_TEAPOT, "seen"))))
+        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::IM_A_TEAPOT, "seen"))))
     }
     fn create_order(
         &self,
@@ -90,7 +95,7 @@ impl api::Api for Seen {
         _: ops::create_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::from(honig::Problem::new(StatusCode::IM_A_TEAPOT, "seen"))))
+        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::IM_A_TEAPOT, "seen"))))
     }
     fn get_order(
         &self,
@@ -98,10 +103,7 @@ impl api::Api for Seen {
         _: ops::get_order::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::get_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::from(honig::Problem::new(
-            StatusCode::NOT_IMPLEMENTED,
-            "not used by this test",
-        ))))
+        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not used by this test"))))
     }
     fn upload_document(
         &self,
@@ -109,10 +111,7 @@ impl api::Api for Seen {
         _: ops::upload_document::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::upload_document::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::from(honig::Problem::new(
-            StatusCode::NOT_IMPLEMENTED,
-            "not used by this test",
-        ))))
+        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not used by this test"))))
     }
     fn cookie_form_fa(
         &self,
@@ -168,8 +167,8 @@ fn a_cookie_with_explode_false_joins_its_items_with_commas() {
 #[test]
 fn the_server_applies_parameter_defaults() {
     let seen = std::sync::Arc::new(Seen::default());
-    let mut req = honig::__private::new_request("GET", "/orders".to_owned(), vec![]).unwrap();
-    req.headers_mut().append("authorization", honig::http::HeaderValue::try_from("Bearer t".to_owned()).unwrap());
+    let mut req = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
+    req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     honig::block_on(api::Server::new(std::sync::Arc::clone(&seen)).into_service().handle(req));
     assert_eq!(*seen.0.lock().unwrap(), Some(20));
 }
@@ -199,11 +198,10 @@ fn the_client_leaves_out_a_parameter_at_its_default() {
 }
 
 fn create_order(body: &serde_json::Value) -> u16 {
-    let mut req = honig::__private::new_request("POST", "/orders".to_owned(), vec![]).unwrap();
-    req.headers_mut().append("authorization", honig::http::HeaderValue::try_from("Bearer t".to_owned()).unwrap());
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(serde_json::to_vec(body).unwrap());
+    let mut req = new_request("POST", "/orders".to_owned(), vec![]).unwrap();
+    req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
     honig::block_on(api::Server::new(Seen::default()).into_service().handle(req)).status().as_u16()
 }
 
@@ -233,11 +231,10 @@ fn a_branch_that_takes_any_value_lets_any_value_through() {
 #[test]
 fn rejections_use_the_described_error_schema() {
     let seen = std::sync::Arc::new(Seen::default());
-    let mut req = honig::__private::new_request("POST", "/orders".to_owned(), vec![]).unwrap();
-    req.headers_mut().append("authorization", honig::http::HeaderValue::try_from("Bearer t".to_owned()).unwrap());
-    req.headers_mut()
-        .insert(honig::http::header::CONTENT_TYPE, honig::http::HeaderValue::from_static("application/json"));
-    *req.body_mut() = honig::Body::from(
+    let mut req = new_request("POST", "/orders".to_owned(), vec![]).unwrap();
+    req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(
         serde_json::to_vec(
             &json!({"status":"bogus","total":{"amountCents":1,"currency":"EUR"},"vehicle":{"kind":"car","seats":2}}),
         )
