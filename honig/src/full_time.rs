@@ -74,7 +74,7 @@ impl std::fmt::Display for FullTime {
         let second = if self.leap_second { MINUTE_SECONDS } else { i64::from(self.second) };
         write!(f, "{:02}:{:02}:{second:02}", self.hour, self.minute)?;
         if self.nanosecond != 0 {
-            let fraction = format!("{:09}", self.nanosecond);
+            let fraction = format!("{:0NANO_DIGITS$}", self.nanosecond);
             write!(f, ".{}", fraction.trim_end_matches('0'))?;
         }
         if self.offset_seconds == 0 {
