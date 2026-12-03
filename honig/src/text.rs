@@ -6,12 +6,12 @@ use crate::ClientError;
 
 /// Returns a body that does not decode as [`ClientError::Decode`].
 pub(crate) fn decode_err(status: Option<u16>, body: &[u8], e: impl fmt::Display) -> ClientError {
-    ClientError::Decode {
-        status,
-        message: without_value(e),
-        body: bytes::Bytes::copy_from_slice(body),
-        pointer: String::new(),
-    }
+    decode_err_at(status, body, e, String::new())
+}
+
+/// Returns a body that does not decode at `pointer` as [`ClientError::Decode`].
+pub(crate) fn decode_err_at(status: Option<u16>, body: &[u8], e: impl fmt::Display, pointer: String) -> ClientError {
+    ClientError::Decode { status, message: without_value(e), body: bytes::Bytes::copy_from_slice(body), pointer }
 }
 
 /// Returns the message of a decode error without the value that it quotes. serde writes `invalid type: string "x",
