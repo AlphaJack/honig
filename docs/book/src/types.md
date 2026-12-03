@@ -18,7 +18,7 @@ Every struct has a builder:
 
 The builder has one setter per property. A setter accepts anything that parses into the type of its field, such as a `&str` for a `String`. A property named `build`, `builder`, `iter` or `new` gets a setter with `_`, such as `new_`: the builder has methods of those names.
 
-You can't forget a required property: only a builder with all of them set has a `build` method. So when the description adds a required property, your code stops compiling until you set it.
+You can't forget a required property: only a builder with all of them set has a `build` method. A required property not set yet has the type `honig::Unset` in the builder, so a compiler error about a missing `build` shows `Unset` in its place. So when the description adds a required property, your code stops compiling until you set it.
 
 When a field has a checked type, a format or a decimal, `build` returns a `Result`. It parses every field and returns the first failure, such as a SKU that breaks its `pattern`. [Checked types](types-checked.md#build-a-struct-with-checked-fields) explains the parsing. Without such a field nothing can fail: each setter accepts anything that converts with `Into`, and `build` returns the struct. Adding a `pattern` to a field later turns `build` into a `Result`, so your code stops compiling where it needs to handle the error.
 

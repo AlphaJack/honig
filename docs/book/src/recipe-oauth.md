@@ -29,7 +29,7 @@ The module `api::oauth::account` gets one function per step.
 
 ## Step 1: send the shopper to the authorization server
 
-Create the pair with `honig::Pkce::new()`. Keep it and your `state` until step 2.
+Create the pair with `honig::Pkce::new()`. It fails with `honig::NoRandomness` only when the OS gives no randomness. Keep it and your `state` until step 2.
 
 ```rust
 {{#include ../../../tests/e2e/tests/public/oauth.rs:url}}
