@@ -65,7 +65,7 @@ fn a_nullable_or_one_value_default_fills_the_field() {
 #[test]
 fn nested_one_of_variants_are_pascal_case() {
     let point: types::Crop = serde_json::from_value(json!({"x": 1, "y": 2})).unwrap();
-    let types::CropVariants::Value1(types::CropValue1::Object1(inner)) = point.as_ref() else { panic!("{point:?}") };
+    let types::CropVariants::Offset(types::CropOffset::Point(inner)) = point.as_ref() else { panic!("{point:?}") };
     assert_eq!((inner.x, inner.y), (Some(1), Some(2)));
 }
 
