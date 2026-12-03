@@ -445,9 +445,10 @@ pub struct Rejection<Id = ()> {
     /// The JSON media types that the description declares for the error body of this operation and status. A body
     /// that your handler or a layer set goes out in one of them.
     pub media: &'static [&'static str],
-    /// The headers of the request. An error response may then follow its `Accept`. A request that one of your layers
-    /// refused has moved on with its headers. Only its `Accept` is here.
-    pub headers: http::HeaderMap,
+    /// The `Accept` of the request, so that an error response may follow it. No other request header is here: a layer
+    /// that refused the request consumed it, and a copy of every header for every request would cost each one. To tell
+    /// which request failed, `error_response` runs inside the span of the request: take its trace ID.
+    pub accept: Option<http::HeaderValue>,
 }
 
 impl<Id> Rejection<Id> {
@@ -496,7 +497,7 @@ impl<Id> Rejection<Id> {
     /// Returns the body that your handler or a layer set, in the JSON media type that the description declares for the
     /// operation and status: the one that `Accept` prefers, else the first, else `application/json`.
     fn own(&self) -> Option<Response> {
-        let accept = self.headers.get(http::header::ACCEPT).and_then(|v| v.to_str().ok());
+        let accept = self.accept.as_ref().and_then(|v| v.to_str().ok());
         let media =
             crate::media::negotiate(accept, self.media).and_then(|i| self.media.get(i)).or_else(|| self.media.first());
         self.reason.own(media.copied().unwrap_or("application/json"))
@@ -595,7 +596,7 @@ mod tests {
             operation: None,
             schema: None,
             media: &[],
-            headers: http::HeaderMap::new(),
+            accept: None,
         };
         let mut problem = rejection.problem();
         problem.instance = Some("urn:request:7".to_owned());
@@ -618,13 +619,7 @@ mod tests {
 
     #[test]
     fn a_json_error_body_takes_the_status_and_headers_of_the_reason() {
-        let rejection = |reason| Rejection::<()> {
-            reason,
-            operation: None,
-            schema: None,
-            media: &[],
-            headers: http::HeaderMap::new(),
-        };
+        let rejection = |reason| Rejection::<()> { reason, operation: None, schema: None, media: &[], accept: None };
         let r = rejection(Reason::MethodNotAllowed(vec!["GET"]));
         let resp = r.json(&serde_json::json!({"code": 405, "message": r.message()}));
         assert_eq!(resp.status(), 405);
@@ -643,11 +638,8 @@ mod tests {
     fn an_own_body_takes_the_declared_media_type() {
         let own = || Reason::Handler(Problem::new(http::StatusCode::CONFLICT, "out of stock").into());
         let answer = |media: &'static [&'static str], accept: Option<&'static str>| {
-            let mut headers = http::HeaderMap::new();
-            if let Some(a) = accept {
-                headers.insert(http::header::ACCEPT, http::HeaderValue::from_static(a));
-            }
-            let r = Rejection::<()> { reason: own(), operation: None, schema: None, media, headers }.response();
+            let accept = accept.map(http::HeaderValue::from_static);
+            let r = Rejection::<()> { reason: own(), operation: None, schema: None, media, accept }.response();
             r.headers().get("content-type").map(|v| v.to_str().unwrap().to_owned())
         };
         let both: &[&str] = &["application/problem+json", "application/json"];
@@ -664,7 +656,7 @@ mod tests {
             operation: None,
             schema: None,
             media: &[],
-            headers: http::HeaderMap::new(),
+            accept: None,
         };
         let resp = rejection.text(rejection.message());
         assert_eq!(resp.status(), 405);

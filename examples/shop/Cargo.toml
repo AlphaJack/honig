@@ -8,7 +8,9 @@ publish = false
 [lints]
 
 [dependencies]
-honig = { path = "../../honig", version = "=0.0.3", features = ["client", "server", "reqwest", "axum", "regress", "xml", "simd", "base64", "cookie", "idn", "multipart", "oauth", "pkce", "jiff"] }
+honig = { path = "../../honig", version = "=0.0.3", features = ["client", "server", "reqwest", "axum", "regress", "xml", "simd", "base64", "cookie", "idn", "multipart", "oauth", "pkce", "jiff", "tracing-opentelemetry"] }
+opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
+tracing-opentelemetry = { version = "0.34", default-features = false }
 clap = { version = "4", features = ["derive", "env"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
