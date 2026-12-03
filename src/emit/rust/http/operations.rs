@@ -1013,6 +1013,8 @@ fn one_success(space: &Space<'_>, resp: &Resp, boxed_body: bool) -> (TokenStream
     }
 }
 
+/// Returns the enum `name` of a body or a response that has several media types: one variant per media type, boxed
+/// where `plan` says so.
 pub(crate) fn content_enum(space: &Space<'_>, name: &str, contents: &[Content], plan: &[bool]) -> TokenStream {
     let tys: Vec<&Ty> = contents.iter().map(|c| &c.ty).collect();
     let eq = eq_derive(space, &tys);
