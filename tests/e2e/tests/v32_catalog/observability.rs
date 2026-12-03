@@ -23,7 +23,7 @@ fn every_request_has_one_wide_event() {
 
 // ANCHOR: event-field
 /// A layer that adds the tenant of each request to its wide event. A handler does the same with the same line.
-fn with_tenant(req: api::Request) -> api::Request {
+fn record_tenant(req: api::Request) -> api::Request {
     let tenant = req.headers().get("x-tenant").and_then(|v| v.to_str().ok()).unwrap_or("none");
     tracing::info!(tenant);
     req
@@ -32,7 +32,7 @@ fn with_tenant(req: api::Request) -> api::Request {
 
 #[test]
 fn a_layer_adds_a_field_to_the_event() {
-    let server = api::Server::new(Shop::default()).operation_layer(tower::util::MapRequestLayer::new(with_tenant));
+    let server = api::Server::new(Shop::default()).operation_layer(tower::util::MapRequestLayer::new(record_tenant));
     let client = api::Client::new(server.into_service()).with_bearer("secret");
     let (_, records) = recorded(|| honig::block_on(client.get_product(ops::get_product::Params::new(7))).unwrap());
     assert_eq!(records[0]["tenant"], "none");
@@ -96,7 +96,7 @@ fn a_request_continues_the_callers_trace() {
 // ANCHOR: axum-fallback
 /// An axum router whose every path reaches the server: an undeclared one gets its 404 in the error schema and a wide
 /// event. Routes of your own added with `.route(..)` still win over the fallback.
-fn with_fallback() -> axum::Router {
+fn api_as_fallback() -> axum::Router {
     axum::Router::new().fallback_service(api::Server::new(Shop::default()).into_service())
 }
 // ANCHOR_END: axum-fallback
@@ -105,7 +105,7 @@ fn with_fallback() -> axum::Router {
 fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
     use tower::ServiceExt as _;
     let req = axum::http::Request::get("/nowhere").body(axum::body::Body::empty()).unwrap();
-    let (resp, records) = recorded(|| honig::block_on(with_fallback().oneshot(req)).unwrap());
+    let (resp, records) = recorded(|| honig::block_on(api_as_fallback().oneshot(req)).unwrap());
     assert_eq!(resp.status(), 404);
     assert_eq!(
         (&records[0]["error.type"], &records[0]["http.response.status_code"]),
@@ -113,7 +113,7 @@ fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
     );
     assert!(records[0].get("operation").is_none(), "{records:?}");
     let declared = axum::http::Request::get("/products/7").body(axum::body::Body::empty()).unwrap();
-    let resp = honig::block_on(with_fallback().oneshot(declared)).unwrap();
+    let resp = honig::block_on(api_as_fallback().oneshot(declared)).unwrap();
     assert_ne!(resp.status(), 404, "a declared path reaches its operation");
 }
 

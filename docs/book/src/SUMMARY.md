@@ -31,22 +31,16 @@
 
 # Recipes
 
-- [Serve a web app next to the API](recipe-spa.md)
 - [Create an account](recipe-signup.md)
 - [Sign in with a session cookie](recipe-login.md)
 - [Sign in with OAuth2](recipe-oauth.md)
 - [Reuse an auth layer](recipe-claims.md)
-- [Limit anonymous requests](recipe-anonymous.md)
-- [Map the errors of outer layers](recipe-outer-errors.md)
-- [Order a middleware stack](recipe-stack.md)
-- [Serve a WebSocket](recipe-websocket.md)
 - [Send and receive a callback](recipe-callbacks.md)
 - [Run the client in the browser](recipe-browser.md)
 - [Keep your own types apart](recipe-domain.md)
 - [Charge exact amounts](recipe-decimal.md)
 - [Read a list page by page](recipe-pagination.md)
 - [Add a health route and stop gracefully](recipe-operate.md)
-- [Find the client behind a proxy](recipe-proxy.md)
 
 # Reference
 

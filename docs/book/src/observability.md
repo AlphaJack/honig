@@ -48,7 +48,7 @@ A `tracing` event inside the span adds its fields to the record. Write it in a h
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:event-field}}
 ```
 
-Add the layer with `operation_layer(tower::util::MapRequestLayer::new(with_tenant))`. A layer outside the server runs before the span opens, so its events are not in the record.
+Add the layer with `operation_layer(tower::util::MapRequestLayer::new(record_tenant))`. A layer outside the server runs before the span opens, so its events are not in the record.
 
 ## Trace context
 

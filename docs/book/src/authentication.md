@@ -74,7 +74,23 @@ An [operation layer](layers.md) runs after the server checked the credentials. I
 | `api::server::credentials(&req)` | What the request presented: one `Credential` variant per scheme, such as `Credential::Bearer("secret")`. A `match` on it stops compiling when the description adds a scheme. |
 | `req.extensions().get::<api::Passed<api::server::SchemeValue<Shop>>>()` | What your `verify_` methods returned for the alternative that passed. `SchemeValue` is the generated enum of those values, and `Shop` is your type that implements `Api`. |
 
-[Limit anonymous requests](recipe-anonymous.md) uses the second form.
+[Limit the request rate](layers.md#limit-the-request-rate) uses the first form.
+
+## Optional credentials
+
+An operation accepts both anonymous and signed-in requests when its `security` contains an empty alternative, such as `[{}, {session: []}]`. Every operation of the internal API needs its token, but anyone can browse the deals of the [public API](#two-credentials-at-once):
+
+```yaml
+{{#include ../../../examples/shop/public.yaml:deals}}
+```
+
+A session that your `Api` refuses gets `401`, so an invalid session never falls back to anonymous. The handler sees the difference in its `security` argument. Here a shopper who signed in gets a better deal:
+
+```rust
+{{#include ../../../examples/shop/src/public.rs:deals}}
+```
+
+An operation layer sees it too: `api::Passed` is in the extensions of a request whose credentials passed, and absent for an anonymous one.
 
 ## Scopes and roles
 
@@ -104,7 +120,7 @@ The shop stores the owner and the scopes of each token, by the SHA-256 of the to
 
 A `verify_` method also receives the request, so it can use what a tower layer outside the server attached. See [Reuse an auth layer](recipe-claims.md).
 
-`honig::peer(req.extensions())` returns the address of the client in the same way. Behind a reverse proxy see [Find the client behind a proxy](recipe-proxy.md).
+`honig::peer(req.extensions())` returns the address of the client in the same way. Behind a reverse proxy see [Find the client behind a proxy](layers.md#find-the-client-behind-a-proxy).
 
 ## Verify a signature over the body
 
