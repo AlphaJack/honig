@@ -878,3 +878,23 @@ fn a_list_of_checked_items_still_refuses_a_bad_item() {
     assert_eq!(serde_json::to_value(&shelves).unwrap(), json!([[{"sku": "acacia"}], []]));
     assert!(serde_json::from_value::<types::Shelves>(json!([[{"sku": "acacia"}], [{}]])).is_err());
 }
+
+/// An `anyOf` whose object branches one value can match together decodes every branch that accepts the value, and
+/// encodes back every property of each.
+#[test]
+fn an_any_of_of_overlapping_objects_keeps_every_branch() {
+    let both = json!({"capture_method": "manual", "installments": 3, "setup_future_usage": "off_session"});
+    let options: types::CardOptions = serde_json::from_value(both.clone()).unwrap();
+    assert_eq!(options.settings.as_ref().and_then(|s| s.installments), Some(3));
+    assert_eq!(options.client_settings.as_ref().and_then(|c| c.setup_future_usage.as_deref()), Some("off_session"));
+    assert_eq!(serde_json::to_value(&options).unwrap(), both);
+    let different = types::CardOptions {
+        settings: Some(types::CardSettings { capture_method: Some("manual".to_owned()), installments: None }),
+        client_settings: Some(types::CardClientSettings {
+            capture_method: Some("automatic".to_owned()),
+            setup_future_usage: None,
+        }),
+    };
+    assert!(serde_json::to_value(&different).is_err(), "two branches give capture_method different values");
+    assert!(serde_json::from_value::<types::CardOptions>(json!(3)).is_err(), "no branch");
+}

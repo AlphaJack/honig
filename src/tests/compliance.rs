@@ -290,17 +290,17 @@ fn a_keyword_that_would_lose_its_meaning_fails_generation() {
     assert!(made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/S/nullable"), "{:#?}", made.diagnostics);
 }
 
-/// An `anyOf` of two open objects that no keyword tells apart decodes `{amount: 5, last4: "4242"}` as the first and
-/// drops `last4`: a warning at the `anyOf`. A required property of one that the other lacks separates them.
+/// A `oneOf` of two open objects that no keyword tells apart cannot tell which branch `{amount: 5}` is: a warning at
+/// the `oneOf`. A required property of one that the other lacks separates them.
 #[test]
-fn an_anyof_whose_objects_cannot_be_told_apart_is_a_warning() {
+fn a_one_of_whose_objects_cannot_be_told_apart_is_a_warning() {
     let card = |required: Value| json!({"type": "object", "required": required, "properties": {"amount": {"type": "integer"}, "last4": {"type": "string"}}});
     let bank = json!({"type": "object", "required": ["amount"], "properties": {"amount": {"type": "integer"}, "iban": {"type": "string"}}});
-    let payment = json!({"anyOf": [{"$ref": "#/components/schemas/Card"}, {"$ref": "#/components/schemas/Bank"}]});
+    let payment = json!({"oneOf": [{"$ref": "#/components/schemas/Card"}, {"$ref": "#/components/schemas/Bank"}]});
     for (required, fine) in [(json!(["amount"]), false), (json!(["amount", "last4"]), true)] {
         let d = doc(&json!({}), &json!({"schemas": {"Payment": payment, "Card": card(required), "Bank": bank}}));
         let made = common::generate(&d, &[], &Options::default()).expect("a valid description generates");
-        let warned = made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/Payment/anyOf");
+        let warned = made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/Payment/oneOf");
         assert_eq!(warned, !fine, "a required last4 tells them apart: {:#?}", made.diagnostics);
     }
 }

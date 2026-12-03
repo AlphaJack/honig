@@ -31,6 +31,16 @@ pub(crate) fn check(doc: &Doc, diags: &mut Diagnostics) {
     }
 }
 
+/// Are the branches of an `anyOf` all objects, two of which one value can match while neither declares what the other
+/// does? Such an `anyOf` decodes every branch that matches: a struct of one `Option` per branch.
+pub(crate) fn ties(doc: &Doc, branches: &[Value]) -> bool {
+    let found = Found { doc, out: vec![], errors: vec![] };
+    let Some(objects) = branches.iter().map(|b| found.object(b, &mut vec![])).collect::<Option<Vec<_>>>() else {
+        return false;
+    };
+    objects.iter().enumerate().any(|(i, x)| objects[i + 1..].iter().any(|y| !(x.apart(y) || x.keeps(y) || y.keeps(x))))
+}
+
 /// Keywords that never change which values a schema accepts.
 const ANNOTATIONS: [&str; 8] =
     ["title", "description", "summary", "examples", "example", "deprecated", "$comment", "externalDocs"];
@@ -127,7 +137,12 @@ impl Found<'_> {
     /// keyword tells apart.
     fn alike(&mut self, s: &Obj, ptr: &str) {
         for key in ["anyOf", "oneOf"].into_iter().filter(|k| *k == "anyOf" || !s.contains_key("discriminator")) {
-            let branches = s.get(key).and_then(Value::as_array).into_iter().flatten().enumerate();
+            let listed = s.get(key).and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
+            // Every branch of such an `anyOf` decodes: nothing is lost.
+            if key == "anyOf" && ties(self.doc, listed) {
+                continue;
+            }
+            let branches = listed.iter().enumerate();
             let objects: Vec<(String, Object)> =
                 branches.filter_map(|(i, b)| Some((name(b, i), self.object(b, &mut vec![])?))).collect();
             for (i, (a, x)) in objects.iter().enumerate() {
@@ -383,12 +398,13 @@ mod tests {
     }
 
     /// A closed branch still accepts a value of the properties that both declare: it tells two branches apart only
-    /// when the other requires a property that it does not declare.
+    /// when the other requires a property that it does not declare. A string branch keeps the union an enum, which keeps one
+    /// object on a tie.
     #[test]
     fn a_closed_branch_still_overlaps_a_wider_one() {
         let union = |b: Value| {
             json!({"openapi": "3.2.0", "components": {"schemas": {"U": {"anyOf": [
-                {"type": "object", "additionalProperties": false, "properties": {"a": {"type": "string"}}}, b]}}}})
+                {"type": "object", "additionalProperties": false, "properties": {"a": {"type": "string"}}}, b, {"type": "string"}]}}}})
         };
         let wider = json!({"type": "object", "properties": {"a": {"type": "string"}, "b": {"type": "string"}}});
         assert_eq!(warnings(union(wider.clone())).len(), 0, "`{{\"a\": \"x\"}}` matches both: the wider keeps all");
@@ -448,15 +464,14 @@ mod tests {
         assert_eq!(warnings(model("anyOf")), Vec::<String>::new());
     }
 
-    /// Two `anyOf` branches that require a property whose `enum`s share no value never tie. A shared value still does.
+    /// Two `anyOf` branches that require a property whose `enum`s share no value never tie. A shared value still does when a string branch keeps the union an enum.
     #[test]
     fn any_of_branches_whose_required_enums_never_overlap_never_tie() {
         let deleted = |kind: &str, extra: &str| {
             json!({"type": "object", "required": ["object", "deleted"], "properties": {
                 "object": {"type": "string", "enum": [kind]}, "deleted": {"type": "boolean"}, extra: {"type": "string"}}})
         };
-        let union =
-            |a: Value, b: Value| json!({"openapi": "3.2.0", "components": {"schemas": {"U": {"anyOf": [a, b]}}}});
+        let union = |a: Value, b: Value| json!({"openapi": "3.2.0", "components": {"schemas": {"U": {"anyOf": [a, b, {"type": "string"}]}}}});
         let apart = union(deleted("bank_account", "bank_name"), deleted("card", "brand"));
         assert_eq!(warnings(apart), Vec::<String>::new());
         assert_eq!(warnings(union(deleted("card", "bank_name"), deleted("card", "brand"))).len(), 1);

@@ -467,10 +467,14 @@ impl Builder<'_> {
             (variants, out) = variants.into_iter().zip(out).filter(|(_, v)| v.ty != Ty::Any).unzip();
         }
         strip_common_prefix(&mut out);
-        let mode = self.union_mode(o, &variants, &mut out);
+        let mut mode = self.union_mode(o, &variants, &mut out);
+        if key == "anyOf" && mode == UnionMode::Untagged && !open && crate::validate::overlap::ties(self.doc, &branches)
+        {
+            mode = UnionMode::Every;
+        }
         let fallback = match mode {
             UnionMode::Tagged { default, .. } => default.filter(|i| out[*i].tags.is_empty()),
-            UnionMode::ByKind | UnionMode::Untagged => None,
+            UnionMode::ByKind | UnionMode::Untagged | UnionMode::Every => None,
         };
         let hints: Vec<Option<String>> = variants.iter().map(|(b, _)| branch_hint(b)).collect();
         self.name_by_tag(&mut out, name, fallback, &hints);

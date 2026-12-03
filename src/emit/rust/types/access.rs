@@ -147,7 +147,7 @@ fn shared<'a>(space: &'a Space<'_>, u: &'a Union) -> Vec<(&'a Field, TokenStream
     let Some((first, rest)) = structs.as_deref().and_then(<[_]>::split_first) else { return vec![] };
     let tag = match &u.mode {
         UnionMode::Tagged { property, .. } => Some(property.as_str()),
-        UnionMode::Untagged | UnionMode::ByKind => None,
+        UnionMode::Untagged | UnionMode::ByKind | UnionMode::Every => None,
     };
     let valued = |f: &Field| f.required || field_default(space, f).is_some();
     first
