@@ -137,7 +137,6 @@ pub(crate) fn media_essence(ct: &str) -> &str {
 }
 
 /// Does `text` end with `suffix`, ignoring ASCII case?
-#[cfg(any(feature = "xml", feature = "multipart"))]
 fn ends_with_ignore_case(text: &str, suffix: &str) -> bool {
     text.len() >= suffix.len() && text.as_bytes()[text.len() - suffix.len()..].eq_ignore_ascii_case(suffix.as_bytes())
 }
@@ -157,8 +156,7 @@ pub fn media_matches(actual: &str, declared: &str) -> bool {
     }
 }
 
-/// Is this part content type JSON?
-#[cfg(feature = "multipart")]
+/// Is this content type JSON (`/json` or `+json`)? Parameters are ignored.
 pub(crate) fn json_type(ct: &str) -> bool {
     let m = media_essence(ct);
     ends_with_ignore_case(m, "/json") || ends_with_ignore_case(m, "+json")

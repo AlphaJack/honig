@@ -11,6 +11,7 @@ use crate::coerce::CoerceError;
 use crate::json::push_multi;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
+use crate::media::json_type;
 use crate::params::encode_query_value;
 use crate::scalar::scalar;
 use crate::text::{decode_err, decode_err_at, utf8_text};
@@ -22,24 +23,21 @@ use crate::{
 /// [`form_scalar`].
 #[cfg_attr(not(feature = "xml"), expect(clippy::unnecessary_wraps, reason = "only an XML field can fail"))]
 fn form_field_text(v: &Value, media: Option<&str>) -> Result<String, ClientError> {
-    match media.map(|m| m.split(';').next().unwrap_or(m).trim().to_ascii_lowercase()) {
+    match media {
         #[cfg(feature = "xml")]
-        Some(m) if is_xml_media(&m) => crate::xml_tree::xml_fields(v),
-        Some(m) if m.ends_with("/json") || m.ends_with("+json") => Ok(v.to_string()),
+        Some(m) if is_xml_media(m) => crate::xml_tree::xml_fields(v),
+        Some(m) if json_type(m) => Ok(v.to_string()),
         _ => Ok(form_scalar(v)),
     }
 }
 
 /// Returns the reverse of [`form_field_text`] on a decoded field (a string or one per repeated key).
 fn typed_field(field: &mut Value, media: &str) -> Result<(), String> {
-    let m = media.split(';').next().unwrap_or(media).trim().to_ascii_lowercase();
     let read = |s: &str| -> Result<Value, String> {
-        match m.as_str() {
+        match media {
             #[cfg(feature = "xml")]
             xml if is_xml_media(xml) => crate::xml_tree::xml_fields_value(s),
-            json if json.ends_with("/json") || json.ends_with("+json") => {
-                serde_json::from_str(s).map_err(|e| e.to_string())
-            }
+            json if json_type(json) => serde_json::from_str(s).map_err(|e| e.to_string()),
             _ => Ok(Value::String(s.to_owned())),
         }
     };
