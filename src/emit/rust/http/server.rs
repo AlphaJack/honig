@@ -239,96 +239,73 @@ fn webhooks(
 ) -> Option<TokenStream> {
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !is_path(o)).collect();
     (!hooks.is_empty()).then(|| {
-    let methods = hooks.iter().map(|op| api_method(op, allow_unimplemented));
-    let schemes = scheme_types(api, &hooks);
-    let values = scheme_value_enum(api, &hooks, "SchemeValue", "Api");
-    let value = value_type(api, &hooks, "SchemeValue");
-    let error_response = error_response_method(&quote!(Rejection), filled);
-    let verify = verify_methods(api, &hooks, allow_unimplemented);
-    let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(SchemeValue));
-    let hook_enum = hook_variants(&hooks);
-    let (found, pairs, arms) = hook_arms(&hook_enum);
-    let operations = operation_enum("Operation", &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
-    let webhook = webhook_enum(&hook_enum);
-    let ops = hooks.iter().map(|op| server_op(space, api, sec, op));
-    let scopes = scope_imports(api, &hooks);
-    let route = webhook_route(&found);
-    // The webhook side under the names of the main side, in a module that says which side.
-    quote! {
-        pub mod webhooks {
-        use super::super::operations as ops;
-        use super::error_schema;
-        use std::future::Future;
-        #scopes
+        let methods = hooks.iter().map(|op| api_method(op, allow_unimplemented));
+        let schemes = scheme_types(api, &hooks);
+        let values = scheme_value_enum(api, &hooks, "SchemeValue", "Api");
+        let value = value_type(api, &hooks, "SchemeValue");
+        let error_response = error_response_method(&quote!(Rejection), filled);
+        let verify = verify_methods(api, &hooks, allow_unimplemented);
+        let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(SchemeValue));
+        let hook_enum = hook_variants(&hooks);
+        let (found, pairs, arms) = hook_arms(&hook_enum);
+        let operations = operation_enum("Operation", &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
+        let webhook = webhook_enum(&hook_enum);
+        let ops = hooks.iter().map(|op| server_op(space, api, sec, op));
+        let scopes = scope_imports(api, &hooks);
+        let route = webhook_route(&found);
+        let call = quote! {
+            Box::pin(async move {
+                let api = &*self.api;
+                let mut req = req;
+                let uri = req.uri().clone();
+                let raw_query = uri.query().unwrap_or_default();
+                let query = ::honig::__private::parse_query(raw_query);
+                let routed = ::honig::__private::Routed { request: &mut req, caps: &[], raw_query, query: &query };
+                match (self.webhook, routed.request.method().as_str()) {
+                    #(#arms)*
+                    // `route` found the operation first.
+                    _ => ::honig::__private::new_response(404),
+                }
+            })
+        };
+        let operations_impl = operations_impl(&value, quote!(&[]), route, dispatch, call);
+        // The webhook side under the names of the main side, in a module that says which side.
+        quote! {
+            pub mod webhooks {
+            use super::super::operations as ops;
+            use super::error_schema;
+            use std::future::Future;
+            #scopes
 
-        pub trait Api: Send + Sync + Sized + 'static {
-            #schemes
-            #error_response
-            #verify
-            #(#methods)*
-        }
-
-        #webhook
-
-        pub struct Routes<A> {
-            api: std::sync::Arc<A>,
-            webhook: Webhook,
-        }
-
-        #[must_use]
-        pub fn serve<A: Api>(api: std::sync::Arc<A>, webhook: Webhook) -> ::honig::Server<Routes<A>> {
-            ::honig::Server::new(Routes { api, webhook })
-        }
-
-        #operations
-        #values
-
-        impl<A: Api> ::honig::__private::Operations for Routes<A> {
-            type Value = #value;
-            type Operation = Operation;
-
-            fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
-                |rejection| A::error_response(rejection)
+            pub trait Api: Send + Sync + Sized + 'static {
+                #schemes
+                #error_response
+                #verify
+                #(#methods)*
             }
 
-            fn paths(&self) -> &'static [&'static str] {
-                &[]
+            #webhook
+
+            pub struct Routes<A> {
+                api: std::sync::Arc<A>,
+                webhook: Webhook,
             }
 
-            #route
-
-            fn errors(&self) -> ::honig::__private::ProblemSchemas {
-                error_schema
+            #[must_use]
+            pub fn serve<A: Api>(api: std::sync::Arc<A>, webhook: Webhook) -> ::honig::Server<Routes<A>> {
+                ::honig::Server::new(Routes { api, webhook })
             }
 
-            #dispatch
+            #operations
+            #values
 
-            fn call<'r>(
-                &'r self,
-                req: ::honig::Request,
-                call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>,
-            ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
-                Box::pin(async move {
-                    let api = &*self.api;
-                    let mut req = req;
-                    let uri = req.uri().clone();
-                    let raw_query = uri.query().unwrap_or_default();
-                    let query = ::honig::__private::parse_query(raw_query);
-                    let routed = ::honig::__private::Routed { request: &mut req, caps: &[], raw_query, query: &query };
-                    match (self.webhook, routed.request.method().as_str()) {
-                        #(#arms)*
-                        // `route` found the operation first.
-                        _ => ::honig::__private::new_response(404),
-                    }
-                })
+            #operations_impl
+
+            static METHODS: &[(Webhook, &str)] = &[#(#pairs),*];
+
+            #(#ops)*
             }
         }
-
-        static METHODS: &[(Webhook, &str)] = &[#(#pairs),*];
-
-        #(#ops)*
-        }
-    }
     })
 }
 
@@ -488,6 +465,47 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             #encode_def
             let steps = ::honig::__private::Steps { api, decode: #decode, call: #call, encode: #encode };
             #serve
+        }
+    }
+}
+
+/// Returns the `Operations` impl of `Routes<A>`: `paths`, `route`, the `verify` or dispatch items and the body of
+/// `call` differ between the API and its webhooks.
+pub(crate) fn operations_impl(
+    value: &TokenStream,
+    paths: TokenStream,
+    route: TokenStream,
+    verify: TokenStream,
+    call: TokenStream,
+) -> TokenStream {
+    quote! {
+        impl<A: Api> ::honig::__private::Operations for Routes<A> {
+            type Value = #value;
+            type Operation = Operation;
+
+            fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
+                |rejection| A::error_response(rejection)
+            }
+
+            fn paths(&self) -> &'static [&'static str] {
+                #paths
+            }
+
+            #route
+
+            fn errors(&self) -> ::honig::__private::ProblemSchemas {
+                error_schema
+            }
+
+            #verify
+
+            fn call<'r>(
+                &'r self,
+                req: ::honig::Request,
+                call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>,
+            ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
+                #call
+            }
         }
     }
 }

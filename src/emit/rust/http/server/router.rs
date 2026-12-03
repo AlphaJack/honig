@@ -322,6 +322,16 @@ pub(crate) fn router(api: &Api) -> TokenStream {
     let dispatch = dispatch_fns(&path_ops);
     let verify = super::verify_fn(api, &path_ops, &quote!(&*self.0), &quote!(SchemeValue));
     let value = super::value_type(api, &path_ops, "SchemeValue");
+    let route = quote! {
+        fn route(
+            &self,
+            method: &str,
+            target: &str,
+        ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
+            #route
+        }
+    };
+    let operations_impl = super::operations_impl(&value, quote!(PATHS), route, verify, call);
     quote! {
         static METHODS: &[&[(&str, Operation)]] = &[#(#groups),*];
 
@@ -347,40 +357,7 @@ pub(crate) fn router(api: &Api) -> TokenStream {
             }
         }
 
-        impl<A: Api> ::honig::__private::Operations for Routes<A> {
-            type Value = #value;
-            type Operation = Operation;
-
-            fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
-                |rejection| A::error_response(rejection)
-            }
-
-            fn paths(&self) -> &'static [&'static str] {
-                PATHS
-            }
-
-            fn route(
-                &self,
-                method: &str,
-                target: &str,
-            ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
-                #route
-            }
-
-            fn errors(&self) -> ::honig::__private::ProblemSchemas {
-                error_schema
-            }
-
-            #verify
-
-            fn call<'r>(
-                &'r self,
-                req: ::honig::Request,
-                call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>,
-            ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
-                #call
-            }
-        }
+        #operations_impl
 
         #dispatch
     }
