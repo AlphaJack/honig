@@ -91,18 +91,7 @@ impl<'de> Content<'de> {
     /// Returns `value` as a buffer whose strings borrow from it.
     #[must_use]
     pub fn of(value: &'de Value) -> Self {
-        match value {
-            Value::Null => Self::Null,
-            Value::Bool(b) => Self::Bool(*b),
-            Value::Number(n) => match (n.as_u64(), n.as_i64()) {
-                (Some(u), _) => Self::U64(u),
-                (None, Some(i)) => Self::I64(i),
-                (None, None) => Self::F64(n.as_f64().unwrap_or_default()),
-            },
-            Value::String(s) => Self::Str(Cow::Borrowed(s)),
-            Value::Array(a) => Self::Seq(a.iter().map(Self::of).collect()),
-            Value::Object(o) => Self::Map(o.iter().map(|(k, v)| (Cow::Borrowed(k.as_str()), Self::of(v))).collect()),
-        }
+        Self::deserialize(value).unwrap_or(Self::Null)
     }
 
     /// Returns JSON text as a tree to look into, its strings borrowed from it where they need no unescaping. Integral
@@ -148,18 +137,7 @@ impl<'de> Content<'de> {
     /// Returns `v` as a value that owns its strings.
     #[must_use]
     pub fn owned(v: Value) -> Content<'static> {
-        match v {
-            Value::Null => Content::Null,
-            Value::Bool(b) => Content::Bool(b),
-            Value::Number(n) => match (n.as_u64(), n.as_i64()) {
-                (Some(u), _) => Content::U64(u),
-                (None, Some(i)) => Content::I64(i),
-                (None, None) => Content::F64(n.as_f64().unwrap_or_default()),
-            },
-            Value::String(s) => Content::Str(Cow::Owned(s)),
-            Value::Array(a) => Content::Seq(a.into_iter().map(Content::owned).collect()),
-            Value::Object(o) => Content::Map(o.into_iter().map(|(k, v)| (Cow::Owned(k), Content::owned(v))).collect()),
-        }
+        Content::deserialize(v).unwrap_or(Content::Null)
     }
 
     /// Converts the value into a `serde_json::Value` (for `Other` variants).
