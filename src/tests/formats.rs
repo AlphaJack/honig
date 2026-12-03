@@ -20,7 +20,7 @@ fn types_rs(jiff: bool) -> String {
         rust: crate::emit::rust::Options { libs: FormatLibs { jiff, ..FormatLibs::default() }, ..Default::default() },
         ..Default::default()
     };
-    common::file(&common::generate(&doc, &opts), "types.rs").to_owned()
+    common::file(&common::generate(&doc, &[], &opts).unwrap().files, "types.rs").to_owned()
 }
 
 /// `time` has an offset (`08:30:06Z`) that no `jiff` time type represents. It is Honig's `FullTime`, plain
@@ -60,7 +60,7 @@ fn a_decimal_number_keeps_its_digits() {
 }
 
 fn types_rs_of(doc: &serde_json::Value) -> String {
-    common::file(&common::generate(doc, &crate::emit::Options::default()), "types.rs").to_owned()
+    common::file(&common::generate(doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs").to_owned()
 }
 
 /// `{type: string, format: decimal}` is checked text that keeps every digit, as `decimal128` is. The 28 significant
@@ -75,7 +75,8 @@ fn a_string_decimal_is_checked_text() {
             "wide": {"type": "string", "format": "decimal128"}
         }}}}),
     );
-    let t = common::file(&common::generate(&doc, &crate::emit::Options::default()), "types.rs").to_owned();
+    let t = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
+        .to_owned();
     assert!(t.contains("pub amount: ::honig::DecimalStr"), "{t}");
     assert!(t.contains("pub wide: ::honig::Decimal128Str"), "{t}");
 }
@@ -99,7 +100,7 @@ fn local_date_time_formats_use_the_date_library() {
             },
             ..Default::default()
         };
-        common::file(&common::generate(&doc, &opts), "types.rs").to_owned()
+        common::file(&common::generate(&doc, &[], &opts).unwrap().files, "types.rs").to_owned()
     };
     let jiff = with(true);
     assert!(
@@ -127,8 +128,7 @@ fn a_pattern_beside_a_typed_format_is_checked_on_its_text() {
         },
         ..crate::emit::Options::default()
     };
-    let path = common::write("pattern-format", &doc, &[]);
-    let made = crate::generate::generate(&path, &opts).expect("a valid description generates");
+    let made = common::generate(&doc, &[], &opts).expect("a valid description generates");
     let types = common::file(&made.files, "types.rs").split_whitespace().collect::<String>();
     assert!(
         types.contains("lettext=::honig::__private::format_text(&value);::honig::__private::check_pattern("),
@@ -156,7 +156,7 @@ fn a_named_type_holds_its_format_with_the_text_checked() {
     libs.named.insert(Format::Email, named("crate::Mail"));
     let opts =
         crate::emit::Options { rust: crate::emit::rust::Options { libs, ..Default::default() }, ..Default::default() };
-    let t = common::file(&common::generate(&doc, &opts), "types.rs").to_owned();
+    let t = common::file(&common::generate(&doc, &[], &opts).unwrap().files, "types.rs").to_owned();
     assert!(t.contains("pub placed: crate::Stamp"), "{t}");
     assert!(t.contains("pub day: ::honig::jiff::civil::Date"), "the other date formats keep the library: {t}");
     assert!(t.contains("pub contact: Option<crate::Mail>"), "{t}");
