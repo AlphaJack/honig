@@ -85,33 +85,29 @@ impl tower_service::Service<Request> for UreqTransport {
         std::future::ready(self.start(req).map(|resp| {
             resp.map(|body| {
                 let reader = body.into_with_config().limit(u64::MAX).reader();
-                Body::stream(ByteStream::chunks(futures_util::stream::iter(Incoming(reader)), None))
+                Body::stream(ByteStream::chunks(futures_util::stream::iter(Incoming(reader, vec![0; CHUNK])), None))
             })
         }))
     }
 }
 
-/// A response body received as it arrives. Each pull blocks this thread until some bytes come. Every `ureq` call does
-/// this.
-struct Incoming(ureq::BodyReader<'static>);
+/// A response body received as it arrives, read through one reused buffer. Each pull blocks this thread until some bytes
+/// come. Every `ureq` call does this. A piece keeps only the bytes it carries.
+struct Incoming<R>(R, Vec<u8>);
 
-impl Iterator for Incoming {
+impl<R: Read> Iterator for Incoming<R> {
     type Item = Result<bytes::Bytes, ClientError>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let mut buf = vec![0; CHUNK];
         let read = loop {
-            match self.0.read(&mut buf) {
+            match self.0.read(&mut self.1) {
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
                 other => break other,
             }
         };
         match read {
             Ok(0) => None,
-            Ok(n) => {
-                buf.truncate(n);
-                Some(Ok(bytes::Bytes::from(buf)))
-            }
+            Ok(n) => Some(Ok(bytes::Bytes::copy_from_slice(self.1.get(..n).unwrap_or_default()))),
             Err(e) => Some(Err(ClientError::transport(e))),
         }
     }
@@ -145,5 +141,18 @@ impl Read for Pieces {
         out.get_mut(..n).unwrap_or_default().copy_from_slice(left.get(..n).unwrap_or_default());
         self.pos += n;
         Ok(n)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// A short read keeps only its bytes, not the whole read buffer.
+    #[test]
+    fn a_piece_keeps_only_its_bytes() {
+        let mut incoming = super::Incoming(&b"data: 1\n\n"[..], vec![0; super::CHUNK]);
+        let piece = incoming.next().unwrap().unwrap();
+        assert_eq!(piece, &b"data: 1\n\n"[..]);
+        assert_eq!(piece.try_into_mut().unwrap().capacity(), 9);
+        assert!(incoming.next().is_none());
     }
 }
