@@ -27,3 +27,12 @@ fn the_system_is_reached_one_function_at_a_time() {
         module_wide.join("\n")
     );
 }
+
+#[test]
+fn a_module_wide_expect_is_found_and_one_on_a_function_or_in_tests_is_not() {
+    assert!(module_wide("#![expect(clippy::disallowed_methods, reason = \"io\")]\nfn a() {}\n"));
+    assert!(module_wide("mod inner {\n    #![allow(clippy::disallowed_methods)]\n}\n"));
+    assert!(!module_wide("#[expect(clippy::disallowed_methods, reason = \"io\")]\nfn a() {}\n"));
+    assert!(!module_wide("mod tests {\n    #![expect(clippy::disallowed_methods)]\n}\n"));
+    assert!(!module_wide("#![expect(clippy::unwrap_used)]\n"));
+}
