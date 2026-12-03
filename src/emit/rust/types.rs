@@ -1089,22 +1089,24 @@ fn literal_constructor(
         match integer_bound(&given, bound, ty) {
             Within::Every => {}
             Within::No => none = true,
-            Within::Some(b) => tests.push((op, b)),
+            Within::Some(b) => tests.push((bound, op, b)),
         }
     }
-    // Equal bounds allow one value: `value == b`, not `value >= b && value <= b`.
-    if let [(low, a), (high, b)] = tests.as_slice()
-        && (low.to_string(), high.to_string(), a) == (">=".to_owned(), "<=".to_owned(), b)
-    {
-        tests = vec![(quote!(==), *a)];
-    }
-    let tests: Vec<TokenStream> = tests
-        .into_iter()
-        .map(|(op, b)| {
-            let b = proc_macro2::Literal::i128_unsuffixed(b);
-            quote!(value #op #b)
-        })
-        .collect();
+    let literal = proc_macro2::Literal::i128_unsuffixed;
+    let tests: Vec<TokenStream> = match tests.as_slice() {
+        // Equal bounds allow one value: `value == b`, not `value >= b && value <= b`.
+        [(Bound::AtLeast, _, a), (Bound::AtMost, _, b)] if a == b => {
+            let b = literal(*b);
+            vec![quote!(value == #b)]
+        }
+        _ => tests
+            .into_iter()
+            .map(|(_, op, b)| {
+                let b = literal(b);
+                quote!(value #op #b)
+            })
+            .collect(),
+    };
     let (arg, body) = match (none, tests.is_empty()) {
         (true, _) => (quote!(_), quote!({ None })),
         (false, true) => (quote!(value), quote!({ Some(Self(value)) })),
