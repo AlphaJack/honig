@@ -904,7 +904,7 @@ fn any_of(r: &Resp) -> TokenStream {
 }
 
 /// Returns one pattern that matches any of `patterns`: in parentheses when there are several, as `@` needs.
-fn either(patterns: &[TokenStream]) -> TokenStream {
+fn or_pattern(patterns: &[TokenStream]) -> TokenStream {
     if let [one] = patterns { one.clone() } else { quote!((#(#patterns)|*)) }
 }
 
@@ -965,7 +965,7 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
         [] => return None,
         [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[index]),
         _ => {
-            let patterns = either(&successes.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
+            let patterns = or_pattern(&successes.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
             (quote!(Self), quote!(success @ #patterns => Ok(success),), None)
         }
     };
