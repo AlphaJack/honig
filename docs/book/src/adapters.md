@@ -2,7 +2,7 @@
 
 Pick the HTTP library that sends and serves your requests.
 
-An adapter connects the generated code to your HTTP library. Each adapter is a cargo feature of the `honig` dependency:
+An adapter connects the generated code to your HTTP library. Each adapter is a cargo feature of the `honig` dependency. If you have no library yet, serve with axum and send with `reqwest`:
 
 | Task | Adapter |
 |---|---|
