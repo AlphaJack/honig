@@ -11,7 +11,7 @@ use super::operation::Op;
 use super::operation::{Operation, ProblemSchemas};
 use crate::{
     ApiError, Body, Context, Message, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme,
-    params::Query, reject::BODY_LIMIT, server::auth::SatisfiedSecurity,
+    params::Query, reject::BODY_LIMIT, server::auth::SatisfiedSecurity, server::route::Spans,
 };
 
 /// What the server does besides routing and your layers: the builder options of [`Server`](crate::Server). `Id` is
@@ -106,25 +106,39 @@ pub struct Incoming<'r> {
     pub media: usize,
 }
 
+/// What the server found out about a request before your layers, in its extensions: the credentials that
+/// [`Secured`](super::service::Secured) gives, the body limit of [`read_body`](super::service::read_body) and where
+/// the path variables are. A layer identifies the operation by the generated `Operation` enum, also a layer for any
+/// API through the [`Operation`] trait. A name as text would invite a `match` that is not exhaustive:
+///
+/// ```compile_fail
+/// let name = honig::MatchedOperation::name;
+/// ```
+#[derive(Debug, Clone)]
+pub(crate) struct MatchedOperation {
+    pub(crate) satisfied: SatisfiedSecurity,
+    pub(crate) body_limit: usize,
+    /// The target that was routed and where its path variables are: the operation reads them as routed.
+    pub(crate) uri: http::Uri,
+    pub(crate) spans: Spans,
+}
+
 /// What your layers found out about a request on its way to the operation. Generated code passes it through.
 #[derive(Debug)]
 pub struct Call<'r, C, Id> {
     pub(crate) config: &'r Config<Id>,
     pub(crate) operation: Id,
-    pub(crate) satisfied: SatisfiedSecurity,
     pub(crate) security: C,
     pub(crate) event: &'r Event,
-    /// The target that was routed and where its path variables are.
-    pub(crate) uri: http::Uri,
-    pub(crate) spans: crate::server::route::Spans,
+    pub(crate) matched: MatchedOperation,
 }
 
 impl<'r, C, Id> Call<'r, C, Id> {
     /// Returns the call with `f` of what the server verified: the generated code makes the `Security` of the operation
     /// of it, or `()` for an operation without `security`.
     pub fn map<D>(self, f: impl FnOnce(C) -> D) -> Call<'r, D, Id> {
-        let Self { config, operation, satisfied, security, event, uri, spans } = self;
-        Call { config, operation, satisfied, security: f(security), event, uri, spans }
+        let Self { config, operation, security, event, matched } = self;
+        Call { config, operation, security: f(security), event, matched }
     }
 }
 
@@ -137,13 +151,13 @@ impl<C, Id: Copy> Call<'_, C, Id> {
     /// Returns the target that the server routed: its path variables are in it, wherever a layer took the request.
     #[must_use]
     pub const fn uri(&self) -> &http::Uri {
-        &self.uri
+        &self.matched.uri
     }
 
     /// Returns the path variables in `path`, the routed path as [`normalize_path`](crate::server::route::normalize_path) gives it.
     #[must_use]
     pub fn captures<'p>(&self, path: &'p str) -> crate::server::route::Captures<'p> {
-        self.spans.captures(path)
+        self.matched.spans.captures(path)
     }
 }
 
@@ -222,7 +236,7 @@ pub async fn serve<C, Id: Operation>(
     steps: &dyn OpSteps<C, Id>,
 ) -> Response {
     let Routed { request, caps, raw_query, query } = routed;
-    let Call { config, operation, satisfied, security, event, .. } = call;
+    let Call { config, operation, security, event, matched } = call;
     let op = operation.op();
     let fail = |accept: Option<http::HeaderValue>, reason: Reason| {
         event.fail(&reason);
@@ -255,7 +269,7 @@ pub async fn serve<C, Id: Operation>(
     event.received(request.body().len());
     let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
     let request: &Request = request;
-    let ctx = Context::new(request, operation, satisfied);
+    let ctx = Context::new(request, operation, matched.satisfied);
     let (body, stream) = match taken {
         Some(taken) => {
             let (bytes, stream) = taken.into_parts();
@@ -277,13 +291,13 @@ pub async fn serve_signed_in<C, Id: Operation>(
     call: Call<'_, Option<C>, Id>,
     steps: &dyn OpSteps<C, Id>,
 ) -> Response {
-    let Call { config, operation, satisfied, security, event, uri, spans } = call;
+    let Call { config, operation, security, event, matched } = call;
     let Some(security) = security else {
         event.fail(&Reason::Unauthorized);
         let errors = operation.op().errors;
         return config.reject(errors, Some(operation), Reason::Unauthorized, accept_of(routed.request.headers()));
     };
-    serve(routed, Call { config, operation, satisfied, security, event, uri, spans }, steps).await
+    serve(routed, Call { config, operation, security, event, matched }, steps).await
 }
 
 /// Adds the `WWW-Authenticate` challenge of a 401 (RFC 9110 section 11.6.1). There is one per HTTP scheme that
