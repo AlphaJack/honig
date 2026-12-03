@@ -29,6 +29,14 @@ pub(crate) struct Orders {
     by_id: BTreeMap<i64, (String, types::Order)>,
 }
 
+/// A jar on offer: its price and the percentage off for a visitor and for an account.
+pub(crate) struct Offer {
+    pub(crate) name: String,
+    pub(crate) price: honig::DecimalStr,
+    pub(crate) anonymous: types::DealPercentOff,
+    pub(crate) signed_in: types::DealPercentOff,
+}
+
 /// A promo code: the percentage that it takes off and when it ends.
 pub(crate) struct Promo {
     pub(crate) percent_off: u8,
@@ -356,12 +364,17 @@ impl api::Api for Shop {
         security: ops::list_deals::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_deals::Result {
-        let percent_off = match &security {
-            ops::list_deals::Security::Anonymous => 10,
-            ops::list_deals::Security::Session(_) => 15,
-        };
-        let deal = types::Deal::builder().name("Chestnut honey").price("7.50").percent_off(percent_off).build()?;
-        Ok(ops::list_deals::Response::Ok(vec![deal]))
+        let mut deals = vec![];
+        for offer in &self.deals {
+            let percent_off = match &security {
+                ops::list_deals::Security::Anonymous => offer.anonymous,
+                ops::list_deals::Security::Session(_) => offer.signed_in,
+            };
+            let deal =
+                types::Deal::builder().name(offer.name.as_str()).price(offer.price.clone()).percent_off(percent_off);
+            deals.push(deal.build()?);
+        }
+        Ok(ops::list_deals::Response::Ok(deals))
     }
     // ANCHOR_END: deals
 
