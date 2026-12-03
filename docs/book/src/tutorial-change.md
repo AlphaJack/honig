@@ -20,19 +20,7 @@ Let's make two changes to the catalog and watch the compiler react to each.
 Add an operation that restocks a product to `internal.yaml`:
 
 ```yaml
-  /products/{productId}/restock:
-    post:
-      operationId: restockProduct
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '204':
-          description: Restocked
+{{#include ../manifests/tutorial/restock.yaml}}
 ```
 
 Generate and build:
@@ -64,8 +52,7 @@ The server doesn't build until `Shop` has a `restock_product` method. And you do
 Now add a `410` response to `getProduct`:
 
 ```yaml
-        '410':
-          description: Discontinued
+{{#include ../manifests/tutorial/discontinued.yaml}}
 ```
 
 Generate and build again:

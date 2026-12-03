@@ -1,0 +1,13 @@
+  /products/{productId}/restock:
+    post:
+      operationId: restockProduct
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Restocked
