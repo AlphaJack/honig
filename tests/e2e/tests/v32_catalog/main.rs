@@ -35,6 +35,7 @@ mod adapters;
 mod auth;
 mod client;
 mod errors;
+mod fake;
 mod lambda;
 mod layers;
 mod observability;
