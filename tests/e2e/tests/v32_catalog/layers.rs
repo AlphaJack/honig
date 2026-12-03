@@ -155,7 +155,7 @@ impl api::Api for Named {
         create_export,
         delete_product,
         get_product_photo,
-        put_product_photo,
+        put_product_photo;
         stream_product_events
     );
     no_back_office!();
@@ -261,7 +261,6 @@ impl e2e::v32_scopes::api::Api for Orders {
 
     async fn list_orders(
         &self,
-        _: e2e::v32_scopes::api::operations::list_orders::Params,
         _: e2e::v32_scopes::api::operations::list_orders::Security<Self>,
         _: &e2e::v32_scopes::api::Context<'_>,
     ) -> Result<e2e::v32_scopes::api::operations::list_orders::Response, api::ApiError> {
@@ -269,7 +268,6 @@ impl e2e::v32_scopes::api::Api for Orders {
     }
     async fn create_order(
         &self,
-        _: e2e::v32_scopes::api::operations::create_order::Params,
         _: e2e::v32_scopes::api::operations::create_order::Security<Self>,
         _: &e2e::v32_scopes::api::Context<'_>,
     ) -> Result<e2e::v32_scopes::api::operations::create_order::Response, api::ApiError> {
@@ -277,7 +275,6 @@ impl e2e::v32_scopes::api::Api for Orders {
     }
     async fn list_refunds(
         &self,
-        _: e2e::v32_scopes::api::operations::list_refunds::Params,
         _: e2e::v32_scopes::api::operations::list_refunds::Security<Self>,
         _: &e2e::v32_scopes::api::Context<'_>,
     ) -> Result<e2e::v32_scopes::api::operations::list_refunds::Response, api::ApiError> {
@@ -285,7 +282,6 @@ impl e2e::v32_scopes::api::Api for Orders {
     }
     async fn create_refund(
         &self,
-        _: e2e::v32_scopes::api::operations::create_refund::Params,
         _: e2e::v32_scopes::api::operations::create_refund::Security<Self>,
         _: &e2e::v32_scopes::api::Context<'_>,
     ) -> Result<e2e::v32_scopes::api::operations::create_refund::Response, api::ApiError> {
@@ -293,7 +289,6 @@ impl e2e::v32_scopes::api::Api for Orders {
     }
     async fn open(
         &self,
-        _: e2e::v32_scopes::api::operations::open::Params,
         _: &e2e::v32_scopes::api::Context<'_>,
     ) -> Result<e2e::v32_scopes::api::operations::open::Response, api::ApiError> {
         Ok(e2e::v32_scopes::api::operations::open::Response::NoContent)

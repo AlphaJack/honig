@@ -60,7 +60,6 @@ impl api::Api for Seen {
 
     fn list_keys(
         &self,
-        _: ops::list_keys::Params,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::list_keys::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::list_keys::Response::Ok(keys())))

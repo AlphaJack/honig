@@ -27,7 +27,6 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::rows::Result> + Send;
     fn list_keys(
         &self,
-        params: ops::list_keys::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::list_keys::Result> + Send;
 }
@@ -582,7 +581,7 @@ async fn list_keys<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::list_keys::Params {}),
-        call: |a, p, (), c| Box::pin(a.list_keys(p, c)),
+        call: |a, _, (), c| Box::pin(a.list_keys(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

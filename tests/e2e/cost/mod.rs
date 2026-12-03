@@ -166,7 +166,6 @@ struct Hives;
 impl sse::api::Api for Hives {
     async fn hive_stream(
         &self,
-        _: sse::api::operations::hive_stream::Params,
         _: &sse::api::Context<'_>,
     ) -> Result<sse::api::operations::hive_stream::Response, sse::api::ApiError> {
         let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
@@ -174,7 +173,6 @@ impl sse::api::Api for Hives {
     }
     async fn hive_lines(
         &self,
-        _: sse::api::operations::hive_lines::Params,
         _: &sse::api::Context<'_>,
     ) -> Result<sse::api::operations::hive_lines::Response, sse::api::ApiError> {
         let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
@@ -182,14 +180,12 @@ impl sse::api::Api for Hives {
     }
     fn hive_updates(
         &self,
-        _: sse::api::operations::hive_updates::Params,
         _: &sse::api::Context<'_>,
     ) -> impl Future<Output = Result<sse::api::operations::hive_updates::Response, sse::api::ApiError>> + Send {
         unused()
     }
     fn support_stream(
         &self,
-        _: sse::api::operations::support_stream::Params,
         _: &sse::api::Context<'_>,
     ) -> impl Future<Output = Result<sse::api::operations::support_stream::Response, sse::api::ApiError>> + Send {
         unused()
@@ -203,7 +199,6 @@ impl sse::api::Api for Hives {
     }
     fn hive_top(
         &self,
-        _: sse::api::operations::hive_top::Params,
         _: &sse::api::Context<'_>,
     ) -> impl Future<Output = Result<sse::api::operations::hive_top::Response, sse::api::ApiError>> + Send {
         unused()
@@ -245,7 +240,6 @@ impl val::api::Api for Members {
     }
     fn get_mode(
         &self,
-        _: val::api::operations::get_mode::Params,
         _: &val::api::Context<'_>,
     ) -> impl Future<Output = Result<val::api::operations::get_mode::Response, val::api::ApiError>> + Send {
         not_here()

@@ -198,7 +198,7 @@ impl api::Api for Shop {
     }
     // ANCHOR_END: scopes
 
-    async fn list_products(&self, _: ops::list_products::Params, _: &api::Context<'_>) -> ops::list_products::Result {
+    async fn list_products(&self, _: &api::Context<'_>) -> ops::list_products::Result {
         let products = self.catalog.products().by_id.values().map(public_product).collect::<Result<_, _>>()?;
         Ok(ops::list_products::Response::Ok(products))
     }
@@ -335,12 +335,7 @@ impl api::Api for Shop {
     // ANCHOR_END: sign-in
 
     // ANCHOR: sign-out
-    async fn sign_out(
-        &self,
-        _: ops::sign_out::Params,
-        security: ops::sign_out::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> ops::sign_out::Result {
+    async fn sign_out(&self, security: ops::sign_out::Security<Self>, _: &api::Context<'_>) -> ops::sign_out::Result {
         let ops::sign_out::Security::SessionAndCsrf(shopper, csrf) = &security;
         let shopper = same_page(shopper, csrf)?;
         lock(&self.sessions)?.remove(&shopper.session);
@@ -351,7 +346,6 @@ impl api::Api for Shop {
     // ANCHOR: deals
     async fn list_deals(
         &self,
-        _: ops::list_deals::Params,
         security: ops::list_deals::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_deals::Result {
@@ -397,7 +391,6 @@ impl api::Api for Shop {
     // ANCHOR: list-orders
     async fn list_orders(
         &self,
-        _: ops::list_orders::Params,
         security: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::list_orders::Result {
@@ -414,7 +407,6 @@ impl api::Api for Shop {
     // ANCHOR: order-events
     async fn order_events(
         &self,
-        _: ops::order_events::Params,
         security: ops::order_events::Security<Self>,
         _: &api::Context<'_>,
     ) -> ops::order_events::Result {

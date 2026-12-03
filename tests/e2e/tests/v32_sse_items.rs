@@ -49,32 +49,16 @@ fn heartbeats_are_skipped_in_a_buffered_body() {
 struct Hives;
 
 impl api::Api for Hives {
-    async fn hive_stream(
-        &self,
-        _: ops::hive_stream::Params,
-        _: &api::Context<'_>,
-    ) -> Result<ops::hive_stream::Response, api::ApiError> {
+    async fn hive_stream(&self, _: &api::Context<'_>) -> Result<ops::hive_stream::Response, api::ApiError> {
         Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
-    async fn hive_lines(
-        &self,
-        _: ops::hive_lines::Params,
-        _: &api::Context<'_>,
-    ) -> Result<ops::hive_lines::Response, api::ApiError> {
+    async fn hive_lines(&self, _: &api::Context<'_>) -> Result<ops::hive_lines::Response, api::ApiError> {
         Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
-    async fn hive_updates(
-        &self,
-        _: ops::hive_updates::Params,
-        _: &api::Context<'_>,
-    ) -> Result<ops::hive_updates::Response, api::ApiError> {
+    async fn hive_updates(&self, _: &api::Context<'_>) -> Result<ops::hive_updates::Response, api::ApiError> {
         Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
-    async fn support_stream(
-        &self,
-        _: ops::support_stream::Params,
-        _: &api::Context<'_>,
-    ) -> Result<ops::support_stream::Response, api::ApiError> {
+    async fn support_stream(&self, _: &api::Context<'_>) -> Result<ops::support_stream::Response, api::ApiError> {
         Err(api::ApiError::from(honig::Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     /// Decodes the hive readings of a JSON Lines body one at a time. An item that does not parse, or one past a limit
@@ -88,11 +72,7 @@ impl api::Api for Hives {
         tracing::debug!(jars, "hives received");
         Ok(ops::hive_batch::Response::NoContent)
     }
-    async fn hive_top(
-        &self,
-        _: ops::hive_top::Params,
-        _: &api::Context<'_>,
-    ) -> Result<ops::hive_top::Response, api::ApiError> {
+    async fn hive_top(&self, _: &api::Context<'_>) -> Result<ops::hive_top::Response, api::ApiError> {
         // Three hives where the description allows two: the server sends what its code produces.
         Ok(ops::hive_top::Response::Ok(api::Items::List(vec![hive("a", 1), hive("b", 2), hive("c", 3)])))
     }

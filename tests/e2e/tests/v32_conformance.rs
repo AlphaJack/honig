@@ -27,26 +27,17 @@ impl api::Api for Server {
         Ok(Some(()))
     }
 
-    fn open(
-        &self,
-        _: ops::open::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
+    fn open(&self, _: &api::Context<'_>) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
         ok(ops::open::Response::NoContent)
     }
     fn inherits(
         &self,
-        _: ops::inherits::Params,
         _: ops::inherits::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::inherits::Response, api::ApiError>> + Send {
         ok(ops::inherits::Response::NoContent)
     }
-    fn ping(
-        &self,
-        _: ops::ping::Params,
-        _: &api::Context<'_>,
-    ) -> impl Future<Output = Result<ops::ping::Response, api::ApiError>> + Send {
+    fn ping(&self, _: &api::Context<'_>) -> impl Future<Output = Result<ops::ping::Response, api::ApiError>> + Send {
         ok(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted })
     }
     fn get_item(
@@ -101,7 +92,6 @@ impl api::Api for Server {
     }
     fn cookies(
         &self,
-        _: ops::cookies::Params,
         _: ops::cookies::Security<Self>,
         _: &api::Context<'_>,
     ) -> impl Future<Output = Result<ops::cookies::Response, api::ApiError>> + Send {

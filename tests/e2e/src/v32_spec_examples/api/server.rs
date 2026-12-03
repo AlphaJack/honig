@@ -59,12 +59,10 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::nested_multipart_mixed::Result> + Send;
     fn streaming_multipart(
         &self,
-        params: ops::streaming_multipart::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::streaming_multipart::Result> + Send;
     fn streaming_byte_ranges(
         &self,
-        params: ops::streaming_byte_ranges::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::streaming_byte_ranges::Result> + Send;
     fn querystring_jsonpath(
@@ -74,22 +72,18 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = ops::querystring_jsonpath::Result> + Send;
     fn collection_with_links(
         &self,
-        params: ops::collection_with_links::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::collection_with_links::Result> + Send;
     fn standalone_json_linkset(
         &self,
-        params: ops::standalone_json_linkset::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::standalone_json_linkset::Result> + Send;
     fn linkset_body(
         &self,
-        params: ops::linkset_body::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::linkset_body::Result> + Send;
     fn media_type_json(
         &self,
-        params: ops::media_type_json::Params,
         ctx: &Context<'_>,
     ) -> impl Future<Output = ops::media_type_json::Result> + Send;
     fn log_stream(
@@ -1044,7 +1038,7 @@ async fn streaming_multipart<A: Api>(
         api,
         decode: |_| Ok(ops::streaming_multipart::Params {
         }),
-        call: |a, p, (), c| Box::pin(a.streaming_multipart(p, c)),
+        call: |a, _, (), c| Box::pin(a.streaming_multipart(c)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1087,7 +1081,7 @@ async fn streaming_byte_ranges<A: Api>(
         api,
         decode: |_| Ok(ops::streaming_byte_ranges::Params {
         }),
-        call: |a, p, (), c| Box::pin(a.streaming_byte_ranges(p, c)),
+        call: |a, _, (), c| Box::pin(a.streaming_byte_ranges(c)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1177,7 +1171,7 @@ async fn collection_with_links<A: Api>(
         api,
         decode: |_| Ok(ops::collection_with_links::Params {
         }),
-        call: |a, p, (), c| Box::pin(a.collection_with_links(p, c)),
+        call: |a, _, (), c| Box::pin(a.collection_with_links(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1217,7 +1211,7 @@ async fn standalone_json_linkset<A: Api>(
         api,
         decode: |_| Ok(ops::standalone_json_linkset::Params {
         }),
-        call: |a, p, (), c| Box::pin(a.standalone_json_linkset(p, c)),
+        call: |a, _, (), c| Box::pin(a.standalone_json_linkset(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1256,7 +1250,7 @@ async fn linkset_body<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::linkset_body::Params {}),
-        call: |a, p, (), c| Box::pin(a.linkset_body(p, c)),
+        call: |a, _, (), c| Box::pin(a.linkset_body(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1295,7 +1289,7 @@ async fn media_type_json<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |_| Ok(ops::media_type_json::Params {}),
-        call: |a, p, (), c| Box::pin(a.media_type_json(p, c)),
+        call: |a, _, (), c| Box::pin(a.media_type_json(c)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
