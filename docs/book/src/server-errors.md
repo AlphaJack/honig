@@ -4,7 +4,7 @@ Give every error of your API one body, whether your handler or the server answer
 
 The server answers some requests without a handler: no route, an invalid body, missing credentials. An `Err` from a handler or a layer is answered in the same way. All of these answers go through one function of your `Api`, `error_response`, so your API has one error format.
 
-## What the server answers by itself
+## Know which errors the server answers without your handler
 
 Each of these answers goes out before or without your handler. All of them go through `error_response`, so they have the error format of your description:
 
@@ -26,7 +26,7 @@ Each of these answers goes out before or without your handler. All of them go th
 
 Three answers have no body, so there is nothing to format: `204` to an `OPTIONS` of a path that declares none, `304 Not Modified` and `416 Range Not Satisfiable`.
 
-## When you must write `error_response`
+## Decide whether to write `error_response`
 
 | Error bodies of the description | `error_response` |
 |---|---|

@@ -4,7 +4,7 @@ Get one record of everything that happened to each request, and carry a trace ac
 
 Each request runs in one `tracing` span. Your layers, your handler and their logs run inside it. The server records the facts of the request on the span as they become known. A `tracing` layer of yours turns the span into one record when it closes: the wide event of the request.
 
-## The span
+## Read the span of a request
 
 The span is named `request`. It follows the HTTP server conventions of OpenTelemetry where they have a name:
 
@@ -64,7 +64,7 @@ The shop installs it next to the wide events in `telemetry` above, and its route
 
 The `MetricsLayer` of `tracing-opentelemetry` counts only events whose fields start with `histogram.` or `counter.`, so it can't derive a duration from a span.
 
-## Trace context
+## Carry a trace across services
 
 The `tracing-opentelemetry` feature connects your services into one trace with W3C Trace Context:
 

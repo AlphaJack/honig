@@ -35,7 +35,7 @@ The Rust type of each schema. [Types](types.md) explains how to use them.
 | A `oneOf` or `anyOf` | An enum with one variant per branch. See [Unions](types-unions.md). |
 | An `if` with `then` or `else` | An enum with one variant per case. See [Conditional schemas](schema-rules.md#conditional-schemas). |
 | Several types, such as `type: [string, integer]` | An enum with one variant per type. |
-| A type with `"null"`, such as `type: [string, "null"]` | `Option<T>`. See [Optional and nullable properties](types.md#optional-and-nullable-properties). |
+| A type with `"null"`, such as `type: [string, "null"]` | `Option<T>`. See [Optional and nullable properties](types.md#leave-out-or-null-a-property). |
 | A named schema of a single value, such as `Name: {type: string}` | A type alias: `type Name = String`. |
 | An empty schema `{}` | `serde_json::Value`. See [Untyped JSON](schema-rules.md#untyped-json). |
 

@@ -6,7 +6,7 @@ Each security scheme with OAuth2 flows gets a module of functions: `api::oauth::
 
 A function that calls the authorization server accepts `&api::Client` and sends through its transport, not its credentials. It returns the token and changes no client. Give the token to the client with the setter of the scheme: `client.with_account(token.access_token)`.
 
-## Client credentials and device authorization
+## Get a token with client credentials or a device code
 
 For a client credentials flow, `client_credentials(&client, client_id, secret, scopes)` fetches the token.
 
@@ -22,7 +22,7 @@ In a device authorization flow (OpenAPI 3.2) the program shows a code, the user 
 
 Once the poll returns `Ready`, the token goes to a client with `with_staff`.
 
-## The other flows
+## Use the other flows
 
 The authorization code flow has a recipe of its own: [Sign in with OAuth2](recipe-oauth.md).
 
@@ -36,11 +36,11 @@ The authorization code flow has a recipe of its own: [Sign in with OAuth2](recip
 
 Every function accepts the client ID before the secret. A URL function sends nothing, so it accepts no client.
 
-## Scopes
+## Ask for scopes
 
 A scheme with scopes has a scope enum, and its functions accept the scopes as that enum, such as `&[ops::AccountScope::OrdersRead]`. A scope that the description doesn't list doesn't compile.
 
-## A token that expires
+## Refresh a token that expires
 
 The setter accepts a token source in place of a token. The client asks the source before each request that needs the scheme, and the source gets the operation. `honig::Refreshing` is one source: it renews the token once it expires, and concurrent requests share one renewal. The [recipe](recipe-oauth.md#refresh-the-token) shows it. Implement `honig::TokenSource` for a token of your own, such as one per operation, and pass it as `honig::Credential::source(source)`.
 

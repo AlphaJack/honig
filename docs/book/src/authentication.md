@@ -14,7 +14,7 @@ This shop has several accounts. It stores the account of each token by the SHA-2
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:accounts}}
 ```
 
-Here `Bearer` is the account, a `String`. The internal API declares the role `staff` on its scheme, so the method returns the account in an `api::Granted` with the roles of the token ([Scopes and roles](#scopes-and-roles)). `verify_bearer` looks up the digest of the token. An account has no role:
+Here `Bearer` is the account, a `String`. The internal API declares the role `staff` on its scheme, so the method returns the account in an `api::Granted` with the roles of the token ([Scopes and roles](#check-scopes-and-roles)). `verify_bearer` looks up the digest of the token. An account has no role:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/auth.rs:credentials}}
@@ -26,9 +26,9 @@ The argument of the method depends on the scheme:
 |---|---|
 | `apiKey`, `http bearer`, `oauth2`, `openIdConnect`, another `http` scheme | The key or token as `&str`. For an `apiKey` in a cookie it is the value of the cookie. |
 | `http basic` | `api::Basic { user, password }`. |
-| `mutualTLS` | None. See [Client certificates](#client-certificates). |
+| `mutualTLS` | None. See [Client certificates](#verify-a-client-certificate). |
 
-## What a handler receives
+## Read the credential in a handler
 
 What your `verify_` method returned arrives in the handler as its `security` argument. Here `list_products` returns only the products of the account that sent the request:
 
@@ -67,7 +67,7 @@ The handler gets both values as `Security::SessionAndCsrf(shopper, csrf)` and ch
 {{#include ../../../examples/shop/src/public.rs:csrf}}
 ```
 
-## Credentials in a layer
+## Read credentials in a layer
 
 An [operation layer](layers.md) runs after the server checked the credentials. It gets them in two forms:
 
@@ -78,7 +78,7 @@ An [operation layer](layers.md) runs after the server checked the credentials. I
 
 [Limit the request rate](layers.md#limit-the-request-rate) uses the first form.
 
-## Optional credentials
+## Make a credential optional
 
 An operation accepts both anonymous and signed-in requests when its `security` contains an empty alternative, such as `[{}, {session: []}]`. Every operation of the internal API needs its token, but anyone can browse the deals of the [public API](#two-credentials-at-once):
 
@@ -94,7 +94,7 @@ A session that your `Api` refuses gets `401`, so an invalid session never falls 
 
 An operation layer sees it too: `api::Passed` is in the extensions of a request whose credentials passed, and absent for an anonymous one.
 
-## Scopes and roles
+## Check scopes and roles
 
 A scheme with scopes or roles has an enum of its own, such as `ops::AccountScope` for a scheme `account`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
 
@@ -140,7 +140,7 @@ The length of the body stands in for a real HMAC here, to keep the example short
 
 In a client, sign in the transport, where the request is final and includes the body. `reqwest-middleware` layers and tower layers can sign too.
 
-## Client certificates
+## Verify a client certificate
 
 With `mutualTLS` your TLS terminator verifies the certificate. The `verify_` method has no credential argument and inspects what the terminator reported, such as a header.
 

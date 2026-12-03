@@ -25,15 +25,15 @@ flowchart LR
 
 A rule of thumb: if the layer needs to know the operation or the sender, it goes inside. If it must see every request, it goes outside.
 
-## What an operation layer can read
+## Read the operation in a layer
 
 An operation layer runs after routing and the credentials, so the request already carries what the server found:
 
 | You want | Call | See |
 |---|---|---|
 | The operation | `req.extensions().get::<api::Operation>()` | [Limit the request rate](#limit-the-request-rate) |
-| The credentials that the request presented | `api::server::credentials(&req)` | [Credentials in a layer](authentication.md#credentials-in-a-layer) |
-| What your `verify_` methods returned | `req.extensions().get::<api::Passed<api::server::SchemeValue<Shop>>>()` | [Optional credentials](authentication.md#optional-credentials) |
+| The credentials that the request presented | `api::server::credentials(&req)` | [Credentials in a layer](authentication.md#read-credentials-in-a-layer) |
+| What your `verify_` methods returned | `req.extensions().get::<api::Passed<api::server::SchemeValue<Shop>>>()` | [Optional credentials](authentication.md#make-a-credential-optional) |
 | A field in the wide event | `tracing::info!(tenant)` | [Observability](observability.md#add-your-own-fields) |
 | The address of the client | `honig::peer(req.extensions())` | [Find the client behind a proxy](#find-the-client-behind-a-proxy) |
 | The body, before the operation decodes it | `honig::read_body(&mut req).await` | [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) |

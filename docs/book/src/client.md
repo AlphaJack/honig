@@ -136,7 +136,7 @@ A `links` entry of a response becomes a typed struct that fills the parameters o
 
 `new` accepts the request and the JSON body of the response, because the expression of a link can refer to either. This link refers only to the path of the request.
 
-## More
+## Find more client tasks
 
 - [Run the client in the browser](recipe-browser.md)
 - [Send and receive a callback](recipe-callbacks.md)
