@@ -374,7 +374,11 @@ impl api::Api for Shop {
     ) -> ops::checkout::Result {
         let ops::checkout::Security::SessionAndCsrf(shopper, csrf) = &security;
         same_page(shopper, csrf)?;
-        let jars: i32 = params.body.items.as_ref().iter().map(|item| item.quantity.get()).sum();
+        let items = params.body.items.as_ref().iter();
+        let Some(jars) = items.map(|item| item.quantity.get()).try_fold(0_i32, i32::checked_add) else {
+            let refused = types::Error::new("the cart has too many jars");
+            return Ok(ops::checkout::Response::UnprocessableEntity(refused));
+        };
         let percent_off = match &params.body.promo_code {
             None => 0,
             Some(code) => match lock(&self.promos)?.get(code) {

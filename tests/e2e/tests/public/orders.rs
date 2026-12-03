@@ -29,6 +29,17 @@ fn an_account_lists_only_its_own_orders() {
 }
 
 #[test]
+fn a_cart_whose_jars_overflow_their_count_is_refused() {
+    let service = api::Server::new(shop()).into_service();
+    let half = i32::MAX / 2 + 1;
+    let cart = format!(
+        r#"{{"items": [{{"sku": "ACA-0500", "quantity": {half}}}, {{"sku": "CHE-0250", "quantity": {half}}}]}}"#
+    );
+    let resp = honig::block_on(service.handle(request("POST", "/checkout", ann(), Some(cart.leak()))));
+    assert_eq!(resp.status(), 422);
+}
+
+#[test]
 fn a_promo_code_takes_its_percentage_off_until_it_ends() {
     let in_a_day = Timestamp::now() + SignedDuration::from_hours(24);
     let yesterday = Timestamp::now() - SignedDuration::from_hours(24);
