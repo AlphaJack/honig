@@ -11,7 +11,7 @@ use honig::http::header;
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 
-use e2e::v32_multipart::api::{self, Client, operations as ops, types};
+use e2e::v32_multipart::api::{self, operations as ops, types};
 
 /// Keeps the params that the server decoded per operation.
 #[derive(Default)]
@@ -54,7 +54,7 @@ impl api::Api for Store {
     }
 }
 /// Sends a name and an icon as one `multipart/form-data` body. Each property of the schema is one part.
-async fn send_icon(client: &Client, png: Vec<u8>) -> Result<ops::put_icon::Response, api::ClientError> {
+async fn send_icon(client: &api::Client, png: Vec<u8>) -> Result<ops::put_icon::Response, api::ClientError> {
     let body = types::PutIconBody::builder().icon(png).name("logo").build();
     client.put_icon(ops::put_icon::Params::new(body)).await
 }
@@ -68,9 +68,9 @@ fn a_form_with_a_file_reaches_the_handler_as_a_struct() {
 }
 
 /// A client whose requests reach `store` through the server.
-fn served(store: &Arc<Store>) -> Client {
+fn served(store: &Arc<Store>) -> api::Client {
     let service = api::Server::new(Arc::clone(store)).into_service();
-    Client::new(service)
+    api::Client::new(service)
 }
 
 /// A part chosen as the second listed type (`image/jpeg`) reaches the handler as the bytes sent.
@@ -115,7 +115,7 @@ fn a_schemaless_form_reaches_the_handler_as_a_map() {
 fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
-    let client = Client::new(support::loopback(move |req: api::Request| {
+    let client = api::Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
         async { new_response(204) }
     }));
@@ -166,7 +166,7 @@ fn part_head(body: &[u8], part: &str) -> String {
 fn part_headers_travel_in_their_part() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
-    let client = Client::new(support::loopback(move |req: api::Request| {
+    let client = api::Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
         async { new_response(201) }
     }));
@@ -182,11 +182,8 @@ fn part_headers_travel_in_their_part() {
 #[test]
 fn server_decodes_part_headers() {
     let store = Arc::new(Store::default());
-    let server = store.clone();
-    let client = Client::new(support::loopback(move |req: api::Request| {
-        let server = server.clone();
-        async move { api::Server::new(std::sync::Arc::clone(&server)).into_service().handle(req).await }
-    }));
+    let service = api::Server::new(Arc::clone(&store)).into_service();
+    let client = api::Client::new(service);
     honig::block_on(client.upload(params())).unwrap();
     let got = store.upload.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.image_x_checksum, "sha1-abcd");
@@ -208,7 +205,7 @@ fn missing_required_part_header_is_rejected() {
 fn a_multipart_part_nests_its_own_parts() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
-    let client = Client::new(support::loopback(move |req: api::Request| {
+    let client = api::Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
         async { new_response(201) }
     }));
@@ -227,11 +224,8 @@ fn a_multipart_part_nests_its_own_parts() {
 #[test]
 fn nested_parts_decode_back() {
     let store = Arc::new(Store::default());
-    let server = store.clone();
-    let client = Client::new(support::loopback(move |req: api::Request| {
-        let server = server.clone();
-        async move { api::Server::new(std::sync::Arc::clone(&server)).into_service().handle(req).await }
-    }));
+    let service = api::Server::new(Arc::clone(&store)).into_service();
+    let client = api::Client::new(service);
     honig::block_on(client.upload(params())).unwrap();
     let got = store.upload.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.body.bundle, params().body.bundle);
@@ -243,7 +237,7 @@ fn nested_parts_decode_back() {
 fn a_base64_field_travels_transfer_encoded() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
-    let client = Client::new(support::loopback(move |req: api::Request| {
+    let client = api::Client::new(support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = req.body().bytes().to_vec();
         async { new_response(204) }
     }));

@@ -88,7 +88,7 @@ struct Recorded {
 /// Serves the shop and a token endpoint with fixed tokens. A token request waits a turn of the executor, as a call over the
 /// network does.
 fn served(challenge: String) -> Recorded {
-    let shop = api::Server::new(shop()).into_service();
+    let service = api::Server::new(shop()).into_service();
     let (bearer, refreshes) = (Arc::new(Mutex::new(vec![])), Arc::new(AtomicU32::new(0)));
     let (seen, refreshed) = (Arc::clone(&bearer), Arc::clone(&refreshes));
     let transport = tower::service_fn(move |req: api::Request| {
@@ -100,7 +100,7 @@ fn served(challenge: String) -> Recorded {
             Err(token_endpoint(&challenge, &form))
         } else {
             seen.lock().unwrap().push(req.headers().get("authorization").cloned());
-            Ok(shop.handle(req))
+            Ok(service.handle(req))
         };
         async move {
             Ok::<_, std::convert::Infallible>(match answered {
@@ -170,11 +170,7 @@ async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once(
     let shop = Arc::new(Shop::default());
     let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-1")), "ann").unwrap();
     let service = api::Server::new(Arc::clone(&shop)).into_service();
-    let transport = tower::service_fn(move |req: api::Request| {
-        let answered = service.handle(req);
-        async move { Ok::<_, std::convert::Infallible>(answered.await) }
-    });
-    let anonymous = api::Client::new(transport);
+    let anonymous = api::Client::new(service);
 
     let forged = Pkce::new().unwrap();
     assert!(sign_in(&anonymous, &code, &forged).await.is_err(), "another verifier proves nothing");

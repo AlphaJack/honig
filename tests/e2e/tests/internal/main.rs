@@ -57,13 +57,14 @@ async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), Box<
 /// A CLI whose requests reach `shop` in memory. The device flow goes to the public API of the shop. Once the first
 /// poll is pending, the member of the staff `ann` types the user code.
 fn cli(shop: Arc<Shop>) -> api::Client {
-    let internal = api::Server::new(Arc::clone(&shop)).into_service();
-    let public = public::Server::new(Arc::clone(&shop)).into_service();
+    let internal_service = api::Server::new(Arc::clone(&shop)).into_service();
+    let public_service = public::Server::new(Arc::clone(&shop)).into_service();
     let typed = Arc::new(AtomicBool::new(false));
     let user_code = Arc::new(std::sync::Mutex::new(None::<String>));
     let transport = tower::service_fn(move |req: api::Request| {
         let path = req.uri().path().to_owned();
-        let answered = if path.starts_with("/api/v1/") { public.handle(req) } else { internal.handle(req) };
+        let answered =
+            if path.starts_with("/api/v1/") { public_service.handle(req) } else { internal_service.handle(req) };
         let (shop, typed, user_code) = (Arc::clone(&shop), Arc::clone(&typed), Arc::clone(&user_code));
         async move {
             let resp = answered.await;

@@ -4,8 +4,6 @@
 //! `GET` of an export whose length is known gets only those bytes with `206`. So a broken download resumes. An export
 //! from `Blob::ranged` is opened at the range.
 
-mod support;
-
 use assert_matches::assert_matches;
 use honig::__private::new_request;
 use honig::Body;
@@ -16,7 +14,7 @@ use honig::http::HeaderValue;
 use std::future::Future;
 use std::sync::Mutex;
 
-use e2e::v32_download::api::{self, Client, operations as ops};
+use e2e::v32_download::api::{self, operations as ops};
 use honig::http::StatusCode;
 
 const CHUNKS: [&[u8]; 3] = [b"PK\x03\x04", b"\x00\xff", b"end"];
@@ -121,8 +119,9 @@ fn server() -> impl Fn(api::Request) -> Pending + Send + Sync {
     move |req| service.handle(req)
 }
 
-fn client() -> Client {
-    Client::new(support::loopback(server()))
+fn client() -> api::Client {
+    let service = api::Server::new(Server::default()).into_service();
+    api::Client::new(service)
 }
 
 #[test]
@@ -153,9 +152,10 @@ fn a_body_that_fails_partway_is_an_error_and_not_a_short_body() {
 async fn a_body_that_fails_partway_breaks_the_connection() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}", listener.local_addr().unwrap());
-    let app = axum::Router::new().fallback_service(api::Server::new(Server::default()).into_service());
-    tokio::spawn(async move { axum::serve(listener, app).await });
-    let c = Client::new(ReqwestTransport::new(base_url).unwrap());
+    let service = api::Server::new(Server::default()).into_service();
+    let router = axum::Router::new().fallback_service(service);
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    let c = api::Client::new(ReqwestTransport::new(base_url).unwrap());
     let broken = c.get_export(ops::get_export::Params { id: "broken".to_owned() }).await;
     assert!(broken.is_err(), "{broken:?}");
 }

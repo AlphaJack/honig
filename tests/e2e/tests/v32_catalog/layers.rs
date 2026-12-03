@@ -29,8 +29,9 @@ pub(super) fn router(catalog: Arc<Shop>, settings: Settings) -> axum::Router {
         .operation_layer(rate_limit(settings.store, settings.per_minute));
     // ANCHOR_END: inside
     let errors = server.errors();
+    let service = server.into_service();
     axum::Router::new()
-        .nest_service("/api/internal/v1", server.into_service())
+        .nest_service("/api/internal/v1", service)
         .route("/live", super::websocket::live(catalog))
         .fallback(web_app)
         // ANCHOR: outside
@@ -358,10 +359,10 @@ impl api::Api for Named {
 /// A refusal carries its operation as the generated enum, and a request that no operation matches carries none.
 #[tokio::test]
 async fn a_rejection_names_its_operation() {
-    let router = api::Server::new(Named).into_service();
+    let service = api::Server::new(Named).into_service();
     for path in ["/api/internal/v1/products/not-a-number", "/api/internal/v1/nowhere"] {
         let req = new_request("GET", path.to_owned(), vec![]).unwrap();
-        router.handle(req).await;
+        service.handle(req).await;
     }
     assert_eq!(*NAMED.lock().unwrap(), [Some(api::Operation::GetProduct), None]);
 }
@@ -493,11 +494,10 @@ async fn a_count_goes_on_after_a_panic() {
     })
     .join()
     .unwrap_err();
-    let catalog = axum::Router::new().fallback_service(
-        api::Server::new(Shop::default())
-            .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
-            .into_service(),
-    );
+    let service = api::Server::new(Shop::default())
+        .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
+        .into_service();
+    let catalog = axum::Router::new().fallback_service(service);
     assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
     assert_eq!(counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner)["list_products"], 1);
 }
@@ -506,11 +506,10 @@ async fn a_count_goes_on_after_a_panic() {
 #[tokio::test]
 async fn one_tower_layer_serves_any_api() {
     let counts = Counts::default();
-    let catalog = axum::Router::new().fallback_service(
-        api::Server::new(Shop::default())
-            .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
-            .into_service(),
-    );
+    let service = api::Server::new(Shop::default())
+        .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
+        .into_service();
+    let catalog = axum::Router::new().fallback_service(service);
     let orders = e2e::v32_scopes::api::Server::new(Orders)
         .operation_layer(count_by_operation::<e2e::v32_scopes::api::Operation>(Arc::clone(&counts)))
         .into_service();

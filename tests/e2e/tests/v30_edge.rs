@@ -9,6 +9,7 @@ use honig::Problem;
 use honig::http::HeaderValue;
 use honig::http::header;
 use std::future::Future;
+use std::sync::Arc;
 use std::sync::Mutex;
 
 use e2e::v30_edge::api::{self, operations as ops, types};
@@ -137,12 +138,13 @@ thread_local! {
 }
 
 /// A client whose `Cookie` header goes to the returned slot. Its server records what it decoded in `COOKIE`.
-fn cookie_client() -> (api::Client, std::sync::Arc<Mutex<Option<String>>>) {
-    let sent = std::sync::Arc::new(Mutex::new(None::<String>));
-    let log = std::sync::Arc::clone(&sent);
+fn cookie_client() -> (api::Client, Arc<Mutex<Option<String>>>) {
+    let sent = Arc::new(Mutex::new(None::<String>));
+    let log = Arc::clone(&sent);
+    let service = api::Server::new(Seen::default()).into_service();
     let client = api::Client::new(support::loopback(move |req: api::Request| {
         *log.lock().unwrap() = req.headers().get("cookie").and_then(|v| v.to_str().ok()).map(String::from);
-        api::Server::new(Seen::default()).into_service().handle(req)
+        service.handle(req)
     }));
     (client, sent)
 }
@@ -166,20 +168,21 @@ fn a_cookie_with_explode_false_joins_its_items_with_commas() {
 
 #[test]
 fn the_server_applies_parameter_defaults() {
-    let seen = std::sync::Arc::new(Seen::default());
+    let seen = Arc::new(Seen::default());
     let mut req = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
-    honig::block_on(api::Server::new(std::sync::Arc::clone(&seen)).into_service().handle(req));
+    honig::block_on(api::Server::new(Arc::clone(&seen)).into_service().handle(req));
     assert_eq!(*seen.0.lock().unwrap(), Some(20));
 }
 
 #[test]
 fn the_client_leaves_out_a_parameter_at_its_default() {
-    let sent = std::sync::Arc::new(Mutex::new(Vec::<String>::new()));
-    let log = std::sync::Arc::clone(&sent);
+    let sent = Arc::new(Mutex::new(Vec::<String>::new()));
+    let log = Arc::clone(&sent);
+    let service = api::Server::new(Seen::default()).into_service();
     let client = api::Client::new(support::loopback(move |req: api::Request| {
         log.lock().unwrap().push(req.uri().to_string());
-        api::Server::new(Seen::default()).into_service().handle(req)
+        service.handle(req)
     }))
     .with_bearer("t");
     for limit in [20, 5] {
@@ -230,7 +233,6 @@ fn a_branch_that_takes_any_value_lets_any_value_through() {
 
 #[test]
 fn rejections_use_the_described_error_schema() {
-    let seen = std::sync::Arc::new(Seen::default());
     let mut req = new_request("POST", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
@@ -240,7 +242,7 @@ fn rejections_use_the_described_error_schema() {
         )
         .unwrap(),
     );
-    let r = honig::block_on(api::Server::new(std::sync::Arc::clone(&seen)).into_service().handle(req));
+    let r = honig::block_on(api::Server::new(Seen::default()).into_service().handle(req));
     assert_eq!(
         (r.status().as_u16(), r.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or(""))),
         (400, "application/problem+json")

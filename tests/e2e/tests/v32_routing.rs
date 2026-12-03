@@ -106,8 +106,8 @@ fn send(method: &'static str, path: &str) -> api::Response {
 /// here).
 #[test]
 fn a_large_handler_future_stays_off_the_stack() {
-    let server = api::Server::new(Server { heavy: true }).into_service();
-    let answer = server.handle(new_request("GET", "/orders/search".to_owned(), vec![]).unwrap());
+    let service = api::Server::new(Server { heavy: true }).into_service();
+    let answer = service.handle(new_request("GET", "/orders/search".to_owned(), vec![]).unwrap());
     let size = std::mem::size_of_val(&answer);
     assert!(size < 16 * 1024, "the request's future is {size} bytes");
     assert_eq!(honig::block_on(answer).status().as_u16(), 204);
