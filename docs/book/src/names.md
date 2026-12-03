@@ -1,5 +1,7 @@
 # Names
 
+Find the Rust name of a schema, operation or parameter of your description.
+
 How Honig derives each Rust name from your description. `api` is the generated module, `ops` its `operations` and `types` its `types`.
 
 ## Words
@@ -55,3 +57,5 @@ A scheme called `account` gives these names. Each is the name of the scheme in t
 | The setter of the client | `with_account` |
 | The scopes of the scheme | `AccountScope`, with `orders:read` as `OrdersRead` |
 | The OAuth2 functions | A module per scheme with a function per step, such as `oauth::account::authorization_url` and `oauth::account::refresh` |
+
+Next: [schema to type](schema-types.md).
