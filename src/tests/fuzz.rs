@@ -1039,7 +1039,7 @@ fn check(choices: &[u64], profile: Profile) -> Result<(), String> {
             let files = if emitted.contains(&key) {
                 Ok(0)
             } else {
-                crate::emit::rust::print(crate::emit::rust::trees(&ir, &api.opts), false).map(|files| files.len())
+                crate::emit::rust::print(crate::emit::rust::trees(&ir, &api.opts)).map(|files| files.len())
             };
             (ir, key, files)
         });

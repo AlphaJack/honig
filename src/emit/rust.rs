@@ -8,6 +8,7 @@
 
 mod checks;
 mod http;
+mod jobs;
 pub(crate) mod macro_text;
 pub(crate) mod names;
 pub(crate) mod needs;
@@ -15,6 +16,8 @@ mod raw_text;
 mod space;
 pub(crate) mod syntax;
 mod types;
+
+use std::collections::BTreeSet;
 
 use proc_macro2::TokenStream;
 use quote::quote;
@@ -102,10 +105,10 @@ pub(crate) const FILES: [(&str, &str); 6] = [
     ),
 ];
 
-/// The files of a generated module as syntax trees, not yet printed.
+/// The files of a generated module, each printed, or the error of a file whose tokens form no Rust file.
 #[derive(Debug)]
 pub(crate) struct Trees {
-    files: Vec<(&'static str, TokenStream)>,
+    files: Vec<(&'static str, Result<String, Error>)>,
     /// The first line of every file: the `@generated` marker (code review tools collapse such files in diffs).
     header: String,
 }
@@ -118,7 +121,7 @@ fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
     let names = opts.operations.as_deref()?;
     let keeps = |op: &crate::ir::http::Operation| http::listed(names, op);
     let mut api = api.clone();
-    let parents: std::collections::BTreeSet<String> = api
+    let parents: BTreeSet<String> = api
         .http
         .operations
         .iter()
@@ -236,7 +239,7 @@ pub(crate) fn unknown_operations<'a>(api: &Api, opts: &'a super::Options) -> Vec
 
 /// Returns the keys of `derives` that name no generated type: a renamed schema would lose its derive without a word.
 pub(crate) fn unknown_derives<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a str> {
-    let known: std::collections::BTreeSet<String> = api.types.defs.iter().map(|d| names::type_name(&d.name)).collect();
+    let known: BTreeSet<String> = api.types.defs.iter().map(|d| names::type_name(&d.name)).collect();
     let keys = opts.rust.derives.iter().map(|(key, _)| key.as_str());
     keys.filter(|key| *key != "*" && !known.contains(*key)).collect()
 }
@@ -285,81 +288,89 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     let aliases = types::aliases(space, &opts.rust.derives);
     let examples = opts.tests.then(|| http::tests(api, space)).flatten();
     let root = root(api, opts, examples.is_some());
-    let mut trees = vec![("types.rs", types::emit(api, space, &aliases, opts))];
-    trees.push(("operations.rs", http::operations(api, space, opts)));
+    let (binary, aliases) = (opts.rust.binary, &aliases);
+    // Each file emits and prints on a thread of its own. Tokens cannot move from one thread to another: a thread
+    // returns its text and the names of Honig that it refers to.
+    let mut files: Vec<(&'static str, Emit<'_>)> = vec![
+        ("types.rs", Box::new(|| types::emit(api, space, aliases, opts))),
+        ("operations.rs", Box::new(|| http::operations(api, space, opts))),
+    ];
     if opts.client {
-        trees.push(("client.rs", http::client(api, space, opts)));
+        files.push(("client.rs", Box::new(|| http::client(api, space, opts))));
     }
     if opts.server {
-        trees.push(("server.rs", http::server(api, space, &aliases, opts)));
+        files.push(("server.rs", Box::new(|| http::server(api, space, aliases, opts))));
     }
-    if let Some(examples) = examples {
-        trees.push(("documented_examples.rs", examples));
+    let mut printed = jobs::each(&files, |(name, emit)| print_file(name, emit(), binary));
+    printed.extend(examples.map(|tokens| print_file("documented_examples.rs", tokens, binary)));
+    let (mut used, mut declared) = (BTreeSet::new(), BTreeSet::new());
+    for (_, _, names) in &printed {
+        used.extend(names.iter().cloned());
     }
-    let library = library_names(&trees, &root);
+    honig_names(root.clone(), &mut BTreeSet::new(), Some(&mut declared));
+    let library: Vec<proc_macro2::Ident> = used.difference(&declared).map(|n| syntax::ident(n)).collect();
     let reexport = (!library.is_empty()).then(|| quote!(pub use ::honig::{#(#library),*};));
-    trees.insert(0, ("mod.rs", quote!(#root #reexport)));
+    let mut files = vec![("mod.rs", syntax::print("mod.rs", quote!(#root #reexport), binary))];
+    files.extend(printed.into_iter().map(|(name, code, _)| (name, code)));
     let header = format!(
         "{MARKER} from {} {}. Do not edit, rerun `cargo honig generate`.\n",
         one_line(&api.info.title),
         one_line(&api.info.version)
     );
-    Trees { files: trees, header }
+    Trees { files, header }
 }
 
-/// Returns the names of Honig that `trees` refer to by `::honig::<name>` and that `root` does not declare: the library
-/// items that your code meets in the generated signatures. Macros and the hidden `__private` stay out.
-fn library_names(trees: &[(&str, TokenStream)], root: &TokenStream) -> Vec<proc_macro2::Ident> {
+/// Emits the tokens of one file of the module.
+type Emit<'a> = Box<dyn Fn() -> TokenStream + Sync + 'a>;
+
+/// One file of the module: its name, its text and the names of Honig that it refers to.
+type Printed = (&'static str, Result<String, Error>, BTreeSet<String>);
+
+/// Returns the file `name` printed from `tokens`, and the names of Honig that it refers to by `::honig::<name>`: the
+/// library items that your code meets in the generated signatures, which `mod.rs` re-exports.
+fn print_file(name: &'static str, tokens: TokenStream, binary: bool) -> Printed {
+    let mut used = BTreeSet::new();
+    honig_names(tokens.clone(), &mut used, None);
+    (name, syntax::print(name, tokens, binary), used)
+}
+
+/// Adds to `used` each name after `honig ::` in `ts`, but macros and the hidden `__private`. Adds every identifier of
+/// `ts` to `own` when there is one.
+fn honig_names(ts: TokenStream, used: &mut BTreeSet<String>, mut own: Option<&mut BTreeSet<String>>) {
     use proc_macro2::TokenTree;
-    use std::collections::BTreeSet;
-    /// Adds to `used` each name after `honig ::`. Adds every identifier of `ts` to `own` when there is one.
-    fn walk(ts: TokenStream, used: &mut BTreeSet<String>, mut own: Option<&mut BTreeSet<String>>) {
-        let tokens: Vec<TokenTree> = ts.into_iter().collect();
-        for (i, t) in tokens.iter().enumerate() {
-            match t {
-                TokenTree::Group(g) => walk(g.stream(), used, own.as_deref_mut()),
-                TokenTree::Ident(id) => {
-                    if let Some(own) = own.as_deref_mut() {
-                        own.insert(id.to_string());
-                    }
+    let tokens: Vec<TokenTree> = ts.into_iter().collect();
+    for (i, t) in tokens.iter().enumerate() {
+        match t {
+            TokenTree::Group(g) => honig_names(g.stream(), used, own.as_deref_mut()),
+            TokenTree::Ident(id) => {
+                if let Some(own) = own.as_deref_mut() {
+                    own.insert(id.to_string());
                 }
-                TokenTree::Punct(_) | TokenTree::Literal(_) => {}
             }
-            if let Some(
-                [TokenTree::Ident(h), TokenTree::Punct(_), TokenTree::Punct(_), TokenTree::Ident(id), rest @ ..],
-            ) = tokens.get(i..)
-                && h == "honig"
-                && id != "__private"
-                && !matches!(rest.first(), Some(TokenTree::Punct(p)) if p.as_char() == '!')
-            {
-                used.insert(id.to_string());
-            }
+            TokenTree::Punct(_) | TokenTree::Literal(_) => {}
+        }
+        if let Some([TokenTree::Ident(h), TokenTree::Punct(_), TokenTree::Punct(_), TokenTree::Ident(id), rest @ ..]) =
+            tokens.get(i..)
+            && h == "honig"
+            && id != "__private"
+            && !matches!(rest.first(), Some(TokenTree::Punct(p)) if p.as_char() == '!')
+        {
+            used.insert(id.to_string());
         }
     }
-    let (mut used, mut declared) = (BTreeSet::new(), BTreeSet::new());
-    for (_, tokens) in trees {
-        walk(tokens.clone(), &mut used, None);
-    }
-    walk(root.clone(), &mut BTreeSet::new(), Some(&mut declared));
-    used.difference(&declared).map(|n| syntax::ident(n)).collect()
 }
 
 /// The start of the first line of every generated file: the `@generated` marker (code review tools collapse such files
 /// in diffs).
 pub(crate) const MARKER: &str = "// @generated by Honig";
 
-/// Prints the files of `trees` as Rust source. `binary`: for a binary crate.
+/// Returns the files of `trees` as Rust source, each led by the header.
 ///
 /// # Errors
 /// Tokens that do not form a Rust file. That is a bug in the generator. The message points to it.
-pub(crate) fn print(trees: Trees, binary: bool) -> Result<Vec<(String, String)>, Error> {
+pub(crate) fn print(trees: Trees) -> Result<Vec<(String, String)>, Error> {
     let header = trees.header;
-    let mut files = vec![];
-    for (name, tokens) in trees.files {
-        let code = syntax::print(name, tokens, binary)?;
-        files.push((name.to_owned(), format!("{header}{code}")));
-    }
-    Ok(files)
+    trees.files.into_iter().map(|(name, code)| Ok((name.to_owned(), format!("{header}{}", code?)))).collect()
 }
 
 /// Returns the generated `mod.rs`: the docs of the module, its files and the re-exports that your code refers to.
