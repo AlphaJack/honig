@@ -9,6 +9,7 @@ mod random;
 mod refreshing;
 use crate::{ClientError, Message, Request, Response, Transport, base64::base64, codec::json_decode, params::pct};
 pub use refreshing::Refreshing;
+use std::fmt;
 
 /// An `OAuth2` access token from a token endpoint. Its `Debug` hides both tokens.
 #[derive(Clone, PartialEq, Eq, serde::Deserialize)]
@@ -29,8 +30,8 @@ pub struct Token {
     pub scope: Option<String>,
 }
 
-impl std::fmt::Debug for Token {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for Token {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Token")
             .field("access_token", &HIDDEN)
             .field("token_type", &self.token_type)
@@ -111,8 +112,8 @@ pub async fn refresh_token<T: Transport>(
 pub struct NoRandomness(Box<dyn std::error::Error + Send + Sync>);
 
 #[cfg(feature = "pkce")]
-impl std::fmt::Display for NoRandomness {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for NoRandomness {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("the OS gave no randomness for a PKCE verifier")
     }
 }
@@ -136,8 +137,8 @@ pub struct Pkce {
 }
 
 #[cfg(feature = "pkce")]
-impl std::fmt::Debug for Pkce {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for Pkce {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Pkce").field("verifier", &HIDDEN).field("challenge", &self.challenge).finish()
     }
 }
@@ -292,8 +293,8 @@ pub struct DeviceCode {
     pub interval: u64,
 }
 
-impl std::fmt::Debug for DeviceCode {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for DeviceCode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("DeviceCode")
             .field("device_code", &HIDDEN)
             .field("user_code", &self.user_code)

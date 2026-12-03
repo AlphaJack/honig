@@ -8,6 +8,8 @@ use std::task::{Context, Poll, ready};
 use futures_core::Stream;
 
 use crate::{ClientError, transport::MaybeSend};
+use std::sync::Arc;
+use std::sync::Mutex;
 
 /// A body produced piece by piece. It is polled in place as an `http_body::Body` is: a piece costs no allocation of
 /// its own.
@@ -109,20 +111,20 @@ impl fmt::Display for BodyError {
 pub struct ByteStream(Option<Slot<Pin<Box<dyn BodySource>>>>);
 
 /// A value shared by clones and moved out once.
-pub(crate) type Slot<T> = std::sync::Arc<std::sync::Mutex<Option<T>>>;
+pub(crate) type Slot<T> = Arc<Mutex<Option<T>>>;
 
 /// Takes what `slot` contains; later calls get `None` until it is put back.
-pub(crate) fn take_slot<T>(slot: &std::sync::Mutex<Option<T>>) -> Option<T> {
+pub(crate) fn take_slot<T>(slot: &Mutex<Option<T>>) -> Option<T> {
     slot.lock().ok().and_then(|mut s| s.take())
 }
 
 /// Returns a slot that contains `value`.
 pub(crate) fn shared<T>(value: T) -> Slot<T> {
-    std::sync::Arc::new(std::sync::Mutex::new(Some(value)))
+    Arc::new(Mutex::new(Some(value)))
 }
 
 /// Puts `value` back into `slot`.
-pub(crate) fn put_slot<T>(slot: &std::sync::Mutex<Option<T>>, value: T) {
+pub(crate) fn put_slot<T>(slot: &Mutex<Option<T>>, value: T) {
     if let Ok(mut s) = slot.lock() {
         *s = Some(value);
     }
@@ -229,7 +231,7 @@ impl Stream for ByteStream {
             }
             Poll::Ready(piece)
         };
-        if let Some(held) = std::sync::Arc::get_mut(slot).and_then(|m| m.get_mut().ok()) {
+        if let Some(held) = Arc::get_mut(slot).and_then(|m| m.get_mut().ok()) {
             return poll(held, cx);
         }
         match slot.lock() {
@@ -249,7 +251,7 @@ impl PartialEq for ByteStream {
     fn eq(&self, other: &Self) -> bool {
         match (&self.0, &other.0) {
             (None, None) => true,
-            (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
             (None | Some(_), _) => false,
         }
     }

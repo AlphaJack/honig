@@ -1,6 +1,7 @@
 //! The span of a request and the handler's view of the request.
 
 use crate::{Reason, Response, message::path_and_query, server::auth::SatisfiedSecurity, server::operation::Op};
+use std::net::SocketAddr;
 
 /// The span of one request. The server records the facts of the request on it as they become known: a `tracing` layer
 /// of yours sees them when the span closes.
@@ -148,7 +149,7 @@ impl<'a, Id> Context<'a, Id> {
 
     /// Returns the address of the client: a [`ClientAddr`] that a layer of yours set, else the address of the
     /// connection when the framework knows it.
-    pub fn peer(&self) -> Option<std::net::SocketAddr> {
+    pub fn peer(&self) -> Option<SocketAddr> {
         peer(self.request.extensions())
     }
 }
@@ -158,11 +159,11 @@ impl<'a, Id> Context<'a, Id> {
 /// A layer finds it in the `Forwarded` header of a proxy that you trust, for example. [`peer`] returns it before the
 /// address of the connection, which behind a proxy is the proxy's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ClientAddr(pub std::net::SocketAddr);
+pub struct ClientAddr(pub SocketAddr);
 
 /// Returns the address of the client: a [`ClientAddr`] in the request extensions, else the `ConnectInfo<SocketAddr>`
 /// of axum, else a `SocketAddr` in the request extensions.
-pub fn peer(extensions: &http::Extensions) -> Option<std::net::SocketAddr> {
+pub fn peer(extensions: &http::Extensions) -> Option<SocketAddr> {
     if let Some(ClientAddr(addr)) = extensions.get() {
         return Some(*addr);
     }
@@ -170,9 +171,9 @@ pub fn peer(extensions: &http::Extensions) -> Option<std::net::SocketAddr> {
     {
         use axum::extract::{ConnectInfo, connect_info::MockConnectInfo};
         if let Some(addr) = extensions
-            .get::<ConnectInfo<std::net::SocketAddr>>()
+            .get::<ConnectInfo<SocketAddr>>()
             .map(|c| c.0)
-            .or_else(|| extensions.get::<MockConnectInfo<std::net::SocketAddr>>().map(|m| m.0))
+            .or_else(|| extensions.get::<MockConnectInfo<SocketAddr>>().map(|m| m.0))
         {
             return Some(addr);
         }

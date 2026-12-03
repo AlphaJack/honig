@@ -21,6 +21,8 @@ use crate::{Body, ClientError, Request, codec::json_seq_encode, codec::jsonl_enc
 
 mod state;
 use state::State;
+use std::collections::BTreeSet;
+use std::time::Duration;
 
 /// The byte order mark that an SSE stream may start with. It is not part of the first event.
 const BOM: &str = "\u{feff}";
@@ -110,7 +112,7 @@ impl<T: Send + 'static> Items<T> {
     /// Sends `after` as the `retry` field before the first record: how long clients wait before they reconnect. Only
     /// `Events` has a `retry` field.
     #[must_use]
-    pub fn retry(self, after: std::time::Duration) -> Self {
+    pub fn retry(self, after: Duration) -> Self {
         let first = futures_util::stream::once(std::future::ready(Sse::Retry(after)));
         self.map_events(|feed| Box::pin(futures_util::StreamExt::chain(first, feed)))
     }
@@ -119,7 +121,7 @@ impl<T: Send + 'static> Items<T> {
     /// that close an idle connection then keep it open, and the server notices a client that left. Clients skip the
     /// comment. Only `Events` has comments.
     #[must_use]
-    pub fn heartbeat(self, every: std::time::Duration) -> Self {
+    pub fn heartbeat(self, every: Duration) -> Self {
         self.set_heartbeat(Some(every))
     }
 
@@ -129,7 +131,7 @@ impl<T: Send + 'static> Items<T> {
         self.set_heartbeat(None)
     }
 
-    fn set_heartbeat(self, every: Option<std::time::Duration>) -> Self {
+    fn set_heartbeat(self, every: Option<Duration>) -> Self {
         if let Self::Events(records) = &self {
             records.heartbeat(|heartbeat| *heartbeat = every);
         }
@@ -545,16 +547,16 @@ pub enum Framing {
 }
 
 /// How long an event stream waits before it reconnects. This applies until the server sends a `retry` field.
-const RETRY: std::time::Duration = std::time::Duration::from_secs(3);
+const RETRY: Duration = Duration::from_secs(3);
 
 /// The longest wait that [`backoff`] grows to. A longer `retry` wins.
-const MAX_BACKOFF: std::time::Duration = std::time::Duration::from_secs(60);
+const MAX_BACKOFF: Duration = Duration::from_secs(60);
 /// Failed reconnections that double the wait: 64 times `RETRY` is past [`MAX_BACKOFF`] already.
 const MAX_DOUBLINGS: u32 = 6;
 
 /// Returns the wait before a reconnection. It is the `retry` of the stream doubled for each failed reconnection in a
 /// row. It stops at a minute or at `retry` if that is longer.
-fn backoff(retry: std::time::Duration, failures: u32) -> std::time::Duration {
+fn backoff(retry: Duration, failures: u32) -> Duration {
     retry.saturating_mul(1 << failures.min(MAX_DOUBLINGS)).min(retry.max(MAX_BACKOFF))
 }
 
@@ -616,13 +618,13 @@ pub(crate) enum Inner<T> {
     /// Items decoded from a body as it arrives.
     Decoding(Box<Decoder<T>>),
     /// Items that your code produces. `heartbeat`: the quiet time after which an event stream sends a comment.
-    Produced { feed: Feed<T>, heartbeat: Option<std::time::Duration> },
+    Produced { feed: Feed<T>, heartbeat: Option<Duration> },
 }
 
 /// How long an event stream stays quiet before it sends an empty comment, unless [`Items::heartbeat`] sets another
 /// time. It is the interval that the HTML standard suggests for server-sent events. Common proxies close a connection
 /// that is idle for 60 seconds.
-const HEARTBEAT: std::time::Duration = std::time::Duration::from_secs(15);
+const HEARTBEAT: Duration = Duration::from_secs(15);
 
 /// No item is pinned: each is decoded or pulled out of a boxed stream.
 impl<T> Unpin for ItemStream<T> {}
@@ -659,7 +661,7 @@ impl<T> ItemStream<T> {
     }
 
     /// Runs `f` on the heartbeat of items that your code produces. `None` for a body that arrives.
-    fn heartbeat<R>(&self, f: impl FnOnce(&mut Option<std::time::Duration>) -> R) -> Option<R> {
+    fn heartbeat<R>(&self, f: impl FnOnce(&mut Option<Duration>) -> R) -> Option<R> {
         let mut held = self.0.lock().ok()?;
         match held.as_mut()? {
             Inner::Produced { heartbeat, .. } => Some(f(heartbeat)),
@@ -704,7 +706,7 @@ impl<T> ItemStream<T> {
     }
 
     /// Returns how long the stream waits before it reconnects: 3 seconds until the server sends a `retry` field.
-    pub fn retry(&self) -> std::time::Duration {
+    pub fn retry(&self) -> Duration {
         self.decoder(|items| items.state.sse().map(|sse| sse.retry)).flatten().unwrap_or(RETRY)
     }
 
@@ -782,13 +784,7 @@ impl<T: DeserializeOwned> ItemStream<T> {
     {
         let key: fn(&T) -> Option<String> = crate::checks::unique_key::<T>;
         self.decoder(|items| {
-            items.counted = Some(Box::new(Counted {
-                limits,
-                count: 0,
-                seen: std::collections::BTreeSet::new(),
-                key,
-                short: false,
-            }));
+            items.counted = Some(Box::new(Counted { limits, count: 0, seen: BTreeSet::new(), key, short: false }));
         });
         self
     }
@@ -876,7 +872,7 @@ struct Counted<T> {
     limits: Limits,
     count: u64,
     /// The [`fingerprint`] of each item seen: `uniqueItems` only.
-    seen: std::collections::BTreeSet<u128>,
+    seen: BTreeSet<u128>,
     key: fn(&T) -> Option<String>,
     /// Whether the end short of `min` was reported: once.
     short: bool,
@@ -1031,7 +1027,7 @@ impl<T: DeserializeOwned> Decoder<T> {
                         id.clone_into(&mut sse.last_event_id);
                     }
                     if let Some(ms) = retry {
-                        sse.retry = std::time::Duration::from_millis(ms);
+                        sse.retry = Duration::from_millis(ms);
                     }
                     if crate::codec::blank_record(text.as_bytes()) || sse_comment_only(&text) {
                         continue;
@@ -1272,6 +1268,8 @@ impl<T: DeserializeOwned> Decoder<T> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+    use std::sync::Arc;
     use std::time::Duration;
 
     use futures_util::StreamExt;
@@ -1300,8 +1298,8 @@ mod tests {
         let sent: Vec<u32> = crate::block_on(stream.map(Result::unwrap).collect());
         assert_eq!(sent, [1, 2, 3]);
 
-        let alive = std::sync::Arc::new(0);
-        let held = std::sync::Arc::clone(&alive);
+        let alive = Arc::new(0);
+        let held = Arc::clone(&alive);
         let endless: Items<u32> = Items::produce(|out| async move {
             loop {
                 out.send(*held).await;
@@ -1310,7 +1308,7 @@ mod tests {
         let Items::Stream(mut stream) = endless else { panic!("not a stream") };
         assert_eq!(crate::block_on(stream.next()).map(Result::unwrap), Some(0));
         drop(stream);
-        assert_eq!(std::sync::Arc::strong_count(&alive), 1, "the producer outlived the body");
+        assert_eq!(Arc::strong_count(&alive), 1, "the producer outlived the body");
     }
 
     #[test]
@@ -1439,7 +1437,7 @@ mod tests {
         let mut counted = super::Counted {
             limits,
             count: 0,
-            seen: std::collections::BTreeSet::default(),
+            seen: BTreeSet::default(),
             key: |n: &u32| Some(n.to_string()),
             short: false,
         };

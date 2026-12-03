@@ -6,6 +6,8 @@
 use std::fs;
 
 use super::root;
+use std::collections::BTreeSet;
+use std::path::Path;
 
 /// The target of an `{{#include}}` line, or of a `{{#rustdoc_include}}` line that hides the rest of its file: `a.rs:x`.
 fn included(line: &str) -> Option<&str> {
@@ -93,7 +95,7 @@ fn only_includes_pass() {
 
 /// The `file:line` of each include in `text` that an earlier line of `text` already includes.
 fn repeated(file: &str, text: &str) -> Vec<String> {
-    let mut seen = std::collections::BTreeSet::new();
+    let mut seen = BTreeSet::new();
     text.lines()
         .enumerate()
         .filter_map(|(i, line)| included(line.trim_start()).filter(|target| !seen.insert(*target)).map(|_| i))
@@ -132,7 +134,7 @@ pub(super) fn book_pages() -> Vec<(String, String)> {
 }
 
 /// The path of `p` from the workspace and its text.
-fn page(p: &std::path::Path) -> (String, String) {
+fn page(p: &Path) -> (String, String) {
     (p.strip_prefix(root()).unwrap().display().to_string(), fs::read_to_string(p).unwrap())
 }
 
@@ -216,14 +218,13 @@ fn anchor(heading: &str) -> String {
 }
 
 /// The anchors of the headings of the page at `path`, and of each page that it includes whole.
-fn anchors(path: &std::path::Path) -> Vec<String> {
+fn anchors(path: &Path) -> Vec<String> {
     let (mut found, mut fenced) = (vec![], false);
     for line in fs::read_to_string(path).unwrap().lines() {
         if line.trim_start().starts_with("```") {
             fenced = !fenced;
         } else if fenced {
-        } else if let Some(page) =
-            included(line.trim()).filter(|t| std::path::Path::new(t).extension().is_some_and(|e| e == "md"))
+        } else if let Some(page) = included(line.trim()).filter(|t| Path::new(t).extension().is_some_and(|e| e == "md"))
         {
             let dir = path.parent().unwrap().to_path_buf();
             found.extend(anchors(&page.split('/').fold(dir, |p, part| p.join(part))));
@@ -322,7 +323,7 @@ fn names_in_the_docs_exist() {
         .flat_map(|dir| walk(&root().join(dir)))
         .map(|f| fs::read_to_string(f).unwrap())
         .collect();
-    let words = |text: &str| -> std::collections::BTreeSet<String> {
+    let words = |text: &str| -> BTreeSet<String> {
         text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).map(str::to_owned).collect()
     };
     let everywhere = words(&files.concat());
@@ -355,7 +356,7 @@ fn names_in_the_docs_exist() {
 }
 
 /// The `.rs` files under `dir`.
-fn walk(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
     let mut files = vec![];
     for entry in fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
@@ -407,7 +408,7 @@ fn exported(line: &str) -> Vec<&str> {
 #[test]
 fn the_book_shows_every_public_runtime_name() {
     let text: String = book_pages().iter().map(|(_, t)| expanded(t)).collect();
-    let words: std::collections::BTreeSet<&str> = text.split(|c: char| !c.is_alphanumeric() && c != '_').collect();
+    let words: BTreeSet<&str> = text.split(|c: char| !c.is_alphanumeric() && c != '_').collect();
     let mut hidden = false;
     let mut unseen = vec![];
     for line in source("honig/src/lib.rs").lines().take_while(|l| !l.starts_with("pub mod __private")) {
