@@ -10,7 +10,7 @@ A string with a `format` becomes a type that only a string of that format can ha
 
 [Format types](formats.md) lists the type of every format.
 
-## 3rd-party library types
+## Use a type of a library
 
 Turn on the `uuid`, `url`, `ipnet` or `jiff` feature of the `honig` dependency:
 
@@ -35,7 +35,7 @@ A library often accepts more than its format allows:
 
 So Honig matches the string against the format first and lets the library parse it second, in a server and in a client. `jiff` stores nanoseconds: a fraction of a second with more than nine digits is cut to nine.
 
-## Honig string types
+## Use a string type of Honig
 
 Without its feature a format is a string type of Honig, such as `api::UuidStr` or `api::DateTimeStr`. Each is `honig::Formatted` with its format as the type parameter:
 
@@ -50,7 +50,7 @@ Mail addresses and host names are always string types of Honig. They need the `i
 {{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:email}}
 ```
 
-## Your own types
+## Use a type of your own
 
 The `formats` setting maps a format to a type of yours:
 
@@ -66,7 +66,7 @@ The key is the format. The value is the path of a type without generic arguments
 - **Strictness.** The same as [for a library type](#stricter-than-the-library).
 - **`Default`.** A struct with a required field of your type derives no `Default`.
 
-## Decimals
+## Carry a decimal exactly
 
 A decimal keeps every digit of a number:
 

@@ -184,6 +184,6 @@ JSON that the description leaves untyped is a `serde_json::Value`:
 - The `Other` variant of an open union.
 
 > [!WARNING]
-> A number in such a value can lose precision. That happens when it is larger than a `u64` or has more than about 17 significant digits. To keep a number exact, declare it with [`format: decimal`](types-formats.md#decimals).
+> A number in such a value can lose precision. That happens when it is larger than a `u64` or has more than about 17 significant digits. To keep a number exact, declare it with [`format: decimal`](types-formats.md#carry-a-decimal-exactly).
 
 Next: [format types](formats.md).

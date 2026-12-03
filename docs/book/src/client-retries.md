@@ -21,7 +21,7 @@ This stack caches with `http-cache-reqwest` and retries with `reqwest-retry`:
 > [!WARNING]
 > Always wrap the retry in `honig::IdempotentOnly`, as the example does. Without it a failed `POST` is sent again, and an order might be placed twice.
 
-## Transports without a middleware stack
+## Retry with a transport that has no middleware stack
 
 `UreqTransport` and the `GlooTransport` of the browser have no middleware stack. They're tower services, so tower layers wrap them. See [Set timeouts and headers](adapters.md#set-timeouts-and-headers).
 

@@ -26,7 +26,7 @@ The catalog sends each change as a server-sent event:
 
 Some operations offer the same response as a sequence or as one whole body, such as JSON Lines or a JSON array. They have two methods: `<op>` waits for the whole body and decodes it, and `<op>_stream` yields each item as it arrives.
 
-## Errors inside a stream
+## Handle an error inside a stream
 
 An item that doesn't decode is an `Err`. The items after it still arrive.
 
@@ -38,7 +38,7 @@ The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items 
 | An item that already arrived, with `uniqueItems` | `Err` |
 | The stream ends before `minItems` | `Err` |
 
-## Binary bodies
+## Download or upload a binary body
 
 A binary body is an `api::Blob`, in a response and in a request.
 

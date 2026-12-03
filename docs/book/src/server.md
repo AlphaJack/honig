@@ -26,16 +26,16 @@ A handler returns a variant of the `Response` enum of its operation. The variant
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:default-status}}
 ```
 
-## What a handler receives
+## Read what a handler receives
 
-Every handler has `params` with the decoded parameters and body, and `ctx` with the rest. The handler of an operation with `security` also has `security`: what your `verify_` methods returned for the sender ([Authentication](authentication.md#what-a-handler-receives)).
+Every handler has `params` with the decoded parameters and body, and `ctx` with the rest. The handler of an operation with `security` also has `security`: what your `verify_` methods returned for the sender ([Authentication](authentication.md#read-the-credential-in-a-handler)).
 
 | Member of `ctx` | What it is | See |
 |---|---|---|
 | `ctx.operation` | The operation as a variant of `api::Operation` | [Names](names.md#operations) |
 | `ctx.request` | The request as received, with its headers and extensions | |
 | `ctx.peer()` | The address of the client | [Find the client behind a proxy](layers.md#find-the-client-behind-a-proxy) |
-| `ctx.preconditions(..)` | Checks `If-Match` and its siblings against the current version | [Conditional requests](#conditional-requests) |
+| `ctx.preconditions(..)` | Checks `If-Match` and its siblings against the current version | [Conditional requests](#answer-a-conditional-request) |
 
 ## Split a large server
 
@@ -47,7 +47,7 @@ Rust takes the methods of one trait in one `impl`. For an API with many operatio
 
 honig generates one trait, not one per tag: a tag labels an operation loosely, and an operation may have several or none.
 
-## How the server processes a request
+## Follow a request through the server
 
 ```mermaid
 flowchart TD
@@ -70,7 +70,7 @@ Your code runs in steps 3 and 7, and in the layers that you add. Everything else
 
 [Request handling](request-handling.md#the-steps-of-a-request) describes each step.
 
-## Invalid requests
+## Know which requests the server refuses
 
 Your handler receives only valid parameters: the server parses each value into its [checked type](types-checked.md) while it decodes. The first invalid value stops the decoding, and the server answers `400`:
 
@@ -94,7 +94,7 @@ A body whose `Content-Type` the operation doesn't declare gets `415`.
 
 When your description declares its own error schema, [you write this body](server-errors.md).
 
-## Content negotiation
+## Answer in a media type that the client accepts
 
 An operation can declare several media types for one response. The server answers in the type that the `Accept` header of the request prefers. When `Accept` matches no declared type, the server answers `406`.
 
@@ -119,7 +119,7 @@ The catalog exports its products as JSON or as CSV. The two bodies have differen
 {{#include ../../../examples/shop/src/internal.rs:csv}}
 ```
 
-## Conditional requests
+## Answer a conditional request
 
 The server answers `304 Not Modified` to a `GET` or `HEAD` by itself when both of these are true:
 

@@ -2,7 +2,7 @@
 
 A checked type is a type that only a valid value can have. Honig writes one for each constrained string or number. So your handler never sees an invalid SKU, and your client can't send one.
 
-## Which schemas become checked types
+## Find which schemas become checked types
 
 | Schema | Keywords that make it a checked type |
 |---|---|
@@ -73,7 +73,7 @@ The internal API has no such string. The [public API](authentication.md#two-cred
 
 Only a string whose constraints are `minLength` and `maxLength` has `from_static`. A `pattern` or a `format` can't be matched in a constant.
 
-## More rules
+## Find more rules of checked types
 
 [Schema rules](schema-rules.md) covers defaults, how each keyword applies and rules about a whole value such as `dependentRequired`.
 

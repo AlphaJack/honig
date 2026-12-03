@@ -87,7 +87,7 @@ The server then sees the header:
 {{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:client-call}}
 ```
 
-## TLS
+## Turn on TLS
 
 TLS comes from your own dependency. `honig` depends on `reqwest` and `ureq` without their default features. Cargo adds the features that your crate turns on, and their default is rustls.
 

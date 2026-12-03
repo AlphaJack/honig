@@ -39,7 +39,7 @@ A binary request body reaches your handler as a `Stream` of its chunks, an `honi
 {{#include ../../../examples/shop/src/internal.rs:upload}}
 ```
 
-The handler checks `If-Match` twice. The first check runs before a byte of the photo arrives, so a client with a stale version uploads nothing. The second runs under the lock, because another upload may have stored a version meanwhile. [Conditional requests](server.md#conditional-requests) explains `ctx.preconditions`.
+The handler checks `If-Match` twice. The first check runs before a byte of the photo arrives, so a client with a stale version uploads nothing. The second runs under the lock, because another upload may have stored a version meanwhile. [Conditional requests](server.md#answer-a-conditional-request) explains `ctx.preconditions`.
 
 ## Receive a form with a file
 
@@ -73,7 +73,7 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 
 ## Receive a sequence of items
 
-A sequential request body is a `Stream` of its items. The server parses each item into its type as it arrives. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#errors-inside-a-stream).
+A sequential request body is a `Stream` of its items. The server parses each item into its type as it arrives. The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive, with the same results as [in the client](client-streams.md#handle-an-error-inside-a-stream).
 
 The internal API of the honey shop imports its stock as JSON Lines:
 
@@ -111,7 +111,7 @@ To send each change when it happens, keep a `tokio::sync::broadcast` channel in 
 {{#include ../../../examples/shop/src/internal.rs:live-feed}}
 ```
 
-## Range requests
+## Answer a range request
 
 The server answers `Range` requests on a binary `GET` by itself. See [Request handling](request-handling.md#range-requests).
 
