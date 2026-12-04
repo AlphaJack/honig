@@ -598,30 +598,30 @@ impl TwoElses {
         {
             let out = &mut violations;
             {
-                if json.matches::<Not>() {
-                    if let Err(e) = json.decode_ref::<NotChecked>() {
+                if json.matches::<TwoElsesAllOf0If>() {
+                    if let Err(e) = json.decode_ref::<TwoElsesAllOf0Then>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Root,
                             format!("{}{e}", "`then`: "),
                         );
                     }
-                } else if let Err(e) = json.decode_ref::<NotChecked2>() {
+                } else if let Err(e) = json.decode_ref::<TwoElsesAllOf0Else>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
                         format!("{}{e}", "`else`: "),
                     );
                 }
-                if json.matches::<Not2>() {
-                    if let Err(e) = json.decode_ref::<NotChecked3>() {
+                if json.matches::<TwoElsesAllOf1If>() {
+                    if let Err(e) = json.decode_ref::<TwoElsesAllOf1Then>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::InstanceLocation::Root,
                             format!("{}{e}", "`then`: "),
                         );
                     }
-                } else if let Err(e) = json.decode_ref::<NotChecked2>() {
+                } else if let Err(e) = json.decode_ref::<TwoElsesAllOf0Else>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
@@ -2385,7 +2385,7 @@ impl DegenerateHalf {
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub kind: Option<ObjectKind>,
+        pub kind: Option<IfObjectKind>,
     }
 }
 impl LooseKindKindA {
@@ -2406,11 +2406,11 @@ impl ::honig::__private::XmlShape for LooseKindKindA {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ObjectKind;
-impl ObjectKind {
+pub struct IfObjectKind;
+impl IfObjectKind {
     pub const VALUE: &'static str = "a";
 }
-::honig::const_impls!(ObjectKind, VALUE);
+::honig::const_impls!(IfObjectKind, VALUE);
 ::honig::object! {
     /// KindB
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -3529,7 +3529,7 @@ impl ::honig::__private::XmlShape for TaggedUnevaluatedProperties2Object {
 pub use TaggedColourColour as TaggedUnevaluatedProperties2ObjectColour;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KindedIf {
-    Object(KindedIfObject),
+    Object(IfObject),
     Other(serde_json::Value),
 }
 ::honig::union_serialize!(KindedIf { Object, Other });
@@ -3539,15 +3539,15 @@ pub enum KindedIf {
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<KindedIfObject> for KindedIf {
-    fn from(branch: KindedIfObject) -> Self {
+impl From<IfObject> for KindedIf {
+    fn from(branch: IfObject) -> Self {
         Self::Object(branch)
     }
 }
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct KindedIfObject {
+    pub struct IfObject {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -3558,7 +3558,7 @@ impl From<KindedIfObject> for KindedIf {
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl KindedIfObject {
+impl IfObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3567,10 +3567,10 @@ impl KindedIfObject {
         }
     }
 }
-impl ::honig::__private::XmlShape for KindedIfObject {
+impl ::honig::__private::XmlShape for IfObject {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "KindedIfObject",
+            name: "IfObject",
             namespace: "",
             prefix: "",
             fields: &[::honig::__private::XmlField::new("kind")],
@@ -3578,58 +3578,42 @@ impl ::honig::__private::XmlShape for KindedIfObject {
         &NODE
     }
 }
-pub use ObjectKind as KindedIfObjectKind;
+pub use IfObjectKind as KindedIfObjectKind;
+pub type TwoElsesAllOf0If = KindedIf;
+pub type TwoElsesAllOf0IfObject = IfObject;
+pub use IfObjectKind as TwoElsesAllOf0IfObjectKind;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not {
-    Object(NotObject),
+pub enum TwoElsesAllOf1If {
+    Object(TwoElsesAllOf1IfObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not { Object, Other });
+::honig::union_serialize!(TwoElsesAllOf1If { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not {
+    TwoElsesAllOf1If {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<NotObject> for Not {
-    fn from(branch: NotObject) -> Self {
-        Self::Object(branch)
-    }
-}
-pub type NotObject = KindedIfObject;
-pub use ObjectKind as NotObjectKind;
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not2 {
-    Object(Not2Object),
-    Other(serde_json::Value),
-}
-::honig::union_serialize!(Not2 { Object, Other });
-::honig::by_kind_deserialize!(
-    Not2 {
-        Object => Object,
-    };
-    Null | Bool | Integer | Number | String | Array => Other
-);
-impl From<Not2Object> for Not2 {
-    fn from(branch: Not2Object) -> Self {
+impl From<TwoElsesAllOf1IfObject> for TwoElsesAllOf1If {
+    fn from(branch: TwoElsesAllOf1IfObject) -> Self {
         Self::Object(branch)
     }
 }
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not2Object {
+    pub struct TwoElsesAllOf1IfObject {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub kind: Option<Not2ObjectKind>,
+        pub kind: Option<TwoElsesAllOf1IfObjectKind>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not2Object {
+impl TwoElsesAllOf1IfObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3638,10 +3622,10 @@ impl Not2Object {
         }
     }
 }
-impl ::honig::__private::XmlShape for Not2Object {
+impl ::honig::__private::XmlShape for TwoElsesAllOf1IfObject {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not2Object",
+            name: "TwoElsesAllOf1IfObject",
             namespace: "",
             prefix: "",
             fields: &[::honig::__private::XmlField::new("kind")],
@@ -3649,20 +3633,20 @@ impl ::honig::__private::XmlShape for Not2Object {
         &NODE
     }
 }
-pub use LooseKindKindBKind as Not2ObjectKind;
+pub use LooseKindKindBKind as TwoElsesAllOf1IfObjectKind;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Not3;
-impl Not3 {
+pub struct Not;
+impl Not {
     pub const VALUE: &'static str = "owner";
 }
-::honig::const_impls!(Not3, VALUE);
+::honig::const_impls!(Not, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not4(pub(super) Not4Variants);
-::honig::checked_deserialize!(Not4, Not4Variants, once);
-impl Not4 {
+pub struct Not2(pub(super) Not2Variants);
+::honig::checked_deserialize!(Not2, Not2Variants, once);
+impl Not2 {
     fn checked(
-        value: Not4Variants,
+        value: Not2Variants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3684,30 +3668,30 @@ impl Not4 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not4, Not4Variants);
-::honig::checked_impls!(Not4, Not4Variants);
+::honig::checked_json!(Not2, Not2Variants);
+::honig::checked_impls!(Not2, Not2Variants);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not4Object {
-        pub fragile: Not4ObjectFragile,
+    pub struct Not2Object {
+        pub fragile: Not2ObjectFragile,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not4Object {
+impl Not2Object {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            fragile: Not4ObjectFragile {},
+            fragile: Not2ObjectFragile {},
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
-impl ::honig::__private::XmlShape for Not4Object {
+impl ::honig::__private::XmlShape for Not2Object {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not4Object",
+            name: "Not2Object",
             namespace: "",
             prefix: "",
             fields: &[
@@ -3721,11 +3705,11 @@ impl ::honig::__private::XmlShape for Not4Object {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Not4ObjectFragile;
-impl Not4ObjectFragile {
+pub struct Not2ObjectFragile;
+impl Not2ObjectFragile {
     pub const VALUE: bool = true;
 }
-::honig::const_impls!(Not4ObjectFragile, VALUE);
+::honig::const_impls!(Not2ObjectFragile, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentInternationalNot(pub(super) NotVariants);
@@ -3759,13 +3743,13 @@ impl ShipmentInternationalNot {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct ShipmentInternationalNotObject {
+    pub struct NotObject {
         pub customs: NotObjectCustoms,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl ShipmentInternationalNotObject {
+impl NotObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3774,10 +3758,10 @@ impl ShipmentInternationalNotObject {
         }
     }
 }
-impl ::honig::__private::XmlShape for ShipmentInternationalNotObject {
+impl ::honig::__private::XmlShape for NotObject {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "ShipmentInternationalNotObject",
+            name: "NotObject",
             namespace: "",
             prefix: "",
             fields: &[
@@ -3826,7 +3810,7 @@ impl ShipmentElseNot {
 }
 ::honig::checked_json!(ShipmentElseNot, ShipmentElseNotVariants);
 ::honig::checked_impls!(ShipmentElseNot, ShipmentElseNotVariants);
-pub type ShipmentElseNotObject = ShipmentInternationalNotObject;
+pub type ShipmentElseNotObject = NotObject;
 pub use NotObjectCustoms as ShipmentElseNotObjectCustoms;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -3858,7 +3842,7 @@ impl ShipmentNot {
 }
 ::honig::checked_json!(ShipmentNot, ShipmentNotVariants);
 ::honig::checked_impls!(ShipmentNot, ShipmentNotVariants);
-pub type ShipmentNotObject = ShipmentInternationalNotObject;
+pub type ShipmentNotObject = NotObject;
 pub use NotObjectCustoms as ShipmentNotObjectCustoms;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -4795,25 +4779,25 @@ impl From<TaggedUnevaluatedProperties2Object> for TaggedUnevaluatedProperties2Va
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not4Variants {
-    Object(Not4Object),
+pub enum Not2Variants {
+    Object(Not2Object),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(Not4Variants { Object, Other });
+::honig::union_serialize!(Not2Variants { Object, Other });
 ::honig::by_kind_deserialize!(
-    Not4Variants {
+    Not2Variants {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<Not4Object> for Not4Variants {
-    fn from(branch: Not4Object) -> Self {
+impl From<Not2Object> for Not2Variants {
+    fn from(branch: Not2Object) -> Self {
         Self::Object(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NotVariants {
-    Object(ShipmentInternationalNotObject),
+    Object(NotObject),
     Other(serde_json::Value),
 }
 ::honig::union_serialize!(NotVariants { Object, Other });
@@ -4823,8 +4807,8 @@ pub enum NotVariants {
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<ShipmentInternationalNotObject> for NotVariants {
-    fn from(branch: ShipmentInternationalNotObject) -> Self {
+impl From<NotObject> for NotVariants {
+    fn from(branch: NotObject) -> Self {
         Self::Object(branch)
     }
 }
@@ -4886,7 +4870,7 @@ impl BadgeHolders {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not3>()).count();
+                let hits = items.iter().filter(|item| item.matches::<Not>()).count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5085,7 +5069,7 @@ impl ShipmentInternationalParcels {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not4>()).count();
+                let hits = items.iter().filter(|item| item.matches::<Not2>()).count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5170,7 +5154,7 @@ impl ShipmentElseParcels {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not4>()).count();
+                let hits = items.iter().filter(|item| item.matches::<Not2>()).count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5263,17 +5247,12 @@ impl TryFrom<serde_json::Value> for KindedThen {
     }
 }
 ::honig::checked_impls!(KindedThen, serde_json::Value);
+pub type TwoElsesAllOf0Then = KindedThen;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked, serde_json::Value);
-::honig::checked_twin!(NotChecked, KindedThen, serde_json::Value);
-::honig::checked_impls!(NotChecked, serde_json::Value);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct NotChecked2(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked2, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked2 {
+pub struct TwoElsesAllOf0Else(pub(super) serde_json::Value);
+::honig::checked_deserialize!(TwoElsesAllOf0Else, serde_json::Value);
+impl TryFrom<serde_json::Value> for TwoElsesAllOf0Else {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -5293,12 +5272,12 @@ impl TryFrom<serde_json::Value> for NotChecked2 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotChecked2, serde_json::Value);
+::honig::checked_impls!(TwoElsesAllOf0Else, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct NotChecked3(pub(super) serde_json::Value);
-::honig::checked_deserialize!(NotChecked3, serde_json::Value);
-impl TryFrom<serde_json::Value> for NotChecked3 {
+pub struct TwoElsesAllOf1Then(pub(super) serde_json::Value);
+::honig::checked_deserialize!(TwoElsesAllOf1Then, serde_json::Value);
+impl TryFrom<serde_json::Value> for TwoElsesAllOf1Then {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -5318,7 +5297,7 @@ impl TryFrom<serde_json::Value> for NotChecked3 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(NotChecked3, serde_json::Value);
+::honig::checked_impls!(TwoElsesAllOf1Then, serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -5638,7 +5617,7 @@ pub mod builders {
         plain LooseKindKindA => super::LooseKindKindA;
         required {}
         optional {
-            kind(kind): types::ObjectKind = "kind" => some, None,
+            kind(kind): types::IfObjectKind = "kind" => some, None,
         }
         fixed {}
     }
@@ -5784,7 +5763,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain KindedIfObject => super::KindedIfObject;
+        plain IfObject => super::IfObject;
         required {}
         optional {
             kind(kind): types::KindedIfObjectKind = "kind" => some, None,
@@ -5794,26 +5773,26 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain Not2Object => super::Not2Object;
+        plain TwoElsesAllOf1IfObject => super::TwoElsesAllOf1IfObject;
         required {}
         optional {
-            kind(kind): types::Not2ObjectKind = "kind" => some, None,
+            kind(kind): types::TwoElsesAllOf1IfObjectKind = "kind" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
-        plain Not4Object => super::Not4Object;
+        plain Not2Object => super::Not2Object;
         required {}
         optional {}
         fixed {
-            fragile: types::Not4ObjectFragile {},
+            fragile: types::Not2ObjectFragile {},
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
-        plain ShipmentInternationalNotObject => super::ShipmentInternationalNotObject;
+        plain NotObject => super::NotObject;
         required {}
         optional {}
         fixed {
