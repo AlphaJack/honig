@@ -2569,6 +2569,18 @@ fn a_check_type_is_named_after_its_owner_and_no_copy_repeats_a_variant() {
     assert!(!types.contains("pub struct Not") && !types.contains("decode_ref::<Not"), "{types}");
 }
 
+/// A check type inside an `allOf` member is named after the member: `OrderAllOf0Not`, not `Not`.
+#[test]
+fn a_check_type_in_an_all_of_member_is_named_after_it() {
+    let order = json!({"type": "object", "properties": {"status": {"type": "string"}},
+        "allOf": [{"not": {"properties": {"status": {"const": "void"}}, "required": ["status"]}}]});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Order": order}}));
+    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
+        .to_owned();
+    assert!(types.contains("matches::<OrderAllOf0Not>()"), "{types}");
+    assert!(!types.contains("pub struct Not"), "{types}");
+}
+
 /// One implementation of JSON Schema: the generated types. `generate` judges no example; the generated test decodes
 /// each through its type, which refuses one that breaks its schema.
 #[test]

@@ -79,6 +79,9 @@ pub(crate) struct Builder<'a> {
     subschemas: RefCell<Vec<Queued>>,
     /// The index of each queued subschema by its pointer and its text: queuing one looks it up in one step.
     subschema_index: RefCell<BTreeMap<(Option<String>, String), usize>>,
+    /// Pointers whose subschemas are keyed by their text alone: equal ones below an `allOf` member or a nullable
+    /// branch are one type, and their pointer only names it.
+    unkeyed: RefCell<Vec<String>>,
     /// The JSON kind of each type once it is final ([`Kinds`]).
     kinds: RefCell<Vec<Option<JsonKind>>>,
     /// Schemas that no generated check covers, by pointer, with what makes them so. `finish` reports each as an
@@ -122,6 +125,7 @@ impl<'a> Builder<'a> {
             kinds: RefCell::default(),
             subschemas: RefCell::default(),
             subschema_index: RefCell::default(),
+            unkeyed: RefCell::default(),
             unchecked: RefCell::default(),
             deferred: vec![],
         }
@@ -592,10 +596,22 @@ impl<'a> Builder<'a> {
             // No generated check covers them: a warning names the keywords that it does not check.
             self.unchecked.borrow_mut().entry(at.unwrap_or_default().to_owned()).or_insert_with(|| untyped.join(", "));
         }
-        for m in s.get("allOf").and_then(Value::as_array).into_iter().flatten().filter(|m| !conditional_member(m)) {
-            c.merge(self.constraints_at(m, depth + 1, None));
+        for (i, m) in s.get("allOf").and_then(Value::as_array).into_iter().flatten().enumerate() {
+            if !conditional_member(m) {
+                let member = at.map(|p| join(&join(p, "allOf"), &i.to_string()));
+                c.merge(self.constraints_unkeyed(m, depth + 1, member));
+            }
         }
         self.merge_reached(s, depth, at, &mut c);
+        c
+    }
+
+    /// Returns the constraints of `s` at `at`, where `at` names the types of its subschemas but does not key them.
+    fn constraints_unkeyed(&self, s: &Value, depth: usize, at: Option<String>) -> Constraints {
+        let Some(at) = at else { return self.constraints_at(s, depth, None) };
+        self.unkeyed.borrow_mut().push(at.clone());
+        let c = self.constraints_at(s, depth, Some(&at));
+        self.unkeyed.borrow_mut().pop();
         c
     }
 
@@ -617,7 +633,11 @@ impl<'a> Builder<'a> {
         // `anyOf: [{type: integer, maximum: 10}, {type: null}]` is typed as its one other branch. So that branch's
         // keywords are the value's.
         if let [branch] = only_non_null_branch(s).as_slice() {
-            c.merge(self.constraints_at(branch, depth + 1, None));
+            let key = if s.get("oneOf").is_some() { "oneOf" } else { "anyOf" };
+            let i =
+                s.get(key).and_then(Value::as_array).and_then(|bs| bs.iter().position(|b| std::ptr::eq(b, *branch)));
+            let at = at.zip(i).map(|(p, i)| join(&join(p, key), &i.to_string()));
+            c.merge(self.constraints_unkeyed(branch, depth + 1, at));
         }
         // Beside `prefixItems`, `items` applies to the rest only: the tuple checks it.
         if c.items.is_none()

@@ -232,6 +232,8 @@ impl Builder<'_> {
     /// Returns [`Self::queue_subschema`] of a schema that `named` names: one that the description does not write as it
     /// is, such as the keywords beside a union, gets its name from the place that it comes from.
     pub(super) fn queue_named(&self, schema: &Value, at: Option<String>, named: Option<String>) -> usize {
+        let unkeyed = at.as_deref().is_some_and(|a| self.unkeyed.borrow().iter().any(|u| a.starts_with(u.as_str())));
+        let at = if unkeyed { None } else { at };
         let mut subschemas = self.subschemas.borrow_mut();
         let n = subschemas.len();
         let i = *self.subschema_index.borrow_mut().entry((at.clone(), schema.to_string())).or_insert(n);
