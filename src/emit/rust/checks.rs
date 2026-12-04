@@ -4,6 +4,8 @@
 //! the own type of the value and never casts. The `regress` feature of Honig checks `pattern`. Generated code
 //! needs it when the description has one.
 
+use std::cell::Cell;
+
 use proc_macro2::{Literal, TokenStream};
 use quote::{ToTokens, quote};
 use serde_json::Number;
@@ -36,7 +38,7 @@ fn option_checks<'a>(
             break;
         }
     }
-    let inner = checks(space, t, c, &quote!(v), path);
+    let inner = checks(space, t, c, &quote!(v), path, None);
     if inner.is_empty() { inner } else { quote!(if let #pat = #value { #inner }) }
 }
 
@@ -114,6 +116,7 @@ pub(super) fn subschema_checks(
     c: &Constraints,
     value: &TokenStream,
     path: &TokenStream,
+    whole: Whole<'_>,
 ) -> TokenStream {
     if c.json_checks().is_empty() {
         return TokenStream::new();
@@ -159,7 +162,7 @@ pub(super) fn subschema_checks(
     let required =
         (!c.json_dependents.is_empty()).then(|| object_dependent_checks(&c.json_dependents, &quote!(json), path));
     // The checked type binds `json` to its whole value. A value further in binds its own.
-    let own = own_buffer(value);
+    let own = own_buffer(value, whole);
     quote! {
         {
             #own
@@ -180,23 +183,35 @@ pub(super) fn subschema_checks(
     }
 }
 
-/// Returns the binding of `json` to `value` (an expression of type `&T`) as a buffer, or `None` when `value` is the
-/// whole value of the checked type, which binds it already.
-fn own_buffer(value: &TokenStream) -> Option<TokenStream> {
-    (value.to_string() != "& value").then(|| {
-        quote! {
-            let json = ::honig::__private::to_value(#value).unwrap_or_default();
-            let json = &::honig::__private::Content::of(&json);
-        }
+/// Whether a value is the whole value of a checked type: `Some` of a flag that records whether its checks use `json`,
+/// the buffer that the checked type binds. `None` for a value further in, which binds its own buffer.
+pub(super) type Whole<'a> = Option<&'a Cell<bool>>;
+
+/// Returns the binding of `json` to `value` (an expression of type `&T`) as a buffer, or `None` for the whole value,
+/// whose checked type binds it already.
+fn own_buffer(value: &TokenStream, whole: Whole<'_>) -> Option<TokenStream> {
+    if let Some(reads) = whole {
+        reads.set(true);
+        return None;
+    }
+    Some(quote! {
+        let json = ::honig::__private::to_value(#value).unwrap_or_default();
+        let json = &::honig::__private::Content::of(&json);
     })
 }
 
 /// Returns `contains` of `c` on the items of `value` (a `&` of a list) at `path`: it counts the items of its buffer
 /// that decode as the type of the schema, and limits the count to `minContains` and `maxContains`.
-fn contains_checks(space: &Space<'_>, c: &Constraints, value: &TokenStream, path: &TokenStream) -> TokenStream {
+fn contains_checks(
+    space: &Space<'_>,
+    c: &Constraints,
+    value: &TokenStream,
+    path: &TokenStream,
+    whole: Whole<'_>,
+) -> TokenStream {
     let Some((n, min, max)) = c.contains else { return TokenStream::new() };
     let ty = super::syntax::ty(space, &space.types.subschemas[n].0, false);
-    let (own, bounds) = (own_buffer(value), contains_bounds(min, max, path));
+    let (own, bounds) = (own_buffer(value, whole), contains_bounds(min, max, path));
     quote! {
         {
             #own
@@ -401,8 +416,7 @@ fn unevaluated_item_checks(
         None => check,
     };
     // The item is bound only where a decode uses it.
-    let uses_item =
-        matches!(leftover, Leftover::Schema(_)) || evaluated.is_some_and(|e| e.to_string().contains("item"));
+    let uses_item = matches!(leftover, Leftover::Schema(_)) || (evaluated.is_some() && decodes_item(ev));
     let binding = if uses_item { quote!((i, item)) } else { quote!((i, _)) };
     quote! {
         if let Some(items) = json.as_array() {
@@ -442,6 +456,11 @@ fn evaluated_item_expr(
         parts.push(if branch.all { flag } else { quote!((#flag && (#inner))) });
     }
     or_expr(&parts)
+}
+
+/// Does the expression of `evaluated_item_expr` for `ev` decode the item: a `contains`, also in a branch?
+fn decodes_item(ev: &EvaluatedItems) -> bool {
+    !ev.all && (!ev.contains.is_empty() || ev.branches.iter().any(|(_, _, branch)| decodes_item(branch)))
 }
 
 /// Returns `parts` joined by `||`, or `None` when there are none.
@@ -500,6 +519,7 @@ pub(super) fn checks(
     c: &Constraints,
     value: &TokenStream,
     path: &TokenStream,
+    whole: Whole<'_>,
 ) -> TokenStream {
     if let Some(settled) = settled_checks(space, t, c, path) {
         return settled;
@@ -513,13 +533,13 @@ pub(super) fn checks(
     let json = c.json_checks();
     if !json.is_empty() {
         let held = crate::ir::checked::json_held_by_type(space.types, t, &json, 0);
-        let typed = (!held).then(|| subschema_checks(space, c, value, path));
-        let rest = checks(space, t, &c.without_json(), value, path);
+        let typed = (!held).then(|| subschema_checks(space, c, value, path, whole));
+        let rest = checks(space, t, &c.without_json(), value, path, whole);
         return quote!(#typed #rest);
     }
     match t {
         Ty::Option(x) => option_checks(space, x, c, value, path),
-        Ty::Indirect(x) => checks(space, x, c, &quote!((#value).as_ref()), path),
+        Ty::Indirect(x) => checks(space, x, c, &quote!((#value).as_ref()), path, None),
         Ty::String => string_checks(c, value, path),
         // A format without its library is a `::honig::Formatted` text: decoding parses the format, and its length and
         // pattern are checked here on its `str`.
@@ -544,19 +564,19 @@ pub(super) fn checks(
                 quote!(::honig::__private::check_len(out, #path, #r.len(), #min, #max, "items");)
             });
             let items = item_checks(space, x, c, value, path);
-            let contains = contains_checks(space, c, value, path);
+            let contains = contains_checks(space, c, value, path, whole);
             quote!(#len #items #contains)
         }
         // The length is the type's: only uniqueness, `contains` and the items are checked.
         Ty::Array(x, _) => {
             let items = item_checks(space, x, c, value, path);
-            let contains = contains_checks(space, c, value, path);
+            let contains = contains_checks(space, c, value, path, whole);
             quote!(#items #contains)
         }
         // A value of a named type in the map parses into its type where it decodes.
         Ty::Map(_) => map_checks(c, value, path),
         Ty::Named(id) => match &space.types.get(*id).kind {
-            Kind::Alias(x) => checks(space, x, c, value, path),
+            Kind::Alias(x) => checks(space, x, c, value, path, whole),
             // The fields of a struct share `dependentRequired`: the checked type of its shape runs it.
             Kind::Struct(s)
                 if !c.dependent_required.is_empty()
@@ -571,10 +591,10 @@ pub(super) fn checks(
             }
             // The union of an implied shape (`Object` or `Array`, and `Other`): keywords of one kind beside the shape
             // and the names of an object, on the value by its kind.
-            Kind::Union(u) if u.rest || c.property_names.is_some() => implied_checks(c, value, path),
+            Kind::Union(u) if u.rest || c.property_names.is_some() => implied_checks(c, value, path, whole),
             // A checked type carries its own keywords: other ones beside them are checked on its base.
             Kind::Checked(own) if own.constraints != *c => {
-                checks(space, &own.base, c, &base_of(space, own, value), path)
+                checks(space, &own.base, c, &base_of(space, own, value), path, None)
             }
             // Any other named type carries its own keywords: only a valid value decodes or is built.
             Kind::Struct(_)
@@ -587,21 +607,27 @@ pub(super) fn checks(
             | Kind::Pending => TokenStream::new(),
         },
         Ty::Any => any_checks(c, value, path, false),
-        Ty::Binary => binary_checks(c, path),
+        Ty::Binary => binary_checks(c, path, whole),
         Ty::Bool | Ty::Bytes | Ty::Unit | Ty::Tuple(_) => TokenStream::new(),
     }
 }
 
 /// Returns the checks of base64 bytes: they keep no text, so their length and pattern run on the JSON string that they
 /// decode from.
-fn binary_checks(c: &Constraints, path: &TokenStream) -> TokenStream {
+fn binary_checks(c: &Constraints, path: &TokenStream, whole: Whole<'_>) -> TokenStream {
     let text = Constraints {
         min_length: c.min_length,
         max_length: c.max_length,
         pattern: c.pattern.clone(),
         ..Constraints::default()
     };
-    if text == Constraints::default() { TokenStream::new() } else { any_checks(&text, &quote!(json), path, true) }
+    if text == Constraints::default() {
+        return TokenStream::new();
+    }
+    if let Some(reads) = whole {
+        reads.set(true);
+    }
+    any_checks(&text, &quote!(json), path, true)
 }
 
 /// Returns the checks of `c` on `json`, a `&serde_json::Value`, at the root.
@@ -616,7 +642,7 @@ fn name_check(names: &Constraints, path: &TokenStream) -> TokenStream {
 
 /// Returns the keywords of one kind beside an implied shape (`required` beside `properties`, `minimum` beside
 /// `items`) and `propertyNames`, checked on the buffer of the union by its kind.
-fn implied_checks(c: &Constraints, value: &TokenStream, path: &TokenStream) -> TokenStream {
+fn implied_checks(c: &Constraints, value: &TokenStream, path: &TokenStream, whole: Whole<'_>) -> TokenStream {
     let by_kind = any_checks(c, &quote!(json), path, true);
     let names = c.property_names.as_deref().map(|n| {
         let names = name_checks(n, &quote!(object.iter().map(|(k, _)| &**k)), path);
@@ -625,7 +651,7 @@ fn implied_checks(c: &Constraints, value: &TokenStream, path: &TokenStream) -> T
     if by_kind.is_empty() && names.is_none() {
         return TokenStream::new();
     }
-    let own = own_buffer(value);
+    let own = own_buffer(value, whole);
     quote! {
         {
             #own
@@ -770,7 +796,7 @@ fn item_checks(space: &Space<'_>, x: &Ty, c: &Constraints, value: &TokenStream, 
     let unique = c.unique_items.then(|| quote!(::honig::__private::check_unique(out, #path, #value);));
     let ic = c.item_constraints();
     // The parent path is bound once for every item. The index is `index`: a check of the item's JSON loops over `i`.
-    let item = checks(space, x, &ic, &quote!(v), &quote!(&::honig::InstanceLocation::Index(base, index)));
+    let item = checks(space, x, &ic, &quote!(v), &quote!(&::honig::InstanceLocation::Index(base, index)), None);
     let r = receiver(value);
     let each =
         (!item.is_empty()).then(|| quote!({ let base = #path; for (index, v) in #r.iter().enumerate() { #item } }));

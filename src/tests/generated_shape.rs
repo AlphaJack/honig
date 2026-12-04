@@ -2606,6 +2606,18 @@ fn a_checked_type_reads_json_text_once() {
     assert!(types.contains("::honig::checked_deserialize!(") && types.contains(", once);"), "{types}");
 }
 
+/// A property named `json` is no buffer of JSON: checks that only count the fields of a struct decode it once, with
+/// no JSON kept beside it.
+#[test]
+fn a_property_named_json_keeps_the_checks_on_the_struct() {
+    let order = json!({"type": "object", "properties": {"json": {"type": "string"}, "xml": {"type": "string"}},
+        "dependentRequired": {"json": ["xml"]}});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Order": order}}));
+    let types = common::generated(&doc, "types.rs");
+    assert!(types.contains("value.json"), "{types}");
+    assert!(!types.contains("checked_json!"), "{types}");
+}
+
 /// The impls that every enum and checked newtype shares come from honig: a module calls them and contains no
 /// copy.
 #[test]
