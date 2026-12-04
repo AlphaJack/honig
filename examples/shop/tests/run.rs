@@ -1,7 +1,6 @@
 //! The whole program, started as `main` starts it and stopped as a signal stops it.
 
 use std::io::Write;
-use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 /// Sends each line that the program writes.
@@ -40,8 +39,12 @@ async fn the_shop_serves_until_it_is_stopped() {
         let stopped = async {
             stopped.await.ok();
         };
-        shop::cli::run(args(&["--addr", "127.0.0.1:0", "--token", "secret", "serve"]), &mut Lines(sent, vec![]), stopped)
-            .await
+        shop::cli::run(
+            args(&["--addr", "127.0.0.1:0", "--token", "secret", "serve"]),
+            &mut Lines(sent, vec![]),
+            stopped,
+        )
+        .await
     });
     let (ready, _) = next(lines).await;
     let addr = ready.strip_prefix("serving the honey shop on http://").expect(&ready);
@@ -86,8 +89,7 @@ async fn the_shop_serves_until_it_is_stopped() {
 /// Each command of the console block of `tutorial-client.md` and what it prints. A command line that `clap` refuses
 /// is left out: it exits the process.
 fn tutorial_commands() -> Vec<(String, String)> {
-    let book = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("docs").join("book").join("src");
-    let page = std::fs::read_to_string(book.join("tutorial-client.md")).unwrap();
+    let page = include_str!("../../../docs/book/src/tutorial-client.md");
     let block = page.split("```console\n").nth(1).unwrap().split("```").next().unwrap();
     block
         .split("$ ")
