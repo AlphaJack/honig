@@ -427,9 +427,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
                             crate::path::nested_failure(pointer);
                         }
                         // The position in the value's own text says nothing: the reader of the body adds its own.
-                        let message = e.to_string();
-                        let at = message.rsplit_once(" at line ").filter(|(_, at)| at.contains(" column "));
-                        Err(de::Error::custom(at.map_or(message.as_str(), |(why, _)| why)))
+                        Err(de::Error::custom(crate::text::without_position(&e)))
                     }
                 },
                 // Text that `serde_json` had to copy (a reader) does not live long enough to run the checks on.

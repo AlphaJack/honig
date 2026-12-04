@@ -323,10 +323,8 @@ impl Reason {
 
 /// Returns the violation of a request body that does not decode at `pointer`, which is relative to the body. A missing
 /// field is reported at its own path as `is required`, and an undeclared one under `additionalProperties: false` as
-/// `is not allowed`, as validation reports them. The decoder's `at line 1 column 42`
-/// is left out because the path says where.
+/// `is not allowed`, as validation reports them.
 fn decode_violation(pointer: &str, why: &str) -> Violation {
-    let why = why.rsplit_once(" at line ").filter(|(_, at)| at.contains(" column ")).map_or(why, |(why, _)| why);
     let at = |field: &str| format!("/body{pointer}/{}", field.replace('~', "~0").replace('/', "~1"));
     if let Some(field) = why.strip_prefix("missing field `").and_then(|rest| rest.strip_suffix('`')) {
         return Violation { instance_location: at(field), message: "is required".to_owned() };
@@ -637,7 +635,7 @@ mod tests {
 
     #[test]
     fn a_body_that_does_not_decode_lists_one_violation() {
-        let r = undecoded("/sku", "`ab` does not match `^[A-Z]{3}$` at line 1 column 42");
+        let r = undecoded("/sku", "`ab` does not match `^[A-Z]{3}$`");
         assert_eq!(r.to_string(), "/body/sku: `ab` does not match `^[A-Z]{3}$`");
         let body: Value = serde_json::from_slice(r.problem().into_response().body().bytes()).unwrap();
         assert_eq!(
@@ -648,7 +646,7 @@ mod tests {
 
     #[test]
     fn a_missing_field_is_required_at_its_own_path() {
-        let r = undecoded("", "missing field `name` at line 1 column 18");
+        let r = undecoded("", "missing field `name`");
         assert_eq!(r.to_string(), "/body/name: is required");
         let schema = ProblemSchema {
             media: "application/json",
@@ -659,8 +657,26 @@ mod tests {
         assert_eq!(body["errors"], serde_json::json!([{"detail": "is required", "pointer": "#/name"}]));
         let nested = undecoded("/items/0", "missing field `id`");
         assert_eq!(nested.violations()[0].instance_location, "/body/items/0/id");
-        let unknown = undecoded("", "unknown field `b`, expected `a` at line 1 column 12");
+        let unknown = undecoded("", "unknown field `b`, expected `a`");
         assert_eq!(unknown.to_string(), "/body/b: is not allowed (additionalProperties)");
+    }
+
+    /// The field checks above depend on how `serde_json` words these errors.
+    #[test]
+    fn serde_words_a_missing_and_an_unknown_field_as_decode_violation_expects() {
+        #[derive(Debug, serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        #[expect(dead_code, reason = "only decoded")]
+        struct Item {
+            a: u8,
+        }
+        let reason = |body: &[u8]| Reason::from(crate::__private::json_decode::<Item>(None, body).unwrap_err());
+        assert_eq!(reason(b"{}").to_string(), "/body/a: is required");
+        assert_eq!(reason(br#"{"a":1,"b":2}"#).to_string(), "/body/b: is not allowed (additionalProperties)");
+        let ClientError::Decode { message, .. } = crate::__private::json_decode::<u8>(None, b"-7").unwrap_err() else {
+            panic!("a decode error")
+        };
+        assert_eq!(message, "invalid value: expected u8");
     }
 
     #[test]
