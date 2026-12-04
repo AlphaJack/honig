@@ -23,6 +23,9 @@ fn a_common_format_allocates_nothing() {
         ("ipv4-cidr", "10.0.0.0/8"),
         ("duration", "P1Y2M3DT4H5M6S"),
         ("duration", "p2w"),
+        ("http-date", "Sun, 06 Nov 1994 08:49:37 GMT"),
+        ("http-date", "Sunday, 06-Nov-94 08:49:37 GMT"),
+        ("http-date", "Sun Nov  6 08:49:37 1994"),
     ] {
         let mark = counting::start();
         check_format(&mut out, &InstanceLocation::Root, value, format);
