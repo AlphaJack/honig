@@ -20,11 +20,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::put_order::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    GetOrder,
-    PutOrder,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

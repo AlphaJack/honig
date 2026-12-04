@@ -127,21 +127,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::report_stock::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    ListProducts,
-    CreateProduct,
-    CreateExport,
-    ExportProducts,
-    StreamProductEvents,
-    GetProduct,
-    DeleteProduct,
-    GetProductPhoto,
-    PutProductPhoto,
-    ImportProducts,
-    PutLabel,
-    ReportStock,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

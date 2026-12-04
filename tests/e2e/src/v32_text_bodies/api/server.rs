@@ -18,11 +18,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::set_grade::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    AddNote,
-    SetGrade,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

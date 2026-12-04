@@ -181,38 +181,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::cookie_to::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    MatrixFs,
-    MatrixFa,
-    MatrixFo,
-    MatrixTa,
-    MatrixTo,
-    LabelFs,
-    LabelFa,
-    LabelFo,
-    LabelTa,
-    LabelTo,
-    SimpleFa,
-    SimpleFo,
-    SimpleTa,
-    SimpleTo,
-    FormFa,
-    FormFo,
-    FormTa,
-    FormTo,
-    SpaceFa,
-    SpaceFo,
-    PipeFa,
-    PipeFo,
-    DeepO,
-    HeaderFa,
-    HeaderFo,
-    HeaderTa,
-    HeaderTo,
-    CookieTa,
-    CookieTo,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

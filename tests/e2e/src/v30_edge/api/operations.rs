@@ -28,6 +28,15 @@ pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
         ),
     ],
 ];
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    ListOrders,
+    CreateOrder,
+    GetOrder,
+    UploadDocument,
+    CookieFormFa,
+    CookieFormFo,
+}
 pub mod list_orders {
     use super::super::types;
     pub const METHOD: &str = "GET";

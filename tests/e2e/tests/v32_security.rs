@@ -335,16 +335,16 @@ fn leak(s: &str) -> &'static str {
 }
 
 /// The operations of the fixture: (operation, method, path).
-const OPS: [(api::Operation, &str, &str); 9] = [
-    (api::Operation::Public, "GET", "/public"),
-    (api::Operation::Me, "GET", "/me"),
-    (api::Operation::ListDeals, "GET", "/deals"),
-    (api::Operation::Read, "GET", "/read"),
-    (api::Operation::Write, "POST", "/write"),
-    (api::Operation::Checkout, "POST", "/checkout"),
-    (api::Operation::Login, "GET", "/login"),
-    (api::Operation::Cert, "GET", "/cert"),
-    (api::Operation::Oidc, "GET", "/oidc"),
+const OPS: [(ops::Operation, &str, &str); 9] = [
+    (ops::Operation::Public, "GET", "/public"),
+    (ops::Operation::Me, "GET", "/me"),
+    (ops::Operation::ListDeals, "GET", "/deals"),
+    (ops::Operation::Read, "GET", "/read"),
+    (ops::Operation::Write, "POST", "/write"),
+    (ops::Operation::Checkout, "POST", "/checkout"),
+    (ops::Operation::Login, "GET", "/login"),
+    (ops::Operation::Cert, "GET", "/cert"),
+    (ops::Operation::Oidc, "GET", "/oidc"),
 ];
 
 /// Sends `creds` to the operation at `path` and returns what the server did.

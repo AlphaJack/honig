@@ -21,12 +21,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         ctx: &Context<'_>,
     ) -> impl Future<Output = Result<ops::c::Response, ::honig::ApiError>> + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    A,
-    B,
-    C,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

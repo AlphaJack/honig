@@ -17,6 +17,19 @@ pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
         ),
     ],
 ];
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    Open,
+    Inherits,
+    Ping,
+    GetItem,
+    PostClosed,
+    OptionalBody,
+    PostProduct,
+    Upload,
+    Cookies,
+    Filter,
+}
 pub mod open {
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";

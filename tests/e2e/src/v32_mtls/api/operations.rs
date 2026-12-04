@@ -22,6 +22,12 @@ pub const SECURITY_2: &[&[::honig::__private::Requirement]] = &[
         (::honig::__private::Scheme::Basic("basic-auth"), &[]),
     ],
 ];
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    Private,
+    Token,
+    Keyed,
+}
 pub mod private {
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/private";

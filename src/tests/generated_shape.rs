@@ -169,7 +169,7 @@ fn the_webhook_side_is_a_module_with_the_names_of_the_main_side() {
     doc["webhooks"] = json!({"ping": {"post": ok}});
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let root: String = common::file(&files, "mod.rs").split_whitespace().collect();
-    assert!(root.contains("pubuseserver::{Api,Operation,Context,Rejection,Server,webhooks};"), "{root}");
+    assert!(root.contains("pubuseserver::{Api,Context,Rejection,Server,webhooks};"), "{root}");
     let server: String = common::file(&files, "server.rs").split_whitespace().collect();
     for item in ["pubmodwebhooks{", "pubtraitApi:", "pubenumWebhook{", "pubfnserve<A:Api>", "pubtypeContext<'a>"] {
         assert!(server.matches(item).count() >= 1, "{item} in {server}");
@@ -3547,4 +3547,14 @@ fn the_server_list_is_in_the_operations() {
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     assert!(common::file(&files, "operations.rs").contains("pub const SERVERS"));
     assert!(!common::file(&files, "client.rs").contains("SERVERS"));
+}
+
+/// The enum of the operations is in `operations.rs`, which client and server share, and the root does not re-export it.
+#[test]
+fn the_operation_enum_is_in_the_operations() {
+    let ok = json!({"responses": {"204": {"description": "ok"}}});
+    let doc = common::spec("3.2.0", &json!({"/a": {"get": ok}}), &json!({}));
+    let options = crate::emit::Options { server: false, ..crate::emit::Options::default() };
+    let files = common::generate(&doc, &[], &options).unwrap().files;
+    assert!(common::file(&files, "operations.rs").contains("pub enum Operation"));
 }

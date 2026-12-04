@@ -6,6 +6,10 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
         variables: &[],
     },
 ];
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    GetStock,
+}
 pub mod get_stock {
     use super::super::types;
     pub const METHOD: &str = "GET";

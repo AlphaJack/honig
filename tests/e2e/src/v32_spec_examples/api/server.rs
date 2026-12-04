@@ -149,29 +149,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::server_sent_event_streams::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    FormWithXml,
-    ParameterExamples,
-    QuerystringForm,
-    QuerystringJson,
-    BasicMultipartForm,
-    MultipartFormWithEncodingObjects,
-    MultipartFormWithMultipleFiles,
-    OrderedUnnamedMultipart,
-    OrderedMultipartWithRequiredHeader,
-    NestedMultipartMixed,
-    StreamingMultipart,
-    StreamingByteRanges,
-    QuerystringJsonpath,
-    CollectionWithLinks,
-    StandaloneJsonLinkset,
-    LinksetBody,
-    MediaTypeJson,
-    LogStream,
-    LogExcerpt,
-    ServerSentEventStreams,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

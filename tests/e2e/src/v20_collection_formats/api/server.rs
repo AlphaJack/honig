@@ -34,14 +34,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::list_keys::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    ListItems,
-    Upload,
-    Tag,
-    Rows,
-    ListKeys,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

@@ -100,7 +100,23 @@ pub(crate) fn server_trait(op: &Operation) -> &'static str {
 /// by it under the names in `aliases` (`Context` to `::honig::Context`), the one way your code refers to them.
 fn operation_enum(name: &str, ops: &[&Operation], aliases: &[(&str, &str)]) -> TokenStream {
     let name = ident(name);
+    let declared = operation_type(&name, ops);
+    let impls = operation_impl(&name, ops, aliases);
+    quote!(#declared #impls)
+}
+
+/// Returns the enum `name` with one variant per operation of `ops`.
+pub(crate) fn operation_type(name: &proc_macro2::Ident, ops: &[&Operation]) -> TokenStream {
     let variants = ops.iter().map(|op| operation_variant(op));
+    quote! {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+        pub enum #name { #(#variants),* }
+    }
+}
+
+/// Returns the `impl ::honig::Operation` of the enum `name` and the Honig types typed by it under the names in
+/// `aliases`.
+fn operation_impl(name: &proc_macro2::Ident, ops: &[&Operation], aliases: &[(&str, &str)]) -> TokenStream {
     let arms = ops.iter().map(|op| {
         let (v, info) = (operation_variant(op), op_static(op));
         quote!(Self::#v => &#info,)
@@ -113,9 +129,6 @@ fn operation_enum(name: &str, ops: &[&Operation], aliases: &[(&str, &str)]) -> T
         }
     });
     quote! {
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-        pub enum #name { #(#variants),* }
-
         impl ::honig::Operation for #name {
             fn op(self) -> &'static ::honig::__private::Op {
                 match self { #(#arms)* }
@@ -164,8 +177,12 @@ pub(crate) fn server(
     let schemes = scheme_types(api, &path_ops);
     let values = scheme_value_enum(api, &path_ops, "SchemeValue", "Api");
     let verify = verify_methods(api, &path_ops, allow_unimplemented);
-    let operations = (!path_ops.is_empty())
-        .then(|| operation_enum("Operation", &path_ops, &[("Context", "Context"), ("Rejection", "Rejection")]));
+    // The enum is in `operations.rs`, which client and server share.
+    let operations = (!path_ops.is_empty()).then(|| {
+        let impls =
+            operation_impl(&ident("Operation"), &path_ops, &[("Context", "Context"), ("Rejection", "Rejection")]);
+        quote!(use super::operations::Operation; #impls)
+    });
     let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
     let error_bodies = error_bodies(api, space, twins);

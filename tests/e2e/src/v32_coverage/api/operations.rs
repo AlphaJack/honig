@@ -53,6 +53,37 @@ impl Oauth2Scope {
         }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    SubmitForm,
+    PutBlob,
+    ListProducts,
+    CreateProduct,
+    SearchProducts,
+    CopyProducts,
+    GetProduct,
+    PutProduct,
+    DeleteProduct,
+    OptionsProduct,
+    HeadProduct,
+    PatchProduct,
+    TraceProduct,
+    Search,
+    SearchJars,
+    CreateReceipt,
+    CreateTasting,
+    Move,
+    Match,
+    GetStock,
+    GetReport,
+    GetCatalog,
+    GetCatalogParams,
+    Ping,
+    Archive,
+    Unarchive,
+    AddNote,
+    FindBox,
+}
 pub mod submit_form {
     use super::super::types;
     pub const METHOD: &str = "POST";

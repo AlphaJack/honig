@@ -32,7 +32,7 @@ Every handler has `params` with the decoded parameters and body, and `ctx` with 
 
 | Member of `ctx` | What it is | See |
 |---|---|---|
-| `ctx.operation` | The operation as a variant of `api::Operation` | [Names](names.md#operations) |
+| `ctx.operation` | The operation as a variant of `ops::Operation` | [Names](names.md#operations) |
 | `ctx.request` | The request as received, with its headers and extensions | |
 | `ctx.peer()` | The address of the client | [Find the client behind a proxy](layers.md#find-the-client-behind-a-proxy) |
 | `ctx.preconditions(..)` | Checks `If-Match` and its siblings against the current version | [Conditional requests](#answer-a-conditional-request) |

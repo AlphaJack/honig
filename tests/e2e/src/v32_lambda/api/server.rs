@@ -16,11 +16,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         ctx: &Context<'_>,
     ) -> impl Future<Output = Result<ops::put_blob::Response, ::honig::ApiError>> + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    GetItem,
-    PutBlob,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

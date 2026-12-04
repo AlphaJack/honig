@@ -72,7 +72,7 @@ fn rate_limit(
     per_minute: u32,
 ) -> tower::filter::FilterLayer<impl Fn(api::Request) -> Result<api::Request, api::ApiError> + Clone> {
     tower::filter::FilterLayer::new(move |req: api::Request| {
-        let Some(&operation) = req.extensions().get::<api::Operation>() else { return Ok(req) };
+        let Some(&operation) = req.extensions().get::<ops::Operation>() else { return Ok(req) };
         if store.add(&sender(&req), cost(operation)) <= per_minute {
             return Ok(req);
         }
@@ -106,20 +106,20 @@ const WRITE: u32 = 5;
 
 /// What a request of `operation` costs: a write more than a query. The match lists every operation, so one added to
 /// the description fails to compile here until you decide its cost.
-const fn cost(operation: api::Operation) -> u32 {
+const fn cost(operation: ops::Operation) -> u32 {
     match operation {
-        api::Operation::CreateProduct
-        | api::Operation::DeleteProduct
-        | api::Operation::PutProductPhoto
-        | api::Operation::ImportProducts
-        | api::Operation::PutLabel
-        | api::Operation::CreateExport
-        | api::Operation::ReportStock => WRITE,
-        api::Operation::ListProducts
-        | api::Operation::GetProduct
-        | api::Operation::ExportProducts
-        | api::Operation::StreamProductEvents
-        | api::Operation::GetProductPhoto => 1,
+        ops::Operation::CreateProduct
+        | ops::Operation::DeleteProduct
+        | ops::Operation::PutProductPhoto
+        | ops::Operation::ImportProducts
+        | ops::Operation::PutLabel
+        | ops::Operation::CreateExport
+        | ops::Operation::ReportStock => WRITE,
+        ops::Operation::ListProducts
+        | ops::Operation::GetProduct
+        | ops::Operation::ExportProducts
+        | ops::Operation::StreamProductEvents
+        | ops::Operation::GetProductPhoto => 1,
     }
 }
 // ANCHOR_END: rate-limit
@@ -155,7 +155,7 @@ impl Store for Memory {
 /// Answers the error of a layer outside the server, such as a full queue, in the error schema of the description, so
 /// that a client decodes it as its typed error. It is `503`: the server itself did not answer.
 fn outer_error(
-    errors: ErrorResponses<api::Operation>,
+    errors: ErrorResponses<ops::Operation>,
 ) -> impl Fn(tower::BoxError) -> std::future::Ready<api::Response> + Clone {
     move |e| std::future::ready(errors.response(StatusCode::SERVICE_UNAVAILABLE, e.to_string()))
 }
@@ -321,7 +321,7 @@ async fn the_client_is_the_last_hop_that_is_no_proxy() {
 }
 
 /// The operation of each refusal that `Named` answered.
-static NAMED: std::sync::Mutex<Vec<Option<api::Operation>>> = std::sync::Mutex::new(vec![]);
+static NAMED: std::sync::Mutex<Vec<Option<ops::Operation>>> = std::sync::Mutex::new(vec![]);
 
 /// A catalog that records the operation of each refusal.
 struct Named;
@@ -364,7 +364,7 @@ async fn a_rejection_names_its_operation() {
         let req = new_request("GET", path.to_owned(), vec![]).unwrap();
         service.handle(req).await;
     }
-    assert_eq!(*NAMED.lock().unwrap(), [Some(api::Operation::GetProduct), None]);
+    assert_eq!(*NAMED.lock().unwrap(), [Some(ops::Operation::GetProduct), None]);
 }
 
 // ANCHOR: signed-body
@@ -493,7 +493,7 @@ async fn a_count_goes_on_after_a_panic() {
     .join()
     .unwrap_err();
     let service = api::Server::new(Shop::default())
-        .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
+        .operation_layer(count_by_operation::<ops::Operation>(Arc::clone(&counts)))
         .into_service();
     let catalog = axum::Router::new().fallback_service(service);
     assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
@@ -505,11 +505,11 @@ async fn a_count_goes_on_after_a_panic() {
 async fn one_tower_layer_serves_any_api() {
     let counts = Counts::default();
     let service = api::Server::new(Shop::default())
-        .operation_layer(count_by_operation::<api::Operation>(Arc::clone(&counts)))
+        .operation_layer(count_by_operation::<ops::Operation>(Arc::clone(&counts)))
         .into_service();
     let catalog = axum::Router::new().fallback_service(service);
     let orders = e2e::v32_scopes::api::Server::new(Orders)
-        .operation_layer(count_by_operation::<e2e::v32_scopes::api::Operation>(Arc::clone(&counts)))
+        .operation_layer(count_by_operation::<e2e::v32_scopes::api::operations::Operation>(Arc::clone(&counts)))
         .into_service();
     assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
     let mut req = new_request("GET", "/orders".to_owned(), vec![]).unwrap();

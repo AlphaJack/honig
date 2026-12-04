@@ -113,6 +113,18 @@ impl OidcScope {
         }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    Public,
+    Me,
+    ListDeals,
+    Read,
+    Write,
+    Checkout,
+    Login,
+    Cert,
+    Oidc,
+}
 pub mod public {
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";

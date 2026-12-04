@@ -54,7 +54,9 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
             pub const SERVERS: &[::honig::ServerUrl] = &[#(#urls),*];
         }
     });
-    quote! { #header #servers #security #scopes #(#mods)* #responses #tags }
+    let paths: Vec<&Operation> = api.http.operations.iter().filter(|o| super::shared::is_path(o)).collect();
+    let operation = (!paths.is_empty()).then(|| super::server::operation_type(&format_ident!("Operation"), &paths));
+    quote! { #header #servers #security #scopes #operation #(#mods)* #responses #tags }
 }
 
 /// Returns the descriptions of the servers as a numbered list. The number is the index into `SERVERS`.

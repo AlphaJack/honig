@@ -6,6 +6,10 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
         variables: &[],
     },
 ];
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    GetCertificate,
+}
 /// The certificate of analysis of a batch of honey, as PDF
 pub mod get_certificate {
     pub const METHOD: &str = "GET";

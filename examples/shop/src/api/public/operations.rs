@@ -116,6 +116,23 @@ impl AccountScope {
         }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    ListProducts,
+    GetProduct,
+    Authorize,
+    Token,
+    AuthorizeDevice,
+    CreateAccount,
+    SignIn,
+    SignOut,
+    ListDeals,
+    Checkout,
+    ListOrders,
+    OrderEvents,
+    CancelOrder,
+    SetGiftNote,
+}
 pub mod list_products {
     use super::super::types;
     pub const METHOD: &str = "GET";
