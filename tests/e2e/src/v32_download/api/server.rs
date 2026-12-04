@@ -34,13 +34,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::replace_manifest::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    GetExport,
-    GetThumbnail,
-    GetManifest,
-    ReplaceManifest,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

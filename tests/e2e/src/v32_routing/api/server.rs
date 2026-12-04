@@ -69,19 +69,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::mix_var_tail::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    SearchOrders,
-    UpdateOrder,
-    StatusAt,
-    StatusByKey,
-    LatestMeta,
-    FileRaw,
-    FileExt,
-    MixLiteralTail,
-    MixMixedTail,
-    MixVarTail,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

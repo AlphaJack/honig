@@ -11,6 +11,19 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
         variables: &[],
     },
 ];
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    SearchOrders,
+    UpdateOrder,
+    StatusAt,
+    StatusByKey,
+    LatestMeta,
+    FileRaw,
+    FileExt,
+    MixLiteralTail,
+    MixMixedTail,
+    MixVarTail,
+}
 pub mod search_orders {
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/search";

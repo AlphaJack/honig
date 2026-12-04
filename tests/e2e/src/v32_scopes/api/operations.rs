@@ -49,6 +49,14 @@ impl BearerScope {
         }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    ListOrders,
+    CreateOrder,
+    ListRefunds,
+    CreateRefund,
+    Open,
+}
 pub mod list_orders {
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";

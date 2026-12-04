@@ -169,7 +169,7 @@ fn each_scheme_hands_the_operation_its_typed_credential() {
         }
         let requirements: &[&[Requirement]] = &[&[(scheme, &[])]];
         let satisfied = check_auth(req.headers(), &[], requirements).unwrap_or_else(|| panic!("{scheme:?} satisfied"));
-        let ctx = api::Context::new(&req, api::Operation::ListProducts, satisfied);
+        let ctx = api::Context::new(&req, ops::Operation::ListProducts, satisfied);
         assert_eq!(credentials(&ctx), [want], "{scheme:?}");
     }
 }

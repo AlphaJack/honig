@@ -13,10 +13,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::get_subscription::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    GetSubscription,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

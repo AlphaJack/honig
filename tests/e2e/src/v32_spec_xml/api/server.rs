@@ -91,22 +91,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<ops::xml_with_null_values::Response, ::honig::ApiError>,
     > + Send;
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Operation {
-    NoXmlObject,
-    NoXmlObjectArray,
-    XmlAttributePrefixAndNamespace,
-    XmlArrayItemNames,
-    XmlArrayNameWithoutWrapper,
-    XmlArrayWrapped,
-    XmlArrayWrappedItemNames,
-    XmlArrayWrappedRenamed,
-    ElementsWithAttributesAndText,
-    ReferencedElementWithCdata,
-    OrderedElements,
-    OrderedElementsAndText,
-    XmlWithNullValues,
-}
+use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

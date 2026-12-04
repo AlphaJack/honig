@@ -65,6 +65,21 @@ impl StaffScope {
         }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Operation {
+    ListProducts,
+    CreateProduct,
+    CreateExport,
+    ExportProducts,
+    StreamProductEvents,
+    GetProduct,
+    DeleteProduct,
+    GetProductPhoto,
+    PutProductPhoto,
+    ImportProducts,
+    PutLabel,
+    ReportStock,
+}
 pub mod list_products {
     use super::super::types;
     pub const METHOD: &str = "GET";

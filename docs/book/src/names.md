@@ -25,7 +25,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 | A callback | A function for its URL, an operation named after the callback, and a variant of `api::webhooks::Webhook`. The operation comes first when two operations declare a callback of one name | `callbacks::export_ready_url`, `export_ready`, `Webhook::ExportReady` |
 | A webhook | An operation and a variant of `api::webhooks::Webhook` named after it | `new_product`, `Webhook::NewProduct` |
 | The receiving side of webhooks and callbacks | The module `api::webhooks`, with the names of the main side | `webhooks::Api`, `webhooks::Context`, `webhooks::serve` |
-| Every operation | A variant of the enum `api::Operation` | `getProduct` is `GetProduct` |
+| Every operation | A variant of the enum `ops::Operation` | `getProduct` is `GetProduct` |
 
 ## Schemas
 
