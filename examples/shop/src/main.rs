@@ -13,9 +13,15 @@ static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 // ANCHOR_END: allocator
 
 #[tokio::main]
-async fn main() -> Result<(), shop::cli::Failure> {
+async fn main() -> std::process::ExitCode {
     let stop = async {
         tokio::signal::ctrl_c().await.ok();
     };
-    shop::cli::run(std::env::args(), &mut std::io::stdout(), stop).await
+    match shop::cli::run(std::env::args(), &mut std::io::stdout(), stop).await {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("Error: {e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
 }

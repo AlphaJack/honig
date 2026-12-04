@@ -301,14 +301,13 @@ fn main_code(served: bool, called: bool) -> String {
 }
 
 /// The operation that a client calls as an example: the first that needs no parameter, else the first. Its name, the
-/// arguments of its `Params::new`, whether its client method takes `Params`, the first variant of its `Response` and
-/// whether that has others.
+/// arguments of its `Params::new`, whether its client method takes `Params` and whether its `Response` has
+/// `into_result`, which only an operation with a success response has.
 struct Example {
     op: syn::Ident,
     args: Vec<String>,
     takes_params: bool,
-    success: Option<syn::Variant>,
-    others: bool,
+    into_result: bool,
 }
 
 impl Example {
@@ -345,37 +344,14 @@ impl Example {
             }
             _ => None,
         })?;
-        let response = items.iter().find_map(|i| match i {
-            Item::Enum(e) if e.ident == "Response" => Some(e),
-            _ => None,
-        });
         // An operation whose `Params` has no field is called without an argument.
         let takes_params =
             items.iter().any(|i| matches!(i, Item::Struct(s) if s.ident == "Params" && !s.fields.is_empty()));
-        Some(Self {
-            op: m.ident.clone(),
-            args,
-            takes_params,
-            success: response.and_then(|e| e.variants.first().cloned()),
-            others: response.is_some_and(|e| e.variants.len() > 1),
-        })
-    }
-
-    /// The `match` arms of the response: the success prints its body, any other response fails.
-    fn arms(&self) -> TokenStream {
-        let op = &self.op;
-        let success = self.success.as_ref().map(|v| {
-            let name = &v.ident;
-            let has_body = matches!(&v.fields, Fields::Named(f) if f.named.iter().any(|f| f.ident.as_ref().is_some_and(|i| i == "body")));
-            match &v.fields {
-                Fields::Unnamed(_) => quote::quote!(ops::#op::Response::#name(body) => println!("{body:?}"),),
-                Fields::Named(_) if has_body => quote::quote!(ops::#op::Response::#name { body, .. } => println!("{body:?}"),),
-                Fields::Named(_) => quote::quote!(ops::#op::Response::#name { .. } => println!("done"),),
-                Fields::Unit => quote::quote!(ops::#op::Response::#name => println!("done"),),
-            }
+        let into_result = items.iter().any(|i| match i {
+            Item::Impl(imp) => imp.items.iter().any(|f| matches!(f, syn::ImplItem::Fn(f) if f.sig.ident == "into_result")),
+            _ => false,
         });
-        let other = self.others.then(|| quote::quote!(other => return Err(format!("{other:?}").into()),));
-        quote::quote!(#success #other)
+        Some(Self { op: m.ident.clone(), args, takes_params, into_result })
     }
 }
 
@@ -397,24 +373,29 @@ fn credential_method(client: &syn::File) -> Option<syn::Ident> {
 /// Returns `client.rs`: `run` connects and calls the example operation once.
 fn client_code(client: &syn::File, operations: &syn::File, base: &str, blocking: bool) -> String {
     let Some(example) = Example::of(operations) else { return String::new() };
-    let (op, arms) = (&example.op, example.arms());
+    let op = &example.op;
     let args = example.args.iter().map(|a| quote::quote!(todo!(#a)));
     let params = example.takes_params.then(|| quote::quote!(ops::#op::Params::new(#(#args),*)));
-    let (key_arg, key_param, with_key) = match credential_method(client) {
-        Some(c) => (quote::quote!(, "secret"), quote::quote!(, key: &str), quote::quote!(.#c(key))),
-        None => (TokenStream::new(), TokenStream::new(), TokenStream::new()),
+    let (key_arg, key_param, with_key, key_doc) = match credential_method(client) {
+        Some(c) => {
+            let with_key = quote::quote!(.#c(key));
+            (quote::quote!(, "secret"), quote::quote!(, key: &str), with_key, " with the credential `key`")
+        }
+        None => (TokenStream::new(), TokenStream::new(), TokenStream::new(), ""),
     };
     // `ureq` without `reqwest`: a blocking transport. Its future completes in one poll, so the same `async` code runs.
     let transport = if blocking { "honig::UreqTransport" } else { "honig::ReqwestTransport" };
     let parts = [
+        ("ops", if example.takes_params { "::{self, operations as ops}" } else { "" }.to_owned()),
         ("key_arg", key_arg.to_string()),
+        ("key_doc", key_doc.to_owned()),
         ("key_param", key_param.to_string()),
         ("with_key", with_key.to_string()),
         ("transport", transport.to_owned()),
         ("base", base.to_owned()),
         ("op", op.to_string()),
         ("params", params.map(|p| p.to_string()).unwrap_or_default()),
-        ("arms", arms.to_string()),
+        ("into_result", if example.into_result { ".into_result()?" } else { "" }.to_owned()),
     ];
     unparse(fill(include_str!("template/client.rs"), &parts))
 }
@@ -602,7 +583,7 @@ fn after_keyword(tokens: TokenStream) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{server_code, space_items};
+    use super::{client_code, server_code, space_items};
 
     #[test]
     fn the_server_state_holds_a_database_pool() {
@@ -616,6 +597,47 @@ mod tests {
         );
         assert!(code.contains("api::Server::new(MyApi { db: Db })"), "{code}");
         assert!(code.contains("struct MyApi {\n    db: Db,\n}"), "{code}");
+    }
+
+    #[test]
+    fn the_server_stops_on_ctrl_c() {
+        let code = server_code(
+            &syn::parse_quote!(
+                pub trait Api {}
+            ),
+            &[],
+            &Default::default(),
+            "",
+        );
+        assert!(code.contains(".with_graceful_shutdown(async {\n            tokio::signal::ctrl_c()"), "{code}");
+    }
+
+    /// A response that is no success reaches the caller as the `ClientError` of `into_result`.
+    #[test]
+    fn the_client_fails_with_the_client_error() {
+        let operations = syn::parse_quote!(
+            pub mod get_order {
+                pub struct Params {}
+                impl Params {
+                    pub fn new() -> Self {
+                        Self {}
+                    }
+                }
+                pub enum Response {
+                    Ok(Order),
+                    NotFound,
+                }
+                impl Response {
+                    pub fn into_result(self) -> Result<Order, ::honig::ClientError> {
+                        todo!()
+                    }
+                }
+            }
+        );
+        let code = client_code(&syn::parse_quote!(), &operations, "", false);
+        assert!(code.contains("use crate::api;\n"), "{code}");
+        assert!(code.contains("let success = client.get_order().await?.into_result()?;"), "{code}");
+        assert!(!code.contains("Failure") && !code.contains("credential"), "{code}");
     }
 
     #[test]
@@ -694,7 +716,7 @@ impl Api for MyApi {
              honig = {{ path = {:?}, features = [\"axum\", \"reqwest\", {}] }}\n\
              axum = {{ version = \"0.8\", default-features = false, features = [\"http1\", \"tokio\"] }}\n\
              serde = {{ version = \"1\", features = [\"derive\"] }}\nserde_json = \"1\"\n\
-             tokio = {{ version = \"1\", features = [\"macros\", \"net\", \"rt-multi-thread\"] }}\n",
+             tokio = {{ version = \"1\", features = [\"macros\", \"net\", \"rt-multi-thread\", \"signal\"] }}\n",
             honig.display().to_string(),
             needed.join(", ")
         );

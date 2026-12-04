@@ -68,7 +68,7 @@ pub async fn run(
     args: impl IntoIterator<Item = String>,
     out: &mut (impl Write + Send),
     shutdown: impl Future<Output = ()> + Send + 'static,
-) -> Result<(), Failure> {
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let cli = Cli::parse_from(args);
     let token = cli.token;
     let client = connect(&cli.addr, token.as_deref().unwrap_or(crate::TOKEN))?;
@@ -102,10 +102,10 @@ pub async fn run(
             let added = add(&client, product).await?;
             print(out, &added)?;
         }
-        Command::Get { id } => {
-            let product = get(&client, id).await?;
-            print(out, &product)?;
-        }
+        Command::Get { id } => match get(&client, id).await? {
+            Some(product) => print(out, &product)?,
+            None => return Err("no such product".into()),
+        },
     }
     Ok(())
 }
@@ -156,46 +156,36 @@ fn connect(addr: &str, token: &str) -> Result<api::Client, api::ClientError> {
 // ANCHOR_END: client
 
 /// Returns at most `limit` products.
-async fn list(client: &api::Client, limit: Option<types::ListProductsLimit>) -> Result<Vec<types::Product>, Failure> {
+async fn list(
+    client: &api::Client,
+    limit: Option<types::ListProductsLimit>,
+) -> Result<Vec<types::Product>, api::ClientError> {
     let params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
-    match client.list_products(params).await? {
-        ops::list_products::Response::Ok { body, .. } => Ok(body),
-        ops::list_products::Response::Default { status, body } => Err(answer(status.as_u16(), &body).into()),
-    }
+    Ok(client.list_products(params).await?.into_result()?.body)
 }
 
 /// Adds `product` to the catalog and returns it as the server stored it, with its ID.
-async fn add(client: &api::Client, product: types::ProductRequest) -> Result<types::Product, Failure> {
-    match client.create_product(ops::create_product::Params::new(product)).await? {
-        ops::create_product::Response::Created(product) => Ok(product),
-        ops::create_product::Response::Forbidden(error) => Err(error.message.into()),
-        ops::create_product::Response::Default { status, body } => Err(answer(status.as_u16(), &body).into()),
-    }
+async fn add(client: &api::Client, product: types::ProductRequest) -> Result<types::Product, api::ClientError> {
+    client.create_product(ops::create_product::Params::new(product)).await?.into_result()
 }
 
 // ANCHOR: get
-/// Any error of a command: a failed call, or a response that is not the success.
-pub type Failure = Box<dyn std::error::Error + Send + Sync>;
-
-/// Returns the product with this ID.
-async fn get(client: &api::Client, id: i64) -> Result<types::Product, Failure> {
+/// Returns the product with this ID, `None` when there is none.
+async fn get(client: &api::Client, id: i64) -> Result<Option<types::Product>, api::ClientError> {
     match client.get_product(ops::get_product::Params::new(id)).await? {
-        ops::get_product::Response::Ok { body, .. } => Ok(body),
-        ops::get_product::Response::NotFound(error) => Err(error.message.into()),
+        ops::get_product::Response::Ok { body, .. } => Ok(Some(body)),
+        ops::get_product::Response::NotFound(_) => Ok(None),
         // This call sends no `If-None-Match`: the client refuses a `304` to it as an unexpected status.
-        ops::get_product::Response::NotModified { .. } => Err("not modified".into()),
+        not_modified @ ops::get_product::Response::NotModified { .. } => {
+            Err(api::ClientError::ErrorResponse { status: 304, response: Box::new(not_modified) })
+        }
     }
 }
 // ANCHOR_END: get
 
 /// Writes `value` as JSON.
-fn print(out: &mut impl Write, value: &impl serde::Serialize) -> Result<(), Failure> {
+fn print(out: &mut impl Write, value: &impl serde::Serialize) -> std::io::Result<()> {
     let json = serde_json::to_string_pretty(value)?;
     writeln!(out, "{json}")?;
     Ok(())
-}
-
-/// An error that the server answered with.
-fn answer(status: u16, error: &types::Error) -> String {
-    format!("{status}: {}", error.message)
 }
