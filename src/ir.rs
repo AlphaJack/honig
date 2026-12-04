@@ -85,7 +85,7 @@ pub(crate) fn build_with(
     crates: &[String],
     lenient: bool,
 ) -> Api {
-    dialects(&doc.root, "", "", diags);
+    dialects(&doc.root, diags);
     // `$dynamicRef` generics become one specialized schema per binding site.
     let special = dynamic::monomorphize(doc);
     let doc = special.as_ref().unwrap_or(doc);
@@ -185,37 +185,21 @@ fn known_dialect(uri: &str) -> bool {
 
 /// Warns about a `jsonSchemaDialect` or `$schema` that the generator does not support.
 /// Also warn about `$vocabulary`. Schemas are always interpreted with the OAS dialect.
-fn dialects(v: &serde_json::Value, ptr: &str, parent: &str, diags: &mut Diagnostics) {
-    match v {
-        serde_json::Value::Object(o) => {
-            for key in ["jsonSchemaDialect", "$schema"].iter().filter(|k| ptr.is_empty() || **k == "$schema") {
-                if let Some(uri) = o.get(*key).and_then(serde_json::Value::as_str).filter(|u| !known_dialect(u)) {
-                    diags.warning(
-                        crate::json::join(ptr, key),
-                        format!("dialect `{uri}` is not supported: schemas are interpreted with the OpenAPI dialect (JSON Schema 2020-12)"),
-                    );
-                }
-            }
-            if o.contains_key("$vocabulary") {
+fn dialects(root: &serde_json::Value, diags: &mut Diagnostics) {
+    crate::json::each_object(root, "", "", &mut |o, ptr| {
+        for key in ["jsonSchemaDialect", "$schema"].iter().filter(|k| ptr.is_empty() || **k == "$schema") {
+            if let Some(uri) = o.get(*key).and_then(serde_json::Value::as_str).filter(|u| !known_dialect(u)) {
                 diags.warning(
-                    crate::json::join(ptr, "$vocabulary"),
-                    "`$vocabulary` is not applied: schemas are interpreted with every OpenAPI dialect keyword",
+                    crate::json::join(ptr, key),
+                    format!("dialect `{uri}` is not supported: schemas are interpreted with the OpenAPI dialect (JSON Schema 2020-12)"),
                 );
             }
-            for (k, c) in o {
-                if !crate::json::is_data(parent, k) {
-                    dialects(c, &crate::json::join(ptr, k), k, diags);
-                }
-            }
         }
-        serde_json::Value::Array(a) => {
-            for (i, c) in a.iter().enumerate() {
-                dialects(c, &format!("{ptr}/{i}"), parent, diags);
-            }
+        if o.contains_key("$vocabulary") {
+            diags.warning(
+                crate::json::join(ptr, "$vocabulary"),
+                "`$vocabulary` is not applied: schemas are interpreted with every OpenAPI dialect keyword",
+            );
         }
-        serde_json::Value::Null
-        | serde_json::Value::Bool(_)
-        | serde_json::Value::Number(_)
-        | serde_json::Value::String(_) => {}
-    }
+    });
 }

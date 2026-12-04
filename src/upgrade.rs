@@ -88,23 +88,8 @@ fn yaml11_booleans(o: &mut serde_json::Map<String, Value>, ptr: &str, diags: &mu
 }
 
 /// Applies [`yaml11_booleans`] to every object of the document except data.
-fn normalize_booleans(v: &mut Value, ptr: &str, parent: &str, diags: &mut Diagnostics) {
-    match v {
-        Value::Object(o) => {
-            yaml11_booleans(o, ptr, diags);
-            for (k, c) in o.iter_mut() {
-                if !crate::json::is_data(parent, k) {
-                    normalize_booleans(c, &join(ptr, k), k, diags);
-                }
-            }
-        }
-        Value::Array(a) => {
-            for (i, c) in a.iter_mut().enumerate() {
-                normalize_booleans(c, &format!("{ptr}/{i}"), parent, diags);
-            }
-        }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
-    }
+fn normalize_booleans(v: &mut Value, diags: &mut Diagnostics) {
+    crate::json::each_object_mut(v, "", "", &mut |o, ptr| yaml11_booleans(o, ptr, diags));
 }
 
 /// Replaces each `$ref` into `/paths` with a copy of its target in `original`. The upgrade moves such a target (2.0
@@ -135,7 +120,7 @@ fn inline_path_refs(v: &mut Value, original: &Value, inlining: &mut Vec<String>)
 pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<Value> {
     let mut v = value;
     let source = detect(&v, diags)?;
-    normalize_booleans(&mut v, "", "", diags);
+    normalize_booleans(&mut v, diags);
     if matches!(source, Version::V20 | Version::V30) {
         let original = v.clone();
         inline_path_refs(&mut v, &original, &mut vec![]);
