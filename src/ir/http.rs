@@ -184,6 +184,11 @@ pub(crate) enum Status {
     Default,
 }
 
+/// Returns the codes of the range `n`XX: `2` gives 200 to 299.
+pub(crate) const fn range_codes(n: u16) -> std::ops::Range<u16> {
+    n * 100..n * 100 + 100
+}
+
 /// One documented response.
 #[derive(Debug, Clone)]
 pub(crate) struct ResponseHeader {

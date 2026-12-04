@@ -692,7 +692,8 @@ fn response_arm(
             quote!(#c)
         }
         Status::Range(n) => {
-            let (lo, hi) = (code(n * 100), code(n * 100 + 100));
+            let codes = crate::ir::http::range_codes(n);
+            let (lo, hi) = (code(codes.start), code(codes.end));
             quote!(s if (#lo..#hi).contains(&s))
         }
         Status::Default => quote!(_),
@@ -828,7 +829,8 @@ fn dispatch(
                 Some(quote!(status == #c))
             }
             Status::Range(n) => {
-                let (lo, hi) = (code(n * 100), code(n * 100 + 100));
+                let codes = crate::ir::http::range_codes(n);
+                let (lo, hi) = (code(codes.start), code(codes.end));
                 Some(quote!((#lo..#hi).contains(&status)))
             }
             Status::Default => None,
