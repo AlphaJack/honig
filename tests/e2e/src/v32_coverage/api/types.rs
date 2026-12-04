@@ -5225,11 +5225,11 @@ impl AddNoteCreatedXTags {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Not;
-impl Not {
+pub struct ProductTagsContains;
+impl ProductTagsContains {
     pub const VALUE: &'static str = "vip";
 }
-::honig::const_impls!(Not, VALUE);
+::honig::const_impls!(ProductTagsContains, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JarIf {
     Object(JarIfObject),
@@ -6349,7 +6349,10 @@ impl ProductTags {
             );
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not>()).count();
+                let hits = items
+                    .iter()
+                    .filter(|item| item.matches::<ProductTagsContains>())
+                    .count();
                 if hits > 1 {
                     ::honig::__private::violation(
                         out,

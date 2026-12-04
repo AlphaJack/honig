@@ -1517,12 +1517,11 @@ fn each_diagnostic_points_at_its_keyword() {
         json!({"schemas": {"A": {"type": "object", "properties": {"x": {"type": "array", "items": {"$ref": x}}}}}});
     let (_, w) = common::build(&doc(&json!({}), &looped), &[]);
     failed.extend((!(w.iter().any(|m| m.contains("refers back to itself")))).then_some("cycle"));
-    // An `if` without `type` only answers whether a value matches: no warning, and none at a pointer outside the
-    // description.
+    // An `if` without `type` only answers whether a value matches: no warning.
     let cond = json!({"schemas": {"C": {"oneOf": [{"type": "object"}, {"type": "string"}],
         "if": {"properties": {"a": {"const": 1}}, "minProperties": 0}, "then": {"required": ["b"]}}}});
     let (_, w) = common::build(&doc(&json!({}), &cond), &[]);
-    failed.extend((!(w.iter().all(|m| !m.contains("x-honig-not")))).then_some("queued if"));
+    failed.extend((!w.is_empty()).then_some("queued if"));
     assert!(failed.is_empty(), "{failed:?}");
 }
 
