@@ -28,6 +28,16 @@ pub(crate) fn validate_as(doc: &OpenApi, resolved: &Doc, version: Version, diags
     for (ptr, message) in super::schema_rules::errors(&resolved.root) {
         diags.error(&ptr, message);
     }
+    for (ptr, message) in super::schema_rules::unicode_only(&resolved.root) {
+        if matches!(version, Version::V20 | Version::V30) {
+            diags.warning(
+                &ptr,
+                format!("{message}. It is read without, as ECMA-262 5.1, which OAS 2.0 and 3.0 ask for"),
+            );
+        } else {
+            diags.error(&ptr, message);
+        }
+    }
 }
 
 /// Returns the error for an `operationId` that the operation at `prev` uses too, with the two ways to rename one.

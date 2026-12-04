@@ -7,24 +7,31 @@ use serde_json::Value;
 pub(crate) fn errors(root: &Value) -> Vec<(String, String)> {
     let mut out = super::unsatisfiable::found(root);
     out.extend(super::enum_type::found(root));
-    out.extend(crate::walk::findings(root, uncompilable_patterns));
+    out.extend(crate::walk::findings(root, |s, ptr, out| patterns(s, ptr, out, false)));
     out
 }
 
-/// Returns why `pattern` cannot be checked as its author meant. Generated code compiles it with `regress` as ECMA-262
-/// with the `u` flag, as JSON Schema asks, or else without it. That fallback is right only when both readings agree:
-/// when all that Unicode mode refuses is an escape of punctuation that needs none, such as `\_` or `\:`. `None` when
-/// the pattern is fine.
-fn pattern_error(pattern: &str) -> Option<String> {
+/// Returns (pointer, message) for each pattern of `root` that compiles only without Unicode mode and reads another way
+/// there. Such a pattern is right in a description written for OAS 2.0 or 3.0, which ask for ECMA-262 5.1, a dialect
+/// without Unicode mode; in a later one it is an error.
+pub(crate) fn unicode_only(root: &Value) -> Vec<(String, String)> {
+    crate::walk::findings(root, |s, ptr, out| patterns(s, ptr, out, true))
+}
+
+/// Returns why `pattern` cannot be checked as its author meant, and whether it compiles without Unicode mode. Generated
+/// code compiles it with `regress` as ECMA-262 with the `u` flag, as JSON Schema asks, or else without it. That
+/// fallback is right when both readings agree: when all that Unicode mode refuses is an escape of punctuation that
+/// needs none, such as `\_` or `\:`. `None` when the pattern is fine.
+fn pattern_error(pattern: &str) -> Option<(String, bool)> {
     let unicode = regress::Regex::with_flags(pattern, "u").err()?;
     if let Err(e) = regress::Regex::new(pattern) {
-        return Some(format!("is not an ECMA-262 regular expression ({e})"));
+        return Some((format!("is not an ECMA-262 regular expression ({e})"), false));
     }
     if regress::Regex::with_flags(&without_needless_escapes(pattern), "u").is_ok() {
         return None;
     }
     let differs = differs(pattern).unwrap_or_else(|| format!("Unicode mode refuses it ({unicode})"));
-    Some(format!("reads another way without Unicode mode, the only mode that compiles it: {differs}"))
+    Some((format!("reads another way without Unicode mode, the only mode that compiles it: {differs}"), true))
 }
 
 /// The longest escape of ECMA-262.
@@ -101,14 +108,17 @@ fn differs(pattern: &str) -> Option<String> {
     None
 }
 
-/// Pushes an error for each `pattern` and `patternProperties` key of `s` that does not compile: a type that claims a
-/// pattern it cannot check would accept every value.
-fn uncompilable_patterns(s: &crate::walk::Obj, ptr: &str, out: &mut Vec<(String, String)>) {
+/// Pushes each `pattern` and `patternProperties` key of `s` that does not compile in Unicode mode: a type that claims a
+/// pattern it cannot check would accept every value. With `unicode_only`, only those that compile without it; else
+/// the others.
+fn patterns(s: &crate::walk::Obj, ptr: &str, out: &mut Vec<(String, String)>, unicode_only: bool) {
     let own = s.get("pattern").and_then(Value::as_str).map(|p| (crate::json::join(ptr, "pattern"), p));
     let keys = s.get("patternProperties").and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys);
     let keys = keys.map(|p| (crate::json::join(&crate::json::join(ptr, "patternProperties"), p), p.as_str()));
     for (at, p) in own.into_iter().chain(keys) {
-        if let Some(e) = pattern_error(p) {
+        if let Some((e, compiles)) = pattern_error(p)
+            && compiles == unicode_only
+        {
             out.push((at, format!("pattern `{p}` {e}")));
         }
     }

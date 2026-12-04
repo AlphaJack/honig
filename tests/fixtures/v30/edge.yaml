@@ -154,6 +154,8 @@ components:
     Status:
       type: string
       enum: [draft, confirmed, delivered]
+    # ECMA-262 5.1, as OAS 3.0 asks: `\000` is a character, which Unicode mode refuses. No control character.
+    Note: {type: string, pattern: '^[^\000-\037]+$'}
     Money:
       type: object
       required: [amountCents, currency]

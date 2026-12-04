@@ -8,6 +8,36 @@ pub enum Status {
 ::honig::str_enum_impls!(
     Status { Confirmed => "confirmed", Delivered => "delivered", Draft => "draft" }
 );
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct Note(pub(super) String);
+impl Note {
+    pub const PATTERN: &'static str = r"^[^\000-\037]+$";
+}
+impl TryFrom<String> for Note {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_pattern(
+                out,
+                &::honig::InstanceLocation::Root,
+                {
+                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                        r"^[^\000-\037]+$",
+                    );
+                    &RE
+                },
+                value.as_str(),
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_str_impls!(Note);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Money {
