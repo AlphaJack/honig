@@ -910,10 +910,10 @@ fn links_read_pointers_requests_and_constants() {
     let limit = types::ListProductsLimit::try_from(25).unwrap();
     let request = ops::list_products::Params { limit: Some(limit), ..Default::default() };
     let body = json!([{"id": 3}]);
-    assert_eq!(ops::list_products::links::First::new(&request, &body).product_id, Some(3));
-    let again = ops::list_products::links::Again::new(&request, &body);
+    assert_eq!(ops::list_products::links::first(&body).map(|p| p.product_id), Some(3));
+    let again = ops::list_products::links::again(&request);
     assert_eq!((again.limit, again.empty.as_deref()), (Some(limit), Some("all")));
-    assert_eq!(ops::list_products::links::First::new(&request, &json!([])).product_id, None);
+    assert_eq!(ops::list_products::links::first(&json!([])), None);
 }
 
 /// A union decodes a value that no typed branch accepts only when a branch accepts any value.

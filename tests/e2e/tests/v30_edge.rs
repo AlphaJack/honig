@@ -23,10 +23,17 @@ fn link_request_body_is_typed_after_the_target() {
         "total": {"amountCents": 9007199254740993_i64, "currency": "EUR"},
         "vehicle": {"kind": "van", "cargoLitres": 900}
     });
-    let request = ops::get_order::Params { order_id: "00000000-0000-0000-0000-000000000000".parse().unwrap() };
-    let again = ops::get_order::links::Reorder::new(&request, &body);
+    let response: types::Order = serde_json::from_value(serde_json::json!({
+        "id": "00000000-0000-0000-0000-000000000000",
+        "createdAt": "2024-01-01T00:00:00Z",
+        "status": body["status"],
+        "total": body["total"],
+        "vehicle": body["vehicle"]
+    }))
+    .unwrap();
+    let again = ops::get_order::links::reorder(&response).expect("the response body becomes the new request body");
     // The target's request body type: `readOnly` `id` and `createdAt` are not part of it.
-    let order: types::OrderRequest = again.body.expect("the response body becomes the new request body");
+    let order: types::OrderRequest = again.body;
     assert_eq!(order.total.amount_cents, 9_007_199_254_740_993, "int64 beyond 2^53 survives");
     // `oneOf` accepts exactly one branch: `Vehicle` is checked, and `as_ref` returns its variants.
     assert_matches!(order.vehicle.as_ref(), types::VehicleVariants::Van(_));

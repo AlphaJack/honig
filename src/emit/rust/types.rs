@@ -14,7 +14,7 @@ use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::Name;
 use crate::ir::types::{Access, Checked, Field, Format, Kind, Struct, Ty, TypeDef, TypeId};
 
-mod access;
+pub(crate) mod access;
 mod defaults;
 mod enums;
 mod from_request;

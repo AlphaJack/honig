@@ -470,18 +470,15 @@ pub mod get_order {
     pub mod links {
         use super::super::super::types;
         /// Place the same order again.
-        #[derive(Debug, Clone, Default, PartialEq, Eq)]
-        pub struct Reorder {
-            pub body: Option<types::OrderRequest>,
-        }
-        impl Reorder {
-            #[must_use]
-            pub fn new(_request: &super::Params, body: &serde_json::Value) -> Self {
-                Self {
-                    body: (body.pointer("").cloned())
-                        .and_then(::honig::__private::link_value),
-                }
-            }
+        #[must_use]
+        pub fn reorder(
+            response: &types::Order,
+        ) -> Option<super::super::create_order::Params> {
+            let body = serde_json::to_value(response).unwrap_or_default();
+            Some(super::super::create_order::Params {
+                body: (body.pointer("").cloned())
+                    .and_then(::honig::__private::link_value)?,
+            })
         }
     }
 }

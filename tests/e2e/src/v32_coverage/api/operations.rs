@@ -462,41 +462,31 @@ pub mod list_products {
         }
     }
     pub mod links {
-        use super::super::super::types;
+        pub const FIRST_SERVER: &str = "https://products.example.com";
         /// First product
-        #[derive(Debug, Clone, Default, PartialEq, Eq)]
-        pub struct First {
-            pub product_id: Option<i64>,
-        }
-        impl First {
-            pub const SERVER: &'static str = "https://products.example.com";
-            #[must_use]
-            pub fn new(_request: &super::Params, body: &serde_json::Value) -> Self {
-                Self {
-                    product_id: (body.pointer("/0/id").cloned())
-                        .and_then(::honig::__private::link_value),
-                }
-            }
+        #[must_use]
+        pub fn first(
+            response: &serde_json::Value,
+        ) -> Option<super::super::get_product::Params> {
+            let body = response;
+            Some(super::super::get_product::Params {
+                product_id: (body.pointer("/0/id").cloned())
+                    .and_then(::honig::__private::link_value)?,
+            })
         }
         /// The same page size
-        #[derive(Debug, Clone, Default, PartialEq, Eq)]
-        pub struct Again {
-            pub limit: Option<types::ListProductsLimit>,
-            pub empty: Option<String>,
-        }
-        impl Again {
-            #[must_use]
-            pub fn new(request: &super::Params, _body: &serde_json::Value) -> Self {
-                Self {
-                    limit: (serde::Serialize::serialize(
-                            &request.limit,
-                            serde_json::value::Serializer,
-                        )
-                        .ok())
-                        .and_then(::honig::__private::link_value),
-                    empty: (Some(serde_json::Value::String("all".to_owned())))
-                        .and_then(::honig::__private::link_value),
-                }
+        #[must_use]
+        pub fn again(request: &super::Params) -> super::super::list_products::Params {
+            super::super::list_products::Params {
+                limit: request.limit,
+                tags: None,
+                filter: None,
+                session: None,
+                x_rate: None,
+                empty: (Some(serde_json::Value::String("all".to_owned())))
+                    .and_then(::honig::__private::link_value),
+                x_trace: None,
+                media: super::super::list_products::Media::ALL[0],
             }
         }
     }

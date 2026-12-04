@@ -1183,16 +1183,15 @@ fn linked(params: &Value) -> Value {
 fn every_runtime_expression_form_reaches_a_value_source() {
     for e in EXPRESSIONS {
         let ops = squash(&operations_of(&linked(&json!({"v": e}))));
-        let init =
-            ops.split("Self{v:").nth(1).map(|r| r.split_once("},").map_or(r, |(head, _)| head)).unwrap_or_default();
-        assert!(!init.starts_with("None"), "{e} is never evaluated: {init}");
+        let init = ops.split("take::Params{v:").nth(1).and_then(|r| r.split_once("}}}")).map_or("", |(head, _)| head);
+        assert!(!init.is_empty() && !init.starts_with("None"), "{e} is never evaluated: {ops}");
         let static_source = e.starts_with("$request.path.")
             || e.starts_with("$request.query.")
             || e.starts_with("$request.header.")
             || e.starts_with("$response.body");
         if !static_source {
             assert!(init.contains(&format!("exchange.eval(\"{e}\")")), "{e}: {init}");
-            assert!(ops.contains("pubfnfrom_exchange("), "{e} needs the exchange");
+            assert!(ops.contains("exchange:&::honig::Exchange<'_>"), "{e} needs the exchange");
         }
     }
 }

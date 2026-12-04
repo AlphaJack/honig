@@ -334,109 +334,241 @@ pub(crate) fn expression_source(op: &Operation, text: &str, body: bool) -> (Toke
     (quote!(exchange.eval(#e)), LinkInput::Exchange)
 }
 
-/// Fields of one link struct filled from runtime expressions.
+/// One value of a link for a field of the target's `Params`, and whether it is an `Option`.
+struct LinkValue {
+    expr: TokenStream,
+    optional: bool,
+}
+
+/// What a link function reads.
 #[derive(Default)]
-pub(crate) struct LinkFields<'a> {
-    pub(crate) fields: Vec<TokenStream>,
-    pub(crate) inits: Vec<TokenStream>,
-    pub(crate) inputs: BTreeSet<LinkInput>,
-    pub(crate) tys: Vec<&'a Ty>,
-    pub(crate) uses_types: bool,
+struct LinkReads {
+    inputs: BTreeSet<LinkInput>,
+    /// The response body as JSON: an expression that no typed path reaches reads it.
+    json_body: bool,
 }
 
-impl<'a> LinkFields<'a> {
-    /// Adds `pub <field>: Option<<inner>>` evaluated from `expr`.
-    fn add(&mut self, space: &Space<'_>, op: &Operation, field: &str, inner: &'a Ty, expr: &serde_json::Value) {
-        self.tys.push(inner);
-        self.uses_types |= mentions(inner).0;
-        let (f, t) = (ident(field), ty(space, inner, true));
-        self.fields.push(quote!(pub #f: Option<#t>,));
-        // A string that contains a number or bool (`'0'`) also fills a typed parameter.
-        let (src, inputs) = link_source(op, expr);
-        self.inputs.extend(inputs);
-        self.inits.push(quote!(#f: (#src).and_then(::honig::__private::link_value),));
-    }
-}
-
-/// Returns one link struct: fields for the target's parameters and body.
-pub(crate) fn link_struct<'a>(
+/// Returns the value of `expr` for a field of type `target`: typed where the expression is a request parameter of the
+/// same type or a chain of properties of the response body, else decoded from its JSON.
+fn link_value(
     space: &Space<'_>,
     op: &Operation,
-    l: &'a Link,
-    target: &'a Operation,
-    name: &proc_macro2::Ident,
-    f: &mut LinkFields<'a>,
-) -> TokenStream {
-    for (key, expr) in &l.params {
-        let Some(p) = link_param(target, key) else { continue };
-        let inner = p.ty.non_null();
-        f.add(space, op, &snake(&p.name), inner, expr);
+    body: Option<&Ty>,
+    expr: &serde_json::Value,
+    target: &Ty,
+    reads: &mut LinkReads,
+) -> LinkValue {
+    if let Some(text) = expr.as_str() {
+        if let Some(key) = text.strip_prefix("$request.")
+            && !key.starts_with("body")
+            && let Some(p) = link_param(op, key)
+            && space.expanded(p.ty.non_null()) == space.expanded(target)
+        {
+            reads.inputs.insert(LinkInput::Request);
+            let f = snake_ident(&p.name);
+            let optional = p.ty.is_option();
+            let expr = owned(space, &p.ty, false, quote!(request.#f));
+            return LinkValue { expr, optional };
+        }
+        if let (Some(rest), Some(body)) = (text.strip_prefix("$response.body"), body)
+            && let Some(value) = body_path(space, body, rest.strip_prefix('#').unwrap_or(""), target)
+        {
+            reads.inputs.insert(LinkInput::Body);
+            return value;
+        }
     }
-    // `requestBody`: typed after the linked operation's single-media body.
-    if let (Some(expr), Some(b)) = (&l.request_body, target.body.as_ref().filter(|b| b.contents.len() == 1)) {
-        f.add(space, op, "body", &b.contents[0].ty, expr);
+    let (src, inputs) = link_source(op, expr);
+    reads.json_body |= inputs.contains(&LinkInput::Body);
+    reads.inputs.extend(inputs);
+    LinkValue { expr: quote!((#src).and_then(::honig::__private::link_value)), optional: true }
+}
+
+/// Returns the value at `pointer` in a response body of type `body` when every step is a property of a struct and the
+/// last one has the type `target`. A required property keeps the value; an optional one makes it an `Option`.
+fn body_path(space: &Space<'_>, body: &Ty, pointer: &str, target: &Ty) -> Option<LinkValue> {
+    let mut ty = body;
+    let mut expr = quote!(response);
+    let mut optional = false;
+    for step in pointer.split('/').skip(1) {
+        let step = step.replace("~1", "/").replace("~0", "~");
+        let Ty::Named(id) = space.types.unalias(ty) else { return None };
+        let Kind::Struct(s) = &space.types.defs.get(id.0)?.kind else { return None };
+        let field = s.fields.iter().find(|f| f.wire == step)?;
+        let f = snake_ident(&field.name);
+        let inner = field.ty.non_null();
+        if matches!(inner, Ty::Indirect(_)) {
+            return None;
+        }
+        let maybe = field.ty.is_option();
+        expr = match (optional, maybe) {
+            (false, false) => quote!(#expr.#f),
+            (false, true) => quote!(#expr.#f.as_ref()),
+            (true, false) => quote!(#expr.map(|v| &v.#f)),
+            (true, true) => quote!(#expr.and_then(|v| v.#f.as_ref())),
+        };
+        optional |= maybe;
+        ty = inner;
     }
-    let doc = doc_opt(l.doc.as_deref());
-    let request = ident(if f.inputs.contains(&LinkInput::Request) { "request" } else { "_request" });
-    let body = ident(if f.inputs.contains(&LinkInput::Body) { "body" } else { "_body" });
-    let eq = eq_derive(space, &f.tys);
-    let (fields, inits) = (&f.fields, &f.inits);
-    let server = l.server.as_deref().map(|url| {
-        let url = lit(url);
-        quote! {
-            pub const SERVER: &'static str = #url;
-        }
-    });
-    // Expressions that only the whole exchange answers (`$url`, `$statusCode`,
-    // headers, `$request.body`) need `from_exchange`. `new` leaves them `None`.
-    let ctors = if f.inputs.contains(&LinkInput::Exchange) {
-        quote! {
-            #[must_use]
-            pub fn new(request: &super::Params, body: &serde_json::Value) -> Self {
-                Self::from_exchange(request, body, &::honig::Exchange::default())
-            }
-            #[must_use]
-            pub fn from_exchange(
-                #request: &super::Params,
-                #body: &serde_json::Value,
-                exchange: &::honig::Exchange<'_>,
-            ) -> Self {
-                Self { #(#inits)* }
-            }
-        }
-    } else {
-        quote! {
-            #[must_use]
-            pub fn new(#request: &super::Params, #body: &serde_json::Value) -> Self {
-                Self { #(#inits)* }
-            }
-        }
-    };
-    quote! {
-        #doc
-        #[derive(Debug, Clone, Default, PartialEq, #eq)]
-        pub struct #name {
-            #(#fields)*
-        }
-        impl #name {
-            #server
-            #ctors
-        }
+    if pointer.is_empty() || space.expanded(ty) != space.expanded(target) {
+        return None;
+    }
+    let expr = owned(space, ty, optional, expr);
+    Some(LinkValue { expr, optional })
+}
+
+/// Returns `expr` as an owned value of type `t`: copied where `t` is `Copy`, else cloned. `borrowed`: `expr` is an
+/// `Option` of a reference.
+fn owned(space: &Space<'_>, t: &Ty, borrowed: bool, expr: TokenStream) -> TokenStream {
+    let copy = crate::emit::rust::types::access::is_copy(space, t);
+    match (borrowed, copy) {
+        (false, true) => expr,
+        (false, false) => quote!(#expr.clone()),
+        (true, true) => quote!(#expr.copied()),
+        (true, false) => quote!(#expr.cloned()),
     }
 }
 
-/// Returns `pub mod links`: one struct per response link typed after the parameters of the linked operation.
+/// Returns the field of a value that the link gives: `?` on a missing required value (and sets `some`), `Some` around
+/// a present optional one.
+fn given_init(field: &TokenStream, value: &LinkValue, required: bool, some: &mut bool) -> TokenStream {
+    let expr = &value.expr;
+    match (required, value.optional) {
+        (true, true) => {
+            *some = true;
+            quote!(#field: #expr?,)
+        }
+        (false, false) => quote!(#field: Some(#expr),),
+        _ => quote!(#field: #expr,),
+    }
+}
+
+/// Returns the arguments that the link reads, and the line that turns a typed response body into JSON when the link
+/// reads it as JSON.
+fn link_inputs(
+    space: &Space<'_>,
+    body: Option<&Ty>,
+    reads: &LinkReads,
+    uses_types: &mut bool,
+) -> (Vec<TokenStream>, Option<TokenStream>) {
+    let mut params = vec![];
+    if reads.inputs.contains(&LinkInput::Request) {
+        params.push(quote!(request: &super::Params));
+    }
+    if reads.inputs.contains(&LinkInput::Body) {
+        match body {
+            Some(response) => {
+                let typed = ty(space, response, true);
+                *uses_types |= mentions(response).0;
+                params.push(quote!(response: &#typed));
+            }
+            None => params.push(quote!(response: &serde_json::Value)),
+        }
+    }
+    if reads.inputs.contains(&LinkInput::Exchange) {
+        params.push(quote!(exchange: &::honig::Exchange<'_>));
+    }
+    let json = reads.json_body.then(|| match body {
+        Some(_) => quote!(let body = serde_json::to_value(response).unwrap_or_default();),
+        None => quote!(let body = response;),
+    });
+    (params, json)
+}
+
+/// Returns the function of one link: the `Params` of its target from what the link reads, with an argument for each
+/// required value that the link does not give. `Option<Params>` when a required value may be missing.
+fn link_fn(
+    space: &Space<'_>,
+    op: &Operation,
+    resp: &Resp,
+    link: &Link,
+    target: &Operation,
+    name: &proc_macro2::Ident,
+) -> (TokenStream, bool) {
+    let body = match &resp.contents[..] {
+        [content] => Some(&content.ty),
+        _ => None,
+    };
+    let mut reads = LinkReads::default();
+    let mut uses_types = false;
+    let (mut inits, mut args, mut some) = (vec![], vec![], false);
+    let tm = snake_ident(&target.name);
+    for param in &target.params {
+        let field = snake_ident(&param.name);
+        let given = link.params.iter().find(|(key, _)| link_param(target, key).is_some_and(|q| q.name == param.name));
+        match given {
+            Some((_, expr)) => {
+                let value = link_value(space, op, body, expr, param.ty.non_null(), &mut reads);
+                inits.push(given_init(&quote!(#field), &value, !param.ty.is_option(), &mut some));
+            }
+            None if is_required_param(space, param) => {
+                let typed = ty(space, &param.ty, true);
+                uses_types |= mentions(&param.ty).0;
+                args.push(quote!(#field: #typed));
+                inits.push(quote!(#field,));
+            }
+            None => inits.push(param_init(space, param, &field)),
+        }
+    }
+    if let Some(target_body) = target.body.as_ref() {
+        let single = target_body.contents.len() == 1;
+        let name = body_ty(space, &target_body.contents, "Body");
+        let typed = if single { name } else { quote!(super::super::#tm::#name) };
+        match (&link.request_body, single) {
+            (Some(expr), true) => {
+                let value = link_value(space, op, body, expr, &target_body.contents[0].ty, &mut reads);
+                inits.push(given_init(&quote!(body), &value, target_body.required, &mut some));
+            }
+            _ if target_body.required => {
+                uses_types |= single && mentions(&target_body.contents[0].ty).0;
+                args.push(quote!(body: #typed));
+                inits.push(quote!(body,));
+            }
+            _ => inits.push(quote!(body: None,)),
+        }
+    }
+    inits.extend(part_types_init(target));
+    if chooses_media(target) {
+        inits.push(quote!(media: super::super::#tm::Media::ALL[0],));
+    }
+    let (params, json) = link_inputs(space, body, &reads, &mut uses_types);
+    let doc = doc_opt(link.doc.as_deref());
+    let out = quote!(super::super::#tm::Params);
+    let (ret, value) = if some {
+        (quote!(Option<#out>), quote!(Some(#out { #(#inits)* })))
+    } else {
+        (out.clone(), quote!(#out { #(#inits)* }))
+    };
+    let server = link.server.as_deref().map(|url| {
+        let (konst, url) = (format_ident!("{}_SERVER", name.to_string().to_uppercase()), lit(url));
+        quote!(pub const #konst: &str = #url;)
+    });
+    let all = params.iter().chain(&args);
+    (
+        quote! {
+            #server
+            #doc
+            #[must_use]
+            pub fn #name(#(#all),*) -> #ret {
+                #json
+                #value
+            }
+        },
+        uses_types,
+    )
+}
+
+/// Returns `pub mod links`: one function per response link that returns the `Params` of the linked operation.
 pub(crate) fn links_mod(api: &Api, space: &Space<'_>, op: &Operation) -> Option<TokenStream> {
     let mut taken = BTreeSet::new();
-    let mut structs = vec![];
+    let mut fns = vec![];
     let mut uses_types = false;
     for r in &op.responses {
         for l in &r.links {
             let Some(target) = link_target(api, &l.target) else { continue };
-            let name = format_ident!("{}", pascal(&crate::ir::names::unique(Name::new(&l.name), &mut taken)));
-            let mut f = LinkFields::default();
-            structs.push(link_struct(space, op, l, target, &name, &mut f));
-            uses_types |= f.uses_types;
+            let name = format_ident!("{}", snake(&crate::ir::names::unique(Name::new(&l.name), &mut taken)));
+            let (f, types) = link_fn(space, op, r, l, target, &name);
+            uses_types |= types;
+            fns.push(f);
         }
     }
     let types_import = uses_types.then(|| {
@@ -444,11 +576,11 @@ pub(crate) fn links_mod(api: &Api, space: &Space<'_>, op: &Operation) -> Option<
             use super::super::super::types;
         )
     });
-    (!structs.is_empty()).then(|| {
+    (!fns.is_empty()).then(|| {
         quote! {
             pub mod links {
                 #types_import
-                #(#structs)*
+                #(#fns)*
             }
         }
     })

@@ -89,7 +89,7 @@ fn unboxed(t: &Ty) -> &Ty {
 }
 
 /// Is the generated type of `t` `Copy`: a number, a `bool`, a closed enum, a `const` or a checked number?
-fn is_copy(space: &Space<'_>, t: &Ty) -> bool {
+pub(crate) fn is_copy(space: &Space<'_>, t: &Ty) -> bool {
     match space.types.unalias(t) {
         Ty::Bool
         | Ty::I8
