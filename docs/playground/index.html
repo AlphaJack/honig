@@ -37,19 +37,20 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
-/* Three columns: the search stays in the middle however wide the title and the status get. */
-header { display: grid; grid-template-columns: 1fr minmax(0, 640px) 1fr; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-header .start { display: flex; align-items: center; gap: 16px; }
-header h1 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+/* The header shares the columns of the panes: the search starts where the right pane does. */
+body { --left: 40%; }
+header { display: grid; grid-template-columns: var(--left) 6px minmax(0, 640px) 1fr; align-items: center; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); }
+header .start { display: flex; align-items: center; gap: 16px; padding-left: 16px; min-width: 0; }
+header h1 { font-size: 20px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 header h1 img { width: 22px; height: 22px; }
-header h1 span { color: var(--muted); font-weight: 400; font-size: 14px; }
-header .build { color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
+header .build { color: var(--muted); font-size: 11px; font-family: ui-monospace, monospace; }
 header label { display: flex; align-items: center; gap: 4px; color: var(--muted); cursor: pointer; }
-header .book { color: var(--muted); text-decoration: none; }
-header .book:hover { color: var(--accent); }
+header nav { display: flex; gap: 12px; font-size: 13px; }
+header nav a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+header nav a:hover { color: var(--accent); }
 #stats { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; justify-self: end; }
-header .search { padding: 0; border: 0; }
-main { --left: 40%; flex: 1; display: grid; grid-template-columns: var(--left) 6px 1fr; min-height: 0; }
+header .search { grid-column: 3; padding: 0 0 0 12px; border: 0; }
+main { flex: 1; display: grid; grid-template-columns: var(--left) 6px 1fr; min-height: 0; }
 #split { cursor: col-resize; background: var(--line); }
 #split:hover, #split.drag { background: var(--accent); }
 body.dragging { user-select: none; cursor: col-resize; }
@@ -162,8 +163,8 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 #copy-file[hidden] { display: none; }
 @media (max-width: 800px) {
   .bar { height: auto; padding: 8px 12px; flex-wrap: wrap; }
-  header { grid-template-columns: 1fr auto; }
-  header .search { grid-column: 1 / -1; grid-row: 2; }
+  header { grid-template-columns: 1fr auto; gap: 8px 16px; }
+  header .search { grid-column: 1 / -1; grid-row: 2; padding-left: 16px; }
   main { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; }
   #split { display: none; }
   .pane + .pane { border-top: 1px solid var(--line); }
@@ -175,8 +176,8 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 <body>
 <header>
   <div class="start">
-    <h1><img src="favicon.svg" alt="">Honig <span>Playground</span></h1>
-    <a href="../" class="book">Book</a>
+    <h1><img src="favicon.svg" alt="">Honig Playground</h1>
+    <nav aria-label="Links"><a href="../">Book</a><a href="https://github.com/AlphaJack/honig">Repo</a></nav>
     <span class="build" title="The version and the commit this page was built from">x.y.z (local)</span>
   </div>
   <div class="search"><input type="search" id="search" placeholder="Search generated files"></div>
@@ -369,6 +370,16 @@ function rank(text, needle) {
   return best;
 }
 
+// The words of a name as one lowercase phrase: `BerryDetail` is `berry detail`, so a query for `berry de` finds it.
+function spaced(name) {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_./:]+/g, ' ').toLowerCase();
+}
+
+// Whether every word of the query occurs in the line or in the name of the item that the line belongs to.
+function matches(words, lower, name) {
+  return words.every((w) => lower.includes(w) || name.includes(w));
+}
+
 function show(text, line) {
   $('empty').hidden = text != null;
   $('copy-file').hidden = text == null || !tab.startsWith('yours:');
@@ -426,10 +437,11 @@ function renderList(k) {
   show(items.find((i) => i.name === selected)?.code ?? null);
 }
 
-// Every line of the generated files that contains the query, once per item: `logit_bias` finds the field, its
+// Every line of the generated files that matches the query, once per item: `logit_bias` finds the field, its
 // `serde(rename)` and each type and operation that refers to it. A hit opens its whole file at that line.
 function renderSearch(q) {
-  const needle = q.toLowerCase();
+  const needle = q.toLowerCase().split(/\s+/).join(' ');
+  const words = needle.split(' ');
   const hits = [];
   // Each file is split and lowercased once per run, not once per keystroke.
   search: for (const f of out.files) {
@@ -437,16 +449,17 @@ function renderSearch(q) {
     f.lower ??= f.code.toLowerCase().split('\n');
     const starts = f.items.map((i) => i.line - 1);
     let last = null;
+    f.spaced ??= f.items.map((i) => spaced(i.name));
+    let k = -1;
     for (const [n, l] of f.lines.entries()) {
-      if (!f.lower[n].includes(needle)) continue;
-      let k = starts.length - 1;
-      while (k > 0 && starts[k] > n) k--;
-      const item = f.items[k];
-      const owner = item && starts[k] <= n ? item : null;
+      while (k + 1 < starts.length && starts[k + 1] <= n) k++;
+      const owner = f.items[k] ?? null;
+      if (!matches(words, f.lower[n], owner ? f.spaced[k] : '')) continue;
       const key = `${f.name}:${owner?.name ?? n}`;
       if (key === last) continue;
       last = key;
-      const score = owner?.name.toLowerCase() === needle ? 3 : rank(owner?.name ?? l, needle);
+      const name = owner ? f.spaced[k] : '';
+      const score = owner?.name.toLowerCase() === needle || name === needle ? 3 : rank(owner?.name ?? l, needle) || rank(name, needle);
       hits.push({ key, file: f.name, owner, at: n, line: l.trim(), score });
       if (hits.length === 300) break search;
     }
@@ -839,7 +852,7 @@ $('split').addEventListener('pointerdown', (e) => {
   const move = (ev) => {
     const box = main.getBoundingClientRect();
     const x = Math.min(Math.max(ev.clientX - box.left, 240), box.width - 320);
-    main.style.setProperty('--left', `${x}px`);
+    document.body.style.setProperty('--left', `${x}px`);
   };
   const up = () => {
     $('split').removeEventListener('pointermove', move);
