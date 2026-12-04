@@ -123,7 +123,7 @@ fn a_callback_is_named_after_itself() {
     {
         assert!(server.contains(found), "{found} in {server}");
     }
-    let ops: String = common::file(&files, "operations.rs").split_whitespace().collect();
+    let ops = common::squash(common::file(&files, "operations.rs"));
     assert!(ops.contains("pubfnproduct_created_url(request:&super::Params)->Option<String>"), "{ops}");
     let clash = json!({"productCreated": {"{$request.query.notify}": {"post": hook}}});
     let other = json!({"get": {"operationId": "productCreated", "responses": received}});
@@ -146,9 +146,9 @@ fn one_scheme_alone_is_the_security_value() {
     let files = common::generate(&common::spec("3.2.0", &paths, &schemes), &[], &crate::emit::Options::default())
         .unwrap()
         .files;
-    let ops: String = common::file(&files, "operations.rs").split_whitespace().collect();
+    let ops = common::squash(common::file(&files, "operations.rs"));
     assert!(ops.contains("pubtypeSecurity<A>=<Aassuper::super::server::Api>::Key;"), "{ops}");
-    assert!(ops.contains("pubenumSecurity<A:super::super::server::Api>{Key(A::Key),Token(A::Token),}"), "{ops}");
+    assert!(ops.contains("pubenumSecurity<A:super::super::server::Api>{Key(A::Key),Token(A::Token)}"), "{ops}");
 }
 
 /// A schema of `items` alone, with no `prefixItems`, checks every item from the first: no `.skip(0)`, which clippy
@@ -168,9 +168,9 @@ fn the_webhook_side_is_a_module_with_the_names_of_the_main_side() {
     let mut doc = common::spec("3.2.0", &json!({"/a": {"get": ok}}), &json!({}));
     doc["webhooks"] = json!({"ping": {"post": ok}});
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
-    let root: String = common::file(&files, "mod.rs").split_whitespace().collect();
+    let root = common::squash(common::file(&files, "mod.rs"));
     assert!(root.contains("pubuseserver::{Api,Context,Rejection,Server,webhooks};"), "{root}");
-    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    let server = common::squash(common::file(&files, "server.rs"));
     for item in ["pubmodwebhooks{", "pubtraitApi:", "pubenumWebhook{", "pubfnserve<A:Api>", "pubtypeContext<'a>"] {
         assert!(server.matches(item).count() >= 1, "{item} in {server}");
     }
@@ -191,7 +191,7 @@ fn a_cheap_parameter_default_is_built_at_once() {
     )
     .unwrap()
     .files;
-    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    let server = common::squash(common::file(&files, "server.rs"));
     assert!(server.contains(".or(Some(serde_json::Value::Bool(false)))"), "{server}");
     assert!(server.contains(".or_else(||Some(serde_json::Value::String(\"honey\".to_owned())))"), "{server}");
 }
@@ -209,8 +209,8 @@ fn a_dispatch_chunk_of_one_operation_has_no_match() {
         (0..26).map(|i| (format!("/jars/{i}"), get(format!("jar{i}")))).collect();
     let doc = common::spec("3.2.0", &serde_json::Value::Object(paths), &json!({}));
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
-    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
-    assert!(server.contains("asyncfndispatch_1<A:Api>(api:&A,_:usize,"), "{server}");
+    let server = common::squash(common::file(&files, "server.rs"));
+    assert!(server.contains("asyncfndispatch_1<A:Api>(api:&A,_:usize"), "{server}");
     assert!(!server.contains("matchat{_=>"), "{server}");
 }
 
@@ -225,7 +225,7 @@ fn error_schemas_are_returned_as_consts() {
     let files = common::generate(&common::spec("3.2.0", &paths, &json!({})), &[], &crate::emit::Options::default())
         .unwrap()
         .files;
-    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    let server = common::squash(common::file(&files, "server.rs"));
     assert!(server.contains("constERROR_SCHEMA_0:Option<&::honig::ProblemSchema>=Some(&"), "{server}");
     assert!(!server.contains("Some(&ERROR_SCHEMA"), "{server}");
 }
@@ -242,7 +242,7 @@ fn consecutive_alternatives_of_one_variant_are_a_range() {
     let files = common::generate(&common::spec("3.2.0", &paths, &schemes), &[], &crate::emit::Options::default())
         .unwrap()
         .files;
-    let server: String = common::file(&files, "server.rs").split_whitespace().collect();
+    let server = common::squash(common::file(&files, "server.rs"));
     assert!(server.contains("0usize..=2usize=>"), "{server}");
 }
 
@@ -256,7 +256,7 @@ fn a_constant_callback_url_is_its_text() {
     let files = common::generate(&common::spec("3.2.0", &paths, &json!({})), &[], &crate::emit::Options::default())
         .unwrap()
         .files;
-    let ops: String = common::file(&files, "operations.rs").split_whitespace().collect();
+    let ops = common::squash(common::file(&files, "operations.rs"));
     assert!(ops.contains("Some(\"https://hooks.example.com/reports\".to_owned())}"), "{ops}");
     assert!(!ops.contains("value_text"), "{ops}");
 }
@@ -377,13 +377,13 @@ fn into_result_names_each_value() {
     let same = ops(json!({"type": "string"}));
     assert!(!same.contains("pub type Success"), "{same}");
     assert!(
-        same.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<String>,"),
+        same.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<String>"),
         "{same}"
     );
     assert!(same.contains("pub fn into_result(self) -> Result<Success, ::honig::ClientError>"), "{same}");
     let different = ops(json!({"type": "integer"}));
     assert!(
-        different.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<i64>,"),
+        different.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<i64>"),
         "{different}"
     );
 }
@@ -460,11 +460,11 @@ fn an_oauth_helper_takes_the_scopes_of_its_scheme() {
             "responses": {"204": {"description": "ok"}}}}}),
         &json!({"securitySchemes": {"app": {"type": "oauth2", "flows": flows}}}),
     );
-    let client =
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "client.rs")
-            .split_whitespace()
-            .collect::<String>();
-    assert!(client.contains("client_secret:&str,scopes:&[ops::AppScope],"), "{client}");
+    let client = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "client.rs",
+    ));
+    assert!(client.contains("client_secret:&str,scopes:&[ops::AppScope]"), "{client}");
 }
 
 /// Every `Params` has `new` accepting what is required; `Default` only when that is nothing.
@@ -576,8 +576,8 @@ fn one_deprecated_item_allows_deprecated() {
     ];
     for (i, doc) in docs.iter().enumerate() {
         let files = common::generate(doc, &[], &crate::emit::Options::default()).unwrap().files;
-        let root = common::file(&files, "mod.rs").split_whitespace().collect::<String>();
-        assert!(root.contains("#![allow(deprecated,"), "{i}: {root}");
+        let root = common::squash(common::file(&files, "mod.rs"));
+        assert!(root.contains("#![allow(deprecated"), "{i}: {root}");
     }
 }
 
@@ -595,9 +595,9 @@ fn an_undeclared_not_modified_is_a_response() {
         &json!({}),
     );
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
-    let ops = common::file(&files, "operations.rs").split_whitespace().collect::<String>();
+    let ops = common::squash(common::file(&files, "operations.rs"));
     assert!(ops.contains("NotModified{etag:Option<String>}"), "the validators of the success, optional: {ops}");
-    let client = common::file(&files, "client.rs").split_whitespace().collect::<String>();
+    let client = common::squash(common::file(&files, "client.rs"));
     assert!(client.contains("ifhead.status==304&&p.if_none_match.is_none()"), "{client}");
     assert!(!client.contains("ClientError::NotModified"), "{client}");
 }
@@ -737,7 +737,7 @@ fn another_header_leaves_ranges_to_the_server() {
     let server =
         common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "server.rs")
             .to_owned();
-    assert!(server.contains("ranges: true,"), "{server}");
+    assert!(server.contains("ranges: true"), "{server}");
 }
 
 /// An `http` scheme other than basic or bearer keeps its spelling: a server may compare `Token` case-sensitively.
@@ -800,7 +800,7 @@ fn a_binary_with_a_client_gets_the_constructors() {
     let files = common::generate(&doc, &[], &opts(true)).unwrap().files;
     let ops = common::file(&files, "operations.rs");
     assert!(ops.contains("pub(crate) fn new(id: impl Into<i64>) -> Self"), "{ops}");
-    assert!(ops.contains("#![allow(\n    dead_code,"), "{ops}");
+    assert!(ops.contains("#![allow(\n    dead_code"), "{ops}");
     assert!(common::file(&files, "mod.rs").contains("pub(crate) use client::Client;"));
     // `types::Order::new` too: a binary may decode every order and build none.
     assert!(common::file(&files, "types.rs").contains("#![allow(dead_code, reason = \"a binary may build none"));
@@ -943,8 +943,8 @@ fn a_binary_gets_no_outer_allow() {
             assert!(!text.contains("#[expect("), "{file}: {text}");
         }
         let text = common::file(&files, name);
-        let compact: String = text.split_whitespace().collect();
-        assert!(compact.contains("->Self{#![allow(clippy::too_many_arguments,"), "{name}: {text}");
+        let compact = common::squash(text);
+        assert!(compact.contains("->Self{#![allow(clippy::too_many_arguments"), "{name}: {text}");
     }
 }
 
@@ -988,8 +988,8 @@ fn a_text_error_body_is_filled() {
     );
     let g = common::generate(&doc, &[], &crate::emit::Options::default()).expect("generates");
     let server = common::file(&g.files, "server.rs");
-    let compact: String = server.split_whitespace().collect();
-    assert!(compact.contains(r#"::honig::ProblemSchema{media:"text/plain",fields:&[],open:false,}"#), "{server}");
+    let compact = common::squash(server);
+    assert!(compact.contains(r#"::honig::ProblemSchema{media:"text/plain",fields:&[],open:false}"#), "{server}");
     assert!(!g.diagnostics.iter().any(|d| d.message.contains("cannot fill")), "{:?}", g.diagnostics);
 }
 
@@ -1009,7 +1009,7 @@ fn operations_carry_their_otel_span_name() {
     let server =
         common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "server.rs")
             .to_owned();
-    let squashed: String = server.split_whitespace().collect();
+    let squashed = common::squash(&server);
     assert!(squashed.contains(r#""GET","/products/{productId}","GET/products/{productId}""#), "{server}");
     // The span itself is Honig's `tracing` feature: generated code never refers to `tracing`.
     assert!(!server.contains("tracing"), "{server}");
@@ -1049,7 +1049,7 @@ fn params_new_and_one_name_per_type() {
     assert!(op_module(ops, "sorted").contains("    pub fn new() -> Self"), "{ops}");
     assert!(!ops.contains("Params as "), "no short aliases: {ops}");
     let server = common::file(&files, "server.rs");
-    assert!(server.contains("params: ops::get_repo::Params,"), "{server}");
+    assert!(server.contains("params: ops::get_repo::Params"), "{server}");
     // `list` has no parameter and no body: its handler takes no `params`.
     assert!(server.contains("fn list(\n        &self,\n        ctx: &Context<'_>,\n    )"), "{server}");
 }
@@ -1077,10 +1077,10 @@ fn structs_have_new_with_their_required_properties() {
     );
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    let flat = types.split_whitespace().collect::<String>();
+    let flat = common::squash(&types);
     // Document order and not `required` order.
     assert!(flat.contains("pubfnnew(id:implInto<i64>,name:implInto<String>)->Self"), "{types}");
-    assert!(flat.contains("tag:None,note:::honig::Nullable::Absent,"), "{types}");
+    assert!(flat.contains("tag:None,note:::honig::Nullable::Absent"), "{types}");
     assert!(flat.contains("additional_properties:std::collections::BTreeMap::new()"), "{types}");
     // A spec default is filled by its function: `const` for a number literal.
     assert!(flat.contains("pubconstfnnew()->Self{Self{size:Self::default_size()}}"), "{types}");
@@ -1106,7 +1106,7 @@ fn names_the_generated_code_keeps_get_a_number() {
     );
     let ops = common::generated(&doc, "operations.rs");
     assert!(ops.contains("pub mod client2 {"), "operation module: {ops}");
-    assert!(ops.contains("pub body2: String,"), "query parameter: {ops}");
+    assert!(ops.contains("pub body2: String"), "query parameter: {ops}");
     assert!(ops.contains("status2:"), "response header: {ops}");
 }
 
@@ -1136,7 +1136,7 @@ fn the_server_answers_ranges_only_for_binary_gets_that_leave_them_to_it() {
     for (name, item, ranges) in cases {
         let doc = common::spec("3.1.0", &json!({"/exports": item}), &json!({}));
         let server = common::generated(&doc, "server.rs");
-        assert_eq!(server.contains("ranges: true,"), ranges, "{name}: {server}");
+        assert_eq!(server.contains("ranges: true"), ranges, "{name}: {server}");
     }
 }
 
@@ -1280,7 +1280,7 @@ fn a_ref_beside_an_extension_or_keyword_names_is_typed() {
     );
     let types = common::generated(&doc, "types.rs");
     assert!(
-        types.contains("pub strategy: Option<Strategy>,") && types.contains(r#"#[serde(rename = "$ref")]"#),
+        types.contains("pub strategy: Option<Strategy>") && types.contains(r#"#[serde(rename = "$ref")]"#),
         "{types}"
     );
 }
@@ -1318,16 +1318,17 @@ fn an_xml_field_names_only_what_differs() {
             "id": {"type": "string", "xml": {"attribute": true}}, "title": {"type": "string"},
         }}}}),
     );
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .split_whitespace()
-        .collect::<String>();
+    let types = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
     assert!(
         types.contains(
             r#"::honig::__private::XmlField{placement:::honig::__private::Placement::Attribute,required:true,..::honig::__private::XmlField::new("id")}"#
         ),
         "{types}"
     );
-    assert!(types.contains(r#",::honig::__private::XmlField::new("title"),"#), "{types}");
+    assert!(types.contains(r#",::honig::__private::XmlField::new("title")"#), "{types}");
 }
 
 /// A server operation states only what differs from `Op::new`: an operation without security, body or ranges is the
@@ -1335,7 +1336,7 @@ fn an_xml_field_names_only_what_differs() {
 #[test]
 fn a_server_operation_names_only_what_differs() {
     let files = wide_binary("op-defaults", false);
-    let server = common::file(&files, "server.rs").split_whitespace().collect::<String>();
+    let server = common::squash(common::file(&files, "server.rs"));
     assert!(server.contains("staticWIDE_OP:::honig::__private::Op=::honig::__private::Op{security:"), "{server}");
     assert!(!server.contains("takes_body:false") && !server.contains("ranges:false"), "{server}");
 }
@@ -1471,15 +1472,15 @@ fn a_closed_map_of_one_pattern_is_typed() {
     let typed = types(json!({"type": "object", "patternProperties": {"^[a-z]+$": int}, "additionalProperties": false}));
     assert!(typed.contains("for name in"), "{typed}");
     let open = types(json!({"type": "object", "patternProperties": {"^[a-z]+$": int}}));
-    assert!(open.contains("pub pattern_1: std::collections::BTreeMap<String, ScoresPattern1>,"), "{open}");
+    assert!(open.contains("pub pattern_1: std::collections::BTreeMap<String, ScoresPattern1>"), "{open}");
     assert!(
-        open.contains("pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,"),
+        open.contains("pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>"),
         "{open}"
     );
     let two = types(json!({"type": "object", "patternProperties": {"^[a-z]+$": int, "^x": int},
         "additionalProperties": false}));
-    assert!(two.contains("pub pattern_2: std::collections::BTreeMap<String, ScoresPattern2>,"), "{two}");
-    assert!(two.contains("pub additional_properties: ::honig::__private::Closed,"), "{two}");
+    assert!(two.contains("pub pattern_2: std::collections::BTreeMap<String, ScoresPattern2>"), "{two}");
+    assert!(two.contains("pub additional_properties: ::honig::__private::Closed"), "{two}");
 }
 
 /// A schema without `type` whose keywords each apply to one kind of value (`minimum`, `maxLength`, `maxItems`, ...) is
@@ -1516,13 +1517,14 @@ fn a_range_check_names_its_bounds() {
             "Float": schema(json!({"type": "number", "minimum": 0.5, "maximum": 2, "exclusiveMinimum": 0, "exclusiveMaximum": 3})),
         }}),
     );
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .split_whitespace()
-        .collect::<String>();
+    let types = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
     assert!(types.contains("::honig::__private::Bounds{max:Some(100),..::honig::__private::Bounds::NONE}"), "{types}");
     assert!(
         types.contains(
-            "::honig::__private::Bounds{min:Some(0.5),max:Some(2.0),exclusive_min:Some(0.0),exclusive_max:Some(3.0),}"
+            "::honig::__private::Bounds{min:Some(0.5),max:Some(2.0),exclusive_min:Some(0.0),exclusive_max:Some(3.0)}"
         ),
         "{types}"
     );
@@ -1603,7 +1605,7 @@ fn an_any_of_with_a_branch_of_any_value_is_typed() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Money": money, "Price": price}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("Money(Money),\n    Other(serde_json::Value),"), "{types}");
+    assert!(types.contains("Money(Money),\n    Other(serde_json::Value)"), "{types}");
 }
 
 /// A `oneOf` whose discriminator picks one branch while two share a type counts the branches that the value decodes
@@ -1648,8 +1650,8 @@ fn pattern_properties_beside_properties_are_typed_maps() {
     };
     let (x, n) = (("^x_", json!({"type": "string"})), ("^n_", json!({"type": "integer", "minimum": 0})));
     let types = tags(x.clone(), n.clone());
-    assert!(types.contains("pub pattern_1: std::collections::BTreeMap<String, TagsPattern1>,"), "{types}");
-    assert!(types.contains("pub pattern_2: std::collections::BTreeMap<String, String>,"), "{types}");
+    assert!(types.contains("pub pattern_1: std::collections::BTreeMap<String, TagsPattern1>"), "{types}");
+    assert!(types.contains("pub pattern_2: std::collections::BTreeMap<String, String>"), "{types}");
     assert!(
         types.contains("::honig::__private::Closed") && !types.contains("::honig::__private::pattern_matches("),
         "{types}"
@@ -1667,8 +1669,8 @@ fn additional_properties_beside_patterns_types_the_other_names() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("pub pattern_1: std::collections::BTreeMap<String, String>,"), "{types}");
-    assert!(types.contains("pub additional_properties: std::collections::BTreeMap<String, i64>,"), "{types}");
+    assert!(types.contains("pub pattern_1: std::collections::BTreeMap<String, String>"), "{types}");
+    assert!(types.contains("pub additional_properties: std::collections::BTreeMap<String, i64>"), "{types}");
     assert!(!types.contains("let mut matched = false;"), "{types}");
 }
 
@@ -1783,7 +1785,7 @@ fn a_nested_branch_counts_only_inside_its_own() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    let flat: String = types.split_whitespace().collect();
+    let flat = common::squash(&types);
     assert!(flat.contains("is not allowed (unevaluatedItems)".replace(' ', "").as_str()), "{types}");
     assert!(flat.contains("&&(item.matches"), "{types}");
 }
@@ -1797,7 +1799,7 @@ fn a_dynamic_ref_to_one_anchor_is_typed() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tree": tree}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("pub children: Option<Vec<Self>>,"), "{types}");
+    assert!(types.contains("pub children: Option<Vec<Self>>"), "{types}");
 }
 
 /// A `$dynamicRef` in a resource with an `$id`, to the one `$dynamicAnchor` of that name, is typed as its target.
@@ -1809,7 +1811,7 @@ fn a_dynamic_ref_in_a_resource_with_an_id_is_typed() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("pub v: Vec<String>,"), "{types}");
+    assert!(types.contains("pub v: Vec<String>"), "{types}");
 }
 
 /// A schema that refers to a generic and declares its `$dynamicAnchor` at its own root binds the generic's dynamic
@@ -1931,8 +1933,8 @@ fn false_and_implied_shapes_are_checked_by_types() {
         .to_owned();
     assert!(types.contains("no value is allowed here"), "{types}");
     // The names of the object that `named` accepts match its one pattern.
-    let flat: String = types.split_whitespace().collect();
-    assert!(flat.contains("::honig::__private::check_pattern(") && flat.contains(r#"Pattern::new("^a",)"#), "{types}");
+    let flat = common::squash(&types);
+    assert!(flat.contains("::honig::__private::check_pattern(") && flat.contains(r#"Pattern::new("^a")"#), "{types}");
     // Each item of `list` and each value of `map` decodes as its schema: two item checks besides those of `pair`, and
     // one key check besides the pattern of `named`, whose names its pattern alone judges.
     assert_eq!(types.matches("InstanceLocation::Index").count(), 4, "{types}");
@@ -2141,7 +2143,7 @@ fn a_rust_tuple_is_checked_once() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Point": point, "Route": route}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("pub start: Point,") && types.contains("pub stops: Vec<Point>,"), "{types}");
+    assert!(types.contains("pub start: Point") && types.contains("pub stops: Vec<Point>"), "{types}");
 }
 
 /// A resource that `$ref`s a generic beside its own `properties` keeps both: the generic's become a member of `allOf`.
@@ -2209,17 +2211,16 @@ fn a_long_chain_of_generics_binds_each() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     let last = types.split("pub struct SiteG19 {").nth(1).unwrap_or_else(|| panic!("{types}"));
-    assert!(last.split('}').next().is_some_and(|body| body.contains("pub me: Option<bool>,")), "{types}");
+    assert!(last.split('}').next().is_some_and(|body| body.contains("pub me: Option<bool>")), "{types}");
 }
 
 /// A client response arm checks the media type of what it received whole in one call on its head and body.
 #[test]
 fn a_response_arm_checks_its_media_in_one_call() {
     let files = wide_binary("shape-media-of", true);
-    let client = common::file(&files, "client.rs").split_whitespace().collect::<String>();
+    let client = common::squash(common::file(&files, "client.rs"));
     assert!(
-        client
-            .contains(r#"::honig::__private::check_media_of(&head,&body,&["application/json","application/xml"],)?;"#),
+        client.contains(r#"::honig::__private::check_media_of(&head,&body,&["application/json","application/xml"])?;"#),
         "{client}"
     );
     assert!(!client.contains("Some(&body)"), "{client}");
@@ -2376,9 +2377,10 @@ fn extra_derives_go_where_the_settings_say() {
 fn a_deprecated_object_type_is_a_deprecated_struct() {
     let obj = json!({"type": "object", "deprecated": true, "properties": {"a": {"type": "string"}}});
     let doc = common::spec("3.1.0", &json!({}), &json!({"schemas": {"Old": obj}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .split_whitespace()
-        .collect::<String>();
+    let types = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
     assert!(types.contains("#[deprecated]pubstructOld{"), "{types}");
 }
 
@@ -2404,7 +2406,7 @@ fn a_struct_counts_its_properties() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"S": s, "Holder": holder}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    let flat: String = types.split_whitespace().collect();
+    let flat = common::squash(&types);
     assert!(flat.contains("usize::from(value.a.is_some())") && flat.contains("\"properties\""), "{types}");
 }
 
@@ -2418,7 +2420,7 @@ fn a_list_component_with_keywords_is_a_checked_type() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains("pub struct Tags(pub(super) Vec<String>);"), "{types}");
-    assert!(types.contains("pub tags: Option<Tags>,"), "{types}");
+    assert!(types.contains("pub tags: Option<Tags>"), "{types}");
 }
 
 /// A `default` that breaks a keyword of its schema is valid, as JSON Schema only recommends a valid one. It is left
@@ -2513,8 +2515,8 @@ fn a_large_union_variant_is_boxed() {
     let tender = json!({"oneOf": [{"type": "object", "properties": fields}, {"type": "string"}]});
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tender": tender}}));
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
-    let types: String = common::file(&files, "types.rs").split_whitespace().collect();
-    assert!(types.contains("Object1(Box<TenderObject1>),String(String),"), "{types}");
+    let types = common::squash(common::file(&files, "types.rs"));
+    assert!(types.contains("Object1(Box<TenderObject1>),String(String)"), "{types}");
     assert!(
         types.contains(
             "implFrom<TenderObject1>forTender{fnfrom(branch:TenderObject1)->Self{Self::Object1(Box::new(branch))"
@@ -2539,14 +2541,14 @@ fn a_property_of_one_reference_has_the_referenced_type() {
             }},
         }},
     });
-    let types: String =
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .split_whitespace()
-            .collect();
-    assert!(types.contains("///Thekey.#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"::honig::__private::not_null\")]pubkey:Option<TagKey>,"), "{types}");
+    let types: String = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
+    assert!(types.contains("///Thekey.#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"::honig::__private::not_null\")]pubkey:Option<TagKey>"), "{types}");
     assert!(
-        types.contains("pubbuyer:::honig::Nullable<Account>,")
-            && types.contains("pubrecipient:::honig::Nullable<Account>,"),
+        types.contains("pubbuyer:::honig::Nullable<Account>")
+            && types.contains("pubrecipient:::honig::Nullable<Account>"),
         "{types}"
     );
     assert!(!types.contains("pubtype"), "{types}");
@@ -2767,13 +2769,13 @@ fn an_object_is_one_runtime_macro_with_a_field_per_line() {
     let types = common::generated(&doc, "types.rs");
     assert!(types.contains("::honig::object! {"), "{types}");
     assert!(!types.contains("remote = \"Self\""), "{types}");
-    let squashed: String = types.split_whitespace().collect();
+    let squashed = common::squash(&types);
     let fields = concat!(
         "pubname:String,",
         "#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"::honig::__private::not_null\")]",
         "pubcount:Option<i64>,",
         "#[serde(default,skip_serializing_if=\"::honig::Nullable::is_absent\")]",
-        "pubowner:::honig::Nullable<String>,",
+        "pubowner:::honig::Nullable<String>",
     );
     assert!(squashed.contains(fields), "{types}");
 }
@@ -2971,7 +2973,7 @@ fn a_module_calls_honig_by_its_path() {
         .unwrap()
         .files;
     assert!(files.iter().all(|(name, text)| name != "runtime.rs" && !text.contains("runtime::")), "{files:#?}");
-    let root: String = common::file(&files, "mod.rs").split_whitespace().collect();
+    let root = common::squash(common::file(&files, "mod.rs"));
     let listed = root.split_once("pubuse::honig::{").and_then(|(_, rest)| rest.split_once('}')).map(|(l, _)| l);
     let listed: Vec<&str> = listed.unwrap_or_default().split(',').filter(|n| !n.is_empty()).collect();
     assert!(listed.contains(&"ApiError") && !listed.contains(&"block_on"), "{root}");
@@ -3031,10 +3033,11 @@ fn a_keyword_beside_a_checked_type_is_checked() {
     let holder =
         json!({"type": "object", "properties": {"code": {"$ref": "#/components/schemas/Code", "minLength": 2}}});
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Code": code, "Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .split_whitespace()
-        .collect::<String>();
-    assert!(types.contains("pubcode:Option<HolderCodeChecked>,"), "{types}");
+    let types = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
+    assert!(types.contains("pubcode:Option<HolderCodeChecked>"), "{types}");
     assert!(
         types.contains("check_len(out,&::honig::InstanceLocation::Root,n,Some(2),Some(9),\"characters\""),
         "{types}"
@@ -3051,10 +3054,10 @@ fn a_number_default_is_a_literal_of_its_width() {
         "g": field("number", "float", json!(1.5))});
     let doc =
         common::spec("3.2.0", &json!({}), &json!({"schemas": {"Widths": {"type": "object", "properties": fields}}}));
-    let types: String =
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .split_whitespace()
-            .collect();
+    let types: String = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
     for (t, literal) in [
         ("i8", "5i8"),
         ("i16", "5i16"),
@@ -3077,7 +3080,7 @@ fn an_alias_of_a_checked_type_is_checked_once() {
     let doc = common::spec("3.2.0", &json!({}), &schemas);
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("pub a: Option<A>,") && !types.contains("pub struct HolderA("), "{types}");
+    assert!(types.contains("pub a: Option<A>") && !types.contains("pub struct HolderA("), "{types}");
 }
 
 /// `xml` is a feature only for an XML body or a part whose `encoding.contentType` lists XML, and `cookie` only for an
@@ -3153,11 +3156,11 @@ fn a_member_with_a_union_beside_its_all_of_stays_whole() {
 #[test]
 fn a_format_without_a_type_is_checked_on_strings() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"S": {"format": "email"}}}));
-    let types: String =
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .split_whitespace()
-            .collect();
-    assert!(types.contains("ifletserde_json::Value::String(text)=&value{::honig::__private::check_format(out,&::honig::InstanceLocation::Root,text,\"email\",);}"), "{types}");
+    let types: String = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
+    assert!(types.contains("ifletserde_json::Value::String(text)=&value{::honig::__private::check_format(out,&::honig::InstanceLocation::Root,text,\"email\");}"), "{types}");
 }
 
 /// A tag that each branch pins through `allOf` members makes a tagged union when the pin is `MAX_SCHEMA_DEPTH` deep or
@@ -3213,16 +3216,16 @@ fn union_variants_take_the_names_of_their_branches() {
     );
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("pub enum LineVariants {\n    Product(Product),"), "{types}");
-    assert!(types.contains("pub enum Skus {\n    Array(Vec<String>),"), "{types}");
+    assert!(types.contains("pub enum LineVariants {\n    Product(Product)"), "{types}");
+    assert!(types.contains("pub enum Skus {\n    Array(Vec<String>)"), "{types}");
     assert!(
-        types.contains("    StringArray(ShelfStringArray),\n    ProductCandleArray(ShelfProductCandleArray),"),
+        types.contains("    StringArray(ShelfStringArray),\n    ProductCandleArray(ShelfProductCandleArray)"),
         "{types}"
     );
-    assert!(types.contains("pub enum Size {\n    SOrMOrL(SizeSOrMOrL),"), "{types}");
-    assert!(types.contains("pub enum Grade {\n    String1(GradeString1),"), "more than three values: {types}");
-    assert!(types.contains("pub enum Item {\n    Candle(ProductCandle),\n    Jar(ProductJar),"), "{types}");
-    assert!(types.contains("pub enum Pair {\n    ProductCandle(ProductCandle),\n    Object1(PairObject1),"), "{types}");
+    assert!(types.contains("pub enum Size {\n    SOrMOrL(SizeSOrMOrL)"), "{types}");
+    assert!(types.contains("pub enum Grade {\n    String1(GradeString1)"), "more than three values: {types}");
+    assert!(types.contains("pub enum Item {\n    Candle(ProductCandle),\n    Jar(ProductJar)"), "{types}");
+    assert!(types.contains("pub enum Pair {\n    ProductCandle(ProductCandle),\n    Object1(PairObject1)"), "{types}");
     assert!(
         types.contains("pub enum NoteVariants {\n    String(String),\n    Other(serde_json::Value),\n}"),
         "{types}"
@@ -3270,7 +3273,7 @@ fn a_read_only_default_is_not_filled_in() {
     );
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("pub count: Option<i64>,"), "{types}");
+    assert!(types.contains("pub count: Option<i64>"), "{types}");
 }
 
 /// Beside an `allOf` of several members, `patternProperties` and `unevaluatedProperties` judge the names that no member
@@ -3350,10 +3353,10 @@ fn every_oauth_flow_takes_the_client_first() {
         &json!({"/a": {"get": {"operationId": "a", "security": [{"app": []}], "responses": {"204": {"description": "ok"}}}}}),
         &json!({"securitySchemes": {"app": {"type": "oauth2", "flows": flows}}}),
     );
-    let client =
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "client.rs")
-            .split_whitespace()
-            .collect::<String>();
+    let client = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "client.rs",
+    ));
     for f in ["password", "exchange_code", "refresh"] {
         assert!(
             client.contains(&format!("fn{f}(client:&Client,client_id:&str,client_secret:Option<&str>,")),
@@ -3375,12 +3378,13 @@ fn a_response_is_built_from_each_of_its_values() {
     let ops = |headers: serde_json::Value| {
         let doc =
             common::spec("3.2.0", &json!({"/a": {"get": {"operationId": "a", "responses": ok(headers)}}}), &json!({}));
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "operations.rs")
-            .split_whitespace()
-            .collect::<String>()
+        common::squash(common::file(
+            &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+            "operations.rs",
+        ))
     };
     let distinct = ops(json!({"X-Total": header("integer"), "X-Cursor": header("string")}));
-    assert!(distinct.contains("pubconstfnok(body:String,x_total:Option<i64>,x_cursor:Option<String>,)"), "{distinct}");
+    assert!(distinct.contains("pubconstfnok(body:String,x_total:Option<i64>,x_cursor:Option<String>)"), "{distinct}");
     let alike = ops(json!({"X-Total": header("integer"), "X-Page": header("integer")}));
     assert!(!alike.contains("fnok("), "{alike}");
 }
@@ -3413,7 +3417,7 @@ fn a_merged_struct_stores_the_names_that_a_member_pattern_judges() {
     )
     .unwrap()
     .files;
-    let types: String = common::file(&files, "types.rs").split_whitespace().collect();
+    let types = common::squash(common::file(&files, "types.rs"));
     let fields = types.split_once("pubstructScoresProperties{").map(|(_, rest)| rest).unwrap_or_default();
     let fields = fields.split_once('}').map(|(f, _)| f).unwrap_or_default();
     assert!(fields.contains("additional_properties:std::collections::BTreeMap<String,serde_json::Value>"), "{fields}");
@@ -3536,13 +3540,13 @@ fn a_component_named_like_a_standard_type() {
             }},
         }},
     });
-    let types: String =
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .split_whitespace()
-            .collect();
-    assert!(types.contains("pubname:String,") && types.contains("pubtags:Option<Vec<String>>,"), "{types}");
-    assert!(types.contains("pubstructResult_(") && types.contains("pubcode:Option<Result_>,"), "{types}");
-    assert!(types.contains("String(String),"), "{types}");
+    let types: String = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
+    assert!(types.contains("pubname:String") && types.contains("pubtags:Option<Vec<String>>"), "{types}");
+    assert!(types.contains("pubstructResult_(") && types.contains("pubcode:Option<Result_>"), "{types}");
+    assert!(types.contains("String(String)"), "{types}");
     assert!(!types.contains("pubtype") && !types.contains("String2"), "{types}");
 }
 
@@ -3558,10 +3562,10 @@ fn the_plain_struct_of_a_checked_struct_is_named_after_its_properties() {
             }},
         }},
     });
-    let types: String =
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .split_whitespace()
-            .collect();
+    let types: String = common::squash(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "types.rs",
+    ));
     assert!(types.contains("pubstructProductProperties{"), "{types}");
     assert!(!types.contains("ProductFields"), "{types}");
 }
