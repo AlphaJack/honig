@@ -2596,6 +2596,18 @@ fn the_client_imports_the_types_of_an_optional_enum_default() {
     assert!(client.contains("use super::types;"), "{client}");
 }
 
+/// The type that `contains` checks an item as is named after the property: `ProductTagsContains`, not `Not`.
+#[test]
+fn a_contains_type_is_named_after_its_property() {
+    let product = json!({"type": "object", "properties": {"tags": {"type": "array", "items": {"type": "string"},
+        "contains": {"const": "new"}}}});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Product": product}}));
+    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
+        .to_owned();
+    assert!(types.contains("pub struct ProductTagsContains"), "{types}");
+    assert!(!types.contains("pub struct Not"), "{types}");
+}
+
 /// One implementation of JSON Schema: the generated types. `generate` judges no example; the generated test decodes
 /// each through its type, which refuses one that breaks its schema.
 #[test]

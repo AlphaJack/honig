@@ -57,7 +57,7 @@ impl Builder<'_> {
                     required: (required.contains(wire.as_str()) && !read_write) || default.is_some(),
                     doc: doc_of(prop),
                     xml: self.xml_hint(prop),
-                    constraints: self.constraints(prop),
+                    constraints: self.constraints(prop, &fptr),
                     deprecated: prop.get("deprecated") == Some(&Value::Bool(true)),
                     access: match (read_only, write_only) {
                         (true, false) => Access::ReadOnly,
@@ -133,14 +133,14 @@ impl Builder<'_> {
             .map(|(i, (p, x))| {
                 let at = join(&join(ptr, "patternProperties"), p);
                 let ty = self.ty(x, &at, &name.and(&Name::new(&format!("pattern {}", i + 1))));
-                (p.clone(), ty, self.constraints(x))
+                (p.clone(), ty, self.constraints(x, &at))
             })
             .collect();
         let (additional, additional_constraints) = match o.get("additionalProperties") {
             Some(Value::Bool(false)) => (None, Box::default()),
             Some(extra @ Value::Object(_)) => (
                 Some(self.ty(extra, &join(ptr, "additionalProperties"), &name.and(&Name::new("Value")))),
-                Box::new(self.constraints(extra)),
+                Box::new(self.constraints(extra, &join(ptr, "additionalProperties"))),
             ),
             _ => (Some(Ty::Any), Box::default()),
         };
@@ -231,7 +231,7 @@ impl Builder<'_> {
 
     /// Returns [`Self::queue_subschema`] of a schema that `named` names: one that the description does not write as it
     /// is, such as the keywords beside a union, gets its name from the place that it comes from.
-    pub(super) fn queue_named(&self, schema: &Value, at: Option<String>, named: Option<String>) -> usize {
+    pub(super) fn queue_named(&self, schema: &Value, at: Option<String>, named: String) -> usize {
         let unkeyed = at.as_deref().is_some_and(|a| self.unkeyed.borrow().iter().any(|u| a.starts_with(u.as_str())));
         let at = if unkeyed { None } else { at };
         let mut subschemas = self.subschemas.borrow_mut();
@@ -245,18 +245,18 @@ impl Builder<'_> {
 
     /// Returns whether each branch of the union in `s` takes in the keywords `beside` it: they are object keywords that
     /// [`Self::sibling_union`] distributes. Then every value that the type decodes meets them already.
-    pub(super) fn in_every_branch(&self, s: &Value, beside: &Value, at: Option<&str>) -> bool {
+    pub(super) fn in_every_branch(&self, s: &Value, beside: &Value, at: &str) -> bool {
         beside.as_object().is_some_and(|b| b.keys().all(|k| distributed_keyword(k)))
-            && s.as_object().and_then(|o| self.sibling_union(o, at.unwrap_or_default())).is_some()
+            && s.as_object().and_then(|o| self.sibling_union(o, at)).is_some()
     }
 
     /// Returns the name of the type of the subschema at `at`: the nearest type that holds it, then the keywords on the
     /// way, without `properties` (`OrderNot`, `OrderAnyOf2`, `OrderItemsNot`). `Not` when no type holds it.
-    pub(super) fn subschema_name(&self, at: Option<&str>) -> Name {
-        let mut owner = at.unwrap_or_default();
+    pub(super) fn subschema_name(&self, at: &str) -> Name {
+        let mut owner = at;
         while !owner.is_empty() {
             if let Some(id) = self.by_ptr.get(owner) {
-                let rest = at.unwrap_or_default().get(owner.len()..).unwrap_or_default();
+                let rest = at.get(owner.len()..).unwrap_or_default();
                 let words: Vec<String> =
                     rest.split('/').filter(|t| !t.is_empty() && *t != "properties").map(json::unescape_token).collect();
                 return self.defs[id.0].name.and(&Name::new(&words.join(" ")));
@@ -443,7 +443,8 @@ impl Builder<'_> {
                 ),
             };
             let vname = vname.filter(|n| !n.is("other")).unwrap_or_else(|| Name::new(&format!("Variant{}", rank(i))));
-            let constraints = if matches!(ty, Ty::Named(_)) { Constraints::default() } else { self.constraints(b) };
+            let constraints =
+                if matches!(ty, Ty::Named(_)) { Constraints::default() } else { self.constraints(b, bptr) };
             named.push((vname, ty, constraints, texts.get(i).cloned().unwrap_or_default()));
         }
         // Several array branches are told apart by what they contain (`NumberArray`, `DocumentArray`) and not as

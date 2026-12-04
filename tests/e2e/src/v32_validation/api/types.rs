@@ -158,8 +158,8 @@ impl Tagged {
                     );
                 }
                 if let Some(object) = json.as_object() {
-                    let matched_0 = json.matches::<TaggedUnevaluatedProperties>();
-                    let matched_1 = json.matches::<TaggedUnevaluatedProperties2>();
+                    let matched_0 = json.matches::<TaggedLabel>();
+                    let matched_1 = json.matches::<TaggedColour>();
                     for name in object.map(|(name, _)| name) {
                         if !(matches!(name, "size")
                             || (matched_0 && (matches!(name, "label")))
@@ -3385,148 +3385,6 @@ impl CreateCustomerXTeam {
 }
 ::honig::checked_twin!(CreateCustomerXTeam, SlugWordSlug, String);
 ::honig::checked_str_impls!(CreateCustomerXTeam);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct TaggedUnevaluatedProperties(pub(super) TaggedUnevaluatedPropertiesVariants);
-::honig::checked_deserialize!(
-    TaggedUnevaluatedProperties, TaggedUnevaluatedPropertiesVariants, once
-);
-impl TaggedUnevaluatedProperties {
-    fn checked(
-        value: TaggedUnevaluatedPropertiesVariants,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                if let ::honig::__private::Content::Map(n) = json {
-                    ::honig::__private::check_required(
-                        out,
-                        &::honig::InstanceLocation::Root,
-                        |name| n.iter().any(|(k, _)| k == name),
-                        &["label"],
-                    );
-                }
-            }
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_json!(TaggedUnevaluatedProperties, TaggedUnevaluatedPropertiesVariants);
-::honig::checked_impls!(
-    TaggedUnevaluatedProperties, TaggedUnevaluatedPropertiesVariants
-);
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct TaggedUnevaluatedPropertiesObject {
-        pub label: TaggedUnevaluatedPropertiesObjectLabel,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl TaggedUnevaluatedPropertiesObject {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            label: TaggedUnevaluatedPropertiesObjectLabel {
-            },
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-impl ::honig::__private::XmlShape for TaggedUnevaluatedPropertiesObject {
-    fn xml() -> &'static ::honig::__private::XmlNode {
-        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "TaggedUnevaluatedPropertiesObject",
-            namespace: "",
-            prefix: "",
-            fields: &[
-                ::honig::__private::XmlField {
-                    required: true,
-                    ..::honig::__private::XmlField::new("label")
-                },
-            ],
-        };
-        &NODE
-    }
-}
-pub use TaggedLabelLabel as TaggedUnevaluatedPropertiesObjectLabel;
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct TaggedUnevaluatedProperties2(pub(super) TaggedUnevaluatedProperties2Variants);
-::honig::checked_deserialize!(
-    TaggedUnevaluatedProperties2, TaggedUnevaluatedProperties2Variants, once
-);
-impl TaggedUnevaluatedProperties2 {
-    fn checked(
-        value: TaggedUnevaluatedProperties2Variants,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                if let ::honig::__private::Content::Map(n) = json {
-                    ::honig::__private::check_required(
-                        out,
-                        &::honig::InstanceLocation::Root,
-                        |name| n.iter().any(|(k, _)| k == name),
-                        &["colour"],
-                    );
-                }
-            }
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_json!(
-    TaggedUnevaluatedProperties2, TaggedUnevaluatedProperties2Variants
-);
-::honig::checked_impls!(
-    TaggedUnevaluatedProperties2, TaggedUnevaluatedProperties2Variants
-);
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct TaggedUnevaluatedProperties2Object {
-        pub colour: TaggedUnevaluatedProperties2ObjectColour,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl TaggedUnevaluatedProperties2Object {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            colour: TaggedUnevaluatedProperties2ObjectColour {
-            },
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-impl ::honig::__private::XmlShape for TaggedUnevaluatedProperties2Object {
-    fn xml() -> &'static ::honig::__private::XmlNode {
-        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "TaggedUnevaluatedProperties2Object",
-            namespace: "",
-            prefix: "",
-            fields: &[
-                ::honig::__private::XmlField {
-                    required: true,
-                    ..::honig::__private::XmlField::new("colour")
-                },
-            ],
-        };
-        &NODE
-    }
-}
-pub use TaggedColourColour as TaggedUnevaluatedProperties2ObjectColour;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KindedIf {
     Object(IfObject),
@@ -3635,18 +3493,22 @@ impl ::honig::__private::XmlShape for TwoElsesAllOf1IfObject {
 }
 pub use LooseKindKindBKind as TwoElsesAllOf1IfObjectKind;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Not;
-impl Not {
+pub struct BadgeHoldersContains;
+impl BadgeHoldersContains {
     pub const VALUE: &'static str = "owner";
 }
-::honig::const_impls!(Not, VALUE);
+::honig::const_impls!(BadgeHoldersContains, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Not2(pub(super) Not2Variants);
-::honig::checked_deserialize!(Not2, Not2Variants, once);
-impl Not2 {
+pub struct ShipmentInternationalParcelsContains(
+    pub(super) ShipmentInternationalParcelsContainsVariants,
+);
+::honig::checked_deserialize!(
+    ShipmentInternationalParcelsContains, ShipmentInternationalParcelsContainsVariants, once
+);
+impl ShipmentInternationalParcelsContains {
     fn checked(
-        value: Not2Variants,
+        value: ShipmentInternationalParcelsContainsVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::Violation> = Vec::new();
@@ -3668,30 +3530,35 @@ impl Not2 {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(Not2, Not2Variants);
-::honig::checked_impls!(Not2, Not2Variants);
+::honig::checked_json!(
+    ShipmentInternationalParcelsContains, ShipmentInternationalParcelsContainsVariants
+);
+::honig::checked_impls!(
+    ShipmentInternationalParcelsContains, ShipmentInternationalParcelsContainsVariants
+);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct Not2Object {
-        pub fragile: Not2ObjectFragile,
+    pub struct ShipmentInternationalParcelsContainsObject {
+        pub fragile: ShipmentInternationalParcelsContainsObjectFragile,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-impl Not2Object {
+impl ShipmentInternationalParcelsContainsObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            fragile: Not2ObjectFragile {},
+            fragile: ShipmentInternationalParcelsContainsObjectFragile {
+            },
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
-impl ::honig::__private::XmlShape for Not2Object {
+impl ::honig::__private::XmlShape for ShipmentInternationalParcelsContainsObject {
     fn xml() -> &'static ::honig::__private::XmlNode {
         static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "Not2Object",
+            name: "ShipmentInternationalParcelsContainsObject",
             namespace: "",
             prefix: "",
             fields: &[
@@ -3705,11 +3572,11 @@ impl ::honig::__private::XmlShape for Not2Object {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Not2ObjectFragile;
-impl Not2ObjectFragile {
+pub struct ShipmentInternationalParcelsContainsObjectFragile;
+impl ShipmentInternationalParcelsContainsObjectFragile {
     pub const VALUE: bool = true;
 }
-::honig::const_impls!(Not2ObjectFragile, VALUE);
+::honig::const_impls!(ShipmentInternationalParcelsContainsObjectFragile, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentInternationalNot(pub(super) NotVariants);
@@ -4745,53 +4612,22 @@ impl ::honig::__private::XmlShape for ShipmentElseProperties {
 }
 pub type ShipmentElseLabelsProperties = LabelsProperties;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TaggedUnevaluatedPropertiesVariants {
-    Object(TaggedUnevaluatedPropertiesObject),
+pub enum ShipmentInternationalParcelsContainsVariants {
+    Object(ShipmentInternationalParcelsContainsObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(TaggedUnevaluatedPropertiesVariants { Object, Other });
+::honig::union_serialize!(
+    ShipmentInternationalParcelsContainsVariants { Object, Other }
+);
 ::honig::by_kind_deserialize!(
-    TaggedUnevaluatedPropertiesVariants {
+    ShipmentInternationalParcelsContainsVariants {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
 );
-impl From<TaggedUnevaluatedPropertiesObject> for TaggedUnevaluatedPropertiesVariants {
-    fn from(branch: TaggedUnevaluatedPropertiesObject) -> Self {
-        Self::Object(branch)
-    }
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TaggedUnevaluatedProperties2Variants {
-    Object(TaggedUnevaluatedProperties2Object),
-    Other(serde_json::Value),
-}
-::honig::union_serialize!(TaggedUnevaluatedProperties2Variants { Object, Other });
-::honig::by_kind_deserialize!(
-    TaggedUnevaluatedProperties2Variants {
-        Object => Object,
-    };
-    Null | Bool | Integer | Number | String | Array => Other
-);
-impl From<TaggedUnevaluatedProperties2Object> for TaggedUnevaluatedProperties2Variants {
-    fn from(branch: TaggedUnevaluatedProperties2Object) -> Self {
-        Self::Object(branch)
-    }
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Not2Variants {
-    Object(Not2Object),
-    Other(serde_json::Value),
-}
-::honig::union_serialize!(Not2Variants { Object, Other });
-::honig::by_kind_deserialize!(
-    Not2Variants {
-        Object => Object,
-    };
-    Null | Bool | Integer | Number | String | Array => Other
-);
-impl From<Not2Object> for Not2Variants {
-    fn from(branch: Not2Object) -> Self {
+impl From<ShipmentInternationalParcelsContainsObject>
+for ShipmentInternationalParcelsContainsVariants {
+    fn from(branch: ShipmentInternationalParcelsContainsObject) -> Self {
         Self::Object(branch)
     }
 }
@@ -4870,7 +4706,10 @@ impl BadgeHolders {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not>()).count();
+                let hits = items
+                    .iter()
+                    .filter(|item| item.matches::<BadgeHoldersContains>())
+                    .count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5069,7 +4908,12 @@ impl ShipmentInternationalParcels {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not2>()).count();
+                let hits = items
+                    .iter()
+                    .filter(|item| {
+                        item.matches::<ShipmentInternationalParcelsContains>()
+                    })
+                    .count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5154,7 +4998,12 @@ impl ShipmentElseParcels {
             let out = &mut violations;
             {
                 let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<Not2>()).count();
+                let hits = items
+                    .iter()
+                    .filter(|item| {
+                        item.matches::<ShipmentInternationalParcelsContains>()
+                    })
+                    .count();
                 if hits < 1 {
                     ::honig::__private::violation(
                         out,
@@ -5745,24 +5594,6 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain TaggedUnevaluatedPropertiesObject => super::TaggedUnevaluatedPropertiesObject;
-        required {}
-        optional {}
-        fixed {
-            label: types::TaggedUnevaluatedPropertiesObjectLabel {},
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
-        plain TaggedUnevaluatedProperties2Object => super::TaggedUnevaluatedProperties2Object;
-        required {}
-        optional {}
-        fixed {
-            colour: types::TaggedUnevaluatedProperties2ObjectColour {},
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
         plain IfObject => super::IfObject;
         required {}
         optional {
@@ -5783,11 +5614,11 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain Not2Object => super::Not2Object;
+        plain ShipmentInternationalParcelsContainsObject => super::ShipmentInternationalParcelsContainsObject;
         required {}
         optional {}
         fixed {
-            fragile: types::Not2ObjectFragile {},
+            fragile: types::ShipmentInternationalParcelsContainsObjectFragile {},
             additional_properties: std::collections::BTreeMap::new(),
         }
     }

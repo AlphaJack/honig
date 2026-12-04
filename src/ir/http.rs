@@ -709,8 +709,10 @@ fn param_value(
         let (m, mptr) = resolve_value(b, m, &join(&join(pptr, "content"), media))?;
         Some((media.clone(), m, mptr))
     });
-    let content_schema = media.as_ref().and_then(|(_, m, _)| m.get("schema"));
-    let constraints = p.get("schema").or(content_schema).map(|s| b.constraints(s)).unwrap_or_default();
+    let content_schema = media.as_ref().and_then(|(_, m, mptr)| Some((m.get("schema")?, join(mptr, "schema"))));
+    let constraints = (p.get("schema").map(|s| (s, join(pptr, "schema"))).or(content_schema))
+        .map(|(s, at)| b.constraints(s, &at))
+        .unwrap_or_default();
     match &media {
         Some((media, m, mptr)) => {
             let s = json::schema(m);
@@ -858,7 +860,7 @@ fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name, params: &[P
                 allow_reserved: false,
                 content: None,
                 doc: json::string(&h, "description"),
-                constraints: h.get("schema").map(|s| b.constraints(s)).unwrap_or_default(),
+                constraints: h.get("schema").map(|s| b.constraints(s, &join(&hptr, "schema"))).unwrap_or_default(),
                 examples: examples_of(b, &h, &hptr, false),
                 allow_empty: false,
                 deprecated: h.get("deprecated") == Some(&Value::Bool(true)),
@@ -1303,15 +1305,15 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &str, hint: &Name) -> Vec<
             form_styles,
             serialized: if kind == MediaKind::Xml { serialized_of(b, &media_obj, &mptr) } else { vec![] },
             transfer: if kind == MediaKind::Multipart { base64_parts(b, &media_obj, &mptr) } else { vec![] },
-            item_limits: item_limits(b, kind, schema),
+            item_limits: item_limits(b, kind, schema, &join(&mptr, "schema")),
         });
     }
     out
 }
 
 /// Returns `minItems`, `maxItems` and `uniqueItems` of the `schema` of a sequence. None for any other kind of body.
-fn item_limits(b: &Builder<'_>, kind: MediaKind, schema: Option<&Value>) -> ItemLimits {
-    let Some(c) = schema.filter(|_| kind.is_sequence()).map(|s| b.constraints(s)) else {
+fn item_limits(b: &Builder<'_>, kind: MediaKind, schema: Option<&Value>, at: &str) -> ItemLimits {
+    let Some(c) = schema.filter(|_| kind.is_sequence()).map(|s| b.constraints(s, at)) else {
         return ItemLimits::default();
     };
     ItemLimits { min: c.min_items, max: c.max_items, unique: c.unique_items }

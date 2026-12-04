@@ -38,7 +38,7 @@ use union::{
 
 /// A schema that a typed check decodes the value as: the schema, its pointer when it has one, and the pointer that
 /// names its type.
-type Queued = (Value, Option<String>, Option<String>);
+type Queued = (Value, Option<String>, String);
 
 /// Builds a `TypeSpace` from schemas.
 #[derive(Debug)]
@@ -66,6 +66,9 @@ pub(crate) struct Builder<'a> {
     /// Objects without `additionalProperties` keep unknown keys too (config
     /// `keep_unknown_properties = true`); explicitly open objects always do.
     pub keep_unknown: bool,
+    /// Whether the schema being typed is a queued subschema: its type only answers whether a value matches, so it warns
+    /// about no missing `type`.
+    in_subschema: bool,
     /// The generated crate's dependencies (`-` as `_`): an object-form `x-rust-type` refers to one of them.
     pub crates: Vec<String>,
     /// The description was Swagger 2.0: an optional property decodes `null` as absent
@@ -119,6 +122,7 @@ impl<'a> Builder<'a> {
             in_progress: BTreeSet::new(),
             depth: 0,
             keep_unknown: false,
+            in_subschema: false,
             crates: vec![],
             from_v20: false,
             reading: RefCell::new(vec![]),
@@ -303,15 +307,16 @@ impl<'a> Builder<'a> {
         hint
     }
 
-    /// Returns the validation keywords of a schema through `$ref`s and `allOf` members.
-    pub(crate) fn constraints(&self, s: &Value) -> Constraints {
-        self.constraints_at(s, 0, None)
+    /// Returns the validation keywords of the schema `s` at `at` through `$ref`s and `allOf` members. `at` names the
+    /// types of its subschemas but does not key them: equal ones elsewhere are one type.
+    pub(crate) fn constraints(&self, s: &Value, at: &str) -> Constraints {
+        self.constraints_unkeyed(s, 0, at)
     }
 
     /// Returns [`Builder::constraints`] of the schema at `ptr`: a `$dynamicRef` inside resolves from its resource, as
     /// it does where a `$ref` reaches the schema.
     fn constraints_at_ptr(&self, s: &Value, ptr: &str) -> Constraints {
-        self.constraints_at(s, 0, Some(ptr))
+        self.constraints_at(s, 0, ptr)
     }
 
     /// Puts `patternProperties` of `s` into `c`: each pattern with the type of its schema, and what
@@ -320,7 +325,7 @@ impl<'a> Builder<'a> {
         &self,
         s: &Value,
         patterns: Option<&serde_json::Map<String, Value>>,
-        at: Option<&str>,
+        at: &str,
         c: &mut Constraints,
     ) {
         // Without patterns and without `type`, the union of the implied shape stores the object, the check the other
@@ -331,22 +336,21 @@ impl<'a> Builder<'a> {
             }
             return;
         };
-        let under = at.map(|p| join(p, "patternProperties"));
-        c.pattern_properties = (patterns.iter())
-            .map(|(p, sub)| (p.clone(), self.queue_subschema(sub, under.as_deref().map(|a| join(a, p)))))
-            .collect();
+        let under = join(at, "patternProperties");
+        c.pattern_properties =
+            (patterns.iter()).map(|(p, sub)| (p.clone(), self.queue_subschema(sub, join(&under, p)))).collect();
         self.queue_closed(s, at, c);
     }
 
     /// Puts `additionalProperties` (`false` or a schema) of `s` into `c`: the names that `s` declares, and what the
     /// other names that no pattern matches accept.
-    fn queue_closed(&self, s: &Value, at: Option<&str>, c: &mut Constraints) {
+    fn queue_closed(&self, s: &Value, at: &str, c: &mut Constraints) {
         let declared = s.get("properties").and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys);
         let declared = declared.cloned().collect();
         c.closed_to = match s.get("additionalProperties") {
             Some(Value::Bool(false)) => Some((declared, None)),
             Some(extra @ Value::Object(_)) => {
-                let n = self.queue_named(extra, None, at.map(|p| join(p, "additionalProperties")));
+                let n = self.queue_named(extra, None, join(at, "additionalProperties"));
                 Some((declared, Some(n)))
             }
             _ => None,
@@ -355,34 +359,32 @@ impl<'a> Builder<'a> {
 
     /// Returns `unevaluatedProperties` of `s` as generated code checks it: what `s` evaluates, and what the other names
     /// accept. `None` for `unevaluatedProperties: true`, which accepts every name.
-    fn unevaluated(&self, s: &Value, at: Option<&str>) -> Option<(Evaluated, Leftover)> {
+    fn unevaluated(&self, s: &Value, at: &str) -> Option<(Evaluated, Leftover)> {
         let leftover = match s.get("unevaluatedProperties")? {
             Value::Bool(true) => return None,
             Value::Bool(false) => Leftover::Refused,
             schema @ (Value::Object(_) | Value::Null | Value::Number(_) | Value::String(_) | Value::Array(_)) => {
-                Leftover::Schema(self.queue_subschema(schema, at.map(|p| join(p, "unevaluatedProperties"))))
+                Leftover::Schema(self.queue_subschema(schema, join(at, "unevaluatedProperties")))
             }
         };
-        let named = at.map(|p| join(p, "unevaluatedProperties")).unwrap_or_default();
-        Some((self.evaluation(s, 0, Some(&named))?, leftover))
+        Some((self.evaluation(s, 0, Some(at))?, leftover))
     }
 
     /// Returns `unevaluatedItems` of `s` as generated code checks it: what `s` evaluates of a list, and what the other
     /// items accept. `None` for `unevaluatedItems: true`, which accepts every item.
-    fn unevaluated_items(&self, s: &Value, at: Option<&str>) -> Option<(EvaluatedItems, Leftover)> {
+    fn unevaluated_items(&self, s: &Value, at: &str) -> Option<(EvaluatedItems, Leftover)> {
         let leftover = match s.get("unevaluatedItems")? {
             Value::Bool(true) => return None,
             Value::Bool(false) => Leftover::Refused,
             schema @ (Value::Object(_) | Value::Null | Value::Number(_) | Value::String(_) | Value::Array(_)) => {
-                Leftover::Schema(self.queue_subschema(schema, at.map(|p| join(p, "unevaluatedItems"))))
+                Leftover::Schema(self.queue_subschema(schema, join(at, "unevaluatedItems")))
             }
         };
-        let named = at.map(|p| join(p, "unevaluatedItems")).unwrap_or_default();
-        Some((self.evaluation(s, 0, Some(&named))?, leftover))
+        Some((self.evaluation(s, 0, Some(at))?, leftover))
     }
 
-    /// Returns what `s` evaluates ([`Evaluated`] of names, [`EvaluatedItems`] of items). With `queue`, the schema of
-    /// each branch is queued for a type, named after that pointer; without, nothing is. `None` when that is not known before the value is: a
+    /// Returns what `s` evaluates ([`Evaluated`] of names, [`EvaluatedItems`] of items). With `queue`, the pointer of
+    /// `s`, the schema of each branch is queued for a type at its own pointer; without, nothing is. `None` when that is not known before the value is: a
     /// `dependentSchemas`, a `$dynamicRef` or a cycle of references.
     fn evaluation<E: Evaluation>(&self, s: &Value, depth: usize, queue: Option<&str>) -> Option<E> {
         if depth > MAX_SCHEMA_DEPTH {
@@ -396,13 +398,17 @@ impl<'a> Builder<'a> {
         if o.contains_key("$dynamicRef") {
             return None;
         }
-        let named = queue.filter(|n| !n.is_empty()).map(str::to_owned);
-        let index = |b: &Value| if queue.is_some() { self.queue_named(b, None, named.clone()) } else { 0 };
-        let mut ev = E::own(o, depth, &index);
+        let at = |path: &[&str]| queue.map(|q| path.iter().fold(q.to_owned(), |p, t| join(&p, t)));
+        let index = |b: &Value, path: &[&str]| at(path).map_or(0, |p| self.queue_named(b, None, p));
+        let mut ev = E::own(o, depth, &|b: &Value| index(b, &["contains"]));
         // A dependent schema evaluates when its name is present: when the value decodes as `{required: [name]}`.
         for (name, d) in o.get("dependentSchemas").and_then(Value::as_object).into_iter().flatten() {
-            let branch = self.evaluation(d, depth + 1, queue)?;
-            ev.branches().push((index(&serde_json::json!({"required": [name]})), true, branch));
+            let branch = self.evaluation(d, depth + 1, at(&["dependentSchemas", name]).as_deref())?;
+            ev.branches().push((
+                index(&serde_json::json!({"required": [name]}), &["dependentSchemas", name]),
+                true,
+                branch,
+            ));
         }
         if let Some(r) = o.get("$ref").and_then(Value::as_str) {
             let p = self.doc.local_pointer(r)?;
@@ -411,26 +417,29 @@ impl<'a> Builder<'a> {
                 return None;
             }
             self.reading.borrow_mut().push(p.clone());
-            let reached = self.evaluation(target, depth + 1, queue);
+            let reached = self.evaluation(target, depth + 1, queue.map(|_| p.as_str()));
             self.reading.borrow_mut().pop();
             ev.merge(reached?);
         }
-        for (_, m) in json::items(o.get("allOf")) {
-            ev.merge(self.evaluation(m, depth + 1, queue)?);
+        for (i, m) in json::items(o.get("allOf")) {
+            ev.merge(self.evaluation(m, depth + 1, at(&["allOf", &i.to_string()]).as_deref())?);
         }
-        for (_, b) in ["anyOf", "oneOf"].iter().flat_map(|k| json::items(o.get(*k))) {
-            let branch = self.evaluation(b, depth + 1, queue)?;
-            ev.branches().push((index(b), true, branch));
+        for key in ["anyOf", "oneOf"] {
+            for (i, b) in json::items(o.get(key)) {
+                let path = [key, &i.to_string()];
+                let branch = self.evaluation(b, depth + 1, at(&path).as_deref())?;
+                ev.branches().push((index(b, &path), true, branch));
+            }
         }
         if let Some(cond) = o.get("if") {
-            let n = index(cond);
-            let mut then: E = self.evaluation(cond, depth + 1, queue)?;
+            let n = index(cond, &["if"]);
+            let mut then: E = self.evaluation(cond, depth + 1, at(&["if"]).as_deref())?;
             if let Some(t) = o.get("then") {
-                then.merge(self.evaluation(t, depth + 1, queue)?);
+                then.merge(self.evaluation(t, depth + 1, at(&["then"]).as_deref())?);
             }
             ev.branches().push((n, true, then));
             if let Some(e) = o.get("else") {
-                let otherwise = self.evaluation(e, depth + 1, queue)?;
+                let otherwise = self.evaluation(e, depth + 1, at(&["else"]).as_deref())?;
                 ev.branches().push((n, false, otherwise));
             }
         }
@@ -469,52 +478,52 @@ impl<'a> Builder<'a> {
     }
 
     /// Returns the index of `schema`, at `at`, in [`Builder::subschemas`], queued once.
-    fn queue_subschema(&self, schema: &Value, at: Option<String>) -> usize {
-        self.queue_named(schema, at.clone(), at)
+    fn queue_subschema(&self, schema: &Value, at: String) -> usize {
+        self.queue_named(schema, Some(at.clone()), at)
     }
 
     /// Queues the item schemas of a tuple (`prefixItems`, then `items`) as subschemas.
-    fn queue_tuple(&self, s: &Value, at: Option<&str>) -> (Vec<usize>, Rest) {
+    fn queue_tuple(&self, s: &Value, at: &str) -> (Vec<usize>, Rest) {
         let prefix = s.get("prefixItems").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
-        let at_prefix = at.map(|p| join(p, "prefixItems"));
+        let at_prefix = join(at, "prefixItems");
         let prefix = (prefix.iter().enumerate())
-            .map(|(i, p)| self.queue_subschema(p, at_prefix.as_deref().map(|a| join(a, &i.to_string()))))
+            .map(|(i, p)| self.queue_subschema(p, join(&at_prefix, &i.to_string())))
             .collect();
         let rest = match s.get("items") {
             None | Some(Value::Bool(true)) => Rest::Any,
             Some(Value::Bool(false)) => Rest::Refused,
-            Some(items) => Rest::Schema(self.queue_subschema(items, at.map(|p| join(p, "items")))),
+            Some(items) => Rest::Schema(self.queue_subschema(items, join(at, "items"))),
         };
         (prefix, rest)
     }
 
     /// Queues `not`, and `if` with its `then` and `else` unless a tagged union carries them, as subschemas of `c`.
-    fn queue_not_and_if(&self, s: &Value, at: Option<&str>, typed_conditional: bool, c: &mut Constraints) {
+    fn queue_not_and_if(&self, s: &Value, at: &str, typed_conditional: bool, c: &mut Constraints) {
         if let Some(not) = s.get("not") {
-            c.not.push(self.queue_subschema(not, at.map(|p| join(p, "not"))));
+            c.not.push(self.queue_subschema(not, join(at, "not")));
         }
         if let Some(cond) = s.get("if").filter(|_| !typed_conditional) {
-            let queue = |k: &str| s.get(k).map(|b| self.queue_subschema(b, at.map(|p| join(p, k))));
-            c.conditions.push((self.queue_subschema(cond, at.map(|p| join(p, "if"))), queue("then"), queue("else")));
+            let queue = |k: &str| s.get(k).map(|b| self.queue_subschema(b, join(at, k)));
+            c.conditions.push((self.queue_subschema(cond, join(at, "if")), queue("then"), queue("else")));
         }
     }
 
     /// Queues the schemas that a value also decodes as: the keywords beside a union, and the members of an `allOf` that
     /// one merged type cannot represent.
-    fn queue_also(&self, s: &Value, at: Option<&str>, c: &mut Constraints) {
+    fn queue_also(&self, s: &Value, at: &str, c: &mut Constraints) {
         if let Some(beside) = beside_union(s).filter(|b| !self.in_every_branch(s, b, at)) {
-            c.also.push(self.queue_named(&beside, None, at.map(|p| join(p, "common"))));
+            c.also.push(self.queue_named(&beside, None, join(at, "common")));
         }
         // Members that one merged type cannot represent: the value also decodes as each of them.
         if self.lossy_all_of(s) {
-            let at = at.map(|p| join(p, "allOf"));
+            let at = join(at, "allOf");
             for (i, m) in json::items(s.get("allOf")) {
-                c.also.push(self.queue_subschema(m, at.as_deref().map(|a| join(a, &i.to_string()))));
+                c.also.push(self.queue_subschema(m, join(&at, &i.to_string())));
             }
         }
     }
 
-    fn constraints_at(&self, s: &Value, depth: usize, at: Option<&str>) -> Constraints {
+    fn constraints_at(&self, s: &Value, depth: usize, at: &str) -> Constraints {
         // Keywords further down belong to the named types on the way, which carry them. Only a schema checked whole
         // loses what it cuts (`inline_scoped`).
         if depth > MAX_SCHEMA_DEPTH {
@@ -572,7 +581,7 @@ impl<'a> Builder<'a> {
         if untyped.is_empty() {
             self.queue_not_and_if(s, at, typed_conditional, &mut c);
             if let Some(sub) = s.get("contains").filter(|_| typed_contains) {
-                let n = self.queue_subschema(sub, at.map(|p| join(p, "contains")));
+                let n = self.queue_subschema(sub, join(at, "contains"));
                 let contains = Some((n, count_of(s, "minContains").unwrap_or(1), count_of(s, "maxContains")));
                 if s.get("type").is_none() { c.json_contains = contains } else { c.contains = contains }
             }
@@ -586,31 +595,30 @@ impl<'a> Builder<'a> {
             c.unevaluated = unevaluated.then(|| self.unevaluated(s, at)).flatten();
             c.unevaluated_items = unevaluated_items.then(|| self.unevaluated_items(s, at)).flatten();
             if let Some(pn) = s.get("propertyNames").filter(|_| names_any) {
-                c.names_schema = Some(self.queue_subschema(pn, at.map(|p| join(p, "propertyNames"))));
+                c.names_schema = Some(self.queue_subschema(pn, join(at, "propertyNames")));
             }
             for (name, sub) in dependent_schemas.into_iter().flatten() {
-                let at = at.map(|p| join(&join(p, "dependentSchemas"), name));
+                let at = join(&join(at, "dependentSchemas"), name);
                 c.dependent_schemas.push((name.clone(), self.queue_subschema(sub, at)));
             }
         } else {
             // No generated check covers them: a warning names the keywords that it does not check.
-            self.unchecked.borrow_mut().entry(at.unwrap_or_default().to_owned()).or_insert_with(|| untyped.join(", "));
+            self.unchecked.borrow_mut().entry(at.to_owned()).or_insert_with(|| untyped.join(", "));
         }
         for (i, m) in s.get("allOf").and_then(Value::as_array).into_iter().flatten().enumerate() {
             if !conditional_member(m) {
-                let member = at.map(|p| join(&join(p, "allOf"), &i.to_string()));
-                c.merge(self.constraints_unkeyed(m, depth + 1, member));
+                let member = join(&join(at, "allOf"), &i.to_string());
+                c.merge(self.constraints_unkeyed(m, depth + 1, &member));
             }
         }
         self.merge_reached(s, depth, at, &mut c);
         c
     }
 
-    /// Returns the constraints of `s` at `at`, where `at` names the types of its subschemas but does not key them.
-    fn constraints_unkeyed(&self, s: &Value, depth: usize, at: Option<String>) -> Constraints {
-        let Some(at) = at else { return self.constraints_at(s, depth, None) };
-        self.unkeyed.borrow_mut().push(at.clone());
-        let c = self.constraints_at(s, depth, Some(&at));
+    /// Returns [`Builder::constraints`] of `s` at `at`, `depth` deep.
+    fn constraints_unkeyed(&self, s: &Value, depth: usize, at: &str) -> Constraints {
+        self.unkeyed.borrow_mut().push(at.to_owned());
+        let c = self.constraints_at(s, depth, at);
         self.unkeyed.borrow_mut().pop();
         c
     }
@@ -618,7 +626,7 @@ impl<'a> Builder<'a> {
     /// Merges into `c` the keywords of what `s`, at `at`, reaches as one value: its `$ref` target, the one branch beside
     /// `null` and the constraints of its items. The items keep their pointer: their subschemas are then the ones of the
     /// type of the items, which a check compares them with.
-    fn merge_reached(&self, s: &Value, depth: usize, at: Option<&str>, c: &mut Constraints) {
+    fn merge_reached(&self, s: &Value, depth: usize, at: &str, c: &mut Constraints) {
         // One hop: a target that has keywords beside its own `$ref` (3.1) keeps them. Following the whole chain
         // would skip them.
         // A target that is being collected already is a cycle: its type carries its keywords where it recurs.
@@ -627,24 +635,24 @@ impl<'a> Builder<'a> {
             && !self.reading.borrow().contains(&p)
         {
             self.reading.borrow_mut().push(p.clone());
-            c.merge(self.constraints_at(target, depth + 1, Some(&p)));
+            c.merge(self.constraints_at(target, depth + 1, &p));
             self.reading.borrow_mut().pop();
         }
         // `anyOf: [{type: integer, maximum: 10}, {type: null}]` is typed as its one other branch. So that branch's
         // keywords are the value's.
         if let [branch] = only_non_null_branch(s).as_slice() {
             let key = if s.get("oneOf").is_some() { "oneOf" } else { "anyOf" };
-            let i =
-                s.get(key).and_then(Value::as_array).and_then(|bs| bs.iter().position(|b| std::ptr::eq(b, *branch)));
-            let at = at.zip(i).map(|(p, i)| join(&join(p, key), &i.to_string()));
-            c.merge(self.constraints_unkeyed(branch, depth + 1, at));
+            let i = (s.get(key).and_then(Value::as_array))
+                .and_then(|bs| bs.iter().position(|b| std::ptr::eq(b, *branch)))
+                .unwrap_or_default();
+            c.merge(self.constraints_unkeyed(branch, depth + 1, &join(&join(at, key), &i.to_string())));
         }
         // Beside `prefixItems`, `items` applies to the rest only: the tuple checks it.
         if c.items.is_none()
             && s.get("prefixItems").is_none()
             && let Some(items) = s.get("items")
         {
-            let ic = self.constraints_at(items, depth + 1, at.map(|p| join(p, "items")).as_deref());
+            let ic = self.constraints_at(items, depth + 1, &join(at, "items"));
             if !ic.is_empty() {
                 c.items = Some(Box::new(ic));
             }
@@ -732,14 +740,14 @@ impl<'a> Builder<'a> {
     /// Queues the branches of a union that its type cannot judge alone as subschemas of `c`: those of a `oneOf` that a
     /// value must decode as exactly one of ([`Builder::counted_one_of`] or [`Builder::loose_union`]), and those of a
     /// loose `anyOf`, one of which at least.
-    fn queue_branch_counts(&self, s: &Value, at: Option<&str>, c: &mut Constraints) {
+    fn queue_branch_counts(&self, s: &Value, at: &str, c: &mut Constraints) {
         let loose = self.loose_union(s);
         let one_of = self.counted_one_of(s).or_else(|| s.get("oneOf").and_then(Value::as_array).filter(|_| loose));
         let any_of = s.get("anyOf").and_then(Value::as_array).filter(|_| loose);
         // A branch that only lists `required` checks the names of the value: no type of its own decodes it.
         let branch = |key: &str, i: usize, branch: &Value| match required_only(branch) {
             Some(names) => Branch::Required(names),
-            None => Branch::Schema(self.queue_subschema(branch, at.map(|p| join(&join(p, key), &i.to_string())))),
+            None => Branch::Schema(self.queue_subschema(branch, join(&join(at, key), &i.to_string()))),
         };
         c.one_of.extend(indexed(one_of.map(Vec::as_slice)).map(|(i, b)| branch("oneOf", i, b)));
         c.any_of.extend(indexed(any_of.map(Vec::as_slice)).map(|(i, b)| branch("anyOf", i, b)));
@@ -860,7 +868,7 @@ impl<'a> Builder<'a> {
         // too (2020-12 section 7.6.1). One variant stores the shape, `Other` the rest.
         // A queued subschema (`not`, `if`, a branch) only answers whether a value matches: its type stays unseen.
         if let Some(kind) = inferred_kind(o) {
-            if !ptr.starts_with("#/x-honig-not/") {
+            if !self.in_subschema {
                 self.diags.warning(
                 ptr,
                 format!(
@@ -1267,22 +1275,24 @@ impl Builder<'_> {
         // Such a type judges the whole value: its objects keep the names that they do not declare, which its checks may
         // need (`required` of an undeclared name).
         let keep = std::mem::replace(&mut self.keep_unknown, true);
+        self.in_subschema = true;
         loop {
             // The borrow ends here: building the type may queue more.
             let next = self.subschemas.borrow().get(built.len()).cloned();
             let Some((schema, at, named)) = next else { break };
-            let ptr = at.clone().unwrap_or_else(|| format!("#/x-honig-not/{}", built.len()));
-            let name = self.subschema_name(named.as_deref());
-            let ty = self.ty(&schema, &ptr, &name);
+            let ptr = at.as_deref().unwrap_or(&named);
+            let name = self.subschema_name(&named);
+            let ty = self.ty(&schema, ptr, &name);
             names.push(name);
             self.fill_deferred();
             let c = match &at {
                 Some(p) => self.constraints_at_ptr(&schema, p),
-                None => self.constraints(&schema),
+                None => self.constraints(&schema, &named),
             };
             built.push((ty, c));
         }
         self.keep_unknown = keep;
+        self.in_subschema = false;
         (built, names)
     }
 }

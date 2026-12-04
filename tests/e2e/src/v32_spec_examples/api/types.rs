@@ -814,70 +814,6 @@ impl TryFrom<String> for FormDataCodeAllOf1 {
     }
 }
 ::honig::checked_str_impls!(FormDataCodeAllOf1);
-#[derive(Debug, Clone, PartialEq)]
-pub enum Not {
-    String(NotString),
-    Number(NotNumber),
-}
-::honig::union_serialize!(Not { Number, String });
-::honig::by_kind_deserialize!(
-    Not {
-        Integer | Number => Number,
-        String => String,
-    };
-    Null | Bool | Array | Object => none
-);
-impl From<NotString> for Not {
-    fn from(branch: NotString) -> Self {
-        Self::String(branch)
-    }
-}
-impl From<NotNumber> for Not {
-    fn from(branch: NotNumber) -> Self {
-        Self::Number(branch)
-    }
-}
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct NotString(pub(super) String);
-impl NotString {
-    pub const PATTERN: &'static str = "1";
-}
-::honig::checked_twin!(NotString, FormDataCode2, String);
-::honig::checked_str_impls!(NotString);
-#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
-#[serde(transparent)]
-pub struct NotNumber(pub(super) f64);
-impl TryFrom<f64> for NotNumber {
-    type Error = ::honig::BuildError;
-    fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(0.0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_num_impls!(NotNumber, f64);
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct Not2(pub(super) String);
-impl Not2 {
-    pub const PATTERN: &'static str = "2";
-}
-::honig::checked_twin!(Not2, FormDataCodeAllOf1, String);
-::honig::checked_str_impls!(Not2);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerSentEventStreamsBodyItemAllOf1OneOf0 {
     Object(ServerSentEventStreamsBodyItemAllOf1OneOf0Object),
@@ -1236,14 +1172,14 @@ impl FormDataCodeChecked {
         {
             let out = &mut violations;
             {
-                if let Err(e) = json.decode_ref::<Not>() {
+                if let Err(e) = json.decode_ref::<FormDataCode2>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
                         e.to_string(),
                     );
                 }
-                if let Err(e) = json.decode_ref::<Not2>() {
+                if let Err(e) = json.decode_ref::<FormDataCodeAllOf1>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::InstanceLocation::Root,
