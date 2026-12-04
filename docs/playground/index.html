@@ -370,6 +370,16 @@ function rank(text, needle) {
   return best;
 }
 
+// The words of a name as one lowercase phrase: `BerryDetail` is `berry detail`, so a query for `berry de` finds it.
+function spaced(name) {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_./:]+/g, ' ').toLowerCase();
+}
+
+// Whether every word of the query occurs in the line or in the name of the item that the line belongs to.
+function matches(words, lower, name) {
+  return words.every((w) => lower.includes(w) || name.includes(w));
+}
+
 function show(text, line) {
   $('empty').hidden = text != null;
   $('copy-file').hidden = text == null || !tab.startsWith('yours:');
@@ -427,10 +437,11 @@ function renderList(k) {
   show(items.find((i) => i.name === selected)?.code ?? null);
 }
 
-// Every line of the generated files that contains the query, once per item: `logit_bias` finds the field, its
+// Every line of the generated files that matches the query, once per item: `logit_bias` finds the field, its
 // `serde(rename)` and each type and operation that refers to it. A hit opens its whole file at that line.
 function renderSearch(q) {
-  const needle = q.toLowerCase();
+  const needle = q.toLowerCase().split(/\s+/).join(' ');
+  const words = needle.split(' ');
   const hits = [];
   // Each file is split and lowercased once per run, not once per keystroke.
   search: for (const f of out.files) {
@@ -438,16 +449,17 @@ function renderSearch(q) {
     f.lower ??= f.code.toLowerCase().split('\n');
     const starts = f.items.map((i) => i.line - 1);
     let last = null;
+    f.spaced ??= f.items.map((i) => spaced(i.name));
+    let k = -1;
     for (const [n, l] of f.lines.entries()) {
-      if (!f.lower[n].includes(needle)) continue;
-      let k = starts.length - 1;
-      while (k > 0 && starts[k] > n) k--;
-      const item = f.items[k];
-      const owner = item && starts[k] <= n ? item : null;
+      while (k + 1 < starts.length && starts[k + 1] <= n) k++;
+      const owner = f.items[k] ?? null;
+      if (!matches(words, f.lower[n], owner ? f.spaced[k] : '')) continue;
       const key = `${f.name}:${owner?.name ?? n}`;
       if (key === last) continue;
       last = key;
-      const score = owner?.name.toLowerCase() === needle ? 3 : rank(owner?.name ?? l, needle);
+      const name = owner ? f.spaced[k] : '';
+      const score = owner?.name.toLowerCase() === needle || name === needle ? 3 : rank(owner?.name ?? l, needle) || rank(name, needle);
       hits.push({ key, file: f.name, owner, at: n, line: l.trim(), score });
       if (hits.length === 300) break search;
     }
