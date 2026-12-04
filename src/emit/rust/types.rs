@@ -1,5 +1,7 @@
 //! `types.rs`: one Rust item per `TypeDef` built as a syntax tree.
 
+use std::cell::Cell;
+
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use std::collections::BTreeMap;
@@ -1176,8 +1178,10 @@ fn checked_type(
     let base = ty(space, &c.base, false);
     let kind = Base::of(c);
     // A scalar's own checks leave out `not`: it is checked here. `checks::checks` checks it for any other base.
+    // Whether the checks use `json`, the whole value as a buffer that the checked type binds.
+    let json = Cell::new(false);
     let subschemas = (!matches!(kind, Base::Other))
-        .then(|| super::checks::subschema_checks(space, &c.constraints, &quote!(&value), &path));
+        .then(|| super::checks::subschema_checks(space, &c.constraints, &quote!(&value), &path, Some(&json)));
     let (checks, derive, consts) = match kind {
         Base::Str => {
             let pat = c.constraints.pattern.as_deref().map(|p| {
@@ -1201,7 +1205,7 @@ fn checked_type(
             (checks, quote!(Copy, Eq, Hash, PartialOrd, Ord,), None)
         }
         Base::Other => {
-            let checks = super::checks::checks(space, &c.base, &c.constraints, &quote!(&value), &path);
+            let checks = super::checks::checks(space, &c.base, &c.constraints, &quote!(&value), &path, Some(&json));
             // A member that the server added meets no keyword of the description: a lenient client accepts it as it is.
             let added = matches!(&c.base, Ty::Named(inner) if {
                 let inner = space.types.get(*inner);
@@ -1213,7 +1217,7 @@ fn checked_type(
             // parsed once when the checks use it as JSON.
             let de = match holds(space, &c.base) {
                 Some(h) => quote!(::honig::checked_deserialize!(#n, #base, read #h);),
-                None if reads_json(subschemas.as_ref(), &checks) => {
+                None if json.get() => {
                     quote!(::honig::checked_deserialize!(#n, #base, once);)
                 }
                 None => quote!(::honig::checked_deserialize!(#n, #base);),
@@ -1242,10 +1246,10 @@ fn checked_type(
     let build = match twin {
         Some(first) => {
             let first = type_ident(&first.name);
-            let json = reads_json(subschemas.as_ref(), &checks).then(|| quote!(, json));
+            let json = json.get().then(|| quote!(, json));
             quote!(::honig::checked_twin!(#n, #first, #base #json);)
         }
-        None => checked_try_from(&n, &base, subschemas.as_ref(), &checks, literal_str.is_some()),
+        None => checked_try_from(&n, &base, subschemas.as_ref(), &checks, literal_str.is_some(), json.get()),
     };
     items.push(quote! {
         #doc
@@ -1266,6 +1270,7 @@ fn checked_try_from(
     subschemas: Option<&TokenStream>,
     checks: &TokenStream,
     into: bool,
+    reads_json: bool,
 ) -> TokenStream {
     // `into`: the type holds the value as another type than `base` (a `Cow` of a `String`).
     let value = if into { quote!(value.into()) } else { quote!(value) };
@@ -1283,7 +1288,7 @@ fn checked_try_from(
             ::honig::__private::first(violations).map(|()| Self(#value)).map_err(::honig::BuildError::value)
         }
     };
-    if !reads_json(subschemas, checks) {
+    if !reads_json {
         return quote! {
             impl TryFrom<#base> for #n {
                 type Error = ::honig::BuildError;
@@ -1302,24 +1307,6 @@ fn checked_try_from(
         }
         ::honig::checked_json!(#n, #base);
     }
-}
-
-/// Do `checks` use `json`, the checked value as a buffer that the checked type binds? A block that binds its own
-/// (`let json = ...`, a value further in) does not.
-fn reads_json(subschemas: Option<&TokenStream>, checks: &TokenStream) -> bool {
-    fn reads(ts: &TokenStream) -> bool {
-        ts.clone().into_iter().any(|t| match t {
-            proc_macro2::TokenTree::Ident(i) => i == "json",
-            proc_macro2::TokenTree::Group(g) => {
-                let mut inner = g.stream().into_iter();
-                let binds = matches!((inner.next(), inner.next()),
-                    (Some(proc_macro2::TokenTree::Ident(l)), Some(proc_macro2::TokenTree::Ident(j))) if l == "let" && j == "json");
-                !binds && reads(&g.stream())
-            }
-            proc_macro2::TokenTree::Punct(_) | proc_macro2::TokenTree::Literal(_) => false,
-        })
-    }
-    subschemas.is_some_and(reads) || reads(checks)
 }
 
 /// Returns a `const`. It is a unit struct that encodes to the value and decodes only it.
