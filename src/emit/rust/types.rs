@@ -2,6 +2,7 @@
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
+use std::collections::BTreeMap;
 
 use super::syntax::{doc_opt, docs, has_float, holds, ident, lit, ty};
 
@@ -25,7 +26,7 @@ use enums::{one_of, reads_added, str_enum, union};
 pub(super) fn emit(
     api: &crate::ir::Api,
     space: &Space<'_>,
-    aliases: &std::collections::BTreeMap<usize, usize>,
+    aliases: &BTreeMap<usize, usize>,
     opts: &crate::emit::Options,
 ) -> TokenStream {
     // Whether any body travels as XML.
@@ -137,7 +138,7 @@ fn type_doc(space: &Space<'_>, id: TypeId) -> TokenStream {
 /// Inlines types declared as an alias of an identical earlier one (one inline schema per operation): index to the
 /// first. A schema of `components/schemas` is never one, nor does an inline one alias it.
 /// A twin with derives of its own or a deprecation keeps its own declaration.
-pub(super) fn aliases(space: &Space<'_>, extra: &[(String, Vec<String>)]) -> std::collections::BTreeMap<usize, usize> {
+pub(super) fn aliases(space: &Space<'_>, extra: &[(String, Vec<String>)]) -> BTreeMap<usize, usize> {
     let mut twins = twins(space);
     twins.retain(|&i, _| extra_derives(&space.types.defs[i], extra).is_none() && !space.types.defs[i].deprecated);
     twins
@@ -166,12 +167,9 @@ pub(super) fn boxed_variants(space: &Space<'_>) -> Vec<(usize, usize)> {
 /// names share. `<Operation>Ok` envelopes that each spell out `usage` alias `OkUsage` and not the name of the first one
 /// built. Bigger groups pick first. A name another type has is skipped for the next ending. When one twin is just those
 /// words it is the schema they all repeat, so the group keeps its name.
-pub(super) fn shared_names(
-    space: &Space<'_>,
-    aliases: &std::collections::BTreeMap<usize, usize>,
-) -> Vec<(usize, Name)> {
+pub(super) fn shared_names(space: &Space<'_>, aliases: &BTreeMap<usize, usize>) -> Vec<(usize, Name)> {
     let defs = &space.types.defs;
-    let mut groups: std::collections::BTreeMap<usize, Vec<usize>> = std::collections::BTreeMap::new();
+    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for (&twin, &first) in aliases {
         groups.entry(first).or_insert_with(|| vec![first]).push(twin);
     }
@@ -182,7 +180,7 @@ pub(super) fn shared_names(
     for (first, members) in groups {
         let words: Vec<&[String]> = members.iter().map(|&i| defs[i].name.words()).collect();
         // Every ending of two words or more, with how many twins end with it.
-        let mut endings: std::collections::BTreeMap<&[String], usize> = std::collections::BTreeMap::new();
+        let mut endings: BTreeMap<&[String], usize> = BTreeMap::new();
         for w in &words {
             for k in 2..=w.len() {
                 *endings.entry(&w[w.len() - k..]).or_default() += 1;
@@ -213,7 +211,7 @@ pub(super) fn shared_names(
 /// first. Two types are identical when their kinds are.
 /// References to twins resolve to the first. So a struct of twin enums is a twin too. Repeated until
 /// nothing changes.
-fn twins(space: &Space<'_>) -> std::collections::BTreeMap<usize, usize> {
+fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
     // Where each type points: itself, or the first of its twins. An index per lookup: every reference of every type
     // is looked up on every pass.
     let defs = &space.types.defs;
@@ -258,7 +256,7 @@ fn twins(space: &Space<'_>) -> std::collections::BTreeMap<usize, usize> {
         }
         // Keys by their hash first: keys are long and share a long start, so ordering them by text compares that start
         // again on every step down the map. The text still decides which keys are equal.
-        let mut seen: std::collections::BTreeMap<u64, Vec<(&str, usize)>> = std::collections::BTreeMap::new();
+        let mut seen: BTreeMap<u64, Vec<(&str, usize)>> = BTreeMap::new();
         let mut next: Vec<usize> = (0..first.len()).collect();
         for (i, (hash, key)) in keys.iter().enumerate().filter_map(|(i, k)| Some((i, k.as_ref()?))) {
             let bucket = seen.entry(*hash).or_default();

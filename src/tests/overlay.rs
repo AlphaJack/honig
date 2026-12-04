@@ -5,6 +5,7 @@
 use crate::diag::Diagnostics;
 use crate::parse::{Format, parse_str};
 use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
 
 fn apply(doc: &mut Value, overlay: &Value) -> Diagnostics {
     let mut d = Diagnostics::default();
@@ -168,7 +169,7 @@ fn generation_reads_the_description_through_its_overlays() {
         {"target": "$.paths['/internal']", "remove": true},
         {"target": "$.paths['/products'].get", "update": {"operationId": "listProducts"}},
     ]});
-    let path = std::path::Path::new(super::common::Memory::DIR).join("public.overlay.json");
+    let path = Path::new(super::common::Memory::DIR).join("public.overlay.json");
     let opts = crate::emit::Options { overlays: vec![path], ..Default::default() };
     let g = super::common::generate(&doc, &[("public.overlay.json", &overlay)], &opts).unwrap();
     assert!(g.diagnostics.is_empty(), "{:?}", g.diagnostics);
@@ -186,7 +187,7 @@ fn an_overlay_action_that_selects_nothing_fails_generation() {
     let overlay = json!({"overlay": "1.2.0", "info": {"title": "secure", "version": "1"}, "actions": [
         {"target": "$.paths['/b'].get", "update": {"security": [{"local": []}]}},
     ]});
-    let path = std::path::Path::new(super::common::Memory::DIR).join("secure.overlay.json");
+    let path = Path::new(super::common::Memory::DIR).join("secure.overlay.json");
     let opts = crate::emit::Options { overlays: vec![path], ..Default::default() };
     let err = super::common::generate(&doc, &[("secure.overlay.json", &overlay)], &opts).unwrap_err();
     assert!(
@@ -200,9 +201,9 @@ fn an_overlay_action_that_selects_nothing_fails_generation() {
 /// versions of the specification, and `arrays_concatenate_from_1_1_and_take_one_entry_in_1_0` tests the older ones.
 #[test]
 fn every_own_overlay_is_version_1_2() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let sets = super::common::fixtures().join("overlay");
-    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&sets)
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&sets)
         .unwrap()
         .flatten()
         .filter(|e| !e.file_name().to_string_lossy().starts_with("spec-"))
@@ -224,6 +225,6 @@ fn every_own_overlay_is_version_1_2() {
 }
 
 /// The description in `path`.
-fn load(path: &std::path::Path) -> Result<(Value, Format), crate::diag::Diagnostic> {
+fn load(path: &Path) -> Result<(Value, Format), crate::diag::Diagnostic> {
     parse_str(&crate::disk::read(path).unwrap())
 }

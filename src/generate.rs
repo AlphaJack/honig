@@ -1,6 +1,6 @@
 //! End-to-end generation: spec file to formatted module files on disk.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::diag::Diagnostics;
 use crate::emit::Options;
@@ -36,7 +36,7 @@ pub fn generate(spec: &Path, opts: &Options) -> Result<Generated, Diagnostics> {
 ///
 /// # Errors
 /// As [`generate`]. Also when two files describe the same operation or give one component name two values.
-pub fn generate_all(specs: &[std::path::PathBuf], opts: &Options) -> Result<Generated, Diagnostics> {
+pub fn generate_all(specs: &[PathBuf], opts: &Options) -> Result<Generated, Diagnostics> {
     let loaded = load(specs, opts)?;
     let built = ir(&loaded, opts);
     let trees = emit(&built, opts);
@@ -77,7 +77,7 @@ pub struct Trees(rust::Trees);
 ///
 /// # Errors
 /// As [`generate_all`].
-pub fn load(specs: &[std::path::PathBuf], opts: &Options) -> Result<Loaded, Diagnostics> {
+pub fn load(specs: &[PathBuf], opts: &Options) -> Result<Loaded, Diagnostics> {
     checked(&crate::load::load_paths_with(specs, &opts.overlays, &crate::disk::read))
 }
 
@@ -86,7 +86,7 @@ pub fn load(specs: &[std::path::PathBuf], opts: &Options) -> Result<Loaded, Diag
 /// # Errors
 /// As [`generate_all`].
 pub(crate) fn generate_from(
-    specs: &[std::path::PathBuf],
+    specs: &[PathBuf],
     opts: &Options,
     read: crate::resolve::Read<'_>,
 ) -> Result<Generated, Diagnostics> {
