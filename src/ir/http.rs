@@ -465,6 +465,39 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
     ops
 }
 
+/// Names each of several servers, for the caller to pick one by name: a position would follow the document order. A
+/// server without a `name` or `description`, or with one that another server shares, is named after the words of its
+/// URL without the scheme. Names still equal are numbered in the sorted order of their URLs, and each numbered one
+/// warns.
+fn name_servers(b: &mut Builder<'_>, servers: &mut [crate::ir::Server], ptr: &str) {
+    let key = |s: &crate::ir::Server| s.name.as_deref().map(Name::new).map(|n| n.key());
+    let keys: Vec<_> = servers.iter().map(key).collect();
+    for s in servers.iter_mut() {
+        if s.name.is_none() || keys.iter().filter(|k| **k == key(s)).count() > 1 {
+            let rest = s.url.split_once("://").map_or(s.url.as_str(), |(_, rest)| rest);
+            let words: Vec<_> = rest.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect();
+            s.name = Some(words.join(" "));
+        }
+    }
+    let group =
+        servers.iter().map(|s| (Name::new(s.name.as_deref().unwrap_or_default()), (s.url.len(), s.url.clone())));
+    let names = unique_sorted(group.collect(), &mut BTreeSet::new());
+    for (i, (s, name)) in servers.iter_mut().zip(names).enumerate() {
+        let base = Name::new(s.name.as_deref().unwrap_or_default());
+        if name.key() != base.key() {
+            b.diags.warning(
+                format!("{ptr}/{i}"),
+                format!(
+                    "this server has the name of another one: it is `{}` and the other keeps `{}`",
+                    name.pascal(),
+                    base.pascal()
+                ),
+            );
+        }
+        s.name = Some(name.snake());
+    }
+}
+
 /// Returns the name of an operation without an `operationId`. A path operation is named after its method and path. A
 /// webhook or callback is named after itself, and its method joins only when it has two. A callback that another
 /// operation declares under the same name (`qualified`) starts with its operation.
@@ -605,25 +638,8 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
         .and_then(Value::as_array)
         .map(|a| a.iter().filter_map(server).collect())
         .unwrap_or_default();
-    // A server without `name` or `description` is named after the words of its URL, without the scheme.
     if servers.len() > 1 {
-        for s in servers.iter_mut().filter(|s| s.name.is_none()) {
-            let rest = s.url.split_once("://").map_or(s.url.as_str(), |(_, rest)| rest);
-            s.name = Some(
-                rest.split(|c: char| !c.is_ascii_alphanumeric())
-                    .filter(|w| !w.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(" "),
-            );
-        }
-    }
-    // Of several servers the caller picks one by name: a position would follow the document order.
-    let keys = reserved(&servers.iter().filter_map(|s| s.name.as_deref()).collect::<Vec<_>>());
-    if servers.len() > 1 && keys.len() < servers.len() {
-        b.diags.error(
-            format!("{}/servers", site.op_ptr),
-            "several servers need a distinct `name` (or `description`) each: the client picks one by it",
-        );
+        name_servers(b, &mut servers, &format!("{}/servers", site.op_ptr));
     }
     Operation {
         name: site.name.clone(),
