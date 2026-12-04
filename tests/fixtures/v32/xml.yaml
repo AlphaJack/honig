@@ -57,8 +57,32 @@ paths:
                 two:
                   dataValue: 2
                   serializedValue: <labelled>2</labelled>
+  /shipments/{id}:
+    get:
+      operationId: getShipment
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        "200":
+          description: Found.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Shipment'}}
+            application/xml: {schema: {$ref: '#/components/schemas/Shipment'}}
+            text/plain: {schema: {type: string}}
+        "404": {$ref: '#/components/responses/NotFound'}
 components:
+  # A shared response with one schema in several media types.
+  responses:
+    NotFound:
+      description: No such shipment.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Problem'}}
+        application/xml: {schema: {$ref: '#/components/schemas/Problem'}}
   schemas:
+    Problem:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
     Shipment:
       type: object
       xml: {name: shipment, namespace: 'https://example.com/shipments', prefix: sh}

@@ -2,9 +2,7 @@
 use super::operations as ops;
 use std::future::Future;
 pub trait Api: Send + Sync + Sized + 'static {
-    fn error_response(rejection: Rejection) -> ::honig::Response {
-        rejection.response()
-    }
+    fn error_response(rejection: Rejection) -> ::honig::Response;
     fn create_shipment(
         &self,
         params: ops::create_shipment::Params,
@@ -25,6 +23,13 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<ops::label_parcels::Response, ::honig::ApiError>,
     > + Send;
+    fn get_shipment(
+        &self,
+        params: ops::get_shipment::Params,
+        ctx: &Context<'_>,
+    ) -> impl Future<
+        Output = Result<ops::get_shipment::Response, ::honig::ApiError>,
+    > + Send;
 }
 use super::operations::Operation;
 impl ::honig::Operation for Operation {
@@ -33,6 +38,7 @@ impl ::honig::Operation for Operation {
             Self::CreateShipment => &CREATE_SHIPMENT_OP,
             Self::ListParcels => &LIST_PARCELS_OP,
             Self::LabelParcels => &LABEL_PARCELS_OP,
+            Self::GetShipment => &GET_SHIPMENT_OP,
         }
     }
 }
@@ -44,9 +50,11 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
+impl ::honig::ErrorBody for super::types::Problem {}
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::CreateShipment)],
     &[("GET", Operation::ListParcels), ("PUT", Operation::LabelParcels)],
+    &[("GET", Operation::GetShipment)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
@@ -55,10 +63,11 @@ static ROUTES: &[::honig::__private::Node] = &[
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
     ),
-    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
+    ::honig::__private::node(&[], &[], 3, 0),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
 ];
-static PATHS: &[&str] = &["/parcels", "/shipments"];
+static PATHS: &[&str] = &["/parcels", "/shipments", "/shipments/{s1}"];
 pub struct Routes<A>(std::sync::Arc<A>);
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
@@ -151,6 +160,7 @@ async fn dispatch<A: Api>(
         Operation::CreateShipment => Box::pin(create_shipment(api, routed, call)).await,
         Operation::ListParcels => Box::pin(list_parcels(api, routed, call)).await,
         Operation::LabelParcels => Box::pin(label_parcels(api, routed, call)).await,
+        Operation::GetShipment => Box::pin(get_shipment(api, routed, call)).await,
     }
 }
 static CREATE_SHIPMENT_OP: ::honig::__private::Op = ::honig::__private::Op {
@@ -366,6 +376,107 @@ async fn label_parcels<A: Api>(
         decode: params,
         call: |a, p, (), c| Box::pin(a.label_parcels(p, c)),
         encode: |r, _| to_response(&r),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+static GET_SHIPMENT_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/json", "application/xml", "text/plain"],
+    error_media: |status| match status {
+        404 => &["application/json"],
+        _ => &[],
+    },
+    ..::honig::__private::Op::new(
+        "get_shipment",
+        "GET",
+        "/shipments/{id}",
+        "GET /shipments/{id}",
+        error_schema,
+    )
+};
+async fn get_shipment<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::get_shipment::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, media, .. } = *incoming;
+        Ok(ops::get_shipment::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+            media: ops::get_shipment::Media::from_index(media),
+        })
+    }
+    fn to_response(
+        resp: ops::get_shipment::Response,
+        media: usize,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::get_shipment::Response::Ok(body) => {
+                    let mut r = ::honig::__private::new_response(200);
+                    match *body {
+                        ops::get_shipment::OkBody::Json(b) => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode_unchecked(&b)?,
+                            );
+                        }
+                        ops::get_shipment::OkBody::Xml(b) => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&b)?,
+                            );
+                        }
+                        ops::get_shipment::OkBody::Plain(b) => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "text/plain",
+                                String::into_bytes(b),
+                            );
+                        }
+                    }
+                    r
+                }
+                ops::get_shipment::Response::NotFound(body) => {
+                    let mut r = ::honig::__private::new_response(404);
+                    match media {
+                        1 => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/xml",
+                                ::honig::__private::xml_encode(&body)?,
+                            );
+                        }
+                        _ => {
+                            ::honig::Message::set_body(
+                                &mut r,
+                                "application/json",
+                                ::honig::__private::json_encode_unchecked(&body)?,
+                            );
+                        }
+                    }
+                    r
+                }
+            },
+        )
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| params(&i),
+        call: |a, p, (), c| Box::pin(a.get_shipment(p, c)),
+        encode: to_response,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }

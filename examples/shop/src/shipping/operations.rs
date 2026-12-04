@@ -5,6 +5,7 @@ pub enum Operation {
     CreateShipment,
     ListParcels,
     LabelParcels,
+    GetShipment,
 }
 pub mod create_shipment {
     use super::super::types;
@@ -158,5 +159,103 @@ pub mod label_parcels {
                 Self::Ok(body) => Ok(body),
             }
         }
+    }
+}
+pub mod get_shipment {
+    use super::super::types;
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/shipments/{id}";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: i64,
+        pub media: Media,
+    }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum Media {
+        Json,
+        Xml,
+        Plain,
+    }
+    impl Media {
+        pub const ALL: [Self; 3] = [Self::Json, Self::Xml, Self::Plain];
+        #[must_use]
+        pub const fn from_index(index: usize) -> Self {
+            match index {
+                1 => Self::Xml,
+                2 => Self::Plain,
+                _ => Self::Json,
+            }
+        }
+        #[must_use]
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::Json => "application/json",
+                Self::Xml => "application/xml",
+                Self::Plain => "text/plain",
+            }
+        }
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<i64>) -> Self {
+            Self {
+                id: id.into(),
+                media: Media::ALL[0],
+            }
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            plain Params => super::Params;
+            required {
+                id(id): R0: i64 = "id",
+            }
+            optional {}
+            fixed {
+                media: super::Media::ALL[0],
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Found.
+        Ok(Box<OkBody>),
+        /// No such shipment.
+        NotFound(types::Problem),
+    }
+    ::honig::response_error!(
+        Response {
+            Self::Ok(..) => "status 200 (Ok)",
+            Self::NotFound(..) => "status 404 (NotFound)",
+        }
+    );
+    impl Response {
+        #[must_use]
+        pub fn ok(body: OkBody) -> Self {
+            Self::Ok(Box::new(body))
+        }
+        #[must_use]
+        pub const fn not_found(body: types::Problem) -> Self {
+            Self::NotFound(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Box<OkBody>, ::honig::ClientError> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                other @ Self::NotFound(..) => {
+                    Err(::honig::ClientError::ErrorResponse {
+                        status: 404u16,
+                        response: Box::new(other),
+                    })
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum OkBody {
+        Json(types::Shipment),
+        Xml(types::Shipment),
+        Plain(String),
     }
 }
