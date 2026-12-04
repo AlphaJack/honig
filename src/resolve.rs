@@ -318,13 +318,13 @@ fn is_http(r: &str) -> bool {
     r.starts_with("https://") || r.starts_with("http://")
 }
 
-/// Returns an HTTP client that gives up after `timeout`. It checks certificates against the store of the OS with `ring`
-/// as its cryptography. There are no bundled root certificates.
+/// Returns an HTTP client that gives up after `timeout`. It checks certificates against the store of the OS with
+/// `aws-lc-rs` as its cryptography. There are no bundled root certificates.
 #[cfg(feature = "remote-refs")]
 fn agent(timeout: std::time::Duration) -> ureq::Agent {
     let tls = ureq::tls::TlsConfig::builder()
         .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-        .unversioned_rustls_crypto_provider(std::sync::Arc::new(rustls::crypto::ring::default_provider()))
+        .unversioned_rustls_crypto_provider(std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
         .build();
     ureq::Agent::config_builder().timeout_global(Some(timeout)).tls_config(tls).build().into()
 }
