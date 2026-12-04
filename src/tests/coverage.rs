@@ -14,6 +14,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Map, Value};
 
+use crate::spec::METHODS;
+use crate::walk::{SCHEMA_ARRAYS, SCHEMA_MAPS, SCHEMA_SINGLES};
+
 /// Fields that do not change the generated code by object kind and why.
 /// `gap:` marks work to do. `by design:` marks fields with nothing to emit.
 const NOT_EMITTED: &[(&str, &str, &str)] = &[
@@ -88,24 +91,6 @@ fn camel_case(snake: &str) -> String {
     }
     out
 }
-
-/// Keys of a schema that contain one subschema, a map of them or a list.
-const SUB_ONE: &[&str] = &[
-    "items",
-    "contains",
-    "additionalProperties",
-    "unevaluatedProperties",
-    "unevaluatedItems",
-    "propertyNames",
-    "not",
-    "if",
-    "then",
-    "else",
-    "contentSchema",
-];
-const SUB_MAP: &[&str] = &["properties", "patternProperties", "$defs", "dependentSchemas"];
-const SUB_LIST: &[&str] = &["allOf", "anyOf", "oneOf", "prefixItems"];
-const METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"];
 
 /// Every object of a 3.2 document by kind as (kind, pointer).
 struct Kinds(Vec<(&'static str, Vec<String>)>);
@@ -375,15 +360,15 @@ impl Kinds {
         if !self.obj("Schema", s, p) {
             return;
         }
-        for key in SUB_ONE {
+        for key in SCHEMA_SINGLES {
             self.schema_at(s, key, p);
         }
-        for key in SUB_MAP {
+        for key in SCHEMA_MAPS {
             for (n, x) in s.get(*key).and_then(Value::as_object).into_iter().flatten() {
                 self.schema(x, &Self::at(&Self::at(p, key), n));
             }
         }
-        for key in SUB_LIST {
+        for key in SCHEMA_ARRAYS {
             for (i, x) in Self::list(s, key) {
                 self.schema(x, &Self::at(&Self::at(p, key), &i));
             }

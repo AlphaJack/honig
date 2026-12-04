@@ -37,9 +37,10 @@ pub(crate) trait Visit {
     fn security_scheme(&mut self, _scheme: &mut Obj, _ptr: &str) {}
 }
 
-const SCHEMA_MAPS: &[&str] = &["properties", "patternProperties", "$defs", "dependentSchemas", "definitions"];
-const SCHEMA_ARRAYS: &[&str] = &["allOf", "anyOf", "oneOf", "prefixItems"];
-const SCHEMA_SINGLES: &[&str] = &[
+pub(crate) const SCHEMA_MAPS: &[&str] =
+    &["properties", "patternProperties", "$defs", "dependentSchemas", "definitions"];
+pub(crate) const SCHEMA_ARRAYS: &[&str] = &["allOf", "anyOf", "oneOf", "prefixItems"];
+pub(crate) const SCHEMA_SINGLES: &[&str] = &[
     "items",
     "contains",
     "additionalProperties",
