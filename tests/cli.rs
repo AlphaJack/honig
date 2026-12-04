@@ -447,7 +447,7 @@ fn the_changes_of_the_tutorial_generate() {
     std::fs::write(dir.join("openapi.yaml"), text).unwrap();
     let (code, out, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(0), "{out}{err}");
-    let book = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/book/src/tutorial-change.md"));
+    let book = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("src").join("tutorial-change.md"));
     let hint = console_output(&book.unwrap(), "cargo honig generate");
     assert!(err.contains(&hint), "the page shows another hint than `generate` prints:\n{hint}\n---\n{err}");
     let operations = std::fs::read_to_string(dir.join("src").join("api").join("operations.rs")).unwrap();
@@ -499,6 +499,6 @@ fn the_manifests_of_the_book_generate() {
 /// of the block.
 fn console_output(page: &str, command: &str) -> String {
     let after = page.split_once(&format!("$ {command}\n")).unwrap().1;
-    let end = [after.find("\n$ "), after.find("```")].into_iter().flatten().min().unwrap();
-    after[..end].trim_end().to_owned()
+    let output = after.split("```").next().unwrap().split("\n$ ").next().unwrap();
+    output.trim_end().to_owned()
 }
