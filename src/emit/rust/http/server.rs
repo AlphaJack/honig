@@ -96,15 +96,6 @@ pub(crate) fn server_trait(op: &Operation) -> &'static str {
     if is_path(op) { "Api" } else { "webhooks::Api" }
 }
 
-/// Returns `name`: one variant per operation of `ops`, each to its `::honig::__private::Op`. Then Honig types typed
-/// by it under the names in `aliases` (`Context` to `::honig::Context`), the one way your code refers to them.
-fn operation_enum(name: &str, ops: &[&Operation], aliases: &[(&str, &str)]) -> TokenStream {
-    let name = ident(name);
-    let declared = operation_type(&name, ops);
-    let impls = operation_impl(&name, ops, aliases);
-    quote!(#declared #impls)
-}
-
 /// Returns the enum `name` with one variant per operation of `ops`.
 pub(crate) fn operation_type(name: &proc_macro2::Ident, ops: &[&Operation]) -> TokenStream {
     let variants = ops.iter().map(|op| operation_variant(op));
@@ -270,7 +261,9 @@ fn webhooks(
         let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(SchemeValue));
         let hook_enum = hook_variants(&hooks);
         let (found, pairs, arms) = hook_arms(&hook_enum);
-        let operations = operation_enum("Operation", &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
+        // The enum is in `operations.rs`, which client and server share.
+        let operations =
+            operation_impl(&ident("Operation"), &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
         let webhook = webhook_enum(&hook_enum);
         let ops = hooks.iter().map(|op| server_op(space, api, sec, op));
         let scopes = scope_imports(api, &hooks);
@@ -295,6 +288,7 @@ fn webhooks(
         quote! {
             pub mod webhooks {
             use super::super::operations as ops;
+            use super::super::operations::WebhookOperation as Operation;
             use super::error_schema;
             use std::future::Future;
             #scopes

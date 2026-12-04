@@ -4,7 +4,7 @@ use super::types;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -27,7 +27,10 @@ impl Client {
     ];
     /// The session of a shopper who signed in
     #[must_use]
-    pub fn with_session(mut self, value: impl Into<::honig::Credential>) -> Self {
+    pub fn with_session(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
         self.credentials.insert("session".to_owned(), Some(value.into()));
         self
     }
@@ -40,13 +43,19 @@ impl Client {
     }
     /// The token that the web shop got at sign-in. A form of another site cannot send it
     #[must_use]
-    pub fn with_csrf(mut self, value: impl Into<::honig::Credential>) -> Self {
+    pub fn with_csrf(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
         self.credentials.insert("csrf".to_owned(), Some(value.into()));
         self
     }
     /// A token of an account with the permissions that the account gave it
     #[must_use]
-    pub fn with_account(mut self, value: impl Into<::honig::Credential>) -> Self {
+    pub fn with_account(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
         self.credentials.insert("account".to_owned(), Some(value.into()));
         self
     }
@@ -64,7 +73,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "list_products",
+                ops::Operation::ListProducts,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -106,7 +115,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "get_product",
+                ops::Operation::GetProduct,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -189,7 +198,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "authorize",
+                ops::Operation::Authorize,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -229,7 +238,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "token",
+                ops::Operation::Token,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -275,7 +284,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "authorize_device",
+                ops::Operation::AuthorizeDevice,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -315,7 +324,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "create_account",
+                ops::Operation::CreateAccount,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -356,7 +365,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "sign_in",
+                ops::Operation::SignIn,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -425,7 +434,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_0,
                 Self::WITH,
-                "sign_out",
+                ops::Operation::SignOut,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -467,7 +476,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_1,
                 Self::WITH,
-                "list_deals",
+                ops::Operation::ListDeals,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -507,7 +516,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_0,
                 Self::WITH,
-                "checkout",
+                ops::Operation::Checkout,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -546,7 +555,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_2,
                 Self::WITH,
-                "list_orders",
+                ops::Operation::ListOrders,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -585,7 +594,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_3,
                 Self::WITH,
-                "order_events",
+                ops::Operation::OrderEvents,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -643,7 +652,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_4,
                 Self::WITH,
-                "cancel_order",
+                ops::Operation::CancelOrder,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -688,7 +697,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_4,
                 Self::WITH,
-                "set_gift_note",
+                ops::Operation::SetGiftNote,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

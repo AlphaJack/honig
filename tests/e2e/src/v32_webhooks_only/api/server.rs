@@ -8,6 +8,7 @@ const fn error_schema(
 }
 pub mod webhooks {
     use super::super::operations as ops;
+    use super::super::operations::WebhookOperation as Operation;
     use super::error_schema;
     use std::future::Future;
     pub trait Api: Send + Sync + Sized + 'static {
@@ -36,10 +37,6 @@ pub mod webhooks {
         webhook: Webhook,
     ) -> ::honig::Server<Routes<A>> {
         ::honig::Server::new(Routes { api, webhook })
-    }
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Operation {
-        OrderShipped,
     }
     impl ::honig::Operation for Operation {
         fn op(self) -> &'static ::honig::__private::Op {

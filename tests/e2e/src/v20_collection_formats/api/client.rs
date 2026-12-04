@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -107,7 +107,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "list_items",
+                ops::Operation::ListItems,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -143,7 +143,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "upload",
+                ops::Operation::Upload,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -200,7 +200,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "tag",
+                ops::Operation::Tag,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -295,7 +295,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "rows",
+                ops::Operation::Rows,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -324,7 +324,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "list_keys",
+                ops::Operation::ListKeys,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

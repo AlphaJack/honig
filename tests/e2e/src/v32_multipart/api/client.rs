@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -63,7 +63,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "upload",
+                ops::Operation::Upload,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -98,7 +98,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "put_icon",
+                ops::Operation::PutIcon,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -134,7 +134,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "upload_scan",
+                ops::Operation::UploadScan,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -168,7 +168,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "deploy",
+                ops::Operation::Deploy,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

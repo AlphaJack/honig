@@ -84,6 +84,12 @@ pub enum Operation {
     AddNote,
     FindBox,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum WebhookOperation {
+    NewProduct,
+    OnSold,
+    Shared,
+}
 pub mod submit_form {
     use super::super::types;
     pub const METHOD: &str = "POST";

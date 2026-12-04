@@ -4,6 +4,11 @@ pub const SERVERS: &[::honig::ServerUrl] = &[];
 pub enum Operation {
     Subscribe,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum WebhookOperation {
+    NewProduct,
+    OnEvent,
+}
 pub mod subscribe {
     use super::super::types;
     pub const METHOD: &str = "POST";

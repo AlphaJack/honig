@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -34,7 +34,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "list_products",
+                ops::Operation::ListProducts,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -67,7 +67,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "tag_tree",
+                ops::Operation::TagTree,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -100,7 +100,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "order_page",
+                ops::Operation::OrderPage,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -133,7 +133,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "any_page",
+                ops::Operation::AnyPage,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

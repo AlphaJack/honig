@@ -4,7 +4,7 @@ use super::types;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -47,7 +47,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "form_with_xml",
+                ops::Operation::FormWithXml,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -126,7 +126,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "parameter_examples",
+                ops::Operation::ParameterExamples,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -161,7 +161,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "querystring_form",
+                ops::Operation::QuerystringForm,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -196,7 +196,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "querystring_json",
+                ops::Operation::QuerystringJson,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -230,7 +230,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "basic_multipart_form",
+                ops::Operation::BasicMultipartForm,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -289,7 +289,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "multipart_form_with_encoding_objects",
+                ops::Operation::MultipartFormWithEncodingObjects,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -329,7 +329,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "multipart_form_with_multiple_files",
+                ops::Operation::MultipartFormWithMultipleFiles,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -367,7 +367,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "ordered_unnamed_multipart",
+                ops::Operation::OrderedUnnamedMultipart,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -419,7 +419,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "ordered_multipart_with_required_header",
+                ops::Operation::OrderedMultipartWithRequiredHeader,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -457,7 +457,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "nested_multipart_mixed",
+                ops::Operation::NestedMultipartMixed,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -492,7 +492,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "streaming_multipart",
+                ops::Operation::StreamingMultipart,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -547,7 +547,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "streaming_byte_ranges",
+                ops::Operation::StreamingByteRanges,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -602,7 +602,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "querystring_jsonpath",
+                ops::Operation::QuerystringJsonpath,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -631,7 +631,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "collection_with_links",
+                ops::Operation::CollectionWithLinks,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -678,7 +678,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "standalone_json_linkset",
+                ops::Operation::StandaloneJsonLinkset,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -715,7 +715,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "linkset_body",
+                ops::Operation::LinksetBody,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -755,7 +755,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "media_type_json",
+                ops::Operation::MediaTypeJson,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -810,7 +810,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "log_stream",
+                ops::Operation::LogStream,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -898,7 +898,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "log_excerpt",
+                ops::Operation::LogExcerpt,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -979,7 +979,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "server_sent_event_streams",
+                ops::Operation::ServerSentEventStreams,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

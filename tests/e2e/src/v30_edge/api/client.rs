@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -25,17 +25,26 @@ impl Client {
         ("tenant", "Client::with_tenant"),
     ];
     #[must_use]
-    pub fn with_bearer(mut self, value: impl Into<::honig::Credential>) -> Self {
+    pub fn with_bearer(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
         self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_api_key(mut self, value: impl Into<::honig::Credential>) -> Self {
+    pub fn with_api_key(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
         self.credentials.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_tenant(mut self, value: impl Into<::honig::Credential>) -> Self {
+    pub fn with_tenant(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
         self.credentials.insert("tenant".to_owned(), Some(value.into()));
         self
     }
@@ -105,7 +114,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_0,
                 Self::WITH,
-                "list_orders",
+                ops::Operation::ListOrders,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -195,7 +204,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_0,
                 Self::WITH,
-                "create_order",
+                ops::Operation::CreateOrder,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -265,7 +274,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_0,
                 Self::WITH,
-                "get_order",
+                ops::Operation::GetOrder,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -359,7 +368,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_0,
                 Self::WITH,
-                "upload_document",
+                ops::Operation::UploadDocument,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -401,7 +410,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "cookie_form_fa",
+                ops::Operation::CookieFormFa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -443,7 +452,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "cookie_form_fo",
+                ops::Operation::CookieFormFo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

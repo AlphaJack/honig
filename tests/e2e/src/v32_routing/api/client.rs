@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -33,7 +33,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "search_orders",
+                ops::Operation::SearchOrders,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -70,7 +70,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "update_order",
+                ops::Operation::UpdateOrder,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -98,7 +98,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "status_at",
+                ops::Operation::StatusAt,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -136,7 +136,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "status_by_key",
+                ops::Operation::StatusByKey,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -168,7 +168,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "latest_meta",
+                ops::Operation::LatestMeta,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -207,7 +207,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "file_raw",
+                ops::Operation::FileRaw,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -257,7 +257,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "file_ext",
+                ops::Operation::FileExt,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -295,7 +295,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "mix_literal_tail",
+                ops::Operation::MixLiteralTail,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -337,7 +337,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "mix_mixed_tail",
+                ops::Operation::MixMixedTail,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -378,7 +378,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "mix_var_tail",
+                ops::Operation::MixVarTail,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

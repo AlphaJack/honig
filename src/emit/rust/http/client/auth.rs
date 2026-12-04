@@ -34,9 +34,9 @@ pub(crate) fn setter_table(api: &Api, owner: &str) -> TokenStream {
     quote!(const WITH: &[(&str, &str)] = &[#(#rows),*];)
 }
 
-/// Returns one typed setter per security scheme. A misspelt scheme is a compile
-/// error. Basic auth splits the user and password apart.
-pub(crate) fn credential_setters(api: &Api) -> Vec<TokenStream> {
+/// Returns one typed setter per security scheme of a client that sends the operations of the enum `op`. A misspelt
+/// scheme is a compile error. Basic auth splits the user and password apart.
+pub(crate) fn credential_setters(api: &Api, op: &TokenStream) -> Vec<TokenStream> {
     api.schemes
         .iter()
         .filter_map(|s| {
@@ -64,7 +64,7 @@ pub(crate) fn credential_setters(api: &Api) -> Vec<TokenStream> {
                     #doc
                     #dep
                     #[must_use]
-                    pub fn #f(mut self, value: impl Into<::honig::Credential>) -> Self {
+                    pub fn #f(mut self, value: impl Into<::honig::Credential<#op>>) -> Self {
                         self.credentials.insert(#n.to_owned(), Some(value.into()));
                         self
                     }
@@ -82,7 +82,7 @@ pub(crate) fn credential_setters(api: &Api) -> Vec<TokenStream> {
                     #doc
                     #dep
                     #[must_use]
-                    pub fn #f(mut self, value: impl Into<::honig::Credential>) -> Self {
+                    pub fn #f(mut self, value: impl Into<::honig::Credential<#op>>) -> Self {
                         self.credentials.insert(#n.to_owned(), Some(value.into()));
                         self
                     }

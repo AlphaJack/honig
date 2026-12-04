@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -35,7 +35,13 @@ impl Client {
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
         );
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH, "a")
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                ops::Operation::A,
+            )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
@@ -64,7 +70,13 @@ impl Client {
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
         );
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH, "b")
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                ops::Operation::B,
+            )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
@@ -93,7 +105,13 @@ impl Client {
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
         );
-        ::honig::__private::apply_auth(&mut req, &self.credentials, &[], Self::WITH, "c")
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                ops::Operation::C,
+            )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;

@@ -80,6 +80,10 @@ pub enum Operation {
     PutLabel,
     ReportStock,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum WebhookOperation {
+    ExportReady,
+}
 pub mod list_products {
     use super::super::types;
     pub const METHOD: &str = "GET";

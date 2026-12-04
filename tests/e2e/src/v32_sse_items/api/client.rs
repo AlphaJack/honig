@@ -4,7 +4,7 @@ use super::types;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -41,7 +41,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "hive_stream",
+                ops::Operation::HiveStream,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -97,7 +97,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "hive_lines",
+                ops::Operation::HiveLines,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -155,7 +155,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "hive_updates",
+                ops::Operation::HiveUpdates,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -211,7 +211,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "support_stream",
+                ops::Operation::SupportStream,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -268,7 +268,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "hive_batch",
+                ops::Operation::HiveBatch,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -303,7 +303,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "hive_top",
+                ops::Operation::HiveTop,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

@@ -56,7 +56,10 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
     });
     let paths: Vec<&Operation> = api.http.operations.iter().filter(|o| super::shared::is_path(o)).collect();
     let operation = (!paths.is_empty()).then(|| super::server::operation_type(&format_ident!("Operation"), &paths));
-    quote! { #header #servers #security #scopes #operation #(#mods)* #responses #tags }
+    let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !super::shared::is_path(o)).collect();
+    let hook_operation =
+        (!hooks.is_empty()).then(|| super::server::operation_type(&format_ident!("WebhookOperation"), &hooks));
+    quote! { #header #servers #security #scopes #operation #hook_operation #(#mods)* #responses #tags }
 }
 
 /// Returns the descriptions of the servers as a numbered list. The number is the index into `SERVERS`.
