@@ -416,8 +416,7 @@ fn unevaluated_item_checks(
         None => check,
     };
     // The item is bound only where a decode uses it.
-    let uses_item =
-        matches!(leftover, Leftover::Schema(_)) || evaluated.is_some_and(|e| e.to_string().contains("item"));
+    let uses_item = matches!(leftover, Leftover::Schema(_)) || (evaluated.is_some() && decodes_item(ev));
     let binding = if uses_item { quote!((i, item)) } else { quote!((i, _)) };
     quote! {
         if let Some(items) = json.as_array() {
@@ -457,6 +456,11 @@ fn evaluated_item_expr(
         parts.push(if branch.all { flag } else { quote!((#flag && (#inner))) });
     }
     or_expr(&parts)
+}
+
+/// Does the expression of `evaluated_item_expr` for `ev` decode the item: a `contains`, also in a branch?
+fn decodes_item(ev: &EvaluatedItems) -> bool {
+    !ev.all && (!ev.contains.is_empty() || ev.branches.iter().any(|(_, _, branch)| decodes_item(branch)))
 }
 
 /// Returns `parts` joined by `||`, or `None` when there are none.
