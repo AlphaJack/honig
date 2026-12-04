@@ -52,6 +52,12 @@ tests = true
 descriptions = ["lab.yaml"]
 server = false
 
+# The warehouse that stores the jars. Its Swagger 2.0 description is wrong in places, and an overlay fixes it.
+[package.metadata.honig.warehouse]
+descriptions = ["warehouse.yaml"]
+overlays = ["warehouse.overlay.yaml"]
+server = false
+
 # The shipping provider that the shop calls. Its XML bodies turn on the `xml` feature of the runtime.
 [package.metadata.honig.shipping]
 descriptions = ["shipping.yaml"]
