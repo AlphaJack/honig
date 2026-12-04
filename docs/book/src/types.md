@@ -69,45 +69,31 @@ Decoding parses the value as the server parses a request. It is handy for fixtur
 
 Some properties travel in one direction only:
 
-| Keyword | Meaning | In this product |
+| Keyword | Meaning | In this account |
 |---|---|---|
 | `readOnly` | The server sets it. A client must not send it. | `id` |
-| `writeOnly` | A client sends it. The server never returns it. | `cost`, the price that the shop paid the beekeeper |
+| `writeOnly` | A client sends it. The server never returns it. | `password` |
 
 ```yaml
-Product:
-  type: object
-  required:
-    - id
-    - name
-    - cost
-  properties:
-    id:
-      type: integer
-      readOnly: true
-    name:
-      type: string
-    cost:
-      type: integer
-      writeOnly: true
+{{#include ../../../examples/shop/public.yaml:account}}
 ```
 
 Honig turns such a schema into two types:
 
 | Type | Used for | Fields |
 |---|---|---|
-| `Product` | Responses | `id` and `name`. No `cost`. |
-| `ProductRequest` | Request bodies and parameters | `name` and `cost`. No `id`. |
+| `Account` | Responses | `id` and `email`. No `password`. |
+| `AccountRequest` | Request bodies and parameters | `email` and `password`. No `id`. |
 
 The compiler then stops three mistakes:
 
-- A response can't leak the `cost`. `Product` has no such field.
-- A client can't invent an `id`. `ProductRequest` has no such field.
-- A request without a `cost` and a response without an `id` don't compile.
+- A response can't leak the `password`. `Account` has no such field.
+- A client can't invent an `id`. `AccountRequest` has no such field.
+- A request without a `password` and a response without an `id` don't compile.
 
 A type that contains such a type splits too. `Order` with a `Product` inside becomes `Order` and `OrderRequest`.
 
-A server usually answers with what the client sent, plus what the server chose. `Product::from_request(request, id)` moves every field of the request into the response and drops `cost`. Its other arguments are the properties that only a response has, so a new property of both types needs no change to the handler. A union of such types has it too, when every branch takes the same arguments.
+A server usually answers with what the client sent, plus what the server chose. `Account::from_request(request, id)` moves every field of the request into the response and drops `password`. Its other arguments are the properties that only a response has, so a new property of both types needs no change to the handler. A union of such types has it too, when every branch takes the same arguments.
 
 `from_request` exists only when the fields of the two types match, each argument is required, and no two arguments have the same Rust type.
 

@@ -1,0 +1,3 @@
+[package.metadata.honig.api]
+descriptions = ["openapi.yaml"]
+formats = { date-time = "crate::Stamp", uuid = "crate::ids::OrderId" }

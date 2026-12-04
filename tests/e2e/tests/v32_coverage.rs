@@ -915,3 +915,11 @@ fn links_read_pointers_requests_and_constants() {
     assert_eq!((again.limit, again.empty.as_deref()), (Some(limit), Some("all")));
     assert_eq!(ops::list_products::links::First::new(&request, &json!([])).product_id, None);
 }
+
+/// A union decodes a value that no typed branch accepts only when a branch accepts any value.
+#[test]
+fn a_union_with_a_branch_of_any_value_keeps_the_rest() {
+    let remark: types::Remark = serde_json::from_value(serde_json::json!(true)).unwrap();
+    assert_eq!(remark, types::Remark::Other(serde_json::json!(true)));
+    assert!(serde_json::from_value::<types::Price>(serde_json::json!(true)).is_err());
+}

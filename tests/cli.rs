@@ -288,7 +288,7 @@ fn validate_takes_a_module_or_every_module_of_the_manifest() {
         assert!(out.starts_with("ok: ") && out.trim_end().ends_with("openapi.yaml"), "{args:?}: {out}");
     }
     std::fs::write(dir.join("openapi.yaml"), "openapi: 3.2.0\npaths: {}\n").unwrap();
-    let (code, out, err) = in_crate(&dir, &["validate"]);
+    let (code, out, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(1), "an invalid description passed: {out}");
     assert!(err.contains("error"), "{err}");
 }
@@ -450,4 +450,45 @@ fn the_changes_of_the_tutorial_generate() {
     assert!(format!("{out}{err}").contains("async fn restock_product("), "{out}{err}");
     let operations = std::fs::read_to_string(dir.join("src").join("api").join("operations.rs")).unwrap();
     assert!(operations.contains("Gone"), "no 410 answer of get_product");
+}
+
+/// Each manifest of the book (`docs/book/manifests`) generates with no warning, with the shop's description at each of its paths.
+#[test]
+fn the_manifests_of_the_book_generate() {
+    let book = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("manifests");
+    let mut manifests: Vec<PathBuf> = std::fs::read_dir(&book)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "toml"))
+        .collect();
+    manifests.sort();
+    for manifest in manifests {
+        let name = manifest.file_stem().unwrap().to_str().unwrap();
+        let dir = scratch_crate(&format!("book_{name}"));
+        let text = std::fs::read_to_string(&manifest).unwrap();
+        let settings: toml_edit::DocumentMut = text.parse().unwrap();
+        for (_, module) in settings["package"]["metadata"]["honig"].as_table().unwrap() {
+            let paths = |key: &str| {
+                module
+                    .get(key)
+                    .and_then(toml_edit::Item::as_array)
+                    .into_iter()
+                    .flatten()
+                    .map(|path| dir.join(path.as_str().unwrap().replace('*', "orders")))
+            };
+            for path in paths("descriptions") {
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::copy(shop(), path).unwrap();
+            }
+            for path in paths("overlays") {
+                std::fs::copy(book.join(path.file_name().unwrap()), path).unwrap();
+            }
+        }
+        let cargo = dir.join("Cargo.toml");
+        std::fs::write(&cargo, std::fs::read_to_string(&cargo).unwrap() + "\n" + &text).unwrap();
+        add_runtime(&dir, SHOP);
+        let (code, out, err) = in_crate(&dir, &["generate"]);
+        assert_eq!(code, Some(0), "{name}: {out}{err}");
+        assert!(!err.contains("warning"), "{name}: {err}");
+    }
 }
