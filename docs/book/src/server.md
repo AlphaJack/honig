@@ -128,8 +128,6 @@ The server answers `304 Not Modified` to a `GET` or `HEAD` by itself when both o
 
 Your handler still runs and returns the response with its `ETag` as always.
 
-In a handler that changes a resource, call `ctx.preconditions` first. The call compares `If-Match`, `If-Unmodified-Since` and `If-None-Match` with the current validators of the resource. On a mismatch it returns an error that answers `412`. The [photo upload](server-streams.md#receive-an-upload) calls it with the `ETag` of the photo that it replaces.
-
-Pass `None` for a resource that doesn't exist yet. `If-None-Match: *` then lets a create through and `If-Match: *` refuses it.
+In a handler that changes a resource, call [`ctx.preconditions`](https://docs.rs/honig/latest/honig/struct.Context.html#method.preconditions) first. On a mismatch it returns an error that answers `412`. The [photo upload](server-streams.md#receive-an-upload) calls it with the `ETag` of the photo that it replaces.
 
 Next: [authentication](authentication.md).
