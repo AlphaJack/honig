@@ -59,86 +59,12 @@ fn a_binary_server_builds_without_warnings() {
     assert!(status.success(), "a binary server has warnings");
 }
 
-/// An `anyOf` whose branches each declare a property that the other lacks decodes a value of both into both, so it
-/// encodes back whole.
+/// Generated types and a server with the default options, in one crate so that one `cargo test` checks them all.
 #[test]
 #[ignore = "compiles generated crates"]
-fn an_any_of_tie_encodes_back_whole() {
+fn default_options_crate() {
     let object = |extra: &str| serde_json::json!({"type": "object", "properties": {"name": {"type": "string"}, extra: {"type": "string"}}});
-    let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
-        "components": {"schemas": {"Listing": {"anyOf": [object("color"), object("price")]}}}});
-    let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
-    let test = r##"#[test]
-fn a_tie_encodes_back_whole() {
-    let text = r#"{"name":"Acacia honey","color":"black","price":"900"}"#;
-    let listing: any_of_tie::api::types::Listing = serde_json::from_str(text).unwrap();
-    let back: serde_json::Value = serde_json::to_value(&listing).unwrap();
-    assert_eq!(back, serde_json::from_str::<serde_json::Value>(text).unwrap());
-}
-"##;
-    test_crate("any-of-tie", &doc, &opts, test);
-}
-
-/// Keywords beside a `$ref` to a checked type are checked on the value that it wraps, which the generated code reads
-/// with `as_ref`: a checked type does not dereference to it.
-#[test]
-#[ignore = "compiles generated crates"]
-fn keywords_beside_a_checked_type_check_its_value() {
-    let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
-        "components": {"schemas": {
-            "Sku": {"type": "string", "maxLength": 10},
-            "Quantity": {"type": "integer", "maximum": 100},
-            "Line": {"type": "object", "required": ["sku", "quantity"], "properties": {
-                "sku": {"$ref": "#/components/schemas/Sku", "minLength": 3},
-                "quantity": {"$ref": "#/components/schemas/Quantity", "minimum": 1}}}}}});
-    let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
-    let test = r##"#[test]
-fn both_rules_hold() {
-    use beside_checked::api::types::Line;
-    let line = |sku: &str, quantity: i64| serde_json::from_str::<Line>(&format!(r#"{{"sku":"{sku}","quantity":{quantity}}}"#));
-    assert!(line("ACA-0042", 5).is_ok());
-    assert!(line("AC", 5).is_err(), "minLength beside the $ref");
-    assert!(line("ACA-0042-XL", 5).is_err(), "maxLength of Sku");
-    assert!(line("ACA-0042", 0).is_err(), "minimum beside the $ref");
-    assert!(line("ACA-0042", 101).is_err(), "maximum of Quantity");
-}
-"##;
-    test_crate("beside-checked", &doc, &opts, test);
-}
-
-/// A `oneOf` decodes a JSON value as it decodes its text. Two branches that only an unpinned discriminator tells apart
-/// both match `{"kind": "Jar", "glass": true}`, and only `Candle` matches `{"kind": "Jar", "glass": 5}`: `glass` is
-/// undeclared there and a boolean in `Jar`.
-#[test]
-#[ignore = "compiles generated crates"]
-fn a_one_of_decodes_a_value_as_its_text() {
     let kind = serde_json::json!({"type": "string"});
-    let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
-        "components": {"schemas": {
-            "Item": {"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
-                "discriminator": {"propertyName": "kind"}},
-            "Candle": {"type": "object", "required": ["kind"], "properties": {"kind": kind}},
-            "Jar": {"type": "object", "required": ["kind"], "properties": {"kind": kind, "glass": {"type": "boolean"}}}}}});
-    let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
-    let test = r##"#[test]
-fn text_and_value_agree() {
-    use one_of_value::api::types::Item;
-    for text in [r#"{"kind":"Jar","glass":5}"#, r#"{"kind":"Candle","glass":5}"#, r#"{"kind":"Jar","glass":true}"#] {
-        let by_text = serde_json::from_str::<Item>(text).map_err(|e| e.to_string());
-        let value: serde_json::Value = serde_json::from_str(text).unwrap();
-        let by_value = serde_json::from_value::<Item>(value).map_err(|e| e.to_string());
-        assert_eq!(by_text, by_value, "{text}");
-    }
-}
-"##;
-    test_crate("one-of-value", &doc, &opts, test);
-}
-
-/// A shared response with one schema in several media types is that type, encoded in the media type that `Accept`
-/// chose: `XML` for `application/xml`, the first one for a media type of the success that it does not declare.
-#[test]
-#[ignore = "compiles generated crates"]
-fn a_shared_response_goes_out_in_the_chosen_media_type() {
     let product = serde_json::json!({"$ref": "#/components/schemas/Product"});
     let error = serde_json::json!({"$ref": "#/components/schemas/Error"});
     let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"},
@@ -152,10 +78,55 @@ fn a_shared_response_goes_out_in_the_chosen_media_type() {
             "responses": {"NotFound": {"description": "no such product",
                 "content": {"application/json": {"schema": error}, "application/xml": {"schema": error}}}},
             "schemas": {
+                "Listing": {"anyOf": [object("color"), object("price")]},
+                "Sku": {"type": "string", "maxLength": 10},
+                "Quantity": {"type": "integer", "maximum": 100},
+                "Line": {"type": "object", "required": ["sku", "quantity"], "properties": {
+                    "sku": {"$ref": "#/components/schemas/Sku", "minLength": 3},
+                    "quantity": {"$ref": "#/components/schemas/Quantity", "minimum": 1}}},
+                "Item": {"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
+                    "discriminator": {"propertyName": "kind"}},
+                "Candle": {"type": "object", "required": ["kind"], "properties": {"kind": kind}},
+                "Jar": {"type": "object", "required": ["kind"], "properties": {"kind": kind, "glass": {"type": "boolean"}}},
                 "Product": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}},
                 "Error": {"type": "object", "required": ["message"], "properties": {"message": {"type": "string"}}}}}});
     let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
-    let test = r#"use shared_media::api::{self, operations as ops, types};
+    let test = r##"use default_options::api::{self, operations as ops, types};
+
+/// An `anyOf` whose branches each declare a property that the other lacks decodes a value of both into both, so it
+/// encodes back whole.
+#[test]
+fn an_any_of_tie_encodes_back_whole() {
+    let text = r#"{"name":"Acacia honey","color":"black","price":"900"}"#;
+    let listing: types::Listing = serde_json::from_str(text).unwrap();
+    let back: serde_json::Value = serde_json::to_value(&listing).unwrap();
+    assert_eq!(back, serde_json::from_str::<serde_json::Value>(text).unwrap());
+}
+
+/// Keywords beside a `$ref` to a checked type are checked on the value that it wraps, which the generated code reads
+/// with `as_ref`: a checked type does not dereference to it.
+#[test]
+fn keywords_beside_a_checked_type_check_its_value() {
+    let line = |sku: &str, quantity: i64| serde_json::from_str::<types::Line>(&format!(r#"{{"sku":"{sku}","quantity":{quantity}}}"#));
+    assert!(line("ACA-0042", 5).is_ok());
+    assert!(line("AC", 5).is_err(), "minLength beside the $ref");
+    assert!(line("ACA-0042-XL", 5).is_err(), "maxLength of Sku");
+    assert!(line("ACA-0042", 0).is_err(), "minimum beside the $ref");
+    assert!(line("ACA-0042", 101).is_err(), "maximum of Quantity");
+}
+
+/// A `oneOf` decodes a JSON value as it decodes its text. Two branches that only an unpinned discriminator tells apart
+/// both match `{"kind": "Jar", "glass": true}`, and only `Candle` matches `{"kind": "Jar", "glass": 5}`: `glass` is
+/// undeclared there and a boolean in `Jar`.
+#[test]
+fn a_one_of_decodes_a_value_as_its_text() {
+    for text in [r#"{"kind":"Jar","glass":5}"#, r#"{"kind":"Candle","glass":5}"#, r#"{"kind":"Jar","glass":true}"#] {
+        let by_text = serde_json::from_str::<types::Item>(text).map_err(|e| e.to_string());
+        let value: serde_json::Value = serde_json::from_str(text).unwrap();
+        let by_value = serde_json::from_value::<types::Item>(value).map_err(|e| e.to_string());
+        assert_eq!(by_text, by_value, "{text}");
+    }
+}
 
 struct Shop;
 
@@ -177,14 +148,16 @@ fn answer(accept: &str) -> (u16, String) {
     (resp.status().as_u16(), resp.headers()["content-type"].to_str().unwrap().to_owned())
 }
 
+/// A shared response with one schema in several media types is that type, encoded in the media type that `Accept`
+/// chose: `XML` for `application/xml`, the first one for a media type of the success that it does not declare.
 #[test]
-fn the_not_found_takes_the_chosen_media_type() {
+fn a_shared_response_goes_out_in_the_chosen_media_type() {
     assert_eq!(answer("application/xml"), (404, "application/xml".to_owned()));
     assert_eq!(answer("application/json"), (404, "application/json".to_owned()));
     assert_eq!(answer("text/plain"), (404, "application/json".to_owned()), "the first one of the 404");
 }
-"#;
-    test_crate("shared-media", &doc, &opts, test);
+"##;
+    test_crate("default-options", &doc, &opts, test);
 }
 
 /// The date and time formats with `jiff`: a `time` keeps its offset and its leap second in `::honig::FullTime`.
