@@ -143,10 +143,6 @@ jobs:
             echo "sccache unavailable on this runner; building without it"
           fi
         shell: "bash"
-      - name: "Put LLVM clang on PATH (ring needs it on aarch64-pc-windows-msvc)"
-        if: "runner.os == 'Windows' && runner.arch == 'ARM64'"
-        run: "printf '%s\\n' 'C:\\Program Files\\LLVM\\bin' >> \"$GITHUB_PATH\""
-        shell: "bash"
       - name: Install dist
         run: ${{ matrix.install_dist.run }}
       # Get the dist-manifest
