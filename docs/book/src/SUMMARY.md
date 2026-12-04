@@ -25,6 +25,7 @@
   - [Files and streams](server-streams.md)
   - [Errors](server-errors.md)
   - [Layers](layers.md)
+  - [Deploy](deploy.md)
 - [Adapters](adapters.md)
 - [Observability](observability.md)
 - [Performance](performance.md)

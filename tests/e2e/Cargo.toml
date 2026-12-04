@@ -49,6 +49,8 @@ tower-http = { version = "0.7", default-features = false, features = ["cors", "t
 rust-embed = { version = "8", features = ["mime-guess", "debug-embed"] }
 # `client` and `http2`: a test calls the server over HTTP/2 with prior knowledge.
 hyper = { version = "1", default-features = false, features = ["server", "client", "http1", "http2"] }
+# `tests/v32_mtls.rs` serves TLS itself and asks each client for its certificate.
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio", "service", "server-auto", "server-graceful", "http1", "http2"] }
 # `tests/v32_catalog/adapters.rs`: retries and an HTTP cache through the reqwest-middleware stack. Only 1.0 builds on
 # reqwest 0.13. It is still an alpha. `moka` keeps the cache in memory.
