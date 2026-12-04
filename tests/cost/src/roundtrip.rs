@@ -99,7 +99,7 @@ pub const TRIPS: [Trip; 9] = [
     trip(Kind::Upload, (1.2, 2.7)),
     trip(Kind::MultipartB64, (1.9, 2.25)),
     trip(Kind::Download, (1.35, 3.05)),
-    trip(Kind::JsonGet, (1.15, 1.8)),
+    trip(Kind::JsonGet, (1.2, 1.8)),
     trip(Kind::JsonPut, (1.2, 1.65)),
     trip(Kind::Sse, (1.35, 1.5)),
     trip(Kind::Jsonl, (1.05, 1.8)),
