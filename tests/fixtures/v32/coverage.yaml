@@ -115,8 +115,9 @@ paths:
                 one: {summary: One product, dataValue: [{id: 1, name: Honey, kind: jar}], serializedValue: '[{"id":1,"name":"Honey","kind":"jar"}]'}
             application/jsonl:
               itemSchema: {$ref: '#/components/schemas/Product'}
+          # `sort` is no parameter of `getProduct`: it is left out with a warning.
           links:
-            first: {operationId: getProduct, parameters: {productId: '$response.body#/0/id'}, description: First product, server: {url: https://products.example.com}}
+            first: {operationId: getProduct, parameters: {productId: '$response.body#/0/id', sort: name}, description: First product, server: {url: https://products.example.com}}
             again: {$ref: '#/components/links/Again'}
         2XX: {description: Other success}
         default: {$ref: '#/components/responses/Error'}
