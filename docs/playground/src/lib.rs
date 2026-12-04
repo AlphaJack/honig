@@ -68,7 +68,7 @@ fn your_code(files: &[(String, String)], handlers: &[(&str, String)], blocking: 
     let (Some(root), Some(ops)) = (file("mod.rs"), file("operations.rs")) else { return json!({}) };
     let server = file("server.rs");
     let client = file("client.rs");
-    let base = client.as_ref().map_or_else(String::new, base_path);
+    let base = base_path(&ops);
     let server = server.as_ref().map_or_else(String::new, |s| server_code(s, handlers, &root_names(&root), &base));
     let client = client.as_ref().map_or_else(String::new, |c| client_code(c, &ops, &base, blocking));
     json!({ "main.rs": main_code(!server.is_empty(), !client.is_empty()), "server.rs": server, "client.rs": client })
@@ -205,9 +205,9 @@ fn api_items(api: &syn::ItemTrait, handlers: &[(&str, String)]) -> [Vec<syn::Imp
     groups
 }
 
-/// The path of the first server of `client.rs`, which the routes start with: `/v1` of `https://shop.example.com/v1`.
-fn base_path(client: &syn::File) -> String {
-    let template = client.items.iter().find_map(|i| match i {
+/// The path of the first server of `operations.rs`, which the routes start with: `/v1` of `https://shop.example.com/v1`.
+fn base_path(ops: &syn::File) -> String {
+    let template = ops.items.iter().find_map(|i| match i {
         Item::Const(c) if c.ident == "SERVERS" => {
             c.expr.to_token_stream().into_iter().flat_map(flatten).find_map(|t| match t {
                 TokenTree::Literal(l) => l.to_string().strip_prefix('"')?.strip_suffix('"').map(str::to_owned),

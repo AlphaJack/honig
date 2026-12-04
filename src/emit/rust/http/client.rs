@@ -13,9 +13,7 @@ use super::codec::{Generality, decode_body, decode_contents, encode_contents, me
 use super::paths::{path_param, template, value_expr};
 use super::security::Securities;
 use super::shared::{Boxing, VariantShape};
-use super::shared::{
-    blob, boxing, code, is_path, op_path, param_enc, server_url, shape, status_code, variant_shape, wrap,
-};
+use super::shared::{blob, boxing, code, is_path, op_path, param_enc, shape, status_code, variant_shape, wrap};
 use super::shared::{chooses_media, collapses, ops_import, produces, spec_default, status_enum, types_import};
 use crate::emit::rust::names::{pascal_with, snake, snake_with};
 use crate::emit::rust::space::Space;
@@ -27,31 +25,19 @@ use crate::ir::http::{Location, Operation, Param, Resp, ResponseHeader, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Ty};
 
-/// Returns the descriptions of the servers as a numbered list. The number is the index into `SERVERS`.
-fn servers_doc(api: &Api) -> TokenStream {
-    let text: Vec<String> = api
-        .servers
-        .iter()
-        .enumerate()
-        .filter_map(|(i, s)| s.doc.as_deref().map(|d| format!("{i}. {}", d.trim())))
-        .collect();
-    doc_opt(Some(&text.join("\n")))
-}
-
 /// Returns `client.rs` for the operations of `api`. A binary calls part of the client.
 pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> TokenStream {
     let binary = opts.rust.binary;
     let called = |op: &&Operation| is_path(op);
-    let servers = api.servers.iter().map(server_url);
     let sec = Securities::new(api);
     let ops = api.http.operations.iter().filter(called).map(|op| client_op(space, api, &sec, op, false));
     let setters = credential_setters(api);
     let with = api.http.operations.iter().any(|op| called(&op)).then(|| setter_table(api, "Client"));
-    let servers_doc = servers_doc(api);
     let oauth = oauth_module(api);
     let webhook_client = webhook_client(space, api, &sec);
     let client_debug = debug_without_credentials("Client");
-    let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary calls part of the client: its server list and setters may go unused")]));
+    let header = binary
+        .then(|| quote!(#![allow(dead_code, reason = "a binary calls part of the client: its setters may go unused")]));
     // The operations use credentials. The setters and flows write them. Without any operation none are kept.
     let keeps = api.http.operations.iter().any(|op| called(&op)) || !setters.is_empty();
     let (credentials, no_credentials) = if keeps {
@@ -73,9 +59,6 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         #header
         #ops_import
         #types_import
-
-        #servers_doc
-        pub const SERVERS: &[::honig::ServerUrl] = &[#(#servers),*];
 
         #[derive(Clone)]
         pub struct Client {

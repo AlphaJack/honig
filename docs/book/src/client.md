@@ -6,7 +6,7 @@ The generated `Client` has one method per operation. Each method returns exactly
 
 ## Create a client
 
-`api::client::SERVERS` lists the servers of the description, each a `honig::ServerUrl`. Its `resolve` fills in the server variables and returns the base URL.
+`ops::SERVERS` lists the servers of the description, each a `honig::ServerUrl`. Its `resolve` fills in the server variables and returns the base URL.
 
 A client needs a transport and the credentials of the API:
 
@@ -20,7 +20,7 @@ Each example below is a function that accepts the client, like the commands of t
 - **The base URL** is yours to set: a test server, a staging host or the server of the description.
 - **The credentials** have one setter per security scheme of the description, such as `with_bearer` or `with_session`. Misspell a scheme and it doesn't compile.
 
-`api::client::SERVERS` lists the `servers` of the description, and `resolve` fills the variables of a server URL:
+`ops::SERVERS` lists the `servers` of the description, and `resolve` fills the variables of a server URL:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:server-url}}
