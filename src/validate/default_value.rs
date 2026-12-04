@@ -3,6 +3,7 @@
 //! could have written, so the default is not applied. Before 3.1 a `default` MUST conform to the `type` of its schema:
 //! one of another type is an error there.
 
+use honig::__private::json_equal;
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
@@ -43,12 +44,12 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
 /// Calls `refuse` with why each keyword of `s` beside `type` refuses `default`.
 fn refusals(s: &Obj, default: &Value, refuse: &mut impl FnMut(String)) {
     if let Some(Value::Array(values)) = s.get("enum")
-        && !values.iter().any(|value| super::unsatisfiable::same(value, default))
+        && !values.iter().any(|value| json_equal(value, default))
     {
         refuse("is not one of the `enum` values".to_owned());
     }
     if let Some(constant) = s.get("const")
-        && !super::unsatisfiable::same(constant, default)
+        && !json_equal(constant, default)
     {
         refuse(format!("is not the `const` `{constant}`"));
     }
@@ -150,6 +151,15 @@ mod tests {
         ] {
             assert_eq!(check(&schema, Version::V32), (vec![], true), "{schema}");
         }
+    }
+
+    /// Integers compare exactly: two that are the same `f64` (`u64::MAX` and the one below) are not one value.
+    #[test]
+    fn a_large_integer_default_is_compared_exactly() {
+        let schema = json!({"type": "integer", "format": "uint64", "const": u64::MAX, "default": u64::MAX - 1});
+        let message =
+            format!("Warning the default `{}` is not applied: it is not the `const` `{}`", u64::MAX - 1, u64::MAX);
+        assert_eq!(check(&schema, Version::V32), (vec![message], false));
     }
 
     /// Before 3.1 a default MUST conform to the `type` of its schema. From 3.1 JSON Schema places no restriction on it.

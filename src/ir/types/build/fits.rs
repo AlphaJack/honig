@@ -11,7 +11,8 @@ use super::keywords::{MAX_ALIAS_HOPS, regex};
 use crate::ir::types::{Access, Constraints, Kind, Struct, Ty, TypeDef};
 use crate::json;
 use crate::json::join;
-use crate::validate::unsatisfiable::{less, same};
+use crate::validate::unsatisfiable::less;
+use honig::__private::json_equal;
 
 /// Whether a value decodes as a type.
 #[derive(Debug, PartialEq, Eq)]
@@ -159,10 +160,10 @@ fn named(defs: &[TypeDef], def: &TypeDef, v: &Value, at: &str, hops: usize) -> F
     let kind = match &def.kind {
         Kind::Alias(t) | Kind::Newtype(t) => shape(defs, t, v, at, hops),
         Kind::Checked(c) => fits(defs, &c.base, &c.constraints, v, at, hops),
-        Kind::Const(c) if same(c, v) => Fit::Yes,
+        Kind::Const(c) if json_equal(c, v) => Fit::Yes,
         Kind::Const(c) => refused(v, at, &format!("is not the `const` `{c}`")),
         Kind::StrEnum(values) if v.as_str().is_some_and(|s| values.iter().any(|e| e.wire == s)) => Fit::Yes,
-        Kind::IntEnum(values) if values.iter().any(|(_, i)| same(&Value::from(*i), v)) => Fit::Yes,
+        Kind::IntEnum(values) if values.iter().any(|(_, i)| json_equal(&Value::from(*i), v)) => Fit::Yes,
         Kind::StrEnum(_) | Kind::IntEnum(_) => refused(v, at, "is not one of the `enum` values"),
         Kind::Struct(s) => object(defs, s, def.lenient, v, at, hops),
         Kind::Union(_) | Kind::Pending => Fit::Unknown,
@@ -229,8 +230,8 @@ fn keywords(c: &Constraints, v: &Value, at: &str) -> Fit {
         Value::Object(members) => size(members.len(), c.min_properties, c.max_properties, "properties"),
         Value::Null | Value::Bool(_) | Value::Number(_) => Fit::Yes,
     };
-    let listed = c.enum_values.as_ref().is_none_or(|values| values.iter().any(|x| same(x, v)));
-    let constant = c.const_value.as_ref().filter(|x| !same(x, v));
+    let listed = c.enum_values.as_ref().is_none_or(|values| values.iter().any(|x| json_equal(x, v)));
+    let constant = c.const_value.as_ref().filter(|x| !json_equal(x, v));
     Fit::all([
         check(c.never, &|| "is refused by a `false` schema".to_owned()),
         check(!listed, &|| "is not one of the `enum` values".to_owned()),
@@ -277,7 +278,7 @@ fn kind_keywords(c: &Constraints, v: &Value, at: &str) -> Fit {
         }
         Value::Array(items) => {
             let twins =
-                c.unique_items && items.iter().enumerate().any(|(i, x)| items.iter().take(i).any(|y| same(x, y)));
+                c.unique_items && items.iter().enumerate().any(|(i, x)| items.iter().take(i).any(|y| json_equal(x, y)));
             let each = c.items.as_deref().map(|items_c| {
                 Fit::all(items.iter().enumerate().map(|(i, item)| keywords(items_c, item, &join(at, &i.to_string()))))
             });
