@@ -672,31 +672,31 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/octet-stream",
             body: upload_body(size),
-            ..path("upload", "PUT", "/up/files/a", "*/*", (1.15, 2.25))
+            ..path("upload", "PUT", "/up/files/a", "*/*", (0.95, 2.2))
         },
         Path {
             content_type: SCAN_TYPE,
             body: scan_body(size),
-            ..path("multipart_b64", "POST", "/mp/scans", "*/*", (1.3, 1.55))
+            ..path("multipart_b64", "POST", "/mp/scans", "*/*", (1.2, 1.4))
         },
-        path("download", "GET", "/dl/exports/x", "application/zip", (1.35, 2.5)),
-        path("json_get", "GET", "/dl/exports/x/manifest", "application/json", (1.15, 1.55)),
+        path("download", "GET", "/dl/exports/x", "application/zip", (1.05, 2.55)),
+        path("json_get", "GET", "/dl/exports/x/manifest", "application/json", (1.0, 1.5)),
         Path {
             content_type: "application/json",
             body: manifest_body(),
-            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", (1.25, 1.55))
+            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", (1.0, 1.45))
         },
-        path("sse", "GET", "/sse/hives/stream", "text/event-stream", (0.8, 0.95)),
-        path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (1.0, 1.75)),
+        path("sse", "GET", "/sse/hives/stream", "text/event-stream", (0.7, 0.95)),
+        path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (0.9, 1.7)),
         Path {
             content_type: "application/xml",
             body: shipment_body(size),
-            ..path("xml", "POST", "/xml/shipments", "application/xml", (0.76, 1.15))
+            ..path("xml", "POST", "/xml/shipments", "application/xml", (0.7, 1.0))
         },
         Path {
             content_type: "application/x-www-form-urlencoded",
             body: member_body(),
-            ..path("form", "POST", "/val/customers/import", "*/*", (1.15, 2.2))
+            ..path("form", "POST", "/val/customers/import", "*/*", (1.0, 2.0))
         },
     ]
 }
