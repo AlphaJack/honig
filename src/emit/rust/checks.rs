@@ -446,13 +446,24 @@ fn evaluated_item_expr(
     }
     for (n, decodes, branch) in &ev.branches {
         let Some(inner) = evaluated_item_expr(branch, ty, flags) else { continue };
-        let flag = quote::format_ident!("matched_{}", flags.len());
-        let t = ty(*n);
-        flags.push(quote!(let #flag = json.matches::<#t>();));
-        let flag = if *decodes { quote!(#flag) } else { quote!(!#flag) };
-        parts.push(if branch.all { flag } else { quote!((#flag && (#inner))) });
+        parts.push(branch_part(&ty(*n), *decodes, branch.all, &inner, flags));
     }
     or_expr(&parts)
+}
+
+/// Returns the part of a branch of type `t` that applies when it `decodes` (else when it does not): its decode goes to
+/// `flags`, run once, and `inner` applies within it unless the branch evaluates `all`.
+fn branch_part(
+    t: &TokenStream,
+    decodes: bool,
+    all: bool,
+    inner: &TokenStream,
+    flags: &mut Vec<TokenStream>,
+) -> TokenStream {
+    let flag = quote::format_ident!("matched_{}", flags.len());
+    flags.push(quote!(let #flag = json.matches::<#t>();));
+    let flag = if decodes { quote!(#flag) } else { quote!(!#flag) };
+    if all { flag } else { quote!((#flag && (#inner))) }
 }
 
 /// Does the expression of `evaluated_item_expr` for `ev` decode the item: a `contains`, also in a branch?
@@ -488,11 +499,7 @@ fn evaluated_expr(
     }
     for (n, decodes, branch) in &ev.branches {
         let Some(inner) = evaluated_expr(branch, ty, flags) else { continue };
-        let flag = quote::format_ident!("matched_{}", flags.len());
-        let t = ty(*n);
-        flags.push(quote!(let #flag = json.matches::<#t>();));
-        let flag = if *decodes { quote!(#flag) } else { quote!(!#flag) };
-        parts.push(if branch.all { flag } else { quote!((#flag && (#inner))) });
+        parts.push(branch_part(&ty(*n), *decodes, branch.all, &inner, flags));
     }
     or_expr(&parts)
 }
