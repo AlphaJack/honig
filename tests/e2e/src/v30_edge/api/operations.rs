@@ -168,6 +168,140 @@ pub mod list_orders {
             }
         }
     }
+    /// Returns the request that the client sends to `base_url` and the path of this operation, with
+    /// `credentials`. A token source is asked only by the async method of the client.
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/orders");
+        let mut query: Vec<String> = Vec::new();
+        ::honig::__private::encode_query(
+            &mut query,
+            "status",
+            &p.status,
+            ::honig::__private::Enc {
+                style: ::honig::__private::Style::Form,
+                explode: false,
+                allow_reserved: false,
+            },
+        )?;
+        ::honig::__private::encode_query(
+            &mut query,
+            "createdAfter",
+            &p.created_after,
+            ::honig::__private::Enc::FORM,
+        )?;
+        let default = types::ListOrdersLimit { 0: 20i32 };
+        if p.limit != default {
+            ::honig::__private::encode_query(
+                &mut query,
+                "limit",
+                &p.limit,
+                ::honig::__private::Enc::FORM,
+            )?;
+        }
+        let default = types::ListOrdersSort::Newest;
+        if p.sort != default {
+            ::honig::__private::encode_query(
+                &mut query,
+                "sort",
+                &p.sort,
+                ::honig::__private::Enc::FORM,
+            )?;
+        }
+        ::honig::__private::encode_query(
+            &mut query,
+            "cursor",
+            &p.cursor,
+            ::honig::__private::Enc::FORM,
+        )?;
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/json, application/problem+json",
+        )?;
+        let with = super::super::client::Credentials::WITH;
+        ::honig::__private::apply_auth(
+            &mut req,
+            &credentials.values,
+            super::SECURITY_0,
+            with,
+        )?;
+        ::honig::__private::at_base(&mut req, base_url)?;
+        let (head, body) = req.into_parts();
+        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+    }
+    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+    /// error.
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<self::Response, ::honig::ClientError> {
+        let resp = resp.map(::honig::Body::new);
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        match status {
+            200 => {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Ok {
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                    x_next_cursor: ::honig::__private::from_param(
+                            ::honig::__private::decode_header(
+                                    ::honig::__private::joined_header(
+                                            &head.headers,
+                                            "X-Next-Cursor",
+                                        )
+                                        .as_deref(),
+                                    "/header/X-Next-Cursor",
+                                    ::honig::__private::Style::Simple,
+                                    ::honig::__private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| ::honig::ClientError::Decode {
+                                    status: Some(status),
+                                    message: e.to_string(),
+                                    body: body.clone(),
+                                    pointer: String::new(),
+                                })?,
+                            "/header/X-Next-Cursor",
+                        )
+                        .map_err(|e| ::honig::ClientError::Decode {
+                            status: Some(status),
+                            message: e.to_string(),
+                            body: body.clone(),
+                            pointer: String::new(),
+                        })?,
+                })
+            }
+            s if (400..500).contains(&s) => {
+                let Ok(typed) = self::ClientErrorStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/problem+json"],
+                )?;
+                Ok(self::Response::ClientError {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
+            _ => {
+                Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                })
+            }
+        }
+    }
 }
 pub mod create_order {
     use super::super::types;
@@ -314,6 +448,84 @@ pub mod create_order {
                 Self::ApiKeyAndTenant(v0, v1) => {
                     Self::ApiKeyAndTenant(v0.clone(), v1.clone())
                 }
+            }
+        }
+    }
+    /// Returns the request that the client sends to `base_url` and the path of this operation, with
+    /// `credentials`. A token source is asked only by the async method of the client.
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/orders");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/json, application/problem+json",
+        )?;
+        ::honig::Message::set_body(
+            &mut req,
+            "application/json",
+            ::honig::__private::json_encode_unchecked(&p.body)?,
+        );
+        let with = super::super::client::Credentials::WITH;
+        ::honig::__private::apply_auth(
+            &mut req,
+            &credentials.values,
+            super::SECURITY_0,
+            with,
+        )?;
+        ::honig::__private::at_base(&mut req, base_url)?;
+        let (head, body) = req.into_parts();
+        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+    }
+    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+    /// error.
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<self::Response, ::honig::ClientError> {
+        let resp = resp.map(::honig::Body::new);
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        match status {
+            201 => {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(
+                    self::Response::Created(
+                        Box::new(::honig::__private::json_decode(Some(status), &body)?),
+                    ),
+                )
+            }
+            422 => {
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/problem+json"],
+                )?;
+                ::honig::__private::json_decode(Some(status), &body)
+                    .map(self::Response::UnprocessableEntity)
+            }
+            _ => {
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/problem+json"],
+                )?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
             }
         }
     }
@@ -487,6 +699,112 @@ pub mod get_order {
             })
         }
     }
+    /// Returns the request that the client sends to `base_url` and the path of this operation, with
+    /// `credentials`. A token source is asked only by the async method of the client.
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from("/orders/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "orderId",
+                &p.order_id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/json, application/problem+json",
+        )?;
+        let with = super::super::client::Credentials::WITH;
+        ::honig::__private::apply_auth(
+            &mut req,
+            &credentials.values,
+            super::SECURITY_0,
+            with,
+        )?;
+        ::honig::__private::at_base(&mut req, base_url)?;
+        let (head, body) = req.into_parts();
+        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+    }
+    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+    /// error.
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<self::Response, ::honig::ClientError> {
+        let resp = resp.map(::honig::Body::new);
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        match status {
+            200 => {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Ok {
+                    body: Box::new(
+                        ::honig::__private::json_decode(Some(status), &body)?,
+                    ),
+                    x_request_id: ::honig::__private::from_param(
+                            ::honig::__private::decode_header(
+                                    ::honig::__private::joined_header(
+                                            &head.headers,
+                                            "X-Request-Id",
+                                        )
+                                        .as_deref(),
+                                    "/header/X-Request-Id",
+                                    ::honig::__private::Style::Simple,
+                                    ::honig::__private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| ::honig::ClientError::Decode {
+                                    status: Some(status),
+                                    message: e.to_string(),
+                                    body: body.clone(),
+                                    pointer: String::new(),
+                                })?,
+                            "/header/X-Request-Id",
+                        )
+                        .map_err(|e| ::honig::ClientError::Decode {
+                            status: Some(status),
+                            message: e.to_string(),
+                            body: body.clone(),
+                            pointer: String::new(),
+                        })?,
+                })
+            }
+            404 => {
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/problem+json"],
+                )?;
+                ::honig::__private::json_decode(Some(status), &body)
+                    .map(self::Response::NotFound)
+            }
+            _ => {
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/problem+json"],
+                )?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
+        }
+    }
 }
 pub mod upload_document {
     use super::super::types;
@@ -545,6 +863,56 @@ pub mod upload_document {
             }
         }
     }
+    /// Returns the request that the client sends to `base_url` and the path of this operation, with
+    /// `credentials`. A token source is asked only by the async method of the client.
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from("/orders/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "orderId",
+                &p.order_id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        path.push_str("/documents");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let (ct, bytes) = ::honig::__private::multipart_encode(&p.body, &[])?;
+        ::honig::Message::set_body(&mut req, ct, bytes);
+        let with = super::super::client::Credentials::WITH;
+        ::honig::__private::apply_auth(
+            &mut req,
+            &credentials.values,
+            super::SECURITY_0,
+            with,
+        )?;
+        ::honig::__private::at_base(&mut req, base_url)?;
+        let (head, body) = req.into_parts();
+        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+    }
+    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+    /// error.
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<self::Response, ::honig::ClientError> {
+        let resp = resp.map(::honig::Body::new);
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            Ok(self::Response::NoContent)
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
 }
 pub mod cookie_form_fa {
     pub const METHOD: &str = "GET";
@@ -580,6 +948,53 @@ pub mod cookie_form_fa {
             match self {
                 Self::NoContent => Ok(()),
             }
+        }
+    }
+    /// Returns the request that the client sends to `base_url` and the path of this operation, with
+    /// `credentials`. A token source is asked only by the async method of the client.
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/cookie-form-f-a");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut cookies: Vec<String> = Vec::new();
+        ::honig::__private::encode_cookie(
+            &mut cookies,
+            "color",
+            &p.color,
+            ::honig::__private::Enc {
+                style: ::honig::__private::Style::Form,
+                explode: false,
+                allow_reserved: false,
+            },
+        )?;
+        ::honig::__private::set_cookies(&mut req, cookies)?;
+        let with = super::super::client::Credentials::WITH;
+        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        ::honig::__private::at_base(&mut req, base_url)?;
+        let (head, body) = req.into_parts();
+        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+    }
+    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+    /// error.
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<self::Response, ::honig::ClientError> {
+        let resp = resp.map(::honig::Body::new);
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            Ok(self::Response::NoContent)
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
         }
     }
 }
@@ -619,6 +1034,53 @@ pub mod cookie_form_fo {
             match self {
                 Self::NoContent => Ok(()),
             }
+        }
+    }
+    /// Returns the request that the client sends to `base_url` and the path of this operation, with
+    /// `credentials`. A token source is asked only by the async method of the client.
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let path = String::from("/cookie-form-f-o");
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut cookies: Vec<String> = Vec::new();
+        ::honig::__private::encode_cookie(
+            &mut cookies,
+            "color",
+            &p.color,
+            ::honig::__private::Enc {
+                style: ::honig::__private::Style::Form,
+                explode: false,
+                allow_reserved: false,
+            },
+        )?;
+        ::honig::__private::set_cookies(&mut req, cookies)?;
+        let with = super::super::client::Credentials::WITH;
+        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        ::honig::__private::at_base(&mut req, base_url)?;
+        let (head, body) = req.into_parts();
+        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+    }
+    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+    /// error.
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<self::Response, ::honig::ClientError> {
+        let resp = resp.map(::honig::Body::new);
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            Ok(self::Response::NoContent)
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
         }
     }
 }

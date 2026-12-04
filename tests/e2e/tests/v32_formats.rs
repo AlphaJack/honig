@@ -189,7 +189,7 @@ impl api::Api for Events {
 async fn every_format_round_trips_through_client_and_server() {
     let events = Arc::new(Events::default());
     let service = api::Server::new(Arc::clone(&events)).into_service();
-    let client = api::Client::new(service);
+    let client = api::Client::new("", service).unwrap();
     let above: api::Decimal = "12345678901234567.89".parse().expect("a decimal");
     let sent = ops::get_event::Params {
         on: Some("2024-01-31".parse().expect("a date")),

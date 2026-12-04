@@ -229,7 +229,7 @@ async fn a_cookie_of_the_jar_meets_the_session_requirement() {
         let answered = service.handle(req);
         async move { Ok::<_, std::convert::Infallible>(answered.await) }
     });
-    let client = api::Client::new(transport).with_session_from_transport().with_csrf("c-ann");
+    let client = api::Client::new("", transport).unwrap().with_session_from_transport().with_csrf("c-ann");
     let cart: types::Cart = serde_json::from_str(CART).unwrap();
     let done = client.checkout(ops::checkout::Params::new(cart)).await.unwrap();
     assert!(matches!(done, ops::checkout::Response::Created(order) if order.jars == 3));
@@ -273,7 +273,7 @@ async fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops:
         email: "ann@example.com".try_into().unwrap(),
         password: "a long passphrase".to_owned().try_into().unwrap(),
     };
-    api::Client::new(transport).sign_in(ops::sign_in::Params::new(credentials)).await
+    api::Client::new("", transport).unwrap().sign_in(ops::sign_in::Params::new(credentials)).await
 }
 
 /// A browser stores the session cookie and hides `Set-Cookie` from the page (the Fetch standard). So the client reads

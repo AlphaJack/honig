@@ -121,7 +121,7 @@ fn server() -> impl Fn(api::Request) -> Pending + Send + Sync {
 
 fn client() -> api::Client {
     let service = api::Server::new(Server::default()).into_service();
-    api::Client::new(service)
+    api::Client::new("", service).unwrap()
 }
 
 #[tokio::test]
@@ -155,7 +155,7 @@ async fn a_body_that_fails_partway_breaks_the_connection() {
     let service = api::Server::new(Server::default()).into_service();
     let router = axum::Router::new().fallback_service(service);
     tokio::spawn(async move { axum::serve(listener, router).await });
-    let c = api::Client::new(ReqwestTransport::new(base_url).unwrap());
+    let c = api::Client::new(base_url, ReqwestTransport::new()).unwrap();
     let broken = c.get_export(ops::get_export::Params { id: "broken".to_owned() }).await;
     assert!(broken.is_err(), "{broken:?}");
 }

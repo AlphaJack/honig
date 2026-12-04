@@ -144,6 +144,18 @@ pub(crate) fn body_bytes(space: &Space<'_>, e: &TokenStream, c: &Content, by_ref
     })
 }
 
+/// Returns the struct of each item of the XML root list of `c`, which its root refers to through `super::types`.
+pub(crate) fn xml_child<'a>(space: &'a Space<'_>, c: &'a Content) -> Option<&'a Ty> {
+    c.xml.as_ref()?.item.as_ref()?;
+    if let Ty::Vec(t) | Ty::Array(t, _) = space.types.unalias(&c.ty)
+        && let Ty::Named(id) = space.types.unalias(t)
+        && matches!(space.types.get(*id).kind, Kind::Struct(_))
+    {
+        return Some(t);
+    }
+    None
+}
+
 /// Returns the shape of the root element of an XML body that is a list or a value. Its one field, `value`, holds the
 /// items or the text.
 pub(crate) fn xml_root(space: &Space<'_>, c: &Content) -> Option<TokenStream> {
@@ -154,10 +166,7 @@ pub(crate) fn xml_root(space: &Space<'_>, c: &Content) -> Option<TokenStream> {
     let mut uses = None;
     let field = if let Some(item) = &root.item {
         let item = lit(item);
-        let child = if let Ty::Vec(t) | Ty::Array(t, _) = space.types.unalias(&c.ty)
-            && let Ty::Named(id) = space.types.unalias(t)
-            && matches!(space.types.get(*id).kind, Kind::Struct(_))
-        {
+        let child = if let Some(t) = xml_child(space, c) {
             let t = ty(space, t, true);
             uses = Some(quote!(
                 use super::types;

@@ -392,11 +392,15 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
             .into_service();
         // ANCHOR_END: read-body
         // The client signs in its transport: the request is final there, body included.
-        api::Client::new(crate::support::loopback(move |mut req: api::Request| {
-            let signature = sign(req.body().bytes().len());
-            req.headers_mut().append("x-signature", HeaderValue::try_from(signature).unwrap());
-            service.handle(req)
-        }))
+        api::Client::new(
+            "",
+            crate::support::loopback(move |mut req: api::Request| {
+                let signature = sign(req.body().bytes().len());
+                req.headers_mut().append("x-signature", HeaderValue::try_from(signature).unwrap());
+                service.handle(req)
+            }),
+        )
+        .unwrap()
         .with_bearer("secret")
     };
     let created = client(|n| n.to_string()).create_product(create_product::Params::new(super::honey())).await;

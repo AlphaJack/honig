@@ -107,7 +107,7 @@ async fn the_server_verifies_a_client_certificate_over_its_own_tls() {
         };
         builder.build().unwrap()
     };
-    let client = |http| api::Client::new(ReqwestTransport::with_client(http, &base_url).unwrap());
+    let client = |http| api::Client::new(&base_url, ReqwestTransport::with_client(http)).unwrap();
     let warehouse = client(connect(Some(reqwest::Identity::from_pem(&[&client_pem[..], key].concat()).unwrap())));
     let stranger = client(connect(None));
     let line = || {

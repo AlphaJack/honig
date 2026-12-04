@@ -64,6 +64,73 @@ pub mod get_item {
             }
         }
     }
+    /// Returns the request that the client sends to `base_url` and the path of this operation, with
+    /// `credentials`. A token source is asked only by the async method of the client.
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from("/items/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "id",
+                &p.id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        let mut query: Vec<String> = Vec::new();
+        ::honig::__private::encode_query(
+            &mut query,
+            "tag",
+            &p.tag,
+            ::honig::__private::Enc::FORM,
+        )?;
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        if let Some(h) = ::honig::__private::encode_header(
+            &p.x_trace,
+            ::honig::__private::Enc::SIMPLE,
+        )? {
+            ::honig::Message::set_header(&mut req, "X-Trace", h)?;
+        }
+        let mut cookies: Vec<String> = Vec::new();
+        ::honig::__private::encode_cookie(
+            &mut cookies,
+            "session",
+            &p.session,
+            ::honig::__private::Enc::FORM,
+        )?;
+        ::honig::__private::set_cookies(&mut req, cookies)?;
+        let with = super::super::client::Credentials::WITH;
+        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        ::honig::__private::at_base(&mut req, base_url)?;
+        let (head, body) = req.into_parts();
+        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+    }
+    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+    /// error.
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<self::Response, ::honig::ClientError> {
+        let resp = resp.map(::honig::Body::new);
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 200 {
+            {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                ::honig::__private::json_decode(Some(status), &body)
+                    .map(self::Response::Ok)
+            }
+        } else {
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        }
+    }
 }
 pub mod put_blob {
     pub const METHOD: &str = "PUT";

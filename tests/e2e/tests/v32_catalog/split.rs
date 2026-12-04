@@ -70,7 +70,7 @@ impl api::Api for Split {
 #[tokio::test]
 async fn an_operation_reaches_its_module() {
     let service = api::Server::new(Split::default()).into_service();
-    let client = api::Client::new(service).with_bearer("any");
+    let client = api::Client::new("", service).unwrap().with_bearer("any");
     let answer = client.get_product(ops::get_product::Params::new(7)).await.unwrap();
     assert!(matches!(answer, ops::get_product::Response::NotFound(_)), "{answer:?}");
 }

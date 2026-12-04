@@ -33,7 +33,7 @@
 pub mod operations;
 pub mod types;
 pub mod client;
-pub use client::Client;
+pub use client::{Client, Credentials};
 pub mod server;
 pub use server::{Api, Context, Rejection, Server};
 pub use ::honig::{

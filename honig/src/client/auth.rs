@@ -85,8 +85,62 @@ pub trait TokenSource<Op>: MaybeSend + MaybeSync {
     fn token(&self, operation: Op) -> Pending<'_, Result<String, ClientError>>;
 }
 
+/// Returns the first requirement whose schemes all have credentials. `None` when there is none: the error that the
+/// client returns then, or `Ok(None)` when credentials are optional or not needed.
+fn chosen<'r, Op>(
+    creds: &Credentials<Op>,
+    requirements: &'r [&'r [Requirement]],
+    with: &[(&str, &str)],
+) -> Result<Option<&'r [Requirement]>, ClientError> {
+    if let Some(alt) = requirements
+        .iter()
+        .filter(|alt| !alt.is_empty())
+        .find(|alt| alt.iter().all(|(s, _)| matches!(s, Scheme::MutualTls(_)) || creds.contains_key(s.name())))
+    {
+        return Ok(Some(alt));
+    }
+    let optional = requirements.iter().any(|alt| alt.is_empty());
+    if optional || requirements.is_empty() {
+        return Ok(None);
+    }
+    let listed = |sep: &str, item: &dyn Fn(&str) -> Option<String>| {
+        let alt = |alt: &&[Requirement]| alt.iter().filter_map(|(s, _)| item(s.name())).collect::<Vec<_>>();
+        requirements.iter().map(|a| alt(a).join(sep)).collect::<Vec<_>>().join(" or ")
+    };
+    let setter = |name: &str| with.iter().find(|(n, _)| *n == name).map(|(_, f)| format!("`{f}`"));
+    let (names, setters) = (listed(" + ", &|n| Some(format!("`{n}`"))), listed(" and ", &setter));
+    Err(ClientError::MissingCredentials(format!("{names}: call {setters}")))
+}
+
+/// Returns `creds` with a value in place of each source of the requirement that [`apply_auth`] picks, as the source
+/// gives it for `operation`. Without such a source it borrows `creds`: no copy and no wait.
+///
+/// # Errors
+/// - [`ClientError::MissingCredentials`] as [`apply_auth`].
+/// - The error of a source.
+pub async fn resolve_auth<'c, Op: Copy>(
+    creds: &'c Credentials<Op>,
+    requirements: &[&[Requirement]],
+    with: &[(&str, &str)],
+    operation: Op,
+) -> Result<Cow<'c, Credentials<Op>>, ClientError> {
+    let Some(alt) = chosen(creds, requirements, with)? else { return Ok(Cow::Borrowed(creds)) };
+    let is_source = |s: &Scheme| matches!(creds.get(s.name()), Some(Some(Credential::Source(_))));
+    if !alt.iter().any(|(s, _)| is_source(s)) {
+        return Ok(Cow::Borrowed(creds));
+    }
+    let mut resolved = creds.clone();
+    for (s, _) in alt {
+        if let Some(Some(Credential::Source(source))) = creds.get(s.name()) {
+            let value = source.token(operation).await?;
+            resolved.insert(s.name().to_owned(), Some(Credential::Value(value)));
+        }
+    }
+    Ok(Cow::Owned(resolved))
+}
+
 /// Applies the first requirement whose schemes all have credentials. `with` pairs each scheme by name with the client
-/// method that sets its credential. A source gives its credential for `operation`.
+/// method that sets its credential.
 ///
 /// An empty requirement (`{}`) means that credentials are optional. It sends none. So it is the last resort and the
 /// credentials that you configured are sent.
@@ -94,47 +148,36 @@ pub trait TokenSource<Op>: MaybeSend + MaybeSync {
 /// # Errors
 /// - [`ClientError::MissingCredentials`] when the client has the credentials of no requirement and none is optional: a
 ///   server would answer 401, so the request is not sent.
+/// - [`ClientError::MissingCredentials`] for a source that [`resolve_auth`] did not turn into a value: only the async
+///   method of the client asks a source.
 /// - A credential that a header or the query cannot carry: it contains a line break or another control character.
-/// - The error of a source.
-pub async fn apply_auth<Op: Copy>(
+pub fn apply_auth<Op>(
     req: &mut Request,
     creds: &Credentials<Op>,
     requirements: &[&[Requirement]],
     with: &[(&str, &str)],
-    operation: Op,
 ) -> Result<(), ClientError> {
-    let Some(alt) = requirements
-        .iter()
-        .filter(|alt| !alt.is_empty())
-        .find(|alt| alt.iter().all(|(s, _)| matches!(s, Scheme::MutualTls(_)) || creds.contains_key(s.name())))
-    else {
-        let optional = requirements.iter().any(|alt| alt.is_empty());
-        if optional || requirements.is_empty() {
-            return Ok(());
-        }
-        let listed = |sep: &str, item: &dyn Fn(&str) -> Option<String>| {
-            let alt = |alt: &&[Requirement]| alt.iter().filter_map(|(s, _)| item(s.name())).collect::<Vec<_>>();
-            requirements.iter().map(|a| alt(a).join(sep)).collect::<Vec<_>>().join(" or ")
-        };
-        let setter = |name: &str| with.iter().find(|(n, _)| *n == name).map(|(_, f)| format!("`{f}`"));
-        let (names, setters) = (listed(" + ", &|n| Some(format!("`{n}`"))), listed(" and ", &setter));
-        return Err(ClientError::MissingCredentials(format!("{names}: call {setters}")));
-    };
-    for (s, _) in *alt {
+    let Some(alt) = chosen(creds, requirements, with)? else { return Ok(()) };
+    for (s, _) in alt {
         // No credential, or a cookie that the browser or a cookie store sends.
         let Some(Some(credential)) = creds.get(s.name()) else {
             continue;
         };
         let c = match credential {
-            Credential::Value(value) => Cow::Borrowed(value.as_str()),
-            Credential::Source(source) => Cow::Owned(source.token(operation).await?),
+            Credential::Value(value) => value.as_str(),
+            Credential::Source(_) => {
+                return Err(ClientError::MissingCredentials(format!(
+                    "`{}` has a token source, which only the async method of the client asks",
+                    s.name()
+                )));
+            }
         };
         match s {
-            Scheme::ApiKey(_, KeyIn::Header, p) => req.set_header(p, c.into_owned())?,
+            Scheme::ApiKey(_, KeyIn::Header, p) => req.set_header(p, c.to_owned())?,
             Scheme::ApiKey(_, KeyIn::Query, p) => {
                 let target = req.uri().to_string();
                 let sep = if target.contains('?') { '&' } else { '?' };
-                let target = format!("{target}{sep}{}={}", pct(p, false), pct(&c, false));
+                let target = format!("{target}{sep}{}={}", pct(p, false), pct(c, false));
                 *req.uri_mut() = http::Uri::try_from(target).map_err(|e| ClientError::Encode(e.to_string()))?;
             }
             #[cfg(feature = "cookie")]
@@ -168,7 +211,7 @@ mod tests {
         };
         let with = &[("key", "Client::with_key"), ("session", "Client::with_session")];
         let applied = |creds: &Credentials<()>, requirements: &[&[Requirement]]| {
-            crate::block_on(apply_auth(&mut request(), creds, requirements, with, ()))
+            apply_auth(&mut request(), creds, requirements, with)
         };
         let err = applied(&creds(&[]), &[key, session]).unwrap_err();
         let wanted = "`key` or `session`: call `Client::with_key` or `Client::with_session`";

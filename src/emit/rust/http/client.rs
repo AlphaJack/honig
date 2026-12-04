@@ -23,7 +23,13 @@ use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
 use crate::ir::http::{Location, Operation, Param, Resp, ResponseHeader, Status};
 use crate::ir::media::MediaKind;
+use crate::ir::security::SchemeKind;
 use crate::ir::types::{JsonKind, Ty};
+
+/// Returns whether `Client` keeps `Credentials`: the operations use them and the setters write them.
+pub(crate) fn keeps_credentials(api: &Api) -> bool {
+    api.http.operations.iter().any(is_path) || api.schemes.iter().any(|s| s.kind != SchemeKind::MutualTls)
+}
 
 /// Returns `client.rs` for the operations of `api`. A binary calls part of the client.
 pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> TokenStream {
@@ -37,24 +43,22 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     } else {
         quote!(::core::convert::Infallible)
     };
-    let setters = credential_setters(api, &op_enum);
+    let setters = credential_setters(api, &op_enum, &quote!(self.credentials.values));
+    let own_setters = credential_setters(api, &op_enum, &quote!(self.values));
     let with = api.http.operations.iter().any(|op| called(&op)).then(|| setter_table(api, "Client"));
     let oauth = oauth_module(api);
     let webhook_client = webhook_client(space, api, &sec);
-    let client_debug = debug_without_credentials("Client");
+    let client_debug = debug_without_credentials("Client", true);
     let header = binary
         .then(|| quote!(#![allow(dead_code, reason = "a binary calls part of the client: its setters may go unused")]));
-    // The operations use credentials. The setters and flows write them. Without any operation none are kept.
-    let keeps = api.http.operations.iter().any(|op| called(&op)) || !setters.is_empty();
-    let (credentials, no_credentials) = if keeps {
+    let (credentials, no_credentials, credentials_type) = if keeps_credentials(api) {
         (
-            quote! {
-                pub(super) credentials: ::honig::__private::Credentials<#op_enum>,
-            },
-            quote!(credentials: ::honig::__private::Credentials::new()),
+            quote!(pub(super) credentials: Credentials,),
+            quote!(credentials: Credentials::new(),),
+            Some(credentials_type(&op_enum, with.as_ref(), &own_setters)),
         )
     } else {
-        (TokenStream::new(), TokenStream::new())
+        (TokenStream::new(), TokenStream::new(), None)
     };
     // Methods that stream items spell out their item type.
     let uses_types =
@@ -68,6 +72,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
 
         #[derive(Clone)]
         pub struct Client {
+            pub(super) base_url: String,
             pub(super) transport: ::honig::__private::BoxTransport,
             #credentials
         }
@@ -75,11 +80,23 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         #client_debug
 
         impl Client {
-            pub fn new(transport: impl ::honig::Transport) -> Self {
-                Self { transport: ::honig::__private::BoxTransport::new(transport), #no_credentials }
+            /// Returns a client that sends each request to `base_url` and the path of its operation, through
+            /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+            /// origin of the page, and a service in the same process needs no host.
+            ///
+            /// # Errors
+            /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+            pub fn new(
+                base_url: impl Into<String>,
+                transport: impl ::honig::Transport,
+            ) -> Result<Self, ::honig::ClientError> {
+                Ok(Self {
+                    base_url: ::honig::__private::base_url(base_url, true)?,
+                    transport: ::honig::__private::BoxTransport::new(transport),
+                    #no_credentials
+                })
             }
 
-            #with
             #(#setters)*
         }
 
@@ -87,19 +104,72 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
             #(#ops)*
         }
 
+        #credentials_type
+
         #oauth
 
         #webhook_client
     }
 }
 
+/// Returns `Credentials`: the credentials of a client by scheme, with a setter per scheme. `encode_request` of each
+/// operation reads them, and `Client` stores into one.
+fn credentials_type(op_enum: &TokenStream, with: Option<&TokenStream>, setters: &[TokenStream]) -> TokenStream {
+    // Only a client that sends operations asks its sources.
+    let resolve = with.is_some().then(|| {
+        quote! {
+            /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+            /// gives it for `operation`.
+            pub(super) async fn resolve(
+                &self,
+                requirements: &[&[::honig::__private::Requirement]],
+                operation: #op_enum,
+            ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+                Ok(match ::honig::__private::resolve_auth(&self.values, requirements, Self::WITH, operation).await? {
+                    std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                    std::borrow::Cow::Owned(values) => std::borrow::Cow::Owned(Self { values }),
+                })
+            }
+        }
+    });
+    quote! {
+        /// The credentials that the client sends, by security scheme.
+        #[derive(Clone, Default)]
+        pub struct Credentials {
+            pub(super) values: ::honig::__private::Credentials<#op_enum>,
+        }
+
+        impl std::fmt::Debug for Credentials {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.debug_struct("Credentials").finish_non_exhaustive()
+            }
+        }
+
+        impl Credentials {
+            /// Returns no credentials.
+            #[must_use]
+            pub fn new() -> Self {
+                Self::default()
+            }
+
+            #with
+
+            #resolve
+
+            #(#setters)*
+        }
+    }
+}
+
 /// Returns the `Debug` of a client named `name`: not its credentials, which a log line would leak.
-fn debug_without_credentials(name: &str) -> TokenStream {
+/// `base`: it has a base URL.
+fn debug_without_credentials(name: &str, base: bool) -> TokenStream {
     let (ident, name) = (format_ident!("{name}"), lit(name));
+    let base = base.then(|| quote!(.field("base_url", &self.base_url)));
     quote! {
         impl std::fmt::Debug for #ident {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                f.debug_struct(#name).field("transport", &self.transport).finish_non_exhaustive()
+                f.debug_struct(#name) #base .field("transport", &self.transport).finish_non_exhaustive()
             }
         }
     }
@@ -109,9 +179,9 @@ fn debug_without_credentials(name: &str) -> TokenStream {
 pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> Option<TokenStream> {
     let hooks: Vec<TokenStream> =
         api.http.operations.iter().filter(|o| !is_path(o)).map(|op| client_op(space, api, sec, op, true)).collect();
-    let setters = credential_setters(api, &quote!(ops::WebhookOperation));
+    let setters = credential_setters(api, &quote!(ops::WebhookOperation), &quote!(self.credentials));
     let with = setter_table(api, "WebhookClient");
-    let debug = debug_without_credentials("WebhookClient");
+    let debug = debug_without_credentials("WebhookClient", false);
     (!hooks.is_empty()).then(|| {
         quote! {
             #[derive(Clone)]
@@ -195,18 +265,26 @@ pub(crate) fn client_path(op: &Operation, m: &TokenStream, hook: bool) -> (Optio
     }
 }
 
-pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Operation, hook: bool) -> TokenStream {
+/// Returns whether `op` gets `encode_request` and `decode_response` in its module: a path operation whose request
+/// body cannot stream. A body of bytes or of items may be a stream, which a request of `Bytes` cannot carry.
+pub(crate) fn has_codec(op: &Operation) -> bool {
+    is_path(op) && op.body.as_ref().is_none_or(|b| b.contents.iter().all(|c| !blob(c) && !c.streams()))
+}
+
+/// Returns the argument of a client method or of `encode_request` that carries the parameters of `op`: none for an
+/// operation without parameters, a body or a media type to choose.
+fn params_arg(op: &Operation) -> Option<TokenStream> {
     let m = op_path(op);
-    let (params_ty, response_ty) = (quote!(#m::Params), quote!(#m::Response));
-    let name = snake_ident(&op.name);
+    (!op.params.is_empty() || op.body.is_some() || chooses_media(op))
+        .then(|| quote!(p: impl ::honig::__private::IntoArg<'_, #m::Params>,))
+}
+
+/// Returns the statements that build `req` for `op` without its credentials, and the argument of a webhook's URL.
+/// `in_ops`: they are in the module of the operation, which imports `types` itself.
+fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) -> (Option<TokenStream>, TokenStream) {
+    let m = if in_ops { quote!(self) } else { op_path(op) };
     let bx = boxing(space, op);
-    let doc = doc_opt(op.doc.as_deref());
-    let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     let chooses = chooses_media(op);
-    // An operation without parameters, a body or a media type to choose takes no argument.
-    let arg = (!op.params.is_empty() || op.body.is_some() || chooses)
-        .then(|| quote!(p: impl ::honig::__private::IntoArg<'_, #params_ty>,));
-    let security = sec.of(api, op);
     let (url_arg, path) = client_path(op, &m, hook);
     let query_decl = if op.params.iter().any(|p| matches!(p.location, Location::Query | Location::QueryString)) {
         quote!(let mut query: Vec<String> = Vec::new();)
@@ -214,7 +292,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         quote!(let query = Vec::new();)
     };
     let query = op.params.iter().filter_map(|p| match p.location {
-        Location::Query => Some(query_param(space, p)),
+        Location::Query => Some(query_param(space, p, in_ops)),
         Location::QueryString => {
             let (v, form) = (value_expr(p), p.content == Some(MediaKind::Form));
             Some(quote!(::honig::__private::encode_querystring(&mut query, &#v, #form);))
@@ -223,8 +301,6 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     });
     let method = lit(&op.method);
     let headers_and_body = client_headers_and_body(space, op, &m, &bx);
-    let respond = |skip: &[u16]| client_response(space, op, &m, &bx, skip);
-    let response = respond(&[]);
     let accept = if chooses {
         // The success media type asked for, the other success media types at a lower weight and then the own media
         // types of the error responses. A server whose answer depends on the resource (a tile that is PNG or
@@ -244,10 +320,8 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             quote!(::honig::Message::set_header(&mut req, "Accept", #a)?;)
         })
     };
-    let take = arg.is_some().then(|| take_params(op));
-    let (enum_name, variant) = (if hook { quote!(WebhookOperation) } else { quote!(Operation) }, operation_variant(op));
-    let operation = quote!(ops::#enum_name::#variant);
-    let prelude = quote! {
+    let take = params_arg(op).is_some().then(|| take_params(op));
+    let build = quote! {
         #take
         #path
         #query_decl
@@ -255,20 +329,121 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         let mut req = ::honig::__private::new_request(#method, path, query)?;
         #accept
         #headers_and_body
-        ::honig::__private::apply_auth(&mut req, &self.credentials, #security, Self::WITH, #operation).await?;
-        ::honig::__private::propagate_trace(&mut req);
+    };
+    (url_arg, build)
+}
+
+/// Returns `encode_request` and `decode_response` of `op` for its module when it [`has_codec`]: the request that the
+/// client sends, built without a transport, and the response that it decodes from a whole body. A sequence that only
+/// streams has no `decode_response`.
+pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Option<TokenStream> {
+    if !has_codec(op) {
+        return None;
+    }
+    let sec = Securities::new(api);
+    let security = sec.within(api, op, &quote!(super));
+    let (m, bx) = (quote!(self), boxing(space, op));
+    let server = server_arg(op, &m);
+    let arg = (!op.params.is_empty() || op.body.is_some() || chooses_media(op))
+        .then(|| quote!(p: impl ::honig::__private::IntoArg<'p, #m::Params>,));
+    let lifetime = arg.is_some().then(|| quote!(<'p>));
+    let (_, build) = build_request(space, op, false, true);
+    let response = client_response(space, op, &m, &bx, &[], false);
+    let decode = (!only_sequence(op)).then(|| {
+        quote! {
+            /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+            /// error.
+            pub fn decode_response(
+                resp: ::honig::http::Response<::honig::Bytes>,
+            ) -> Result<#m::Response, ::honig::ClientError> {
+                let resp = resp.map(::honig::Body::new);
+                #response
+            }
+        }
+    });
+    Some(quote! {
+        /// Returns the request that the client sends to `base_url` and the path of this operation, with
+        /// `credentials`. A token source is asked only by the async method of the client.
+        pub fn encode_request #lifetime (
+            base_url: &str,
+            #server
+            #arg
+            credentials: &super::super::client::Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+            #build
+            let with = super::super::client::Credentials::WITH;
+            ::honig::__private::apply_auth(&mut req, &credentials.values, #security, with)?;
+            ::honig::__private::at_base(&mut req, base_url)?;
+            let (head, body) = req.into_parts();
+            Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        }
+
+        #decode
+    })
+}
+
+pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Operation, hook: bool) -> TokenStream {
+    let m = op_path(op);
+    let response_ty = quote!(#m::Response);
+    let name = snake_ident(&op.name);
+    let bx = boxing(space, op);
+    let doc = doc_opt(op.doc.as_deref());
+    let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
+    let arg = params_arg(op);
+    let security = sec.of(api, op);
+    let respond = |skip: &[u16]| client_response(space, op, &m, &bx, skip, true);
+    let (enum_name, variant) = (if hook { quote!(WebhookOperation) } else { quote!(Operation) }, operation_variant(op));
+    let operation = quote!(ops::#enum_name::#variant);
+    let codec = !hook && has_codec(op);
+    let (url_arg, build) = build_request(space, op, hook, false);
+    let prelude = if codec {
+        let server = (op.servers.len() > 1).then(|| quote!(server,));
+        let p = arg.is_some().then(|| quote!(p,));
+        quote! {
+            let credentials = self.credentials.resolve(#security, #operation).await?;
+            let mut req = #m::encode_request(&self.base_url, #server #p &credentials)?.map(::honig::Body::new);
+            ::honig::__private::propagate_trace(&mut req);
+        }
+    } else if hook {
+        quote! {
+            #build
+            let credentials =
+                ::honig::__private::resolve_auth(&self.credentials, #security, Self::WITH, #operation).await?;
+            ::honig::__private::apply_auth(&mut req, &credentials, #security, Self::WITH)?;
+            ::honig::__private::propagate_trace(&mut req);
+        }
+    } else {
+        quote! {
+            #build
+            let credentials = self.credentials.resolve(#security, #operation).await?;
+            ::honig::__private::apply_auth(&mut req, &credentials.values, #security, Credentials::WITH)?;
+            ::honig::__private::at_base(&mut req, &self.base_url)?;
+            ::honig::__private::propagate_trace(&mut req);
+        }
     };
     let stream = (!hook).then(|| stream_method(space, op, arg.as_ref(), &prelude, &respond)).flatten();
     // A sequence has only the method that streams: one that waits for the whole body never returns on a feed.
     let sequence = stream.is_some() && only_sequence(op);
+    let finish = if codec {
+        // A `304` answers only a request with a condition: `decode_response` cannot see the request.
+        let guard = sent_condition_guard(op);
+        quote! {
+            #guard
+            #m::decode_response(resp.map(|body| body.into_parts().0))
+        }
+    } else {
+        respond(&[])
+    };
+    let conditional = codec.then(|| sent_condition(op)).flatten();
     let whole = (!sequence).then(|| {
         quote! {
             #doc
             #deprecated
             pub async fn #name(&self, #url_arg #arg) -> Result<#response_ty, ::honig::ClientError> {
                 #prelude
+                #conditional
                 let resp = ::honig::send(&self.transport, req).await?;
-                #response
+                #finish
             }
         }
     });
@@ -281,7 +456,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
 /// Encodes query parameter `p` into `query`. A parameter at its `default` means the same left out, and some servers
 /// refuse it anyway, so it stays out. A float is at its default when its bits are: a value computed another way is
 /// sent.
-fn query_param(space: &Space<'_>, p: &Param) -> TokenStream {
+fn query_param(space: &Space<'_>, p: &Param, in_ops: bool) -> TokenStream {
     let (wire, v, e) = (lit(&p.wire), value_expr(p), param_enc(p));
     let encode = quote!(::honig::__private::encode_query(&mut query, #wire, &#v, #e)?;);
     let float = matches!(space.types.unalias(&p.ty), Ty::F32 | Ty::F64);
@@ -289,7 +464,7 @@ fn query_param(space: &Space<'_>, p: &Param) -> TokenStream {
         || encode.clone(),
         |d| {
             // An enum default spells out its type, `types::Kind::User`. The client module does not import `types`.
-            let d = if mentions(&p.ty).0 { quote!({ use super::types; #d }) } else { d };
+            let d = if mentions(&p.ty).0 && !in_ops { quote!({ use super::types; #d }) } else { d };
             let differs = if float { quote!(#v.to_bits() != default.to_bits()) } else { quote!(#v != default) };
             quote! {
                 let default = #d;
@@ -464,7 +639,7 @@ pub(crate) fn stream_method(
 }
 
 /// Returns whether the streamed success response of `op` is a sequence in every media type that it declares.
-fn only_sequence(op: &Operation) -> bool {
+pub(crate) fn only_sequence(op: &Operation) -> bool {
     stream_target(op).is_some_and(|(ri, _, seq)| seq.len() == op.responses[ri].contents.len())
 }
 
@@ -623,8 +798,9 @@ pub(crate) fn client_response(
     op_mod: &TokenStream,
     bx: &Boxing,
     skip: &[u16],
+    guarded: bool,
 ) -> TokenStream {
-    let guard = not_modified_guard(op);
+    let guard = guarded.then(|| not_modified_guard(op)).flatten();
     let kept: Vec<(usize, &Resp)> = op
         .responses
         .iter()
@@ -748,7 +924,7 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
         body: body.clone(),
         pointer: String::new()
     });
-    if super::operations::set_cookie(space, h) {
+    if super::shared::set_cookie(space, h) {
         // A browser hides the header: then it is there, hidden, and only absent elsewhere.
         let lines = quote!(::honig::__private::set_cookie(&head.headers, &head.extensions));
         if matches!(h.ty, Ty::Option(_)) {
@@ -797,6 +973,26 @@ fn not_modified_guard(op: &Operation) -> Option<TokenStream> {
     Some(quote!(if head.status == #not_modified #(&& p.#fields.is_none())* {
         return Err(::honig::ClientError::UnexpectedStatus { status: head.status, body });
     }))
+}
+
+/// Returns `let conditional = ...;`: whether `req` carries one of the conditions of `op`. `None` when `op` has no
+/// optional condition, as [`not_modified_guard`].
+fn sent_condition(op: &Operation) -> Option<TokenStream> {
+    not_modified_guard(op)?;
+    let wires = op.params.iter().filter(|p| p.is_condition()).map(|p| lit(&p.wire));
+    Some(quote!(let conditional = #(req.headers().contains_key(#wires))||*;))
+}
+
+/// Returns the error for a `304` to a request without a condition, after [`sent_condition`].
+fn sent_condition_guard(op: &Operation) -> Option<TokenStream> {
+    not_modified_guard(op)?;
+    let not_modified = Literal::u16_unsuffixed(StatusCode::NOT_MODIFIED.as_u16());
+    Some(quote! {
+        if !conditional && resp.status() == #not_modified {
+            let (head, body) = resp.into_parts();
+            return Err(::honig::ClientError::UnexpectedStatus { status: head.status, body: body.into_parts().0 });
+        }
+    })
 }
 
 /// Returns the status match: an `if` for one status and the rest unexpected (clippy `single_match_else`).

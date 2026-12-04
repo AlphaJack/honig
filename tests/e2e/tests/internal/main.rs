@@ -86,7 +86,7 @@ async fn cli(shop: Arc<Shop>) -> api::Client {
             Ok::<_, std::convert::Infallible>(resp)
         }
     });
-    api::Client::new(transport)
+    api::Client::new("", transport).unwrap()
 }
 
 #[tokio::test]

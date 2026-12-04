@@ -598,7 +598,8 @@ fn an_undeclared_not_modified_is_a_response() {
     let ops = common::squash(common::file(&files, "operations.rs"));
     assert!(ops.contains("NotModified{etag:Option<String>}"), "the validators of the success, optional: {ops}");
     let client = common::squash(common::file(&files, "client.rs"));
-    assert!(client.contains("ifhead.status==304&&p.if_none_match.is_none()"), "{client}");
+    assert!(client.contains(r#"letconditional=req.headers().contains_key("If-None-Match");"#), "{client}");
+    assert!(client.contains("if!conditional&&resp.status()==304"), "{client}");
     assert!(!client.contains("ClientError::NotModified"), "{client}");
 }
 
@@ -801,7 +802,7 @@ fn a_binary_with_a_client_gets_the_constructors() {
     let ops = common::file(&files, "operations.rs");
     assert!(ops.contains("pub(crate) fn new(id: impl Into<i64>) -> Self"), "{ops}");
     assert!(ops.contains("#![allow(\n    dead_code"), "{ops}");
-    assert!(common::file(&files, "mod.rs").contains("pub(crate) use client::Client;"));
+    assert!(common::file(&files, "mod.rs").contains("pub(crate) use client::{Client, Credentials};"));
     // `types::Order::new` too: a binary may decode every order and build none.
     assert!(common::file(&files, "types.rs").contains("#![allow(dead_code, reason = \"a binary may build none"));
     let files = common::generate(&doc, &[], &opts(false)).unwrap().files;
@@ -904,7 +905,7 @@ fn a_request_decodes_without_a_status() {
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let server = common::file(&files, "server.rs");
     assert!(server.contains("::honig::__private::json_decode(None, &body)"), "{server}");
-    let client = common::file(&files, "client.rs");
+    let client = common::file(&files, "operations.rs");
     assert!(client.contains("::honig::__private::json_decode(Some(status), &body)"), "{client}");
 }
 
@@ -2218,7 +2219,7 @@ fn a_long_chain_of_generics_binds_each() {
 #[test]
 fn a_response_arm_checks_its_media_in_one_call() {
     let files = wide_binary("shape-media-of", true);
-    let client = common::squash(common::file(&files, "client.rs"));
+    let client = common::squash(common::file(&files, "operations.rs"));
     assert!(
         client.contains(r#"::honig::__private::check_media_of(&head,&body,&["application/json","application/xml"])?;"#),
         "{client}"
@@ -2393,8 +2394,8 @@ fn a_part_takes_the_media_type_of_its_schema() {
         "responses": {"204": {"description": "ok"}}
     }}});
     let doc = common::spec("3.2.0", &paths, &json!({}));
-    let client = common::generated(&doc, "client.rs");
-    assert!(client.contains(r#"("icon", "image/png")"#), "{client}");
+    let ops = common::generated(&doc, "operations.rs");
+    assert!(ops.contains(r#"("icon", "image/png")"#), "{ops}");
 }
 
 /// `minProperties` and `maxProperties` on a struct count the declared properties that are present and the names that
@@ -2583,9 +2584,9 @@ fn a_check_type_in_an_all_of_member_is_named_after_it() {
     assert!(!types.contains("pub struct Not"), "{types}");
 }
 
-/// The default of an optional enum query parameter refers to `types`, which the client then imports.
+/// The default of an optional enum query parameter refers to `types`, which the operation module then imports.
 #[test]
-fn the_client_imports_the_types_of_an_optional_enum_default() {
+fn the_operation_module_imports_the_types_of_an_optional_enum_default() {
     let sort = json!({"name": "sort", "in": "query", "schema": {"type": ["string", "null"], "enum": ["asc", "desc", null], "default": "asc"}});
     let doc = common::spec(
         "3.2.0",
@@ -2593,9 +2594,9 @@ fn the_client_imports_the_types_of_an_optional_enum_default() {
         &json!({}),
     );
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
-    let client = common::file(&files, "client.rs");
-    assert!(client.contains("types::GetCatalogSort::Asc"), "{client}");
-    assert!(client.contains("use super::types;"), "{client}");
+    let ops = common::file(&files, "operations.rs");
+    assert!(ops.contains("types::GetCatalogSort::Asc"), "{ops}");
+    assert!(ops.contains("use super::super::types;"), "{ops}");
 }
 
 /// The type that `contains` checks an item as is named after the property: `ProductTagsContains`, not `Not`.

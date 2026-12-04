@@ -434,11 +434,11 @@ impl honig::Service<honig::Request> for Answer {
 #[test]
 fn the_client_reads_only_what_the_format_allows() {
     let item = |location: &'static str, body: &'static str| {
-        let client = api::Client::new(Answer { content_type: "application/json", location, body });
+        let client = api::Client::new("", Answer { content_type: "application/json", location, body }).unwrap();
         honig::block_on(client.get_item(ops::get_item::Params::new(ID.parse().unwrap()))).is_ok()
     };
     let streamed = |body: &'static str| {
-        let client = api::Client::new(Answer { content_type: "application/jsonl", location: "/", body });
+        let client = api::Client::new("", Answer { content_type: "application/jsonl", location: "/", body }).unwrap();
         honig::block_on(async {
             match client.get_log().await {
                 Ok(honig::Streamed::Ok(items)) => honig::Items::Stream(items).collect().await.is_ok(),

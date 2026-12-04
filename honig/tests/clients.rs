@@ -105,9 +105,9 @@ fn pattern(n: usize) -> Vec<u8> {
     (0..n).map(|i| u8::try_from(i % 251).unwrap()).collect::<Vec<_>>()
 }
 
-fn request(size: usize) -> Request {
+fn request(base: &str, size: usize) -> Request {
     let query = vec!["q=1".to_owned(), "r=two".to_owned()];
-    let mut req = new_request("POST", "/echo/a%20b".to_owned(), query).unwrap();
+    let mut req = new_request("POST", format!("{base}/echo/a%20b"), query).unwrap();
     req.headers_mut().append("x-test", http::HeaderValue::try_from(format!("size {size}")).unwrap());
     req.headers_mut().insert(http::header::CONTENT_TYPE, http::HeaderValue::from_static("application/octet-stream"));
     *req.body_mut() = Body::from(pattern(size));
@@ -115,11 +115,11 @@ fn request(size: usize) -> Request {
 }
 
 /// Sends every size whole. Reads it back whole and as it arrives. Streams it up in pieces.
-async fn roundtrips(transport: &impl Transport) {
+async fn roundtrips(transport: &impl Transport, base: &str) {
     for size in SIZES {
         let want = pattern(size);
 
-        let resp = honig::send(transport, request(size)).await.unwrap();
+        let resp = honig::send(transport, request(base, size)).await.unwrap();
         assert_eq!(resp.status(), 200);
         assert_eq!(resp.headers().get("X-Method").and_then(|v| v.to_str().ok()), Some("POST"));
         assert_eq!(resp.headers().get("X-Target").and_then(|v| v.to_str().ok()), Some("/echo/a%20b?q=1&r=two"));
@@ -127,12 +127,12 @@ async fn roundtrips(transport: &impl Transport) {
         assert_eq!(resp.body().bytes().len(), size, "send, {size} bytes");
         assert!(resp.body().bytes() == want.as_slice(), "send, {size} bytes: the body differs");
 
-        let streaming = honig::send_streaming(transport, request(size)).await.unwrap();
+        let streaming = honig::send_streaming(transport, request(base, size)).await.unwrap();
         assert_eq!(streaming.status(), 200);
         let got = streaming.into_body().collect().await.unwrap();
         assert!(got == want, "send_streaming, {size} bytes: the body differs");
 
-        let mut up = request(size);
+        let mut up = request(base, size);
         let pieces: Vec<Vec<u8>> = want.chunks(100_000).map(<[u8]>::to_vec).collect();
         up.headers_mut().remove("content-type");
         set_blob(&mut up, "application/octet-stream", Blob::stream(futures_util::stream::iter(pieces)));
@@ -141,7 +141,7 @@ async fn roundtrips(transport: &impl Transport) {
 
         // The same pieces with their total. They are sent with `Content-Length` for servers that accept no chunked
         // body.
-        let mut up = request(size);
+        let mut up = request(base, size);
         let pieces: Vec<Vec<u8>> = want.chunks(100_000).map(<[u8]>::to_vec).collect();
         up.headers_mut().remove("content-type");
         set_blob(&mut up, "application/octet-stream", Blob::sized(size as u64, futures_util::stream::iter(pieces)));
@@ -156,7 +156,7 @@ async fn roundtrips(transport: &impl Transport) {
         // A buffer that another `Blob` still shares goes out as it is with its length and not in chunks.
         let shared = Blob::from(Bytes::from(want.clone()));
         let kept = shared.clone();
-        let mut up = request(size);
+        let mut up = request(base, size);
         up.headers_mut().remove("content-type");
         set_blob(&mut up, "application/octet-stream", shared);
         let resp = honig::send(transport, up).await.unwrap();
@@ -199,8 +199,8 @@ fn held_server(read: std::sync::mpsc::Receiver<()>) -> String {
 }
 
 /// A transport gives the first piece while the server still keeps the rest. An event stream needs this.
-async fn streams_as_it_arrives(transport: &impl Transport, read: std::sync::mpsc::Sender<()>) {
-    let events = new_request("GET", "/events".to_owned(), vec![]).unwrap();
+async fn streams_as_it_arrives(transport: &impl Transport, base: &str, read: std::sync::mpsc::Sender<()>) {
+    let events = new_request("GET", format!("{base}/events"), vec![]).unwrap();
     let resp = honig::send_streaming(transport, events).await.unwrap();
     assert_eq!(resp.status(), 200);
     let mut streaming = resp.into_body().into_stream();
@@ -218,46 +218,32 @@ fn run<F: Future>(fut: F) -> F::Output {
 #[cfg(feature = "reqwest")]
 #[test]
 fn reqwest_sends_and_reads_back_every_body() {
-    let transport = ReqwestTransport::new(echo_server()).expect("a base URL");
-    run(roundtrips(&transport));
-}
-
-/// A base URL without a scheme would only fail when the first request goes out: the transport refuses it when built.
-#[cfg(feature = "reqwest")]
-#[test]
-fn a_base_url_without_a_scheme_is_refused_when_the_transport_is_built() {
-    assert!(ReqwestTransport::new("localhost:3000").is_err());
-    let transport = ReqwestTransport::new("https://api.example.com/v1/").expect("a base URL");
-    assert_eq!(transport.base_url(), "https://api.example.com/v1");
+    run(roundtrips(&ReqwestTransport::new(), &echo_server()));
 }
 
 #[cfg(feature = "reqwest-middleware")]
 #[test]
 fn reqwest_middleware_sends_and_reads_back_every_body() {
     let stack = reqwest_middleware::ClientBuilder::new(reqwest::Client::new()).build();
-    let transport = ReqwestMiddlewareTransport::with_client(stack, echo_server()).expect("a base URL");
-    run(roundtrips(&transport));
+    run(roundtrips(&ReqwestMiddlewareTransport::with_client(stack), &echo_server()));
 }
 
 #[cfg(feature = "ureq")]
 #[test]
 fn ureq_sends_and_reads_back_every_body() {
-    let transport = UreqTransport::new(echo_server()).expect("a base URL");
-    run(roundtrips(&transport));
+    run(roundtrips(&UreqTransport::new(), &echo_server()));
 }
 
 #[cfg(feature = "reqwest")]
 #[test]
 fn reqwest_streams_a_response_as_it_arrives() {
     let (read, held) = std::sync::mpsc::channel();
-    let transport = ReqwestTransport::new(held_server(held)).expect("a base URL");
-    run(streams_as_it_arrives(&transport, read));
+    run(streams_as_it_arrives(&ReqwestTransport::new(), &held_server(held), read));
 }
 
 #[cfg(feature = "ureq")]
 #[test]
 fn ureq_streams_a_response_as_it_arrives() {
     let (read, held) = std::sync::mpsc::channel();
-    let transport = UreqTransport::new(held_server(held)).expect("a base URL");
-    run(streams_as_it_arrives(&transport, read));
+    run(streams_as_it_arrives(&UreqTransport::new(), &held_server(held), read));
 }

@@ -74,7 +74,7 @@ async fn a_form_with_a_file_reaches_the_handler_as_a_struct() {
 /// A client whose requests reach `store` through the server.
 fn served(store: &Arc<Store>) -> api::Client {
     let service = api::Server::new(Arc::clone(store)).into_service();
-    api::Client::new(service)
+    api::Client::new("", service).unwrap()
 }
 
 /// A part chosen as the second listed type (`image/jpeg`) reaches the handler as the bytes sent.
@@ -119,10 +119,14 @@ async fn a_schemaless_form_reaches_the_handler_as_a_map() {
 async fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        *keep.lock().unwrap() = req.body().bytes().to_vec();
-        async { new_response(204) }
-    }));
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            *keep.lock().unwrap() = req.body().bytes().to_vec();
+            async { new_response(204) }
+        }),
+    )
+    .unwrap();
     let body = types::PutIconBody { name: None, icon: api::Binary::from(vec![0xFF, 0xD8, 0xFF]) };
     let send =
         async |p: ops::put_icon::Params| client.put_icon(p).await.map(|_| part_head(&sent.lock().unwrap(), "icon"));
@@ -169,10 +173,14 @@ fn part_head(body: &[u8], part: &str) -> String {
 async fn part_headers_travel_in_their_part() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        *keep.lock().unwrap() = req.body().bytes().to_vec();
-        async { new_response(201) }
-    }));
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            *keep.lock().unwrap() = req.body().bytes().to_vec();
+            async { new_response(201) }
+        }),
+    )
+    .unwrap();
     client.upload(params()).await.unwrap();
     let body = sent.lock().unwrap().clone();
     let image = part_head(&body, "image");
@@ -186,7 +194,7 @@ async fn part_headers_travel_in_their_part() {
 async fn server_decodes_part_headers() {
     let store = Arc::new(Store::default());
     let service = api::Server::new(Arc::clone(&store)).into_service();
-    let client = api::Client::new(service);
+    let client = api::Client::new("", service).unwrap();
     client.upload(params()).await.unwrap();
     let got = store.upload.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.image_x_checksum, "sha1-abcd");
@@ -208,10 +216,14 @@ async fn missing_required_part_header_is_rejected() {
 async fn a_multipart_part_nests_its_own_parts() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        *keep.lock().unwrap() = req.body().bytes().to_vec();
-        async { new_response(201) }
-    }));
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            *keep.lock().unwrap() = req.body().bytes().to_vec();
+            async { new_response(201) }
+        }),
+    )
+    .unwrap();
     client.upload(params()).await.unwrap();
     let body = String::from_utf8_lossy(&sent.lock().unwrap()).into_owned();
     // `bundle` is one `multipart/mixed` part whose own parts follow the nested `encoding`.
@@ -228,7 +240,7 @@ async fn a_multipart_part_nests_its_own_parts() {
 async fn nested_parts_decode_back() {
     let store = Arc::new(Store::default());
     let service = api::Server::new(Arc::clone(&store)).into_service();
-    let client = api::Client::new(service);
+    let client = api::Client::new("", service).unwrap();
     client.upload(params()).await.unwrap();
     let got = store.upload.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.body.bundle, params().body.bundle);
@@ -240,10 +252,14 @@ async fn nested_parts_decode_back() {
 async fn a_base64_field_travels_transfer_encoded() {
     let sent: Arc<Mutex<Vec<u8>>> = Arc::default();
     let keep = sent.clone();
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        *keep.lock().unwrap() = req.body().bytes().to_vec();
-        async { new_response(204) }
-    }));
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            *keep.lock().unwrap() = req.body().bytes().to_vec();
+            async { new_response(204) }
+        }),
+    )
+    .unwrap();
     let body = types::UploadScanBody { label: None, scan: api::Binary::from(b"hello".to_vec()) };
     client.upload_scan(ops::upload_scan::Params::new(body)).await.unwrap();
     let text = String::from_utf8_lossy(&sent.lock().unwrap()).into_owned();

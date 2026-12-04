@@ -65,7 +65,9 @@ const BOUNDED: &[(&str, &[&str])] = &[
             "implicit_url",
             "password_grant",
             "refresh_token",
+            "resolve_auth",
         ],
     ),
+    ("the base URL that the caller sets", &["at_base"]),
     ("text of the description, written into the generated code", &["server_url", "template"]),
 ];

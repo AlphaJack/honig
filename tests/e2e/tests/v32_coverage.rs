@@ -27,17 +27,21 @@ use serde_json::json;
 async fn form_fields_follow_their_encoding_style() {
     let seen = Arc::new(Mutex::new(String::new()));
     let saw = Arc::clone(&seen);
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        let seen = Arc::clone(&saw);
-        async move {
-            // The own server of the operation and not the server of the API.
-            assert_eq!(req.uri().to_string(), "https://forms.example.com/forms");
-            if let Ok(mut s) = seen.lock() {
-                *s = String::from_utf8_lossy(req.body().bytes()).into_owned();
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            let seen = Arc::clone(&saw);
+            async move {
+                // The own server of the operation and not the server of the API.
+                assert_eq!(req.uri().to_string(), "https://forms.example.com/forms");
+                if let Ok(mut s) = seen.lock() {
+                    *s = String::from_utf8_lossy(req.body().bytes()).into_owned();
+                }
+                new_response(204)
             }
-            new_response(204)
-        }
-    }));
+        }),
+    )
+    .unwrap();
     let body = types::SubmitFormBody {
         tags: vec!["a".to_owned(), "b".to_owned()],
         filter: Some(types::SubmitFormBodyFilter { a: "x".to_owned(), b: None }),
@@ -496,7 +500,7 @@ impl api::Api for Products {
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 fn served(products: &Arc<Products>) -> api::Client {
     let service = api::Server::new(Arc::clone(products)).into_service();
-    api::Client::new(service).with_oauth2("t")
+    api::Client::new("", service).unwrap().with_oauth2("t")
 }
 
 #[tokio::test]
@@ -566,7 +570,7 @@ async fn each_method_reaches_its_operation() {
 #[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 async fn the_span_names_an_additional_method() {
     let service = api::Server::new(Products::default()).into_service();
-    let client = api::Client::new(service).with_oauth2("t");
+    let client = api::Client::new("", service).unwrap().with_oauth2("t");
     let copy = ops::copy_products::Params { x_trace: None };
     let (answer, records) = wide_events::recorded(async move { client.copy_products(copy).await.ok() }).await;
     assert_eq!(answer, Some(ops::copy_products::Response::NoContent));

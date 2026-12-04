@@ -83,10 +83,14 @@ fn shipment() -> types::Shipment {
 async fn request(accept: &str) -> api::Request {
     let sent = Arc::new(std::sync::Mutex::new(None));
     let keep = Arc::clone(&sent);
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        *keep.lock().unwrap() = Some(req);
-        std::future::ready(new_response(500))
-    }));
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            *keep.lock().unwrap() = Some(req);
+            std::future::ready(new_response(500))
+        }),
+    )
+    .unwrap();
     let _ = client.create_shipment(ops::create_shipment::Params::new(shipment())).await;
     let mut req = sent.lock().unwrap().take().expect("sent");
     req.headers_mut().remove("accept");
@@ -147,14 +151,18 @@ async fn the_client_reads_one_type_from_either_media_type() {
         (ops::create_shipment::Media::Json, "application/json, application/xml;q=0.9"),
     ] {
         let service = api::Server::new(Shipments::default()).into_service();
-        let client = api::Client::new(support::loopback(move |req: api::Request| {
-            assert_eq!(
-                req.headers().get("accept").and_then(|v| v.to_str().ok()),
-                Some(accept),
-                "the client prefers the media type it was given"
-            );
-            service.handle(req)
-        }));
+        let client = api::Client::new(
+            "",
+            support::loopback(move |req: api::Request| {
+                assert_eq!(
+                    req.headers().get("accept").and_then(|v| v.to_str().ok()),
+                    Some(accept),
+                    "the client prefers the media type it was given"
+                );
+                service.handle(req)
+            }),
+        )
+        .unwrap();
         let params = ops::create_shipment::Params { media, ..ops::create_shipment::Params::new(shipment()) };
         let created = client.create_shipment(params).await.unwrap();
         assert_eq!(created, ops::create_shipment::Response::Created(shipment()), "{media:?}");
@@ -198,18 +206,22 @@ async fn a_list_and_a_value_travel_inside_their_root_element() {
 #[tokio::test]
 async fn the_client_sends_and_reads_a_list_and_a_value() {
     let service = api::Server::new(Shipments::default()).into_service();
-    let client = api::Client::new(support::loopback(move |req| service.handle(req)));
+    let client = api::Client::new("", support::loopback(move |req| service.handle(req))).unwrap();
     let listed = client.list_parcels().await.unwrap();
     assert_eq!(listed, ops::list_parcels::Response::Ok(parcels()));
     let labels = vec!["fragile".to_owned(), "this side up".to_owned(), String::new()];
     let labelled = client.label_parcels(ops::label_parcels::Params::new(labels)).await.unwrap();
     assert_eq!(labelled, ops::label_parcels::Response::Ok(3));
-    let other = api::Client::new(support::loopback(|_| async {
-        let mut response = new_response(200);
-        let body = "<shipment><parcel><name>Honeycomb</name></parcel></shipment>";
-        Message::set_body(&mut response, "application/xml", body.as_bytes().to_vec());
-        response
-    }))
+    let other = api::Client::new(
+        "",
+        support::loopback(|_| async {
+            let mut response = new_response(200);
+            let body = "<shipment><parcel><name>Honeycomb</name></parcel></shipment>";
+            Message::set_body(&mut response, "application/xml", body.as_bytes().to_vec());
+            response
+        }),
+    )
+    .unwrap()
     .list_parcels()
     .await
     .unwrap();

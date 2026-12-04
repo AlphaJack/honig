@@ -4,11 +4,13 @@
 use honig::__private::body_response;
 use honig::__private::new_response;
 use honig::__private::set_items;
+use honig::Bytes;
 use honig::Credential;
 use honig::Pending;
 use honig::ReqwestTransport;
 use honig::Sse;
 use honig::TokenSource;
+use honig::http::Response;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -22,7 +24,7 @@ where
     F: Fn(api::Request) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = api::Response> + Send + 'static,
 {
-    api::Client::new(crate::support::loopback(answer)).with_bearer("secret")
+    api::Client::new("", crate::support::loopback(answer)).unwrap().with_bearer("secret")
 }
 
 /// The value of header `name` in `req`.
@@ -62,8 +64,8 @@ struct WebShop {
 async fn one_struct_owns_clients_of_different_transports() {
     let in_memory =
         WebShop { client: catalog(|_| std::future::ready(body_response(200, "text/csv", b"id\n".to_vec()))) };
-    let transport = ReqwestTransport::new("http://127.0.0.1:9").unwrap();
-    let over_http = WebShop { client: api::Client::new(transport).with_bearer("secret") };
+    let client = api::Client::new("http://127.0.0.1:9", ReqwestTransport::new()).unwrap();
+    let over_http = WebShop { client: client.with_bearer("secret") };
     let csv = ops::export_products::OkBody::Csv("id\n".to_owned());
     assert_eq!(export_as_csv(&in_memory.client).await.unwrap(), ops::export_products::Response::Ok(csv));
     assert_matches!(export_as_csv(&over_http.client).await, Err(api::ClientError::Transport(_)));
@@ -87,16 +89,20 @@ impl TokenSource<ops::Operation> for PerOperation {
 /// The source gets the operation of each call as `ops::Operation` and picks its token by it.
 #[tokio::test]
 async fn a_token_source_picks_its_token_by_the_operation() {
-    let client = api::Client::new(crate::support::loopback(|req| {
-        let sent = header(&req, "Authorization").unwrap_or_default().to_owned();
-        std::future::ready(if req.uri().path().ends_with("/export") {
-            assert_eq!(sent, "Bearer export-token");
-            body_response(200, "text/csv", b"id\n".to_vec())
-        } else {
-            assert_eq!(sent, "Bearer shop-token");
-            json(200, &serde_json::json!([]))
-        })
-    }))
+    let client = api::Client::new(
+        "",
+        crate::support::loopback(|req| {
+            let sent = header(&req, "Authorization").unwrap_or_default().to_owned();
+            std::future::ready(if req.uri().path().ends_with("/export") {
+                assert_eq!(sent, "Bearer export-token");
+                body_response(200, "text/csv", b"id\n".to_vec())
+            } else {
+                assert_eq!(sent, "Bearer shop-token");
+                json(200, &serde_json::json!([]))
+            })
+        }),
+    )
+    .unwrap()
     .with_bearer(Credential::source(PerOperation));
     assert!(export_as_csv(&client).await.is_ok());
     assert!(client.list_products(ops::list_products::Params::new()).await.is_ok());
@@ -118,7 +124,7 @@ async fn product_if_changed(
 /// A client of the shop itself, which runs in memory.
 fn shop() -> api::Client {
     let service = api::Server::new(Shop::default()).into_service();
-    api::Client::new(service).with_bearer("secret")
+    api::Client::new("", service).unwrap().with_bearer("secret")
 }
 
 /// Adds a product to the shop of `client` and returns it.
@@ -366,3 +372,29 @@ fn not_found(err: &api::ClientError) -> Option<&str> {
     }
 }
 // ANCHOR_END: into-err
+
+// ANCHOR: codec
+/// A synchronous transport sends what `encode_request` returns and hands the answer to `decode_response`. Nothing in
+/// between is async.
+#[test]
+fn a_blocking_transport_encodes_and_decodes_without_the_client() {
+    let credentials = api::Credentials::new().with_bearer("secret");
+    let params = ops::list_products::Params { limit: None, ..ops::list_products::Params::new() };
+    let req = ops::list_products::encode_request("https://shop.example/v1", params, &credentials).unwrap();
+    assert_eq!(req.uri(), "https://shop.example/v1/products");
+    assert_eq!(req.headers()["authorization"], "Bearer secret");
+    let answer = Response::builder()
+        .status(200)
+        .header("content-type", "application/json")
+        .body(Bytes::from_static(b"[]"))
+        .unwrap();
+    let decoded = ops::list_products::decode_response(answer).unwrap();
+    assert_matches!(decoded, ops::list_products::Response::Ok { body, x_next: None } if body.is_empty());
+}
+// ANCHOR_END: codec
+
+/// A base URL without a scheme fails when the client is built, before any request goes out.
+#[test]
+fn a_base_url_without_a_scheme_is_refused_when_the_client_is_built() {
+    assert!(api::Client::new("localhost:3000", ReqwestTransport::new()).is_err());
+}

@@ -14,7 +14,7 @@ mod security;
 mod server;
 mod shared;
 
-pub(super) use client::{client, oauth_module};
+pub(super) use client::{client, keeps_credentials, oauth_module};
 pub(super) use examples::tests;
 pub(super) use operations::operations;
 pub(super) use server::{api_handler, server, server_trait, unset_error_headers};

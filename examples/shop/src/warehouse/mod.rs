@@ -33,8 +33,8 @@
 pub mod operations;
 pub mod types;
 pub mod client;
-pub use client::Client;
+pub use client::{Client, Credentials};
 pub use ::honig::{
-    BuildError, ClientError, InstanceLocation, Message, ServerUrl, Transport, Violation,
-    send,
+    Body, BuildError, Bytes, ClientError, InstanceLocation, Message, ServerUrl,
+    Transport, Violation, http, send,
 };

@@ -27,7 +27,7 @@ async fn lab(req: honig::Request) -> Result<honig::Response, std::convert::Infal
 /// A download that stopped after 9 bytes asks for the rest and gets it as `206` with its `Content-Range`.
 #[tokio::test]
 async fn a_certificate_download_resumes_with_a_range() {
-    let client = api::Client::new(tower::service_fn(lab));
+    let client = api::Client::new("", tower::service_fn(lab)).unwrap();
     let mut params = ops::get_certificate::Params::new("42".to_owned());
     params.range = Some("bytes=9-".to_owned());
     let response = client.get_certificate(params).await.unwrap();

@@ -58,7 +58,7 @@ where
 // ANCHOR: ureq
 /// The blocking client. `block_on` returns once the response is received with no async runtime.
 fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::ClientError> {
-    let client = api::Client::new(UreqTransport::new(base_url)?).with_bearer("secret");
+    let client = api::Client::new(base_url, UreqTransport::new()).unwrap().with_bearer("secret");
     honig::block_on(client.list_products(ops::list_products::Params::new()))
 }
 // ANCHOR_END: ureq
@@ -139,8 +139,7 @@ fn retrying(base_url: &str) -> Result<api::Client, api::ClientError> {
         .with(Cache(cache))
         .with(honig::IdempotentOnly(reqwest_retry::RetryTransientMiddleware::new_with_policy(policy)))
         .build();
-    let transport = ReqwestMiddlewareTransport::with_client(stack, base_url)?;
-    Ok(api::Client::new(transport).with_bearer("secret"))
+    Ok(api::Client::new(base_url, ReqwestMiddlewareTransport::with_client(stack))?.with_bearer("secret"))
 }
 // ANCHOR_END: retry
 
@@ -194,7 +193,7 @@ async fn the_client_sends_a_failed_post_once() {
 /// A client wired straight to the server with no socket.
 fn in_memory_client() -> api::Client {
     let service = api::Server::new(Shop::default()).into_service();
-    api::Client::new(service).with_bearer("secret")
+    api::Client::new("", service).unwrap().with_bearer("secret")
 }
 
 #[tokio::test]
@@ -229,9 +228,8 @@ async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
 /// ID. An error here is one of the setup, such as a malformed `base_url`, and not one of a call.
 fn client(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {
     let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent("shop-cli").build()?;
-    let transport =
-        tower::ServiceBuilder::new().layer(request_id()).service(ReqwestTransport::with_client(http, base_url)?);
-    Ok(api::Client::new(transport).with_bearer("secret"))
+    let transport = tower::ServiceBuilder::new().layer(request_id()).service(ReqwestTransport::with_client(http));
+    Ok(api::Client::new(base_url, transport)?.with_bearer("secret"))
 }
 // ANCHOR_END: client
 

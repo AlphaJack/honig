@@ -81,7 +81,7 @@ fn keys() -> Vec<api::types::Key> {
 /// A client whose requests reach `seen` through the server.
 fn served(seen: &Arc<Seen>) -> api::Client {
     let service = api::Server::new(Arc::clone(seen)).into_service();
-    api::Client::new(service)
+    api::Client::new("", service).unwrap()
 }
 
 /// Every `collectionFormat` in the path, the query and a header. What the client joins the server splits back.
@@ -160,7 +160,7 @@ async fn a_form_array_keeps_its_collection_format() {
         }
         std::future::ready(Ok::<_, api::ApiError>(new_response(204)))
     });
-    api::Client::new(capture).tag(sent).await.ok();
+    api::Client::new("", capture).unwrap().tag(sent).await.ok();
     assert_eq!(*wire.lock().unwrap(), "ids=1,2&pipes=a%7Cb");
 }
 
@@ -189,6 +189,6 @@ async fn a_header_or_path_array_keeps_its_collection_format() {
         }
         std::future::ready(Ok::<_, api::ApiError>(new_response(204)))
     });
-    api::Client::new(capture).rows(sent).await.ok();
+    api::Client::new("", capture).unwrap().rows(sent).await.ok();
     assert_eq!(*wire.lock().unwrap(), r#"/rows/a%20b/a%7Cb/a%09b "a b" "a|b" "a\tb""#);
 }

@@ -69,7 +69,7 @@ impl api::Api for Fixed {
 #[tokio::test]
 async fn generic_bodies_round_trip() {
     let service = api::Server::new(Fixed).into_service();
-    let client = api::Client::new(service);
+    let client = api::Client::new("", service).unwrap();
     assert_eq!(client.list_products().await.ok(), Some(ops::list_products::Response::Ok(page())));
     assert_eq!(client.tag_tree().await.ok(), Some(ops::tag_tree::Response::Ok(tree())));
     assert_eq!(client.any_page().await.ok(), Some(ops::any_page::Response::Ok(any())));

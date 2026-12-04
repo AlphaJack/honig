@@ -2,24 +2,35 @@
 use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
+    pub(super) base_url: String,
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
+    pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
+            .field("base_url", &self.base_url)
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
 impl Client {
-    pub fn new(transport: impl ::honig::Transport) -> Self {
-        Self {
+    /// Returns a client that sends each request to `base_url` and the path of its operation, through
+    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+    /// origin of the page, and a service in the same process needs no host.
+    ///
+    /// # Errors
+    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+    pub fn new(
+        base_url: impl Into<String>,
+        transport: impl ::honig::Transport,
+    ) -> Result<Self, ::honig::ClientError> {
+        Ok(Self {
+            base_url: ::honig::__private::base_url(base_url, true)?,
             transport: ::honig::__private::BoxTransport::new(transport),
-            credentials: ::honig::__private::Credentials::new(),
-        }
+            credentials: Credentials::new(),
+        })
     }
-    const WITH: &[(&str, &str)] = &[];
 }
 impl Client {
     /// The certificate of analysis of a batch of honey, as PDF
@@ -27,118 +38,35 @@ impl Client {
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::get_certificate::Params>,
     ) -> Result<ops::get_certificate::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/certificates/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "batch",
-                &p.batch,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/pdf")?;
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.range,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut req, "Range", h)?;
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::GetCertificate,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::GetCertificate)
             .await?;
+        let mut req = ops::get_certificate::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, stream) = body.into_parts();
-        let status = head.status.as_u16();
-        match status {
-            200 => {
-                ::honig::__private::check_media_of(&head, &body, &["application/pdf"])?;
-                Ok(
-                    ops::get_certificate::Response::Ok(
-                        ::honig::Blob::arrived(body, stream),
-                    ),
-                )
-            }
-            206 => {
-                ::honig::__private::check_media_of(&head, &body, &["application/pdf"])?;
-                Ok(ops::get_certificate::Response::PartialContent {
-                    body: ::honig::Blob::arrived(body.clone(), stream),
-                    content_range: ::honig::__private::from_param(
-                            ::honig::__private::decode_header(
-                                    ::honig::__private::joined_header(
-                                            &head.headers,
-                                            "Content-Range",
-                                        )
-                                        .as_deref(),
-                                    "/header/Content-Range",
-                                    ::honig::__private::Style::Simple,
-                                    ::honig::__private::Shape::Primitive,
-                                    false,
-                                )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
-                            "/header/Content-Range",
-                        )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
-                })
-            }
-            404 => Ok(ops::get_certificate::Response::NotFound),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
-        }
+        ops::get_certificate::decode_response(resp.map(|body| body.into_parts().0))
     }
     /// The certificate of analysis of a batch of honey, as PDF
     pub async fn get_certificate_stream(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::get_certificate::Params>,
     ) -> Result<ops::get_certificate::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/certificates/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "batch",
-                &p.batch,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/pdf")?;
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.range,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut req, "Range", h)?;
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::GetCertificate,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::GetCertificate)
             .await?;
+        let mut req = ops::get_certificate::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200 | 206) {
@@ -202,5 +130,46 @@ impl Client {
                 })
             }
         }
+    }
+}
+/// The credentials that the client sends, by security scheme.
+#[derive(Clone, Default)]
+pub struct Credentials {
+    pub(super) values: ::honig::__private::Credentials<ops::Operation>,
+}
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials").finish_non_exhaustive()
+    }
+}
+impl Credentials {
+    /// Returns no credentials.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub(super) const WITH: &[(&str, &str)] = &[];
+    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+    /// gives it for `operation`.
+    pub(super) async fn resolve(
+        &self,
+        requirements: &[&[::honig::__private::Requirement]],
+        operation: ops::Operation,
+    ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+        Ok(
+            match ::honig::__private::resolve_auth(
+                    &self.values,
+                    requirements,
+                    Self::WITH,
+                    operation,
+                )
+                .await?
+            {
+                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                std::borrow::Cow::Owned(values) => {
+                    std::borrow::Cow::Owned(Self { values })
+                }
+            },
+        )
     }
 }

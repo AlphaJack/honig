@@ -11,35 +11,26 @@ use crate::{Body, ByteStream, ClientError, Request, Response};
 /// Changes each request before it is sent.
 type Prepare = Rc<dyn Fn(gloo_net::http::RequestBuilder) -> gloo_net::http::RequestBuilder>;
 
-/// Browser `fetch` transport: `api::Client::new(api::GlooTransport::new("/api"))`.
+/// Browser `fetch` transport: `api::Client::new("/api", api::GlooTransport::new())?`.
 ///
 /// A response streams: each chunk comes as `fetch` receives it. A request body is collected whole
 /// first because `fetch` accepts no streamed one.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct GlooTransport {
-    base_url: String,
     prepare: Option<Prepare>,
 }
 
 impl std::fmt::Debug for GlooTransport {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("GlooTransport").field("base_url", &self.base_url).finish_non_exhaustive()
+        f.debug_struct("GlooTransport").finish_non_exhaustive()
     }
 }
 
 impl GlooTransport {
-    /// Creates a transport for this base URL. A path such as `/api` resolves against the origin of the page.
-    ///
-    /// # Errors
-    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
-    pub fn new(base_url: impl Into<String>) -> Result<Self, ClientError> {
-        Ok(Self { base_url: crate::message::base_url(base_url, true)?, prepare: None })
-    }
-
-    /// Returns the base URL without a trailing slash.
+    /// Creates a transport. A relative URL of a request resolves against the origin of the page.
     #[must_use]
-    pub fn base_url(&self) -> &str {
-        &self.base_url
+    pub fn new() -> Self {
+        Self { prepare: None }
     }
 
     /// Changes every request before it is sent, such as credentials, mode, cache or an
@@ -55,7 +46,7 @@ impl GlooTransport {
     }
 
     fn build(&self, req: &http::request::Parts, body: bytes::Bytes) -> Result<gloo_net::http::Request, ClientError> {
-        let url = crate::message::target(&self.base_url, &req.uri);
+        let url = req.uri.to_string();
         let method =
             gloo_net::http::Method::from_bytes(req.method.as_str().as_bytes()).map_err(ClientError::transport)?;
         // `append` keeps repeated headers; the builder's `header` would replace them.

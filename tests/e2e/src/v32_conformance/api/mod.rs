@@ -33,10 +33,11 @@
 pub mod operations;
 pub mod types;
 pub mod client;
-pub use client::Client;
+pub use client::{Client, Credentials};
 pub mod server;
 pub use server::{Api, Context, Rejection, Server};
 pub use ::honig::{
-    ApiError, Binary, ClientError, Credential, Message, Operation, Passed, ProblemSchema,
-    Reason, Request, Response, Secured, ServerUrl, SetCookie, Transport, Verified, send,
+    ApiError, Binary, Body, Bytes, ClientError, Credential, Message, Operation, Passed,
+    ProblemSchema, Reason, Request, Response, Secured, ServerUrl, SetCookie, Transport,
+    Verified, http, send,
 };

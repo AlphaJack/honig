@@ -174,7 +174,7 @@ fn parcels(size: usize) -> impl Iterator<Item = (String, i64)> {
 /// When a client or a value that it sends cannot be built.
 pub fn at(size: usize) -> (Head, Base) {
     let (generated, baseline) = cost::at(size);
-    let over = |prefix: &str| TowerTransport::new(generated.clone(), prefix).expect("a base URL");
+    let over = || TowerTransport::new(generated.clone());
     let raw = cost::upload_body(size);
     let shipment = xml::api::types::Shipment::new(
         1,
@@ -195,12 +195,12 @@ pub fn at(size: usize) -> (Head, Base) {
         note: Nullable::Absent,
     };
     let head = Head {
-        up: up::api::Client::new(over("/up")),
-        mp: mp::api::Client::new(over("/mp")),
-        dl: dl::api::Client::new(over("/dl")),
-        sse: sse::api::Client::new(over("/sse")),
-        xml: xml::api::Client::new(over("/xml")),
-        val: val::api::Client::new(over("/val")),
+        up: up::api::Client::new("/up", over()).unwrap(),
+        mp: mp::api::Client::new("/mp", over()).unwrap(),
+        dl: dl::api::Client::new("/dl", over()).unwrap(),
+        sse: sse::api::Client::new("/sse", over()).unwrap(),
+        xml: xml::api::Client::new("/xml", over()).unwrap(),
+        val: val::api::Client::new("/val", over()).unwrap(),
         put_file: up::api::operations::put_file::Params::new("a".to_owned(), raw.clone()),
         upload_scan: mp::api::operations::upload_scan::Params::new(mp::api::types::UploadScanBody {
             label: None,

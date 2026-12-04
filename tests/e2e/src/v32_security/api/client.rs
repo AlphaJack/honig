@@ -2,38 +2,41 @@
 use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
+    pub(super) base_url: String,
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
+    pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
+            .field("base_url", &self.base_url)
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
 impl Client {
-    pub fn new(transport: impl ::honig::Transport) -> Self {
-        Self {
+    /// Returns a client that sends each request to `base_url` and the path of its operation, through
+    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+    /// origin of the page, and a service in the same process needs no host.
+    ///
+    /// # Errors
+    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+    pub fn new(
+        base_url: impl Into<String>,
+        transport: impl ::honig::Transport,
+    ) -> Result<Self, ::honig::ClientError> {
+        Ok(Self {
+            base_url: ::honig::__private::base_url(base_url, true)?,
             transport: ::honig::__private::BoxTransport::new(transport),
-            credentials: ::honig::__private::Credentials::new(),
-        }
+            credentials: Credentials::new(),
+        })
     }
-    const WITH: &[(&str, &str)] = &[
-        ("bearer", "Client::with_bearer"),
-        ("oauth2", "Client::with_oauth2"),
-        ("oidc", "Client::with_oidc"),
-        ("api_key", "Client::with_api_key"),
-        ("query_key", "Client::with_query_key"),
-        ("cookie_key", "Client::with_cookie_key"),
-        ("basic", "Client::with_basic"),
-    ];
     #[must_use]
     pub fn with_bearer(
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
-        self.credentials.insert("bearer".to_owned(), Some(value.into()));
+        self.credentials.values.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -41,7 +44,7 @@ impl Client {
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
-        self.credentials.insert("oauth2".to_owned(), Some(value.into()));
+        self.credentials.values.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -49,7 +52,7 @@ impl Client {
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
-        self.credentials.insert("oidc".to_owned(), Some(value.into()));
+        self.credentials.values.insert("oidc".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -57,7 +60,7 @@ impl Client {
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
-        self.credentials.insert("api_key".to_owned(), Some(value.into()));
+        self.credentials.values.insert("api_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -65,7 +68,7 @@ impl Client {
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
-        self.credentials.insert("query_key".to_owned(), Some(value.into()));
+        self.credentials.values.insert("query_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -73,19 +76,20 @@ impl Client {
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
-        self.credentials.insert("cookie_key".to_owned(), Some(value.into()));
+        self.credentials.values.insert("cookie_key".to_owned(), Some(value.into()));
         self
     }
     /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
     /// layers. The client sends no `Cookie` of its own, and the requirement counts as met.
     #[must_use]
     pub fn with_cookie_key_from_transport(mut self) -> Self {
-        self.credentials.insert("cookie_key".to_owned(), None);
+        self.credentials.values.insert("cookie_key".to_owned(), None);
         self
     }
     #[must_use]
     pub fn with_basic(mut self, user: &str, password: &str) -> Self {
         self.credentials
+            .values
             .insert(
                 "basic".to_owned(),
                 Some(::honig::Credential::Value(format!("{user}:{password}"))),
@@ -95,242 +99,217 @@ impl Client {
 }
 impl Client {
     pub async fn public(&self) -> Result<ops::public::Response, ::honig::ClientError> {
-        let path = String::from("/public");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::Public,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::Public).await?;
+        let mut req = ops::public::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::public::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::public::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn me(&self) -> Result<ops::me::Response, ::honig::ClientError> {
-        let path = String::from("/me");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_0,
-                Self::WITH,
-                ops::Operation::Me,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_0, ops::Operation::Me)
             .await?;
+        let mut req = ops::me::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::me::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::me::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn list_deals(
         &self,
     ) -> Result<ops::list_deals::Response, ::honig::ClientError> {
-        let path = String::from("/deals");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_1,
-                Self::WITH,
-                ops::Operation::ListDeals,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_1, ops::Operation::ListDeals)
             .await?;
+        let mut req = ops::list_deals::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::list_deals::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::list_deals::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn read(&self) -> Result<ops::read::Response, ::honig::ClientError> {
-        let path = String::from("/read");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_2,
-                Self::WITH,
-                ops::Operation::Read,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_2, ops::Operation::Read)
             .await?;
+        let mut req = ops::read::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::read::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::read::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn write(&self) -> Result<ops::write::Response, ::honig::ClientError> {
-        let path = String::from("/write");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_3,
-                Self::WITH,
-                ops::Operation::Write,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_3, ops::Operation::Write)
             .await?;
+        let mut req = ops::write::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::write::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::write::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn checkout(
         &self,
     ) -> Result<ops::checkout::Response, ::honig::ClientError> {
-        let path = String::from("/checkout");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_4,
-                Self::WITH,
-                ops::Operation::Checkout,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_4, ops::Operation::Checkout)
             .await?;
+        let mut req = ops::checkout::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::checkout::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::checkout::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn login(&self) -> Result<ops::login::Response, ::honig::ClientError> {
-        let path = String::from("/login");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_5,
-                Self::WITH,
-                ops::Operation::Login,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_5, ops::Operation::Login)
             .await?;
+        let mut req = ops::login::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::login::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::login::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn cert(&self) -> Result<ops::cert::Response, ::honig::ClientError> {
-        let path = String::from("/cert");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_6,
-                Self::WITH,
-                ops::Operation::Cert,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_6, ops::Operation::Cert)
             .await?;
+        let mut req = ops::cert::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::cert::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::cert::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn oidc(&self) -> Result<ops::oidc::Response, ::honig::ClientError> {
-        let path = String::from("/oidc");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_7,
-                Self::WITH,
-                ops::Operation::Oidc,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_7, ops::Operation::Oidc)
             .await?;
+        let mut req = ops::oidc::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::oidc::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::oidc::decode_response(resp.map(|body| body.into_parts().0))
+    }
+}
+/// The credentials that the client sends, by security scheme.
+#[derive(Clone, Default)]
+pub struct Credentials {
+    pub(super) values: ::honig::__private::Credentials<ops::Operation>,
+}
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials").finish_non_exhaustive()
+    }
+}
+impl Credentials {
+    /// Returns no credentials.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub(super) const WITH: &[(&str, &str)] = &[
+        ("bearer", "Client::with_bearer"),
+        ("oauth2", "Client::with_oauth2"),
+        ("oidc", "Client::with_oidc"),
+        ("api_key", "Client::with_api_key"),
+        ("query_key", "Client::with_query_key"),
+        ("cookie_key", "Client::with_cookie_key"),
+        ("basic", "Client::with_basic"),
+    ];
+    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+    /// gives it for `operation`.
+    pub(super) async fn resolve(
+        &self,
+        requirements: &[&[::honig::__private::Requirement]],
+        operation: ops::Operation,
+    ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+        Ok(
+            match ::honig::__private::resolve_auth(
+                    &self.values,
+                    requirements,
+                    Self::WITH,
+                    operation,
+                )
+                .await?
+            {
+                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                std::borrow::Cow::Owned(values) => {
+                    std::borrow::Cow::Owned(Self { values })
+                }
+            },
+        )
+    }
+    #[must_use]
+    pub fn with_bearer(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("bearer".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_oauth2(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("oauth2".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_oidc(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("oidc".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_api_key(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("api_key".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_query_key(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("query_key".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_cookie_key(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("cookie_key".to_owned(), Some(value.into()));
+        self
+    }
+    /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
+    /// layers. The client sends no `Cookie` of its own, and the requirement counts as met.
+    #[must_use]
+    pub fn with_cookie_key_from_transport(mut self) -> Self {
+        self.values.insert("cookie_key".to_owned(), None);
+        self
+    }
+    #[must_use]
+    pub fn with_basic(mut self, user: &str, password: &str) -> Self {
+        self.values
+            .insert(
+                "basic".to_owned(),
+                Some(::honig::Credential::Value(format!("{user}:{password}"))),
+            );
+        self
     }
 }
 /// The `OAuth2` flows of each scheme. Each function uses only the transport of the client and changes

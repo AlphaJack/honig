@@ -31,12 +31,12 @@ pub(crate) fn setter_table(api: &Api, owner: &str) -> TokenStream {
         let (n, f) = (lit(&s.name), lit(&format!("{owner}::{}", setter_name(api, &s.name))));
         quote!((#n, #f))
     });
-    quote!(const WITH: &[(&str, &str)] = &[#(#rows),*];)
+    quote!(pub(super) const WITH: &[(&str, &str)] = &[#(#rows),*];)
 }
 
-/// Returns one typed setter per security scheme of a client that sends the operations of the enum `op`. A misspelt
-/// scheme is a compile error. Basic auth splits the user and password apart.
-pub(crate) fn credential_setters(api: &Api, op: &TokenStream) -> Vec<TokenStream> {
+/// Returns one typed setter per security scheme of a client that sends the operations of the enum `op`, each storing
+/// into the map `map`. A misspelt scheme is a compile error. Basic auth splits the user and password apart.
+pub(crate) fn credential_setters(api: &Api, op: &TokenStream, map: &TokenStream) -> Vec<TokenStream> {
     api.schemes
         .iter()
         .filter_map(|s| {
@@ -53,7 +53,7 @@ pub(crate) fn credential_setters(api: &Api, op: &TokenStream) -> Vec<TokenStream
                     #dep
                     #[must_use]
                     pub fn #f(mut self, user: &str, password: &str) -> Self {
-                        self.credentials.insert(#n.to_owned(), Some(::honig::Credential::Value(format!("{user}:{password}"))));
+                        #map.insert(#n.to_owned(), Some(::honig::Credential::Value(format!("{user}:{password}"))));
                         self
                     }
                 }
@@ -65,7 +65,7 @@ pub(crate) fn credential_setters(api: &Api, op: &TokenStream) -> Vec<TokenStream
                     #dep
                     #[must_use]
                     pub fn #f(mut self, value: impl Into<::honig::Credential<#op>>) -> Self {
-                        self.credentials.insert(#n.to_owned(), Some(value.into()));
+                        #map.insert(#n.to_owned(), Some(value.into()));
                         self
                     }
                     /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
@@ -73,7 +73,7 @@ pub(crate) fn credential_setters(api: &Api, op: &TokenStream) -> Vec<TokenStream
                     #dep
                     #[must_use]
                     pub fn #from_transport(mut self) -> Self {
-                        self.credentials.insert(#n.to_owned(), None);
+                        #map.insert(#n.to_owned(), None);
                         self
                     }
                 }
@@ -83,7 +83,7 @@ pub(crate) fn credential_setters(api: &Api, op: &TokenStream) -> Vec<TokenStream
                     #dep
                     #[must_use]
                     pub fn #f(mut self, value: impl Into<::honig::Credential<#op>>) -> Self {
-                        self.credentials.insert(#n.to_owned(), Some(value.into()));
+                        #map.insert(#n.to_owned(), Some(value.into()));
                         self
                     }
                 }

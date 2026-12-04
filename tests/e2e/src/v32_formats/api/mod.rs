@@ -33,15 +33,15 @@
 pub mod operations;
 pub mod types;
 pub mod client;
-pub use client::Client;
+pub use client::{Client, Credentials};
 pub mod server;
 pub use server::{Api, Context, Rejection, Server};
 pub use ::honig::{
-    ApiError, Base64Url, BuildError, ClientError, DateStr, DateTimeLocalStr, DateTimeStr,
-    Decimal, Decimal128, Decimal128Str, DecimalStr, DurationStr, EmailStr, FullTime,
-    HostnameStr, HttpDateStr, IdnEmailStr, IdnHostnameStr, InstanceLocation,
+    ApiError, Base64Url, Body, BuildError, Bytes, ClientError, DateStr, DateTimeLocalStr,
+    DateTimeStr, Decimal, Decimal128, Decimal128Str, DecimalStr, DurationStr, EmailStr,
+    FullTime, HostnameStr, HttpDateStr, IdnEmailStr, IdnHostnameStr, InstanceLocation,
     IriReferenceStr, IriStr, JsonPointerStr, Message, Operation, Passed, ProblemSchema,
     Reason, RegexStr, RelativeJsonPointerStr, Request, Response, ServerUrl, TimeLocalStr,
-    Transport, UriReferenceStr, UriTemplateStr, UuidStr, Verified, Violation, ipnet,
-    send, url,
+    Transport, UriReferenceStr, UriTemplateStr, UuidStr, Verified, Violation, http,
+    ipnet, send, url,
 };

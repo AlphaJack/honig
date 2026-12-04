@@ -32,7 +32,7 @@ use crate::ir::types::{Kind, Ty};
 pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> TokenStream {
     let (binary, serves) = (opts.rust.binary, opts.server);
     let conveniences = !binary || opts.client;
-    let mods = api.http.operations.iter().map(|op| operation_mod(api, space, op, conveniences, serves));
+    let mods = api.http.operations.iter().map(|op| operation_mod(api, space, op, conveniences, serves, opts.client));
     let dead_code = match (binary, serves, conveniences) {
         (false, ..) => None,
         (true, true, _) => Some("a handler may build only some of the responses of its operation"),
@@ -59,7 +59,13 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !super::shared::is_path(o)).collect();
     let hook_operation =
         (!hooks.is_empty()).then(|| super::server::operation_type(&format_ident!("WebhookOperation"), &hooks));
-    quote! { #header #servers #security #scopes #operation #hook_operation #(#mods)* #responses #tags }
+    // The XML root of a decoded body refers to `super::types` from inside the function of an operation module.
+    let roots = opts.client
+        && api.http.operations.iter().filter(|op| super::client::has_codec(op)).any(|op| {
+            op.responses.iter().flat_map(|r| &r.contents).any(|c| super::codec::xml_child(space, c).is_some())
+        });
+    let types = super::shared::types_import(roots);
+    quote! { #header #types #servers #security #scopes #operation #hook_operation #(#mods)* #responses #tags }
 }
 
 /// Returns the descriptions of the servers as a numbered list. The number is the index into `SERVERS`.
@@ -188,8 +194,10 @@ pub(crate) fn operation_mod(
     op: &Operation,
     conveniences: bool,
     serves: bool,
+    client: bool,
 ) -> TokenStream {
     let bx = boxing(space, op);
+    let codec = client.then(|| super::client::client_codec(space, api, op)).flatten();
     let params = params_struct(space, op, conveniences);
     let mut items = vec![params];
     if let Some(body) = &op.body
@@ -211,7 +219,11 @@ pub(crate) fn operation_mod(
             }),
         );
     let (uses_types, _) = all_tys.map(mentions).fold((false, false), |a, b| (a.0 || b.0, a.1 || b.1));
-    let types_import = types_import(uses_types);
+    // `decode_response` decodes the bodies of shared responses too.
+    let decodes_types = codec.is_some()
+        && !super::client::only_sequence(op)
+        && op.responses.iter().flat_map(|r| &r.contents).any(|c| mentions(&c.ty).0);
+    let types_import = types_import(uses_types || decodes_types);
     let doc = doc_opt(op.doc.as_deref());
     let name = snake_ident(&op.name);
     quote! {
@@ -219,6 +231,7 @@ pub(crate) fn operation_mod(
         pub mod #name {
             #types_import
             #(#items)*
+            #codec
         }
     }
 }
@@ -667,16 +680,9 @@ impl Field for ResponseHeader {
     }
 }
 
-/// Returns whether `h` is a `Set-Cookie` of text: its field is a `::honig::SetCookie`, one cookie per header line.
-pub(crate) fn set_cookie(space: &Space<'_>, h: &ResponseHeader) -> bool {
-    let t = space.types.unalias(h.ty.non_null());
-    h.wire.eq_ignore_ascii_case("set-cookie")
-        && (matches!(t, Ty::String) || matches!(t, Ty::Vec(item) if matches!(space.types.unalias(item), Ty::String)))
-}
-
 /// Returns the Rust type of the field of the response header `h`.
 pub(crate) fn header_ty(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
-    match (set_cookie(space, h), &h.ty) {
+    match (super::shared::set_cookie(space, h), &h.ty) {
         (false, t) => ty(space, t, true),
         (true, Ty::Option(_)) => quote!(Option<::honig::SetCookie>),
         (true, _) => quote!(::honig::SetCookie),

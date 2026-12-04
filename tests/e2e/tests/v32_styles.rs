@@ -49,15 +49,19 @@ server!(
 );
 
 fn client() -> api::Client {
-    api::Client::new(support::loopback(|req: api::Request| {
-        let wire = (
-            req.uri().to_string(),
-            req.headers().get("color").and_then(|v| v.to_str().ok()).map(String::from),
-            req.headers().get("cookie").and_then(|v| v.to_str().ok()).map(String::from),
-        );
-        WIRE.with(|w| *w.borrow_mut() = Some(wire));
-        api::Server::new(Server).into_service().handle(req)
-    }))
+    api::Client::new(
+        "",
+        support::loopback(|req: api::Request| {
+            let wire = (
+                req.uri().to_string(),
+                req.headers().get("color").and_then(|v| v.to_str().ok()).map(String::from),
+                req.headers().get("cookie").and_then(|v| v.to_str().ok()).map(String::from),
+            );
+            WIRE.with(|w| *w.borrow_mut() = Some(wire));
+            api::Server::new(Server).into_service().handle(req)
+        }),
+    )
+    .unwrap()
 }
 
 fn arr() -> Vec<String> {

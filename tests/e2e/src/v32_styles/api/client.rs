@@ -2,1178 +2,395 @@
 use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
+    pub(super) base_url: String,
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
+    pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
+            .field("base_url", &self.base_url)
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
 impl Client {
-    pub fn new(transport: impl ::honig::Transport) -> Self {
-        Self {
+    /// Returns a client that sends each request to `base_url` and the path of its operation, through
+    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+    /// origin of the page, and a service in the same process needs no host.
+    ///
+    /// # Errors
+    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+    pub fn new(
+        base_url: impl Into<String>,
+        transport: impl ::honig::Transport,
+    ) -> Result<Self, ::honig::ClientError> {
+        Ok(Self {
+            base_url: ::honig::__private::base_url(base_url, true)?,
             transport: ::honig::__private::BoxTransport::new(transport),
-            credentials: ::honig::__private::Credentials::new(),
-        }
+            credentials: Credentials::new(),
+        })
     }
-    const WITH: &[(&str, &str)] = &[];
 }
 impl Client {
     pub async fn matrix_fs(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::matrix_fs::Params>,
     ) -> Result<ops::matrix_fs::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-f-s/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Matrix,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::MatrixFs,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::MatrixFs).await?;
+        let mut req = ops::matrix_fs::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::matrix_fs::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::matrix_fs::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn matrix_fa(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::matrix_fa::Params>,
     ) -> Result<ops::matrix_fa::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-f-a/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Matrix,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::MatrixFa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::MatrixFa).await?;
+        let mut req = ops::matrix_fa::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::matrix_fa::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::matrix_fa::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn matrix_fo(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::matrix_fo::Params>,
     ) -> Result<ops::matrix_fo::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-f-o/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Matrix,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::MatrixFo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::MatrixFo).await?;
+        let mut req = ops::matrix_fo::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::matrix_fo::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::matrix_fo::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn matrix_ta(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::matrix_ta::Params>,
     ) -> Result<ops::matrix_ta::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-t-a/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Matrix,
-                    explode: true,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::MatrixTa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::MatrixTa).await?;
+        let mut req = ops::matrix_ta::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::matrix_ta::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::matrix_ta::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn matrix_to(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::matrix_to::Params>,
     ) -> Result<ops::matrix_to::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-t-o/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Matrix,
-                    explode: true,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::MatrixTo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::MatrixTo).await?;
+        let mut req = ops::matrix_to::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::matrix_to::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::matrix_to::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn label_fs(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::label_fs::Params>,
     ) -> Result<ops::label_fs::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-f-s/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Label,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::LabelFs,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::LabelFs).await?;
+        let mut req = ops::label_fs::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::label_fs::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::label_fs::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn label_fa(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::label_fa::Params>,
     ) -> Result<ops::label_fa::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-f-a/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Label,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::LabelFa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::LabelFa).await?;
+        let mut req = ops::label_fa::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::label_fa::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::label_fa::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn label_fo(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::label_fo::Params>,
     ) -> Result<ops::label_fo::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-f-o/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Label,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::LabelFo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::LabelFo).await?;
+        let mut req = ops::label_fo::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::label_fo::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::label_fo::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn label_ta(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::label_ta::Params>,
     ) -> Result<ops::label_ta::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-t-a/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Label,
-                    explode: true,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::LabelTa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::LabelTa).await?;
+        let mut req = ops::label_ta::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::label_ta::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::label_ta::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn label_to(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::label_to::Params>,
     ) -> Result<ops::label_to::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-t-o/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Label,
-                    explode: true,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::LabelTo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::LabelTo).await?;
+        let mut req = ops::label_to::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::label_to::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::label_to::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn simple_fa(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::simple_fa::Params>,
     ) -> Result<ops::simple_fa::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/simple-f-a/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::SimpleFa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::SimpleFa).await?;
+        let mut req = ops::simple_fa::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::simple_fa::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::simple_fa::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn simple_fo(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::simple_fo::Params>,
     ) -> Result<ops::simple_fo::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/simple-f-o/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::SimpleFo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::SimpleFo).await?;
+        let mut req = ops::simple_fo::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::simple_fo::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::simple_fo::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn simple_ta(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::simple_ta::Params>,
     ) -> Result<ops::simple_ta::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/simple-t-a/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Simple,
-                    explode: true,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::SimpleTa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::SimpleTa).await?;
+        let mut req = ops::simple_ta::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::simple_ta::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::simple_ta::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn simple_to(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::simple_to::Params>,
     ) -> Result<ops::simple_to::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/simple-t-o/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "color",
-                &p.color,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::Simple,
-                    explode: true,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::SimpleTo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::SimpleTo).await?;
+        let mut req = ops::simple_to::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::simple_to::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::simple_to::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn form_fa(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::form_fa::Params>,
     ) -> Result<ops::form_fa::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-f-a");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Form,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::FormFa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::FormFa).await?;
+        let mut req = ops::form_fa::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::form_fa::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::form_fa::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn form_fo(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::form_fo::Params>,
     ) -> Result<ops::form_fo::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-f-o");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Form,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::FormFo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::FormFo).await?;
+        let mut req = ops::form_fo::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::form_fo::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::form_fo::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn form_ta(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::form_ta::Params>,
     ) -> Result<ops::form_ta::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-t-a");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc::FORM,
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::FormTa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::FormTa).await?;
+        let mut req = ops::form_ta::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::form_ta::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::form_ta::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn form_to(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::form_to::Params>,
     ) -> Result<ops::form_to::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-t-o");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc::FORM,
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::FormTo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::FormTo).await?;
+        let mut req = ops::form_to::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::form_to::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::form_to::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn space_fa(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::space_fa::Params>,
     ) -> Result<ops::space_fa::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/space-f-a");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::SpaceDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::SpaceFa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::SpaceFa).await?;
+        let mut req = ops::space_fa::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::space_fa::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::space_fa::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn space_fo(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::space_fo::Params>,
     ) -> Result<ops::space_fo::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/space-f-o");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::SpaceDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::SpaceFo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::SpaceFo).await?;
+        let mut req = ops::space_fo::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::space_fo::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::space_fo::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn pipe_fa(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::pipe_fa::Params>,
     ) -> Result<ops::pipe_fa::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/pipe-f-a");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::PipeDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::PipeFa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::PipeFa).await?;
+        let mut req = ops::pipe_fa::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::pipe_fa::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::pipe_fa::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn pipe_fo(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::pipe_fo::Params>,
     ) -> Result<ops::pipe_fo::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/pipe-f-o");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::PipeDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::PipeFo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::PipeFo).await?;
+        let mut req = ops::pipe_fo::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::pipe_fo::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::pipe_fo::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn deep_o(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::deep_o::Params>,
     ) -> Result<ops::deep_o::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/deep-o");
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::DeepObject,
-                explode: true,
-                allow_reserved: false,
-            },
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::DeepO,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::DeepO).await?;
+        let mut req = ops::deep_o::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::deep_o::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::deep_o::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn header_fa(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::header_fa::Params>,
     ) -> Result<ops::header_fa::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/header-f-a");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.color,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut req, "color", h)?;
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::HeaderFa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::HeaderFa).await?;
+        let mut req = ops::header_fa::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::header_fa::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::header_fa::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn header_fo(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::header_fo::Params>,
     ) -> Result<ops::header_fo::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/header-f-o");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.color,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut req, "color", h)?;
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::HeaderFo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::HeaderFo).await?;
+        let mut req = ops::header_fo::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::header_fo::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::header_fo::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn header_ta(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::header_ta::Params>,
     ) -> Result<ops::header_ta::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/header-t-a");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Simple,
-                explode: true,
-                allow_reserved: false,
-            },
-        )? {
-            ::honig::Message::set_header(&mut req, "color", h)?;
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::HeaderTa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::HeaderTa).await?;
+        let mut req = ops::header_ta::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::header_ta::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::header_ta::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn header_to(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::header_to::Params>,
     ) -> Result<ops::header_to::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/header-t-o");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Simple,
-                explode: true,
-                allow_reserved: false,
-            },
-        )? {
-            ::honig::Message::set_header(&mut req, "color", h)?;
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::HeaderTo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::HeaderTo).await?;
+        let mut req = ops::header_to::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::header_to::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::header_to::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn cookie_ta(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::cookie_ta::Params>,
     ) -> Result<ops::cookie_ta::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/cookie-t-a");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        let mut cookies: Vec<String> = Vec::new();
-        ::honig::__private::encode_cookie(
-            &mut cookies,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Cookie,
-                explode: true,
-                allow_reserved: false,
-            },
-        )?;
-        ::honig::__private::set_cookies(&mut req, cookies)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::CookieTa,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::CookieTa).await?;
+        let mut req = ops::cookie_ta::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::cookie_ta::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::cookie_ta::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn cookie_to(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::cookie_to::Params>,
     ) -> Result<ops::cookie_to::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/cookie-t-o");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        let mut cookies: Vec<String> = Vec::new();
-        ::honig::__private::encode_cookie(
-            &mut cookies,
-            "color",
-            &p.color,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Cookie,
-                explode: true,
-                allow_reserved: false,
-            },
-        )?;
-        ::honig::__private::set_cookies(&mut req, cookies)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::CookieTo,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::CookieTo).await?;
+        let mut req = ops::cookie_to::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::cookie_to::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::cookie_to::decode_response(resp.map(|body| body.into_parts().0))
+    }
+}
+/// The credentials that the client sends, by security scheme.
+#[derive(Clone, Default)]
+pub struct Credentials {
+    pub(super) values: ::honig::__private::Credentials<ops::Operation>,
+}
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials").finish_non_exhaustive()
+    }
+}
+impl Credentials {
+    /// Returns no credentials.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub(super) const WITH: &[(&str, &str)] = &[];
+    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+    /// gives it for `operation`.
+    pub(super) async fn resolve(
+        &self,
+        requirements: &[&[::honig::__private::Requirement]],
+        operation: ops::Operation,
+    ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+        Ok(
+            match ::honig::__private::resolve_auth(
+                    &self.values,
+                    requirements,
+                    Self::WITH,
+                    operation,
+                )
+                .await?
+            {
+                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                std::borrow::Cow::Owned(values) => {
+                    std::borrow::Cow::Owned(Self { values })
+                }
+            },
+        )
     }
 }

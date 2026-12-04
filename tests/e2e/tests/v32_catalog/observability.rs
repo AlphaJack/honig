@@ -14,7 +14,7 @@ use crate::wide_events::recorded;
 #[tokio::test]
 async fn every_request_has_one_wide_event() {
     let service = api::Server::new(Shop::default()).into_service();
-    let client = api::Client::new(service).with_bearer("secret");
+    let client = api::Client::new("", service).unwrap().with_bearer("secret");
     let (_, records) =
         recorded(async move { client.get_product(ops::get_product::Params::new(7)).await.unwrap() }).await;
     assert_eq!(records.len(), 1, "{records:?}");
@@ -37,7 +37,7 @@ async fn a_layer_adds_a_field_to_the_event() {
     let service = api::Server::new(Shop::default())
         .operation_layer(tower::util::MapRequestLayer::new(record_tenant))
         .into_service();
-    let client = api::Client::new(service).with_bearer("secret");
+    let client = api::Client::new("", service).unwrap().with_bearer("secret");
     let (_, records) =
         recorded(async move { client.get_product(ops::get_product::Params::new(7)).await.unwrap() }).await;
     assert_eq!(records[0]["tenant"], "none");
@@ -83,11 +83,17 @@ async fn a_request_continues_the_callers_trace() {
             Ok::<_, api::ApiError>(req)
         }))
         .into_service();
-    let client = api::Client::new(crate::support::loopback(move |req: api::Request| {
-        assert!(req.headers().get("traceparent").and_then(|v| v.to_str().ok()).is_some_and(|p| p.starts_with("00-")));
-        // Under a root span of its own as a server on another host is. Only the header links the two.
-        service.handle(req).instrument(tracing::info_span!(parent: None, "elsewhere"))
-    }))
+    let client = api::Client::new(
+        "",
+        crate::support::loopback(move |req: api::Request| {
+            assert!(
+                req.headers().get("traceparent").and_then(|v| v.to_str().ok()).is_some_and(|p| p.starts_with("00-"))
+            );
+            // Under a root span of its own as a server on another host is. Only the header links the two.
+            service.handle(req).instrument(tracing::info_span!(parent: None, "elsewhere"))
+        }),
+    )
+    .unwrap()
     .with_bearer("secret");
     let (sender, _) = recorded(async {
         let checkout = tracing::info_span!("checkout");
@@ -131,7 +137,7 @@ async fn the_event_records_the_reason_and_the_body_of_a_refusal() {
         Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("expired session")))
     });
     let service = api::Server::new(Shop::default()).operation_layer(refusing).into_service();
-    let client = api::Client::new(service).with_bearer("secret");
+    let client = api::Client::new("", service).unwrap().with_bearer("secret");
     let (_, records) =
         recorded(async move { client.get_product(ops::get_product::Params::new(7)).await.unwrap_err() }).await;
     assert_eq!(records[0]["error.type"], "unauthorized");

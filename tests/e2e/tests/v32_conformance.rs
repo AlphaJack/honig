@@ -181,7 +181,7 @@ async fn set_cookie_values_go_on_separate_lines_and_come_back_whole() {
     let lines: Vec<&str> = r.headers().get_all("set-cookie").iter().map(|v| v.to_str().unwrap()).collect();
     assert_eq!(lines, ["a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT", "b=2"]);
     let service = api::Server::new(Server).into_service();
-    let client = api::Client::new(service).with_cookie_key("s");
+    let client = api::Client::new("", service).unwrap().with_cookie_key("s");
     let resp = client.cookies().await.expect("204");
     let ops::cookies::Response::NoContent { set_cookie } = resp;
     let cookies = set_cookie.expect("cookies");
@@ -211,10 +211,14 @@ async fn multipart_parts_get_the_default_content_types_in_schema_order() {
     use std::sync::Mutex;
     static BODY: Mutex<String> = Mutex::new(String::new());
     let service = api::Server::new(Server).into_service();
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        *BODY.lock().unwrap() = String::from_utf8_lossy(req.body().bytes()).into_owned();
-        service.handle(req)
-    }))
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            *BODY.lock().unwrap() = String::from_utf8_lossy(req.body().bytes()).into_owned();
+            service.handle(req)
+        }),
+    )
+    .unwrap()
     .with_bearer("t");
     let body = serde_json::from_value(serde_json::json!({"name": "n", "count": 3, "meta": {"x": 1}})).expect("body");
     client.upload(ops::upload::Params { body }).await.expect("204");
@@ -236,7 +240,7 @@ async fn multipart_parts_get_the_default_content_types_in_schema_order() {
 #[tokio::test]
 async fn the_client_reads_a_status_range_with_its_actual_status() {
     let service = api::Server::new(Server).into_service();
-    let client = api::Client::new(service).with_bearer("t");
+    let client = api::Client::new("", service).unwrap().with_bearer("t");
     let got = client.get_item(ops::get_item::Params::new("1")).await;
     assert_eq!(
         got.ok(),
@@ -245,12 +249,16 @@ async fn the_client_reads_a_status_range_with_its_actual_status() {
             body: "x".to_owned()
         })
     );
-    let missing = api::Client::new(support::loopback(|_| {
-        let mut r = new_response(404);
-        r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
-        *r.body_mut() = Body::from(b"{}".to_vec());
-        std::future::ready(r)
-    }))
+    let missing = api::Client::new(
+        "",
+        support::loopback(|_| {
+            let mut r = new_response(404);
+            r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+            *r.body_mut() = Body::from(b"{}".to_vec());
+            std::future::ready(r)
+        }),
+    )
+    .unwrap()
     .with_bearer("t");
     let got = missing.get_item(ops::get_item::Params::new("1")).await;
     assert_eq!(
@@ -266,7 +274,7 @@ async fn the_client_reads_a_status_range_with_its_actual_status() {
 #[tokio::test]
 async fn into_result_of_a_status_range_keeps_the_status() {
     let service = api::Server::new(Server).into_service();
-    let client = api::Client::new(service);
+    let client = api::Client::new("", service).unwrap();
     let got = client.ping().await.and_then(ops::ping::Response::into_result);
     assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted }));
 }
