@@ -37,7 +37,7 @@ pub(crate) fn is_http_date(text: &str) -> bool {
     let Some(month) = MONTHS.iter().position(|m| *m == month).and_then(|m| i64::try_from(m).ok()) else {
         return false;
     };
-    let Some([h, m, s]) = parts::<CLOCK_FIELDS>(clock, ':').and_then(two_digits) else { return false };
+    let Some([h, m, s]) = fields::<CLOCK_FIELDS>(clock) else { return false };
     days_in_month(year, month + 1).is_some_and(|days| (1..=days).contains(&day))
         && h < DAY_HOURS
         && m < HOUR_MINUTES
@@ -78,16 +78,23 @@ fn asctime(text: &str) -> Option<(i64, &str, i64, &str)> {
 
 /// Splits `text` at `sep` into exactly `N` pieces.
 fn parts<const N: usize>(text: &str, sep: char) -> Option<[&str; N]> {
-    text.split(sep).collect::<Vec<_>>().try_into().ok()
+    let mut split = text.split(sep);
+    let mut out = [""; N];
+    for o in &mut out {
+        *o = split.next()?;
+    }
+    split.next().is_none().then_some(out)
 }
 
-/// Returns two-digit pieces as numbers.
-fn two_digits<const N: usize>(pieces: [&str; N]) -> Option<[i64; N]> {
+/// Returns `N` two-digit numbers between colons.
+pub(crate) fn fields<const N: usize>(text: &str) -> Option<[i64; N]> {
+    let mut parts = text.split(':');
     let mut out = [0; N];
-    for (o, p) in out.iter_mut().zip(pieces) {
-        *o = digits(p, 2)?;
+    for o in &mut out {
+        let part = parts.next()?;
+        *o = digits(part, 2)?;
     }
-    Some(out)
+    parts.next().is_none().then_some(out)
 }
 
 /// Returns `text` as a number when it is `len` ASCII digits.

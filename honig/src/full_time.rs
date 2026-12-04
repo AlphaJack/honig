@@ -1,6 +1,6 @@
 //! `format: time`: RFC 3339 `full-time`, with its offset and its leap second.
 
-use crate::http_date::{CLOCK_FIELDS, DAY_HOURS, HOUR_MINUTES, MINUTE_SECONDS};
+use crate::http_date::{CLOCK_FIELDS, DAY_HOURS, HOUR_MINUTES, MINUTE_SECONDS, fields};
 
 /// The last minute of a UTC day: the only one a leap second may end.
 const LAST_MINUTE: i64 = DAY_HOURS * HOUR_MINUTES - 1;
@@ -143,20 +143,6 @@ fn split_offset(text: &str) -> Option<(&str, i64)> {
     let sign = if offset.starts_with('-') { -1 } else { 1 };
     let [h, m] = offset.get(1..).and_then(fields::<2>)?;
     (h < DAY_HOURS && m < HOUR_MINUTES).then_some((clock, sign * (h * HOUR_MINUTES + m)))
-}
-
-/// Returns `N` two-digit numbers between colons.
-fn fields<const N: usize>(text: &str) -> Option<[i64; N]> {
-    let mut parts = text.split(':');
-    let mut out = [0; N];
-    for o in &mut out {
-        let p = parts.next()?;
-        if p.len() != 2 || !p.bytes().all(|b| b.is_ascii_digit()) {
-            return None;
-        }
-        *o = p.parse().ok()?;
-    }
-    parts.next().is_none().then_some(out)
 }
 
 #[cfg(test)]
