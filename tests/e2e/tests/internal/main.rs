@@ -5,6 +5,7 @@ use honig::__private::new_request;
 use honig::Body;
 use honig::http::HeaderValue;
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -132,4 +133,22 @@ async fn a_token_without_the_scope_cannot_import() {
     let shop = Shop::default().with_staff_token("read", "ann", &[StaffScope::CatalogRead]);
     let refused = api::Server::new(shop).into_service().handle(req).await;
     assert_eq!(refused.status(), 403);
+}
+
+/// The page `tutorial-server.md` shows the body and the status of a product whose SKU breaks the `pattern`.
+#[tokio::test]
+async fn the_tutorial_shows_the_answer_to_a_wrong_sku() {
+    let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("docs").join("book").join("src");
+    let page = std::fs::read_to_string(page.join("tutorial-server.md")).unwrap();
+    let mut shown = page.lines().skip_while(|line| !line.starts_with(r#"{"message":"/body/sku"#));
+    let (body, status) = (shown.next().unwrap(), shown.next().unwrap());
+    let mut req = new_request("POST", "/products".to_owned(), vec![]).unwrap();
+    req.headers_mut().append("authorization", HeaderValue::from_static("Bearer secret"));
+    req.headers_mut().append("content-type", HeaderValue::from_static("application/json"));
+    *req.body_mut() = Body::from(r#"{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}"#.as_bytes().to_vec());
+    let shop = Shop::default().with_staff_token("secret", "ann", &[StaffScope::CatalogWrite]);
+    let answer = api::Server::new(shop).into_service().handle(req).await;
+    assert_eq!(answer.status().as_str(), status);
+    let printed = answer.into_body().collect().await.unwrap();
+    assert_eq!(std::str::from_utf8(&printed).unwrap(), body);
 }
