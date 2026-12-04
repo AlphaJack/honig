@@ -2581,6 +2581,21 @@ fn a_check_type_in_an_all_of_member_is_named_after_it() {
     assert!(!types.contains("pub struct Not"), "{types}");
 }
 
+/// The default of an optional enum query parameter refers to `types`, which the client then imports.
+#[test]
+fn the_client_imports_the_types_of_an_optional_enum_default() {
+    let sort = json!({"name": "sort", "in": "query", "schema": {"type": ["string", "null"], "enum": ["asc", "desc", null], "default": "asc"}});
+    let doc = common::spec(
+        "3.2.0",
+        &json!({"/catalog": {"get": {"parameters": [sort], "responses": {"204": {"description": "ok"}}}}}),
+        &json!({}),
+    );
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+    let client = common::file(&files, "client.rs");
+    assert!(client.contains("types::GetCatalogSort::Asc"), "{client}");
+    assert!(client.contains("use super::types;"), "{client}");
+}
+
 /// One implementation of JSON Schema: the generated types. `generate` judges no example; the generated test decodes
 /// each through its type, which refuses one that breaks its schema.
 #[test]
