@@ -250,30 +250,10 @@ fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet
         }
     }
     let items = groups.into_iter().flatten();
-    let url = format!("serving on http://{{addr}}{base}");
-    let mut file: syn::File = syn::parse_quote! {
-        use crate::api::{self, operations as ops};
-
-        /// Serves the API at `addr`.
-        pub async fn serve(addr: &str) -> std::io::Result<()> {
-            let listener = tokio::net::TcpListener::bind(addr).await?;
-            println!(#url);
-            let service = api::Server::new(MyApi { db: Db }).into_service();
-            let router = axum::Router::new().fallback_service(service);
-            axum::serve(listener, router).await
-        }
-
-        /// The state that the handlers share: each one reaches the database as `self.db`.
-        struct MyApi {
-            db: Db,
-        }
-
-        struct Db;
-
-        impl api::Api for MyApi {
-            #(#items)*
-        }
-    };
+    let mut file = fill(
+        include_str!("template/server.rs"),
+        &[("items", quote::quote!(#(#items)*).to_string()), ("base", base.to_owned())],
+    );
     Paths::of(server, roots).visit_file_mut(&mut file);
     space_items(&unparse(file))
 }
@@ -302,43 +282,19 @@ fn space_items(code: &str) -> String {
 /// Returns `main.rs`: it declares the modules, and with `serve` as its first argument it serves the API, else it calls
 /// it once with the client.
 fn main_code(served: bool, called: bool) -> String {
-    let serve = quote::quote!(server::serve("127.0.0.1:3000").await?;);
-    let call = quote::quote!(client::run("127.0.0.1:3000").await?;);
+    let serve = "server::serve(\"127.0.0.1:3000\").await?;";
+    let call = "client::run(\"127.0.0.1:3000\").await?;";
     let (modules, run, doc) = match (served, called) {
         (true, true) => (
-            quote::quote!(
-                mod client;
-                mod server;
-            ),
-            quote::quote!(if std::env::args().nth(1).as_deref() == Some("serve") { #serve } else { #call }),
-            " `cargo run -- serve` serves the API, then `cargo run` in another terminal calls it once.",
+            "mod client;\nmod server;",
+            format!("if std::env::args().nth(1).as_deref() == Some(\"serve\") {{ {serve} }} else {{ {call} }}"),
+            "`cargo run -- serve` serves the API, then `cargo run` in another terminal calls it once.",
         ),
-        (true, false) => (
-            quote::quote!(
-                mod server;
-            ),
-            serve,
-            " Serves the API on port 3000.",
-        ),
-        (false, _) => (
-            quote::quote!(
-                mod client;
-            ),
-            call,
-            " Calls the API on port 3000 once.",
-        ),
+        (true, false) => ("mod server;", serve.to_owned(), "Serves the API on port 3000."),
+        (false, _) => ("mod client;", call.to_owned(), "Calls the API on port 3000 once."),
     };
-    unparse(syn::parse_quote! {
-        mod api;
-        #modules
-
-        #[doc = #doc]
-        #[tokio::main]
-        async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-            #run
-            Ok(())
-        }
-    })
+    let parts = [("modules", modules.to_owned()), ("run", run), ("doc", doc.to_owned())];
+    unparse(fill(include_str!("template/main.rs"), &parts))
 }
 
 /// The operation that a client calls as an example: the first that needs no parameter, else the first. Its name, the
@@ -445,37 +401,27 @@ fn client_code(client: &syn::File, operations: &syn::File, base: &str, blocking:
         Some(c) => (quote::quote!(, "secret"), quote::quote!(, key: &str), quote::quote!(.#c(key))),
         None => (TokenStream::new(), TokenStream::new(), TokenStream::new()),
     };
-    let url = format!("http://{{addr}}{base}");
     // `ureq` without `reqwest`: a blocking transport. Its future completes in one poll, so the same `async` code runs.
-    let transport = if blocking { quote::quote!(honig::UreqTransport) } else { quote::quote!(honig::ReqwestTransport) };
-    let doc = format!(" Calls `{op}`, an example operation: its success prints the body, any other response fails.");
-    unparse(syn::parse_quote! {
-        use crate::api::{self, operations as ops};
+    let transport = if blocking { "honig::UreqTransport" } else { "honig::ReqwestTransport" };
+    let parts = [
+        ("key_arg", key_arg.to_string()),
+        ("key_param", key_param.to_string()),
+        ("with_key", with_key.to_string()),
+        ("transport", transport.to_owned()),
+        ("base", base.to_owned()),
+        ("op", op.to_string()),
+        ("params", params.map(|p| p.to_string()).unwrap_or_default()),
+        ("arms", arms.to_string()),
+    ];
+    unparse(fill(include_str!("template/client.rs"), &parts))
+}
 
-        /// Any error of a call: a failed call, or a response that is not the success.
-        type Failure = Box<dyn std::error::Error + Send + Sync>;
-
-        /// Connects to the API at `addr` and calls one operation.
-        pub async fn run(addr: &str) -> Result<(), Failure> {
-            let client = connect(addr #key_arg)?;
-            #op(&client).await
-        }
-
-
-        /// Connects to the API at `addr` with the credential `key`.
-        fn connect(addr: &str #key_param) -> Result<api::Client, api::ClientError> {
-            let transport = #transport::new(format!(#url))?;
-            Ok(api::Client::new(transport) #with_key)
-        }
-
-        #[doc = #doc]
-        async fn #op(client: &api::Client) -> Result<(), Failure> {
-            match client.#op(#params).await? {
-                #arms
-            }
-            Ok(())
-        }
-    })
+/// Returns a template of `template/` with each `/*part*/` and `__part__` replaced by its code.
+fn fill(template: &str, parts: &[(&str, String)]) -> syn::File {
+    let code = parts.iter().fold(template.to_owned(), |code, (part, with)| {
+        code.replace(&format!("/*{part}*/"), with).replace(&format!("__{part}__"), with)
+    });
+    syn::parse_file(&code).expect("a filled template parses")
 }
 
 /// Prints the items of `file` with a blank line between them, as prettyplease prints them one after the other. A run
