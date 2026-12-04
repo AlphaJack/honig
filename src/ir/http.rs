@@ -470,7 +470,7 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
 /// URL without the scheme. Names still equal are numbered in the sorted order of their URLs, and each numbered one
 /// warns.
 fn name_servers(b: &mut Builder<'_>, servers: &mut [crate::ir::Server], ptr: &str) {
-    let key = |s: &crate::ir::Server| s.name.as_deref().map(|n| Name::new(n).key());
+    let key = |s: &crate::ir::Server| s.name.as_deref().map(Name::new).map(|n| n.key());
     let keys: Vec<_> = servers.iter().map(key).collect();
     for s in servers.iter_mut() {
         if s.name.is_none() || keys.iter().filter(|k| **k == key(s)).count() > 1 {
