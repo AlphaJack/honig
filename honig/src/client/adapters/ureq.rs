@@ -11,6 +11,9 @@ const CHUNK: usize = 16 << 10;
 
 /// Blocking `ureq` transport: `api::Client::new(api::UreqTransport::new("https://api.example.com")?)`,
 /// then `api::block_on(client.some_operation(params))`. Each call blocks its thread.
+///
+/// TLS comes from your own `ureq` dependency: honig turns off its default features, so cargo adds the ones that your
+/// crate turns on. With none of `rustls` or `native-tls` every `https` request fails.
 #[derive(Debug, Clone)]
 pub struct UreqTransport {
     /// The underlying agent. Configure timeouts, proxies, TLS and middleware on it. Error statuses come back as

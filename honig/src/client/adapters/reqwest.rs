@@ -26,6 +26,9 @@ impl Execute for reqwest::Client {
 }
 
 /// `reqwest` transport: `api::Client::new(api::ReqwestTransport::new("https://api.example.com")?)`.
+///
+/// TLS comes from your own `reqwest` dependency: honig turns off its default features, so cargo adds the ones that
+/// your crate turns on. With none of `rustls` or `native-tls` every `https` request fails.
 #[derive(Debug, Clone)]
 pub struct ReqwestTransport<C = reqwest::Client> {
     /// The underlying client. Configure timeouts, proxies, TLS or the middleware stack on it.
