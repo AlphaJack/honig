@@ -125,7 +125,7 @@ fn operation_enum(name: &str, ops: &[&Operation], aliases: &[(&str, &str)]) -> T
     }
 }
 
-/// Returns `error_response` of `Api` or `Webhooks`: how the API answers a request that the server refuses itself.
+/// Returns `error_response` of `Api` or `webhooks::Api`: how the API answers a request that the server refuses itself.
 /// Where every error body of the description is one that the server fills by name (RFC 9457 `problem+json`, a text
 /// message), it has a default. Otherwise your impl writes it.
 fn error_response_method(rejection: &TokenStream, filled: bool) -> TokenStream {
@@ -233,7 +233,7 @@ fn webhook_route(found: &[TokenStream]) -> TokenStream {
     }
 }
 
-/// Returns the `Webhooks` trait and the server of each webhook or callback when the description declares any.
+/// Returns the `webhooks` module: its `Api` trait and the server of each webhook or callback when the description declares any.
 fn webhooks(
     api: &Api,
     space: &Space<'_>,

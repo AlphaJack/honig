@@ -174,7 +174,7 @@ fn the_webhook_side_is_a_module_with_the_names_of_the_main_side() {
     for item in ["pubmodwebhooks{", "pubtraitApi:", "pubenumWebhook{", "pubfnserve<A:Api>", "pubtypeContext<'a>"] {
         assert!(server.matches(item).count() >= 1, "{item} in {server}");
     }
-    assert!(!server.contains("WebhookContext") && !server.contains("traitWebhooks"), "{server}");
+    assert_eq!(server.matches("pubtraitApi:").count(), 2, "one `Api` per side: {server}");
 }
 
 /// A `false` or `null` default of a parameter is built at once (`or`), one that allocates only when it is missing
