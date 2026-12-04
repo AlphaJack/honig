@@ -344,7 +344,8 @@ impl Blob {
     }
 
     /// Returns the same body with its media type, such as `image/png`. It goes out as the `Content-Type` of a body that
-    /// the description declares as a range it fits (`image/*`).
+    /// the description declares as a range it fits (`image/*`). A type outside that range goes out as
+    /// `application/octet-stream`. A client gets the type back with [`Blob::media`].
     #[must_use]
     pub fn with_media(mut self, media: impl Into<Cow<'static, str>>) -> Self {
         self.media = Some(media.into());

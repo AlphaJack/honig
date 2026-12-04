@@ -25,7 +25,7 @@ The catalog serves the photo of a product in the format of its upload:
 {{#include ../../../examples/shop/src/internal.rs:download}}
 ```
 
-`image/*` is a media range with no single type to send, so the blob states its type: set it with `Blob::with_media`. The response goes out with that type when it fits the range and with `application/octet-stream` otherwise. A client gets the type back with `Blob::media`.
+`image/*` is a media range with no single type to send, so the blob states its type with [`Blob::with_media`](https://docs.rs/honig/latest/honig/struct.Blob.html#method.with_media).
 
 ## Receive an upload
 
