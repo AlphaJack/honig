@@ -518,3 +518,21 @@ async fn one_tower_layer_serves_any_api() {
     let seen: Vec<(&str, u32)> = counts.lock().unwrap().iter().map(|(k, v)| (*k, *v)).collect();
     assert_eq!(seen, [("list_orders", 1), ("list_products", 1)]);
 }
+
+/// An operation layer finds three entries in the extensions of a request: the operation, what the server matched and
+/// the alternative of `security` that passed. The wide event rides in what the server matched, so the table of the
+/// extensions keeps its first size.
+#[tokio::test]
+async fn an_operation_layer_finds_three_extensions() {
+    let seen = Arc::new(Mutex::new(None));
+    let record = Arc::clone(&seen);
+    let layer = tower::filter::FilterLayer::new(move |req: api::Request| {
+        *record.lock().unwrap() = Some(req.extensions().len());
+        Ok::<_, api::ApiError>(req)
+    });
+    let service = api::Server::new(Shop::default()).operation_layer(layer).into_service();
+    let mut req = new_request("GET", "/api/internal/v1/products".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::AUTHORIZATION, HeaderValue::from_static("Bearer secret"));
+    assert_eq!(service.handle(req).await.status(), StatusCode::OK);
+    assert_eq!(*seen.lock().unwrap(), Some(3));
+}
