@@ -384,27 +384,12 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
 /// Returns `#[derive(...)]` for the extra derives in the settings of `def` (`*` and its
 /// name). Those that the generator already derives for its kind are left out.
 fn extra_derives(def: &TypeDef, derives: &[(String, Vec<String>)]) -> Option<TokenStream> {
-    let builtin: &[&str] = match &def.kind {
-        Kind::Struct(_) | Kind::Newtype(_) => {
-            &["Debug", "Clone", "PartialEq", "Eq", "Default", "Serialize", "Deserialize"]
-        }
-        Kind::StrEnum(_) | Kind::IntEnum(_) => {
-            &["Debug", "Clone", "Copy", "PartialEq", "Eq", "Hash", "PartialOrd", "Ord", "Serialize", "Deserialize"]
-        }
-        Kind::Union(_) => &["Debug", "Clone", "PartialEq", "Eq", "Serialize", "Deserialize"],
-        Kind::Const(_) => &[
-            "Debug",
-            "Clone",
-            "Copy",
-            "PartialEq",
-            "Eq",
-            "Hash",
-            "PartialOrd",
-            "Ord",
-            "Default",
-            "Serialize",
-            "Deserialize",
-        ],
+    let serde = ["Serialize", "Deserialize"];
+    let builtin: Vec<&str> = match &def.kind {
+        Kind::Struct(_) | Kind::Newtype(_) => [&["Debug", "Clone", "PartialEq", "Eq", "Default"][..], &serde].concat(),
+        Kind::StrEnum(_) | Kind::IntEnum(_) => [&enums::PLAIN[..], &serde].concat(),
+        Kind::Union(_) => [&["Debug", "Clone", "PartialEq", "Eq"][..], &serde].concat(),
+        Kind::Const(_) => [&enums::PLAIN[..], &["Default"], &serde].concat(),
         Kind::Alias(_) | Kind::Checked(_) | Kind::Pending => return None,
     };
     let mut paths: Vec<&str> = vec![];
@@ -1017,9 +1002,10 @@ fn int_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &TypeDef, valu
     } else {
         (TokenStream::new(), TokenStream::new(), quote!(_ => Err(::honig::BuildError::value(#allowed.to_owned())),))
     };
+    let plain = enums::plain();
     items.push(quote! {
         #doc
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[derive(#(#plain),*)]
         pub enum #n {
             #(#names,)*
             #unknown
@@ -1325,9 +1311,10 @@ fn constant(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &TypeDef, valu
         serde_json::Value::Array(_) | serde_json::Value::Object(_) => return structured_constant(items, def, value),
         serde_json::Value::Null => return,
     };
+    let plain = enums::plain();
     items.push(quote! {
         #doc
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+        #[derive(#(#plain,)* Default)]
         pub struct #n;
         impl #n {
             pub const VALUE: #ty = #v;
@@ -1342,9 +1329,10 @@ fn structured_constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serd
     let n = type_ident(&def.name);
     let doc = doc_opt(def.doc.as_deref());
     let json = super::syntax::json_tokens(value);
+    let plain = enums::plain();
     items.push(quote! {
         #doc
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+        #[derive(#(#plain,)* Default)]
         pub struct #n;
         impl #n {
             /// The one value of this type.

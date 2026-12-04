@@ -30,9 +30,10 @@ pub(super) fn str_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &Ty
     by_wire.sort_by(|a, b| a.wire.cmp(&b.wire));
     let names: Vec<_> = by_wire.iter().map(|v| pascal_ident(&v.name)).collect();
     let wires: Vec<_> = by_wire.iter().map(|v| lit(&v.wire)).collect();
+    let plain = plain();
     items.push(quote! {
         #doc
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[derive(#(#plain),*)]
         pub enum #n {
             #(#variants)*
         }
@@ -855,6 +856,14 @@ pub(super) mod rtkind {
 pub(super) fn one_of(values: impl Iterator<Item = String>) -> String {
     let allowed = values.map(|v| format!("`{v}`")).collect::<Vec<_>>().join(", ");
     format!("is not one of {allowed}")
+}
+
+/// The derives of a fieldless enum or a constant: a value of either carries no data, so it has every comparison.
+pub(super) const PLAIN: [&str; 8] = ["Debug", "Clone", "Copy", "PartialEq", "Eq", "Hash", "PartialOrd", "Ord"];
+
+/// The idents of [`PLAIN`], for `#[derive(..)]`.
+pub(super) fn plain() -> impl Iterator<Item = proc_macro2::Ident> {
+    PLAIN.iter().map(|d| quote::format_ident!("{d}"))
 }
 
 #[cfg(test)]
