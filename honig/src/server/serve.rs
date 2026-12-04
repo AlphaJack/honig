@@ -189,7 +189,7 @@ pub type StepFuture<'r> = std::pin::Pin<Box<dyn Future<Output = Result<Response,
 /// not once per operation.
 pub trait OpSteps<C, Id>: Sync {
     /// Returns the steps for one request from what it carries, who sent it and its context.
-    fn run<'r>(&'r self, incoming: Incoming<'r>, security: C, ctx: &'r Context<'r, Id>) -> StepFuture<'r>;
+    fn run<'r>(&'r self, incoming: Incoming<'r>, security: C, ctx: &'r Context<Id>) -> StepFuture<'r>;
 }
 
 /// What the future of a handler resolves to in a box. [`Steps::call`] returns it.
@@ -203,7 +203,7 @@ pub struct Steps<'a, A, C, P, R, Id> {
     pub decode: for<'r> fn(Incoming<'r>) -> Result<P, Reason>,
     /// Runs your handler with who sent the request: the generated `Security` of the operation, or `()` for an
     /// operation without `security`.
-    pub call: for<'r> fn(&'r A, P, C, &'r Context<'r, Id>) -> HandlerFuture<'r, R>,
+    pub call: for<'r> fn(&'r A, P, C, &'r Context<Id>) -> HandlerFuture<'r, R>,
     /// Writes its response in the media type that `Accept` chose (an index in [`Op::produces`]).
     pub encode: fn(R, usize) -> Result<Response, crate::ClientError>,
 }
@@ -215,7 +215,7 @@ impl<A, C, P, R, Id> std::fmt::Debug for Steps<'_, A, C, P, R, Id> {
 }
 
 impl<A: Sync, C: Send + 'static, P: Send, R, Id: Send + Sync> OpSteps<C, Id> for Steps<'_, A, C, P, R, Id> {
-    fn run<'r>(&'r self, incoming: Incoming<'r>, security: C, ctx: &'r Context<'r, Id>) -> StepFuture<'r> {
+    fn run<'r>(&'r self, incoming: Incoming<'r>, security: C, ctx: &'r Context<Id>) -> StepFuture<'r> {
         Box::pin(async move {
             let media = incoming.media;
             // Decoding checks every keyword of the description: the handler gets only valid parameters.
@@ -268,8 +268,8 @@ pub async fn serve<C, Id: Operation>(
     // Before the body may move into the parameters; a streamed one counts as 0.
     event.received(request.body().len());
     let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
-    let request: &Request = request;
-    let ctx = Context::new(request, operation, matched.satisfied);
+    let ctx = Context::new(std::mem::take(request), operation, matched.satisfied);
+    let request = &ctx.request;
     let (body, stream) = match taken {
         Some(taken) => {
             let (bytes, stream) = taken.into_parts();

@@ -64,49 +64,49 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::Mtls>, ::honig::ApiError>> + Send;
     fn public(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::public::Response, ::honig::ApiError>> + Send;
     fn me(
         &self,
         security: ops::me::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::me::Response, ::honig::ApiError>> + Send;
     fn list_deals(
         &self,
         security: ops::list_deals::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::list_deals::Response, ::honig::ApiError>,
     > + Send;
     fn read(
         &self,
         security: ops::read::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::read::Response, ::honig::ApiError>> + Send;
     fn write(
         &self,
         security: ops::write::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::write::Response, ::honig::ApiError>> + Send;
     fn checkout(
         &self,
         security: ops::checkout::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::checkout::Response, ::honig::ApiError>> + Send;
     fn login(
         &self,
         security: ops::login::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::login::Response, ::honig::ApiError>> + Send;
     fn cert(
         &self,
         security: ops::cert::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::cert::Response, ::honig::ApiError>> + Send;
     fn oidc(
         &self,
         security: ops::oidc::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::oidc::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -125,7 +125,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {

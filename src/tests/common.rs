@@ -156,3 +156,10 @@ pub(crate) fn new_crate(spec: &Path, dir: &Path, name: &str, opts: &crate::emit:
     )
     .unwrap();
 }
+
+/// Generated text with all whitespace and trailing commas removed. So checks
+/// do not depend on where the printer breaks lines.
+pub(crate) fn squash(s: &str) -> String {
+    let s: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+    s.replace(",]", "]").replace(",)", ")").replace(",}", "}")
+}

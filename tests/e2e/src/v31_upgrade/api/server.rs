@@ -8,11 +8,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_file(
         &self,
         params: ops::get_file::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::get_file::Response, ::honig::ApiError>> + Send;
     fn admin(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::admin::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -24,7 +24,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

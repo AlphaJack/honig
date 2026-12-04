@@ -22,7 +22,7 @@ impl api::Api for SingleJar {
         &self,
         params: ops::get_product::Params,
         _: ops::get_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::get_product::Response, api::ApiError> {
         Ok(match params.product_id {
             7 => ops::get_product::Response::Ok { body: types::Jar::new(7, "Acacia honey").into(), etag: None },

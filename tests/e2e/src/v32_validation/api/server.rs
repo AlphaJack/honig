@@ -5,45 +5,45 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: Rejection) -> ::honig::Response;
     fn get_mode(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::get_mode::Response, ::honig::ApiError>> + Send;
     fn create_customer(
         &self,
         params: ops::create_customer::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::create_customer::Response, ::honig::ApiError>,
     > + Send;
     fn create_shipment(
         &self,
         params: ops::create_shipment::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::create_shipment::Response, ::honig::ApiError>,
     > + Send;
     fn login(
         &self,
         params: ops::login::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::login::Response, ::honig::ApiError>> + Send;
     fn add_customer(
         &self,
         params: ops::add_customer::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::add_customer::Response, ::honig::ApiError>,
     > + Send;
     fn add_closed(
         &self,
         params: ops::add_closed::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::add_closed::Response, ::honig::ApiError>,
     > + Send;
     fn add_badge(
         &self,
         params: ops::add_badge::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::add_badge::Response, ::honig::ApiError>,
     > + Send;
@@ -62,7 +62,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
     &::honig::ProblemSchema {

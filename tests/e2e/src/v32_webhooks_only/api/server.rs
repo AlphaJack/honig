@@ -18,7 +18,7 @@ pub mod webhooks {
         fn order_shipped(
             &self,
             params: ops::order_shipped::Params,
-            ctx: &Context<'_>,
+            ctx: &Context,
         ) -> impl Future<
             Output = Result<ops::order_shipped::Response, ::honig::ApiError>,
         > + Send;
@@ -45,7 +45,7 @@ pub mod webhooks {
             }
         }
     }
-    pub type Context<'a> = ::honig::Context<'a, Operation>;
+    pub type Context = ::honig::Context<Operation>;
     pub type Rejection = ::honig::Rejection<Operation>;
     impl<A: Api> ::honig::__private::Operations for Routes<A> {
         type Value = ();

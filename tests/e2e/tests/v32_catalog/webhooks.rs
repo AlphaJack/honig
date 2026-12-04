@@ -43,7 +43,7 @@ impl api::webhooks::Api for Inbox {
         &self,
         params: ops::export_ready::Params,
         _: ops::export_ready::Security<Self>,
-        _: &api::webhooks::Context<'_>,
+        _: &api::webhooks::Context,
     ) -> Result<ops::export_ready::Response, api::ApiError> {
         // A handler that panicked while it held the lock left the inbox half written: `500`, not a panic.
         let mut exports = self.exports.lock().map_err(|_| {

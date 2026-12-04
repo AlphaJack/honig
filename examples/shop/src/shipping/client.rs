@@ -224,4 +224,117 @@ impl Client {
             })
         }
     }
+    pub async fn get_shipment(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::get_shipment::Params>,
+    ) -> Result<ops::get_shipment::Response, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from("/shipments/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "id",
+                &p.id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        let query = Vec::new();
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        ::honig::Message::set_header(
+            &mut req,
+            "Accept",
+            match p.media {
+                ops::get_shipment::Media::Json => {
+                    "application/json, application/xml;q=0.9, text/plain;q=0.9"
+                }
+                ops::get_shipment::Media::Xml => {
+                    "application/xml, application/json;q=0.9, text/plain;q=0.9"
+                }
+                ops::get_shipment::Media::Plain => {
+                    "text/plain, application/json;q=0.9, application/xml;q=0.9"
+                }
+            },
+        )?;
+        ::honig::__private::apply_auth(
+                &mut req,
+                &self.credentials,
+                &[],
+                Self::WITH,
+                ops::Operation::GetShipment,
+            )
+            .await?;
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        let ct = ::honig::__private::content_type_of(&head.headers);
+        match status {
+            200 => {
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/json", "application/xml", "text/plain"],
+                )?;
+                Ok(
+                    ops::get_shipment::Response::Ok(
+                        Box::new(
+                            if ::honig::__private::media_matches(
+                                ct,
+                                "application/json",
+                            ) {
+                                ops::get_shipment::OkBody::Json(
+                                    ::honig::__private::json_decode(Some(status), &body)?,
+                                )
+                            } else if ::honig::__private::media_matches(
+                                ct,
+                                "application/xml",
+                            ) {
+                                ops::get_shipment::OkBody::Xml(
+                                    ::honig::__private::xml_decode(Some(status), &body)?,
+                                )
+                            } else if ::honig::__private::media_matches(
+                                ct,
+                                "text/plain",
+                            ) {
+                                ops::get_shipment::OkBody::Plain(
+                                    ::honig::__private::text_decode(Some(status), &body)?,
+                                )
+                            } else {
+                                ops::get_shipment::OkBody::Json(
+                                    ::honig::__private::json_decode(Some(status), &body)?,
+                                )
+                            },
+                        ),
+                    ),
+                )
+            }
+            404 => {
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/json", "application/xml"],
+                )?;
+                Ok(
+                    ops::get_shipment::Response::NotFound(
+                        if ::honig::__private::media_matches(ct, "application/json") {
+                            ::honig::__private::json_decode(Some(status), &body)?
+                        } else if ::honig::__private::media_matches(
+                            ct,
+                            "application/xml",
+                        ) {
+                            ::honig::__private::xml_decode(Some(status), &body)?
+                        } else {
+                            ::honig::__private::json_decode(Some(status), &body)?
+                        },
+                    ),
+                )
+            }
+            _ => {
+                Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                })
+            }
+        }
+    }
 }

@@ -94,7 +94,7 @@ impl api::Api for Customers {
     fn login(
         &self,
         p: ops::login::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::login::Response, api::ApiError>> + Send {
         // The request type has the password and no token; the response type the reverse.
         let types::LoginRequest { user, password: _ } = p.body;
@@ -103,21 +103,21 @@ impl api::Api for Customers {
     }
     fn get_mode(
         &self,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::get_mode::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::get_mode::Response::Ok(types::GetModeOk::On)))
     }
     fn create_shipment(
         &self,
         _: ops::create_shipment::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::create_shipment::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::create_shipment::Response::Created))
     }
     fn create_customer(
         &self,
         p: ops::create_customer::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::create_customer::Response, api::ApiError>> + Send {
         tracing::info!(tenant = "acme");
         std::future::ready(if p.body.name.as_str() == "Taken" {
@@ -130,21 +130,21 @@ impl api::Api for Customers {
     fn add_customer(
         &self,
         _: ops::add_customer::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::add_customer::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::add_customer::Response::Created))
     }
     fn add_badge(
         &self,
         _: ops::add_badge::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::add_badge::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::add_badge::Response::Created))
     }
     fn add_closed(
         &self,
         _: ops::add_closed::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::add_closed::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::add_closed::Response::Created))
     }

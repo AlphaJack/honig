@@ -69,21 +69,21 @@ where
     S: tracing::Subscriber + for<'a> LookupSpan<'a>,
     W: Fn(String) + Send + Sync + 'static,
 {
-    fn on_new_span(&self, attrs: &Attributes<'_>, id: &Id, ctx: Context<'_, S>) {
+    fn on_new_span(&self, attrs: &Attributes<'_>, id: &Id, ctx: Context<S>) {
         let Some(span) = ctx.span(id).filter(|_| attrs.metadata().name() == "request") else { return };
         let mut event = WideEvent { fields: Map::new(), started: Instant::now() };
         attrs.record(&mut event);
         span.extensions_mut().insert(event);
     }
 
-    fn on_record(&self, id: &Id, values: &Record<'_>, ctx: Context<'_, S>) {
+    fn on_record(&self, id: &Id, values: &Record<'_>, ctx: Context<S>) {
         let Some(span) = ctx.span(id) else { return };
         if let Some(event) = span.extensions_mut().get_mut::<WideEvent>() {
             values.record(event);
         }
     }
 
-    fn on_event(&self, event: &tracing::Event<'_>, ctx: Context<'_, S>) {
+    fn on_event(&self, event: &tracing::Event<'_>, ctx: Context<S>) {
         let Some(scope) = ctx.event_scope(event) else { return };
         for span in scope {
             if let Some(record) = span.extensions_mut().get_mut::<WideEvent>() {
@@ -94,7 +94,7 @@ where
         }
     }
 
-    fn on_close(&self, id: Id, ctx: Context<'_, S>) {
+    fn on_close(&self, id: Id, ctx: Context<S>) {
         let Some(event) = ctx.span(&id).and_then(|span| span.extensions_mut().remove::<WideEvent>()) else { return };
         let took = event.started.elapsed();
         let mut fields = event.fields;
@@ -166,21 +166,21 @@ impl Visit for Measured {
 }
 
 impl<S: tracing::Subscriber + for<'a> LookupSpan<'a>> tracing_subscriber::Layer<S> for Metrics {
-    fn on_new_span(&self, attrs: &Attributes<'_>, id: &Id, ctx: Context<'_, S>) {
+    fn on_new_span(&self, attrs: &Attributes<'_>, id: &Id, ctx: Context<S>) {
         let Some(span) = ctx.span(id).filter(|_| attrs.metadata().name() == "request") else { return };
         let mut measured = Measured { operation: String::new(), status: 0, started: Instant::now() };
         attrs.record(&mut measured);
         span.extensions_mut().insert(measured);
     }
 
-    fn on_record(&self, id: &Id, values: &Record<'_>, ctx: Context<'_, S>) {
+    fn on_record(&self, id: &Id, values: &Record<'_>, ctx: Context<S>) {
         let Some(span) = ctx.span(id) else { return };
         if let Some(measured) = span.extensions_mut().get_mut::<Measured>() {
             values.record(measured);
         }
     }
 
-    fn on_close(&self, id: Id, ctx: Context<'_, S>) {
+    fn on_close(&self, id: Id, ctx: Context<S>) {
         let Some(m) = ctx.span(&id).and_then(|span| span.extensions_mut().remove::<Measured>()) else { return };
         let seconds = m.started.elapsed().as_secs_f64();
         let mut all = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);

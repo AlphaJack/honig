@@ -17,7 +17,7 @@ impl api::webhooks::Api for Receiver {
     async fn new_product(
         &self,
         p: ops::new_product::Params,
-        _: &api::webhooks::Context<'_>,
+        _: &api::webhooks::Context,
     ) -> Result<ops::new_product::Response, api::ApiError> {
         let gone = p.body.name == "stop";
         self.products.lock().unwrap().push(p.body);
@@ -27,7 +27,7 @@ impl api::webhooks::Api for Receiver {
     async fn on_event(
         &self,
         p: ops::on_event::Params,
-        _: &api::webhooks::Context<'_>,
+        _: &api::webhooks::Context,
     ) -> Result<ops::on_event::Response, api::ApiError> {
         self.events.lock().unwrap().push(p.body);
         Ok(ops::on_event::Response::NoContent)
