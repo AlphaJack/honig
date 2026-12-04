@@ -107,11 +107,39 @@ fn normalize_booleans(v: &mut Value, ptr: &str, parent: &str, diags: &mut Diagno
     }
 }
 
+/// Replaces each `$ref` into `/paths` with a copy of its target in `original`. The upgrade moves such a target (2.0
+/// `responses/200/schema` goes under `content`) or drops it (the siblings of a 3.0 `$ref`). Before 3.1 a `$ref`
+/// replaces its whole object, so the copy means the same. `inlining` holds the pointers being copied: a `$ref` back to
+/// one of them stays.
+fn inline_path_refs(v: &mut Value, original: &Value, inlining: &mut Vec<String>) {
+    if let Some(target) = v.get("$ref").and_then(Value::as_str).and_then(|r| r.strip_prefix('#'))
+        && target.starts_with("/paths/")
+        && !inlining.iter().any(|t| t == target)
+        && let Some(copy) = crate::json::pointer(original, target)
+    {
+        let target = target.to_owned();
+        *v = copy.clone();
+        inlining.push(target);
+        inline_path_refs(v, original, inlining);
+        inlining.pop();
+        return;
+    }
+    match v {
+        Value::Object(m) => m.values_mut().for_each(|c| inline_path_refs(c, original, inlining)),
+        Value::Array(a) => a.iter_mut().for_each(|c| inline_path_refs(c, original, inlining)),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+    }
+}
+
 /// Upgrades to 3.2. Returns `None` if the document cannot be upgraded.
 pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<Value> {
     let mut v = value;
     let source = detect(&v, diags)?;
     normalize_booleans(&mut v, "", "", diags);
+    if matches!(source, Version::V20 | Version::V30) {
+        let original = v.clone();
+        inline_path_refs(&mut v, &original, &mut vec![]);
+    }
     let mut version = source;
     if version == Version::V32 {
         v = v31_to_v32::repair_all(v, diags);
