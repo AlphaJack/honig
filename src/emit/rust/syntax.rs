@@ -62,23 +62,23 @@ pub(crate) fn type_ident(n: &Name) -> Ident {
 
 /// Returns `///` lines (as `#[doc]` attributes) from rustdoc-safe text.
 pub(crate) fn docs(d: &str) -> TokenStream {
-    let lines = d.lines().map(|l| {
-        // Controls such as `\r` never reach a doc comment.
-        let l: String = l.chars().filter(|c| !c.is_control()).collect();
-        let text = if l.trim().is_empty() { String::new() } else { format!(" {l}") };
-        quote!(#[doc = #text])
-    });
-    quote!(#(#lines)*)
+    let lines = doc_lines(d);
+    quote!(#(#[doc = #lines])*)
 }
 
 /// Returns inner `//!` docs from rustdoc-safe text.
 pub(crate) fn inner_docs(d: &str) -> TokenStream {
-    let lines = d.lines().map(|l| {
+    let lines = doc_lines(d);
+    quote!(#(#![doc = #lines])*)
+}
+
+/// Returns the text of each doc line of `d`: a space before it, or nothing for a blank line. Controls such as `\r`
+/// never reach a doc comment.
+fn doc_lines(d: &str) -> impl Iterator<Item = String> {
+    d.lines().map(|l| {
         let l: String = l.chars().filter(|c| !c.is_control()).collect();
-        let text = if l.trim().is_empty() { String::new() } else { format!(" {l}") };
-        quote!(#![doc = #text])
-    });
-    quote!(#(#lines)*)
+        if l.trim().is_empty() { String::new() } else { format!(" {l}") }
+    })
 }
 
 /// Docs from spec prose or none. A doc that restates the name of the item is noise.
