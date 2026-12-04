@@ -29,6 +29,13 @@ pub(crate) fn without_value(e: impl fmt::Display) -> String {
     message
 }
 
+/// Returns the message of a JSON error without the ` at line N column M` that `serde_json` appends. A pointer says where.
+pub(crate) fn without_position(e: &serde_json::Error) -> String {
+    let message = e.to_string();
+    let at = format!(" at line {} column {}", e.line(), e.column());
+    message.strip_suffix(&at).map_or_else(|| message.clone(), str::to_owned)
+}
+
 /// Returns how many characters (Unicode scalar values) `s` has, as `chars().count()` does, in a constant too: the
 /// length that `minLength` and `maxLength` count.
 #[must_use]
