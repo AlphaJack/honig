@@ -7,38 +7,38 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn hive_stream(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::hive_stream::Response, ::honig::ApiError>,
     > + Send;
     fn hive_lines(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::hive_lines::Response, ::honig::ApiError>,
     > + Send;
     fn hive_updates(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::hive_updates::Response, ::honig::ApiError>,
     > + Send;
     fn support_stream(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::support_stream::Response, ::honig::ApiError>,
     > + Send;
     fn hive_batch(
         &self,
         params: ops::hive_batch::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::hive_batch::Response, ::honig::ApiError>,
     > + Send;
     fn hive_top(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::hive_top::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -54,7 +54,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

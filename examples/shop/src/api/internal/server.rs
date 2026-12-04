@@ -34,7 +34,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::list_products::Params,
         security: ops::list_products::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::list_products::Response, ::honig::ApiError>,
     > + Send;
@@ -42,7 +42,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::create_product::Params,
         security: ops::create_product::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::create_product::Response, ::honig::ApiError>,
     > + Send;
@@ -51,7 +51,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::create_export::Params,
         security: ops::create_export::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::create_export::Response, ::honig::ApiError>,
     > + Send;
@@ -59,14 +59,14 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::export_products::Params,
         security: ops::export_products::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::export_products::Response, ::honig::ApiError>,
     > + Send;
     fn stream_product_events(
         &self,
         security: ops::stream_product_events::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::stream_product_events::Response, ::honig::ApiError>,
     > + Send;
@@ -74,7 +74,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::get_product::Params,
         security: ops::get_product::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_product::Response, ::honig::ApiError>,
     > + Send;
@@ -82,7 +82,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::delete_product::Params,
         security: ops::delete_product::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::delete_product::Response, ::honig::ApiError>,
     > + Send;
@@ -90,7 +90,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::get_product_photo::Params,
         security: ops::get_product_photo::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_product_photo::Response, ::honig::ApiError>,
     > + Send;
@@ -98,7 +98,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::put_product_photo::Params,
         security: ops::put_product_photo::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::put_product_photo::Response, ::honig::ApiError>,
     > + Send;
@@ -106,7 +106,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::import_products::Params,
         security: ops::import_products::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::import_products::Response, ::honig::ApiError>,
     > + Send;
@@ -114,7 +114,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::put_label::Params,
         security: ops::put_label::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::put_label::Response, ::honig::ApiError>,
     > + Send;
@@ -122,7 +122,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::report_stock::Params,
         security: ops::report_stock::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::report_stock::Response, ::honig::ApiError>,
     > + Send;
@@ -146,7 +146,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
@@ -238,7 +238,7 @@ pub mod webhooks {
             &self,
             params: ops::export_ready::Params,
             security: ops::export_ready::Security<Self>,
-            ctx: &Context<'_>,
+            ctx: &Context,
         ) -> impl Future<
             Output = Result<ops::export_ready::Response, ::honig::ApiError>,
         > + Send;
@@ -265,7 +265,7 @@ pub mod webhooks {
             }
         }
     }
-    pub type Context<'a> = ::honig::Context<'a, Operation>;
+    pub type Context = ::honig::Context<Operation>;
     pub type Rejection = ::honig::Rejection<Operation>;
     pub enum SchemeValue<A: Api> {
         Bearer(A::Bearer),

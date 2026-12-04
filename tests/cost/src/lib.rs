@@ -83,21 +83,21 @@ impl mp::api::Api for Scans {
     fn upload(
         &self,
         _: mp::api::operations::upload::Params,
-        _: &mp::api::Context<'_>,
+        _: &mp::api::Context,
     ) -> impl Future<Output = Result<mp::api::operations::upload::Response, mp::api::ApiError>> + Send {
         unused()
     }
     fn put_icon(
         &self,
         _: mp::api::operations::put_icon::Params,
-        _: &mp::api::Context<'_>,
+        _: &mp::api::Context,
     ) -> impl Future<Output = Result<mp::api::operations::put_icon::Response, mp::api::ApiError>> + Send {
         unused()
     }
     fn upload_scan(
         &self,
         p: mp::api::operations::upload_scan::Params,
-        _: &mp::api::Context<'_>,
+        _: &mp::api::Context,
     ) -> impl Future<Output = Result<mp::api::operations::upload_scan::Response, mp::api::ApiError>> + Send {
         std::hint::black_box(p.body.scan.bytes.len());
         std::future::ready(Ok(mp::api::operations::upload_scan::Response::NoContent))
@@ -105,7 +105,7 @@ impl mp::api::Api for Scans {
     fn deploy(
         &self,
         _: mp::api::operations::deploy::Params,
-        _: &mp::api::Context<'_>,
+        _: &mp::api::Context,
     ) -> impl Future<Output = Result<mp::api::operations::deploy::Response, mp::api::ApiError>> + Send {
         unused()
     }
@@ -117,7 +117,7 @@ impl up::api::Api for Files {
     async fn put_file(
         &self,
         p: up::api::operations::put_file::Params,
-        _: &up::api::Context<'_>,
+        _: &up::api::Context,
     ) -> Result<up::api::operations::put_file::Response, up::api::ApiError> {
         let mut body = p.body;
         let (mut bytes, mut chunks) = (0, 0);
@@ -136,7 +136,7 @@ impl dl::api::Api for Exports {
     fn get_export(
         &self,
         _: dl::api::operations::get_export::Params,
-        _: &dl::api::Context<'_>,
+        _: &dl::api::Context,
     ) -> impl Future<Output = Result<dl::api::operations::get_export::Response, dl::api::ApiError>> + Send {
         let blob = Blob::stream(futures_util::stream::iter(chunks()));
         std::future::ready(Ok(dl::api::operations::get_export::Response::Ok(blob)))
@@ -144,7 +144,7 @@ impl dl::api::Api for Exports {
     fn get_manifest(
         &self,
         _: dl::api::operations::get_manifest::Params,
-        _: &dl::api::Context<'_>,
+        _: &dl::api::Context,
     ) -> impl Future<Output = Result<dl::api::operations::get_manifest::Response, dl::api::ApiError>> + Send {
         std::future::ready(Ok(dl::api::operations::get_manifest::Response::Ok {
             body: manifest(),
@@ -155,7 +155,7 @@ impl dl::api::Api for Exports {
     fn replace_manifest(
         &self,
         p: dl::api::operations::replace_manifest::Params,
-        _: &dl::api::Context<'_>,
+        _: &dl::api::Context,
     ) -> impl Future<Output = Result<dl::api::operations::replace_manifest::Response, dl::api::ApiError>> + Send {
         std::hint::black_box(p.body.len());
         std::future::ready(Ok(dl::api::operations::replace_manifest::Response::NoContent))
@@ -163,7 +163,7 @@ impl dl::api::Api for Exports {
     fn get_thumbnail(
         &self,
         _: dl::api::operations::get_thumbnail::Params,
-        _: &dl::api::Context<'_>,
+        _: &dl::api::Context,
     ) -> impl Future<Output = Result<dl::api::operations::get_thumbnail::Response, dl::api::ApiError>> + Send {
         unused()
     }
@@ -174,40 +174,40 @@ struct Hives;
 impl sse::api::Api for Hives {
     fn hive_stream(
         &self,
-        _: &sse::api::Context<'_>,
+        _: &sse::api::Context,
     ) -> impl Future<Output = Result<sse::api::operations::hive_stream::Response, sse::api::ApiError>> + Send {
         let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
         std::future::ready(Ok(sse::api::operations::hive_stream::Response::Ok(items)))
     }
     fn hive_lines(
         &self,
-        _: &sse::api::Context<'_>,
+        _: &sse::api::Context,
     ) -> impl Future<Output = Result<sse::api::operations::hive_lines::Response, sse::api::ApiError>> + Send {
         let items = sse::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
         std::future::ready(Ok(sse::api::operations::hive_lines::Response::Ok(items)))
     }
     fn hive_updates(
         &self,
-        _: &sse::api::Context<'_>,
+        _: &sse::api::Context,
     ) -> impl Future<Output = Result<sse::api::operations::hive_updates::Response, sse::api::ApiError>> + Send {
         unused()
     }
     fn support_stream(
         &self,
-        _: &sse::api::Context<'_>,
+        _: &sse::api::Context,
     ) -> impl Future<Output = Result<sse::api::operations::support_stream::Response, sse::api::ApiError>> + Send {
         unused()
     }
     fn hive_batch(
         &self,
         _: sse::api::operations::hive_batch::Params,
-        _: &sse::api::Context<'_>,
+        _: &sse::api::Context,
     ) -> impl Future<Output = Result<sse::api::operations::hive_batch::Response, sse::api::ApiError>> + Send {
         unused()
     }
     fn hive_top(
         &self,
-        _: &sse::api::Context<'_>,
+        _: &sse::api::Context,
     ) -> impl Future<Output = Result<sse::api::operations::hive_top::Response, sse::api::ApiError>> + Send {
         unused()
     }
@@ -223,14 +223,14 @@ impl xml::api::Api for Shipments {
     fn create_shipment(
         &self,
         p: xml::api::operations::create_shipment::Params,
-        _: &xml::api::Context<'_>,
+        _: &xml::api::Context,
     ) -> impl Future<Output = Result<xml::api::operations::create_shipment::Response, xml::api::ApiError>> + Send {
         std::future::ready(Ok(xml::api::operations::create_shipment::Response::Created(p.body)))
     }
 
     fn list_parcels(
         &self,
-        _: &xml::api::Context<'_>,
+        _: &xml::api::Context,
     ) -> impl Future<Output = Result<xml::api::operations::list_parcels::Response, xml::api::ApiError>> + Send {
         unused()
     }
@@ -238,7 +238,7 @@ impl xml::api::Api for Shipments {
     fn label_parcels(
         &self,
         _: xml::api::operations::label_parcels::Params,
-        _: &xml::api::Context<'_>,
+        _: &xml::api::Context,
     ) -> impl Future<Output = Result<xml::api::operations::label_parcels::Response, xml::api::ApiError>> + Send {
         unused()
     }
@@ -246,7 +246,7 @@ impl xml::api::Api for Shipments {
     fn get_shipment(
         &self,
         _: xml::api::operations::get_shipment::Params,
-        _: &xml::api::Context<'_>,
+        _: &xml::api::Context,
     ) -> impl Future<Output = Result<xml::api::operations::get_shipment::Response, xml::api::ApiError>> + Send {
         unused()
     }
@@ -269,48 +269,48 @@ impl val::api::Api for Members {
     fn create_customer(
         &self,
         _: val::api::operations::create_customer::Params,
-        _: &val::api::Context<'_>,
+        _: &val::api::Context,
     ) -> impl Future<Output = Result<val::api::operations::create_customer::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn get_mode(
         &self,
-        _: &val::api::Context<'_>,
+        _: &val::api::Context,
     ) -> impl Future<Output = Result<val::api::operations::get_mode::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn create_shipment(
         &self,
         _: val::api::operations::create_shipment::Params,
-        _: &val::api::Context<'_>,
+        _: &val::api::Context,
     ) -> impl Future<Output = Result<val::api::operations::create_shipment::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn login(
         &self,
         _: val::api::operations::login::Params,
-        _: &val::api::Context<'_>,
+        _: &val::api::Context,
     ) -> impl Future<Output = Result<val::api::operations::login::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn add_customer(
         &self,
         _: val::api::operations::add_customer::Params,
-        _: &val::api::Context<'_>,
+        _: &val::api::Context,
     ) -> impl Future<Output = Result<val::api::operations::add_customer::Response, val::api::ApiError>> + Send {
         std::future::ready(Ok(val::api::operations::add_customer::Response::Created))
     }
     fn add_badge(
         &self,
         _: val::api::operations::add_badge::Params,
-        _: &val::api::Context<'_>,
+        _: &val::api::Context,
     ) -> impl Future<Output = Result<val::api::operations::add_badge::Response, val::api::ApiError>> + Send {
         not_here()
     }
     fn add_closed(
         &self,
         _: val::api::operations::add_closed::Params,
-        _: &val::api::Context<'_>,
+        _: &val::api::Context,
     ) -> impl Future<Output = Result<val::api::operations::add_closed::Response, val::api::ApiError>> + Send {
         not_here()
     }

@@ -33,7 +33,7 @@ impl api::Api for Split {
         &self,
         params: ops::get_product::Params,
         _: ops::get_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::get_product::Response, api::ApiError> {
         products::get(self, &params)
     }

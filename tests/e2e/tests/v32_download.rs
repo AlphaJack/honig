@@ -38,7 +38,7 @@ impl api::Api for Server {
     fn get_export(
         &self,
         p: ops::get_export::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::get_export::Response, api::ApiError>> + Send {
         let r = match p.id.as_str() {
             "big" => {
@@ -63,7 +63,7 @@ impl api::Api for Server {
     fn get_thumbnail(
         &self,
         p: ops::get_thumbnail::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::get_thumbnail::Response, api::ApiError>> + Send {
         // `image/*` declares a range: the blob says which image it is.
         let preview = api::Blob::from(PNG.to_vec());
@@ -78,7 +78,7 @@ impl api::Api for Server {
     fn get_manifest(
         &self,
         p: ops::get_manifest::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::get_manifest::Response, api::ApiError>> + Send {
         let found = (p.id == "small").then(|| self.manifest.lock().map(|m| m.clone()));
         std::future::ready(match found {
@@ -97,7 +97,7 @@ impl api::Api for Server {
     async fn replace_manifest(
         &self,
         p: ops::replace_manifest::Params,
-        ctx: &api::Context<'_>,
+        ctx: &api::Context,
     ) -> Result<ops::replace_manifest::Response, api::ApiError> {
         let mut manifest = self.manifest.lock().map_err(|_| {
             api::ApiError::from(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))

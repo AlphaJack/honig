@@ -8,17 +8,17 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn a(
         &self,
         params: ops::a::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::a::Response, ::honig::ApiError>> + Send;
     fn b(
         &self,
         params: ops::b::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::b::Response, ::honig::ApiError>> + Send;
     fn c(
         &self,
         params: ops::c::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::c::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -31,7 +31,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

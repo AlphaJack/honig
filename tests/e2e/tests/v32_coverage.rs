@@ -169,7 +169,7 @@ fn each_scheme_hands_the_operation_its_typed_credential() {
         }
         let requirements: &[&[Requirement]] = &[&[(scheme, &[])]];
         let satisfied = check_auth(req.headers(), &[], requirements).unwrap_or_else(|| panic!("{scheme:?} satisfied"));
-        let ctx = api::Context::new(&req, ops::Operation::ListProducts, satisfied);
+        let ctx = api::Context::new(req, ops::Operation::ListProducts, satisfied);
         assert_eq!(credentials(&ctx), [want], "{scheme:?}");
     }
 }
@@ -233,7 +233,7 @@ impl api::Api for Products {
         &self,
         p: ops::submit_form::Params,
         _: ops::submit_form::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::submit_form::Response> {
         self.keep(&p);
         Ok(ops::submit_form::Response::NoContent)
@@ -243,7 +243,7 @@ impl api::Api for Products {
         &self,
         p: ops::put_blob::Params,
         _: ops::put_blob::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::put_blob::Response> {
         let bytes = p.body.collect().await?;
         let size = i64::try_from(bytes.len()).ok();
@@ -254,7 +254,7 @@ impl api::Api for Products {
         &self,
         p: ops::list_products::Params,
         _: ops::list_products::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::list_products::Response> {
         self.keep(&p);
         let body = match p.media {
@@ -268,7 +268,7 @@ impl api::Api for Products {
         &self,
         p: ops::create_product::Params,
         _: ops::create_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::create_product::Response> {
         self.keep(&p);
         Ok(ops::create_product::Response::Created)
@@ -278,7 +278,7 @@ impl api::Api for Products {
         &self,
         p: ops::search_products::Params,
         _: ops::search_products::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::search_products::Response> {
         self.keep(&p);
         Ok(ops::search_products::Response::Ok(vec![honey()]))
@@ -288,7 +288,7 @@ impl api::Api for Products {
         &self,
         p: ops::copy_products::Params,
         _: ops::copy_products::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::copy_products::Response> {
         self.keep(&p);
         Ok(ops::copy_products::Response::NoContent)
@@ -298,7 +298,7 @@ impl api::Api for Products {
         &self,
         p: ops::get_product::Params,
         _: ops::get_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::get_product::Response> {
         self.keep(&p);
         let product = lamp_numbered(p.product_id).map_err(|e| {
@@ -314,7 +314,7 @@ impl api::Api for Products {
         &self,
         p: ops::put_product::Params,
         _: ops::put_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::put_product::Response> {
         self.keep(&p);
         Ok(ops::put_product::Response::Ok(types::PutProductOk::new()))
@@ -324,7 +324,7 @@ impl api::Api for Products {
         &self,
         p: ops::delete_product::Params,
         _: ops::delete_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::delete_product::Response> {
         self.keep(&p);
         Ok(ops::delete_product::Response::NoContent)
@@ -334,7 +334,7 @@ impl api::Api for Products {
         &self,
         p: ops::options_product::Params,
         _: ops::options_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::options_product::Response> {
         self.keep(&p);
         Ok(ops::options_product::Response::Ok)
@@ -344,7 +344,7 @@ impl api::Api for Products {
         &self,
         p: ops::head_product::Params,
         _: ops::head_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::head_product::Response> {
         self.keep(&p);
         Ok(ops::head_product::Response::Ok)
@@ -354,7 +354,7 @@ impl api::Api for Products {
         &self,
         p: ops::patch_product::Params,
         _: ops::patch_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::patch_product::Response> {
         self.keep(&p);
         Ok(ops::patch_product::Response::Ok)
@@ -364,7 +364,7 @@ impl api::Api for Products {
         &self,
         p: ops::trace_product::Params,
         _: ops::trace_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::trace_product::Response> {
         self.keep(&p);
         Ok(ops::trace_product::Response::Ok)
@@ -374,7 +374,7 @@ impl api::Api for Products {
         &self,
         p: ops::search::Params,
         _: ops::search::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::search::Response> {
         self.keep(&p);
         Ok(ops::search::Response::Ok(vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))].into()))
@@ -384,7 +384,7 @@ impl api::Api for Products {
         &self,
         _: ops::search_jars::Params,
         _: ops::search_jars::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::search_jars::Response> {
         Err(not_implemented())
     }
@@ -393,7 +393,7 @@ impl api::Api for Products {
         &self,
         _: ops::create_receipt::Params,
         _: ops::create_receipt::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::create_receipt::Response> {
         Err(not_implemented())
     }
@@ -402,7 +402,7 @@ impl api::Api for Products {
         &self,
         _: ops::create_tasting::Params,
         _: ops::create_tasting::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::create_tasting::Response> {
         Err(not_implemented())
     }
@@ -411,7 +411,7 @@ impl api::Api for Products {
         &self,
         _: ops::move_::Params,
         _: ops::move_::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::move_::Response> {
         Err(not_implemented())
     }
@@ -420,7 +420,7 @@ impl api::Api for Products {
         &self,
         _: ops::match_::Params,
         _: ops::match_::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::match_::Response> {
         Err(not_implemented())
     }
@@ -429,7 +429,7 @@ impl api::Api for Products {
         &self,
         _: ops::get_stock::Params,
         _: ops::get_stock::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::get_stock::Response> {
         Err(not_implemented())
     }
@@ -438,7 +438,7 @@ impl api::Api for Products {
         &self,
         _: ops::get_report::Params,
         _: ops::get_report::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::get_report::Response> {
         Err(not_implemented())
     }
@@ -447,7 +447,7 @@ impl api::Api for Products {
         &self,
         _: ops::get_catalog::Params,
         _: ops::get_catalog::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::get_catalog::Response> {
         Err(not_implemented())
     }
@@ -456,7 +456,7 @@ impl api::Api for Products {
         &self,
         _: ops::get_catalog_params::Params,
         _: ops::get_catalog_params::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::get_catalog_params::Response> {
         Err(not_implemented())
     }
@@ -465,7 +465,7 @@ impl api::Api for Products {
         &self,
         _: ops::add_note::Params,
         _: ops::add_note::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::add_note::Response> {
         Err(not_implemented())
     }
@@ -474,24 +474,20 @@ impl api::Api for Products {
         &self,
         _: ops::find_box::Params,
         _: ops::find_box::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Answer<ops::find_box::Response> {
         Err(not_implemented())
     }
 
-    async fn ping(&self, _: ops::ping::Security<Self>, _: &api::Context<'_>) -> Answer<ops::ping::Response> {
+    async fn ping(&self, _: ops::ping::Security<Self>, _: &api::Context) -> Answer<ops::ping::Response> {
         Err(not_implemented())
     }
 
-    async fn archive(&self, _: ops::archive::Security<Self>, _: &api::Context<'_>) -> Answer<ops::archive::Response> {
+    async fn archive(&self, _: ops::archive::Security<Self>, _: &api::Context) -> Answer<ops::archive::Response> {
         Err(not_implemented())
     }
 
-    async fn unarchive(
-        &self,
-        _: ops::unarchive::Security<Self>,
-        _: &api::Context<'_>,
-    ) -> Answer<ops::unarchive::Response> {
+    async fn unarchive(&self, _: ops::unarchive::Security<Self>, _: &api::Context) -> Answer<ops::unarchive::Response> {
         Err(not_implemented())
     }
 }

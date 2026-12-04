@@ -212,7 +212,7 @@ fn generate_prints_the_handler_of_a_new_operation() {
         &self,
         params: ops::restock_product::Params,
         security: ops::restock_product::Security<Self>,
-        ctx: &api::Context<'_>,
+        ctx: &api::Context,
     ) -> Result<ops::restock_product::Response, api::ApiError> {
         todo!()
     }

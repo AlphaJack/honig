@@ -21,7 +21,7 @@ impl api::Api for Seen {
     fn list_items(
         &self,
         p: ops::list_items::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::list_items::Response, api::ApiError>> + Send {
         if let Ok(mut seen) = self.items.lock() {
             *seen = Some(p);
@@ -31,7 +31,7 @@ impl api::Api for Seen {
     fn upload(
         &self,
         p: ops::upload::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::upload::Response, api::ApiError>> + Send {
         if let Ok(mut seen) = self.upload.lock() {
             *seen = Some(p);
@@ -42,7 +42,7 @@ impl api::Api for Seen {
     fn tag(
         &self,
         p: ops::tag::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::tag::Response, api::ApiError>> + Send {
         if let Ok(mut seen) = self.tag.lock() {
             *seen = Some(p);
@@ -53,7 +53,7 @@ impl api::Api for Seen {
     fn rows(
         &self,
         p: ops::rows::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::rows::Response, api::ApiError>> + Send {
         if let Ok(mut seen) = self.rows.lock() {
             *seen = Some(p);
@@ -63,7 +63,7 @@ impl api::Api for Seen {
 
     fn list_keys(
         &self,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::list_keys::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::list_keys::Response::Ok(keys())))
     }

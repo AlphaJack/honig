@@ -50,21 +50,21 @@ impl api::Api for Server {
     fn keyed(
         &self,
         _: ops::keyed::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::keyed::Response, api::ApiError>> + Send {
         ok(ops::keyed::Response::NoContent)
     }
     fn private(
         &self,
         _: ops::private::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::private::Response, api::ApiError>> + Send {
         ok(ops::private::Response::NoContent)
     }
     fn token(
         &self,
         _: ops::token::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::token::Response, api::ApiError>> + Send {
         ok(ops::token::Response::NoContent)
     }
@@ -123,7 +123,7 @@ impl api::Api for Strict {
     async fn keyed(
         &self,
         security: ops::keyed::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::keyed::Response, api::ApiError> {
         let ops::keyed::Security::QueryKeyAndBasicAuth(key, login) = &security;
         assert_eq!((*key, *login), ("key holder", "ann"), "the value of each scheme of the alternative");
@@ -132,14 +132,14 @@ impl api::Api for Strict {
     async fn private(
         &self,
         _: ops::private::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::private::Response, api::ApiError> {
         Ok(ops::private::Response::NoContent)
     }
     async fn token(
         &self,
         _: ops::token::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::token::Response, api::ApiError> {
         Ok(ops::token::Response::NoContent)
     }

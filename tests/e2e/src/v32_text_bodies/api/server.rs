@@ -8,12 +8,12 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn add_note(
         &self,
         params: ops::add_note::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::add_note::Response, ::honig::ApiError>> + Send;
     fn set_grade(
         &self,
         params: ops::set_grade::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::set_grade::Response, ::honig::ApiError>,
     > + Send;
@@ -27,7 +27,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

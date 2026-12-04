@@ -32,7 +32,7 @@ hint: add the handler of the new operation `restock_product` to your `impl api::
         &self,
         params: ops::restock_product::Params,
         security: ops::restock_product::Security<Self>,
-        ctx: &api::Context<'_>,
+        ctx: &api::Context,
     ) -> Result<ops::restock_product::Response, api::ApiError> {
         todo!()
     }

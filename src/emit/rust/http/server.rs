@@ -47,7 +47,7 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     };
     quote! {
         #doc
-        fn #name(&self, #params #security ctx: &Context<'_>)
+        fn #name(&self, #params #security ctx: &Context)
             -> impl Future<Output = #response_ty> + Send #body
     }
 }
@@ -61,7 +61,7 @@ pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
     let (params, _) = params_arg(op, &m);
     let answer = quote!(Result<#m::Response, #module::ApiError>);
     quote! {
-        async fn #name(&self, #params #security ctx: &#module::#side Context<'_>) -> #answer {
+        async fn #name(&self, #params #security ctx: &#module::#side Context) -> #answer {
             todo!()
         }
     }
@@ -114,10 +114,7 @@ fn operation_impl(name: &proc_macro2::Ident, ops: &[&Operation], aliases: &[(&st
     });
     let aliases = aliases.iter().map(|(alias, base)| {
         let (alias, base) = (ident(alias), ident(base));
-        match base.to_string().as_str() {
-            "Context" => quote!(pub type #alias<'a> = ::honig::Context<'a, #name>;),
-            _ => quote!(pub type #alias = ::honig::#base<#name>;),
-        }
+        quote!(pub type #alias = ::honig::#base<#name>;)
     });
     quote! {
         impl ::honig::Operation for #name {

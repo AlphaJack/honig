@@ -16,7 +16,7 @@ macro_rules! not_here {
             async fn $bare(
                 &self,
                 _: ops::$bare::Security<Self>,
-                _: &api::Context<'_>,
+                _: &api::Context,
             ) -> Result<ops::$bare::Response, api::ApiError> {
                 Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, &api::types::Error::new("not here")))
             }
@@ -27,7 +27,7 @@ macro_rules! not_here {
             &self,
             _: ops::$operation::Params,
             _: ops::$operation::Security<Self>,
-            _: &api::Context<'_>,
+            _: &api::Context,
         ) -> Result<ops::$operation::Response, api::ApiError> {
             Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, &api::types::Error::new("not here")))
         }
@@ -115,7 +115,7 @@ impl api::Api for Signed {
         &self,
         _: ops::list_products::Params,
         staff: ops::list_products::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::list_products::Response, api::ApiError> {
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(staff.0.clone()) })
     }
@@ -124,7 +124,7 @@ impl api::Api for Signed {
         &self,
         params: ops::create_product::Params,
         _: ops::create_product::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::create_product::Response, api::ApiError> {
         Ok(ops::create_product::Response::Created(types::Product::from_request(params.body, 0)))
     }

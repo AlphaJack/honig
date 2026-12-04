@@ -8,7 +8,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn subscribe(
         &self,
         params: ops::subscribe::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::subscribe::Response, ::honig::ApiError>,
     > + Send;
@@ -21,7 +21,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,
@@ -41,14 +41,14 @@ pub mod webhooks {
         fn new_product(
             &self,
             params: ops::new_product::Params,
-            ctx: &Context<'_>,
+            ctx: &Context,
         ) -> impl Future<
             Output = Result<ops::new_product::Response, ::honig::ApiError>,
         > + Send;
         fn on_event(
             &self,
             params: ops::on_event::Params,
-            ctx: &Context<'_>,
+            ctx: &Context,
         ) -> impl Future<
             Output = Result<ops::on_event::Response, ::honig::ApiError>,
         > + Send;
@@ -77,7 +77,7 @@ pub mod webhooks {
             }
         }
     }
-    pub type Context<'a> = ::honig::Context<'a, Operation>;
+    pub type Context = ::honig::Context<Operation>;
     pub type Rejection = ::honig::Rejection<Operation>;
     impl<A: Api> ::honig::__private::Operations for Routes<A> {
         type Value = ();

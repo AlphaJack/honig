@@ -7,64 +7,64 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn search_orders(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::search_orders::Response, ::honig::ApiError>,
     > + Send;
     fn update_order(
         &self,
         params: ops::update_order::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::update_order::Response, ::honig::ApiError>,
     > + Send;
     fn status_at(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::status_at::Response, ::honig::ApiError>,
     > + Send;
     fn status_by_key(
         &self,
         params: ops::status_by_key::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::status_by_key::Response, ::honig::ApiError>,
     > + Send;
     fn latest_meta(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::latest_meta::Response, ::honig::ApiError>,
     > + Send;
     fn file_raw(
         &self,
         params: ops::file_raw::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::file_raw::Response, ::honig::ApiError>> + Send;
     fn file_ext(
         &self,
         params: ops::file_ext::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::file_ext::Response, ::honig::ApiError>> + Send;
     fn mix_literal_tail(
         &self,
         params: ops::mix_literal_tail::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::mix_literal_tail::Response, ::honig::ApiError>,
     > + Send;
     fn mix_mixed_tail(
         &self,
         params: ops::mix_mixed_tail::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::mix_mixed_tail::Response, ::honig::ApiError>,
     > + Send;
     fn mix_var_tail(
         &self,
         params: ops::mix_var_tail::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::mix_var_tail::Response, ::honig::ApiError>,
     > + Send;
@@ -86,7 +86,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

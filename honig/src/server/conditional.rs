@@ -38,7 +38,7 @@ impl<'a> CacheValidators<'a> {
     }
 }
 
-impl<Id> Context<'_, Id> {
+impl<Id> Context<Id> {
     /// Checks the request's preconditions against the resource's current validators before changing it: `None` when
     /// the resource does not exist. Then `If-None-Match: *` lets a create through and `If-Match: *` refuses it.
     ///
@@ -346,7 +346,7 @@ mod tests {
         for (k, v) in conditions {
             request.set_header(k, *v).unwrap();
         }
-        let ctx = Context::new(&request, crate::server::serve::TestOp, SatisfiedSecurity::default());
+        let ctx = Context::new(request, crate::server::serve::TestOp, SatisfiedSecurity::default());
         ctx.preconditions(current).err().map(|e| format!("{} {}", e.status.as_u16(), e.detail.unwrap_or_default()))
     }
 
