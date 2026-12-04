@@ -8,8 +8,8 @@
 //!    name anchors (`#name` via `$anchor`) and absolute URIs that match `$self`
 //!    or a schema `$id`.
 //!
-//! Remote (`http(s)`) refs are fetched only when the generator is built with `remote-refs`. Otherwise they are
-//! reported.
+//! Remote (`http(s)`) refs are fetched only when the generator is built with `remote-refs` for x86_64 or aarch64.
+//! Otherwise they are reported.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -21,8 +21,9 @@ use crate::error::Error;
 use crate::json::{escape_token, is_data, pointer};
 use crate::walk::{self, Obj, Visit};
 
-/// Is the generator built with the `remote-refs` feature (fetches `http(s)` refs)?
-pub(crate) const REMOTE_REFS: bool = cfg!(feature = "remote-refs");
+/// Can the generator fetch `http(s)` refs: built with `remote-refs` for x86_64 or aarch64?
+pub(crate) const REMOTE_REFS: bool =
+    cfg!(all(feature = "remote-refs", any(target_arch = "x86_64", target_arch = "aarch64")));
 
 /// Returns the text of the file at a path: from disk, or from files that the caller keeps in memory.
 pub(crate) type Read<'a> = &'a dyn Fn(&Path) -> Result<String, Error>;
@@ -83,7 +84,7 @@ impl Base<'_> {
 const MAX_ADOPTION_PASSES: usize = 16;
 
 /// How long a remote `$ref` may last to download.
-#[cfg(feature = "remote-refs")]
+#[cfg(all(feature = "remote-refs", any(target_arch = "x86_64", target_arch = "aarch64")))]
 const FETCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// Bundles the external file refs of `root` into it. `base` says where they resolve from.
@@ -319,30 +320,30 @@ fn is_http(r: &str) -> bool {
 }
 
 /// Returns an HTTP client that gives up after `timeout`. It checks certificates against the store of the OS with
-/// `aws-lc-rs` as its cryptography. There are no bundled root certificates.
-#[cfg(feature = "remote-refs")]
+/// graviola as its cryptography. There are no bundled root certificates.
+#[cfg(all(feature = "remote-refs", any(target_arch = "x86_64", target_arch = "aarch64")))]
 fn agent(timeout: std::time::Duration) -> ureq::Agent {
     let tls = ureq::tls::TlsConfig::builder()
         .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-        .unversioned_rustls_crypto_provider(std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
+        .unversioned_rustls_crypto_provider(std::sync::Arc::new(rustls_graviola::default_provider()))
         .build();
     ureq::Agent::config_builder().timeout_global(Some(timeout)).tls_config(tls).build().into()
 }
 
 /// Downloads a URL with the built-in client: called only when [`Base::remote`] is set.
-#[cfg(feature = "remote-refs")]
+#[cfg(all(feature = "remote-refs", any(target_arch = "x86_64", target_arch = "aarch64")))]
 fn download(url: &str) -> Result<String, Error> {
     let fetch = |e: ureq::Error| Error::Fetch { url: url.to_owned(), problem: e.to_string() };
     agent(FETCH_TIMEOUT).get(url).call().map_err(fetch)?.body_mut().read_to_string().map_err(fetch)
 }
 
-#[cfg(not(feature = "remote-refs"))]
+#[cfg(not(all(feature = "remote-refs", any(target_arch = "x86_64", target_arch = "aarch64"))))]
 fn download(url: &str) -> Result<String, Error> {
     Err(Error::Fetch {
         url: url.to_owned(),
-        problem:
-            "this build cannot fetch remote references: it was installed without the default `remote-refs` feature"
-                .to_owned(),
+        problem: "this build cannot fetch remote references: it was installed without the default `remote-refs` \
+            feature, or for an architecture other than x86_64 and aarch64"
+            .to_owned(),
     })
 }
 
@@ -513,8 +514,8 @@ impl Visit for Bundler<'_> {
         if r.contains("://") && !self.base.is_external(&r) {
             let message = if is_http(&r) {
                 format!(
-                    "remote reference `{r}` needs honig built with its default `remote-refs` feature \
-                     (cargo install {})",
+                    "remote reference `{r}` needs honig built with its default `remote-refs` feature for x86_64 \
+                     or aarch64 (cargo install {})",
                     env!("CARGO_PKG_NAME")
                 )
             } else {
@@ -878,14 +879,14 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(feature = "remote-refs"))]
+    #[cfg(not(all(feature = "remote-refs", any(target_arch = "x86_64", target_arch = "aarch64"))))]
     fn remote_refs_fail_without_the_feature() {
         let root =
             json!({"openapi": "3.2.0", "components": {"schemas": {"A": {"$ref": "https://example.invalid/a.yaml"}}}});
         let mut d = Diagnostics::default();
         bundle_with(root, Base::new(None), &mut d);
         assert!(d.has_errors(), "{d:?}");
-        assert!(d.iter().any(|x| x.message.contains("remote-refs")), "{d:?}");
+        assert!(d.iter().any(|x| x.message.contains("`remote-refs` feature for x86_64 or aarch64")), "{d:?}");
     }
 
     #[test]
