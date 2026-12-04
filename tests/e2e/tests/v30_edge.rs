@@ -267,3 +267,10 @@ fn new_widens_an_integer() {
     let seats: i32 = 5;
     assert_eq!(types::Car::new("van", seats).seats, 5_i64);
 }
+
+/// An OAS 3.0 pattern is read as ECMA-262 5.1: `\000-\037` is the control characters.
+#[test]
+fn a_pattern_without_unicode_mode_refuses_a_control_character() {
+    assert!(serde_json::from_value::<types::Note>(json!("Leave at the door")).is_ok());
+    assert!(serde_json::from_value::<types::Note>(json!("Leave\tat the door")).is_err());
+}
