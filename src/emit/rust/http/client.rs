@@ -282,8 +282,7 @@ fn query_param(space: &Space<'_>, p: &Param) -> TokenStream {
         || encode.clone(),
         |d| {
             // An enum default spells out its type, `types::Kind::User`. The client module does not import `types`.
-            let d =
-                if matches!(space.types.unalias(&p.ty), Ty::Named(_)) { quote!({ use super::types; #d }) } else { d };
+            let d = if mentions(&p.ty).0 { quote!({ use super::types; #d }) } else { d };
             let differs = if float { quote!(#v.to_bits() != default.to_bits()) } else { quote!(#v != default) };
             quote! {
                 let default = #d;
