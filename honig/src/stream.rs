@@ -607,6 +607,10 @@ pub fn resendable(req: &Request) -> Option<Request> {
 /// An arriving item is decoded where it lies as bytes arrive. A `text/event-stream` keeps the last event ID and
 /// reconnection time of the stream from every block that it parses. The WHATWG `EventSource` does the same. A stream
 /// that a generated method returns also reconnects.
+///
+/// An item that does not decode is an `Err`, and the items after it still arrive. The `minItems`, `maxItems` and
+/// `uniqueItems` of the sequence apply as items arrive: an item past `maxItems`, an item that already arrived under
+/// `uniqueItems` and an end before `minItems` are each an `Err`.
 #[cfg_attr(feature = "client", doc = "See [`ItemStream::reconnecting`].")]
 pub struct ItemStream<T>(Slot<Inner<T>>);
 

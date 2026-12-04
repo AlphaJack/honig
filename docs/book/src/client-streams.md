@@ -28,15 +28,7 @@ Some operations offer the same response as a sequence or as one whole body, such
 
 ## Handle an error inside a stream
 
-An item that doesn't decode is an `Err`. The items after it still arrive.
-
-The `minItems`, `maxItems` and `uniqueItems` of the sequence apply as the items arrive:
-
-| Event | Result |
-|---|---|
-| An item past `maxItems` | `Err` |
-| An item that already arrived, with `uniqueItems` | `Err` |
-| The stream ends before `minItems` | `Err` |
+An item that doesn't decode, or that breaks a limit of the sequence, is an `Err`. [`ItemStream`](https://docs.rs/honig/latest/honig/struct.ItemStream.html) lists each case.
 
 ## Download or upload a binary body
 
