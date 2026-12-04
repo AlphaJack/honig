@@ -129,30 +129,24 @@ pub(crate) struct Uses {
 }
 
 /// Does any schema of the document have a `format` among `names`? Data (examples, enums, defaults) does not count.
-pub(crate) fn uses_format(v: &serde_json::Value, parent: &str, names: &[&str]) -> bool {
-    match v {
-        serde_json::Value::Object(o) => o.iter().any(|(k, c)| {
-            (k == "format" && c.as_str().is_some_and(|f| names.contains(&f)) && parent != "properties")
-                || (!crate::json::is_data(parent, k) && uses_format(c, k, names))
-        }),
-        serde_json::Value::Array(a) => a.iter().any(|c| uses_format(c, parent, names)),
-        serde_json::Value::Null
-        | serde_json::Value::Bool(_)
-        | serde_json::Value::Number(_)
-        | serde_json::Value::String(_) => false,
-    }
+pub(crate) fn uses_format(v: &serde_json::Value, names: &[&str]) -> bool {
+    any_keyword(v, "", &|k, c| k == "format" && c.as_str().is_some_and(|f| names.contains(&f)))
 }
 
 /// Does any schema of the document use `pattern` or `patternProperties`? Then the generated code checks it with
 /// `regress`. Data (examples, enums, defaults) does not count.
-pub(crate) fn uses_pattern(v: &serde_json::Value, parent: &str) -> bool {
+pub(crate) fn uses_pattern(v: &serde_json::Value) -> bool {
+    any_keyword(v, "", &|k, c| (k == "pattern" && c.is_string()) || (k == "patternProperties" && c.is_object()))
+}
+
+/// Does `found` hold for a keyword and its value in any schema under `v`? A property named like a keyword and data
+/// do not count.
+fn any_keyword(v: &serde_json::Value, parent: &str, found: &dyn Fn(&str, &serde_json::Value) -> bool) -> bool {
     match v {
         serde_json::Value::Object(o) => o.iter().any(|(k, c)| {
-            (k == "pattern" && c.is_string() && parent != "properties")
-                || (k == "patternProperties" && c.is_object())
-                || (!crate::json::is_data(parent, k) && uses_pattern(c, k))
+            (parent != "properties" && found(k, c)) || (!crate::json::is_data(parent, k) && any_keyword(c, k, found))
         }),
-        serde_json::Value::Array(a) => a.iter().any(|c| uses_pattern(c, parent)),
+        serde_json::Value::Array(a) => a.iter().any(|c| any_keyword(c, parent, found)),
         serde_json::Value::Null
         | serde_json::Value::Bool(_)
         | serde_json::Value::Number(_)
