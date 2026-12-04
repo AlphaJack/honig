@@ -15,6 +15,8 @@ use shop::api::public;
 use shop::{Label, Shop};
 
 mod lab;
+#[path = "../support/wide_events.rs"]
+mod wide_events;
 
 // ANCHOR: device-flow
 /// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile this polls until
@@ -135,20 +137,26 @@ async fn a_token_without_the_scope_cannot_import() {
     assert_eq!(refused.status(), 403);
 }
 
-/// The page `tutorial-server.md` shows the body and the status of a product whose SKU breaks the `pattern`.
+/// The page `tutorial-server.md` shows the body, the status and the wide event of a product whose SKU breaks the
+/// `pattern`. The duration of the event differs on each run.
 #[tokio::test]
 async fn the_tutorial_shows_the_answer_to_a_wrong_sku() {
     let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("docs").join("book").join("src");
     let page = std::fs::read_to_string(page.join("tutorial-server.md")).unwrap();
     let mut shown = page.lines().skip_while(|line| !line.starts_with(r#"{"message":"/body/sku"#));
     let (body, status) = (shown.next().unwrap(), shown.next().unwrap());
+    let event = page.split("```json\n").nth(1).unwrap().split("```").next().unwrap();
+    let mut event: serde_json::Value = serde_json::from_str(event).unwrap();
     let mut req = new_request("POST", "/products".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::from_static("Bearer secret"));
     req.headers_mut().append("content-type", HeaderValue::from_static("application/json"));
     *req.body_mut() = Body::from(r#"{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}"#.as_bytes().to_vec());
     let shop = Shop::default().with_staff_token("secret", "ann", &[StaffScope::CatalogWrite]);
-    let answer = api::Server::new(shop).into_service().handle(req).await;
+    let (answer, records) = wide_events::recorded(api::Server::new(shop).into_service().handle(req)).await;
     assert_eq!(answer.status().as_str(), status);
     let printed = answer.into_body().collect().await.unwrap();
     assert_eq!(std::str::from_utf8(&printed).unwrap(), body);
+    let [record] = records.as_slice() else { panic!("{records:#?}") };
+    event["duration_us"] = record["duration_us"].clone();
+    assert_eq!(*record, event);
 }
