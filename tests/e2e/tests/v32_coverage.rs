@@ -925,3 +925,23 @@ fn a_union_with_a_branch_of_any_value_keeps_the_rest() {
     assert_eq!(remark, types::Remark::Other(serde_json::json!(true)));
     assert!(serde_json::from_value::<types::Price>(serde_json::json!(true)).is_err());
 }
+
+/// Keywords of a whole object or union beside its properties or branches hold for every value of it.
+#[test]
+fn keywords_of_a_whole_value_hold() {
+    fn decodes<T: serde::de::DeserializeOwned>(value: serde_json::Value) -> bool {
+        serde_json::from_value::<T>(value).is_ok()
+    }
+    assert!(
+        decodes::<types::ShelfSide>(json!({"side": "left"})) && !decodes::<types::ShelfSide>(json!({"side": "up"}))
+    );
+    assert!(
+        decodes::<types::LabelTags>(json!({"x-size": 3})) && !decodes::<types::LabelTags>(json!({"x-size": "big"}))
+    );
+    assert!(decodes::<types::TopShelf>(json!({"level": 1})) && !decodes::<types::TopShelf>(json!({"level": 2})));
+    assert!(decodes::<types::ShortKeys>(json!({"sku": "a"})) && !decodes::<types::ShortKeys>(json!({"tmp": "a"})));
+    assert!(decodes::<types::Bin>(json!("b")) && !decodes::<types::Bin>(json!("c")));
+    assert!(decodes::<types::BinTags>(json!({"x-a": 1})) && !decodes::<types::BinTags>(json!({"x-a": "a"})));
+    assert!(decodes::<types::Crate>(json!(["a"])) && !decodes::<types::Crate>(json!(["a", "b"])));
+    assert!(decodes::<types::Pallet>(json!([3, 0])) && !decodes::<types::Pallet>(json!([3])));
+}

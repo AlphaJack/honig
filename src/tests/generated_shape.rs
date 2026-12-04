@@ -2096,7 +2096,7 @@ fn unevaluated_properties_see_dependent_schemas() {
     );
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("is present: ") && types.contains("(matched_0 && (matches!(name, \"bar\")))"), "{types}");
+    assert!(types.contains("is present: ") && types.contains("matched_0 && (matches!(name, \"bar\"))"), "{types}");
 }
 
 /// Checks that decode the value as a schema's type (`not`, `oneOf`, `if`) use one buffer of it, with strings borrowed:

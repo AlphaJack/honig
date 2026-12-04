@@ -162,8 +162,8 @@ impl Tagged {
                     let matched_1 = json.matches::<TaggedColour>();
                     for name in object.map(|(name, _)| name) {
                         if !(matches!(name, "size")
-                            || (matched_0 && (matches!(name, "label")))
-                            || (matched_1 && (matches!(name, "colour"))))
+                            || matched_0 && (matches!(name, "label"))
+                            || matched_1 && (matches!(name, "colour")))
                         {
                             ::honig::__private::violation(
                                 out,

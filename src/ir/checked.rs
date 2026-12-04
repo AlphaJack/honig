@@ -117,16 +117,13 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
             conditions: own.conditions.clone(),
             one_of: own.one_of.clone(),
             any_of: own.any_of.clone(),
-            pattern_properties: own.pattern_properties.clone(),
             closed_to: own.closed_to.clone(),
             tuple: own.tuple.clone(),
             also: own.also.clone(),
-            enum_values: own.enum_values.clone(),
             const_value: own.const_value.clone(),
             unevaluated: own.unevaluated.clone(),
             unevaluated_items: own.unevaluated_items.clone(),
             names_schema: own.names_schema,
-            json_contains: own.json_contains,
             json_dependents: own.json_dependents.clone(),
             ..Constraints::default()
         };

@@ -463,7 +463,7 @@ fn branch_part(
     let flag = quote::format_ident!("matched_{}", flags.len());
     flags.push(quote!(let #flag = json.matches::<#t>();));
     let flag = if decodes { quote!(#flag) } else { quote!(!#flag) };
-    if all { flag } else { quote!((#flag && (#inner))) }
+    if all { flag } else { quote!(#flag && (#inner)) }
 }
 
 /// Does the expression of `evaluated_item_expr` for `ev` decode the item: a `contains`, also in a branch?
