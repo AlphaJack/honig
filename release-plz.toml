@@ -57,11 +57,11 @@ header = """
 # Changelog
 
 """
-# Each group lists its commits under a heading per scope, Runtime, Generator then CLI, breaking ones first.
+# Each group lists its commits under a heading per scope, Runtime, Generator, CLI then Playground, breaking ones first.
 # Commits with no listed scope come before the headings. The comment before each group name sets the order of the
 # groups, which would otherwise be alphabetical.
 body = """
-{%- set scopes = ["runtime", "generator", "cli"] %}
+{%- set scopes = ["runtime", "generator", "cli", "playground"] %}
 ## [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim | upper_first }}
