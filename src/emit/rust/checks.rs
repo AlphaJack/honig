@@ -45,13 +45,15 @@ fn option_checks<'a>(
 /// Returns the value behind `value` (an `&T` expression) for a `Copy` type: a
 /// leading `&` goes rather than emitting `*&` (clippy `deref_addrof`).
 fn deref(value: &TokenStream) -> TokenStream {
-    let mut tokens = value.clone().into_iter().peekable();
-    match tokens.peek() {
-        Some(proc_macro2::TokenTree::Punct(p)) if p.as_char() == '&' => {
-            tokens.next();
-            tokens.collect()
-        }
-        _ => quote!(*#value),
+    unborrowed(value).unwrap_or_else(|| quote!(*#value))
+}
+
+/// Returns `value` without its leading `&`, if it has one.
+fn unborrowed(value: &TokenStream) -> Option<TokenStream> {
+    let mut tokens = value.clone().into_iter();
+    match tokens.next() {
+        Some(proc_macro2::TokenTree::Punct(p)) if p.as_char() == '&' => Some(tokens.collect()),
+        _ => None,
     }
 }
 
@@ -65,15 +67,13 @@ fn base_of(space: &Space<'_>, own: &crate::ir::types::Checked, value: &TokenStre
 /// Returns `value` as a method receiver. Methods auto-borrow. So a leading `&` goes
 /// (clippy `needless_borrow`). Other expressions get parentheses.
 fn receiver(value: &TokenStream) -> TokenStream {
-    let mut tokens = value.clone().into_iter().peekable();
-    match tokens.peek() {
-        Some(proc_macro2::TokenTree::Punct(p)) if p.as_char() == '&' => {
-            tokens.next();
-            tokens.collect()
+    unborrowed(value).unwrap_or_else(|| {
+        let mut tokens = value.clone().into_iter();
+        match (tokens.next(), tokens.next()) {
+            (Some(proc_macro2::TokenTree::Ident(_)), None) => value.clone(),
+            _ => quote!((#value)),
         }
-        Some(proc_macro2::TokenTree::Ident(_)) if value.clone().into_iter().count() == 1 => value.clone(),
-        _ => quote!((#value)),
-    }
+    })
 }
 
 /// Returns `&RE`: the `static` pattern of one check site, compiled on first use.
