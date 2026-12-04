@@ -77,7 +77,7 @@ async fn the_shop_serves_until_it_is_stopped() {
         let mut out = vec![];
         let printed = match shop::cli::run(command, &mut out, std::future::pending()).await {
             Ok(()) => String::from_utf8(out).unwrap(),
-            Err(e) => format!("Error: {e:?}"),
+            Err(e) => format!("Error: {e}"),
         };
         assert_eq!(printed.trim_end(), shown, "{line}");
     }

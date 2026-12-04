@@ -23,7 +23,7 @@ A client needs two things: a way to send requests and a credential.
 {{#include ../../../examples/shop/src/cli.rs:get}}
 ```
 
-`Failure` is the error of every command: a call that fails, or a response that is not the product. `Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. Its `If-None-Match` header adds `NotModified`. The compiler makes sure you handle all three. The `add` command calls `create_product` in the same way.
+`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. Its `If-None-Match` header adds `NotModified`. The compiler makes sure you handle all three. A command that needs only the success calls `into_result` instead of a `match`: the `add` command gets the product, and any other response becomes an `Err`.
 
 One thing trips people up at first: `Ok` appears with two meanings. A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 
@@ -53,9 +53,9 @@ $ SHOP_TOKEN=secret cargo run -p shop -- get 0
   "sku": "ACA-0001"
 }
 $ SHOP_TOKEN=secret cargo run -p shop -- get 7
-Error: "no such product"
+Error: no such product
 $ SHOP_TOKEN=invalid cargo run -p shop -- add "Acacia honey" --kind jar
-Error: "401: Unauthorized"
+Error: status 401 (Default): {"message":"Unauthorized"}
 $ SHOP_TOKEN=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku acacia
 error: invalid value 'acacia' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4}$`
 ```
@@ -67,7 +67,7 @@ Let's go through what happened:
 | `add` | The server chose the `id` and returned it with the product. |
 | `get 0` | The server answered the `200` for that `id`. |
 | `get 7` | No product has this `id`. The server answered the declared `404`. |
-| `add` with an invalid token | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant. |
+| `add` with an invalid token | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant and `into_result` returned it as an error. |
 | `add` with an invalid `--sku` | Nothing was sent! The SKU is a [checked type](types-checked.md), so the command line refused it. |
 
 Look at the last row again. The same `pattern` protects the server and the client, and you wrote it once, in the description.
