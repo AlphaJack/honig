@@ -76,6 +76,15 @@ fn receiver(value: &TokenStream) -> TokenStream {
     })
 }
 
+/// Returns the check that `value` decodes as `t`: else its error is a violation at `at`.
+fn decode_check(value: &TokenStream, t: &TokenStream, at: &TokenStream) -> TokenStream {
+    quote! {
+        if let Err(e) = #value.decode_ref::<#t>() {
+            ::honig::__private::violation(out, #at, e.to_string());
+        }
+    }
+}
+
 /// Returns `&RE`: the `static` pattern of one check site, compiled on first use.
 fn pattern_static(pattern: &str) -> TokenStream {
     let p = lit(pattern);
@@ -147,11 +156,7 @@ pub(super) fn subschema_checks(
     let tuple = tuple_checks(c, &ty, path);
     let also = c.also.iter().map(|&n| {
         let t = ty(n);
-        quote! {
-            if let Err(e) = json.decode_ref::<#t>() {
-                ::honig::__private::violation(out, #path, e.to_string());
-            }
-        }
+        decode_check(&quote!(json), &t, path)
     });
     let values = value_checks(c, path);
     let unevaluated = c.unevaluated.as_ref().map(|(ev, leftover)| unevaluated_checks(ev, *leftover, &ty, path));
@@ -352,11 +357,7 @@ fn unevaluated_checks(
             let t = ty(n);
             (
                 quote!((name, item)),
-                quote! {
-                    if let Err(e) = item.decode_ref::<#t>() {
-                        ::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), e.to_string());
-                    }
-                },
+                decode_check(&quote!(item), &t, &quote!(&::honig::InstanceLocation::Key(#path, name))),
             )
         }
     };
@@ -397,11 +398,7 @@ fn unevaluated_item_checks(
         }
         Leftover::Schema(n) => {
             let t = ty(n);
-            quote! {
-                if let Err(e) = item.decode_ref::<#t>() {
-                    ::honig::__private::violation(out, &::honig::InstanceLocation::Index(#path, i), e.to_string());
-                }
-            }
+            decode_check(&quote!(item), &t, &quote!(&::honig::InstanceLocation::Index(#path, i)))
         }
     };
     // Only `prefixItems` evaluated: the items after them are the rest.
@@ -1147,11 +1144,7 @@ fn tuple_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Token
     let Some((prefix, rest)) = &c.tuple else { return TokenStream::new() };
     let decodes = |n: usize, at: &TokenStream| {
         let t = ty(n);
-        quote! {
-            if let Err(e) = item.decode_ref::<#t>() {
-                ::honig::__private::violation(out, &::honig::InstanceLocation::Index(#path, #at), e.to_string());
-            }
-        }
+        decode_check(&quote!(item), &t, &quote!(&::honig::InstanceLocation::Index(#path, #at)))
     };
     let leading = prefix.iter().enumerate().map(|(i, &n)| {
         let item = if i == 0 { quote!(items.first()) } else { quote!(items.get(#i)) };
