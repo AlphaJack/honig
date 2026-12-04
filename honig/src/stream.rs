@@ -14,7 +14,6 @@ use crate::checks::InstanceLocation;
 use crate::codec::{sse_boundary, sse_comment_only, sse_item, sse_state};
 use crate::message::Message;
 use crate::source::{Blob, BodySource, ByteStream, Feed, Slot, Sse, put_slot, take_slot};
-#[cfg(feature = "multipart")]
 use crate::text::decode_err;
 use crate::transport::Pending;
 use crate::{Body, ClientError, Request, codec::json_seq_encode, codec::jsonl_encode, codec::sse_encode};
@@ -856,7 +855,7 @@ pub fn limit_items<T: Serialize>(status: Option<u16>, items: Vec<T>, limits: Lim
 
 /// Returns the error of a sequence that breaks one of its [`Limits`].
 fn limit_error(status: Option<u16>, message: String) -> ClientError {
-    ClientError::Decode { status, message, body: bytes::Bytes::new(), pointer: String::new() }
+    decode_err(status, &[], message)
 }
 
 /// 16 bytes that stand for an item's canonical JSON, so a long sequence keeps its memory small. Two keyed hashes make a
