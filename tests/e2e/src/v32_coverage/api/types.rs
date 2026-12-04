@@ -1084,6 +1084,31 @@ impl Page {
 ::honig::checked_json!(Page, PageProperties);
 ::honig::checked_impls!(Page, PageProperties);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum PackSize {
+    N6,
+    N12,
+}
+impl PackSize {
+    #[must_use]
+    pub const fn value(self) -> i64 {
+        match self {
+            Self::N6 => 6,
+            Self::N12 => 12,
+        }
+    }
+}
+impl TryFrom<i64> for PackSize {
+    type Error = ::honig::BuildError;
+    fn try_from(v: i64) -> Result<Self, ::honig::BuildError> {
+        match v {
+            6 => Ok(Self::N6),
+            12 => Ok(Self::N12),
+            _ => Err(::honig::BuildError::value("is not one of `6`, `12`".to_owned())),
+        }
+    }
+}
+::honig::int_enum_impls!(PackSize);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum StoreCode {
     S0000,
     S0001,

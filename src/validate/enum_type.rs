@@ -3,11 +3,44 @@
 
 use serde_json::Value;
 
-use crate::walk::Obj;
+use crate::diag::Diagnostics;
+use crate::walk::{Obj, Visit};
 
 /// Returns (pointer, message) for each `enum` or `const` value of `root` that its `type` does not allow.
 pub(crate) fn found(root: &Value) -> Vec<(String, String)> {
     crate::walk::findings(root, rule)
+}
+
+/// Leaves out each `enum` value of `doc` that its `type` does not allow, with a warning at its pointer, when another
+/// value stays: such a value never validates, so the schema accepts the same values without it. An `enum` that keeps
+/// no value accepts none and stays for [`found`] to refuse.
+pub(crate) fn drop_refused(doc: &mut Value, diags: &mut Diagnostics) {
+    struct Enums<'a>(&'a mut Diagnostics);
+    impl Visit for Enums<'_> {
+        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+            let Some(Value::Array(values)) = s.get("enum") else { return };
+            let refused: Vec<usize> =
+                (0..values.len()).filter(|&i| type_refuses(s, "enum", &values[i]).is_some()).collect();
+            if refused.is_empty() || refused.len() == values.len() {
+                return;
+            }
+            for &i in &refused {
+                let why = type_refuses(s, "enum", &values[i]).unwrap_or_default();
+                self.0.warning(
+                    crate::json::join(&crate::json::join(ptr, "enum"), &i.to_string()),
+                    format!("left out: {why}"),
+                );
+            }
+            if let Some(Value::Array(values)) = s.get_mut("enum") {
+                let mut i = 0;
+                values.retain(|_| {
+                    i += 1;
+                    !refused.contains(&(i - 1))
+                });
+            }
+        }
+    }
+    crate::walk::walk(doc, &mut Enums(diags));
 }
 
 /// Is `v` a value of JSON Schema type `t`?
