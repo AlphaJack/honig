@@ -129,6 +129,8 @@ const ERA_DAYS: i64 = 146_097;
 const YEAR_DAYS: i64 = 365;
 /// Years from one leap year to the next. A century that is not a whole era can come between.
 const LEAP_EVERY: i64 = 4;
+/// Days in a century that has no leap day at its end: 25 leap days less the one of the century year.
+const CENTURY_DAYS: i64 = 100 * YEAR_DAYS + 100 / LEAP_EVERY - 1;
 /// Days from 0000-03-01 to 1970-01-01. The computed years start at 0000-03-01.
 const EPOCH_SHIFT: i64 = 719_468;
 /// Months in a year.
@@ -156,10 +158,9 @@ fn civil_year(days: i64) -> i64 {
     let z = days + EPOCH_SHIFT;
     let era = z.div_euclid(ERA_DAYS);
     let doe = z - era * ERA_DAYS;
-    // Take out leap days. One goes out each 4 years and comes back each century. It goes out again for the last day of
-    // the era.
-    let leap_days =
-        doe / (LEAP_EVERY * YEAR_DAYS) - doe / (100 * YEAR_DAYS + 100 / LEAP_EVERY - 1) + doe / (ERA_DAYS - 1);
+    // Take out leap days. One goes out each 4 years and comes back each century. The last day of the era is a leap day
+    // in February: it is off by one only in its month, never in its year.
+    let leap_days = doe / (LEAP_EVERY * YEAR_DAYS) - doe / CENTURY_DAYS;
     let yoe = (doe - leap_days) / YEAR_DAYS;
     let doy = doe - (YEAR_DAYS * yoe + yoe / LEAP_EVERY - yoe / 100);
     let mp = (FIVE_MONTHS * doy + 2) / FIVE_MONTH_DAYS;
