@@ -41,13 +41,13 @@ body { background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -appl
 body { --left: 40%; }
 header { display: grid; grid-template-columns: var(--left) 6px minmax(0, 640px) 1fr; align-items: center; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); }
 header .start { display: flex; align-items: center; gap: 16px; padding-left: 16px; min-width: 0; }
-header h1 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+header h1 { font-size: 20px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 header h1 img { width: 22px; height: 22px; }
-header h1 span { color: var(--muted); font-weight: 400; font-size: 14px; }
-header .build { color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
+header .build { color: var(--muted); font-size: 11px; font-family: ui-monospace, monospace; }
 header label { display: flex; align-items: center; gap: 4px; color: var(--muted); cursor: pointer; }
-header .book { color: var(--muted); text-decoration: none; }
-header .book:hover { color: var(--accent); }
+header nav { display: flex; gap: 12px; font-size: 13px; }
+header nav a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+header nav a:hover { color: var(--accent); }
 #stats { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; justify-self: end; }
 header .search { grid-column: 3; padding: 0 0 0 12px; border: 0; }
 main { flex: 1; display: grid; grid-template-columns: var(--left) 6px 1fr; min-height: 0; }
@@ -176,8 +176,8 @@ body.busy #view, body.busy #diags { opacity: .45; transition: opacity .2s .3s; }
 <body>
 <header>
   <div class="start">
-    <h1><img src="favicon.svg" alt="">Honig <span>Playground</span></h1>
-    <a href="../" class="book">Book</a>
+    <h1><img src="favicon.svg" alt="">Honig Playground</h1>
+    <nav aria-label="Links"><a href="../">Book</a><a href="https://github.com/AlphaJack/honig">Repo</a></nav>
     <span class="build" title="The version and the commit this page was built from">x.y.z (local)</span>
   </div>
   <div class="search"><input type="search" id="search" placeholder="Search generated files"></div>
