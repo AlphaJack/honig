@@ -4,7 +4,7 @@ use super::{LinkTarget, Location, MediaKind, Operation, Status};
 use crate::ir::types::Builder;
 use crate::json::{self, join};
 
-/// Reports a link that sets a parameter which its target operation does not have: the value would be skipped. A key is
+/// Warns about a link that sets a parameter which its target operation does not have: the value is left out. A key is
 /// the name of the parameter or `in.name` (`path.id`).
 pub(super) fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
     let place = |l: &Location| match l {
@@ -50,10 +50,10 @@ pub(super) fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
                         .iter()
                         .any(|p| p.wire == *key || format!("{}.{}", place(&p.location), p.wire) == *key);
                     if !has {
-                        b.diags.error(
+                        b.diags.warning(
                             join(&join(&at, "parameters"), key),
                             format!(
-                                "the link `{}` sets `{key}`, a parameter that its target operation does not have",
+                                "the link `{}` sets `{key}`, a parameter that its target operation does not have: it is left out",
                                 link.name
                             ),
                         );

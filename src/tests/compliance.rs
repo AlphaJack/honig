@@ -676,11 +676,11 @@ fn a_security_scheme_that_is_read_as_another_fails_generation() {
     }
 }
 
-/// A link that sets a parameter its target does not have would have the value skipped: `generate` fails and points at
-/// the key. `name` and `in.name` both name a parameter.
+/// A link that sets a parameter its target does not have is valid OAS: the value is left out with a warning at the key.
+/// `name` and `in.name` both name a parameter.
 #[test]
 #[expect(clippy::literal_string_with_formatting_args, reason = "a path template of the description")]
-fn a_link_parameter_that_the_target_lacks_fails_generation() {
+fn a_link_parameter_that_the_target_lacks_is_left_out_with_a_warning() {
     let id = json!({"in": "path", "name": "id", "required": true, "schema": {"type": "string"}});
     let link = |key: &str| json!({"next": {"operationId": "get_item", "parameters": {key: "$response.body#/id"}}});
     let paths = |key: &str| {
@@ -690,13 +690,11 @@ fn a_link_parameter_that_the_target_lacks_fails_generation() {
             "responses": {"204": {"description": "ok"}}}}})
     };
     for (key, fine) in [("id", true), ("path.id", true), ("idd", false)] {
-        let made = common::generate(&doc(&paths(key), &json!({})), &[], &Options::default());
-        if fine {
-            made.expect(key);
-        } else {
-            let err = made.expect_err(key);
-            assert!(err.iter().any(|d| d.pointer.ends_with("/links/next/parameters/idd")), "{:#?}", err.0);
-        }
+        let (_, messages) = common::build(&doc(&paths(key), &json!({})), &[]);
+        let warned =
+            messages.iter().any(|m| m.contains("/links/next/parameters/idd: ") && m.ends_with("it is left out"));
+        assert_eq!(warned, !fine, "{key}: {messages:?}");
+        common::generate(&doc(&paths(key), &json!({})), &[], &Options::default()).expect(key);
     }
 }
 
