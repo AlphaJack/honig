@@ -40,7 +40,7 @@ impl<'a> CacheValidators<'a> {
 
 impl<Id> Context<'_, Id> {
     /// Checks the request's preconditions against the resource's current validators before changing it: `None` when
-    /// the resource does not exist.
+    /// the resource does not exist. Then `If-None-Match: *` lets a create through and `If-Match: *` refuses it.
     ///
     /// The checks run in the order of RFC 9110 section 13.2.2. First `If-Match` (strong comparison) or else
     /// `If-Unmodified-Since`. Then `If-None-Match` (weak comparison). The server handles `If-Modified-Since` and an
