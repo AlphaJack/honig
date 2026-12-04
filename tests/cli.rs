@@ -108,14 +108,14 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     let (code, out, err) = in_crate(&dir, &["init", "openapi.yaml"]);
     assert_eq!(code, Some(0), "{err}");
     let version = env!("CARGO_PKG_VERSION");
-    assert!(out.starts_with("added [package.metadata.honig.api] to "), "{out}");
     // Each command is a line of its own, so the block pastes into a shell. The `honig` line has every feature that
-    // the description needs, as `generate` asks for them below.
-    let commands = format!(
-        ", run these commands next:\n\ncargo add honig@={version} -F {}\ncargo add serde -F derive\ncargo add serde_json\ncargo honig generate\n",
-        SHOP.join(",")
+    // the description needs, as `generate` asks for them below. The page `cli.md` shows this output.
+    let page = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("src").join("cli.md"),
     );
-    assert!(out.ends_with(&commands), "{out}");
+    let shown = console_output(&page.unwrap(), "cargo honig init openapi.yaml").replace("x.y.z", version);
+    let printed = out.replacen(dir.join("Cargo.toml").to_str().unwrap(), "Cargo.toml", 1);
+    assert_eq!(printed.trim_end(), shown);
     let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]"), "{manifest}");
     assert!(!manifest.contains("[dependencies]"), "init adds no dependency:\n{manifest}");
