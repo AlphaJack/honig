@@ -28,35 +28,47 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::list_orders::Params,
         security: ops::list_orders::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_orders::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_orders::Response, ::honig::ApiError>,
+    > + Send;
     fn create_order(
         &self,
         params: ops::create_order::Params,
         security: ops::create_order::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_order::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_order::Response, ::honig::ApiError>,
+    > + Send;
     fn get_order(
         &self,
         params: ops::get_order::Params,
         security: ops::get_order::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_order::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_order::Response, ::honig::ApiError>,
+    > + Send;
     fn upload_document(
         &self,
         params: ops::upload_document::Params,
         security: ops::upload_document::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::upload_document::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::upload_document::Response, ::honig::ApiError>,
+    > + Send;
     fn cookie_form_fa(
         &self,
         params: ops::cookie_form_fa::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::cookie_form_fa::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::cookie_form_fa::Response, ::honig::ApiError>,
+    > + Send;
     fn cookie_form_fo(
         &self,
         params: ops::cookie_form_fo::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::cookie_form_fo::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::cookie_form_fo::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

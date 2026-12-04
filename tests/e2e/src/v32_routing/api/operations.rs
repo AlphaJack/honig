@@ -28,7 +28,6 @@ pub mod search_orders {
         /// Done.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -66,7 +65,6 @@ pub mod update_order {
         /// Done.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -93,7 +91,6 @@ pub mod status_at {
         /// Done.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -131,7 +128,6 @@ pub mod status_by_key {
         /// The key.
         Ok(String),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -168,7 +164,6 @@ pub mod latest_meta {
         /// Done.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -206,7 +201,6 @@ pub mod file_raw {
         /// The directory.
         Ok(String),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -250,7 +244,6 @@ pub mod file_ext {
         /// Name and extension.
         Ok(String),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -298,7 +291,6 @@ pub mod mix_literal_tail {
         /// Done.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -334,7 +326,6 @@ pub mod mix_mixed_tail {
         /// The captures.
         Ok(String),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -378,7 +369,6 @@ pub mod mix_var_tail {
         /// Accepted.
         Accepted,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Accepted => "status 202 (Accepted)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {

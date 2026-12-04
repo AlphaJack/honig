@@ -225,15 +225,8 @@ impl api::Api for Products {
     async fn verify_api_key(&self, _: &str, _: &api::Request) -> Answer<Option<()>> {
         Ok(Some(()))
     }
-    async fn verify_oauth2(
-        &self,
-        _: &str,
-        _: &api::Request,
-    ) -> Answer<Option<honig::Granted<(), api::server::Oauth2Scope>>> {
-        Ok(Some(honig::Granted {
-            value: (),
-            scopes: vec![api::server::Oauth2Scope::Read, api::server::Oauth2Scope::Write],
-        }))
+    async fn verify_oauth2(&self, _: &str, _: &api::Request) -> Answer<Option<honig::Granted<(), ops::Oauth2Scope>>> {
+        Ok(Some(honig::Granted { value: (), scopes: vec![ops::Oauth2Scope::Read, ops::Oauth2Scope::Write] }))
     }
 
     async fn submit_form(

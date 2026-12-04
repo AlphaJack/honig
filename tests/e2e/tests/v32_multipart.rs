@@ -48,7 +48,11 @@ impl api::Api for Store {
         std::future::ready(Ok(ops::upload_scan::Response::NoContent))
     }
     /// Every part is decoded before the handler runs: `params.body.name` is the text and `params.body.icon` the bytes.
-    async fn put_icon(&self, params: ops::put_icon::Params, _: &api::Context<'_>) -> ops::put_icon::Result {
+    async fn put_icon(
+        &self,
+        params: ops::put_icon::Params,
+        _: &api::Context<'_>,
+    ) -> Result<ops::put_icon::Response, api::ApiError> {
         *self.icon.lock().unwrap() = Some(params);
         Ok(ops::put_icon::Response::NoContent)
     }

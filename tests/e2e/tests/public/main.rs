@@ -11,7 +11,11 @@ use honig::jiff::{SignedDuration, Timestamp};
 use std::sync::{Arc, Mutex};
 
 use shop::Shop;
-use shop::api::public::{self as api, operations as ops, server::AccountScope, types};
+use shop::api::public::{
+    self as api,
+    operations::{self as ops, AccountScope},
+    types,
+};
 
 mod oauth;
 mod orders;

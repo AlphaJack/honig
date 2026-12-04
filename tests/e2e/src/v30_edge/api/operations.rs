@@ -75,7 +75,6 @@ pub mod list_orders {
         /// A problem.
         ClientError { status: ClientErrorStatus, body: types::Problem },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
         ClientErrorStatus {
             BadRequest = 400,
@@ -195,7 +194,6 @@ pub mod create_order {
         /// A problem.
         Default { status: DefaultStatus, body: types::Problem },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
         DefaultStatus {
             Ok = 200,
@@ -344,7 +342,6 @@ pub mod get_order {
         /// A problem.
         Default { status: DefaultStatus, body: types::Problem },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
         DefaultStatus {
             Created = 201,
@@ -517,7 +514,6 @@ pub mod upload_document {
         /// Stored.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -569,7 +565,6 @@ pub mod cookie_form_fa {
         /// Seen.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -609,7 +604,6 @@ pub mod cookie_form_fo {
         /// Seen.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {

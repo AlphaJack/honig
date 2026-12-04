@@ -134,7 +134,6 @@ pub mod list_products {
         /// Every product
         Ok(Vec<types::Product>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -187,7 +186,6 @@ pub mod get_product {
         /// Not found
         NotFound(types::Error),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -253,7 +251,6 @@ pub mod authorize {
         /// The page where the shopper signs in and grants the app its scopes
         Ok(String),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -305,7 +302,6 @@ pub mod token {
         /// The grant is wrong, expired or still pending
         BadRequest(types::TokenError),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -366,7 +362,6 @@ pub mod authorize_device {
         /// The code that the user types on another device
         Ok(types::DeviceCode),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -418,7 +413,6 @@ pub mod create_account {
         /// An account has this email already
         Conflict,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
@@ -481,7 +475,6 @@ pub mod sign_in {
         /// Wrong email or password
         Unauthorized,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::NoContent { .. } => "status 204 (NoContent)",
@@ -529,7 +522,6 @@ pub mod sign_out {
         /// Signed out. The cookie is cleared
         NoContent { set_cookie: ::honig::SetCookie },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response { Self::NoContent { .. } => "status 204 (NoContent)", }
     );
@@ -577,7 +569,6 @@ pub mod list_deals {
         /// The deals of today
         Ok(Vec<types::Deal>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -641,7 +632,6 @@ pub mod checkout {
         /// The promo code is unknown or has expired
         UnprocessableEntity(types::Error),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
@@ -702,7 +692,6 @@ pub mod list_orders {
         /// The orders of the account
         Ok(Vec<types::Order>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -752,7 +741,6 @@ pub mod order_events {
         /// One event each time an order of the account changes status
         Ok(::honig::Items<types::OrderEventsOkItem>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -812,7 +800,6 @@ pub mod cancel_order {
         /// The account has no such order
         NotFound,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
@@ -884,7 +871,6 @@ pub mod set_gift_note {
         /// The account has no such order
         NotFound,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",

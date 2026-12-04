@@ -9,7 +9,9 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::subscribe::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::subscribe::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::subscribe::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
@@ -42,12 +44,16 @@ pub mod webhooks {
             &self,
             params: ops::new_product::Params,
             ctx: &Context<'_>,
-        ) -> impl Future<Output = ops::new_product::Result> + Send;
+        ) -> impl Future<
+            Output = Result<ops::new_product::Response, ::honig::ApiError>,
+        > + Send;
         fn on_event(
             &self,
             params: ops::on_event::Params,
             ctx: &Context<'_>,
-        ) -> impl Future<Output = ops::on_event::Result> + Send;
+        ) -> impl Future<
+            Output = Result<ops::on_event::Response, ::honig::ApiError>,
+        > + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub enum Webhook {

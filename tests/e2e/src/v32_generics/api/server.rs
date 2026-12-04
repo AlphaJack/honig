@@ -8,19 +8,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn list_products(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_products::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_products::Response, ::honig::ApiError>,
+    > + Send;
     fn tag_tree(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::tag_tree::Result> + Send;
+    ) -> impl Future<Output = Result<ops::tag_tree::Response, ::honig::ApiError>> + Send;
     fn order_page(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::order_page::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::order_page::Response, ::honig::ApiError>,
+    > + Send;
     fn any_page(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::any_page::Result> + Send;
+    ) -> impl Future<Output = Result<ops::any_page::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

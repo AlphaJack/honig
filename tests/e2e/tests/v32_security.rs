@@ -14,8 +14,8 @@ use honig::http::{HeaderValue, StatusCode};
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_security::api::{
-    self, operations as ops,
-    server::{Oauth2Scope, OidcScope},
+    self,
+    operations::{self as ops, Oauth2Scope, OidcScope},
 };
 use honig::Operation as _;
 use proptest::prelude::*;
@@ -278,7 +278,11 @@ impl api::Api for Server {
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::write::Response::NoContent)
     }
-    async fn checkout(&self, security: ops::checkout::Security<Self>, _: &api::Context<'_>) -> ops::checkout::Result {
+    async fn checkout(
+        &self,
+        security: ops::checkout::Security<Self>,
+        _: &api::Context<'_>,
+    ) -> Result<ops::checkout::Response, api::ApiError> {
         // The key of the app and the session of the shopper must belong to one account.
         let ops::checkout::Security::ApiKeyAndCookieKey(app, shopper) = &security;
         if app.account != shopper.account {

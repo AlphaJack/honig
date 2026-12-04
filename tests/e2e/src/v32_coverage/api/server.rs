@@ -31,20 +31,24 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::submit_form::Params,
         security: ops::submit_form::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::submit_form::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::submit_form::Response, ::honig::ApiError>,
+    > + Send;
     fn put_blob(
         &self,
         params: ops::put_blob::Params,
         security: ops::put_blob::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::put_blob::Result> + Send;
+    ) -> impl Future<Output = Result<ops::put_blob::Response, ::honig::ApiError>> + Send;
     /// List products
     fn list_products(
         &self,
         params: ops::list_products::Params,
         security: ops::list_products::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_products::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_products::Response, ::honig::ApiError>,
+    > + Send;
     /// Products collection
     ///
     /// All products
@@ -55,7 +59,9 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::create_product::Params,
         security: ops::create_product::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_product::Response, ::honig::ApiError>,
+    > + Send;
     /// Products collection
     ///
     /// All products
@@ -64,7 +70,9 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::search_products::Params,
         security: ops::search_products::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::search_products::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::search_products::Response, ::honig::ApiError>,
+    > + Send;
     /// Products collection
     ///
     /// All products
@@ -73,137 +81,169 @@ pub trait Api: Send + Sync + Sized + 'static {
         params: ops::copy_products::Params,
         security: ops::copy_products::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::copy_products::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::copy_products::Response, ::honig::ApiError>,
+    > + Send;
     fn get_product(
         &self,
         params: ops::get_product::Params,
         security: ops::get_product::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_product::Response, ::honig::ApiError>,
+    > + Send;
     fn put_product(
         &self,
         params: ops::put_product::Params,
         security: ops::put_product::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::put_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::put_product::Response, ::honig::ApiError>,
+    > + Send;
     fn delete_product(
         &self,
         params: ops::delete_product::Params,
         security: ops::delete_product::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::delete_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::delete_product::Response, ::honig::ApiError>,
+    > + Send;
     fn options_product(
         &self,
         params: ops::options_product::Params,
         security: ops::options_product::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::options_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::options_product::Response, ::honig::ApiError>,
+    > + Send;
     fn head_product(
         &self,
         params: ops::head_product::Params,
         security: ops::head_product::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::head_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::head_product::Response, ::honig::ApiError>,
+    > + Send;
     fn patch_product(
         &self,
         params: ops::patch_product::Params,
         security: ops::patch_product::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::patch_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::patch_product::Response, ::honig::ApiError>,
+    > + Send;
     fn trace_product(
         &self,
         params: ops::trace_product::Params,
         security: ops::trace_product::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::trace_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::trace_product::Response, ::honig::ApiError>,
+    > + Send;
     fn search(
         &self,
         params: ops::search::Params,
         security: ops::search::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::search::Result> + Send;
+    ) -> impl Future<Output = Result<ops::search::Response, ::honig::ApiError>> + Send;
     fn search_jars(
         &self,
         params: ops::search_jars::Params,
         security: ops::search_jars::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::search_jars::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::search_jars::Response, ::honig::ApiError>,
+    > + Send;
     /// Records a receipt of the shop.
     fn create_receipt(
         &self,
         params: ops::create_receipt::Params,
         security: ops::create_receipt::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_receipt::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_receipt::Response, ::honig::ApiError>,
+    > + Send;
     fn create_tasting(
         &self,
         params: ops::create_tasting::Params,
         security: ops::create_tasting::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_tasting::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_tasting::Response, ::honig::ApiError>,
+    > + Send;
     fn move_(
         &self,
         params: ops::move_::Params,
         security: ops::move_::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::move_::Result> + Send;
+    ) -> impl Future<Output = Result<ops::move_::Response, ::honig::ApiError>> + Send;
     fn match_(
         &self,
         params: ops::match_::Params,
         security: ops::match_::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::match_::Result> + Send;
+    ) -> impl Future<Output = Result<ops::match_::Response, ::honig::ApiError>> + Send;
     fn get_stock(
         &self,
         params: ops::get_stock::Params,
         security: ops::get_stock::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_stock::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_stock::Response, ::honig::ApiError>,
+    > + Send;
     fn get_report(
         &self,
         params: ops::get_report::Params,
         security: ops::get_report::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_report::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_report::Response, ::honig::ApiError>,
+    > + Send;
     fn get_catalog(
         &self,
         params: ops::get_catalog::Params,
         security: ops::get_catalog::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_catalog::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_catalog::Response, ::honig::ApiError>,
+    > + Send;
     fn get_catalog_params(
         &self,
         params: ops::get_catalog_params::Params,
         security: ops::get_catalog_params::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_catalog_params::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_catalog_params::Response, ::honig::ApiError>,
+    > + Send;
     fn ping(
         &self,
         security: ops::ping::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::ping::Result> + Send;
+    ) -> impl Future<Output = Result<ops::ping::Response, ::honig::ApiError>> + Send;
     fn archive(
         &self,
         security: ops::archive::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::archive::Result> + Send;
+    ) -> impl Future<Output = Result<ops::archive::Response, ::honig::ApiError>> + Send;
     fn unarchive(
         &self,
         security: ops::unarchive::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::unarchive::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::unarchive::Response, ::honig::ApiError>,
+    > + Send;
     fn add_note(
         &self,
         params: ops::add_note::Params,
         security: ops::add_note::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::add_note::Result> + Send;
+    ) -> impl Future<Output = Result<ops::add_note::Response, ::honig::ApiError>> + Send;
     fn find_box(
         &self,
         params: ops::find_box::Params,
         security: ops::find_box::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::find_box::Result> + Send;
+    ) -> impl Future<Output = Result<ops::find_box::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
@@ -343,7 +383,7 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-pub use super::operations::Oauth2Scope;
+use super::operations::Oauth2Scope;
 const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
     &::honig::ProblemSchema {
         media: "application/problem+json",
@@ -406,18 +446,24 @@ pub mod webhooks {
             params: ops::new_product::Params,
             security: ops::new_product::Security<Self>,
             ctx: &Context<'_>,
-        ) -> impl Future<Output = ops::new_product::Result> + Send;
+        ) -> impl Future<
+            Output = Result<ops::new_product::Response, ::honig::ApiError>,
+        > + Send;
         fn on_sold(
             &self,
             params: ops::on_sold::Params,
             security: ops::on_sold::Security<Self>,
             ctx: &Context<'_>,
-        ) -> impl Future<Output = ops::on_sold::Result> + Send;
+        ) -> impl Future<
+            Output = Result<ops::on_sold::Response, ::honig::ApiError>,
+        > + Send;
         fn shared(
             &self,
             security: ops::shared::Security<Self>,
             ctx: &Context<'_>,
-        ) -> impl Future<Output = ops::shared::Result> + Send;
+        ) -> impl Future<
+            Output = Result<ops::shared::Response, ::honig::ApiError>,
+        > + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub enum Webhook {

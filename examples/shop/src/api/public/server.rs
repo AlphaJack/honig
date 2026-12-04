@@ -29,75 +29,95 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn list_products(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_products::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_products::Response, ::honig::ApiError>,
+    > + Send;
     fn get_product(
         &self,
         params: ops::get_product::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_product::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_product::Response, ::honig::ApiError>,
+    > + Send;
     fn authorize(
         &self,
         params: ops::authorize::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::authorize::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::authorize::Response, ::honig::ApiError>,
+    > + Send;
     fn token(
         &self,
         params: ops::token::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::token::Result> + Send;
+    ) -> impl Future<Output = Result<ops::token::Response, ::honig::ApiError>> + Send;
     fn authorize_device(
         &self,
         params: ops::authorize_device::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::authorize_device::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::authorize_device::Response, ::honig::ApiError>,
+    > + Send;
     fn create_account(
         &self,
         params: ops::create_account::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_account::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_account::Response, ::honig::ApiError>,
+    > + Send;
     fn sign_in(
         &self,
         params: ops::sign_in::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::sign_in::Result> + Send;
+    ) -> impl Future<Output = Result<ops::sign_in::Response, ::honig::ApiError>> + Send;
     fn sign_out(
         &self,
         security: ops::sign_out::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::sign_out::Result> + Send;
+    ) -> impl Future<Output = Result<ops::sign_out::Response, ::honig::ApiError>> + Send;
     fn list_deals(
         &self,
         security: ops::list_deals::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_deals::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_deals::Response, ::honig::ApiError>,
+    > + Send;
     fn checkout(
         &self,
         params: ops::checkout::Params,
         security: ops::checkout::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::checkout::Result> + Send;
+    ) -> impl Future<Output = Result<ops::checkout::Response, ::honig::ApiError>> + Send;
     fn list_orders(
         &self,
         security: ops::list_orders::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_orders::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_orders::Response, ::honig::ApiError>,
+    > + Send;
     fn order_events(
         &self,
         security: ops::order_events::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::order_events::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::order_events::Response, ::honig::ApiError>,
+    > + Send;
     fn cancel_order(
         &self,
         params: ops::cancel_order::Params,
         security: ops::cancel_order::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::cancel_order::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::cancel_order::Response, ::honig::ApiError>,
+    > + Send;
     fn set_gift_note(
         &self,
         params: ops::set_gift_note::Params,
         security: ops::set_gift_note::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::set_gift_note::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::set_gift_note::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
@@ -197,7 +217,7 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-pub use super::operations::AccountScope;
+use super::operations::AccountScope;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,

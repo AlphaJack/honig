@@ -65,47 +65,49 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn public(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::public::Result> + Send;
+    ) -> impl Future<Output = Result<ops::public::Response, ::honig::ApiError>> + Send;
     fn me(
         &self,
         security: ops::me::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::me::Result> + Send;
+    ) -> impl Future<Output = Result<ops::me::Response, ::honig::ApiError>> + Send;
     fn list_deals(
         &self,
         security: ops::list_deals::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_deals::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_deals::Response, ::honig::ApiError>,
+    > + Send;
     fn read(
         &self,
         security: ops::read::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::read::Result> + Send;
+    ) -> impl Future<Output = Result<ops::read::Response, ::honig::ApiError>> + Send;
     fn write(
         &self,
         security: ops::write::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::write::Result> + Send;
+    ) -> impl Future<Output = Result<ops::write::Response, ::honig::ApiError>> + Send;
     fn checkout(
         &self,
         security: ops::checkout::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::checkout::Result> + Send;
+    ) -> impl Future<Output = Result<ops::checkout::Response, ::honig::ApiError>> + Send;
     fn login(
         &self,
         security: ops::login::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::login::Result> + Send;
+    ) -> impl Future<Output = Result<ops::login::Response, ::honig::ApiError>> + Send;
     fn cert(
         &self,
         security: ops::cert::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::cert::Result> + Send;
+    ) -> impl Future<Output = Result<ops::cert::Response, ::honig::ApiError>> + Send;
     fn oidc(
         &self,
         security: ops::oidc::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::oidc::Result> + Send;
+    ) -> impl Future<Output = Result<ops::oidc::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
@@ -303,7 +305,7 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-pub use super::operations::{Oauth2Scope, OidcScope};
+use super::operations::{Oauth2Scope, OidcScope};
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,

@@ -8,28 +8,38 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn hive_stream(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::hive_stream::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::hive_stream::Response, ::honig::ApiError>,
+    > + Send;
     fn hive_lines(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::hive_lines::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::hive_lines::Response, ::honig::ApiError>,
+    > + Send;
     fn hive_updates(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::hive_updates::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::hive_updates::Response, ::honig::ApiError>,
+    > + Send;
     fn support_stream(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::support_stream::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::support_stream::Response, ::honig::ApiError>,
+    > + Send;
     fn hive_batch(
         &self,
         params: ops::hive_batch::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::hive_batch::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::hive_batch::Response, ::honig::ApiError>,
+    > + Send;
     fn hive_top(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::hive_top::Result> + Send;
+    ) -> impl Future<Output = Result<ops::hive_top::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

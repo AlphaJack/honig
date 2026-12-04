@@ -42,7 +42,6 @@ pub mod upload {
         /// Stored.
         Created,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -89,7 +88,6 @@ pub mod put_icon {
         /// Stored.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -130,7 +128,6 @@ pub mod upload_scan {
         /// Stored.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -170,7 +167,6 @@ pub mod deploy {
         /// Deployed.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {

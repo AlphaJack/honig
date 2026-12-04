@@ -35,7 +35,6 @@ pub mod put_file {
         /// What arrived.
         Ok(types::PutFileOk),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),

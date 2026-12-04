@@ -164,7 +164,7 @@ impl api::Api for Shop {
         rejection.json(&types::Error::new(rejection.message()))
     }
 
-    async fn get_product(&self, _: ops::get_product::Params, _: &api::Context<'_>) -> ops::get_product::Result {
+    async fn get_product(&self, _: ops::get_product::Params, _: &api::Context<'_>) -> Result<ops::get_product::Response, api::ApiError> {
         Ok(ops::get_product::Response::NotFound(types::Error::new("no such product".to_owned())))
     }
 }

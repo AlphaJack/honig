@@ -9,12 +9,12 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::get_item::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_item::Result> + Send;
+    ) -> impl Future<Output = Result<ops::get_item::Response, ::honig::ApiError>> + Send;
     fn put_blob(
         &self,
         params: ops::put_blob::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::put_blob::Result> + Send;
+    ) -> impl Future<Output = Result<ops::put_blob::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

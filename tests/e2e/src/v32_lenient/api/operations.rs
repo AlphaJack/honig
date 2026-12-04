@@ -29,7 +29,6 @@ pub mod get_order {
         /// The order.
         Ok(types::Order),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -79,7 +78,6 @@ pub mod put_order {
         /// Stored.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {

@@ -35,6 +35,6 @@ pub mod types;
 pub mod client;
 pub use client::Client;
 pub use ::honig::{
-    ApiError, Blob, Body, ClientError, Message, Response, ServerUrl, Transport, send,
+    Blob, Body, ClientError, Message, Response, ServerUrl, Transport, send,
     send_streaming,
 };

@@ -18,7 +18,6 @@ pub mod list_parcels {
         /// The parcels that wait for a label.
         Ok(Vec<types::Parcel>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -66,7 +65,6 @@ pub mod label_parcels {
         /// How many parcels got a label.
         Ok(i64),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),

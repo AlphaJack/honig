@@ -261,7 +261,7 @@ fn a_constant_callback_url_is_its_text() {
     assert!(!ops.contains("value_text"), "{ops}");
 }
 
-/// A handler returns its operation's `Result`: its `Response` or an error that the server answers.
+/// A handler returns its operation's `Response` or an error that the server answers, with no alias of `Result`.
 #[test]
 fn a_handler_returns_its_operations_result() {
     let doc = common::spec(
@@ -271,9 +271,9 @@ fn a_handler_returns_its_operations_result() {
     );
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let ops = common::file(&files, "operations.rs");
-    assert!(ops.contains("pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;"), "{ops}");
+    assert!(!ops.contains("pub type Result"), "{ops}");
     let server = common::file(&files, "server.rs");
-    assert!(server.contains("Output = ops::a::Result>"), "{server}");
+    assert!(server.contains("Output = Result<ops::a::Response, ::honig::ApiError>>"), "{server}");
 }
 
 /// Honig's checked text of a format has one path in the module: `api::UuidStr`, never `types::UuidStr`.
@@ -1051,7 +1051,7 @@ fn params_new_and_one_name_per_type() {
     let server = common::file(&files, "server.rs");
     assert!(server.contains("params: ops::get_repo::Params,"), "{server}");
     // `list` has no parameter and no body: its handler takes no `params`.
-    assert!(server.contains("fn list(&self, ctx: &Context<'_>)"), "{server}");
+    assert!(server.contains("fn list(\n        &self,\n        ctx: &Context<'_>,\n    )"), "{server}");
 }
 
 /// `new` accepts exactly the required properties without a spec default; the rest start empty or at that default.

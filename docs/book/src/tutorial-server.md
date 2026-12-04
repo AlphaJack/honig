@@ -60,7 +60,7 @@ Look at what you didn't write: no routing, no parsing of the path, no status cod
 
 - `params` contains the parameters and the body, already decoded into their types. Here `params.product_id` is the `productId` of the path as an `i64`.
 - The second argument is the request context, such as who sent the request. This handler ignores it.
-- `ops::get_product::Result` is a `Result` with the `Response` enum of the operation or an `api::ApiError`.
+- The handler returns the `Response` enum of the operation, or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
 
 `self.catalog.product` is our own lookup method on `Catalog`.

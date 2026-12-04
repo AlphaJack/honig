@@ -960,9 +960,6 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
             #(#variants)*
         }
     });
-    items.push(quote! {
-        pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
-    });
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
         let name = status_enum(r);
         let variants = variant_codes(op, r).into_iter().map(|c| {

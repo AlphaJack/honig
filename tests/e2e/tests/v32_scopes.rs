@@ -9,7 +9,10 @@ use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use std::future::Future;
 
-use e2e::v32_scopes::api::{self, operations as ops, server::BearerScope};
+use e2e::v32_scopes::api::{
+    self,
+    operations::{self as ops, BearerScope},
+};
 
 fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
     std::future::ready(Ok(r))
@@ -44,7 +47,7 @@ impl api::Api for Server {
         &self,
         token: ops::list_orders::Security<Self>,
         _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::list_orders::Result> + Send {
+    ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
         // A secured operation with one scheme gets the value of that scheme itself, not an `Option` or an enum.
         std::future::ready(if token == "revoked" {
             Err(api::ApiError::from(Problem::new(StatusCode::UNAUTHORIZED, "the token was revoked")))
@@ -56,24 +59,24 @@ impl api::Api for Server {
         &self,
         _: ops::create_order::Security<Self>,
         _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::create_order::Result> + Send {
+    ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
         ok(ops::create_order::Response::NoContent)
     }
     fn list_refunds(
         &self,
         _: ops::list_refunds::Security<Self>,
         _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::list_refunds::Result> + Send {
+    ) -> impl Future<Output = Result<ops::list_refunds::Response, api::ApiError>> + Send {
         ok(ops::list_refunds::Response::NoContent)
     }
     fn create_refund(
         &self,
         _: ops::create_refund::Security<Self>,
         _: &api::Context<'_>,
-    ) -> impl Future<Output = ops::create_refund::Result> + Send {
+    ) -> impl Future<Output = Result<ops::create_refund::Response, api::ApiError>> + Send {
         ok(ops::create_refund::Response::NoContent)
     }
-    fn open(&self, _: &api::Context<'_>) -> impl Future<Output = ops::open::Result> + Send {
+    fn open(&self, _: &api::Context<'_>) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
         // An operation without `security` sees no sender.
         ok(ops::open::Response::NoContent)
     }

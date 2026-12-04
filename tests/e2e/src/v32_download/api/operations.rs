@@ -30,7 +30,6 @@ pub mod get_export {
         /// No such export.
         NotFound,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -85,7 +84,6 @@ pub mod get_thumbnail {
         /// A preview in whatever image format the export has.
         Ok(::honig::Blob),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -131,7 +129,6 @@ pub mod get_manifest {
         /// No such export.
         NotFound,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -203,7 +200,6 @@ pub mod replace_manifest {
         /// The manifest changed since the client read it.
         PreconditionFailed,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",

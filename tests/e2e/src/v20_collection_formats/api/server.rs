@@ -9,26 +9,30 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::list_items::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_items::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_items::Response, ::honig::ApiError>,
+    > + Send;
     fn upload(
         &self,
         params: ops::upload::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::upload::Result> + Send;
+    ) -> impl Future<Output = Result<ops::upload::Response, ::honig::ApiError>> + Send;
     fn tag(
         &self,
         params: ops::tag::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::tag::Result> + Send;
+    ) -> impl Future<Output = Result<ops::tag::Response, ::honig::ApiError>> + Send;
     fn rows(
         &self,
         params: ops::rows::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::rows::Result> + Send;
+    ) -> impl Future<Output = Result<ops::rows::Response, ::honig::ApiError>> + Send;
     fn list_keys(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_keys::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_keys::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

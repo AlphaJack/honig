@@ -9,7 +9,9 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::get_subscription::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_subscription::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_subscription::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

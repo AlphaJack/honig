@@ -55,7 +55,6 @@ pub mod create_shipment {
         /// Created.
         Created(types::Shipment),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
     impl Response {
         #[must_use]

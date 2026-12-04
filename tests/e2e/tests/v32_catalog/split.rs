@@ -14,9 +14,12 @@ struct Split {
 // ANCHOR: split
 /// The handlers of the products. Each takes the server and what the request carries.
 mod products {
-    use super::{Split, ops, types};
+    use super::{Split, api, ops, types};
 
-    pub(super) fn get(catalog: &Split, params: &ops::get_product::Params) -> ops::get_product::Result {
+    pub(super) fn get(
+        catalog: &Split,
+        params: &ops::get_product::Params,
+    ) -> Result<ops::get_product::Response, api::ApiError> {
         Ok(match catalog.products.get(&params.product_id) {
             Some(body) => ops::get_product::Response::Ok { body: body.clone(), etag: None },
             None => ops::get_product::Response::NotFound(types::Error::new("no such product")),
@@ -31,7 +34,7 @@ impl api::Api for Split {
         params: ops::get_product::Params,
         _: ops::get_product::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::get_product::Result {
+    ) -> Result<ops::get_product::Response, api::ApiError> {
         products::get(self, &params)
     }
     // ANCHOR_END: split
