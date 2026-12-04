@@ -128,9 +128,7 @@ impl<'a> Space<'a> {
     /// Does `ty` contain a float anywhere (and so cannot derive `Eq`)? Your own type (`x-rust-type`) counts as one:
     /// it may not implement `Eq`.
     pub(crate) fn has_float(&self, ty: &Ty) -> bool {
-        let mut refs = vec![];
-        all_refs(ty, &mut refs);
-        float_here(ty) || refs.iter().any(|id| marked(&self.floats, *id))
+        reaches(ty, float_here, &self.floats)
     }
 
     /// Resolves aliases and wrappers down to the JSON kind on the wire, as [`TypeSpace::kind_of`] does with each
@@ -149,10 +147,15 @@ impl<'a> Space<'a> {
     /// Does `ty` contain a `Decimal` anywhere? A union that does decodes from the JSON text: a buffered number is an
     /// `f64`.
     pub(crate) fn has_decimal(&self, ty: &Ty) -> bool {
-        let mut refs = vec![];
-        all_refs(ty, &mut refs);
-        decimal_here(ty) || refs.iter().any(|id| marked(&self.decimals, *id))
+        reaches(ty, decimal_here, &self.decimals)
     }
+}
+
+/// Is `ty` itself `here`, or does it refer to a definition that `marks` marks?
+fn reaches(ty: &Ty, here: fn(&Ty) -> bool, marks: &[bool]) -> bool {
+    let mut refs = vec![];
+    all_refs(ty, &mut refs);
+    here(ty) || refs.iter().any(|id| marked(marks, *id))
 }
 
 /// Returns for every definition whether it or a definition that it reaches is `own`: first those that are and then

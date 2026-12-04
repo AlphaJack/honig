@@ -200,12 +200,8 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
             opts.client,
             opts.server,
             needs::Uses {
-                patterns: needs::uses_pattern(&loaded.doc.root, ""),
-                mail_formats: needs::uses_format(
-                    &loaded.doc.root,
-                    "",
-                    &["email", "idn-email", "hostname", "idn-hostname"],
-                ),
+                patterns: needs::uses_pattern(&loaded.doc.root),
+                mail_formats: needs::uses_format(&loaded.doc.root, &["email", "idn-email", "hostname", "idn-hostname"]),
             },
         ),
         files,
