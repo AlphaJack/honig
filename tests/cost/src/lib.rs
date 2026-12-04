@@ -223,6 +223,21 @@ impl xml::api::Api for Shipments {
     ) -> impl Future<Output = Result<xml::api::operations::create_shipment::Response, xml::api::ApiError>> + Send {
         std::future::ready(Ok(xml::api::operations::create_shipment::Response::Created(p.body)))
     }
+
+    fn list_parcels(
+        &self,
+        _: &xml::api::Context<'_>,
+    ) -> impl Future<Output = Result<xml::api::operations::list_parcels::Response, xml::api::ApiError>> + Send {
+        unused()
+    }
+
+    fn label_parcels(
+        &self,
+        _: xml::api::operations::label_parcels::Params,
+        _: &xml::api::Context<'_>,
+    ) -> impl Future<Output = Result<xml::api::operations::label_parcels::Response, xml::api::ApiError>> + Send {
+        unused()
+    }
 }
 
 fn not_here<T>() -> std::future::Ready<Result<T, val::api::ApiError>> {
