@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
-use crate::json::{Doc, join};
+use crate::json::{Doc, annotates, join};
 use crate::walk::{self, Obj, Visit};
 
 /// Warns about each discriminated `oneOf` with a branch that does not pin its tag, and about each union with two
@@ -212,7 +212,7 @@ impl Found<'_> {
         let mut seen = vec![];
         let mut b = branch;
         while let Some(r) = b.get("$ref").and_then(Value::as_str)
-            && b.as_object().is_some_and(|o| o.keys().all(|k| k == "$ref" || annotation(k)))
+            && b.as_object().is_some_and(|o| o.keys().all(|k| k == "$ref" || annotates(&ANNOTATIONS, k)))
             && !seen.contains(&r)
             && let Some(t) = self.doc.get(r)
         {
@@ -278,18 +278,13 @@ fn open_type(branch: &Value) -> Option<&str> {
     o.get("type")?.as_str()
 }
 
-/// Is `key` a keyword that never changes which values a schema accepts?
-fn annotation(key: &str) -> bool {
-    ANNOTATIONS.contains(&key) || key.starts_with("x-")
-}
-
 /// Returns `v`, found under the key `parent`, without its annotations. Data and the names of a map of schemas stay.
 fn without_annotations(v: &Value, parent: &str) -> Value {
     let names = matches!(parent, "properties" | "patternProperties" | "$defs" | "definitions" | "dependentSchemas");
     match v {
         Value::Object(o) => Value::Object(
             (o.iter())
-                .filter(|(k, _)| names || !annotation(k))
+                .filter(|(k, _)| names || !annotates(&ANNOTATIONS, k))
                 .map(|(k, x)| {
                     let x = if crate::json::is_data(parent, k) { x.clone() } else { without_annotations(x, k) };
                     (k.clone(), x)
