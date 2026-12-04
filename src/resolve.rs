@@ -457,32 +457,19 @@ fn load(
 
 /// Rewrites relative refs inside a value copied from `file` so they stay
 /// correct once the value lives in the root document.
-fn rebase(v: &mut Value, file: &str, parent: &str) {
-    match v {
-        Value::Object(o) => {
-            // `$dynamicRef` too: in a fetched document it refers to that document as `$ref` does.
-            for key in ["$ref", "$dynamicRef"] {
-                if let Some(Value::String(r)) = o.get_mut(key) {
-                    if let Some(frag) = r.strip_prefix('#') {
-                        *r = format!("{file}#{frag}");
-                    } else if is_relative(r) {
-                        *r = join_ref(file, r);
-                    }
-                }
-            }
-            for (k, c) in o.iter_mut() {
-                if !is_data(parent, k) {
-                    rebase(c, file, k);
+fn rebase(v: &mut Value, file: &str) {
+    crate::json::each_object_mut(v, "", "", &mut |o, _| {
+        // `$dynamicRef` too: in a fetched document it refers to that document as `$ref` does.
+        for key in ["$ref", "$dynamicRef"] {
+            if let Some(Value::String(r)) = o.get_mut(key) {
+                if let Some(frag) = r.strip_prefix('#') {
+                    *r = format!("{file}#{frag}");
+                } else if is_relative(r) {
+                    *r = join_ref(file, r);
                 }
             }
         }
-        Value::Array(a) => {
-            for c in a {
-                rebase(c, file, parent);
-            }
-        }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
-    }
+    });
 }
 
 fn fetch(
@@ -503,7 +490,7 @@ fn fetch(
         return None;
     };
     let mut target = target.clone();
-    rebase(&mut target, file, "");
+    rebase(&mut target, file);
     Some(target)
 }
 

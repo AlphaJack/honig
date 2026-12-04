@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 
 use crate::diag::Diagnostics;
 use crate::json;
-use crate::json::{is_data, join, pointer};
+use crate::json::{each_object, join, pointer};
 
 use crate::spec::SWAGGER_METHODS as METHODS;
 const SCHEMES: &[&str] = &["http", "https", "ws", "wss"];
@@ -122,7 +122,7 @@ impl V<'_> {
         for (name, s) in json::members(self.root, "definitions") {
             self.schema(s, &join("/definitions", name));
         }
-        self.refs(self.root, "", "");
+        self.refs();
     }
 
     /// Checks for unknown fixed fields: 2.0 allows only its own and `x-` ones.
@@ -433,27 +433,15 @@ impl V<'_> {
     }
 
     /// Checks that every local `$ref` resolves.
-    fn refs(&mut self, v: &Value, ptr: &str, parent: &str) {
-        match v {
-            Value::Object(o) => {
-                if let Some(r) = o.get("$ref").and_then(Value::as_str)
-                    && let Some(frag) = r.strip_prefix('#')
-                    && pointer(self.root, frag).is_none()
-                {
-                    self.diags.error(join(ptr, "$ref"), format!("`{r}` does not resolve"));
-                }
-                for (k, c) in o {
-                    if !is_data(parent, k) {
-                        self.refs(c, &join(ptr, k), k);
-                    }
-                }
+    fn refs(&mut self) {
+        let (root, diags) = (self.root, &mut *self.diags);
+        each_object(root, "", "", &mut |o, ptr| {
+            if let Some(r) = o.get("$ref").and_then(Value::as_str)
+                && let Some(frag) = r.strip_prefix('#')
+                && pointer(root, frag).is_none()
+            {
+                diags.error(join(ptr, "$ref"), format!("`{r}` does not resolve"));
             }
-            Value::Array(a) => {
-                for (i, c) in a.iter().enumerate() {
-                    self.refs(c, &format!("{ptr}/{i}"), parent);
-                }
-            }
-            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
-        }
+        });
     }
 }

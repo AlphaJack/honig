@@ -120,7 +120,7 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
     copy_extensions(&src, &mut out);
 
     let mut out = Value::Object(out);
-    rewrite_refs(&mut out, &src, "");
+    rewrite_refs(&mut out, &src);
     out
 }
 
@@ -615,26 +615,12 @@ fn copy_extensions(from: &Obj, to: &mut Obj) {
 
 /// Rewrites every `$ref` to the 3.0 component locations. Works for local refs
 /// and for the fragment part of external refs (`other.yaml#/definitions/A`).
-fn rewrite_refs(v: &mut Value, src: &Obj, parent: &str) {
-    match v {
-        Value::Object(o) => {
-            if let Some(Value::String(r)) = o.get_mut("$ref") {
-                *r = rewrite_ref(r, src);
-            }
-            for (k, child) in o.iter_mut() {
-                // Example payloads are data and not references.
-                if !json::is_data(parent, k) {
-                    rewrite_refs(child, src, k);
-                }
-            }
+fn rewrite_refs(v: &mut Value, src: &Obj) {
+    json::each_object_mut(v, "", "", &mut |o, _| {
+        if let Some(Value::String(r)) = o.get_mut("$ref") {
+            *r = rewrite_ref(r, src);
         }
-        Value::Array(a) => {
-            for c in a {
-                rewrite_refs(c, src, parent);
-            }
-        }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
-    }
+    });
 }
 
 fn rewrite_ref(r: &str, src: &Obj) -> String {

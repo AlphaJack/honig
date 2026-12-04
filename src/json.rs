@@ -187,7 +187,17 @@ impl Doc {
     pub(crate) fn new(root: Value) -> Self {
         let mut anchors = BTreeMap::new();
         let mut ids = BTreeMap::new();
-        index(&root, &mut String::new(), "", &mut anchors, &mut ids);
+        // `$anchor`, `$dynamicAnchor` and `$id` outside data, each with the pointer of its object.
+        each_object(&root, "", "", &mut |o, ptr| {
+            for key in ["$anchor", "$dynamicAnchor"] {
+                if let Some(a) = o.get(key).and_then(Value::as_str) {
+                    anchors.entry(a.to_owned()).or_insert_with(|| ptr.to_owned());
+                }
+            }
+            if let Some(id) = o.get("$id").and_then(Value::as_str) {
+                ids.entry(id.trim_end_matches('#').to_owned()).or_insert_with(|| ptr.to_owned());
+            }
+        });
         let self_uri = root.get("$self").and_then(Value::as_str).map(String::from);
         Self { root, anchors, ids, self_uri, externals: Externals::new() }
     }
@@ -217,46 +227,67 @@ impl Doc {
     }
 }
 
-/// Records `$anchor` / `$dynamicAnchor` and `$id` of every object outside data
-/// keywords (examples, enums, defaults) with its pointer. `ptr` is the pointer of `v`, and is the same again on return.
-fn index(
-    v: &Value,
-    ptr: &mut String,
-    parent: &str,
-    anchors: &mut BTreeMap<String, String>,
-    ids: &mut BTreeMap<String, String>,
-) {
-    match v {
-        Value::Object(o) => {
-            for key in ["$anchor", "$dynamicAnchor"] {
-                if let Some(a) = o.get(key).and_then(Value::as_str) {
-                    anchors.entry(a.to_owned()).or_insert_with(|| ptr.clone());
-                }
-            }
-            if let Some(id) = o.get("$id").and_then(Value::as_str) {
-                ids.entry(id.trim_end_matches('#').to_owned()).or_insert_with(|| ptr.clone());
-            }
-            let len = ptr.len();
-            for (k, c) in o {
-                if !is_data(parent, k) {
+/// Calls `f` with every object of `v` that is not data (examples, enums, defaults) and its pointer, an object before
+/// what it contains. `ptr` is the pointer of `v`, and `parent` the key that `v` is under.
+pub(crate) fn each_object(v: &Value, ptr: &str, parent: &str, f: &mut dyn FnMut(&Map<String, Value>, &str)) {
+    fn go(v: &Value, ptr: &mut String, parent: &str, f: &mut dyn FnMut(&Map<String, Value>, &str)) {
+        let len = ptr.len();
+        match v {
+            Value::Object(o) => {
+                f(o, ptr);
+                for (k, c) in o.iter().filter(|(k, _)| !is_data(parent, k)) {
                     ptr.push('/');
                     push_token(ptr, k);
-                    index(c, ptr, k, anchors, ids);
+                    go(c, ptr, k, f);
                     ptr.truncate(len);
                 }
             }
-        }
-        Value::Array(a) => {
-            let len = ptr.len();
-            for (i, c) in a.iter().enumerate() {
-                ptr.push('/');
-                ptr.push_str(&i.to_string());
-                index(c, ptr, parent, anchors, ids);
-                ptr.truncate(len);
+            Value::Array(a) => {
+                for (i, c) in a.iter().enumerate() {
+                    ptr.push('/');
+                    ptr.push_str(&i.to_string());
+                    go(c, ptr, parent, f);
+                    ptr.truncate(len);
+                }
             }
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
         }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
+    go(v, &mut ptr.to_owned(), parent, f);
+}
+
+/// Calls `f` as [`each_object`] does, with each object to change. `f` changes an object before its children are
+/// visited.
+pub(crate) fn each_object_mut(
+    v: &mut Value,
+    ptr: &str,
+    parent: &str,
+    f: &mut dyn FnMut(&mut Map<String, Value>, &str),
+) {
+    fn go(v: &mut Value, ptr: &mut String, parent: &str, f: &mut dyn FnMut(&mut Map<String, Value>, &str)) {
+        let len = ptr.len();
+        match v {
+            Value::Object(o) => {
+                f(o, ptr);
+                for (k, c) in o.iter_mut().filter(|(k, _)| !is_data(parent, k)) {
+                    ptr.push('/');
+                    push_token(ptr, k);
+                    go(c, ptr, k, f);
+                    ptr.truncate(len);
+                }
+            }
+            Value::Array(a) => {
+                for (i, c) in a.iter_mut().enumerate() {
+                    ptr.push('/');
+                    ptr.push_str(&i.to_string());
+                    go(c, ptr, parent, f);
+                    ptr.truncate(len);
+                }
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+    }
+    go(v, &mut ptr.to_owned(), parent, f);
 }
 
 /// Returns a keyword's non-negative integer. `2.0` counts as `2` (2020-12: a number with a zero fraction is an
@@ -310,6 +341,19 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    /// Each object outside data, with its escaped pointer, an object before its children. An example is data, but a
+    /// property named `example` is a schema.
+    #[test]
+    fn each_object_skips_data() {
+        let doc = json!({
+            "a/b": {"example": {"inside": {}}, "items": [{}]},
+            "properties": {"example": {}},
+        });
+        let mut seen = vec![];
+        each_object(&doc, "", "", &mut |_, ptr| seen.push(ptr.to_owned()));
+        assert_eq!(seen, ["", "/a~1b", "/a~1b/items/0", "/properties", "/properties/example"]);
+    }
 
     #[test]
     fn a_count_is_a_whole_non_negative_number() {
