@@ -49,7 +49,7 @@ pub(crate) struct Options {
 pub(crate) struct Handler {
     /// The name of the method.
     pub name: String,
-    /// The server trait: `Api`, or `Webhooks` for a webhook or callback.
+    /// The server trait: `Api`, or `webhooks::Api` for a webhook or callback.
     pub server_trait: &'static str,
     /// The method with a `todo!()` body, indented to paste into the `impl`.
     pub code: String,
