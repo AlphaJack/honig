@@ -389,77 +389,32 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
     let global_security = root.get("security").cloned();
     let mut ops = vec![];
     let mut taken = b.reserved_operations.clone();
-    let add_item = |b: &mut Builder<'_>,
-                    path: &str,
-                    item_ptr: &str,
-                    kind: &OpKind,
-                    ops: &mut Vec<Operation>,
-                    taken: &mut BTreeSet<String>,
-                    qualified: bool| {
-        let Some(item) = resolve_obj(b, item_ptr) else { return };
-        let (item, item_ptr) = item;
-        let shared = item.get("parameters").cloned();
-        let mut methods: Vec<(String, String)> = METHODS
-            .iter()
-            .filter(|m| item.get(**m).is_some())
-            .map(|m| (m.to_ascii_uppercase(), join(&item_ptr, m)))
-            .collect();
-        if let Some(Value::Object(extra)) = item.get("additionalOperations") {
-            for k in extra.keys() {
-                methods.push((k.clone(), join(&join(&item_ptr, "additionalOperations"), k)));
-            }
-        }
-        let one_method = methods.len() == 1;
-        for (method, op_ptr) in methods {
-            let op = pointer(&b.doc.root, &op_ptr).cloned().unwrap_or_default();
-            let fallback = unnamed(kind, path, &method, one_method, qualified);
-            let base = Name::new(op.get("operationId").and_then(Value::as_str).unwrap_or(&fallback));
-            if taken.contains(&base.key()) && !b.reserved_operations.contains(&base.key()) {
-                b.diags.error(
-                    &op_ptr,
-                    format!(
-                        "this operation and an earlier one map to the same item in Rust: rename one (`{}`)",
-                        base.snake()
-                    ),
-                );
-            }
-            let name = unique(base, taken);
-            let security = op.get("security").or(global_security.as_ref());
-            let site = Site {
-                name: &name,
-                method: &method,
-                path,
-                op: &op,
-                op_ptr: &op_ptr,
-                shared: shared.as_ref(),
-                item_ptr: &item_ptr,
-            };
-            let mut built = operation(b, &site, security, schemes);
-            built.kind = kind.clone();
-            ops.push(built);
-        }
-    };
+    let mut owners = BTreeMap::new();
+    let mut found = vec![];
     let mut path_ops = vec![];
     if let Some(Value::Object(paths)) = root.get("paths") {
         for (path, _) in paths.iter().filter(|(k, _)| !k.starts_with("x-")) {
-            let before = ops.len();
-            add_item(b, path, &join("/paths", path), &OpKind::Path, &mut ops, &mut taken, false);
-            path_ops.push((join("/paths", path), before..ops.len()));
+            let item = methods_of(b, path, &join("/paths", path), &OpKind::Path, false);
+            path_ops.push((join("/paths", path), found.len()..found.len() + item.len()));
+            found.extend(item);
         }
     }
     // Webhooks: path items keyed by name. The API sends them to subscribers.
     if let Some(Value::Object(hooks)) = root.get("webhooks") {
         for (name, _) in hooks.iter().filter(|(k, _)| !k.starts_with("x-")) {
             let kind = OpKind::Webhook { name: name.clone() };
-            add_item(b, "", &join("/webhooks", name), &kind, &mut ops, &mut taken, false);
+            found.extend(methods_of(b, "", &join("/webhooks", name), &kind, false));
         }
     }
+    build_all(b, found, &mut ops, &mut taken, &mut owners, global_security.as_ref(), schemes);
     let callbacks = callback_items(b, &root, &ops, path_ops);
     let shared = shared_callbacks(callbacks.iter().map(|(_, kind)| kind));
+    let mut found = vec![];
     for (ptr, kind) in &callbacks {
         let qualified = matches!(kind, OpKind::Callback { name, .. } if shared.contains(name.as_str()));
-        add_item(b, "", ptr, kind, &mut ops, &mut taken, qualified);
+        found.extend(methods_of(b, "", ptr, kind, qualified));
     }
+    build_all(b, found, &mut ops, &mut taken, &mut owners, global_security.as_ref(), schemes);
     one_operation_per_hook(b, &ops);
     links::links_name_parameters(b, &ops);
     ops
@@ -495,6 +450,98 @@ fn name_servers(b: &mut Builder<'_>, servers: &mut [crate::ir::Server], ptr: &st
             );
         }
         s.name = Some(name.snake());
+    }
+}
+
+/// An operation found in the description, before it gets its Rust name.
+struct Found {
+    path: String,
+    kind: OpKind,
+    method: String,
+    op_ptr: String,
+    item_ptr: String,
+    shared: Option<Value>,
+    base: Name,
+    wire: (usize, String),
+}
+
+/// Returns the operations of the path item at `item_ptr`, in the order of `METHODS` and then `additionalOperations`.
+fn methods_of(b: &Builder<'_>, path: &str, item_ptr: &str, kind: &OpKind, qualified: bool) -> Vec<Found> {
+    let Some((item, item_ptr)) = resolve_obj(b, item_ptr) else { return vec![] };
+    let mut methods: Vec<(String, String)> = METHODS
+        .iter()
+        .filter(|m| item.get(**m).is_some())
+        .map(|m| (m.to_ascii_uppercase(), join(&item_ptr, m)))
+        .collect();
+    if let Some(Value::Object(extra)) = item.get("additionalOperations") {
+        for k in extra.keys() {
+            methods.push((k.clone(), join(&join(&item_ptr, "additionalOperations"), k)));
+        }
+    }
+    let one_method = methods.len() == 1;
+    let shared = item.get("parameters").cloned();
+    methods
+        .into_iter()
+        .map(|(method, op_ptr)| {
+            let id = pointer(&b.doc.root, &op_ptr).and_then(|op| op.get("operationId")).and_then(Value::as_str);
+            let wire = id.map_or_else(|| unnamed(kind, path, &method, one_method, qualified), str::to_owned);
+            Found {
+                path: path.to_owned(),
+                kind: kind.clone(),
+                base: Name::new(&wire),
+                wire: (wire.len(), wire),
+                method,
+                op_ptr,
+                item_ptr: item_ptr.clone(),
+                shared: shared.clone(),
+            }
+        })
+        .collect()
+}
+
+/// Builds each found operation. Names that clash are numbered in the sorted order of their wire names, so a reorder
+/// of the description changes no name, and each numbered name warns at its operation.
+fn build_all(
+    b: &mut Builder<'_>,
+    found: Vec<Found>,
+    ops: &mut Vec<Operation>,
+    taken: &mut BTreeSet<String>,
+    owners: &mut BTreeMap<String, String>,
+    global_security: Option<&Value>,
+    schemes: &[SecurityScheme],
+) {
+    let group = found.iter().map(|f| (f.base.clone(), (f.wire.clone(), f.op_ptr.clone()))).collect();
+    let names = unique_sorted(group, taken);
+    for (f, name) in found.iter().zip(&names) {
+        if name.key() == f.base.key() {
+            owners.insert(f.base.key(), f.op_ptr.clone());
+        }
+    }
+    for (f, name) in found.into_iter().zip(names) {
+        if let Some(other) = owners.get(&f.base.key()).filter(|_| name.key() != f.base.key()) {
+            b.diags.warning(
+                &f.op_ptr,
+                format!(
+                    "this operation and `{other}` map to the same item in Rust: it is `{}` and the other keeps `{}`",
+                    name.snake(),
+                    f.base.snake()
+                ),
+            );
+        }
+        let op = pointer(&b.doc.root, &f.op_ptr).cloned().unwrap_or_default();
+        let security = op.get("security").or(global_security);
+        let site = Site {
+            name: &name,
+            method: &f.method,
+            path: &f.path,
+            op: &op,
+            op_ptr: &f.op_ptr,
+            shared: f.shared.as_ref(),
+            item_ptr: &f.item_ptr,
+        };
+        let mut built = operation(b, &site, security, schemes);
+        built.kind = f.kind;
+        ops.push(built);
     }
 }
 

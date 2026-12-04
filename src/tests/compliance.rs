@@ -198,22 +198,6 @@ fn a_description_with_an_unknown_field_fails_generation() {
     }
 }
 
-/// Two operations that are one item in Rust fail generation: the later would be numbered by its place in the
-/// document, so a reorder of the paths would make `delete_user` delete from the archive.
-#[test]
-fn two_operations_of_one_rust_item_fail_generation() {
-    let ok = json!({"204": {"description": "ok"}});
-    let params = json!([{"in": "path", "name": "id", "required": true, "schema": {"type": "string"}}]);
-    let operations = json!({
-        "/live/users/{id}": {"delete": {"operationId": "delete-user", "parameters": params, "responses": ok}},
-        "/archive/users/{id}": {"delete": {"operationId": "deleteUser", "parameters": params, "responses": ok}}
-    });
-    for options in [Options::default(), client_only()] {
-        let err = common::generate(&doc(&operations, &json!({})), &[], &options).expect_err("same-item-operations");
-        assert!(err.iter().any(|d| d.message.contains("map to the same item in Rust")), "{:#?}", err.0);
-    }
-}
-
 /// Two component names that are one name in Rust are both valid: the later in sorted order is numbered, with a warning
 /// at its pointer. A reorder of the components renames nothing.
 #[test]
@@ -230,6 +214,25 @@ fn two_components_of_one_rust_name_are_numbered_in_sorted_order() {
         assert!(body("Error").contains("pub code:") && body("Error2").contains("pub text:"), "{types}");
         let warned = generated.diagnostics.iter().filter(|d| d.pointer == "/components/schemas/error").count();
         assert_eq!(warned, 1, "{:#?}", generated.diagnostics.0);
+    }
+}
+
+/// Two operations that are one item in Rust are numbered in the sorted order of their `operationId`s, so a reorder
+/// of the paths never makes `delete_user` delete from the archive. The numbered one warns.
+#[test]
+fn two_operations_of_one_rust_item_are_numbered_in_sorted_order() {
+    let ok = json!({"204": {"description": "ok"}});
+    let params = json!([{"in": "path", "name": "id", "required": true, "schema": {"type": "string"}}]);
+    let live = json!({"delete": {"operationId": "delete-user", "parameters": params, "responses": ok}});
+    let archive = json!({"delete": {"operationId": "deleteUser", "parameters": params, "responses": ok}});
+    let first = json!({"/live/users/{id}": live, "/archive/users/{id}": archive});
+    let second = json!({"/archive/users/{id}": archive, "/live/users/{id}": live});
+    for paths in [first, second] {
+        let generated = common::generate(&doc(&paths, &json!({})), &[], &Options::default()).unwrap();
+        let warnings: Vec<_> = generated.diagnostics.iter().filter(|d| d.message.contains("same item")).collect();
+        let [warning] = warnings.as_slice() else { panic!("{warnings:#?}") };
+        assert_eq!(warning.pointer, "/paths/~1live~1users~1{id}/delete");
+        assert!(warning.message.contains("it is `delete_user2`"), "{}", warning.message);
     }
 }
 
