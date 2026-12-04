@@ -567,10 +567,7 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
     let part_types_init = part_types_init(op);
     let media_init = media_init(op);
     let all_args = arg_list.chain(body_arg);
-    // Inside the body: `clippy::allow_attributes` leaves an inner `#![allow]` alone, and an `#[expect]` would fail a
-    // crate that raises `too-many-arguments-threshold`.
-    let many = (count > crate::emit::rust::syntax::MAX_ARGUMENTS)
-        .then(|| quote!(#![allow(clippy::too_many_arguments, reason = "one argument per required parameter")]));
+    let many = crate::emit::rust::syntax::many_arguments(count, "one argument per required parameter");
     // Every other field starts as `None`: nothing to evaluate at run time.
     // `Into::into` is no `const fn`.
     let converts = blob || args.iter().any(|p| into(p));
@@ -872,9 +869,7 @@ fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenS
                 let headers = r.headers.iter().map(|h| snake_ident(&h.name));
                 quote!(Self::#v { #status #body #(#headers,)* })
             };
-            let many = (args.len() > crate::emit::rust::syntax::MAX_ARGUMENTS).then(
-                || quote!(#![allow(clippy::too_many_arguments, reason = "one argument per value of the response")]),
-            );
+            let many = crate::emit::rust::syntax::many_arguments(args.len(), "one argument per value of the response");
             let deprecated = (r.headers.iter().any(|h| h.deprecated)).then(
                 || quote!(#![allow(deprecated, reason = "a deprecated header is still a field of the response")]),
             );

@@ -823,7 +823,7 @@ fn struct_new(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra: &
     });
     let extra_init = extra_inits(s, extra);
     let count = s.fields.iter().filter(|f| arg(f)).count();
-    let many = many_arguments(count);
+    let many = super::syntax::many_arguments(count, "one argument per required property");
     // `Into::into` is no `const fn`.
     let converts = s.fields.iter().any(|f| arg(f) && super::syntax::converts(space, &f.ty));
     let constness = (!converts
@@ -990,14 +990,6 @@ fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Id
             fixed { #(#units,)* #(#extras)* }
         }
     }
-}
-
-/// Returns the `allow` of a constructor that accepts `count` required properties, past what clippy allows. It goes
-/// inside the body: `clippy::allow_attributes` leaves an inner `#![allow]` alone, and an `#[expect]` would fail a crate
-/// that raises `too-many-arguments-threshold`.
-fn many_arguments(count: usize) -> Option<TokenStream> {
-    (count > super::syntax::MAX_ARGUMENTS)
-        .then(|| quote!(#![allow(clippy::too_many_arguments, reason = "one argument per required property")]))
 }
 
 /// Emits a newtype carried as JSON text inside a string.
