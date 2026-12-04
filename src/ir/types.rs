@@ -586,6 +586,22 @@ pub(crate) enum JsonKind {
     Any,
 }
 
+impl JsonKind {
+    /// Returns the `type` keyword of JSON Schema for this kind. `Any` has none.
+    pub(crate) const fn keyword(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Null => "null",
+            Self::Bool => "boolean",
+            Self::Integer => "integer",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+            Self::Object => "object",
+            Self::Any => return None,
+        })
+    }
+}
+
 /// Every named type of an API.
 #[derive(Debug, Clone)]
 pub(crate) struct TypeSpace {

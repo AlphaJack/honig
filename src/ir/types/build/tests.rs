@@ -225,3 +225,13 @@ fn kinds_and_recursive_alias() {
     assert_eq!(u.mode, UnionMode::ByKind);
     assert_matches!(by_name(&s, "Tree").kind, Kind::Newtype(_));
 }
+
+/// Each JSON value has the `type` keyword of its kind: a number with a zero fraction written as `2.0` is a number.
+#[test]
+fn a_value_has_the_type_keyword_of_its_kind() {
+    let values = [json!(null), json!(true), json!(2), json!(2.0), json!("a"), json!([]), json!({})];
+    let keywords: Vec<_> = values.iter().map(|v| keywords::value_kind(v).keyword()).collect();
+    let want = ["null", "boolean", "integer", "number", "string", "array", "object"].map(Some);
+    assert_eq!(keywords, want);
+    assert_eq!(JsonKind::Any.keyword(), None);
+}

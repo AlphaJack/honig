@@ -454,15 +454,7 @@ pub(super) fn values_union(o: &serde_json::Map<String, Value>) -> Option<serde_j
     let values = o.get("enum")?.as_array().filter(|v| !v.is_empty())?;
     let (types, _) = type_set(o);
     let allowed = |v: &Value| {
-        let kind = match v {
-            Value::Null => "null",
-            Value::Bool(_) => "boolean",
-            Value::Number(n) if n.is_i64() || n.is_u64() => "integer",
-            Value::Number(_) => "number",
-            Value::String(_) => "string",
-            Value::Array(_) => "array",
-            Value::Object(_) => "object",
-        };
+        let kind = value_kind(v).keyword().unwrap_or_default();
         types.is_empty() || types.iter().any(|t| t == kind || (t == "number" && kind == "integer"))
     };
     let annotation = |k: &str| k == "enum" || k == "type" || ANNOTATIONS.contains(&k) || k.starts_with("x-");
@@ -880,15 +872,7 @@ pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool
         } else if let Some(Value::Array(values)) = o.get("enum") {
             // Each value's own type, once, in the order of the values. `null` is `nullable` below.
             for v in values {
-                let t = match v {
-                    Value::String(_) => "string",
-                    Value::Bool(_) => "boolean",
-                    Value::Number(n) if n.is_f64() => "number",
-                    Value::Number(_) => "integer",
-                    Value::Array(_) => "array",
-                    Value::Object(_) => "object",
-                    Value::Null => continue,
-                };
+                let Some(t) = value_kind(v).keyword().filter(|_| !v.is_null()) else { continue };
                 if !types.iter().any(|x| x == t) {
                     types.push(t.to_owned());
                 }
