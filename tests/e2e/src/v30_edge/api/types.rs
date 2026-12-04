@@ -24,7 +24,7 @@ pub enum Status {
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
         pub email: ::honig::Nullable<String>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 ::honig::object! {
@@ -624,7 +624,7 @@ pub mod builders {
             email(email): String = "email" => nullable, ::honig::Nullable::Absent,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {

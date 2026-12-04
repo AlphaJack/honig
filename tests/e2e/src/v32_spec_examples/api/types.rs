@@ -316,7 +316,7 @@ impl EventRetry {
         )]
         pub anchor: Option<::honig::url::Url>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, SimpleLinkContext>,
+        pub additional_properties: std::collections::BTreeMap<String, SimpleLinkContext>,
     }
 }
 impl CollectionLinksLinksetItem {
@@ -324,7 +324,7 @@ impl CollectionLinksLinksetItem {
     pub const fn new() -> Self {
         Self {
             anchor: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -906,7 +906,7 @@ impl From<Not3Object> for Not3 {
         )]
         pub event: Option<Not3ObjectEvent>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl Not3Object {
@@ -914,7 +914,7 @@ impl Not3Object {
     pub const fn new() -> Self {
         Self {
             event: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -953,7 +953,7 @@ impl From<Not4Object> for Not4 {
         )]
         pub data: Option<Not4ObjectData>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl Not4Object {
@@ -962,7 +962,7 @@ impl Not4Object {
         Self {
             event: None,
             data: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -1001,7 +1001,7 @@ impl From<Not5Object> for Not5 {
         )]
         pub data: Option<Not5ObjectData>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl Not5Object {
@@ -1010,7 +1010,7 @@ impl Not5Object {
         Self {
             event: None,
             data: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -1024,7 +1024,7 @@ pub struct Not5ObjectData(pub Not5ObjectDataContent);
     pub struct Not5ObjectDataContent {
         pub foo: i64,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl Not5ObjectDataContent {
@@ -1032,7 +1032,7 @@ impl Not5ObjectDataContent {
     pub fn new(foo: impl Into<i64>) -> Self {
         Self {
             foo: foo.into(),
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -1365,7 +1365,7 @@ pub mod builders {
             anchor(anchor): ::honig::url::Url = "anchor" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -1484,7 +1484,7 @@ pub mod builders {
             event(event): types::Not3ObjectEvent = "event" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -1495,7 +1495,7 @@ pub mod builders {
             data(data): types::Not4ObjectData = "data" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -1506,7 +1506,7 @@ pub mod builders {
             data(data): types::Not5ObjectData = "data" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -1516,7 +1516,7 @@ pub mod builders {
         }
         optional {}
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }

@@ -611,7 +611,7 @@ fn holds_text(space: &Space<'_>, t: &Ty) -> Option<String> {
 
 /// Returns the empty undeclared-properties map.
 fn no_extra(extra: &proc_macro2::Ident) -> TokenStream {
-    quote!(#extra: BTreeMap::new(),)
+    quote!(#extra: std::collections::BTreeMap::new(),)
 }
 
 /// Returns the Rust type of a struct field. It is its own when required or defaulted. Otherwise it is `Option` or
@@ -656,13 +656,13 @@ fn pattern_fields(
         let path = lit(&format!("{name}::{read}"));
         fields.push(quote! {
             #[serde(flatten, deserialize_with = #path)]
-            pub #field: BTreeMap<String, #t>,
+            pub #field: std::collections::BTreeMap<String, #t>,
         });
         readers.push(quote! {
             #[doc(hidden)]
             pub fn #read<'de, D: serde::Deserializer<'de>>(
                 d: D,
-            ) -> Result<BTreeMap<String, #t>, D::Error> {
+            ) -> Result<std::collections::BTreeMap<String, #t>, D::Error> {
                 ::honig::__private::pattern_entries(d, &[#(#patterns),*], #i)
             }
         });
@@ -672,7 +672,10 @@ fn pattern_fields(
     let (t, body) = match &s.additional {
         Some(t) => {
             let t = ty(space, t, false);
-            (quote!(BTreeMap<String, #t>), quote!(::honig::__private::other_entries(d, &[#(#patterns),*])))
+            (
+                quote!(std::collections::BTreeMap<String, #t>),
+                quote!(::honig::__private::other_entries(d, &[#(#patterns),*])),
+            )
         }
         None => {
             (quote!(::honig::__private::Closed), quote!(::honig::__private::no_other_entries(d, &[#(#patterns),*])))
@@ -697,8 +700,12 @@ fn extra_inits(s: &Struct, extra: &proc_macro2::Ident) -> Option<TokenStream> {
         return s.additional.is_some().then(|| no_extra(extra));
     }
     let maps = (0..s.patterns.len()).map(|i| super::syntax::pattern_field(s, i));
-    let other = if s.additional.is_some() { quote!(BTreeMap::new()) } else { quote!(::honig::__private::Closed) };
-    Some(quote!(#(#maps: BTreeMap::new(),)* #extra: #other,))
+    let other = if s.additional.is_some() {
+        quote!(std::collections::BTreeMap::new())
+    } else {
+        quote!(::honig::__private::Closed)
+    };
+    Some(quote!(#(#maps: std::collections::BTreeMap::new(),)* #extra: #other,))
 }
 
 /// Adds the struct of the object type `id` with `attrs`, and the items that go with it.
@@ -732,7 +739,7 @@ fn structure(
         let t = ty(space, t, false);
         quote! {
             #[serde(flatten #read)]
-            pub #extra: BTreeMap<String, #t>,
+            pub #extra: std::collections::BTreeMap<String, #t>,
         }
     });
     // `additionalProperties: false`: an undeclared property is a decode error,

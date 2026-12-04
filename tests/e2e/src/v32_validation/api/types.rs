@@ -1591,9 +1591,9 @@ impl TryFrom<PairProperties> for Pair {
         )]
         pub name: Option<String>,
         #[serde(flatten, deserialize_with = "Settings::read_pattern_1")]
-        pub pattern_1: BTreeMap<String, SettingsPattern1>,
+        pub pattern_1: std::collections::BTreeMap<String, SettingsPattern1>,
         #[serde(flatten, deserialize_with = "Settings::read_pattern_2")]
-        pub pattern_2: BTreeMap<String, SettingsPattern2>,
+        pub pattern_2: std::collections::BTreeMap<String, SettingsPattern2>,
         #[serde(flatten, deserialize_with = "Settings::read_additional_properties")]
         pub additional_properties: ::honig::__private::Closed,
     }
@@ -1602,13 +1602,13 @@ impl Settings {
     #[doc(hidden)]
     pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
         d: D,
-    ) -> Result<BTreeMap<String, SettingsPattern1>, D::Error> {
+    ) -> Result<std::collections::BTreeMap<String, SettingsPattern1>, D::Error> {
         ::honig::__private::pattern_entries(d, &["^x_", "_n$"], 0usize)
     }
     #[doc(hidden)]
     pub fn read_pattern_2<'de, D: serde::Deserializer<'de>>(
         d: D,
-    ) -> Result<BTreeMap<String, SettingsPattern2>, D::Error> {
+    ) -> Result<std::collections::BTreeMap<String, SettingsPattern2>, D::Error> {
         ::honig::__private::pattern_entries(d, &["^x_", "_n$"], 1usize)
     }
     #[doc(hidden)]
@@ -1623,8 +1623,8 @@ impl Settings {
     pub const fn new() -> Self {
         Self {
             name: None,
-            pattern_1: BTreeMap::new(),
-            pattern_2: BTreeMap::new(),
+            pattern_1: std::collections::BTreeMap::new(),
+            pattern_2: std::collections::BTreeMap::new(),
             additional_properties: ::honig::__private::Closed,
         }
     }
@@ -1918,7 +1918,7 @@ impl ::honig::__private::XmlShape for Customer {
         )]
         pub size: Option<i64>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl TaggedLabel {
@@ -1927,7 +1927,7 @@ impl TaggedLabel {
         Self {
             label: TaggedLabelLabel {},
             size: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -1967,7 +1967,7 @@ impl TaggedLabelLabel {
         )]
         pub size: Option<i64>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl TaggedColour {
@@ -1976,7 +1976,7 @@ impl TaggedColour {
         Self {
             colour: TaggedColourColour {},
             size: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -3425,7 +3425,7 @@ impl TaggedUnevaluatedProperties {
     pub struct TaggedUnevaluatedPropertiesObject {
         pub label: TaggedUnevaluatedPropertiesObjectLabel,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl TaggedUnevaluatedPropertiesObject {
@@ -3434,7 +3434,7 @@ impl TaggedUnevaluatedPropertiesObject {
         Self {
             label: TaggedUnevaluatedPropertiesObjectLabel {
             },
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -3497,7 +3497,7 @@ impl TaggedUnevaluatedProperties2 {
     pub struct TaggedUnevaluatedProperties2Object {
         pub colour: TaggedUnevaluatedProperties2ObjectColour,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl TaggedUnevaluatedProperties2Object {
@@ -3506,7 +3506,7 @@ impl TaggedUnevaluatedProperties2Object {
         Self {
             colour: TaggedUnevaluatedProperties2ObjectColour {
             },
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -3555,7 +3555,7 @@ impl From<KindedIfObject> for KindedIf {
         )]
         pub kind: Option<KindedIfObjectKind>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl KindedIfObject {
@@ -3563,7 +3563,7 @@ impl KindedIfObject {
     pub const fn new() -> Self {
         Self {
             kind: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -3626,7 +3626,7 @@ impl From<Not2Object> for Not2 {
         )]
         pub kind: Option<Not2ObjectKind>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl Not2Object {
@@ -3634,7 +3634,7 @@ impl Not2Object {
     pub const fn new() -> Self {
         Self {
             kind: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -3692,7 +3692,7 @@ impl Not4 {
     pub struct Not4Object {
         pub fragile: Not4ObjectFragile,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl Not4Object {
@@ -3700,7 +3700,7 @@ impl Not4Object {
     pub const fn new() -> Self {
         Self {
             fragile: Not4ObjectFragile {},
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -3762,7 +3762,7 @@ impl ShipmentInternationalNot {
     pub struct ShipmentInternationalNotObject {
         pub customs: NotObjectCustoms,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl ShipmentInternationalNotObject {
@@ -3770,7 +3770,7 @@ impl ShipmentInternationalNotObject {
     pub const fn new() -> Self {
         Self {
             customs: NotObjectCustoms {},
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -3900,7 +3900,7 @@ impl VoucherDependentSchemasCode {
     pub struct VoucherDependentSchemasCodeObject {
         pub amount: VoucherDependentSchemasCodeObjectAmount,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl ::honig::__private::XmlShape for VoucherDependentSchemasCodeObject {
@@ -4419,7 +4419,7 @@ impl ::honig::__private::XmlShape for PaymentProperties {
         )]
         pub b: Option<String>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, String>,
+        pub additional_properties: std::collections::BTreeMap<String, String>,
     }
 }
 impl PairProperties {
@@ -4428,7 +4428,7 @@ impl PairProperties {
         Self {
             a: None,
             b: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -4464,7 +4464,7 @@ impl ::honig::__private::XmlShape for PairProperties {
         )]
         pub nick_name: Option<String>,
         #[serde(flatten)]
-        pub additional_properties: BTreeMap<String, serde_json::Value>,
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl ProfileProperties {
@@ -4473,7 +4473,7 @@ impl ProfileProperties {
         Self {
             name: None,
             nick_name: None,
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -4607,22 +4607,22 @@ impl ::honig::__private::XmlShape for ShipmentInternationalProperties {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct LabelsProperties {
         #[serde(flatten, deserialize_with = "LabelsProperties::read_pattern_1")]
-        pub pattern_1: BTreeMap<String, LabelsPattern1>,
+        pub pattern_1: std::collections::BTreeMap<String, LabelsPattern1>,
         #[serde(flatten, deserialize_with = "LabelsProperties::read_additional_properties")]
-        pub additional_properties: BTreeMap<String, String>,
+        pub additional_properties: std::collections::BTreeMap<String, String>,
     }
 }
 impl LabelsProperties {
     #[doc(hidden)]
     pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
         d: D,
-    ) -> Result<BTreeMap<String, LabelsPattern1>, D::Error> {
+    ) -> Result<std::collections::BTreeMap<String, LabelsPattern1>, D::Error> {
         ::honig::__private::pattern_entries(d, &["^x"], 0usize)
     }
     #[doc(hidden)]
     pub fn read_additional_properties<'de, D: serde::Deserializer<'de>>(
         d: D,
-    ) -> Result<BTreeMap<String, String>, D::Error> {
+    ) -> Result<std::collections::BTreeMap<String, String>, D::Error> {
         ::honig::__private::other_entries(d, &["^x"])
     }
 }
@@ -4630,8 +4630,8 @@ impl LabelsProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            pattern_1: BTreeMap::new(),
-            additional_properties: BTreeMap::new(),
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -5522,7 +5522,7 @@ pub mod builders {
             b(b): String = "b" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5532,8 +5532,8 @@ pub mod builders {
             name(name): String = "name" => some, None,
         }
         fixed {
-            pattern_1: BTreeMap::new(),
-            pattern_2: BTreeMap::new(),
+            pattern_1: std::collections::BTreeMap::new(),
+            pattern_2: std::collections::BTreeMap::new(),
             additional_properties: ::honig::__private::Closed,
         }
     }
@@ -5545,7 +5545,7 @@ pub mod builders {
             nick_name(nick_name): String = "Nick-Name" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5592,7 +5592,7 @@ pub mod builders {
         }
         fixed {
             label: types::TaggedLabelLabel {},
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5603,7 +5603,7 @@ pub mod builders {
         }
         fixed {
             colour: types::TaggedColourColour {},
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5731,8 +5731,8 @@ pub mod builders {
         required {}
         optional {}
         fixed {
-            pattern_1: BTreeMap::new(),
-            additional_properties: BTreeMap::new(),
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5761,8 +5761,8 @@ pub mod builders {
         required {}
         optional {}
         fixed {
-            pattern_1: BTreeMap::new(),
-            additional_properties: BTreeMap::new(),
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5771,7 +5771,7 @@ pub mod builders {
         optional {}
         fixed {
             label: types::TaggedUnevaluatedPropertiesObjectLabel {},
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5780,7 +5780,7 @@ pub mod builders {
         optional {}
         fixed {
             colour: types::TaggedUnevaluatedProperties2ObjectColour {},
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5790,7 +5790,7 @@ pub mod builders {
             kind(kind): types::KindedIfObjectKind = "kind" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5800,7 +5800,7 @@ pub mod builders {
             kind(kind): types::Not2ObjectKind = "kind" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5809,7 +5809,7 @@ pub mod builders {
         optional {}
         fixed {
             fragile: types::Not4ObjectFragile {},
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5818,7 +5818,7 @@ pub mod builders {
         optional {}
         fixed {
             customs: types::NotObjectCustoms {},
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5828,7 +5828,7 @@ pub mod builders {
         }
         optional {}
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5898,7 +5898,7 @@ pub mod builders {
             b(b): String = "b" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5909,7 +5909,7 @@ pub mod builders {
             nick_name(nick_name): String = "Nick-Name" => some, None,
         }
         fixed {
-            additional_properties: BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
@@ -5939,8 +5939,8 @@ pub mod builders {
         required {}
         optional {}
         fixed {
-            pattern_1: BTreeMap::new(),
-            additional_properties: BTreeMap::new(),
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
         }
     }
     ::honig::typestate_builder! {
