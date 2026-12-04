@@ -1433,25 +1433,32 @@ fn two_schemes_with_one_rust_name_are_an_error() {
     );
 }
 
-/// The client picks one of several operation servers by name. One with only a `url` is named after it: a reorder
-/// keeps each name with its server. Two of one name fail generation, since a position would follow the order.
+/// The client picks one of several operation servers by name. One with only a `url`, or with a `description` that
+/// another shares, is named after its URL: a reorder keeps each name with its server. Names still equal are numbered
+/// in the sorted order of their URLs, and the numbered one warns.
 #[test]
-fn an_operation_server_without_a_name_is_named_by_its_url() {
+fn an_operation_server_without_a_name_of_its_own_is_named_by_its_url() {
     let names = |servers: Value| {
         let paths = json!({"/a": {"get": {"operationId": "a", "servers": servers,
             "responses": {"204": {"description": "ok"}}}}});
         let (api, w) = common::build(&doc(&paths, &json!({})), &[]);
-        let names: Vec<Option<String>> = api.http.operations[0].servers.iter().map(|s| s.name.clone()).collect();
+        let names: Vec<String> = api.http.operations[0].servers.iter().filter_map(|s| s.name.clone()).collect();
         (names, w)
     };
     let (one, two) = (json!({"url": "https://one.example"}), json!({"url": "https://two.example/v1"}));
     let (forward, w) = names(json!([one, two]));
-    assert_eq!(forward, [Some("one example".to_owned()), Some("two example v1".to_owned())], "{w:#?}");
-    assert!(w.iter().all(|m| !m.contains("several servers")), "{w:#?}");
+    assert_eq!(forward, ["one_example", "two_example_v1"], "{w:#?}");
     let (back, _) = names(json!([two, one]));
-    assert_eq!(back, [Some("two example v1".to_owned()), Some("one example".to_owned())]);
-    let (_, w) = names(json!([one, one]));
-    assert!(w.iter().any(|m| m.contains("several servers need a distinct `name`")), "{w:#?}");
+    assert_eq!(back, ["two_example_v1", "one_example"]);
+    let live = |url: &str| json!({"url": url, "description": "Live"});
+    let (shared, w) = names(json!([live("https://eu.example"), live("https://us.example")]));
+    assert_eq!(shared, ["eu_example", "us_example"], "{w:#?}");
+    let (same, w) = names(json!([two, one, one]));
+    assert_eq!(same, ["two_example_v1", "one_example", "one_example2"]);
+    assert!(
+        w.iter().any(|m| m.starts_with("/paths/~1a/get/servers/2:") && m.contains("it is `OneExample2`")),
+        "{w:#?}"
+    );
 }
 
 /// Each diagnostic points at the keyword that causes it, and says what is wrong.
