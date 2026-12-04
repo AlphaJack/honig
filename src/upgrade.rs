@@ -123,6 +123,7 @@ pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<Value> {
             Version::V31 | Version::V32 => (v31_to_v32::upgrade(v, diags), Version::V32),
         };
     }
+    crate::validate::enum_type::drop_refused(&mut v, diags);
     crate::validate::default_value::drop_refused(&mut v, source, diags);
     Some(recursive_refs(v, diags))
 }
