@@ -3526,3 +3526,13 @@ fn the_plain_struct_of_a_checked_struct_is_named_after_its_properties() {
     assert!(types.contains("pubstructProductProperties{"), "{types}");
     assert!(!types.contains("ProductFields"), "{types}");
 }
+
+/// The server list of the description is in `operations.rs`, beside the server of each operation, and not in `client.rs`.
+#[test]
+fn the_server_list_is_in_the_operations() {
+    let mut doc = common::spec("3.2.0", &json!({}), &json!({}));
+    doc["servers"] = json!([{"url": "https://shop.example.com/v1"}]);
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+    assert!(common::file(&files, "operations.rs").contains("pub const SERVERS"));
+    assert!(!common::file(&files, "client.rs").contains("SERVERS"));
+}

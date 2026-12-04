@@ -37,7 +37,7 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
         (false, ..) => None,
         (true, true, _) => Some("a handler may build only some of the responses of its operation"),
         (true, false, true) => {
-            Some("a binary calls part of the client: its `Params::new`, `METHOD` and `PATH` may go unused")
+            Some("a binary calls part of the client: its `SERVERS`, `Params::new`, `METHOD` and `PATH` may go unused")
         }
         (true, false, false) => Some("without a client or a server a binary refers to none of the operations"),
     };
@@ -47,7 +47,25 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
     let responses = responses_mod(space, &api.http.operations);
     let security = super::security::Securities::new(api).consts();
     let scopes = super::security::scope_enums(api);
-    quote! { #header #security #scopes #(#mods)* #responses #tags }
+    let servers = conveniences.then(|| {
+        let (doc, urls) = (servers_doc(api), api.servers.iter().map(server_url));
+        quote! {
+            #doc
+            pub const SERVERS: &[::honig::ServerUrl] = &[#(#urls),*];
+        }
+    });
+    quote! { #header #servers #security #scopes #(#mods)* #responses #tags }
+}
+
+/// Returns the descriptions of the servers as a numbered list. The number is the index into `SERVERS`.
+fn servers_doc(api: &Api) -> TokenStream {
+    let text: Vec<String> = api
+        .servers
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| s.doc.as_deref().map(|d| format!("{i}. {}", d.trim())))
+        .collect();
+    doc_opt(Some(&text.join("\n")))
 }
 
 /// Returns `use super::super::types;` for a module of `operations.rs` that refers to a schema type.

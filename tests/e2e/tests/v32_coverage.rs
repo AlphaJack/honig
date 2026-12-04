@@ -83,7 +83,7 @@ fn path_servers_expand_their_variables() {
 /// The servers of the API with their variables at a chosen value or their default.
 #[test]
 fn api_servers_expand_their_variables() {
-    let [eu] = api::client::SERVERS else { panic!("one server") };
+    let [eu] = ops::SERVERS else { panic!("one server") };
     assert_eq!(eu.resolve(&[]).as_deref(), Ok("https://eu.example.com/v1"));
     assert_eq!(eu.resolve(&[("region", "us")]).as_deref(), Ok("https://us.example.com/v1"));
     assert!(eu.resolve(&[("region", "mars")]).is_err(), "not an allowed value");

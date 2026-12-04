@@ -205,7 +205,7 @@ async fn the_shop_sends_each_change_to_its_feed() {
 // ANCHOR: server-url
 /// The URL of the first server in the description, with each variable at its default.
 fn described_url() -> Option<String> {
-    api::client::SERVERS.first()?.resolve(&[]).ok()
+    ops::SERVERS.first()?.resolve(&[]).ok()
 }
 // ANCHOR_END: server-url
 
