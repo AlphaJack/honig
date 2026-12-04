@@ -12,12 +12,27 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<ops::create_shipment::Response, ::honig::ApiError>,
     > + Send;
+    fn list_parcels(
+        &self,
+        ctx: &Context<'_>,
+    ) -> impl Future<
+        Output = Result<ops::list_parcels::Response, ::honig::ApiError>,
+    > + Send;
+    fn label_parcels(
+        &self,
+        params: ops::label_parcels::Params,
+        ctx: &Context<'_>,
+    ) -> impl Future<
+        Output = Result<ops::label_parcels::Response, ::honig::ApiError>,
+    > + Send;
 }
 use super::operations::Operation;
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
             Self::CreateShipment => &CREATE_SHIPMENT_OP,
+            Self::ListParcels => &LIST_PARCELS_OP,
+            Self::LabelParcels => &LABEL_PARCELS_OP,
         }
     }
 }
@@ -29,17 +44,21 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
-static METHODS: &[&[(&str, Operation)]] = &[&[("POST", Operation::CreateShipment)]];
+static METHODS: &[&[(&str, Operation)]] = &[
+    &[("POST", Operation::CreateShipment)],
+    &[("GET", Operation::ListParcels), ("PUT", Operation::LabelParcels)],
+];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(
-        &[("shipments", 1)],
+        &[("parcels", 2), ("shipments", 1)],
         &[],
         ::honig::__private::Node::NONE,
         ::honig::__private::Node::NONE,
     ),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 0),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
 ];
-static PATHS: &[&str] = &["/shipments"];
+static PATHS: &[&str] = &["/parcels", "/shipments"];
 pub struct Routes<A>(std::sync::Arc<A>);
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
@@ -130,6 +149,8 @@ async fn dispatch<A: Api>(
 ) -> ::honig::Response {
     match op {
         Operation::CreateShipment => Box::pin(create_shipment(api, routed, call)).await,
+        Operation::ListParcels => Box::pin(list_parcels(api, routed, call)).await,
+        Operation::LabelParcels => Box::pin(label_parcels(api, routed, call)).await,
     }
 }
 static CREATE_SHIPMENT_OP: ::honig::__private::Op = ::honig::__private::Op {
@@ -195,6 +216,156 @@ async fn create_shipment<A: Api>(
         decode: params,
         call: |a, p, (), c| Box::pin(a.create_shipment(p, c)),
         encode: to_response,
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+static LIST_PARCELS_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/xml"],
+    ..::honig::__private::Op::new(
+        "list_parcels",
+        "GET",
+        "/parcels",
+        "GET /parcels",
+        error_schema,
+    )
+};
+async fn list_parcels<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn to_response(
+        resp: &ops::list_parcels::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::list_parcels::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/xml",
+                ::honig::__private::xml_encode_root(
+                    body,
+                    {
+                        use super::types;
+                        static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                            name: "parcels",
+                            namespace: "",
+                            prefix: "",
+                            fields: &[
+                                ::honig::__private::XmlField {
+                                    placement: ::honig::__private::Placement::List,
+                                    name: "parcel",
+                                    item: "parcel",
+                                    child: Some(
+                                        <types::Parcel as ::honig::__private::XmlShape>::xml,
+                                    ),
+                                    required: true,
+                                    ..::honig::__private::XmlField::new("value")
+                                },
+                            ],
+                        };
+                        &ROOT
+                    },
+                )?,
+            ),
+        )
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |_| Ok(ops::list_parcels::Params {}),
+        call: |a, _, (), c| Box::pin(a.list_parcels(c)),
+        encode: |r, _| to_response(&r),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+static LABEL_PARCELS_OP: ::honig::__private::Op = ::honig::__private::Op {
+    produces: &["application/xml"],
+    ..::honig::__private::Op::new(
+        "label_parcels",
+        "PUT",
+        "/parcels",
+        "PUT /parcels",
+        error_schema,
+    )
+};
+async fn label_parcels<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        '_,
+        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: ::honig::__private::Incoming<'_>,
+    ) -> Result<ops::label_parcels::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { request: req, body, .. } = incoming;
+        ::honig::__private::check_media(
+            ::honig::Message::content_type(req),
+            &["application/xml"],
+        )?;
+        Ok(ops::label_parcels::Params {
+            body: ::honig::__private::xml_decode_root(
+                None,
+                &body,
+                {
+                    static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                        name: "labels",
+                        namespace: "",
+                        prefix: "",
+                        fields: &[
+                            ::honig::__private::XmlField {
+                                placement: ::honig::__private::Placement::List,
+                                name: "label",
+                                item: "label",
+                                required: true,
+                                ..::honig::__private::XmlField::new("value")
+                            },
+                        ],
+                    };
+                    &ROOT
+                },
+            )?,
+        })
+    }
+    fn to_response(
+        resp: &ops::label_parcels::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::label_parcels::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/xml",
+                ::honig::__private::xml_encode_root(
+                    body,
+                    {
+                        static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                            name: "labelled",
+                            namespace: "",
+                            prefix: "",
+                            fields: &[
+                                ::honig::__private::XmlField {
+                                    placement: ::honig::__private::Placement::Text,
+                                    required: true,
+                                    ..::honig::__private::XmlField::new("value")
+                                },
+                            ],
+                        };
+                        &ROOT
+                    },
+                )?,
+            ),
+        )
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: params,
+        call: |a, p, (), c| Box::pin(a.label_parcels(p, c)),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }

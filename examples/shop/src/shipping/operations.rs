@@ -3,6 +3,8 @@ pub const SERVERS: &[::honig::ServerUrl] = &[];
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
     CreateShipment,
+    ListParcels,
+    LabelParcels,
 }
 pub mod create_shipment {
     use super::super::types;
@@ -70,6 +72,90 @@ pub mod create_shipment {
         pub fn into_result(self) -> Result<types::Shipment, ::honig::ClientError> {
             match self {
                 Self::Created(body) => Ok(body),
+            }
+        }
+    }
+}
+pub mod list_parcels {
+    use super::super::types;
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/parcels";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {}
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self {}
+        }
+    }
+    ::honig::default_from_new!(Params);
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The parcels that wait for a label.
+        Ok(Vec<types::Parcel>),
+    }
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: Vec<types::Parcel>) -> Self {
+            Self::Ok(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Vec<types::Parcel>, ::honig::ClientError> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+    }
+}
+pub mod label_parcels {
+    pub const METHOD: &str = "PUT";
+    pub const PATH: &str = "/parcels";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub body: Vec<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(body: Vec<String>) -> Self {
+            Self { body }
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            plain Params => super::Params;
+            required {
+                body(body): R0: Vec<String> = "body",
+            }
+            optional {}
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// How many parcels got a label.
+        Ok(i64),
+    }
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: i64) -> Self {
+            Self::Ok(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<i64, ::honig::ClientError> {
+            match self {
+                Self::Ok(body) => Ok(body),
             }
         }
     }
