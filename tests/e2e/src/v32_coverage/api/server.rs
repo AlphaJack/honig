@@ -1927,6 +1927,7 @@ async fn get_product<A: Api>(
 }
 static PUT_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
+    produces: &["application/json"],
     ..::honig::__private::Op::new(
         "put_product",
         "PUT",
@@ -1957,15 +1958,23 @@ async fn put_product<A: Api>(
             )?,
         })
     }
-    fn to_response(resp: &ops::put_product::Response) -> ::honig::Response {
-        let ops::put_product::Response::Ok = resp;
-        ::honig::__private::new_response(200)
+    fn to_response(
+        resp: &ops::put_product::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let ops::put_product::Response::Ok(body) = resp;
+        Ok(
+            ::honig::__private::body_response(
+                200,
+                "application/json",
+                ::honig::__private::json_encode_unchecked(body)?,
+            ),
+        )
     }
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
         call: |a, p, s, c| Box::pin(a.put_product(p, s, c)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,

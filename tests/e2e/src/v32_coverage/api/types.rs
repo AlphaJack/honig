@@ -5031,6 +5031,30 @@ impl CreateProductBody {
 }
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct PutProductOk {
+        #[serde(rename = "replacedBy")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub replaced_by: Option<i64>,
+        #[serde(rename = "bundleOf")]
+        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
+        pub bundle_of: ::honig::Nullable<i64>,
+    }
+}
+impl PutProductOk {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            replaced_by: None,
+            bundle_of: ::honig::Nullable::Absent,
+        }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct SearchQ {
         #[serde(
             default,
@@ -7082,6 +7106,15 @@ pub mod builders {
         optional {
             meta(meta): types::Product = "meta" => some, None,
             photo(photo): ::honig::Binary = "photo" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain PutProductOk => super::PutProductOk;
+        required {}
+        optional {
+            replaced_by(replaced_by): i64 = "replacedBy" => some, None,
+            bundle_of(bundle_of): i64 = "bundleOf" => nullable, ::honig::Nullable::Absent,
         }
         fixed {}
     }
