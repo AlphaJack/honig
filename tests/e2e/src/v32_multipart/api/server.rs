@@ -8,24 +8,24 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn upload(
         &self,
         params: ops::upload::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::upload::Response, ::honig::ApiError>> + Send;
     fn put_icon(
         &self,
         params: ops::put_icon::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::put_icon::Response, ::honig::ApiError>> + Send;
     fn upload_scan(
         &self,
         params: ops::upload_scan::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::upload_scan::Response, ::honig::ApiError>,
     > + Send;
     fn deploy(
         &self,
         params: ops::deploy::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::deploy::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -39,7 +39,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

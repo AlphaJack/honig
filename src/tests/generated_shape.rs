@@ -171,7 +171,7 @@ fn the_webhook_side_is_a_module_with_the_names_of_the_main_side() {
     let root = common::squash(common::file(&files, "mod.rs"));
     assert!(root.contains("pubuseserver::{Api,Context,Rejection,Server,webhooks};"), "{root}");
     let server = common::squash(common::file(&files, "server.rs"));
-    for item in ["pubmodwebhooks{", "pubtraitApi:", "pubenumWebhook{", "pubfnserve<A:Api>", "pubtypeContext<'a>"] {
+    for item in ["pubmodwebhooks{", "pubtraitApi:", "pubenumWebhook{", "pubfnserve<A:Api>", "pubtypeContext="] {
         assert!(server.matches(item).count() >= 1, "{item} in {server}");
     }
     assert_eq!(server.matches("pubtraitApi:").count(), 2, "one `Api` per side: {server}");
@@ -1051,7 +1051,7 @@ fn params_new_and_one_name_per_type() {
     let server = common::file(&files, "server.rs");
     assert!(server.contains("params: ops::get_repo::Params"), "{server}");
     // `list` has no parameter and no body: its handler takes no `params`.
-    assert!(server.contains("fn list(\n        &self,\n        ctx: &Context<'_>,\n    )"), "{server}");
+    assert!(server.contains("fn list(\n        &self,\n        ctx: &Context,\n    )"), "{server}");
 }
 
 /// `new` accepts exactly the required properties without a spec default; the rest start empty or at that default.

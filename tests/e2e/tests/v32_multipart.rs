@@ -26,7 +26,7 @@ impl api::Api for Store {
     fn upload(
         &self,
         p: ops::upload::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::upload::Response, api::ApiError>> + Send {
         *self.upload.lock().unwrap() = Some(p);
         std::future::ready(Ok(ops::upload::Response::Created))
@@ -34,7 +34,7 @@ impl api::Api for Store {
     fn deploy(
         &self,
         p: ops::deploy::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::deploy::Response, api::ApiError>> + Send {
         *self.deploy.lock().unwrap() = Some(p);
         std::future::ready(Ok(ops::deploy::Response::NoContent))
@@ -42,7 +42,7 @@ impl api::Api for Store {
     fn upload_scan(
         &self,
         p: ops::upload_scan::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::upload_scan::Response, api::ApiError>> + Send {
         *self.scan.lock().unwrap() = Some(p);
         std::future::ready(Ok(ops::upload_scan::Response::NoContent))
@@ -51,7 +51,7 @@ impl api::Api for Store {
     async fn put_icon(
         &self,
         params: ops::put_icon::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::put_icon::Response, api::ApiError> {
         *self.icon.lock().unwrap() = Some(params);
         Ok(ops::put_icon::Response::NoContent)

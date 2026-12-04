@@ -6,27 +6,27 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn create_shipment(
         &self,
         params: ops::create_shipment::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::create_shipment::Response, ::honig::ApiError>,
     > + Send;
     fn list_parcels(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::list_parcels::Response, ::honig::ApiError>,
     > + Send;
     fn label_parcels(
         &self,
         params: ops::label_parcels::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::label_parcels::Response, ::honig::ApiError>,
     > + Send;
     fn get_shipment(
         &self,
         params: ops::get_shipment::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_shipment::Response, ::honig::ApiError>,
     > + Send;
@@ -42,7 +42,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

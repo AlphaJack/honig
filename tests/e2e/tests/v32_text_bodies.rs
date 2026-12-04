@@ -20,7 +20,7 @@ impl api::Api for Notes {
     fn add_note(
         &self,
         p: ops::add_note::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::add_note::Response, api::ApiError>> + Send {
         assert_ne!(p.body.as_ref(), "panic", "the note store is gone");
         let loud = types::AddNoteOk::try_from(p.body.as_str().to_uppercase().as_str()).map_err(api::ApiError::from);
@@ -29,7 +29,7 @@ impl api::Api for Notes {
     fn set_grade(
         &self,
         _: ops::set_grade::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> impl Future<Output = Result<ops::set_grade::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::set_grade::Response::NoContent))
     }

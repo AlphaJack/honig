@@ -8,175 +8,175 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn matrix_fs(
         &self,
         params: ops::matrix_fs::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::matrix_fs::Response, ::honig::ApiError>,
     > + Send;
     fn matrix_fa(
         &self,
         params: ops::matrix_fa::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::matrix_fa::Response, ::honig::ApiError>,
     > + Send;
     fn matrix_fo(
         &self,
         params: ops::matrix_fo::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::matrix_fo::Response, ::honig::ApiError>,
     > + Send;
     fn matrix_ta(
         &self,
         params: ops::matrix_ta::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::matrix_ta::Response, ::honig::ApiError>,
     > + Send;
     fn matrix_to(
         &self,
         params: ops::matrix_to::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::matrix_to::Response, ::honig::ApiError>,
     > + Send;
     fn label_fs(
         &self,
         params: ops::label_fs::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::label_fs::Response, ::honig::ApiError>> + Send;
     fn label_fa(
         &self,
         params: ops::label_fa::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::label_fa::Response, ::honig::ApiError>> + Send;
     fn label_fo(
         &self,
         params: ops::label_fo::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::label_fo::Response, ::honig::ApiError>> + Send;
     fn label_ta(
         &self,
         params: ops::label_ta::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::label_ta::Response, ::honig::ApiError>> + Send;
     fn label_to(
         &self,
         params: ops::label_to::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::label_to::Response, ::honig::ApiError>> + Send;
     fn simple_fa(
         &self,
         params: ops::simple_fa::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::simple_fa::Response, ::honig::ApiError>,
     > + Send;
     fn simple_fo(
         &self,
         params: ops::simple_fo::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::simple_fo::Response, ::honig::ApiError>,
     > + Send;
     fn simple_ta(
         &self,
         params: ops::simple_ta::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::simple_ta::Response, ::honig::ApiError>,
     > + Send;
     fn simple_to(
         &self,
         params: ops::simple_to::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::simple_to::Response, ::honig::ApiError>,
     > + Send;
     fn form_fa(
         &self,
         params: ops::form_fa::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::form_fa::Response, ::honig::ApiError>> + Send;
     fn form_fo(
         &self,
         params: ops::form_fo::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::form_fo::Response, ::honig::ApiError>> + Send;
     fn form_ta(
         &self,
         params: ops::form_ta::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::form_ta::Response, ::honig::ApiError>> + Send;
     fn form_to(
         &self,
         params: ops::form_to::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::form_to::Response, ::honig::ApiError>> + Send;
     fn space_fa(
         &self,
         params: ops::space_fa::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::space_fa::Response, ::honig::ApiError>> + Send;
     fn space_fo(
         &self,
         params: ops::space_fo::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::space_fo::Response, ::honig::ApiError>> + Send;
     fn pipe_fa(
         &self,
         params: ops::pipe_fa::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::pipe_fa::Response, ::honig::ApiError>> + Send;
     fn pipe_fo(
         &self,
         params: ops::pipe_fo::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::pipe_fo::Response, ::honig::ApiError>> + Send;
     fn deep_o(
         &self,
         params: ops::deep_o::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::deep_o::Response, ::honig::ApiError>> + Send;
     fn header_fa(
         &self,
         params: ops::header_fa::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::header_fa::Response, ::honig::ApiError>,
     > + Send;
     fn header_fo(
         &self,
         params: ops::header_fo::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::header_fo::Response, ::honig::ApiError>,
     > + Send;
     fn header_ta(
         &self,
         params: ops::header_ta::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::header_ta::Response, ::honig::ApiError>,
     > + Send;
     fn header_to(
         &self,
         params: ops::header_to::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::header_to::Response, ::honig::ApiError>,
     > + Send;
     fn cookie_ta(
         &self,
         params: ops::cookie_ta::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::cookie_ta::Response, ::honig::ApiError>,
     > + Send;
     fn cookie_to(
         &self,
         params: ops::cookie_to::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::cookie_to::Response, ::honig::ApiError>,
     > + Send;
@@ -217,7 +217,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

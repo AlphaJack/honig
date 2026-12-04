@@ -16,7 +16,7 @@ impl api::Api for Server {
     async fn put_file(
         &self,
         params: ops::put_file::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::put_file::Response, api::ApiError> {
         let mut body = params.body;
         if !body.is_streamed() {

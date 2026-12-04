@@ -8,14 +8,14 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_order(
         &self,
         params: ops::get_order::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_order::Response, ::honig::ApiError>,
     > + Send;
     fn put_order(
         &self,
         params: ops::put_order::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::put_order::Response, ::honig::ApiError>,
     > + Send;
@@ -29,7 +29,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

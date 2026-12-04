@@ -106,10 +106,10 @@ impl Event {
 }
 
 /// What a server implementation sees about the request.
-#[derive(Debug, Clone)]
-pub struct Context<'a, Id = ()> {
-    /// The request as received.
-    pub request: &'a crate::Request,
+#[derive(Debug)]
+pub struct Context<Id = ()> {
+    /// The request as received. An operation that consumes its body finds it empty here.
+    pub request: crate::Request,
     /// Credentials of the satisfied security requirements with their scheme: get them with the generated
     /// `server::credentials` or with [`Secured::presented`](crate::Secured::presented).
     pub(crate) auth: Vec<(crate::auth::Scheme, String)>,
@@ -117,17 +117,17 @@ pub struct Context<'a, Id = ()> {
     pub operation: Id,
 }
 
-impl<'a, Id> Context<'a, Id> {
+impl<Id> Context<Id> {
     /// Creates context of a request for `operation` with the credentials that satisfied
     /// its security requirement.
-    pub fn new(req: &'a crate::Request, operation: Id, satisfied: SatisfiedSecurity) -> Self {
+    pub fn new(req: crate::Request, operation: Id, satisfied: SatisfiedSecurity) -> Self {
         Self { request: req, auth: satisfied.auth, operation }
     }
 
     /// Returns the value of type `T` that the server framework or a tower layer attached to the request. Examples are a
     /// `tower_sessions::Session` and a verified user.
     #[must_use]
-    pub fn extension<T: Send + Sync + 'static>(&self) -> Option<&'a T> {
+    pub fn extension<T: Send + Sync + 'static>(&self) -> Option<&T> {
         self.request.extensions().get()
     }
 
@@ -143,7 +143,7 @@ impl<'a, Id> Context<'a, Id> {
 
     /// Returns the request's headers.
     #[must_use]
-    pub fn headers(&self) -> &'a http::HeaderMap {
+    pub fn headers(&self) -> &http::HeaderMap {
         self.request.headers()
     }
 

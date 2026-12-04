@@ -104,7 +104,7 @@ pub trait Secured {
     }
 }
 
-impl<Id> Secured for crate::Context<'_, Id> {
+impl<Id> Secured for crate::Context<Id> {
     fn credentials(&self) -> &[(Scheme, String)] {
         &self.auth
     }

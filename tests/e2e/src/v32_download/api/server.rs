@@ -8,28 +8,28 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_export(
         &self,
         params: ops::get_export::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_export::Response, ::honig::ApiError>,
     > + Send;
     fn get_thumbnail(
         &self,
         params: ops::get_thumbnail::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_thumbnail::Response, ::honig::ApiError>,
     > + Send;
     fn get_manifest(
         &self,
         params: ops::get_manifest::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_manifest::Response, ::honig::ApiError>,
     > + Send;
     fn replace_manifest(
         &self,
         params: ops::replace_manifest::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::replace_manifest::Response, ::honig::ApiError>,
     > + Send;
@@ -45,7 +45,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,
