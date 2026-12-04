@@ -5,7 +5,6 @@ use honig::__private::new_request;
 use honig::Body;
 use honig::http::HeaderValue;
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -141,8 +140,7 @@ async fn a_token_without_the_scope_cannot_import() {
 /// `pattern`. The duration of the event differs on each run.
 #[tokio::test]
 async fn the_tutorial_shows_the_answer_to_a_wrong_sku() {
-    let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("docs").join("book").join("src");
-    let page = std::fs::read_to_string(page.join("tutorial-server.md")).unwrap();
+    let page = include_str!("../../../../docs/book/src/tutorial-server.md");
     let mut shown = page.lines().skip_while(|line| !line.starts_with(r#"{"message":"/body/sku"#));
     let (body, status) = (shown.next().unwrap(), shown.next().unwrap());
     let event = page.split("```json\n").nth(1).unwrap().split("```").next().unwrap();
