@@ -121,6 +121,8 @@ pub(crate) struct MatchedOperation {
     /// The target that was routed and where its path variables are: the operation reads them as routed.
     pub(crate) uri: http::Uri,
     pub(crate) spans: Spans,
+    /// The wide event of the request, which the operation records into.
+    pub(crate) event: Event,
 }
 
 /// What your layers found out about a request on its way to the operation. Generated code passes it through.

@@ -291,16 +291,16 @@ impl<O: Operations> Service<Request> for Endpoint<O> {
     fn call(&mut self, mut req: Request) -> Self::Future {
         let shared = Arc::clone(&self.shared);
         let extensions = req.extensions_mut();
-        let routed = extensions.get::<O::Operation>().copied().zip(extensions.get::<Event>().cloned());
-        let routed = routed.zip(extensions.remove::<MatchedOperation>());
+        let routed = extensions.get::<O::Operation>().copied().zip(extensions.remove::<MatchedOperation>());
         let security = extensions.remove::<Passed<O::Value>>();
         Box::pin(async move {
-            let Some(((operation, event), matched)) = routed else {
+            let Some((operation, matched)) = routed else {
                 return Err(ApiError::detailed(
                     http::StatusCode::INTERNAL_SERVER_ERROR,
                     "a request that the server did not route",
                 ));
             };
+            let event = matched.event.clone();
             let call = Call { config: &shared.config, operation, security, event: &event, matched };
             // A handler that panics answers 500 in the error schema: the panic is an event in the span, not in the body.
             unwound(shared.ops.call(req, call)).await.map_err(|message| {
@@ -442,8 +442,8 @@ where
         extensions.insert(passed);
     }
     extensions.insert(operation);
-    extensions.insert(event.clone());
-    extensions.insert(MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans });
+    let matched = MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans, event: event.clone() };
+    extensions.insert(matched);
     let through = async {
         std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(Into::into)?;
         stack.call(req).await.map_err(Into::into)
