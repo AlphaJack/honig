@@ -595,7 +595,14 @@ pub(crate) fn rustdoc(text: &str) -> String {
 }
 
 /// More arguments than this and clippy warns (`too_many_arguments`): a generated function says why it needs them.
-pub(crate) const MAX_ARGUMENTS: usize = 7;
+const MAX_ARGUMENTS: usize = 7;
+
+/// Returns the `allow` of a function that accepts `count` arguments, past what clippy allows, with `reason`. It goes
+/// inside the body: `clippy::allow_attributes` leaves an inner `#![allow]` alone, and an `#[expect]` would fail a crate
+/// that raises `too-many-arguments-threshold`.
+pub(crate) fn many_arguments(count: usize, reason: &str) -> Option<TokenStream> {
+    (count > MAX_ARGUMENTS).then(|| quote!(#![allow(clippy::too_many_arguments, reason = #reason)]))
+}
 
 /// `CommonMark`: four spaces of indent make a code block. A fence is three or more backticks or tildes. The number
 /// of an ordered list has nine digits at most.
