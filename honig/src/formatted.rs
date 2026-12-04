@@ -200,6 +200,10 @@ pub type Decimal128Str = Formatted<format::Decimal128>;
 /// `format: http-date`.
 pub type HttpDateStr = Formatted<format::HttpDate>;
 /// `format: duration`: no std type represents `P1M`, a month has no fixed length.
+///
+/// It stays text with the feature `jiff` too: `jiff::Span` refuses `P99999Y` (at most 19998 years), accepts `-P1D`,
+/// `PT0.5S` and `P1Y2W` that the format refuses, and writes `P0D` as `PT0S`. To calculate with a duration, parse its
+/// text with `jiff::Span`.
 pub type DurationStr = Formatted<format::Duration>;
 /// `format: json-pointer`.
 pub type JsonPointerStr = Formatted<format::JsonPointer>;

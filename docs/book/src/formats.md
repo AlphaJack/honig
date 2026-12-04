@@ -20,14 +20,6 @@ With `jiff` on, `time()` and `offset()` return the parts as `jiff` types.
 
 ## Durations
 
-`format: duration` stays `api::DurationStr` with the `jiff` feature on. `jiff::Span` does not keep every duration of RFC 3339 Appendix A:
-
-| Duration | The format | `jiff::Span` |
-|---|---|---|
-| `P99999Y` | accepts | refuses: at most 19998 years |
-| `-P1D`, `PT0.5S`, `P1Y2W` | refuses | accepts |
-| `P0D` | accepts | writes it as `PT0S` |
-
-To calculate with a duration, parse its text with `jiff::Span`.
+`format: duration` stays `api::DurationStr` with the `jiff` feature on. [`DurationStr`](https://docs.rs/honig/latest/honig/type.DurationStr.html) explains why and how to calculate with one.
 
 Next: [request handling](request-handling.md).
