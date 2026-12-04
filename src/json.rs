@@ -115,6 +115,11 @@ pub(crate) fn join(pointer: &str, token: &str) -> String {
     out
 }
 
+/// Returns whether `key` only annotates a schema: one of `list` or an extension (`x-`).
+pub(crate) fn annotates(list: &[&str], key: &str) -> bool {
+    list.contains(&key) || key.starts_with("x-")
+}
+
 /// Does `key` (in an object found under `parent`) contain literal data?
 ///
 /// Examples, enum values and schema defaults are data. `default` under
@@ -341,6 +346,14 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    /// A keyword of the list or an extension annotates. Any other keyword does not.
+    #[test]
+    fn a_listed_keyword_or_an_extension_annotates() {
+        let list = ["title"];
+        assert!(annotates(&list, "title") && annotates(&list, "x-internal"));
+        assert!(!annotates(&list, "format") && !annotates(&list, "x"));
+    }
 
     /// Each object outside data, with its escaped pointer, an object before its children. An example is data, but a
     /// property named `example` is a schema.

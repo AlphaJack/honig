@@ -457,7 +457,7 @@ pub(super) fn values_union(o: &serde_json::Map<String, Value>) -> Option<serde_j
         let kind = value_kind(v).keyword().unwrap_or_default();
         types.is_empty() || types.iter().any(|t| t == kind || (t == "number" && kind == "integer"))
     };
-    let annotation = |k: &str| k == "enum" || k == "type" || ANNOTATIONS.contains(&k) || k.starts_with("x-");
+    let annotation = |k: &str| k == "enum" || k == "type" || json::annotates(ANNOTATIONS, k);
     if !values.iter().all(allowed) || !o.keys().all(|k| annotation(k)) {
         return None;
     }

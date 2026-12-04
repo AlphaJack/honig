@@ -944,11 +944,11 @@ pub(super) fn named_by_description(ptr: &str) -> bool {
 }
 
 pub(crate) fn is_annotation_only(v: &Value) -> bool {
-    v.as_object().is_some_and(|o| o.keys().all(|k| ANNOTATIONS.contains(&k.as_str()) || k.starts_with("x-")))
+    v.as_object().is_some_and(|o| o.keys().all(|k| json::annotates(ANNOTATIONS, k)))
 }
 
 pub(crate) fn has_ref_only(o: &serde_json::Map<String, Value>) -> bool {
-    o.contains_key("$ref") && o.keys().all(|k| k == "$ref" || ANNOTATIONS.contains(&k.as_str()) || k.starts_with("x-"))
+    o.contains_key("$ref") && o.keys().all(|k| k == "$ref" || json::annotates(ANNOTATIONS, k))
 }
 
 /// The value of a `type` keyword for these names. That is one string or a list.

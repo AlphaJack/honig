@@ -699,8 +699,7 @@ impl<'a> Builder<'a> {
                 // that two members declare merges into the `allOf` of its schemas: its field carries both.
                 let lossless = matches!(k.as_str(), "type" | "required" | "allOf" | "$ref" | "properties")
                     || UNTYPED_KEYWORDS.contains(&k.as_str())
-                    || ANNOTATIONS.contains(&k.as_str())
-                    || k.starts_with("x-");
+                    || json::annotates(ANNOTATIONS, k);
                 if !lossless && !keys.insert(k.clone()) {
                     return true;
                 }
@@ -1001,7 +1000,7 @@ impl<'a> Builder<'a> {
     /// Returns `X` of `anyOf: [{$ref: X}, {type: null}]` (or `oneOf`) when every other keyword only annotates.
     fn nullable_ref(o: &serde_json::Map<String, Value>) -> Option<&str> {
         let key = ["anyOf", "oneOf"].into_iter().find(|k| o.contains_key(*k))?;
-        if !o.keys().all(|k| k == key || ANNOTATIONS.contains(&k.as_str()) || k.starts_with("x-")) {
+        if !o.keys().all(|k| k == key || json::annotates(ANNOTATIONS, k)) {
             return None;
         }
         let [a, b] = o.get(key)?.as_array()?.as_slice() else { return None };
