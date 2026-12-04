@@ -317,7 +317,7 @@ impl api::Api for Products {
         _: &api::Context<'_>,
     ) -> Answer<ops::put_product::Response> {
         self.keep(&p);
-        Ok(ops::put_product::Response::Ok)
+        Ok(ops::put_product::Response::Ok(types::PutProductOk::new()))
     }
 
     async fn delete_product(
@@ -532,7 +532,7 @@ async fn each_method_reaches_its_operation() {
     assert_eq!(products.last(), Some(ops::get_product::Params { product_id: 9 }));
     assert_eq!(
         client.put_product(ops::put_product::Params { product_id: 9 }).await.ok(),
-        Some(ops::put_product::Response::Ok)
+        Some(ops::put_product::Response::Ok(types::PutProductOk::new()))
     );
     assert_eq!(products.last(), Some(ops::put_product::Params { product_id: 9 }));
     assert_eq!(
@@ -907,6 +907,15 @@ fn links_read_pointers_requests_and_constants() {
     let again = ops::list_products::links::again(&request);
     assert_eq!((again.limit, again.empty.as_deref()), (Some(limit), Some("all")));
     assert_eq!(ops::list_products::links::first(&json!([])), None);
+}
+
+/// A link from an optional or a nullable field to a required parameter has no value when the field has none.
+#[test]
+fn a_link_from_a_field_that_may_be_absent_may_have_no_value() {
+    let replaced: types::PutProductOk = serde_json::from_value(json!({"replacedBy": 3, "bundleOf": null})).unwrap();
+    assert_eq!(ops::put_product::links::replacement(&replaced), Some(ops::get_product::Params::new(3)));
+    assert_eq!(ops::put_product::links::bundle(&replaced), None);
+    assert_eq!(ops::put_product::links::replacement(&types::PutProductOk::new()), None);
 }
 
 /// A union decodes a value that no typed branch accepts only when a branch accepts any value.

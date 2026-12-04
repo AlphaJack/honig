@@ -397,16 +397,21 @@ fn body_path(space: &Space<'_>, body: &Ty, pointer: &str, target: &Ty) -> Option
         let Kind::Struct(s) = &space.types.defs.get(id.0)?.kind else { return None };
         let field = s.fields.iter().find(|f| f.wire == step)?;
         let f = snake_ident(&field.name);
-        let inner = field.ty.non_null();
+        let (value, stored) = crate::emit::rust::types::field_value(space, field);
+        let inner = value.non_null();
         if matches!(inner, Ty::Indirect(_)) {
             return None;
         }
-        let maybe = field.ty.is_option();
+        let read = match stored {
+            Some(true) => quote!(.value()),
+            Some(false) | None => quote!(.as_ref()),
+        };
+        let maybe = stored.is_some() || value.is_option();
         expr = match (optional, maybe) {
             (false, false) => quote!(#expr.#f),
-            (false, true) => quote!(#expr.#f.as_ref()),
+            (false, true) => quote!(#expr.#f #read),
             (true, false) => quote!(#expr.map(|v| &v.#f)),
-            (true, true) => quote!(#expr.and_then(|v| v.#f.as_ref())),
+            (true, true) => quote!(#expr.and_then(|v| v.#f #read)),
         };
         optional |= maybe;
         ty = inner;

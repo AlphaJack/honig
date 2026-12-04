@@ -607,6 +607,15 @@ fn field_ty(space: &Space<'_>, f: &Field) -> TokenStream {
     field_ty_in(space, f, false)
 }
 
+/// Returns the type of the value in field `f` and how the struct stores it: `None` as that type, `Some(false)` in an
+/// `Option`, `Some(true)` in a `Nullable`.
+pub(crate) fn field_value<'t>(space: &'t Space<'_>, f: &'t Field) -> (&'t Ty, Option<bool>) {
+    if f.required || field_default(space, f).is_some() {
+        return (&f.ty, None);
+    }
+    space.types.nullable(&f.ty).map_or((&f.ty, Some(false)), |inner| (inner, Some(true)))
+}
+
 /// Returns [`field_ty`] with named types as `types::Name` when `qualify`.
 fn field_ty_in(space: &Space<'_>, f: &Field, qualify: bool) -> TokenStream {
     if f.required || field_default(space, f).is_some() {

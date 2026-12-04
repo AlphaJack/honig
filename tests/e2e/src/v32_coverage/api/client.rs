@@ -918,6 +918,7 @@ impl Client {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
+        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::__private::apply_auth(
                 &mut req,
                 &self.credentials,
@@ -932,7 +933,11 @@ impl Client {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(ops::put_product::Response::Ok)
+            {
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                ::honig::__private::json_decode(Some(status), &body)
+                    .map(ops::put_product::Response::Ok)
+            }
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

@@ -679,7 +679,22 @@ components:
       delete:
         operationId: deleteProduct
         responses: {'204': {description: deleted}}
-      put: {operationId: putProduct, responses: {'200': {description: ok}}}
+      put:
+        operationId: putProduct
+        responses:
+          # An optional and a nullable field to a required parameter: the link has no value when the field has none.
+          '200':
+            description: ok
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    replacedBy: {type: integer}
+                    bundleOf: {type: [integer, 'null']}
+            links:
+              replacement: {operationId: getProduct, parameters: {productId: '$response.body#/replacedBy'}}
+              bundle: {operationId: getProduct, parameters: {productId: '$response.body#/bundleOf'}}
       patch: {operationId: patchProduct, responses: {'200': {description: ok}}}
       head: {operationId: headProduct, responses: {'200': {description: ok}}}
       options: {operationId: optionsProduct, responses: {'200': {description: ok}}}

@@ -818,6 +818,7 @@ pub mod get_product {
     }
 }
 pub mod put_product {
+    use super::super::types;
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/products/{productId}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -845,13 +846,23 @@ pub mod put_product {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// ok
-        Ok,
+        Ok(types::PutProductOk),
     }
-    ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub const fn ok(body: types::PutProductOk) -> Self {
+            Self::Ok(body)
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::PutProductOk, ::honig::ClientError> {
             match self {
-                Self::Ok => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
         }
     }
@@ -869,6 +880,25 @@ pub mod put_product {
                     Self::Oauth2AndApiKey(v0.clone(), v1.clone())
                 }
             }
+        }
+    }
+    pub mod links {
+        use super::super::super::types;
+        #[must_use]
+        pub fn replacement(
+            response: &types::PutProductOk,
+        ) -> Option<super::super::get_product::Params> {
+            Some(super::super::get_product::Params {
+                product_id: response.replaced_by.as_ref().copied()?,
+            })
+        }
+        #[must_use]
+        pub fn bundle(
+            response: &types::PutProductOk,
+        ) -> Option<super::super::get_product::Params> {
+            Some(super::super::get_product::Params {
+                product_id: response.bundle_of.value().copied()?,
+            })
         }
     }
 }
