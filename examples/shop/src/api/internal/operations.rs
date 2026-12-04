@@ -604,21 +604,12 @@ pub mod get_product {
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
     pub mod links {
-        #[derive(Debug, Clone, Default, PartialEq, Eq)]
-        pub struct DeleteProduct {
-            pub product_id: Option<i64>,
-        }
-        impl DeleteProduct {
-            #[must_use]
-            pub fn new(request: &super::Params, _body: &serde_json::Value) -> Self {
-                Self {
-                    product_id: (serde::Serialize::serialize(
-                            &request.product_id,
-                            serde_json::value::Serializer,
-                        )
-                        .ok())
-                        .and_then(::honig::__private::link_value),
-                }
+        #[must_use]
+        pub fn delete_product(
+            request: &super::Params,
+        ) -> super::super::delete_product::Params {
+            super::super::delete_product::Params {
+                product_id: request.product_id,
             }
         }
     }

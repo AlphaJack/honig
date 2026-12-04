@@ -135,17 +135,15 @@ async fn the_builder_sets_each_parameter_by_its_name() {
 
 // ANCHOR: links
 /// The `deleteProduct` call that the `DeleteProduct` link of a `getProduct` response fills: the ID of the request.
-fn delete_link(request: &ops::get_product::Params, body: &serde_json::Value) -> Option<ops::delete_product::Params> {
-    let link = ops::get_product::links::DeleteProduct::new(request, body);
-    Some(ops::delete_product::Params::new(link.product_id?))
+fn delete_link(request: &ops::get_product::Params) -> ops::delete_product::Params {
+    ops::get_product::links::delete_product(request)
 }
 // ANCHOR_END: links
 
 #[test]
 fn the_link_carries_the_id_of_the_request() {
     let request = ops::get_product::Params::new(7);
-    let body = serde_json::json!({"kind": "jar", "name": "Acacia honey"});
-    assert_eq!(delete_link(&request, &body), Some(ops::delete_product::Params::new(7)));
+    assert_eq!(delete_link(&request), ops::delete_product::Params::new(7));
 }
 
 // ANCHOR: callback

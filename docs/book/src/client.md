@@ -124,7 +124,7 @@ A `304` arrives as `Response::NotModified` with the validators of the response. 
 
 ## Follow a link
 
-A `links` entry of a response becomes a typed struct that fills the parameters of the linked operation. A product links to its deletion:
+A `links` entry of a response becomes a function that builds the parameters of the linked operation. A product links to its deletion:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:links}}
@@ -134,7 +134,7 @@ A `links` entry of a response becomes a typed struct that fills the parameters o
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:links}}
 ```
 
-`new` accepts the request and the JSON body of the response, because the expression of a link can refer to either. This link refers only to the path of the request.
+The function accepts only what the expressions of the link refer to: the request, the response body or the exchange. This link refers only to the path of the request.
 
 ## Find more client tasks
 
