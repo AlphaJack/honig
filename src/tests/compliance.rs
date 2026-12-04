@@ -25,17 +25,11 @@ fn operations_of(d: &Value) -> String {
     common::file(&common::generate(d, &[], &Options::default()).unwrap().files, "operations.rs").to_owned()
 }
 
-/// Generated text with all whitespace and trailing commas removed. So checks
-/// do not depend on where the printer breaks lines.
-fn squash(s: &str) -> String {
-    let s: String = s.chars().filter(|c| !c.is_whitespace()).collect();
-    s.replace(",]", "]").replace(",)", ")").replace(",}", "}")
-}
-
 /// The `security` of every `::honig::__private::Op` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
 /// is shown as `operations.rs` declares it.
 fn security_consts(files: &[(String, String)]) -> Vec<String> {
-    let (server, ops) = (squash(common::file(files, "server.rs")), squash(common::file(files, "operations.rs")));
+    let (server, ops) =
+        (common::squash(common::file(files, "server.rs")), common::squash(common::file(files, "operations.rs")));
     let value = |name: &str| {
         let decl = format!("pubconst{name}:&[&[::honig::__private::Requirement]]=");
         ops.split_once(&decl).and_then(|(_, rest)| rest.split_once(';')).expect("declared").0.to_owned()
@@ -356,7 +350,7 @@ fn anchors_belong_to_their_resource() {
     let types = common::file(&common::generate(&d, &[], &Options::default()).unwrap().files, "types.rs").to_owned();
     let field = |name: &str| {
         let (_, rest) = types.split_once(&format!("pub struct {name} {{")).expect(name);
-        rest.split_once('}').expect("its end").0.split_whitespace().collect::<String>()
+        common::squash(rest.split_once('}').expect("its end").0)
     };
     assert!(field("A").contains("pubv:String") && field("B").contains("pubv:i64"), "{types}");
     let twice = json!({"$defs": {"P": {"$anchor": "y", "type": "string"}, "Q": {"$anchor": "y", "type": "integer"}}});
@@ -372,9 +366,7 @@ fn a_limit_beside_a_type_of_yours_is_checked() {
     let schemas = json!({"schemas": {"Cents": {"type": "integer", "maximum": 100, "x-rust-type": "i64"},
         "Wallet": {"type": "object", "properties": {"cents": {"$ref": "#/components/schemas/Cents"}}}}});
     let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
-    let types = common::file(&made.expect("a valid description generates").files, "types.rs")
-        .split_whitespace()
-        .collect::<String>();
+    let types = common::squash(common::file(&made.expect("a valid description generates").files, "types.rs"));
     assert!(types.contains("impl::honig::__private::formats::CheckforCentsLimits"), "{types}");
     assert!(types.contains("::honig::__private::formats::Json<super::types::CentsLimits>"), "{types}");
 }
@@ -386,7 +378,7 @@ fn every_limit_beside_a_type_of_yours_is_checked() {
     let cases = [
         (json!({"type": "string", "minLength": 2}), "check_len(", "Some(2),None,\"characters\""),
         (json!({"type": "string", "maxLength": 9}), "check_len(", "None,Some(9),\"characters\""),
-        (json!({"type": "string", "pattern": "^a"}), "check_pattern(", "Pattern::new(\"^a\",)"),
+        (json!({"type": "string", "pattern": "^a"}), "check_pattern(", "Pattern::new(\"^a\")"),
         (json!({"type": "integer", "minimum": 1}), "check_decimal_range(", "min:Some(\"1\")"),
         (json!({"type": "integer", "exclusiveMinimum": 1}), "check_decimal_range(", "exclusive_min:Some(\"1\")"),
         (json!({"type": "integer", "exclusiveMaximum": 9}), "check_decimal_range(", "exclusive_max:Some(\"9\")"),
@@ -404,7 +396,7 @@ fn every_limit_beside_a_type_of_yours_is_checked() {
         let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
         let types = common::file(&made.expect("a valid description generates").files, "types.rs").to_owned();
         let limits = types.split_once("for MineLimits").map(|(_, rest)| rest).unwrap_or_default();
-        let limits: String = limits.split_once("\n}\n").map_or(limits, |(body, _)| body).split_whitespace().collect();
+        let limits = common::squash(limits.split_once("\n}\n").map_or(limits, |(body, _)| body));
         assert!(limits.contains(check) && limits.contains(argument), "{schema}: {types}");
     }
 }
@@ -834,7 +826,7 @@ fn a_scheme_reference_to_no_scheme_fails_generation() {
 
 /// Media types in the order the generated code checks them.
 fn checked_media(code: &str, candidates: &[&str]) -> Vec<String> {
-    let s = squash(code);
+    let s = common::squash(code);
     let mut found: Vec<(usize, String)> = candidates
         .iter()
         .filter_map(|m| s.find(&format!("media_matches(req.content_type(),\"{m}\")")).map(|i| (i, (*m).to_owned())))
@@ -1044,7 +1036,7 @@ fn types_of(schemas: &Value) -> (String, Vec<String>) {
     let d = common::spec("3.1.0", &json!({}), &json!({"schemas": schemas}));
     let g = common::generate(&d, &[], &Options::default()).expect("generates");
     let warnings = g.diagnostics.iter().map(|d| format!("{}: {}", d.pointer, d.message)).collect();
-    (squash(common::file(&g.files, "types.rs")), warnings)
+    (common::squash(common::file(&g.files, "types.rs")), warnings)
 }
 
 #[test]
@@ -1202,7 +1194,7 @@ fn linked(params: &Value) -> Value {
 #[test]
 fn every_runtime_expression_form_reaches_a_value_source() {
     for e in EXPRESSIONS {
-        let ops = squash(&operations_of(&linked(&json!({"v": e}))));
+        let ops = common::squash(&operations_of(&linked(&json!({"v": e}))));
         let init = ops.split("take::Params{v:").nth(1).and_then(|r| r.split_once("}}}")).map_or("", |(head, _)| head);
         assert!(!init.is_empty() && !init.starts_with("None"), "{e} is never evaluated: {ops}");
         let static_source = e.starts_with("$request.path.")
@@ -1218,7 +1210,7 @@ fn every_runtime_expression_form_reaches_a_value_source() {
 
 #[test]
 fn embedded_expressions_in_a_template_are_each_evaluated() {
-    let ops = squash(&operations_of(&linked(&json!({"v": "/x/{$request.path.id}?s={$statusCode}"}))));
+    let ops = common::squash(&operations_of(&linked(&json!({"v": "/x/{$request.path.id}?s={$statusCode}"}))));
     assert!(ops.contains(r#"::honig::__private::template(&["/x/","?s=",""],vec!["#), "{ops}");
     assert!(ops.contains(r#"exchange.eval("$statusCode")"#), "{ops}");
 }
@@ -1238,7 +1230,7 @@ fn callback_url_expression_is_evaluated() {
         }}}),
         &json!({}),
     );
-    let ops = squash(&operations_of(&d));
+    let ops = common::squash(&operations_of(&d));
     assert!(ops.contains("pubmodcallbacks{"), "{ops}");
     assert!(
         ops.contains("pubfnon_event_url(request:&super::Params,exchange:&::honig::Exchange<'_>)->Option<String>"),
@@ -1251,7 +1243,7 @@ fn callback_url_expression_is_evaluated() {
 #[test]
 fn template_splitting_keeps_other_braces_literal() {
     // Through a link: the literal parts appear verbatim.
-    let ops = squash(&operations_of(&linked(&json!({"v": "{a}{$method}{"}))));
+    let ops = common::squash(&operations_of(&linked(&json!({"v": "{a}{$method}{"}))));
     assert!(ops.contains(r#"::honig::__private::template(&["{a}","{"],vec![exchange.eval("$method")])"#), "{ops}");
 }
 
@@ -1294,8 +1286,8 @@ fn variants_of<'a>(server: &'a str, name: &str) -> Vec<&'a str> {
 /// Each scheme has its own scope enum: a token of one scheme cannot grant a scope of another.
 #[test]
 fn every_scope_and_role_is_a_variant_of_its_schemes_enum() {
-    let server = squash(&server_of(&fine_grained()));
-    let ops = squash(&operations_of(&fine_grained()));
+    let server = common::squash(&server_of(&fine_grained()));
+    let ops = common::squash(&operations_of(&fine_grained()));
     let pat = variants_of(&ops, "PatScope");
     let oauth = variants_of(&ops, "OauthScope");
     assert!(pat.iter().any(|v| v.ends_with("IssuesRead")) && pat.iter().any(|v| v.ends_with("IssuesWrite")), "{pat:?}");
@@ -1326,7 +1318,7 @@ fn or_of_roles_on_one_scheme_keeps_both_alternatives() {
 
 #[test]
 fn no_scopes_means_no_scope_enum() {
-    let server = squash(&server_of(&doc(&secured_op(&json!([{"local": []}])), &bearer())));
+    let server = common::squash(&server_of(&doc(&secured_op(&json!([{"local": []}])), &bearer())));
     assert!(!server.contains("pubenumLocalScope"), "an empty enum would be uninhabited noise");
     assert!(server.contains("Option<Self::Local>"), "a scheme without scopes returns its value alone");
 }
@@ -1356,7 +1348,7 @@ fn a_required_const_of_an_error_schema_gets_its_value() {
             }
         }}}),
     );
-    let server = squash(&server_of(&d));
+    let server = common::squash(&server_of(&d));
     let fields = server.split_once("fields:&[").and_then(|(_, rest)| rest.split_once(']')).expect("fields").0;
     assert_eq!(
         fields,
@@ -1387,7 +1379,7 @@ fn an_unfillable_error_body_requires_error_response() {
     );
     let generated = common::generate(&d, &[], &Options::default()).expect("generates");
     assert!(generated.diagnostics.is_empty(), "{:?}", generated.diagnostics);
-    let server = squash(common::file(&generated.files, "server.rs"));
+    let server = common::squash(common::file(&generated.files, "server.rs"));
     assert!(server.contains("fnerror_response(rejection:Rejection)->::honig::Response;"), "{server}");
 }
 
@@ -1432,7 +1424,7 @@ fn a_problem_json_error_body_needs_no_error_response() {
         }}}),
         &json!({}),
     );
-    let server = squash(&server_of(&d));
+    let server = common::squash(&server_of(&d));
     assert!(
         server.contains("fnerror_response(rejection:Rejection)->::honig::Response{rejection.response()}"),
         "{server}"

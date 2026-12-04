@@ -15,7 +15,7 @@ impl api::Api for Server {
     async fn get_item(
         &self,
         params: ops::get_item::Params,
-        ctx: &api::Context<'_>,
+        ctx: &api::Context,
     ) -> Result<ops::get_item::Response, api::ApiError> {
         // API Gateway knows who sent the request and not a socket. `lambda_http` puts its request context in the extensions.
         let source_ip = match ctx.extension::<RequestContext>() {
@@ -35,7 +35,7 @@ impl api::Api for Server {
     async fn put_blob(
         &self,
         params: ops::put_blob::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::put_blob::Response, api::ApiError> {
         let body = params.body.collect().await?;
         Ok(ops::put_blob::Response::Ok(api::Blob::from(body)))

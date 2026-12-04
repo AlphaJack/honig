@@ -17,28 +17,28 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::CookieKey>, ::honig::ApiError>> + Send;
     fn open(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::open::Response, ::honig::ApiError>> + Send;
     fn inherits(
         &self,
         security: ops::inherits::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::inherits::Response, ::honig::ApiError>> + Send;
     fn ping(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::ping::Response, ::honig::ApiError>> + Send;
     fn get_item(
         &self,
         params: ops::get_item::Params,
         security: ops::get_item::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::get_item::Response, ::honig::ApiError>> + Send;
     fn post_closed(
         &self,
         params: ops::post_closed::Params,
         security: ops::post_closed::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::post_closed::Response, ::honig::ApiError>,
     > + Send;
@@ -46,7 +46,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::optional_body::Params,
         security: ops::optional_body::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::optional_body::Response, ::honig::ApiError>,
     > + Send;
@@ -54,7 +54,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::post_product::Params,
         security: ops::post_product::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::post_product::Response, ::honig::ApiError>,
     > + Send;
@@ -62,18 +62,18 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::upload::Params,
         security: ops::upload::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::upload::Response, ::honig::ApiError>> + Send;
     fn cookies(
         &self,
         security: ops::cookies::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::cookies::Response, ::honig::ApiError>> + Send;
     fn filter(
         &self,
         params: ops::filter::Params,
         security: ops::filter::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::filter::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -93,7 +93,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {

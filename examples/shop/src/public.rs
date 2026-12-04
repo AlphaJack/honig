@@ -249,7 +249,7 @@ impl api::Api for Shop {
     }
     // ANCHOR_END: scopes
 
-    async fn list_products(&self, _: &api::Context<'_>) -> Result<ops::list_products::Response, api::ApiError> {
+    async fn list_products(&self, _: &api::Context) -> Result<ops::list_products::Response, api::ApiError> {
         let products = self.catalog.products().by_id.values().map(public_product).collect::<Result<_, _>>()?;
         Ok(ops::list_products::Response::Ok(products))
     }
@@ -257,7 +257,7 @@ impl api::Api for Shop {
     async fn get_product(
         &self,
         params: ops::get_product::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::get_product::Response, api::ApiError> {
         Ok(match self.catalog.product(params.product_id) {
             Some(product) => ops::get_product::Response::Ok(public_product(&product)?),
@@ -268,7 +268,7 @@ impl api::Api for Shop {
     async fn authorize(
         &self,
         params: ops::authorize::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::authorize::Response, api::ApiError> {
         if params.response_type != "code" {
             return Err(api::ApiError::from(honig::Problem::new(StatusCode::BAD_REQUEST, "the response type is code")));
@@ -277,11 +277,7 @@ impl api::Api for Shop {
     }
 
     // ANCHOR: token-endpoint
-    async fn token(
-        &self,
-        params: ops::token::Params,
-        _: &api::Context<'_>,
-    ) -> Result<ops::token::Response, api::ApiError> {
+    async fn token(&self, params: ops::token::Params, _: &api::Context) -> Result<ops::token::Response, api::ApiError> {
         let form = params.body;
         let presented = |value: &Option<String>| digest(value.as_deref().unwrap_or_default());
         match form.grant_type.as_str() {
@@ -335,7 +331,7 @@ impl api::Api for Shop {
     async fn authorize_device(
         &self,
         params: ops::authorize_device::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::authorize_device::Response, api::ApiError> {
         let scopes = params.body.scope.as_deref().unwrap_or_default().split(' ').map(StaffScope::from_name);
         let scopes = scopes
@@ -359,7 +355,7 @@ impl api::Api for Shop {
     async fn create_account(
         &self,
         params: ops::create_account::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::create_account::Response, api::ApiError> {
         let types::AccountRequest { email, password } = params.body;
         let taken = |accounts: &[StoredAccount]| accounts.iter().any(|account| account.email == email);
@@ -382,7 +378,7 @@ impl api::Api for Shop {
     async fn sign_in(
         &self,
         params: ops::sign_in::Params,
-        ctx: &api::Context<'_>,
+        ctx: &api::Context,
     ) -> Result<ops::sign_in::Response, api::ApiError> {
         let types::Credentials { email, password } = params.body;
         let stored = lock(&self.accounts)?.iter().find(|a| a.email == email).map(|a| a.password_hash.clone());
@@ -415,7 +411,7 @@ impl api::Api for Shop {
     async fn sign_out(
         &self,
         security: ops::sign_out::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::sign_out::Response, api::ApiError> {
         let ops::sign_out::Security::SessionAndCsrf(shopper, csrf) = &security;
         let shopper = same_page(shopper, csrf)?;
@@ -428,7 +424,7 @@ impl api::Api for Shop {
     async fn list_deals(
         &self,
         security: ops::list_deals::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::list_deals::Response, api::ApiError> {
         let mut deals = vec![];
         for offer in &self.deals {
@@ -449,7 +445,7 @@ impl api::Api for Shop {
         &self,
         params: ops::checkout::Params,
         security: ops::checkout::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::checkout::Response, api::ApiError> {
         let ops::checkout::Security::SessionAndCsrf(shopper, csrf) = &security;
         same_page(shopper, csrf)?;
@@ -482,7 +478,7 @@ impl api::Api for Shop {
     async fn list_orders(
         &self,
         security: ops::list_orders::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::list_orders::Response, api::ApiError> {
         let account = match &security {
             ops::list_orders::Security::Session(shopper) => &shopper.account,
@@ -498,7 +494,7 @@ impl api::Api for Shop {
     async fn order_events(
         &self,
         security: ops::order_events::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::order_events::Response, api::ApiError> {
         let account = match security {
             ops::order_events::Security::Session(shopper) => shopper.account,
@@ -528,7 +524,7 @@ impl api::Api for Shop {
         &self,
         params: ops::cancel_order::Params,
         security: ops::cancel_order::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::cancel_order::Response, api::ApiError> {
         let account = match &security {
             ops::cancel_order::Security::SessionAndCsrf(shopper, csrf) => &same_page(shopper, csrf)?.account,
@@ -546,7 +542,7 @@ impl api::Api for Shop {
         &self,
         params: ops::set_gift_note::Params,
         security: ops::set_gift_note::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::set_gift_note::Response, api::ApiError> {
         let account = match &security {
             ops::set_gift_note::Security::SessionAndCsrf(shopper, csrf) => &same_page(shopper, csrf)?.account,

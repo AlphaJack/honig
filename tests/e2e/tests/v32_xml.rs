@@ -36,30 +36,42 @@ fn cdata_and_inline_nodes_on_the_wire() {
 }
 
 /// Stores nothing: answers `create_shipment` with the shipment it got, in the media type `Accept` chose, and keeps that
-/// media type. Lists the parcels and counts the labels it gets.
+/// media type. Lists the parcels and counts the labels it gets. Answers `get_shipment` with the shared `NotFound`.
 #[derive(Default)]
 struct Shipments(std::sync::Mutex<Option<ops::create_shipment::Media>>);
 
 impl api::Api for Shipments {
+    fn error_response(rejection: api::Rejection) -> api::Response {
+        rejection.json(&types::Problem::new(rejection.message()))
+    }
+
     async fn create_shipment(
         &self,
         p: ops::create_shipment::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::create_shipment::Response, api::ApiError> {
         *self.0.lock().unwrap() = Some(p.media);
         Ok(ops::create_shipment::Response::Created(p.body))
     }
 
-    async fn list_parcels(&self, _: &api::Context<'_>) -> Result<ops::list_parcels::Response, api::ApiError> {
+    async fn list_parcels(&self, _: &api::Context) -> Result<ops::list_parcels::Response, api::ApiError> {
         Ok(ops::list_parcels::Response::Ok(parcels()))
     }
 
     async fn label_parcels(
         &self,
         p: ops::label_parcels::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::label_parcels::Response, api::ApiError> {
         Ok(ops::label_parcels::Response::Ok(i64::try_from(p.body.len()).expect("a few labels")))
+    }
+
+    async fn get_shipment(
+        &self,
+        _: ops::get_shipment::Params,
+        _: &api::Context,
+    ) -> Result<ops::get_shipment::Response, api::ApiError> {
+        Ok(ops::get_shipment::Response::NotFound(types::Problem::new("no such shipment")))
     }
 }
 
@@ -205,4 +217,20 @@ async fn the_client_sends_and_reads_a_list_and_a_value() {
         other,
         ops::list_parcels::Response::Ok(vec![types::Parcel { name: "Honeycomb".to_owned(), grams: None }])
     );
+}
+
+/// The status and the `Content-Type` of `get_shipment` for `accept`.
+async fn not_found(accept: &str) -> (u16, String) {
+    let request = Request::get("/shipments/7").header("accept", accept).body(Body::default()).unwrap();
+    let resp = api::Server::new(Shipments::default()).into_service().handle(request).await;
+    (resp.status().as_u16(), resp.headers()["content-type"].to_str().unwrap().to_owned())
+}
+
+/// A shared response with one schema in several media types is that type, encoded in the media type that `Accept`
+/// chose: XML for `application/xml`, the first one for a media type of the success that it does not declare.
+#[tokio::test]
+async fn a_shared_response_goes_out_in_the_chosen_media_type() {
+    assert_eq!(not_found("application/xml").await, (404, "application/xml".to_owned()));
+    assert_eq!(not_found("application/json").await, (404, "application/json".to_owned()));
+    assert_eq!(not_found("text/plain").await, (404, "application/json".to_owned()), "the first one of the 404");
 }

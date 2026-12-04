@@ -176,7 +176,7 @@ impl api::Api for Events {
     async fn get_event(
         &self,
         p: ops::get_event::Params,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::get_event::Response, api::ApiError> {
         *self.0.lock().expect("lock") = Some(p);
         Ok(ops::get_event::Response::Ok(full_event()))

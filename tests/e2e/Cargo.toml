@@ -83,6 +83,11 @@ tracing-opentelemetry = { version = "0.34", default-features = false }
 opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
 opentelemetry_sdk = { version = "0.33", default-features = false, features = ["trace"] }
 honig = { version = "=0.0.3", path = "../../honig", features = ["tracing-opentelemetry"] }
+# The JWT recipe: tokens signed with Ed25519, and the key pair of the test made at run time.
+# ANCHOR: jsonwebtoken
+jsonwebtoken = { version = "12", default-features = false, features = ["aws_lc_rs"] }
+# ANCHOR_END: jsonwebtoken
+aws-lc-rs = "1"
 
 # The time of each kind of request through the generated server against a hand-rolled axum baseline.
 [[bench]]

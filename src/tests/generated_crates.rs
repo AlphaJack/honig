@@ -19,19 +19,6 @@ fn cargo(verb: &str, out: &Path) -> Command {
     cmd
 }
 
-/// Generates `doc` with `opts` into a new crate `name` and runs `test` as its integration test.
-fn test_crate(name: &str, doc: &serde_json::Value, opts: &crate::emit::Options, test: &str) {
-    let out = fresh(name);
-    std::fs::create_dir_all(out.join("tests")).unwrap();
-    let spec = out.join("openapi.json");
-    std::fs::write(&spec, serde_json::to_vec(doc).unwrap()).unwrap();
-    super::common::new_crate(&spec, &out, name, opts);
-    super::common::use_local_runtime(&out.join("Cargo.toml"));
-    std::fs::write(out.join("tests").join("test.rs"), test).unwrap();
-    let ran = cargo("test", &out).output().expect("cargo runs");
-    assert!(ran.status.success(), "{}{}", String::from_utf8_lossy(&ran.stdout), String::from_utf8_lossy(&ran.stderr));
-}
-
 /// A binary that serves an API with webhooks and callbacks builds without warnings: it may serve only part of the API,
 /// so its unused webhook and callback items are no dead code.
 #[test]
@@ -57,107 +44,6 @@ fn a_binary_server_builds_without_warnings() {
     std::fs::write(out.join("src").join("main.rs"), "#![deny(warnings)]\nmod api;\nfn main() {}\n").unwrap();
     let status = cargo("check", &out).status().expect("cargo runs");
     assert!(status.success(), "a binary server has warnings");
-}
-
-/// Generated types and a server with the default options, in one crate so that one `cargo test` checks them all.
-#[test]
-#[ignore = "compiles generated crates"]
-fn default_options_crate() {
-    let object = |extra: &str| serde_json::json!({"type": "object", "properties": {"name": {"type": "string"}, extra: {"type": "string"}}});
-    let kind = serde_json::json!({"type": "string"});
-    let product = serde_json::json!({"$ref": "#/components/schemas/Product"});
-    let error = serde_json::json!({"$ref": "#/components/schemas/Error"});
-    let doc = serde_json::json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"},
-        "paths": {"/products/{id}": {"get": {"operationId": "getProduct",
-            "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
-            "responses": {
-                "200": {"description": "found", "content": {"application/json": {"schema": product},
-                    "application/xml": {"schema": product}, "text/plain": {"schema": {"type": "string"}}}},
-                "404": {"$ref": "#/components/responses/NotFound"}}}}},
-        "components": {
-            "responses": {"NotFound": {"description": "no such product",
-                "content": {"application/json": {"schema": error}, "application/xml": {"schema": error}}}},
-            "schemas": {
-                "Listing": {"anyOf": [object("color"), object("price")]},
-                "Sku": {"type": "string", "maxLength": 10},
-                "Quantity": {"type": "integer", "maximum": 100},
-                "Line": {"type": "object", "required": ["sku", "quantity"], "properties": {
-                    "sku": {"$ref": "#/components/schemas/Sku", "minLength": 3},
-                    "quantity": {"$ref": "#/components/schemas/Quantity", "minimum": 1}}},
-                "Item": {"oneOf": [{"$ref": "#/components/schemas/Candle"}, {"$ref": "#/components/schemas/Jar"}],
-                    "discriminator": {"propertyName": "kind"}},
-                "Candle": {"type": "object", "required": ["kind"], "properties": {"kind": kind}},
-                "Jar": {"type": "object", "required": ["kind"], "properties": {"kind": kind, "glass": {"type": "boolean"}}},
-                "Product": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}},
-                "Error": {"type": "object", "required": ["message"], "properties": {"message": {"type": "string"}}}}}});
-    let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
-    let test = r##"use default_options::api::{self, operations as ops, types};
-
-/// An `anyOf` whose branches each declare a property that the other lacks decodes a value of both into both, so it
-/// encodes back whole.
-#[test]
-fn an_any_of_tie_encodes_back_whole() {
-    let text = r#"{"name":"Acacia honey","color":"black","price":"900"}"#;
-    let listing: types::Listing = serde_json::from_str(text).unwrap();
-    let back: serde_json::Value = serde_json::to_value(&listing).unwrap();
-    assert_eq!(back, serde_json::from_str::<serde_json::Value>(text).unwrap());
-}
-
-/// Keywords beside a `$ref` to a checked type are checked on the value that it wraps, which the generated code reads
-/// with `as_ref`: a checked type does not dereference to it.
-#[test]
-fn keywords_beside_a_checked_type_check_its_value() {
-    let line = |sku: &str, quantity: i64| serde_json::from_str::<types::Line>(&format!(r#"{{"sku":"{sku}","quantity":{quantity}}}"#));
-    assert!(line("ACA-0042", 5).is_ok());
-    assert!(line("AC", 5).is_err(), "minLength beside the $ref");
-    assert!(line("ACA-0042-XL", 5).is_err(), "maxLength of Sku");
-    assert!(line("ACA-0042", 0).is_err(), "minimum beside the $ref");
-    assert!(line("ACA-0042", 101).is_err(), "maximum of Quantity");
-}
-
-/// A `oneOf` decodes a JSON value as it decodes its text. Two branches that only an unpinned discriminator tells apart
-/// both match `{"kind": "Jar", "glass": true}`, and only `Candle` matches `{"kind": "Jar", "glass": 5}`: `glass` is
-/// undeclared there and a boolean in `Jar`.
-#[test]
-fn a_one_of_decodes_a_value_as_its_text() {
-    for text in [r#"{"kind":"Jar","glass":5}"#, r#"{"kind":"Candle","glass":5}"#, r#"{"kind":"Jar","glass":true}"#] {
-        let by_text = serde_json::from_str::<types::Item>(text).map_err(|e| e.to_string());
-        let value: serde_json::Value = serde_json::from_str(text).unwrap();
-        let by_value = serde_json::from_value::<types::Item>(value).map_err(|e| e.to_string());
-        assert_eq!(by_text, by_value, "{text}");
-    }
-}
-
-struct Shop;
-
-impl api::Api for Shop {
-    fn error_response(rejection: api::Rejection) -> honig::Response {
-        rejection.json(&types::Error::new(rejection.message()))
-    }
-
-    async fn get_product(&self, _: ops::get_product::Params, _: &api::Context<'_>) -> Result<ops::get_product::Response, api::ApiError> {
-        Ok(ops::get_product::Response::NotFound(types::Error::new("no such product".to_owned())))
-    }
-}
-
-fn answer(accept: &str) -> (u16, String) {
-    use honig::Service;
-    let mut service = api::Server::new(Shop).into_service();
-    let req = honig::http::Request::builder().uri("/products/7").header("accept", accept).body(String::new()).unwrap();
-    let resp = honig::block_on(service.call(req)).unwrap();
-    (resp.status().as_u16(), resp.headers()["content-type"].to_str().unwrap().to_owned())
-}
-
-/// A shared response with one schema in several media types is that type, encoded in the media type that `Accept`
-/// chose: `XML` for `application/xml`, the first one for a media type of the success that it does not declare.
-#[test]
-fn a_shared_response_goes_out_in_the_chosen_media_type() {
-    assert_eq!(answer("application/xml"), (404, "application/xml".to_owned()));
-    assert_eq!(answer("application/json"), (404, "application/json".to_owned()));
-    assert_eq!(answer("text/plain"), (404, "application/json".to_owned()), "the first one of the 404");
-}
-"##;
-    test_crate("default-options", &doc, &opts, test);
 }
 
 /// The date and time formats with `jiff`: a `time` keeps its offset and its leap second in `::honig::FullTime`.
@@ -456,22 +342,22 @@ struct Items;
 
 impl api::Api for Items {
 
-    async fn get_item(&self, _: ops::get_item::Params, _: &api::Context<'_>) -> Result<ops::get_item::Response, honig::ApiError> {
+    async fn get_item(&self, _: ops::get_item::Params, _: &api::Context) -> Result<ops::get_item::Response, honig::ApiError> {
         Ok(ops::get_item::Response::Ok { body: "2024-06-19T08:30:06Z".parse().unwrap(), location: None })
     }
 
-    async fn post_stamp(&self, _: ops::post_stamp::Params, _: &api::Context<'_>) -> Result<ops::post_stamp::Response, honig::ApiError> {
+    async fn post_stamp(&self, _: ops::post_stamp::Params, _: &api::Context) -> Result<ops::post_stamp::Response, honig::ApiError> {
         Ok(ops::post_stamp::Response::NoContent)
     }
 
-    async fn post_days(&self, p: ops::post_days::Params, _: &api::Context<'_>) -> Result<ops::post_days::Response, honig::ApiError> {
+    async fn post_days(&self, p: ops::post_days::Params, _: &api::Context) -> Result<ops::post_days::Response, honig::ApiError> {
         Ok(match p.body.collect().await {
             Ok(_) => ops::post_days::Response::NoContent,
             Err(_) => ops::post_days::Response::UnprocessableEntity,
         })
     }
 
-    async fn get_log(&self, _: &api::Context<'_>) -> Result<ops::get_log::Response, honig::ApiError> {
+    async fn get_log(&self, _: &api::Context) -> Result<ops::get_log::Response, honig::ApiError> {
         Ok(ops::get_log::Response::Ok(honig::Items::List(vec![])))
     }
 }
@@ -593,7 +479,7 @@ fn declared_security_needs_a_verify_method() {
             "pub mod api;\npub use api::*;\nstruct Shop;\nimpl api::Api for Shop {{\n    type Key = ();\n{verify}\n\
              async fn list_items(&self, \
              _: api::operations::list_items::Security<Self>,
-             _: &api::Context<'_>) \
+             _: &api::Context) \
              -> Result<api::operations::list_items::Response, honig::ApiError> {{\n\
              Ok(api::operations::list_items::Response::NoContent)\n}}\n}}\n\
              pub fn service() -> impl Sized {{\n    api::Server::new(Shop).into_service()\n}}\n"

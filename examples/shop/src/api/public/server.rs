@@ -28,57 +28,57 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn list_products(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::list_products::Response, ::honig::ApiError>,
     > + Send;
     fn get_product(
         &self,
         params: ops::get_product::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_product::Response, ::honig::ApiError>,
     > + Send;
     fn authorize(
         &self,
         params: ops::authorize::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::authorize::Response, ::honig::ApiError>,
     > + Send;
     fn token(
         &self,
         params: ops::token::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::token::Response, ::honig::ApiError>> + Send;
     fn authorize_device(
         &self,
         params: ops::authorize_device::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::authorize_device::Response, ::honig::ApiError>,
     > + Send;
     fn create_account(
         &self,
         params: ops::create_account::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::create_account::Response, ::honig::ApiError>,
     > + Send;
     fn sign_in(
         &self,
         params: ops::sign_in::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::sign_in::Response, ::honig::ApiError>> + Send;
     fn sign_out(
         &self,
         security: ops::sign_out::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::sign_out::Response, ::honig::ApiError>> + Send;
     fn list_deals(
         &self,
         security: ops::list_deals::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::list_deals::Response, ::honig::ApiError>,
     > + Send;
@@ -86,19 +86,19 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::checkout::Params,
         security: ops::checkout::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<ops::checkout::Response, ::honig::ApiError>> + Send;
     fn list_orders(
         &self,
         security: ops::list_orders::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::list_orders::Response, ::honig::ApiError>,
     > + Send;
     fn order_events(
         &self,
         security: ops::order_events::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::order_events::Response, ::honig::ApiError>,
     > + Send;
@@ -106,7 +106,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::cancel_order::Params,
         security: ops::cancel_order::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::cancel_order::Response, ::honig::ApiError>,
     > + Send;
@@ -114,7 +114,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::set_gift_note::Params,
         security: ops::set_gift_note::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::set_gift_note::Response, ::honig::ApiError>,
     > + Send;
@@ -140,7 +140,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {

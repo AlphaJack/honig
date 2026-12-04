@@ -8,42 +8,42 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn form_with_xml(
         &self,
         params: ops::form_with_xml::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::form_with_xml::Response, ::honig::ApiError>,
     > + Send;
     fn parameter_examples(
         &self,
         params: ops::parameter_examples::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::parameter_examples::Response, ::honig::ApiError>,
     > + Send;
     fn querystring_form(
         &self,
         params: ops::querystring_form::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::querystring_form::Response, ::honig::ApiError>,
     > + Send;
     fn querystring_json(
         &self,
         params: ops::querystring_json::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::querystring_json::Response, ::honig::ApiError>,
     > + Send;
     fn basic_multipart_form(
         &self,
         params: ops::basic_multipart_form::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::basic_multipart_form::Response, ::honig::ApiError>,
     > + Send;
     fn multipart_form_with_encoding_objects(
         &self,
         params: ops::multipart_form_with_encoding_objects::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<
             ops::multipart_form_with_encoding_objects::Response,
@@ -53,7 +53,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn multipart_form_with_multiple_files(
         &self,
         params: ops::multipart_form_with_multiple_files::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<
             ops::multipart_form_with_multiple_files::Response,
@@ -63,14 +63,14 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn ordered_unnamed_multipart(
         &self,
         params: ops::ordered_unnamed_multipart::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::ordered_unnamed_multipart::Response, ::honig::ApiError>,
     > + Send;
     fn ordered_multipart_with_required_header(
         &self,
         params: ops::ordered_multipart_with_required_header::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<
             ops::ordered_multipart_with_required_header::Response,
@@ -80,71 +80,71 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn nested_multipart_mixed(
         &self,
         params: ops::nested_multipart_mixed::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::nested_multipart_mixed::Response, ::honig::ApiError>,
     > + Send;
     fn streaming_multipart(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::streaming_multipart::Response, ::honig::ApiError>,
     > + Send;
     fn streaming_byte_ranges(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::streaming_byte_ranges::Response, ::honig::ApiError>,
     > + Send;
     fn querystring_jsonpath(
         &self,
         params: ops::querystring_jsonpath::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::querystring_jsonpath::Response, ::honig::ApiError>,
     > + Send;
     fn collection_with_links(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::collection_with_links::Response, ::honig::ApiError>,
     > + Send;
     fn standalone_json_linkset(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::standalone_json_linkset::Response, ::honig::ApiError>,
     > + Send;
     fn linkset_body(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::linkset_body::Response, ::honig::ApiError>,
     > + Send;
     fn media_type_json(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::media_type_json::Response, ::honig::ApiError>,
     > + Send;
     fn log_stream(
         &self,
         params: ops::log_stream::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::log_stream::Response, ::honig::ApiError>,
     > + Send;
     fn log_excerpt(
         &self,
         params: ops::log_excerpt::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::log_excerpt::Response, ::honig::ApiError>,
     > + Send;
     fn server_sent_event_streams(
         &self,
         params: ops::server_sent_event_streams::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::server_sent_event_streams::Response, ::honig::ApiError>,
     > + Send;
@@ -182,7 +182,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const fn error_schema(
     _operation: Option<&str>,

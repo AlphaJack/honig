@@ -27,7 +27,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::list_orders::Params,
         security: ops::list_orders::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::list_orders::Response, ::honig::ApiError>,
     > + Send;
@@ -35,7 +35,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::create_order::Params,
         security: ops::create_order::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::create_order::Response, ::honig::ApiError>,
     > + Send;
@@ -43,7 +43,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::get_order::Params,
         security: ops::get_order::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::get_order::Response, ::honig::ApiError>,
     > + Send;
@@ -51,21 +51,21 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::upload_document::Params,
         security: ops::upload_document::Security<Self>,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::upload_document::Response, ::honig::ApiError>,
     > + Send;
     fn cookie_form_fa(
         &self,
         params: ops::cookie_form_fa::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::cookie_form_fa::Response, ::honig::ApiError>,
     > + Send;
     fn cookie_form_fo(
         &self,
         params: ops::cookie_form_fo::Params,
-        ctx: &Context<'_>,
+        ctx: &Context,
     ) -> impl Future<
         Output = Result<ops::cookie_form_fo::Response, ::honig::ApiError>,
     > + Send;
@@ -83,7 +83,7 @@ impl ::honig::Operation for Operation {
         }
     }
 }
-pub type Context<'a> = ::honig::Context<'a, Operation>;
+pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {

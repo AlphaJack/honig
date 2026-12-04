@@ -35,6 +35,7 @@
 - [Sign in with a session cookie](recipe-login.md)
 - [Sign in with OAuth2](recipe-oauth.md)
 - [Reuse an auth layer](recipe-claims.md)
+- [Verify a JWT](recipe-jwt.md)
 - [Send and receive a callback](recipe-callbacks.md)
 - [Run the client in the browser](recipe-browser.md)
 - [Keep your own types apart](recipe-domain.md)

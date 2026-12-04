@@ -17,7 +17,7 @@ macro_rules! not_here {
             async fn $bare(
                 &self,
                 _: ops::$bare::Security<Self>,
-                _: &api::Context<'_>,
+                _: &api::Context,
             ) -> Result<ops::$bare::Response, api::ApiError> {
                 Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, &api::types::Error::new("not here")))
             }
@@ -28,7 +28,7 @@ macro_rules! not_here {
             &self,
             _: ops::$operation::Params,
             _: ops::$operation::Security<Self>,
-            _: &api::Context<'_>,
+            _: &api::Context,
         ) -> Result<ops::$operation::Response, api::ApiError> {
             Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, &api::types::Error::new("not here")))
         }
@@ -68,7 +68,7 @@ impl api::Api for Server {
         &self,
         _: ops::list_products::Params,
         account: ops::list_products::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::list_products::Response, api::ApiError> {
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(account.clone()) })
     }
@@ -124,7 +124,7 @@ impl api::Api for Gated {
         &self,
         _: ops::list_products::Params,
         account: ops::list_products::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::list_products::Response, api::ApiError> {
         Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(account.clone()) })
     }
@@ -210,7 +210,7 @@ impl api::Api for Accounts {
         &self,
         _: ops::list_products::Params,
         account: ops::list_products::Security<Self>,
-        _: &api::Context<'_>,
+        _: &api::Context,
     ) -> Result<ops::list_products::Response, api::ApiError> {
         let body = self.products.get(&account).cloned().unwrap_or_default();
         Ok(ops::list_products::Response::Ok { body, x_next: None })
