@@ -216,6 +216,10 @@ impl sse::api::Api for Hives {
 struct Shipments;
 
 impl xml::api::Api for Shipments {
+    fn error_response(rejection: xml::api::Rejection) -> xml::api::Response {
+        rejection.json(&xml::api::types::Problem::new(rejection.message()))
+    }
+
     fn create_shipment(
         &self,
         p: xml::api::operations::create_shipment::Params,
@@ -236,6 +240,14 @@ impl xml::api::Api for Shipments {
         _: xml::api::operations::label_parcels::Params,
         _: &xml::api::Context<'_>,
     ) -> impl Future<Output = Result<xml::api::operations::label_parcels::Response, xml::api::ApiError>> + Send {
+        unused()
+    }
+
+    fn get_shipment(
+        &self,
+        _: xml::api::operations::get_shipment::Params,
+        _: &xml::api::Context<'_>,
+    ) -> impl Future<Output = Result<xml::api::operations::get_shipment::Response, xml::api::ApiError>> + Send {
         unused()
     }
 }

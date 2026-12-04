@@ -636,6 +636,26 @@ components:
       oneOf:
         - {title: NamedOnly, type: object, properties: {name: {type: string}}}
         - {title: PricedOnly, type: object, properties: {name: {type: string}, price: {type: integer}}}
+    # Each branch declares a property that the other lacks: a value with both decodes into both.
+    Tie:
+      anyOf:
+        - {type: object, properties: {name: {type: string}, color: {type: string}}}
+        - {type: object, properties: {name: {type: string}, price: {type: string}}}
+    Sku: {type: string, maxLength: 10}
+    Quantity: {type: integer, maximum: 100}
+    # Keywords beside a `$ref` to a checked type.
+    Line:
+      type: object
+      required: [sku, quantity]
+      properties:
+        sku: {$ref: '#/components/schemas/Sku', minLength: 3}
+        quantity: {$ref: '#/components/schemas/Quantity', minimum: 1}
+    # Only an unpinned discriminator tells the branches apart.
+    Pack:
+      oneOf: [{$ref: '#/components/schemas/Bottle'}, {$ref: '#/components/schemas/Tin'}]
+      discriminator: {propertyName: kind}
+    Bottle: {type: object, required: [kind], properties: {kind: {type: string}}}
+    Tin: {type: object, required: [kind], properties: {kind: {type: string}, sealed: {type: boolean}}}
   responses:
     Error:
       description: Error

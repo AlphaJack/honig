@@ -4199,6 +4199,176 @@ impl From<OneOfOverlapPricedOnly> for OneOfOverlap {
         Self::PricedOnly(branch)
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tie {
+    pub object1: Option<TieObject1>,
+    pub object2: Option<TieObject2>,
+}
+impl serde::Serialize for Tie {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut out = serde_json::Map::new();
+        if let Some(x) = &self.object1 {
+            ::honig::__private::merge_branch(&mut out, x)
+                .map_err(serde::ser::Error::custom)?;
+        }
+        if let Some(x) = &self.object2 {
+            ::honig::__private::merge_branch(&mut out, x)
+                .map_err(serde::ser::Error::custom)?;
+        }
+        serde::Serialize::serialize(&out, s)
+    }
+}
+impl<'de> serde::Deserialize<'de> for Tie {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <::honig::__private::Content<
+            'de,
+        > as serde::Deserialize>::deserialize(d)?;
+        let out = Self {
+            object1: v.decode_ref::<TieObject1>().ok(),
+            object2: v.decode_ref::<TieObject2>().ok(),
+        };
+        if out.object1.is_none() && out.object2.is_none() {
+            return Err(serde::de::Error::custom("matches no branch of `anyOf`"));
+        }
+        Ok(out)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct Sku(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for Sku {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            let n = (value.as_str()).chars().count();
+            ::honig::__private::check_len(
+                out,
+                &::honig::InstanceLocation::Root,
+                n,
+                None,
+                Some(10),
+                "characters",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value.into()))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl Sku {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n <= 10u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(Sku);
+#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct Quantity(pub(super) i64);
+impl TryFrom<i64> for Quantity {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::InstanceLocation::Root,
+                value,
+                ::honig::__private::Bounds {
+                    max: Some(100),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl Quantity {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value <= 100 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(Quantity, i64);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Line {
+        pub sku: LineSkuChecked,
+        pub quantity: LineQuantityChecked,
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Pack(pub(super) PackVariants);
+::honig::checked_deserialize!(Pack, PackVariants, once);
+impl Pack {
+    fn checked(
+        value: PackVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let hits = [json.matches::<Bottle>(), json.matches::<Tin>()]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::InstanceLocation::Root,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Pack, PackVariants);
+::honig::checked_impls!(Pack, PackVariants);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Bottle {
+        pub kind: String,
+    }
+}
+impl Bottle {
+    #[must_use]
+    pub fn new(kind: impl Into<String>) -> Self {
+        Self { kind: kind.into() }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Tin {
+        pub kind: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sealed: Option<bool>,
+    }
+}
+impl Tin {
+    #[must_use]
+    pub fn new(kind: impl Into<String>) -> Self {
+        Self {
+            kind: kind.into(),
+            sealed: None,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductId(pub(super) i64);
@@ -5308,6 +5478,54 @@ impl OneOfOverlapPricedOnly {
         Self { name: None, price: None }
     }
 }
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct TieObject1 {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub color: Option<String>,
+    }
+}
+impl TieObject1 {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { name: None, color: None }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct TieObject2 {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub name: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub price: Option<String>,
+    }
+}
+impl TieObject2 {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { name: None, price: None }
+    }
+}
+pub type LineSku = Sku;
+pub type LineQuantity = Quantity;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SubmitFormBody {
@@ -6715,6 +6933,50 @@ impl From<CropOffset> for CropVariants {
         Self::Offset(branch)
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PackVariants {
+    Bottle(Bottle),
+    Tin(Tin),
+}
+::honig::union_serialize!(PackVariants { Bottle, Tin });
+::honig::tagged_deserialize!(PackVariants);
+impl<'de> ::honig::__private::TaggedUnion<'de> for PackVariants {
+    const TAG: &'static str = "kind";
+    fn knows(tag: &str) -> bool {
+        matches!(tag, "Bottle" | "Tin")
+    }
+    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
+        match tag {
+            "Bottle" => <Bottle as serde::Deserialize>::deserialize(d).map(Self::Bottle),
+            "Tin" => <Tin as serde::Deserialize>::deserialize(d).map(Self::Tin),
+            _ => Err(serde::de::Error::custom("unknown discriminator")),
+        }
+    }
+    fn from_content(
+        v: ::honig::__private::Content<'de>,
+    ) -> Result<Self, serde_json::Error> {
+        let which = match v.tag("kind").as_deref() {
+            Some("Bottle") => 0,
+            Some("Tin") => 1,
+            _ => 2,
+        };
+        match which {
+            0 => v.decode_into(Self::Bottle),
+            1 => v.decode_into(Self::Tin),
+            _ => Err(serde::de::Error::custom("matches no variant")),
+        }
+    }
+}
+impl From<Bottle> for PackVariants {
+    fn from(branch: Bottle) -> Self {
+        Self::Bottle(branch)
+    }
+}
+impl From<Tin> for PackVariants {
+    fn from(branch: Tin) -> Self {
+        Self::Tin(branch)
+    }
+}
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -6997,6 +7259,59 @@ impl From<JarRequest> for ShapeRequestVariants {
         Self::Jar(branch)
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct LineSkuChecked(pub(super) LineSku);
+::honig::checked_deserialize!(LineSkuChecked, LineSku);
+impl TryFrom<LineSku> for LineSkuChecked {
+    type Error = ::honig::BuildError;
+    fn try_from(value: LineSku) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+            ::honig::__private::check_len(
+                out,
+                &::honig::InstanceLocation::Root,
+                n,
+                Some(3),
+                Some(10),
+                "characters",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(LineSkuChecked, LineSku);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct LineQuantityChecked(pub(super) LineQuantity);
+::honig::checked_deserialize!(LineQuantityChecked, LineQuantity);
+impl TryFrom<LineQuantity> for LineQuantityChecked {
+    type Error = ::honig::BuildError;
+    fn try_from(value: LineQuantity) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::InstanceLocation::Root,
+                *::core::convert::AsRef::<i64>::as_ref(&value),
+                ::honig::__private::Bounds {
+                    min: Some(1),
+                    max: Some(100),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(LineQuantityChecked, LineQuantity);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
@@ -7835,6 +8150,33 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
+        Line => super::Line;
+        required {
+            sku(sku): R0: types::LineSkuChecked = "sku",
+            quantity(quantity): R1: types::LineQuantityChecked = "quantity",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain Bottle => super::Bottle;
+        required {
+            kind(kind): R0: String = "kind",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain Tin => super::Tin;
+        required {
+            kind(kind): R0: String = "kind",
+        }
+        optional {
+            sealed(sealed): bool = "sealed" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ProductAttrs => super::AttrsProperties, try_from super::ProductAttrs;
         required {}
         optional {}
@@ -8109,6 +8451,24 @@ pub mod builders {
         optional {
             name(name): String = "name" => some, None,
             price(price): i64 = "price" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain TieObject1 => super::TieObject1;
+        required {}
+        optional {
+            name(name): String = "name" => some, None,
+            color(color): String = "color" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain TieObject2 => super::TieObject2;
+        required {}
+        optional {
+            name(name): String = "name" => some, None,
+            price(price): String = "price" => some, None,
         }
         fixed {}
     }
