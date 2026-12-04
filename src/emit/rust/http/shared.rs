@@ -128,7 +128,7 @@ pub(crate) fn variant_codes(op: &Operation, r: &Resp) -> Vec<u16> {
         })
     };
     let codes = match r.status {
-        Status::Range(n) => n * 100..n * 100 + 100,
+        Status::Range(n) => crate::ir::http::range_codes(n),
         Status::Code(_) | Status::Default => FINAL,
     };
     codes.filter(|c| reason(*c).is_some() && !taken(*c)).collect()
