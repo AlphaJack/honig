@@ -34,6 +34,7 @@ mod adapters;
 #[macro_use]
 mod auth;
 mod client;
+mod deploy;
 mod errors;
 mod jwt;
 mod lambda;
