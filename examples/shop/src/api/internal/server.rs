@@ -217,6 +217,7 @@ const fn error_schema(
 impl ::honig::ErrorBody for super::types::Error {}
 pub mod webhooks {
     use super::super::operations as ops;
+    use super::super::operations::WebhookOperation as Operation;
     use super::error_schema;
     use std::future::Future;
     use super::super::operations::BearerScope;
@@ -256,10 +257,6 @@ pub mod webhooks {
         webhook: Webhook,
     ) -> ::honig::Server<Routes<A>> {
         ::honig::Server::new(Routes { api, webhook })
-    }
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Operation {
-        ExportReady,
     }
     impl ::honig::Operation for Operation {
         fn op(self) -> &'static ::honig::__private::Op {

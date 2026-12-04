@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -25,12 +25,18 @@ impl Client {
         ("basic-auth", "Client::with_basic_auth"),
     ];
     #[must_use]
-    pub fn with_bearer(mut self, value: impl Into<::honig::Credential>) -> Self {
+    pub fn with_bearer(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
         self.credentials.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
-    pub fn with_query_key(mut self, value: impl Into<::honig::Credential>) -> Self {
+    pub fn with_query_key(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
         self.credentials.insert("query_key".to_owned(), Some(value.into()));
         self
     }
@@ -54,7 +60,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_0,
                 Self::WITH,
-                "private",
+                ops::Operation::Private,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -80,7 +86,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_1,
                 Self::WITH,
-                "token",
+                ops::Operation::Token,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -106,7 +112,7 @@ impl Client {
                 &self.credentials,
                 ops::SECURITY_2,
                 Self::WITH,
-                "keyed",
+                ops::Operation::Keyed,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

@@ -42,8 +42,8 @@ fn expiry(token: &Token) -> Option<Duration> {
     token.expires_in.map(|s| now() + Duration::from_secs(s))
 }
 
-impl TokenSource for Refreshing {
-    fn token(&self, _: &'static str) -> Pending<'_, Result<String, ClientError>> {
+impl<Op> TokenSource<Op> for Refreshing {
+    fn token(&self, _: Op) -> Pending<'_, Result<String, ClientError>> {
         Box::pin(async move {
             let mut current = self.current.lock().await;
             if current.1.is_some_and(|at| now() >= at) {
@@ -56,7 +56,7 @@ impl TokenSource for Refreshing {
     }
 }
 
-impl From<Refreshing> for Credential {
+impl<Op> From<Refreshing> for Credential<Op> {
     fn from(source: Refreshing) -> Self {
         Self::source(source)
     }

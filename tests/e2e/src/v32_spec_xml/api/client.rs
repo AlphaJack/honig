@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -34,7 +34,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "no_xml_object",
+                ops::Operation::NoXmlObject,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -67,7 +67,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "no_xml_object_array",
+                ops::Operation::NoXmlObjectArray,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -114,7 +114,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "xml_attribute_prefix_and_namespace",
+                ops::Operation::XmlAttributePrefixAndNamespace,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -143,7 +143,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "xml_array_item_names",
+                ops::Operation::XmlArrayItemNames,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -176,7 +176,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "xml_array_name_without_wrapper",
+                ops::Operation::XmlArrayNameWithoutWrapper,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -209,7 +209,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "xml_array_wrapped",
+                ops::Operation::XmlArrayWrapped,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -242,7 +242,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "xml_array_wrapped_item_names",
+                ops::Operation::XmlArrayWrappedItemNames,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -275,7 +275,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "xml_array_wrapped_renamed",
+                ops::Operation::XmlArrayWrappedRenamed,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -308,7 +308,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "elements_with_attributes_and_text",
+                ops::Operation::ElementsWithAttributesAndText,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -341,7 +341,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "referenced_element_with_cdata",
+                ops::Operation::ReferencedElementWithCdata,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -374,7 +374,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "ordered_elements",
+                ops::Operation::OrderedElements,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -407,7 +407,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "ordered_elements_and_text",
+                ops::Operation::OrderedElementsAndText,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -440,7 +440,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "xml_with_null_values",
+                ops::Operation::XmlWithNullValues,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

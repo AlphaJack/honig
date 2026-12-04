@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -40,7 +40,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "subscribe",
+                ops::Operation::Subscribe,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -61,7 +61,7 @@ impl Client {
 #[derive(Clone)]
 pub struct WebhookClient {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::WebhookOperation>,
 }
 impl std::fmt::Debug for WebhookClient {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -99,7 +99,7 @@ impl WebhookClient {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "new_product",
+                ops::WebhookOperation::NewProduct,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -137,7 +137,7 @@ impl WebhookClient {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "on_event",
+                ops::WebhookOperation::OnEvent,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

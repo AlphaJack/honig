@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -46,7 +46,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "matrix_fs",
+                ops::Operation::MatrixFs,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -87,7 +87,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "matrix_fa",
+                ops::Operation::MatrixFa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -128,7 +128,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "matrix_fo",
+                ops::Operation::MatrixFo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -169,7 +169,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "matrix_ta",
+                ops::Operation::MatrixTa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -210,7 +210,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "matrix_to",
+                ops::Operation::MatrixTo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -251,7 +251,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "label_fs",
+                ops::Operation::LabelFs,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -292,7 +292,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "label_fa",
+                ops::Operation::LabelFa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -333,7 +333,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "label_fo",
+                ops::Operation::LabelFo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -374,7 +374,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "label_ta",
+                ops::Operation::LabelTa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -415,7 +415,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "label_to",
+                ops::Operation::LabelTo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -452,7 +452,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "simple_fa",
+                ops::Operation::SimpleFa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -489,7 +489,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "simple_fo",
+                ops::Operation::SimpleFo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -530,7 +530,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "simple_ta",
+                ops::Operation::SimpleTa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -571,7 +571,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "simple_to",
+                ops::Operation::SimpleTo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -611,7 +611,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "form_fa",
+                ops::Operation::FormFa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -651,7 +651,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "form_fo",
+                ops::Operation::FormFo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -687,7 +687,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "form_ta",
+                ops::Operation::FormTa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -723,7 +723,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "form_to",
+                ops::Operation::FormTo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -763,7 +763,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "space_fa",
+                ops::Operation::SpaceFa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -803,7 +803,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "space_fo",
+                ops::Operation::SpaceFo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -843,7 +843,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "pipe_fa",
+                ops::Operation::PipeFa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -883,7 +883,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "pipe_fo",
+                ops::Operation::PipeFo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -923,7 +923,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "deep_o",
+                ops::Operation::DeepO,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -959,7 +959,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "header_fa",
+                ops::Operation::HeaderFa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -995,7 +995,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "header_fo",
+                ops::Operation::HeaderFo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -1035,7 +1035,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "header_ta",
+                ops::Operation::HeaderTa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -1075,7 +1075,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "header_to",
+                ops::Operation::HeaderTo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -1117,7 +1117,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "cookie_ta",
+                ops::Operation::CookieTa,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -1159,7 +1159,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "cookie_to",
+                ops::Operation::CookieTo,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

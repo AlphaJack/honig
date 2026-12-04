@@ -3,7 +3,7 @@ use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials,
+    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -34,7 +34,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "get_mode",
+                ops::Operation::GetMode,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -90,7 +90,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "create_customer",
+                ops::Operation::CreateCustomer,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -152,7 +152,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "create_shipment",
+                ops::Operation::CreateShipment,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -198,7 +198,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "login",
+                ops::Operation::Login,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -248,7 +248,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "add_customer",
+                ops::Operation::AddCustomer,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -301,7 +301,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "add_closed",
+                ops::Operation::AddClosed,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);
@@ -349,7 +349,7 @@ impl Client {
                 &self.credentials,
                 &[],
                 Self::WITH,
-                "add_badge",
+                ops::Operation::AddBadge,
             )
             .await?;
         ::honig::__private::propagate_trace(&mut req);

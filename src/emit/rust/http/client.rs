@@ -12,10 +12,10 @@ use super::codec::{Decode, Held};
 use super::codec::{Generality, decode_body, decode_contents, encode_contents, media_rank};
 use super::paths::{path_param, template, value_expr};
 use super::security::Securities;
-use super::shared::{Boxing, VariantShape};
+use super::shared::{Boxing, VariantShape, operation_variant};
 use super::shared::{blob, boxing, code, is_path, op_path, param_enc, shape, status_code, variant_shape, wrap};
 use super::shared::{chooses_media, collapses, ops_import, produces, spec_default, status_enum, types_import};
-use crate::emit::rust::names::{pascal_with, snake, snake_with};
+use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, lit, mentions, ty};
 use crate::emit::rust::syntax::{holds, names_ident};
@@ -31,7 +31,13 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let called = |op: &&Operation| is_path(op);
     let sec = Securities::new(api);
     let ops = api.http.operations.iter().filter(called).map(|op| client_op(space, api, &sec, op, false));
-    let setters = credential_setters(api);
+    // A client of a description without path operations sends none: no source is ever asked.
+    let op_enum = if api.http.operations.iter().any(|op| called(&op)) {
+        quote!(ops::Operation)
+    } else {
+        quote!(::core::convert::Infallible)
+    };
+    let setters = credential_setters(api, &op_enum);
     let with = api.http.operations.iter().any(|op| called(&op)).then(|| setter_table(api, "Client"));
     let oauth = oauth_module(api);
     let webhook_client = webhook_client(space, api, &sec);
@@ -43,7 +49,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let (credentials, no_credentials) = if keeps {
         (
             quote! {
-                pub(super) credentials: ::honig::__private::Credentials,
+                pub(super) credentials: ::honig::__private::Credentials<#op_enum>,
             },
             quote!(credentials: ::honig::__private::Credentials::new()),
         )
@@ -103,7 +109,7 @@ fn debug_without_credentials(name: &str) -> TokenStream {
 pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> Option<TokenStream> {
     let hooks: Vec<TokenStream> =
         api.http.operations.iter().filter(|o| !is_path(o)).map(|op| client_op(space, api, sec, op, true)).collect();
-    let setters = credential_setters(api);
+    let setters = credential_setters(api, &quote!(ops::WebhookOperation));
     let with = setter_table(api, "WebhookClient");
     let debug = debug_without_credentials("WebhookClient");
     (!hooks.is_empty()).then(|| {
@@ -111,7 +117,7 @@ pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> 
             #[derive(Clone)]
             pub struct WebhookClient {
                 pub(super) transport: ::honig::__private::BoxTransport,
-                pub(super) credentials: ::honig::__private::Credentials,
+                pub(super) credentials: ::honig::__private::Credentials<ops::WebhookOperation>,
             }
 
             #debug
@@ -239,7 +245,8 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         })
     };
     let take = arg.is_some().then(|| take_params(op));
-    let operation = lit(&snake(&op.name));
+    let (enum_name, variant) = (if hook { quote!(WebhookOperation) } else { quote!(Operation) }, operation_variant(op));
+    let operation = quote!(ops::#enum_name::#variant);
     let prelude = quote! {
         #take
         #path
