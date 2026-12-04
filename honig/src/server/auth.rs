@@ -64,6 +64,10 @@ impl<V> Verified<V> {
 
 /// What a scheme with scopes or roles grants: what the `verify_` method found and the scopes of the credential, as
 /// the generated scope enum of the scheme.
+///
+/// The server compares the scopes with the requirement of the operation and answers `403` when one is missing. A
+/// bearer token also gets `WWW-Authenticate: Bearer error="insufficient_scope"` with the scopes required (RFC 6750).
+/// Other schemes get no challenge.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Granted<V, S> {
     /// Who sent the request.
@@ -75,7 +79,8 @@ pub struct Granted<V, S> {
 /// The alternative of an operation's `security` that a request passed.
 ///
 /// Its index and the value of each of its schemes in its order. The generated code makes the `Security` of the
-/// operation of it. Layers find it in the request's extensions.
+/// operation of it. Layers find it in the request's extensions. It is absent for an anonymous request that an empty
+/// alternative (`{}`) let in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Passed<V> {
     /// The index of the alternative in the operation's `security`.
