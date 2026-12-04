@@ -34,7 +34,6 @@ pub mod open {
         /// ok
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -61,7 +60,6 @@ pub mod inherits {
         /// ok
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -89,7 +87,6 @@ pub mod ping {
         /// any success
         Successful { status: SuccessfulStatus },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
         SuccessfulStatus {
             Ok = 200,
@@ -159,7 +156,6 @@ pub mod get_item {
             body: std::collections::BTreeMap<String, serde_json::Value>,
         },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
         SuccessfulStatus {
             Ok = 200,
@@ -290,7 +286,6 @@ pub mod post_closed {
         /// ok
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -330,7 +325,6 @@ pub mod optional_body {
         /// ok
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -371,7 +365,6 @@ pub mod post_product {
         /// ok
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -412,7 +405,6 @@ pub mod upload {
         /// ok
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -440,7 +432,6 @@ pub mod cookies {
         /// ok
         NoContent { set_cookie: Option<::honig::SetCookie> },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response { Self::NoContent { .. } => "status 204 (NoContent)", }
     );
@@ -494,7 +485,6 @@ pub mod filter {
         /// ok
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {

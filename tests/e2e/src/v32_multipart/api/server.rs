@@ -9,22 +9,24 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::upload::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::upload::Result> + Send;
+    ) -> impl Future<Output = Result<ops::upload::Response, ::honig::ApiError>> + Send;
     fn put_icon(
         &self,
         params: ops::put_icon::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::put_icon::Result> + Send;
+    ) -> impl Future<Output = Result<ops::put_icon::Response, ::honig::ApiError>> + Send;
     fn upload_scan(
         &self,
         params: ops::upload_scan::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::upload_scan::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::upload_scan::Response, ::honig::ApiError>,
+    > + Send;
     fn deploy(
         &self,
         params: ops::deploy::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::deploy::Result> + Send;
+    ) -> impl Future<Output = Result<ops::deploy::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

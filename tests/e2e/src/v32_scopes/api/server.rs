@@ -20,23 +20,34 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         security: ops::list_orders::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_orders::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_orders::Response, ::honig::ApiError>,
+    > + Send;
     fn create_order(
         &self,
         security: ops::create_order::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_order::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_order::Response, ::honig::ApiError>,
+    > + Send;
     fn list_refunds(
         &self,
         security: ops::list_refunds::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_refunds::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_refunds::Response, ::honig::ApiError>,
+    > + Send;
     fn create_refund(
         &self,
         security: ops::create_refund::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_refund::Result> + Send;
-    fn open(&self, ctx: &Context<'_>) -> impl Future<Output = ops::open::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_refund::Response, ::honig::ApiError>,
+    > + Send;
+    fn open(
+        &self,
+        ctx: &Context<'_>,
+    ) -> impl Future<Output = Result<ops::open::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
@@ -93,7 +104,7 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-pub use super::operations::BearerScope;
+use super::operations::BearerScope;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,

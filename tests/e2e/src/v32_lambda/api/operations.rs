@@ -41,7 +41,6 @@ pub mod get_item {
         /// Every parameter as the server decoded it, and the sender's address from API Gateway.
         Ok(types::GetItemOk),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -94,7 +93,6 @@ pub mod put_blob {
         /// The body, sent back as it arrived.
         Ok(::honig::Blob),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]

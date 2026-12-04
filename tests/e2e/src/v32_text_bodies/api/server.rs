@@ -9,12 +9,14 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::add_note::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::add_note::Result> + Send;
+    ) -> impl Future<Output = Result<ops::add_note::Response, ::honig::ApiError>> + Send;
     fn set_grade(
         &self,
         params: ops::set_grade::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::set_grade::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::set_grade::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

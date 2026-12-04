@@ -440,8 +440,8 @@ impl e2e::v32_scopes::api::Api for Orders {
         &self,
         token: &str,
         _: &e2e::v32_scopes::api::Request,
-    ) -> Result<Option<honig::Granted<(), e2e::v32_scopes::api::server::BearerScope>>, api::ApiError> {
-        let scopes = vec![e2e::v32_scopes::api::server::BearerScope::OrdersRead];
+    ) -> Result<Option<honig::Granted<(), e2e::v32_scopes::api::operations::BearerScope>>, api::ApiError> {
+        let scopes = vec![e2e::v32_scopes::api::operations::BearerScope::OrdersRead];
         Ok(bool::from(token.as_bytes().ct_eq(b"read")).then_some(honig::Granted { value: (), scopes }))
     }
 

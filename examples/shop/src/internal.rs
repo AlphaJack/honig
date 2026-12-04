@@ -127,7 +127,7 @@ impl api::Api for Shop {
         params: ops::list_products::Params,
         _: ops::list_products::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::list_products::Result {
+    ) -> Result<ops::list_products::Response, api::ApiError> {
         let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
         // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
         let start = match params.cursor {
@@ -151,7 +151,7 @@ impl api::Api for Shop {
         _: ops::create_export::Params,
         _: ops::create_export::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::create_export::Result {
+    ) -> Result<ops::create_export::Response, api::ApiError> {
         let id = self.catalog.next_export.fetch_add(1, Ordering::Relaxed);
         Ok(ops::create_export::Response::Accepted(types::ExportStarted::new(id)))
     }
@@ -162,7 +162,7 @@ impl api::Api for Shop {
         params: ops::create_product::Params,
         _: ops::create_product::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::create_product::Result {
+    ) -> Result<ops::create_product::Response, api::ApiError> {
         let mut products = self.catalog.products();
         let id = products.next_id;
         products.next_id += 1;
@@ -180,7 +180,7 @@ impl api::Api for Shop {
         params: ops::get_product::Params,
         _: ops::get_product::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::get_product::Result {
+    ) -> Result<ops::get_product::Response, api::ApiError> {
         // With the `ETag`, Honig answers `304` itself to a client whose `If-None-Match` names it.
         Ok(match self.catalog.product(params.product_id) {
             Some(body) => ops::get_product::Response::Ok { body, etag: Some(etag(params.product_id)) },
@@ -194,7 +194,7 @@ impl api::Api for Shop {
         params: ops::delete_product::Params,
         _: ops::delete_product::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::delete_product::Result {
+    ) -> Result<ops::delete_product::Response, api::ApiError> {
         let Some(product) = self.catalog.products().by_id.remove(&params.product_id) else {
             return Ok(ops::delete_product::Response::NotFound(types::Error::new("no such product")));
         };
@@ -209,7 +209,7 @@ impl api::Api for Shop {
         params: ops::export_products::Params,
         _: ops::export_products::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::export_products::Result {
+    ) -> Result<ops::export_products::Response, api::ApiError> {
         use ops::export_products::{Media, OkBody, Response};
         let products: Vec<types::Product> = self.catalog.products().by_id.values().cloned().collect();
         let body = match params.media {
@@ -227,7 +227,7 @@ impl api::Api for Shop {
         params: ops::get_product_photo::Params,
         _: ops::get_product_photo::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::get_product_photo::Result {
+    ) -> Result<ops::get_product_photo::Response, api::ApiError> {
         let photos = self.catalog.photos();
         let Some(photo) = photos.get(&params.product_id) else {
             return Ok(ops::get_product_photo::Response::NotFound);
@@ -243,7 +243,7 @@ impl api::Api for Shop {
         params: ops::put_product_photo::Params,
         _: ops::put_product_photo::Security<Self>,
         ctx: &api::Context<'_>,
-    ) -> ops::put_product_photo::Result {
+    ) -> Result<ops::put_product_photo::Response, api::ApiError> {
         let id = params.product_id;
         if self.catalog.product(id).is_none() {
             return Ok(ops::put_product_photo::Response::NotFound);
@@ -273,7 +273,7 @@ impl api::Api for Shop {
         &self,
         _: ops::stream_product_events::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::stream_product_events::Result {
+    ) -> Result<ops::stream_product_events::Response, api::ApiError> {
         use broadcast::error::RecvError;
         let mut changes = self.catalog.changes.subscribe();
         Ok(ops::stream_product_events::Response::Ok(api::Items::produce(|out| async move {
@@ -316,7 +316,7 @@ impl api::Api for Shop {
         mut params: ops::import_products::Params,
         _: ops::import_products::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::import_products::Result {
+    ) -> Result<ops::import_products::Response, api::ApiError> {
         let mut lines = 0;
         while let Some(line) = params.body.recv().await {
             let line = line?;
@@ -335,7 +335,7 @@ impl api::Api for Shop {
         params: ops::put_label::Params,
         _: ops::put_label::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::put_label::Result {
+    ) -> Result<ops::put_label::Response, api::ApiError> {
         let types::PutLabelBody { title, image } = params.body;
         lock(&self.labels)?.insert(params.sku.into_inner(), Label { title, media: image.content_type });
         Ok(ops::put_label::Response::NoContent)
@@ -347,7 +347,7 @@ impl api::Api for Shop {
         params: ops::report_stock::Params,
         _: ops::report_stock::Security<Self>,
         _: &api::Context<'_>,
-    ) -> ops::report_stock::Result {
+    ) -> Result<ops::report_stock::Response, api::ApiError> {
         lock(&self.stock)?.insert(params.body.sku.into_inner(), params.body.jars.get());
         Ok(ops::report_stock::Response::NoContent)
     }

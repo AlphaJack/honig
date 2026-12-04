@@ -67,7 +67,11 @@ impl api::Api for Hives {
     }
     /// Decodes the hive readings of a JSON Lines body one at a time. An item that does not parse, or one past a limit
     /// of the sequence, is an `Err`, and `?` refuses the request.
-    async fn hive_batch(&self, mut params: ops::hive_batch::Params, _: &api::Context<'_>) -> ops::hive_batch::Result {
+    async fn hive_batch(
+        &self,
+        mut params: ops::hive_batch::Params,
+        _: &api::Context<'_>,
+    ) -> Result<ops::hive_batch::Response, api::ApiError> {
         use futures_util::StreamExt as _;
         let mut jars = 0;
         while let Some(hive) = params.body.next().await {

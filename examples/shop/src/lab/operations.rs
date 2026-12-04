@@ -46,7 +46,6 @@ pub mod get_certificate {
         /// No certificate for this batch
         NotFound,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",

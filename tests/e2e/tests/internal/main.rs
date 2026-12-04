@@ -9,7 +9,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use shop::api::internal::{self as api, operations as ops, server::StaffScope, types};
+use shop::api::internal::{
+    self as api,
+    operations::{self as ops, StaffScope},
+    types,
+};
 use shop::api::public;
 use shop::{Label, Shop};
 

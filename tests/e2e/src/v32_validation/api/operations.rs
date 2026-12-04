@@ -18,7 +18,6 @@ pub mod get_mode {
         /// The mode
         Ok(types::GetModeOk),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -79,7 +78,6 @@ pub mod create_customer {
         /// Refused.
         ClientError { status: ClientErrorStatus, body: types::Problem },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
         ClientErrorStatus {
             BadRequest = 400,
@@ -178,7 +176,6 @@ pub mod create_shipment {
         /// Refused.
         BadRequest(types::Refusal),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Created => "status 201 (Created)",
@@ -235,7 +232,6 @@ pub mod login {
         /// Created.
         Created(types::Login),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
@@ -289,7 +285,6 @@ pub mod add_customer {
         /// Created.
         Created,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -334,7 +329,6 @@ pub mod add_closed {
         /// Created.
         Created,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -379,7 +373,6 @@ pub mod add_badge {
         /// Created.
         Created,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {

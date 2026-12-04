@@ -37,7 +37,6 @@ pub mod get_stock {
         /// The warehouse does not store this SKU
         NotFound,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),

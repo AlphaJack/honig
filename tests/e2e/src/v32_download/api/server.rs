@@ -9,22 +9,30 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::get_export::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_export::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_export::Response, ::honig::ApiError>,
+    > + Send;
     fn get_thumbnail(
         &self,
         params: ops::get_thumbnail::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_thumbnail::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_thumbnail::Response, ::honig::ApiError>,
+    > + Send;
     fn get_manifest(
         &self,
         params: ops::get_manifest::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_manifest::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_manifest::Response, ::honig::ApiError>,
+    > + Send;
     fn replace_manifest(
         &self,
         params: ops::replace_manifest::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::replace_manifest::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::replace_manifest::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

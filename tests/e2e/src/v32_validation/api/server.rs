@@ -6,37 +6,47 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn get_mode(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_mode::Result> + Send;
+    ) -> impl Future<Output = Result<ops::get_mode::Response, ::honig::ApiError>> + Send;
     fn create_customer(
         &self,
         params: ops::create_customer::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_customer::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_customer::Response, ::honig::ApiError>,
+    > + Send;
     fn create_shipment(
         &self,
         params: ops::create_shipment::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::create_shipment::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::create_shipment::Response, ::honig::ApiError>,
+    > + Send;
     fn login(
         &self,
         params: ops::login::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::login::Result> + Send;
+    ) -> impl Future<Output = Result<ops::login::Response, ::honig::ApiError>> + Send;
     fn add_customer(
         &self,
         params: ops::add_customer::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::add_customer::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::add_customer::Response, ::honig::ApiError>,
+    > + Send;
     fn add_closed(
         &self,
         params: ops::add_closed::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::add_closed::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::add_closed::Response, ::honig::ApiError>,
+    > + Send;
     fn add_badge(
         &self,
         params: ops::add_badge::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::add_badge::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::add_badge::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

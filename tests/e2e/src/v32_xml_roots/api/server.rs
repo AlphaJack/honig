@@ -8,12 +8,16 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn list_parcels(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::list_parcels::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::list_parcels::Response, ::honig::ApiError>,
+    > + Send;
     fn label_parcels(
         &self,
         params: ops::label_parcels::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::label_parcels::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::label_parcels::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

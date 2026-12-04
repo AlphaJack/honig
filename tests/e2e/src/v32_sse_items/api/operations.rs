@@ -18,7 +18,6 @@ pub mod hive_stream {
         /// One event per hive update (no itemSchema).
         Ok(::honig::Items<types::HiveEvent>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -54,7 +53,6 @@ pub mod hive_lines {
         /// One line per hive update.
         Ok(::honig::Items<types::HiveEvent>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -90,7 +88,6 @@ pub mod hive_updates {
         /// learn.openapis.org Sequential Media Types: an event with an `id` and an object `data`, both optional. It is written field by field even when `id` is absent.
         Ok(::honig::Items<types::HiveUpdatesOkItem>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -125,7 +122,6 @@ pub mod support_stream {
         /// Untyped events (`schema: {}`).
         Ok(::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -178,7 +174,6 @@ pub mod hive_batch {
         /// Taken.
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -206,7 +201,6 @@ pub mod hive_top {
         /// At most two hives.
         Ok(::honig::Items<types::HiveEvent>),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]

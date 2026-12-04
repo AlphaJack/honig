@@ -8,56 +8,88 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn no_xml_object(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::no_xml_object::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::no_xml_object::Response, ::honig::ApiError>,
+    > + Send;
     fn no_xml_object_array(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::no_xml_object_array::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::no_xml_object_array::Response, ::honig::ApiError>,
+    > + Send;
     fn xml_attribute_prefix_and_namespace(
         &self,
         params: ops::xml_attribute_prefix_and_namespace::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::xml_attribute_prefix_and_namespace::Result> + Send;
+    ) -> impl Future<
+        Output = Result<
+            ops::xml_attribute_prefix_and_namespace::Response,
+            ::honig::ApiError,
+        >,
+    > + Send;
     fn xml_array_item_names(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::xml_array_item_names::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::xml_array_item_names::Response, ::honig::ApiError>,
+    > + Send;
     fn xml_array_name_without_wrapper(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::xml_array_name_without_wrapper::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::xml_array_name_without_wrapper::Response, ::honig::ApiError>,
+    > + Send;
     fn xml_array_wrapped(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::xml_array_wrapped::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::xml_array_wrapped::Response, ::honig::ApiError>,
+    > + Send;
     fn xml_array_wrapped_item_names(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::xml_array_wrapped_item_names::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::xml_array_wrapped_item_names::Response, ::honig::ApiError>,
+    > + Send;
     fn xml_array_wrapped_renamed(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::xml_array_wrapped_renamed::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::xml_array_wrapped_renamed::Response, ::honig::ApiError>,
+    > + Send;
     fn elements_with_attributes_and_text(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::elements_with_attributes_and_text::Result> + Send;
+    ) -> impl Future<
+        Output = Result<
+            ops::elements_with_attributes_and_text::Response,
+            ::honig::ApiError,
+        >,
+    > + Send;
     fn referenced_element_with_cdata(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::referenced_element_with_cdata::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::referenced_element_with_cdata::Response, ::honig::ApiError>,
+    > + Send;
     fn ordered_elements(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::ordered_elements::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::ordered_elements::Response, ::honig::ApiError>,
+    > + Send;
     fn ordered_elements_and_text(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::ordered_elements_and_text::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::ordered_elements_and_text::Response, ::honig::ApiError>,
+    > + Send;
     fn xml_with_null_values(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::xml_with_null_values::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::xml_with_null_values::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

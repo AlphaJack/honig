@@ -18,7 +18,9 @@ pub mod webhooks {
             &self,
             params: ops::order_shipped::Params,
             ctx: &Context<'_>,
-        ) -> impl Future<Output = ops::order_shipped::Result> + Send;
+        ) -> impl Future<
+            Output = Result<ops::order_shipped::Response, ::honig::ApiError>,
+        > + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub enum Webhook {

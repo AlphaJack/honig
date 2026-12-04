@@ -32,7 +32,7 @@ use crate::ir::types::{Kind, Ty, TypeId};
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {
     let (doc, name) = (doc_opt(op.doc.as_deref()), snake_ident(&op.name));
     let m = op_path(op);
-    let response_ty = quote!(#m::Result);
+    let response_ty = quote!(Result<#m::Response, ::honig::ApiError>);
     let (security, unused) = security_arg(op, &m);
     let (params, used) = params_arg(op, &m);
     // `allow_unimplemented`: operations added to the description
@@ -59,8 +59,9 @@ pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
     let (module, side) = (ident(module), (!is_path(op)).then(|| quote!(webhooks::)));
     let (security, _) = security_arg(op, &m);
     let (params, _) = params_arg(op, &m);
+    let answer = quote!(Result<#m::Response, #module::ApiError>);
     quote! {
-        async fn #name(&self, #params #security ctx: &#module::#side Context<'_>) -> #m::Result {
+        async fn #name(&self, #params #security ctx: &#module::#side Context<'_>) -> #answer {
             todo!()
         }
     }
@@ -148,7 +149,7 @@ pub(crate) fn server(
     let router = router(api);
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
-    let scope = (!scope.is_empty()).then(|| quote!(pub use super::operations::{#(#scope),*};));
+    let scope = (!scope.is_empty()).then(|| quote!(use super::operations::{#(#scope),*};));
     // A description without operations declares no handler and no error of one. The webhook side imports its own.
     let error_schemas = (!api.http.operations.is_empty()).then(|| error_schema_fn(api, space));
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();

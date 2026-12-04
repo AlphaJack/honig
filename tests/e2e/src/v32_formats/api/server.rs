@@ -9,7 +9,9 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::get_event::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_event::Result> + Send;
+    ) -> impl Future<
+        Output = Result<ops::get_event::Response, ::honig::ApiError>,
+    > + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

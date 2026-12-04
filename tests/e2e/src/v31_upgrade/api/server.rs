@@ -9,11 +9,11 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::get_file::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::get_file::Result> + Send;
+    ) -> impl Future<Output = Result<ops::get_file::Response, ::honig::ApiError>> + Send;
     fn admin(
         &self,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::admin::Result> + Send;
+    ) -> impl Future<Output = Result<ops::admin::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

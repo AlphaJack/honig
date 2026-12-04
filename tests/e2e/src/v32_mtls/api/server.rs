@@ -32,17 +32,17 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         security: ops::private::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::private::Result> + Send;
+    ) -> impl Future<Output = Result<ops::private::Response, ::honig::ApiError>> + Send;
     fn token(
         &self,
         security: ops::token::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::token::Result> + Send;
+    ) -> impl Future<Output = Result<ops::token::Response, ::honig::ApiError>> + Send;
     fn keyed(
         &self,
         security: ops::keyed::Security<Self>,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::keyed::Result> + Send;
+    ) -> impl Future<Output = Result<ops::keyed::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

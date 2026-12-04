@@ -9,17 +9,17 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         params: ops::a::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::a::Result> + Send;
+    ) -> impl Future<Output = Result<ops::a::Response, ::honig::ApiError>> + Send;
     fn b(
         &self,
         params: ops::b::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::b::Result> + Send;
+    ) -> impl Future<Output = Result<ops::b::Response, ::honig::ApiError>> + Send;
     fn c(
         &self,
         params: ops::c::Params,
         ctx: &Context<'_>,
-    ) -> impl Future<Output = ops::c::Result> + Send;
+    ) -> impl Future<Output = Result<ops::c::Response, ::honig::ApiError>> + Send;
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {

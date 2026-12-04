@@ -105,7 +105,6 @@ pub mod list_products {
         /// Error
         Default { status: DefaultStatus, body: types::Error },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
         DefaultStatus {
             Created = 201,
@@ -237,7 +236,6 @@ pub mod create_product {
         /// Error
         Default { status: DefaultStatus, body: types::Error },
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::status_enum!(
         DefaultStatus {
             Ok = 200,
@@ -371,7 +369,6 @@ pub mod create_export {
         /// The export started
         Accepted(types::ExportStarted),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Accepted(body) => format_args!("status 202 (Accepted): {}", ::honig::__private::JsonText(body)),
@@ -447,7 +444,6 @@ pub mod export_products {
         /// Every product, as JSON or as CSV
         Ok(OkBody),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -489,7 +485,6 @@ pub mod stream_product_events {
         /// The feed has ended
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -556,7 +551,6 @@ pub mod get_product {
         /// Not found
         NotFound(types::Error),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -647,7 +641,6 @@ pub mod delete_product {
         /// Not found
         NotFound(types::Error),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
@@ -707,7 +700,6 @@ pub mod get_product_photo {
         /// No photo
         NotFound,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok { .. } => "status 200 (Ok)",
@@ -781,7 +773,6 @@ pub mod put_product_photo {
         /// The photo changed since the client read it
         PreconditionFailed,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
@@ -840,7 +831,6 @@ pub mod import_products {
         /// How many lines were imported
         Ok(types::Imported),
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -900,7 +890,6 @@ pub mod put_label {
         /// Stored
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -941,7 +930,6 @@ pub mod report_stock {
         /// Recorded
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {
@@ -982,7 +970,6 @@ pub mod export_ready {
         /// Received
         NoContent,
     }
-    pub type Result<T = Response, E = ::honig::ApiError> = std::result::Result<T, E>;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         pub fn into_result(self) -> Result<(), ::honig::ClientError> {

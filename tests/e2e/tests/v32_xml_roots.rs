@@ -19,11 +19,15 @@ fn parcels() -> Vec<types::Parcel> {
 struct Parcels;
 
 impl api::Api for Parcels {
-    async fn list_parcels(&self, _: &api::Context<'_>) -> ops::list_parcels::Result {
+    async fn list_parcels(&self, _: &api::Context<'_>) -> Result<ops::list_parcels::Response, api::ApiError> {
         Ok(ops::list_parcels::Response::Ok(parcels()))
     }
 
-    async fn label_parcels(&self, p: ops::label_parcels::Params, _: &api::Context<'_>) -> ops::label_parcels::Result {
+    async fn label_parcels(
+        &self,
+        p: ops::label_parcels::Params,
+        _: &api::Context<'_>,
+    ) -> Result<ops::label_parcels::Response, api::ApiError> {
         Ok(ops::label_parcels::Response::Ok(i64::try_from(p.body.len()).expect("a few labels")))
     }
 }
