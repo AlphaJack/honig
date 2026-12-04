@@ -450,10 +450,19 @@ fn the_changes_of_the_tutorial_generate() {
     let book = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("src").join("tutorial-change.md"),
     );
-    let hint = console_output(&book.unwrap(), "cargo honig generate");
+    let book = book.unwrap();
+    let hint = console_output(&book, "cargo honig generate");
     assert!(err.contains(&hint), "the page shows another hint than `generate` prints:\n{hint}\n---\n{err}");
-    let operations = std::fs::read_to_string(dir.join("src").join("api").join("operations.rs")).unwrap();
-    assert!(operations.contains("Gone"), "no 410 answer of get_product");
+    // The first line of each compiler error on the page refers to an item that the change added.
+    let quoted = |code: &str| {
+        let line = book.lines().find(|line| line.starts_with(&format!("error[{code}]"))).unwrap();
+        line.split('`').nth(1).unwrap().rsplit("::").next().unwrap().to_owned()
+    };
+    let api = dir.join("src").join("api");
+    let server = std::fs::read_to_string(api.join("server.rs")).unwrap();
+    assert!(server.contains(&format!("fn {}(", quoted("E0046"))), "no handler of the new operation");
+    let operations = std::fs::read_to_string(api.join("operations.rs")).unwrap();
+    assert!(operations.contains(&format!("        {},\n", quoted("E0004"))), "no 410 answer of get_product");
 }
 
 /// Each manifest of the book (`docs/book/manifests`) generates with no warning, with the shop's description at each of its paths.
