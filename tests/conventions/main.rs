@@ -24,6 +24,7 @@ mod sizes;
 mod string_code;
 mod swaps;
 mod systems;
+mod twin_enums;
 
 /// The workspace's folder.
 fn root() -> PathBuf {
