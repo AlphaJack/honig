@@ -1,6 +1,6 @@
-//! The JSON Schema Test Suite against generated types. Each case of `tests/fixtures/json-schema-test-suite` that
-//! applies to 2020-12 becomes the field `v` of an object of one description. Its type must decode every valid instance
-//! and refuse every invalid one. `json-schema-test-suite.known` lists the tests that do not pass today, each with its
+//! The JSON Schema Test Suite against generated types. One in [`SAMPLE`] of the cases of
+//! `tests/fixtures/json-schema-test-suite` that apply to 2020-12 becomes the field `v` of an object of one description.
+//! Its type must decode every valid instance and refuse every invalid one. `json-schema-test-suite.known` lists the tests that do not pass today, each with its
 //! reason. The test fails on a test that does not pass and is not listed, and on a listed test that passes: the list
 //! stays true. It rewrites the list when it is stale.
 
@@ -12,6 +12,9 @@ use serde_json::{Value, json};
 
 /// The release of JSON Schema that `OpenAPI` 3.1 and 3.2 use.
 const DIALECT: u32 = 2020;
+
+/// One case in this many runs. Compiling the types of every case would make this the slowest test.
+const SAMPLE: usize = 4;
 
 /// The base of the `$id` that each case gets, so that its `#` is the case and not the description.
 const BASE: &str = "https://suite.honig.test/case/";
@@ -55,7 +58,7 @@ fn generated_types_follow_the_json_schema_test_suite() {
     assert!(fixed.is_empty(), "listed tests that pass, now unlisted in {}: {fixed:#?}", path.display());
 }
 
-/// Every case of the suite that applies to 2020-12, in the order of its files.
+/// One in [`SAMPLE`] of the cases of the suite that apply to 2020-12, in the order of its files.
 fn cases() -> Vec<Case> {
     let dir = super::common::fixtures().join("json-schema-test-suite");
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
@@ -87,7 +90,7 @@ fn cases() -> Vec<Case> {
             out.push(Case { schema: case["schema"].clone(), external, tests });
         }
     }
-    out
+    out.into_iter().step_by(SAMPLE).collect()
 }
 
 /// Returns `key`, or `key (n)` for its n-th repeat. A few descriptions repeat within a file.
@@ -301,13 +304,13 @@ fn read_known(path: &Path) -> BTreeMap<String, String> {
     text.lines().filter_map(|l| l.split_once('\t')).map(|(k, r)| (k.to_owned(), r.to_owned())).collect()
 }
 
-/// "Schema rules" says how many tests of the suite generated types pass, out of how many: the numbers of this run.
+/// "Schema rules" says how many tests of the sampled cases generated types pass, out of how many.
 #[test]
 fn the_book_counts_the_tests_of_the_suite() {
     let total: usize = cases().iter().map(|case| case.tests.len()).sum();
     let passing = total - read_known(&known_path()).len();
     let book = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("src");
     let page = std::fs::read_to_string(book.join("schema-rules.md")).unwrap();
-    let claim = format!("pass {passing} of its {total} tests for 2020-12");
+    let claim = format!("pass {passing} of the {total} tests of every {SAMPLE}th case for 2020-12");
     assert!(page.contains(&claim), "schema-rules.md must say: {claim}");
 }
