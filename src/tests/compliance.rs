@@ -698,6 +698,28 @@ fn a_link_parameter_that_the_target_lacks_is_left_out_with_a_warning() {
     }
 }
 
+/// A `$ref` into a response of a 2.0 or 3.0 description resolves against the description as written: the upgrade
+/// moves a 2.0 response `schema` under `content` and drops the siblings of a 3.0 `$ref`.
+#[test]
+fn a_reference_into_a_path_resolves_as_written() {
+    let word = json!({"type": "object", "properties": {"text": {"type": "string"}}});
+    let v20 = json!({"swagger": "2.0", "info": {"title": "t", "version": "1"}, "paths": {
+        "/words/{id}": {"get": {"parameters": [{"name": "id", "in": "path", "required": true, "type": "string"}],
+            "responses": {"200": {"description": "ok", "schema": {"type": "array", "items": word}}}}},
+        "/lexemes": {"get": {"responses": {"200": {"description": "ok",
+            "schema": {"$ref": "#/paths/~1words~1%7Bid%7D/get/responses/200/schema/items"}}}}}}});
+    let monster = json!({"type": "object", "properties": {"name": {"type": "string"}}});
+    let v30 = json!({"openapi": "3.0.3", "info": {"title": "t", "version": "1"}, "paths": {
+        "/monsters": {"get": {"responses": {"200": {"description": "ok", "content": {"application/json": {"schema":
+            {"$ref": "#/components/schemas/Monster", "allOf": {"0": {"properties": {"size": {"type": "string"}}}}}}}}}}},
+        "/sizes": {"get": {"responses": {"200": {"description": "ok", "content": {"application/json": {"schema":
+            {"$ref": "#/paths/~1monsters/get/responses/200/content/application~1json/schema/allOf/0/properties/size"}}}}}}}},
+        "components": {"schemas": {"Monster": monster}}});
+    for d in [v20, v30] {
+        common::generate(&d, &[], &Options::default()).expect("resolves");
+    }
+}
+
 /// A field whose object `default` Honig cannot check has none: that is a warning, not silence. An object that it checks
 /// and a literal stay quiet.
 #[test]
