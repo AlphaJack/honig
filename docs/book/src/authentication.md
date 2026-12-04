@@ -98,7 +98,7 @@ An operation layer sees it too: `api::Passed` is in the extensions of a request 
 
 A scheme with scopes or roles has an enum of its own, such as `ops::AccountScope` for a scheme `account`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
 
-The server compares the granted scopes with the requirement of the operation. When a scope is missing it answers `403`. For a bearer token the answer also has `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:write"`, which RFC 6750 defines. Other schemes get no challenge.
+When a scope is missing the server answers `403`. [`Granted`](https://docs.rs/honig/latest/honig/struct.Granted.html) explains the challenge that goes with it.
 
 The internal API requires the role `staff` to add a product, as [Write the server](tutorial-server.md#verify-the-bearer-token) shows. The public API has scopes too. Its orders accept the session of the web shop, or a token of an app with `orders:read` or `orders:write`:
 
