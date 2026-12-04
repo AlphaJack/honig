@@ -25,7 +25,7 @@ Depend on the same major version of a library as Honig does. [Cargo features](fe
 {{#include ../../../examples/shop/src/cli.rs:server}}
 ```
 
-A path under the base path that the description doesn't declare gets the `404` of the API, in its error schema and inside the span of a request. To serve the API at the root, make it the fallback of the router. Routes of your own added with `.route(..)` still win over it:
+[`into_service`](https://docs.rs/honig/latest/honig/struct.Server.html#method.into_service) explains what answers a path that the description doesn't declare. To serve the API at the root, make it the fallback of the router. Routes of your own added with `.route(..)` still win over it:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/observability.rs:axum-fallback}}
@@ -89,8 +89,6 @@ The server then sees the header:
 
 ## Turn on TLS
 
-TLS comes from your own dependency. `honig` depends on `reqwest` and `ureq` without their default features. Cargo adds the features that your crate turns on, and their default is rustls.
-
-If your crate turns the default features off, add `rustls` or `native-tls` yourself. Without one of them every `https` request fails.
+TLS comes from your own `reqwest` or `ureq` dependency, whose default is rustls. [`ReqwestTransport`](https://docs.rs/honig/latest/honig/struct.ReqwestTransport.html) and [`UreqTransport`](https://docs.rs/honig/latest/honig/struct.UreqTransport.html) explain what a crate without their default features needs.
 
 Next: [observability](observability.md).
