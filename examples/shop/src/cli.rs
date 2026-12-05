@@ -162,7 +162,7 @@ async fn list(
 ) -> Result<Vec<types::Product>, api::ClientError> {
     let mut params = ops::list_products::Params::new();
     if let Some(limit) = limit {
-        params.limit = limit;
+        params = params.limit(limit);
     }
     Ok(client.list_products(params).await?.into_result()?.body)
 }

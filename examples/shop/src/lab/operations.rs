@@ -28,6 +28,12 @@ pub mod get_certificate {
                 range: None,
             }
         }
+        ///Sets `range`.
+        #[must_use]
+        pub fn range(mut self, value: impl Into<String>) -> Self {
+            self.range = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {

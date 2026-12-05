@@ -163,7 +163,7 @@ async fn the_client_reads_one_type_from_either_media_type() {
             }),
         )
         .unwrap();
-        let params = ops::create_shipment::Params { media, ..ops::create_shipment::Params::new(shipment()) };
+        let params = ops::create_shipment::Params::new(shipment()).media(media);
         let created = client.create_shipment(params).await.unwrap();
         assert_eq!(created, ops::create_shipment::Response::Created(shipment()), "{media:?}");
     }

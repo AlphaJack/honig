@@ -120,6 +120,18 @@ pub mod create_customer {
                 body,
             }
         }
+        ///Sets `limit`.
+        #[must_use]
+        pub fn limit(mut self, value: types::CreateCustomerLimit) -> Self {
+            self.limit = Some(value);
+            self
+        }
+        ///Sets `x_team`.
+        #[must_use]
+        pub fn x_team(mut self, value: types::CreateCustomerXTeam) -> Self {
+            self.x_team = Some(value);
+            self
+        }
     }
     pub mod builders {
         use super::types;
@@ -803,6 +815,12 @@ pub mod add_badge {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<Body>) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);

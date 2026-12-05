@@ -588,16 +588,14 @@ async fn list_products_answers_in_the_media_type_asked_for() {
         (ops::list_products::Media::Json, ops::list_products::OkBody::Json(vec![honey()])),
         (ops::list_products::Media::Jsonl, ops::list_products::OkBody::Jsonl(vec![honey()].into())),
     ] {
-        let sent = ops::list_products::Params {
-            limit: Some(5.try_into().unwrap_or_else(|e| panic!("{e}"))),
-            tags: Some(vec!["a".to_owned(), "b c".to_owned()]),
-            filter: Some([("color".to_owned(), "red".to_owned())].into()),
-            session: Some("s1".to_owned()),
-            x_rate: Some(3),
-            x_trace: Some("01234567-89ab-4def-8123-456789abcdef".parse().unwrap()),
-            media,
-            ..ops::list_products::Params::new()
-        };
+        let sent = ops::list_products::Params::new()
+            .limit(5.try_into().unwrap_or_else(|e| panic!("{e}")))
+            .tags(vec!["a".to_owned(), "b c".to_owned()])
+            .filter([("color".to_owned(), "red".to_owned())].into())
+            .session("s1")
+            .x_rate(3)
+            .x_trace("01234567-89ab-4def-8123-456789abcdef".parse::<honig::UuidStr>().unwrap())
+            .media(media);
         let got = client.list_products(sent.clone()).await;
         let want = ops::list_products::Response::Ok { body, x_next: Some("next".to_owned()), x_total: Some(1) };
         assert_eq!(got.ok(), Some(want), "{media:?}");
@@ -632,10 +630,7 @@ async fn create_product_reads_each_body_media_type() {
 async fn query_and_event_stream_operations_round_trip() {
     let products = Arc::new(Products::default());
     let client = served(&products);
-    let sent = ops::search_products::Params {
-        body: Some([("kind".to_owned(), json!("candle"))].into()),
-        ..ops::search_products::Params::new()
-    };
+    let sent = ops::search_products::Params::new().body([("kind".to_owned(), json!("candle"))]);
     assert_eq!(
         client.search_products(sent.clone()).await.ok(),
         Some(ops::search_products::Response::Ok(vec![honey()]))

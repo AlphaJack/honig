@@ -38,6 +38,54 @@ pub mod list_items {
                 page: None,
             }
         }
+        ///Sets `csv`.
+        #[must_use]
+        pub fn csv(mut self, value: Vec<String>) -> Self {
+            self.csv = Some(value);
+            self
+        }
+        ///Sets `ssv`.
+        #[must_use]
+        pub fn ssv(mut self, value: Vec<String>) -> Self {
+            self.ssv = Some(value);
+            self
+        }
+        ///Sets `tsv`.
+        #[must_use]
+        pub fn tsv(mut self, value: Vec<String>) -> Self {
+            self.tsv = Some(value);
+            self
+        }
+        ///Sets `pipes`.
+        #[must_use]
+        pub fn pipes(mut self, value: Vec<String>) -> Self {
+            self.pipes = Some(value);
+            self
+        }
+        ///Sets `multi`.
+        #[must_use]
+        pub fn multi(mut self, value: Vec<i64>) -> Self {
+            self.multi = Some(value);
+            self
+        }
+        ///Sets `x_tags`.
+        #[must_use]
+        pub fn x_tags(mut self, value: Vec<String>) -> Self {
+            self.x_tags = Some(value);
+            self
+        }
+        ///Sets `flag`.
+        #[must_use]
+        pub fn flag(mut self, value: bool) -> Self {
+            self.flag = Some(value);
+            self
+        }
+        ///Sets `page`.
+        #[must_use]
+        pub fn page(mut self, value: impl Into<i64>) -> Self {
+            self.page = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {
@@ -313,6 +361,12 @@ pub mod tag {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::TagBody>) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);

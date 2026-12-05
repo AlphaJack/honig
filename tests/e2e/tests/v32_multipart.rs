@@ -82,10 +82,7 @@ fn served(store: &Arc<Store>) -> api::Client {
 async fn the_server_reads_a_part_sent_as_a_listed_type() {
     let store = Arc::new(Store::default());
     let body = types::PutIconBody { name: Some("logo".to_owned()), icon: api::Binary::from(vec![0xFF, 0xD8, 0xFF]) };
-    let sent = ops::put_icon::Params {
-        part_types: api::PartTypes::from([("icon", "image/jpeg")]),
-        ..ops::put_icon::Params::new(body.clone())
-    };
+    let sent = ops::put_icon::Params::new(body.clone()).part_types(api::PartTypes::from([("icon", "image/jpeg")]));
     served(&store).put_icon(sent).await.unwrap();
     let got = store.icon.lock().unwrap().take().expect("handler ran");
     assert_eq!(got.body, body);
@@ -132,16 +129,10 @@ async fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
         async |p: ops::put_icon::Params| client.put_icon(p).await.map(|_| part_head(&sent.lock().unwrap(), "icon"));
     let first = send(ops::put_icon::Params::new(body.clone())).await.unwrap();
     assert!(first.contains("Content-Type: image/png"), "{first}");
-    let jpeg = ops::put_icon::Params {
-        part_types: api::PartTypes::from([("icon", "image/jpeg")]),
-        ..ops::put_icon::Params::new(body.clone())
-    };
+    let jpeg = ops::put_icon::Params::new(body.clone()).part_types(api::PartTypes::from([("icon", "image/jpeg")]));
     let chosen = send(jpeg).await.unwrap();
     assert!(chosen.contains("Content-Type: image/jpeg"), "{chosen}");
-    let gif = ops::put_icon::Params {
-        part_types: api::PartTypes::from([("icon", "image/gif")]),
-        ..ops::put_icon::Params::new(body)
-    };
+    let gif = ops::put_icon::Params::new(body).part_types(api::PartTypes::from([("icon", "image/gif")]));
     assert!(send(gif).await.is_err(), "image/gif is not listed");
 }
 
