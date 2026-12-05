@@ -12,6 +12,7 @@ use honig::__private::new_response;
 use honig::__private::not_implemented;
 use honig::__private::operation_path;
 use honig::Body;
+use honig::Granted;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
 use honig::http::header;
@@ -231,7 +232,7 @@ impl api::Api for Products {
         Ok(Some(()))
     }
     async fn verify_oauth2(&self, _: &str, _: &api::Request) -> Answer<Option<honig::Granted<(), ops::Oauth2Scope>>> {
-        Ok(Some(honig::Granted::new((), vec![ops::Oauth2Scope::Read, ops::Oauth2Scope::Write])))
+        Ok(Some(Granted::new((), vec![ops::Oauth2Scope::Read, ops::Oauth2Scope::Write])))
     }
 
     async fn submit_form(

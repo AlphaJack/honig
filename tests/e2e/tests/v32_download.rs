@@ -8,6 +8,7 @@ use assert_matches::assert_matches;
 use e2e::v32_download::api::Problem;
 use honig::__private::new_request;
 use honig::Body;
+use honig::CacheValidators;
 use honig::ReqwestTransport;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
@@ -104,7 +105,7 @@ impl api::Api for Server {
         })?;
         let etag = format!("\"v{}\"", manifest.0);
         // 412 unless the client changed the version it received.
-        ctx.preconditions(Some(honig::CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
+        ctx.preconditions(Some(CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
         *manifest = (manifest.0 + 1, p.body);
         Ok(ops::replace_manifest::Response::NoContent)
     }
