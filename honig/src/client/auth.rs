@@ -97,6 +97,17 @@ pub trait TokenSource<Op>: MaybeSend + MaybeSync {
     fn token(&self, operation: Op) -> Pending<'_, Result<String, ClientError>>;
 }
 
+/// A closure is a source: `|operation| async move { .. }`.
+impl<Op, F, Fut> TokenSource<Op> for F
+where
+    F: Fn(Op) -> Fut + MaybeSend + MaybeSync,
+    Fut: Future<Output = Result<String, ClientError>> + MaybeSend + 'static,
+{
+    fn token(&self, operation: Op) -> Pending<'_, Result<String, ClientError>> {
+        Box::pin(self(operation))
+    }
+}
+
 /// Returns the first requirement whose schemes all have credentials. `None` when there is none: the error that the
 /// client returns then, or `Ok(None)` when credentials are optional or not needed.
 fn chosen<'r, Op>(

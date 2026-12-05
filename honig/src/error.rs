@@ -101,6 +101,13 @@ impl fmt::Display for ClientError {
 
 impl std::error::Error for ClientError {}
 
+/// A parameter or body that its schema refuses before the request goes out.
+impl From<crate::BuildError> for ClientError {
+    fn from(error: crate::BuildError) -> Self {
+        Self::Encode(error.to_string())
+    }
+}
+
 /// The body of an error response: a type of an error schema of the description. The
 /// generator implements it for each type that an error response declares, so a text alone is no body:
 ///

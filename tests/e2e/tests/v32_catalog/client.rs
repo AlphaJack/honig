@@ -6,10 +6,8 @@ use honig::__private::new_response;
 use honig::__private::set_items;
 use honig::Bytes;
 use honig::Credential;
-use honig::Pending;
 use honig::ReqwestTransport;
 use honig::Sse;
-use honig::TokenSource;
 use honig::http::Response;
 use honig::http::StatusCode;
 use std::sync::Arc;
@@ -74,16 +72,12 @@ async fn one_struct_owns_clients_of_different_transports() {
 
 // ANCHOR: token-source
 /// A token per operation: an export sends the token of the export service, every other call the token of the shop.
-struct PerOperation;
-
-impl TokenSource<ops::Operation> for PerOperation {
-    fn token(&self, operation: ops::Operation) -> Pending<'_, Result<String, api::ClientError>> {
-        let token = match operation {
-            ops::Operation::ExportProducts => "export-token",
-            _ => "shop-token",
-        };
-        Box::pin(std::future::ready(Ok(token.to_owned())))
-    }
+async fn per_operation(operation: ops::Operation) -> Result<String, api::ClientError> {
+    let token = match operation {
+        ops::Operation::ExportProducts => "export-token",
+        _ => "shop-token",
+    };
+    Ok(token.to_owned())
 }
 // ANCHOR_END: token-source
 
@@ -104,7 +98,7 @@ async fn a_token_source_picks_its_token_by_the_operation() {
         }),
     )
     .unwrap()
-    .with_bearer(Credential::source(PerOperation));
+    .with_bearer(Credential::source(per_operation));
     assert!(export_as_csv(&client).await.is_ok());
     assert!(client.list_products(ops::list_products::Params::new()).await.is_ok());
 }
