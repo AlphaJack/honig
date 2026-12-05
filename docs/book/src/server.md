@@ -28,7 +28,7 @@ A handler returns a variant of the `Response` enum of its operation. The variant
 
 ## Read what a handler receives
 
-Every handler receives one `req`. `req.params` holds the decoded parameters and body, and `req.ctx` the rest. For an operation with `security`, `req.security` holds what your `verify_` methods returned for the sender ([Authentication](authentication.md#read-the-credential-in-a-handler)). A handler names only the parts that it reads.
+Every handler receives one `req`, a [`HandlerRequest`](https://docs.rs/honig/latest/honig/struct.HandlerRequest.html) that the generated `operations::<op>::Request` aliases. `req.params` holds the decoded parameters and body, and `req.ctx` the rest. For an operation with `security`, `req.security` holds what your `verify_` methods returned for the sender ([Authentication](authentication.md#read-the-credential-in-a-handler)). A handler names only the parts that it reads.
 
 | Member of `req.ctx` | What it is | See |
 |---|---|---|
