@@ -982,15 +982,13 @@ pub mod oauth {
         #[deprecated = "the security scheme is deprecated"]
         pub async fn client_credentials(
             client: &Client,
-            client_id: &str,
-            client_secret: &str,
+            app: &::honig::OAuthClient,
             scopes: &[ops::Oauth2Scope],
         ) -> Result<::honig::Token, ::honig::ClientError> {
             ::honig::__private::client_credentials(
                     &client.transport,
                     "https://example.com/token",
-                    client_id,
-                    client_secret,
+                    app,
                     scopes.iter().copied().map(ops::Oauth2Scope::as_str),
                 )
                 .await
@@ -999,8 +997,7 @@ pub mod oauth {
         #[deprecated = "the security scheme is deprecated"]
         pub async fn password(
             client: &Client,
-            client_id: &str,
-            client_secret: Option<&str>,
+            app: &::honig::OAuthClient,
             username: &str,
             password: &str,
             scopes: &[ops::Oauth2Scope],
@@ -1010,8 +1007,7 @@ pub mod oauth {
                     "https://example.com/token",
                     username,
                     password,
-                    client_id,
-                    client_secret,
+                    app,
                     scopes.iter().copied().map(ops::Oauth2Scope::as_str),
                 )
                 .await
@@ -1020,7 +1016,7 @@ pub mod oauth {
         #[deprecated = "the security scheme is deprecated"]
         #[must_use]
         pub fn authorization_url(
-            client_id: &str,
+            app: &::honig::OAuthClient,
             redirect_uri: &str,
             scopes: &[ops::Oauth2Scope],
             state: &str,
@@ -1028,7 +1024,7 @@ pub mod oauth {
         ) -> String {
             ::honig::__private::authorization_url(
                 "https://example.com/auth",
-                client_id,
+                app,
                 redirect_uri,
                 scopes.iter().copied().map(ops::Oauth2Scope::as_str),
                 state,
@@ -1040,8 +1036,7 @@ pub mod oauth {
         #[deprecated = "the security scheme is deprecated"]
         pub async fn exchange_code(
             client: &Client,
-            client_id: &str,
-            client_secret: Option<&str>,
+            app: &::honig::OAuthClient,
             code: &str,
             redirect_uri: &str,
             pkce: &::honig::Pkce,
@@ -1051,8 +1046,7 @@ pub mod oauth {
                     "https://example.com/token",
                     code,
                     redirect_uri,
-                    client_id,
-                    client_secret,
+                    app,
                     pkce,
                 )
                 .await
@@ -1061,14 +1055,14 @@ pub mod oauth {
         #[deprecated = "the security scheme is deprecated"]
         #[must_use]
         pub fn implicit_url(
-            client_id: &str,
+            app: &::honig::OAuthClient,
             redirect_uri: &str,
             scopes: &[ops::Oauth2Scope],
             state: &str,
         ) -> String {
             ::honig::__private::implicit_url(
                 "https://example.com/auth",
-                client_id,
+                app,
                 redirect_uri,
                 scopes.iter().copied().map(ops::Oauth2Scope::as_str),
                 state,
@@ -1078,29 +1072,30 @@ pub mod oauth {
         #[deprecated = "the security scheme is deprecated"]
         pub async fn device_start(
             client: &Client,
-            client_id: &str,
+            app: &::honig::OAuthClient,
             scopes: &[ops::Oauth2Scope],
         ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
             ::honig::__private::device_authorization(
                     &client.transport,
                     "https://example.com/device",
-                    client_id,
+                    app,
                     scopes.iter().copied().map(ops::Oauth2Scope::as_str),
                 )
                 .await
         }
-        /// Asks once whether the user entered the code. A `Ready` token goes to the setter of the scheme.
+        /// Waits until the user entered the code and returns the token. It polls at the interval of the server and
+        /// slower after each `slow_down`. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
-        pub async fn device_poll(
+        pub async fn device_wait(
             client: &Client,
-            client_id: &str,
+            app: &::honig::OAuthClient,
             code: &::honig::DeviceCode,
-        ) -> Result<::honig::DevicePoll, ::honig::ClientError> {
-            ::honig::__private::device_token(
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::device_wait(
                     &client.transport,
                     "https://example.com/token",
-                    client_id,
-                    &code.device_code,
+                    app,
+                    code,
                 )
                 .await
         }
@@ -1108,18 +1103,34 @@ pub mod oauth {
         #[deprecated = "the security scheme is deprecated"]
         pub async fn refresh(
             client: &Client,
-            client_id: &str,
-            client_secret: Option<&str>,
+            app: &::honig::OAuthClient,
             refresh_token: &str,
         ) -> Result<::honig::Token, ::honig::ClientError> {
             ::honig::__private::refresh_token(
                     &client.transport,
                     "https://example.com/refresh",
                     refresh_token,
-                    client_id,
-                    client_secret,
+                    app,
                 )
                 .await
+        }
+        /// Returns a source that sends `token` and renews it with its refresh token before it expires.
+        ///
+        /// Pass it to the setter of the scheme. A renewal without a refresh token fails with
+        /// `ClientError::MissingCredentials`.
+        #[deprecated = "the security scheme is deprecated"]
+        #[must_use]
+        pub fn refreshing(
+            client: &Client,
+            app: ::honig::OAuthClient,
+            token: ::honig::Token,
+        ) -> ::honig::Refreshing {
+            ::honig::__private::refreshing(
+                client.transport.clone(),
+                "https://example.com/refresh",
+                app,
+                token,
+            )
         }
         /// Fetches the metadata of the authorization server.
         #[deprecated = "the security scheme is deprecated"]

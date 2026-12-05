@@ -2,9 +2,8 @@
 //! endpoint of the shop. Both check the code, the redirect URI and the PKCE verifier.
 
 use honig::__private::body_response;
-use honig::Pkce;
-use honig::Refreshing;
 use honig::http::HeaderValue;
+use honig::{OAuthClient, Pkce};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -14,17 +13,22 @@ use super::{AccountScope, Shop, api, ops, shop, types};
 const CLIENT_ID: &str = "web-shop";
 const REDIRECT_URI: &str = "https://shop.example.com/signed-in";
 
+/// The web shop at the authorization server: a public client, so with no secret.
+fn app() -> OAuthClient {
+    OAuthClient::new(CLIENT_ID)
+}
+
 /// Step 1: the page to send the shopper to.
 fn authorization_url(pkce: &honig::Pkce, state: &str) -> String {
     let scopes = [AccountScope::OrdersRead];
-    api::oauth::account::authorization_url(CLIENT_ID, REDIRECT_URI, &scopes, state, pkce)
+    api::oauth::account::authorization_url(&app(), REDIRECT_URI, &scopes, state, pkce)
 }
 // ANCHOR_END: url
 
 // ANCHOR: code
 /// Step 2: the shopper came back with `code`. Returns a client that sends their token.
 async fn sign_in(client: &api::Client, code: &str, pkce: &honig::Pkce) -> Result<api::Client, api::ClientError> {
-    let token = api::oauth::account::exchange_code(client, CLIENT_ID, None, code, REDIRECT_URI, pkce).await?;
+    let token = api::oauth::account::exchange_code(client, &app(), code, REDIRECT_URI, pkce).await?;
     Ok(client.clone().with_account(token.access_token))
 }
 // ANCHOR_END: code
@@ -32,17 +36,7 @@ async fn sign_in(client: &api::Client, code: &str, pkce: &honig::Pkce) -> Result
 // ANCHOR: refresh
 /// Returns a client that sends `token` and renews it with its refresh token before it expires.
 fn signed_in(client: &api::Client, token: honig::Token) -> api::Client {
-    let anonymous = client.clone();
-    let renew = move |expired: honig::Token| {
-        let client = anonymous.clone();
-        async move {
-            let Some(refresh) = expired.refresh_token else {
-                return Err(api::ClientError::MissingCredentials("a refresh token: sign in again".to_owned()));
-            };
-            api::oauth::account::refresh(&client, CLIENT_ID, None, &refresh).await
-        }
-    };
-    client.clone().with_account(Refreshing::new(token, renew))
+    client.clone().with_account(api::oauth::account::refreshing(client, app(), token))
 }
 // ANCHOR_END: refresh
 
@@ -138,7 +132,7 @@ async fn a_shopper_signs_in_with_a_code_and_a_shared_client_sends_the_token() {
 async fn concurrent_requests_after_expiry_share_one_refresh() {
     let pkce = Pkce::new().unwrap();
     let Recorded { client: anonymous, bearer, refreshes } = served(pkce.challenge.clone());
-    let token = api::oauth::account::exchange_code(&anonymous, CLIENT_ID, None, "c-1", REDIRECT_URI, &pkce).await;
+    let token = api::oauth::account::exchange_code(&anonymous, &app(), "c-1", REDIRECT_URI, &pkce).await;
     let shopper = signed_in(&anonymous, token.unwrap());
     let cancel = || shopper.cancel_order(ops::cancel_order::Params::new(0));
     let (first, second) = tokio::join!(cancel(), cancel());
@@ -179,9 +173,9 @@ async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once(
     assert!(sign_in(&anonymous, &code, &pkce).await.is_err(), "a code is accepted once");
 
     let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-2")), "ann").unwrap();
-    let token = api::oauth::account::exchange_code(&anonymous, CLIENT_ID, None, &code, REDIRECT_URI, &pkce).await;
+    let token = api::oauth::account::exchange_code(&anonymous, &app(), &code, REDIRECT_URI, &pkce).await;
     let refresh_token = token.unwrap().refresh_token.unwrap();
-    assert!(api::oauth::account::refresh(&anonymous, CLIENT_ID, None, &refresh_token).await.is_ok());
-    let again = api::oauth::account::refresh(&anonymous, CLIENT_ID, None, &refresh_token).await;
+    assert!(api::oauth::account::refresh(&anonymous, &app(), &refresh_token).await.is_ok());
+    let again = api::oauth::account::refresh(&anonymous, &app(), &refresh_token).await;
     assert!(again.is_err(), "a refresh token is accepted once");
 }

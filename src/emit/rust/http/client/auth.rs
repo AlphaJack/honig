@@ -108,8 +108,7 @@ fn password_flow(dep: Option<&TokenStream>, sp: Option<&TokenStream>, sa: &Token
         #dep
         pub async fn password(
             client: &Client,
-            client_id: &str,
-            client_secret: Option<&str>,
+            app: &::honig::OAuthClient,
             username: &str,
             password: &str,
             #sp
@@ -119,8 +118,7 @@ fn password_flow(dep: Option<&TokenStream>, sp: Option<&TokenStream>, sa: &Token
                 #url,
                 username,
                 password,
-                client_id,
-                client_secret,
+                app,
                 #sa
             )
             .await
@@ -141,13 +139,13 @@ fn code_flow(
         #dep
         #[must_use]
         pub fn authorization_url(
-            client_id: &str,
+            app: &::honig::OAuthClient,
             redirect_uri: &str,
             #sp
             state: &str,
             pkce: &::honig::Pkce,
         ) -> String {
-            ::honig::__private::authorization_url(#auth, client_id, redirect_uri, #sa, state, pkce)
+            ::honig::__private::authorization_url(#auth, app, redirect_uri, #sa, state, pkce)
         }
 
         /// Exchanges the code that the user came back with for a token. Pass its `access_token` to the setter of
@@ -155,8 +153,7 @@ fn code_flow(
         #dep
         pub async fn exchange_code(
             client: &Client,
-            client_id: &str,
-            client_secret: Option<&str>,
+            app: &::honig::OAuthClient,
             code: &str,
             redirect_uri: &str,
             pkce: &::honig::Pkce,
@@ -166,8 +163,7 @@ fn code_flow(
                 #token_url,
                 code,
                 redirect_uri,
-                client_id,
-                client_secret,
+                app,
                 pkce,
             )
             .await
@@ -175,7 +171,7 @@ fn code_flow(
     }
 }
 
-/// Returns the functions of the device flow: the start and one poll.
+/// Returns the functions of the device flow: the start and the wait for the token.
 fn device_flow(
     dep: Option<&TokenStream>,
     sp: Option<&TokenStream>,
@@ -188,20 +184,21 @@ fn device_flow(
         #dep
         pub async fn device_start(
             client: &Client,
-            client_id: &str,
+            app: &::honig::OAuthClient,
             #sp
         ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
-            ::honig::__private::device_authorization(&client.transport, #durl, client_id, #sa).await
+            ::honig::__private::device_authorization(&client.transport, #durl, app, #sa).await
         }
 
-        /// Asks once whether the user entered the code. A `Ready` token goes to the setter of the scheme.
+        /// Waits until the user entered the code and returns the token. It polls at the interval of the server and
+        /// slower after each `slow_down`. Pass its `access_token` to the setter of the scheme.
         #dep
-        pub async fn device_poll(
+        pub async fn device_wait(
             client: &Client,
-            client_id: &str,
+            app: &::honig::OAuthClient,
             code: &::honig::DeviceCode,
-        ) -> Result<::honig::DevicePoll, ::honig::ClientError> {
-            ::honig::__private::device_token(&client.transport, #turl, client_id, &code.device_code).await
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::device_wait(&client.transport, #turl, app, code).await
         }
     }
 }
@@ -220,11 +217,10 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
             #dep
             pub async fn client_credentials(
                 client: &Client,
-                client_id: &str,
-                client_secret: &str,
+                app: &::honig::OAuthClient,
                 #sp
             ) -> Result<::honig::Token, ::honig::ClientError> {
-                ::honig::__private::client_credentials(&client.transport, #url, client_id, client_secret, #sa).await
+                ::honig::__private::client_credentials(&client.transport, #url, app, #sa).await
             }
         });
     }
@@ -242,8 +238,8 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
             /// Returns the page of the implicit flow to send the user to. It sends nothing.
             #dep
             #[must_use]
-            pub fn implicit_url(client_id: &str, redirect_uri: &str, #sp state: &str) -> String {
-                ::honig::__private::implicit_url(#auth, client_id, redirect_uri, #sa, state)
+            pub fn implicit_url(app: &::honig::OAuthClient, redirect_uri: &str, #sp state: &str) -> String {
+                ::honig::__private::implicit_url(#auth, app, redirect_uri, #sa, state)
             }
         });
     }
@@ -259,18 +255,24 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
             #dep
             pub async fn refresh(
                 client: &Client,
-                client_id: &str,
-                client_secret: Option<&str>,
+                app: &::honig::OAuthClient,
                 refresh_token: &str,
             ) -> Result<::honig::Token, ::honig::ClientError> {
-                ::honig::__private::refresh_token(
-                    &client.transport,
-                    #url,
-                    refresh_token,
-                    client_id,
-                    client_secret,
-                )
-                .await
+                ::honig::__private::refresh_token(&client.transport, #url, refresh_token, app).await
+            }
+
+            /// Returns a source that sends `token` and renews it with its refresh token before it expires.
+            ///
+            /// Pass it to the setter of the scheme. A renewal without a refresh token fails with
+            /// `ClientError::MissingCredentials`.
+            #dep
+            #[must_use]
+            pub fn refreshing(
+                client: &Client,
+                app: ::honig::OAuthClient,
+                token: ::honig::Token,
+            ) -> ::honig::Refreshing {
+                ::honig::__private::refreshing(client.transport.clone(), #url, app, token)
             }
         });
     }

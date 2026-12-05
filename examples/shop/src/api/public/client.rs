@@ -392,7 +392,7 @@ pub mod oauth {
         /// Returns the page of the authorization code flow to send the user to. It sends nothing.
         #[must_use]
         pub fn authorization_url(
-            client_id: &str,
+            app: &::honig::OAuthClient,
             redirect_uri: &str,
             scopes: &[ops::AccountScope],
             state: &str,
@@ -400,7 +400,7 @@ pub mod oauth {
         ) -> String {
             ::honig::__private::authorization_url(
                 "https://shop.example.com/api/v1/oauth/authorize",
-                client_id,
+                app,
                 redirect_uri,
                 scopes.iter().copied().map(ops::AccountScope::as_str),
                 state,
@@ -411,8 +411,7 @@ pub mod oauth {
         /// the scheme.
         pub async fn exchange_code(
             client: &Client,
-            client_id: &str,
-            client_secret: Option<&str>,
+            app: &::honig::OAuthClient,
             code: &str,
             redirect_uri: &str,
             pkce: &::honig::Pkce,
@@ -422,8 +421,7 @@ pub mod oauth {
                     "https://shop.example.com/api/v1/oauth/token",
                     code,
                     redirect_uri,
-                    client_id,
-                    client_secret,
+                    app,
                     pkce,
                 )
                 .await
@@ -431,18 +429,33 @@ pub mod oauth {
         /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
         pub async fn refresh(
             client: &Client,
-            client_id: &str,
-            client_secret: Option<&str>,
+            app: &::honig::OAuthClient,
             refresh_token: &str,
         ) -> Result<::honig::Token, ::honig::ClientError> {
             ::honig::__private::refresh_token(
                     &client.transport,
                     "https://shop.example.com/api/v1/oauth/token",
                     refresh_token,
-                    client_id,
-                    client_secret,
+                    app,
                 )
                 .await
+        }
+        /// Returns a source that sends `token` and renews it with its refresh token before it expires.
+        ///
+        /// Pass it to the setter of the scheme. A renewal without a refresh token fails with
+        /// `ClientError::MissingCredentials`.
+        #[must_use]
+        pub fn refreshing(
+            client: &Client,
+            app: ::honig::OAuthClient,
+            token: ::honig::Token,
+        ) -> ::honig::Refreshing {
+            ::honig::__private::refreshing(
+                client.transport.clone(),
+                "https://shop.example.com/api/v1/oauth/token",
+                app,
+                token,
+            )
         }
     }
 }

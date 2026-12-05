@@ -59,7 +59,7 @@ const BOUNDED: &[(&str, &[&str])] = &[
             "authorization_url",
             "client_credentials",
             "device_authorization",
-            "device_token",
+            "device_wait",
             "discover",
             "exchange_code",
             "implicit_url",
