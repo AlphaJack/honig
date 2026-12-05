@@ -2,7 +2,7 @@
 
 Use this when a browser signs in once and sends a session cookie with each later request.
 
-A shopper with an [account](recipe-signup.md) signs in, and the browser remembers them with a cookie.
+A shopper with an [account](types.md#tell-request-and-response-types-apart) signs in, and the browser remembers them with a cookie.
 
 ```mermaid
 sequenceDiagram

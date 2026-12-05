@@ -20,3 +20,10 @@ fn a_fee_is_whole_cents() {
 fn a_third_decimal_place_is_refused() {
     assert!(fee("7.505").is_err());
 }
+
+#[test]
+fn a_sign_inside_the_amount_is_refused() {
+    for amount in ["1.-5", "1.+5", "+1.50", "7.", ".50"] {
+        assert!(amount.parse::<Cents>().is_err(), "{amount}");
+    }
+}

@@ -1,6 +1,5 @@
 //! Layers: one router of the catalog, built from named layers. Inside the server a timeout and a rate limit. Outside
-//! CORS, a limit on every request and the address of the client behind a proxy. Beside the API its live updates and
-//! the web app.
+//! CORS, a limit on every request and the address of the client behind a proxy.
 
 use honig::__private::new_request;
 use honig::ErrorResponses;
@@ -23,11 +22,10 @@ use super::Shop;
 type Request = api::OperationRequest<Shop>;
 
 // ANCHOR: router
-/// The catalog on one port: its API under its base path, its live updates at `/live` and the web app on every other
-/// path. A request passes the layers inside the server top to bottom. Of the layers outside, the last one added runs
+/// The catalog under its base path. A request passes the layers inside the server top to bottom. Of the layers outside, the last one added runs
 /// first.
 pub(super) fn router(catalog: Arc<Shop>, settings: Settings) -> axum::Router {
-    let server = api::Server::new(Arc::clone(&catalog))
+    let server = api::Server::new(catalog)
         // ANCHOR: inside
         .operation_layer(tower::timeout::TimeoutLayer::new(Duration::from_secs(10)))
         .operation_layer(rate_limit(settings.store, settings.per_minute));
@@ -36,10 +34,12 @@ pub(super) fn router(catalog: Arc<Shop>, settings: Settings) -> axum::Router {
     let service = server.into_service();
     axum::Router::new()
         .nest_service("/api/internal/v1", service)
-        .route("/live", super::websocket::live(catalog))
-        .fallback(web_app)
         // ANCHOR: outside
-        .layer(tower_http::cors::CorsLayer::permissive())
+        .layer(
+            tower_http::cors::CorsLayer::new()
+                .allow_origin([HeaderValue::from_static("https://shop.example.com")])
+                .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]),
+        )
         .layer(
             tower::ServiceBuilder::new()
                 .layer(axum::error_handling::HandleErrorLayer::new(outer_error(errors)))
@@ -127,7 +127,6 @@ const fn cost(operation: ops::Operation) -> u32 {
 }
 // ANCHOR_END: rate-limit
 
-// ANCHOR: store
 /// Where `rate_limit` counts. A replica that counts on its own lets the limit through once per replica, and a deploy
 /// resets it. In production keep the counts in a store that every replica shares, such as Redis.
 pub(super) trait Store: Send + Sync {
@@ -152,7 +151,6 @@ impl Store for Memory {
         *total
     }
 }
-// ANCHOR_END: store
 
 // ANCHOR: outer-error
 /// Answers the error of a layer outside the server, such as a full queue, in the error schema of the description, so
@@ -164,7 +162,6 @@ fn outer_error(
 }
 // ANCHOR_END: outer-error
 
-// ANCHOR: client-addr
 /// Finds the address of the client behind your reverse proxies and attaches it as `honig::ClientAddr`. `proxies` are
 /// their addresses. The header counts only on a connection from one of them. The client is the last hop of
 /// `X-Forwarded-For` that is no proxy of yours: every hop before it is text that the client itself may have sent.
@@ -185,27 +182,6 @@ fn client_addr(
         req
     })
 }
-// ANCHOR_END: client-addr
-
-// ANCHOR: web-app
-/// The web app: a file of `dist`, or else its `index.html`, so that the app's own router handles the path. `dist` is
-/// compiled into the binary, so the server ships as one file. An unknown path under the base path of the API gets the
-/// `404` of the API, in its error schema, and never the HTML of the app.
-#[derive(rust_embed::Embed)]
-#[folder = "dist"]
-struct Dist;
-
-async fn web_app(uri: axum::http::Uri) -> axum::response::Response {
-    use axum::response::IntoResponse;
-    let path = uri.path().trim_start_matches('/');
-    match Dist::get(path).or_else(|| Dist::get("index.html")) {
-        Some(file) => {
-            ([(axum::http::header::CONTENT_TYPE, file.metadata.mimetype().to_owned())], file.data).into_response()
-        }
-        None => axum::http::StatusCode::NOT_FOUND.into_response(),
-    }
-}
-// ANCHOR_END: web-app
 
 /// The router with `settings`, over an empty catalog.
 pub(super) fn shop(settings: Settings) -> axum::Router {
@@ -232,17 +208,13 @@ async fn text(resp: axum::response::Response) -> String {
 }
 
 #[tokio::test]
-async fn the_router_serves_the_api_and_the_web_app() {
+async fn the_router_serves_the_api_to_the_origin_of_the_shop() {
     let products = get(shop(Settings::default()), "/api/internal/v1/products").await;
     assert_eq!(products.status(), 200);
-    assert_eq!(products.headers()["access-control-allow-origin"], "*");
+    assert_eq!(products.headers()["access-control-allow-origin"], "https://shop.example.com");
     let unknown = get(shop(Settings::default()), "/api/internal/v1/nothing-here").await;
-    assert_eq!(unknown.status(), 404, "an unknown API path is the API's 404, not the app");
+    assert_eq!(unknown.status(), 404);
     assert!(text(unknown).await.starts_with("{\"message\":"));
-    let script = get(shop(Settings::default()), "/assets/app.js").await;
-    assert_eq!(text(script).await, "console.log(\"shop\");\n");
-    let deep_link = get(shop(Settings::default()), "/products/7").await;
-    assert!(text(deep_link).await.contains("<title>Shop</title>"), "the app's router handles the path");
 }
 
 #[tokio::test]

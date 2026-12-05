@@ -197,7 +197,6 @@ fn unavailable(cause: impl std::fmt::Display) -> honig::ApiError {
     ))
 }
 
-// ANCHOR: cents-type
 /// An amount of euros in whole cents: `"7.50"` is 750. More than two decimal places is an error, so the code calculates
 /// in integers and the limit is the shop's own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -207,16 +206,22 @@ impl std::str::FromStr for Cents {
     type Err = &'static str;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let (euros, cents) = text.split_once('.').unwrap_or((text, "00"));
-        let cents = match cents.len() {
-            1 => format!("{cents}0"),
-            2 => cents.to_owned(),
-            _ => return Err("an amount has at most two decimal places"),
-        };
-        let euros: i64 = euros.parse().map_err(|_| "an amount is a decimal number")?;
-        let cents: i64 = cents.parse().map_err(|_| "an amount is a decimal number")?;
-        let sign = if text.starts_with('-') { -1 } else { 1 };
-        euros.checked_mul(100).and_then(|e| e.checked_add(sign * cents)).map(Cents).ok_or("the amount is too large")
+        let (sign, digits) = text.strip_prefix('-').map_or((1, text), |rest| (-1, rest));
+        let (euros, cents) = digits.split_once('.').unwrap_or((digits, "0"));
+        let number = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+        if !number(euros) || !number(cents) {
+            return Err("an amount is a decimal number");
+        }
+        if cents.len() > 2 {
+            return Err("an amount has at most two decimal places");
+        }
+        let euros: i64 = euros.parse().map_err(|_| "the amount is too large")?;
+        let cents: i64 = format!("{cents:0<2}").parse().map_err(|_| "an amount is a decimal number")?;
+        euros
+            .checked_mul(100)
+            .and_then(|e| e.checked_add(cents))
+            .map(|c| Cents(sign * c))
+            .ok_or("the amount is too large")
     }
 }
 
@@ -239,4 +244,3 @@ impl<'de> serde::Deserialize<'de> for Cents {
         text.parse().map_err(serde::de::Error::custom)
     }
 }
-// ANCHOR_END: cents-type

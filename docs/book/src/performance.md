@@ -1,16 +1,6 @@
 # Performance
 
-Make a Honig server or client faster. Four choices affect its speed.
-
-## Use mimalloc
-
-Decoding a JSON body allocates every string and every `Vec` in it. With the system allocator, allocation is the largest cost after parsing.
-
-Run `cargo add mimalloc`, then declare it in your `main.rs`:
-
-```rust
-{{#include ../../../examples/shop/src/main.rs:allocator}}
-```
+Make a Honig server or client faster. Three choices affect its speed.
 
 ## Turn on `simd` for large bodies
 
@@ -42,4 +32,4 @@ A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\
 
 Give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.
 
-Next: [the recipes, starting with creating an account](recipe-signup.md).
+Next: [the recipes, starting with signing in with a session cookie](recipe-login.md).

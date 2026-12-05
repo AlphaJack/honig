@@ -28,4 +28,4 @@ Declare the scheme that your layer checks, here `type: http, scheme: bearer`. Th
 
 Add your auth layer outside the server, as in [Layers](layers.md#build-the-router).
 
-Next: [verify a JWT](recipe-jwt.md).
+Next: [send and receive a callback](recipe-callbacks.md).

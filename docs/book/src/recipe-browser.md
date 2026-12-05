@@ -22,4 +22,4 @@ The same client runs in the browser. It compiles for `wasm32-unknown-unknown` an
 
 One catch: futures on wasm32 are not `Send`. If you write a transport service of your own, put `+ honig::MaybeSend` and not `+ Send` on its futures. It then compiles for both targets.
 
-Next: [keep your own types apart](recipe-domain.md).
+Next: [read a list page by page](recipe-pagination.md).
