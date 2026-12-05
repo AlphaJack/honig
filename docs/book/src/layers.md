@@ -27,13 +27,13 @@ A rule of thumb: if the layer needs to know the operation or the sender, it goes
 
 ## Read the operation in a layer
 
-An operation layer runs after routing and the credentials, so the request already carries what the server found:
+An operation layer runs after routing and the credentials. Its request is an `api::OperationRequest<Shop>`, where `Shop` is your type that implements `Api`. It carries what the server found, and it dereferences to the HTTP request:
 
 | You want | Call | See |
 |---|---|---|
-| The operation | `req.extensions().get::<ops::Operation>()` | [Limit the request rate](#limit-the-request-rate) |
+| The operation | `req.operation()` | [Limit the request rate](#limit-the-request-rate) |
 | The credentials that the request presented | `api::server::credentials(&req)` | [Credentials in a layer](authentication.md#read-credentials-in-a-layer) |
-| What your `verify_` methods returned | `req.extensions().get::<api::Passed<api::server::SchemeValue<Shop>>>()` | [Optional credentials](authentication.md#make-a-credential-optional) |
+| What your `verify_` methods returned | `req.verified()` | [Optional credentials](authentication.md#make-a-credential-optional) |
 | A field in the wide event | `tracing::info!(tenant)` | [Observability](observability.md#add-your-own-fields) |
 | The address of the client | `honig::peer(req.extensions())` | [Find the client behind a proxy](#find-the-client-behind-a-proxy) |
 | The body, before the operation decodes it | `honig::read_body(&mut req).await` | [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) |
@@ -60,7 +60,7 @@ A layer inside the server answers in the error schema of your description. A tim
 
 ## Limit the request rate
 
-OpenAPI can't express a rate limit. Add one with a `FilterLayer` of tower. It runs before the body is consumed, and an `ApiError` that it returns goes out in the error schema. Inside the server a layer knows its operation: `req.extensions().get::<ops::Operation>()` returns the generated `ops::Operation` enum, so a write can cost more than a query:
+OpenAPI can't express a rate limit. Add one with a `FilterLayer` of tower. It runs before the body is consumed, and an `ApiError` that it returns goes out in the error schema. Inside the server a layer knows its operation: `req.operation()` returns the generated `ops::Operation` enum, so a write can cost more than a query:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:rate-limit}}
@@ -78,7 +78,7 @@ The counts live behind a small trait. Several replicas of the server need a stor
 
 A layer for several Honig servers can't mention the `ops::Operation` of one API. Make it generic over the `honig::Operation` trait, which every generated enum implements. `name()` gives a label such as `get_product`, and `route()` gives the path template.
 
-The service of such a layer accepts `honig::Request`, the type that the generated module re-exports as `api::Request`. Here `MapRequestLayer` of tower is the layer:
+The service of such a layer accepts `honig::OperationRequest<O, V>`: `O` is the `Operation` of the API and `V` what its `verify_` methods return. The generated `api::OperationRequest<Shop>` is that type for one API. Here `MapRequestLayer` of tower is the layer:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:any-api}}

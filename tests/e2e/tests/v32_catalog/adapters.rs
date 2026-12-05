@@ -147,7 +147,7 @@ fn retrying(base_url: &str) -> Result<api::Client, api::ClientError> {
 async fn the_client_retries_until_the_server_answers() {
     let failures = Arc::new(std::sync::atomic::AtomicU32::new(1));
     let service = api::Server::new(Shop::default())
-        .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
+        .operation_layer(tower::filter::FilterLayer::new(move |req: api::OperationRequest<Shop>| {
             let fail = failures.fetch_sub(1, std::sync::atomic::Ordering::Relaxed) > 0;
             if fail {
                 Err(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, &types::Error::new("starting up")))
@@ -169,9 +169,9 @@ async fn the_client_sends_a_failed_post_once() {
     let calls = Arc::new(std::sync::atomic::AtomicU32::new(0));
     let seen = Arc::clone(&calls);
     let service = api::Server::new(Shop::default())
-        .operation_layer(tower::filter::FilterLayer::new(move |_: api::Request| {
+        .operation_layer(tower::filter::FilterLayer::new(move |_: api::OperationRequest<Shop>| {
             seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            Err::<api::Request, _>(api::ApiError::new(
+            Err::<api::OperationRequest<Shop>, _>(api::ApiError::new(
                 StatusCode::SERVICE_UNAVAILABLE,
                 &types::Error::new("starting up"),
             ))
@@ -248,7 +248,7 @@ async fn the_client_sends_its_request_id() -> Result<(), Box<dyn std::error::Err
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
     let service = api::Server::new(Shop::default())
-        .operation_layer(tower::util::MapRequestLayer::new(move |req: api::Request| {
+        .operation_layer(tower::util::MapRequestLayer::new(move |req: api::OperationRequest<Shop>| {
             *record.lock().unwrap() = req.headers().get("x-request-id").cloned();
             req
         }))

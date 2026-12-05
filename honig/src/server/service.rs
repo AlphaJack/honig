@@ -8,10 +8,10 @@
 //!    body.
 //! 3. Credentials. The server calls the `verify_` method of the `Api` for each scheme in the `security` of the
 //!    operation. It refuses with 401 when no requirement is present or a credential is not valid, and with 403 when
-//!    a scope is missing. The alternative that passed goes in the extensions ([`Passed`]).
+//!    a scope is missing. The alternative that passed is a [`PassedSecurity`].
 //! 4. Operation layers. The layers of [`Server::operation_layer`] run in the order that you add them. The first
-//!    one is the outermost. The extensions contain the generated `Operation`, the credentials
-//!    ([`Secured`]) and the [`Passed`] alternative. The body is not consumed yet, so a refused request never
+//!    one is the outermost. Each gets an [`OperationRequest`]: the generated `Operation`, the credentials
+//!    ([`Secured`]) and the [`PassedSecurity`] alternative. The body is not consumed yet, so a refused request never
 //!    consumes its body. [`read_body`] buffers it for a layer that needs it. A layer refuses with an `ApiError`.
 //! 5. Body. The server buffers the body up to `max_body_bytes` and refuses a larger one with 413. An operation
 //!    that streams its body skips this step.
@@ -33,12 +33,13 @@ use crate::server::adapter::unread;
 use crate::server::conditional::Conditions;
 use crate::server::event::Event;
 use crate::server::operation::ProblemSchemas;
+use crate::server::operation_request::OperationRequest;
 use crate::server::range::Ranges;
 use crate::server::route::Spans;
 use crate::server::serve::{Call, Config, MatchedOperation, accept_of, challenge, for_method};
 use crate::trace_context::Remote;
 use crate::{
-    ApiError, Body, Passed, Reason, Rejection, Request, Response, Verified, auth::Requirement, auth::Scheme,
+    ApiError, Body, PassedSecurity, Reason, Rejection, Request, Response, Verified, auth::Requirement, auth::Scheme,
     message::path_and_query,
 };
 
@@ -82,7 +83,7 @@ pub trait Operations: Send + Sync + 'static {
     fn call<'r>(
         &'r self,
         request: Request,
-        call: Call<'r, Option<Passed<Self::Value>>, Self::Operation>,
+        call: Call<'r, Option<PassedSecurity<Self::Value>>, Self::Operation>,
     ) -> BoxFuture<'r, Response>;
 }
 
@@ -110,9 +111,9 @@ impl<Id> Secured for crate::Context<Id> {
     }
 }
 
-impl Secured for Request {
+impl<Id, V> Secured for OperationRequest<Id, V> {
     fn credentials(&self) -> &[(Scheme, String)] {
-        self.extensions().get::<MatchedOperation>().map_or(&[], |r| &r.satisfied.auth)
+        &self.matched.satisfied.auth
     }
 }
 
@@ -124,8 +125,8 @@ impl Secured for Request {
 ///
 /// # Errors
 /// The body is larger than `max_body_bytes` (413) or does not arrive (400). Return the error from your layer.
-pub async fn read_body(req: &mut Request) -> Result<&[u8], ApiError> {
-    let limit = req.extensions().get::<MatchedOperation>().map_or(crate::reject::BODY_LIMIT, |r| r.body_limit);
+pub async fn read_body<Id, V>(req: &mut OperationRequest<Id, V>) -> Result<&[u8], ApiError> {
+    let limit = req.matched.body_limit;
     if let Some(unread) = req.body().chunks().take_source() {
         match unread.read_all(limit).await {
             Ok(bytes) => *req.body_mut() = Body::new(bytes),
@@ -182,7 +183,7 @@ impl<O: Operations, L> Server<O, L> {
     /// | | `operation_layer` | `Router::layer` of axum |
     /// |---|---|---|
     /// | Runs | After routing found the operation and its credentials passed | On every request, also to unknown paths |
-    /// | Knows | The operation, the credentials and the [`Passed`] alternative, in the extensions | No operation yet |
+    /// | Knows | The operation, the credentials and the [`PassedSecurity`] alternative, in an [`OperationRequest`] | No operation yet |
     /// | Its errors | Go out in the error schema of the description | Go out with the body that the layer writes |
     /// | Fits | Limits per sender, permissions, signatures and timeouts | CORS, compression and request IDs |
     pub fn operation_layer<T>(self, layer: T) -> Server<O, Stack<T, L>> {
@@ -227,9 +228,9 @@ impl<O: Operations, L> Server<O, L> {
     pub fn into_service(self) -> ApiService<O, L::Service>
     where
         L: Layer<Endpoint<O>>,
-        L::Service: Service<Request, Response = Response> + Clone + Send + 'static,
-        <L::Service as Service<Request>>::Error: Into<ApiError>,
-        <L::Service as Service<Request>>::Future: Send + 'static,
+        L::Service: Service<OperationRequest<O::Operation, O::Value>, Response = Response> + Clone + Send + 'static,
+        <L::Service as Service<OperationRequest<O::Operation, O::Value>>>::Error: Into<ApiError>,
+        <L::Service as Service<OperationRequest<O::Operation, O::Value>>>::Future: Send + 'static,
     {
         let shared = Arc::new(Shared { ops: self.ops, config: self.config });
         let stack = self.layer.layer(Endpoint { shared: Arc::clone(&shared) });
@@ -261,7 +262,7 @@ impl<Id: crate::Operation> ErrorResponses<Id> {
 
 /// The operation at the end of your layers.
 ///
-/// It buffers the body, decodes it into its types, runs your handler and encodes its response. It gets the [`Passed`]
+/// It buffers the body, decodes it into its types, runs your handler and encodes its response. It gets the [`PassedSecurity`]
 /// alternative that the server put in the request's extensions.
 pub struct Endpoint<O: Operations> {
     shared: Arc<Shared<O>>,
@@ -279,7 +280,7 @@ impl<O: Operations> std::fmt::Debug for Endpoint<O> {
     }
 }
 
-impl<O: Operations> Service<Request> for Endpoint<O> {
+impl<O: Operations> Service<OperationRequest<O::Operation, O::Value>> for Endpoint<O> {
     type Response = Response;
     type Error = ApiError;
     type Future = BoxFuture<'static, Result<Response, ApiError>>;
@@ -288,22 +289,14 @@ impl<O: Operations> Service<Request> for Endpoint<O> {
         Poll::Ready(Ok(()))
     }
 
-    fn call(&mut self, mut req: Request) -> Self::Future {
+    fn call(&mut self, req: OperationRequest<O::Operation, O::Value>) -> Self::Future {
         let shared = Arc::clone(&self.shared);
-        let extensions = req.extensions_mut();
-        let routed = extensions.get::<O::Operation>().copied().zip(extensions.remove::<MatchedOperation>());
-        let security = extensions.remove::<Passed<O::Value>>();
+        let OperationRequest { request, operation, passed: security, matched } = req;
         Box::pin(async move {
-            let Some((operation, matched)) = routed else {
-                return Err(ApiError::detailed(
-                    http::StatusCode::INTERNAL_SERVER_ERROR,
-                    "a request that the server did not route",
-                ));
-            };
             let event = matched.event.clone();
             let call = Call { config: &shared.config, operation, security, event: &event, matched };
             // A handler that panics answers 500 in the error schema: the panic is an event in the span, not in the body.
-            unwound(shared.ops.call(req, call)).await.map_err(|message| {
+            unwound(shared.ops.call(request, call)).await.map_err(|message| {
                 event.panicked(&message);
                 ApiError::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, "the operation panicked")
             })
@@ -349,7 +342,7 @@ impl<O: Operations, S> std::fmt::Debug for ApiService<O, S> {
 impl<O, S> ApiService<O, S>
 where
     O: Operations,
-    S: Service<Request, Response = Response> + Clone + Send + 'static,
+    S: Service<OperationRequest<O::Operation, O::Value>, Response = Response> + Clone + Send + 'static,
     S::Error: Into<ApiError>,
     S::Future: Send + 'static,
 {
@@ -364,7 +357,7 @@ where
 impl<O, S, B> Service<http::Request<B>> for ApiService<O, S>
 where
     O: Operations,
-    S: Service<Request, Response = Response> + Clone + Send + 'static,
+    S: Service<OperationRequest<O::Operation, O::Value>, Response = Response> + Clone + Send + 'static,
     S::Error: Into<ApiError>,
     S::Future: Send + 'static,
     B: http_body::Body<Data = bytes::Bytes> + Send + Unpin + 'static,
@@ -404,7 +397,7 @@ where
 async fn respond<O, S>(shared: Arc<Shared<O>>, mut stack: S, head: http::request::Parts, body: Body) -> Response
 where
     O: Operations,
-    S: Service<Request, Response = Response>,
+    S: Service<OperationRequest<O::Operation, O::Value>, Response = Response>,
     S::Error: Into<ApiError>,
 {
     let config = &shared.config;
@@ -428,7 +421,7 @@ where
     let uri = head.uri.clone();
     let conditions = Conditions::of(&head);
     let ranges = Ranges::of(&head, op.ranges);
-    let mut req = Request::from_parts(head, body);
+    let req = Request::from_parts(head, body);
     let (passed, alternative) = match authorize(&shared.ops, &req, op.security, &satisfied.auth).await {
         Ok(passed) => passed,
         Err(reason) => return refused(config, operation, &method, &event, reason, accept),
@@ -436,14 +429,8 @@ where
     let mut satisfied = satisfied;
     satisfied.keep(alternative);
     event.security(&satisfied);
-    let extensions = req.extensions_mut();
-    extensions.remove::<Passed<O::Value>>();
-    if let Some(passed) = passed {
-        extensions.insert(passed);
-    }
-    extensions.insert(operation);
     let matched = MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans, event: event.clone() };
-    extensions.insert(matched);
+    let req = OperationRequest { request: req, operation, passed, matched };
     let through = async {
         std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(Into::into)?;
         stack.call(req).await.map_err(Into::into)
@@ -486,7 +473,7 @@ async fn authorize<'r, O: Operations>(
     req: &Request,
     requirements: &'r [&'r [Requirement]],
     presented: &[(Scheme, String)],
-) -> Result<(Option<Passed<O::Value>>, &'r [Requirement]), Reason> {
+) -> Result<(Option<PassedSecurity<O::Value>>, &'r [Requirement]), Reason> {
     if requirements.is_empty() {
         return Ok((None, &[]));
     }
@@ -521,7 +508,7 @@ async fn authorize<'r, O: Operations>(
                 Some(v) => values.push(v.value.clone()),
             }
         }
-        return Ok((Some(Passed { alternative, values }), alt));
+        return Ok((Some(PassedSecurity { alternative, values }), alt));
     }
     if let Some((scheme, required, missing)) = lacking {
         return Err(Reason::Denied(insufficient_scope(scheme, required, &missing)));

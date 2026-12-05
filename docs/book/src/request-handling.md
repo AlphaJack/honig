@@ -8,7 +8,7 @@ What the server and the client do by themselves, step by step and case by case.
 
 {{#include generated/server-steps.md}}
 
-[Credentials in a layer](authentication.md#read-credentials-in-a-layer) explains `Passed` and `Secured`.
+[Credentials in a layer](authentication.md#read-credentials-in-a-layer) explains `PassedSecurity` and `Secured`.
 
 ## What a handler gets in its `security` argument
 

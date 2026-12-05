@@ -35,13 +35,13 @@ pub mod types;
 pub mod client;
 pub use client::{Client, Credentials, WebhookClient, oauth};
 pub mod server;
-pub use server::{Api, Context, Rejection, Server, webhooks};
+pub use server::{Api, Context, OperationRequest, Rejection, Server, webhooks};
 #[cfg(test)]
 mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, Blob, Body, BuildError, Bytes, ClientError, Credential, DeviceCode,
     DevicePoll, ErrorBody, Framing, Granted, InstanceLocation, ItemStream, Items,
-    Message, Nullable, Operation, PartTypes, Passed, ProblemSchema, Reason, Request,
-    Response, Secured, ServerUrl, Streamed, Transport, UriStr, Verified, Violation, http,
-    send, send_streaming,
+    Message, Nullable, Operation, PartTypes, PassedSecurity, ProblemSchema, Reason,
+    Request, Response, Secured, ServerUrl, Streamed, Transport, UriStr, Verified,
+    Violation, http, send, send_streaming,
 };

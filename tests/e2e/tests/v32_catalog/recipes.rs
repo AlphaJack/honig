@@ -83,7 +83,9 @@ fn out_of_stock() -> api::ApiError {
 
 #[tokio::test]
 async fn an_error_goes_out_with_its_own_body() {
-    let refuse = tower::filter::FilterLayer::new(|_: api::Request| Err::<api::Request, _>(out_of_stock()));
+    let refuse = tower::filter::FilterLayer::new(|_: api::OperationRequest<Shop>| {
+        Err::<api::OperationRequest<Shop>, _>(out_of_stock())
+    });
     let service = api::Server::new(Shop::default()).operation_layer(refuse).into_service();
     let router = axum::Router::new().fallback_service(service);
     let resp = get(router, "/api/internal/v1/products", None).await;

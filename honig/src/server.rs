@@ -6,6 +6,7 @@ pub(crate) mod auth;
 pub(crate) mod conditional;
 pub(crate) mod event;
 pub(crate) mod operation;
+pub(crate) mod operation_request;
 pub(crate) mod range;
 pub(crate) mod route;
 pub(crate) mod serve;

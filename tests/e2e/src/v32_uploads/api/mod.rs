@@ -35,8 +35,8 @@ pub mod types;
 pub mod client;
 pub use client::{Client, Credentials};
 pub mod server;
-pub use server::{Api, Context, Rejection, Server};
+pub use server::{Api, Context, OperationRequest, Rejection, Server};
 pub use ::honig::{
-    ApiError, Blob, ClientError, Message, Operation, Passed, ProblemSchema, Reason,
-    Request, Response, ServerUrl, Transport, Verified, send,
+    ApiError, Blob, ClientError, Message, Operation, PassedSecurity, ProblemSchema,
+    Reason, Request, Response, ServerUrl, Transport, Verified, send,
 };

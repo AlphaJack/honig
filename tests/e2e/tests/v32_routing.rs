@@ -242,7 +242,7 @@ async fn generic_tower_layers_fit_between_routing_and_the_operations() {
 /// when a layer rewrites its target on the way.
 #[tokio::test]
 async fn a_layer_that_rewrites_the_target_does_not_reroute() {
-    let rewrite = tower::util::MapRequestLayer::new(|mut r: honig::Request| {
+    let rewrite = tower::util::MapRequestLayer::new(|mut r: api::OperationRequest| {
         *r.uri_mut() = "/orders/search".parse().unwrap();
         r
     });

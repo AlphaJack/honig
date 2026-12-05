@@ -166,6 +166,8 @@ impl<A: Api> From<A> for Routes<A> {
         Self(std::sync::Arc::new(api))
     }
 }
+/// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
+pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<A>>;
 impl<A: Api> ::honig::__private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
@@ -250,7 +252,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         req: ::honig::Request,
         call: ::honig::__private::Call<
             'r,
-            Option<::honig::Passed<SchemeValue<A>>>,
+            Option<::honig::PassedSecurity<SchemeValue<A>>>,
             Operation,
         >,
     ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
@@ -279,7 +281,9 @@ async fn dispatch<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -304,7 +308,9 @@ async fn private<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -321,7 +327,7 @@ async fn private<A: Api>(
     ::honig::__private::serve_signed_in(
             routed,
             call
-                .map(|passed: Option<::honig::Passed<_>>| {
+                .map(|passed: Option<::honig::PassedSecurity<_>>| {
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
@@ -342,7 +348,9 @@ async fn token<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -359,7 +367,7 @@ async fn token<A: Api>(
     ::honig::__private::serve_signed_in(
             routed,
             call
-                .map(|passed: Option<::honig::Passed<_>>| {
+                .map(|passed: Option<::honig::PassedSecurity<_>>| {
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {
@@ -380,7 +388,9 @@ async fn keyed<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -397,7 +407,7 @@ async fn keyed<A: Api>(
     ::honig::__private::serve_signed_in(
             routed,
             call
-                .map(|passed: Option<::honig::Passed<_>>| {
+                .map(|passed: Option<::honig::PassedSecurity<_>>| {
                     let passed = passed?;
                     let mut values = passed.values.into_iter();
                     match passed.alternative {

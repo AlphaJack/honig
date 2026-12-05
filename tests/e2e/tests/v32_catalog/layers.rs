@@ -4,6 +4,7 @@
 
 use honig::__private::new_request;
 use honig::ErrorResponses;
+use honig::OperationRequest;
 use honig::http::{HeaderValue, StatusCode, header};
 use sha2::Digest as _;
 use std::collections::BTreeMap;
@@ -17,6 +18,9 @@ use shop::api::internal::{self as api, operations as ops, server::Credential, ty
 use tower::ServiceExt;
 
 use super::Shop;
+
+/// A request inside the catalog's server.
+type Request = api::OperationRequest<Shop>;
 
 // ANCHOR: router
 /// The catalog on one port: its API under its base path, its live updates at `/live` and the web app on every other
@@ -70,10 +74,9 @@ impl Default for Settings {
 fn rate_limit(
     store: Arc<dyn Store>,
     per_minute: u32,
-) -> tower::filter::FilterLayer<impl Fn(api::Request) -> Result<api::Request, api::ApiError> + Clone> {
-    tower::filter::FilterLayer::new(move |req: api::Request| {
-        let Some(&operation) = req.extensions().get::<ops::Operation>() else { return Ok(req) };
-        if store.add(&sender(&req), cost(operation)) <= per_minute {
+) -> tower::filter::FilterLayer<impl Fn(Request) -> Result<Request, api::ApiError> + Clone> {
+    tower::filter::FilterLayer::new(move |req: Request| {
+        if store.add(&sender(&req), cost(req.operation())) <= per_minute {
             return Ok(req);
         }
         Err(api::ApiError::new(StatusCode::TOO_MANY_REQUESTS, &types::Error::new("rate limit exceeded"))
@@ -90,7 +93,7 @@ pub(super) enum Sender {
     Address(Option<IpAddr>),
 }
 
-fn sender(req: &api::Request) -> Sender {
+fn sender(req: &Request) -> Sender {
     let key = api::server::credentials(req).into_iter().find_map(|credential| match credential {
         Credential::Bearer(key) | Credential::Staff(key) => Some(key),
         Credential::Warehouse => None,
@@ -371,7 +374,7 @@ async fn a_rejection_names_its_operation() {
 /// A signature over the body, as webhooks send. Here the signature is the body's length, a stand-in for an HMAC. The
 /// filter owns the request, so it collects the body itself. The operation then decodes the same bytes and collects
 /// nothing again.
-async fn verify(mut req: api::Request) -> Result<api::Request, api::ApiError> {
+async fn verify(mut req: Request) -> Result<Request, api::ApiError> {
     let len = honig::read_body(&mut req).await?.len();
     let ok = req.headers().get("x-signature").is_some_and(|v| v == len.to_string().as_str());
     if ok {
@@ -419,16 +422,14 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
 type Counts = Arc<std::sync::Mutex<std::collections::BTreeMap<&'static str, u32>>>;
 
 /// A tower layer for any Honig server: it counts the requests of each operation. `O` is the generated `Operation`
-/// of the API that it serves. The layer gets it from the extensions and labels the count with its name.
-fn count_by_operation<O: honig::Operation>(
+/// of the API that it serves, and the layer labels the count with its name.
+fn count_by_operation<O: honig::Operation, V>(
     counts: Counts,
-) -> tower::util::MapRequestLayer<impl Fn(honig::Request) -> honig::Request + Clone> {
-    tower::util::MapRequestLayer::new(move |req: honig::Request| {
-        if let Some(operation) = req.extensions().get::<O>() {
-            // A count that a panic interrupted is still a count.
-            let mut counts = counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            *counts.entry(operation.name()).or_default() += 1;
-        }
+) -> tower::util::MapRequestLayer<impl Fn(OperationRequest<O, V>) -> OperationRequest<O, V> + Clone> {
+    tower::util::MapRequestLayer::new(move |req: OperationRequest<O, V>| {
+        // A count that a panic interrupted is still a count.
+        let mut counts = counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        *counts.entry(req.operation().name()).or_default() += 1;
         req
     })
 }
@@ -496,9 +497,8 @@ async fn a_count_goes_on_after_a_panic() {
     })
     .join()
     .unwrap_err();
-    let service = api::Server::new(Shop::default())
-        .operation_layer(count_by_operation::<ops::Operation>(Arc::clone(&counts)))
-        .into_service();
+    let service =
+        api::Server::new(Shop::default()).operation_layer(count_by_operation(Arc::clone(&counts))).into_service();
     let catalog = axum::Router::new().fallback_service(service);
     assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
     assert_eq!(counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner)["list_products"], 1);
@@ -508,12 +508,11 @@ async fn a_count_goes_on_after_a_panic() {
 #[tokio::test]
 async fn one_tower_layer_serves_any_api() {
     let counts = Counts::default();
-    let service = api::Server::new(Shop::default())
-        .operation_layer(count_by_operation::<ops::Operation>(Arc::clone(&counts)))
-        .into_service();
+    let service =
+        api::Server::new(Shop::default()).operation_layer(count_by_operation(Arc::clone(&counts))).into_service();
     let catalog = axum::Router::new().fallback_service(service);
     let orders = e2e::v32_scopes::api::Server::new(Orders)
-        .operation_layer(count_by_operation::<e2e::v32_scopes::api::operations::Operation>(Arc::clone(&counts)))
+        .operation_layer(count_by_operation(Arc::clone(&counts)))
         .into_service();
     assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
     let mut req = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
@@ -523,20 +522,19 @@ async fn one_tower_layer_serves_any_api() {
     assert_eq!(seen, [("list_orders", 1), ("list_products", 1)]);
 }
 
-/// An operation layer finds three entries in the extensions of a request: the operation, what the server matched and
-/// the alternative of `security` that passed. The wide event rides in what the server matched, so the table of the
-/// extensions keeps its first size.
+/// An operation layer gets the operation and what the server matched in its request, not in the extensions: the table
+/// of the extensions stays empty.
 #[tokio::test]
-async fn an_operation_layer_finds_three_extensions() {
+async fn an_operation_layer_finds_no_extensions() {
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
-    let layer = tower::filter::FilterLayer::new(move |req: api::Request| {
-        *record.lock().unwrap() = Some(req.extensions().len());
+    let layer = tower::filter::FilterLayer::new(move |req: Request| {
+        *record.lock().unwrap() = Some((req.operation(), req.extensions().len()));
         Ok::<_, api::ApiError>(req)
     });
     let service = api::Server::new(Shop::default()).operation_layer(layer).into_service();
     let mut req = new_request("GET", "/api/internal/v1/products".to_owned(), vec![]).unwrap();
     req.headers_mut().insert(header::AUTHORIZATION, HeaderValue::from_static("Bearer secret"));
     assert_eq!(service.handle(req).await.status(), StatusCode::OK);
-    assert_eq!(*seen.lock().unwrap(), Some(3));
+    assert_eq!(*seen.lock().unwrap(), Some((ops::Operation::ListProducts, 0)));
 }

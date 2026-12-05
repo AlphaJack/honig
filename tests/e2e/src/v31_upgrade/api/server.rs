@@ -60,6 +60,8 @@ impl<A: Api> From<A> for Routes<A> {
         Self(std::sync::Arc::new(api))
     }
 }
+/// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
+pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> ::honig::__private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
@@ -105,7 +107,11 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call<'r>(
         &'r self,
         req: ::honig::Request,
-        call: ::honig::__private::Call<'r, Option<::honig::Passed<()>>, Operation>,
+        call: ::honig::__private::Call<
+            'r,
+            Option<::honig::PassedSecurity<()>>,
+            Operation,
+        >,
     ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
         Box::pin(async move {
             let mut req = req;
@@ -132,7 +138,9 @@ async fn dispatch<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -156,7 +164,9 @@ async fn get_file<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -214,7 +224,9 @@ async fn admin<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
