@@ -62,7 +62,7 @@ impl Event {
     pub(crate) fn fail(&self, reason: &Reason) {
         self.0.record("error.type", reason.name());
         if let Reason::Denied(e) | Reason::Handler(e) = reason
-            && let Some(text) = e.text()
+            && let Some(text) = e.text().or_else(|| e.cause.clone())
         {
             self.0.record("error.detail", text);
         }

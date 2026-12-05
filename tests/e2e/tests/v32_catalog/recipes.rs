@@ -112,19 +112,54 @@ fn a_default_response_says_its_status() {
 }
 
 // ANCHOR: own-error
-/// The stock of a product from the report of the warehouse. A report that is no number is a `500`. The client gets a
-/// fixed message, because the message of an `ApiError` goes out in the error body. The cause goes to the log.
-fn stock(report: &str) -> Result<u32, api::ApiError> {
-    report.trim().parse().map_err(|cause: std::num::ParseIntError| {
-        tracing::error!(%cause, "the report of the warehouse is no number");
-        api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, &types::Error::new("the stock is unavailable"))
-    })
-}
-// ANCHOR_END: own-error
+/// A catalog that stores each product as JSON text. A stored row that no longer decodes is a `500`.
+struct OnDisk;
 
-#[test]
-fn a_failure_of_the_server_keeps_its_cause_from_the_client() {
-    assert_eq!(stock(" 12\n"), Ok(12));
-    let refused = stock("twelve").unwrap_err();
-    assert_eq!(refused.to_string(), r#"500: {"message":"the stock is unavailable"}"#);
+impl api::Api for OnDisk {
+    async fn get_product(
+        &self,
+        _: ops::get_product::Params,
+        _: ops::get_product::Security<Self>,
+        _: &api::Context,
+    ) -> Result<ops::get_product::Response, api::ApiError> {
+        let row = r#"{"id": 7, "name": "#;
+        let jar: types::Jar = serde_json::from_str(row)?;
+        Ok(ops::get_product::Response::Ok { body: jar.into(), etag: None })
+    }
+    // ANCHOR_END: own-error
+
+    type Bearer = ();
+
+    fn error_response(rejection: api::Rejection) -> api::Response {
+        super::error_body(rejection)
+    }
+
+    async fn verify_bearer(
+        &self,
+        _: &str,
+        _: &api::Request,
+    ) -> Result<Option<api::Granted<(), ops::BearerScope>>, api::ApiError> {
+        Ok(Some(api::Granted { value: (), scopes: vec![] }))
+    }
+
+    not_here!(
+        list_products,
+        create_product,
+        export_products,
+        create_export,
+        delete_product,
+        get_product_photo,
+        put_product_photo;
+        stream_product_events
+    );
+    no_back_office!();
+}
+
+#[tokio::test]
+async fn an_error_of_your_own_code_is_a_500_without_its_message() {
+    let router = axum::Router::new().fallback_service(api::Server::new(OnDisk).into_service());
+    let resp = get(router, "/api/internal/v1/products/7", None).await;
+    assert_eq!(resp.status(), 500);
+    let body = text(resp).await;
+    assert!(body.contains("internal error") && !body.contains("EOF"), "{body}");
 }
