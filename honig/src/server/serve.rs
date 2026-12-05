@@ -281,11 +281,7 @@ impl<A: Sync, C: Send + 'static, P: Send, R, Id: Send + Sync> OpSteps<C, Id> for
 ///
 /// Read the body, decode it into its types, run your handler and encode its response. Every failure goes through
 /// the error renderer.
-pub async fn serve<C, Id: Operation>(
-    routed: Routed<'_>,
-    call: Call<C, Id>,
-    steps: &dyn OpSteps<C, Id>,
-) -> Response {
+pub async fn serve<C, Id: Operation>(routed: Routed<'_>, call: Call<C, Id>, steps: &dyn OpSteps<C, Id>) -> Response {
     let Routed { request, caps, raw_query, query } = routed;
     let Call { config, operation, security, event, matched } = call;
     let op = operation.op();

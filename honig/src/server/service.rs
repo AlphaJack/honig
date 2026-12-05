@@ -302,7 +302,7 @@ impl<O: Operations> Service<OperationRequest<O::Operation, O::Value>> for Endpoi
     }
 }
 
-/// The future of [`Endpoint`]: the response of the operation. A handler that panics answers 500 in the error schema:
+/// The future of the endpoint at the end of your layers: the response of the operation. A handler that panics answers 500 in the error schema:
 /// the panic is an event in the span, not in the body.
 pub struct Unwound {
     fut: BoxFuture<'static, Response>,
