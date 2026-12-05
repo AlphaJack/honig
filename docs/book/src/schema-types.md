@@ -2,7 +2,7 @@
 
 The Rust type of each schema. [Types](types.md) explains how to use them.
 
-### Single values
+## Single values
 
 | Schema | Rust type |
 |---|---|

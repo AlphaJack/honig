@@ -19,11 +19,7 @@ Depend on the same major version of a library as Honig does. [Cargo features](fe
 
 ## Serve with axum
 
-`into_service()` returns a tower `Service`, an `honig::ApiService`. Give it the base path of its description with `nest_service`. Routes of your own sit beside it, and a fallback of your own answers every other path, such as the web app of [Layers](layers.md):
-
-```rust
-{{#include ../../../examples/shop/src/cli.rs:server}}
-```
+`into_service()` returns a tower `Service`, an `honig::ApiService`. Give it the base path of its description with `nest_service`. Routes of your own sit beside it, and a fallback of your own answers every other path. The tutorial's [`serve`](tutorial-server.md#serve-it) nests both APIs of the shop and adds a route for its metrics.
 
 [`into_service`](https://docs.rs/honig/latest/honig/struct.Server.html#method.into_service) explains what answers a path that the description doesn't declare. To serve the API at the root, make it the fallback of the router. Routes of your own added with `.route(..)` still win over it:
 

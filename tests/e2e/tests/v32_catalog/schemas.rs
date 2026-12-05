@@ -105,7 +105,7 @@ fn a_pattern_string_is_checked_when_it_is_made() -> Result<(), Box<dyn std::erro
 fn an_email_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error>> {
     // ANCHOR: email
     let to = EmailStr::try_from("ann@example.com")?;
-    assert!(honig::EmailStr::try_from("ann").is_err());
+    assert!(EmailStr::try_from("ann").is_err());
     println!("{}", to.as_str());
     // ANCHOR_END: email
     assert_eq!(to.as_str().len(), "ann@example.com".len());

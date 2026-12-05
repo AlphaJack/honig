@@ -2,7 +2,7 @@
 
 Build values of the generated types, and see what each type protects you from.
 
-Honig writes one Rust type per schema of your description. [Schema to type](schema-types.md) lists which type each schema becomes. This page shows how to build a value and what the types protect you from.
+Honig writes one Rust type per schema of your description. [Schema to type](schema-types.md) lists which type each schema becomes.
 
 ## Build a struct
 

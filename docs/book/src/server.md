@@ -45,7 +45,7 @@ Rust takes the methods of one trait in one `impl`. For an API with many operatio
 {{#include ../../../tests/e2e/tests/v32_catalog/split.rs:split}}
 ```
 
-honig generates one trait, not one per tag: a tag labels an operation loosely, and an operation may have several or none.
+Honig generates one trait, not one per tag: a tag labels an operation loosely, and an operation may have several or none.
 
 ## Follow a request through the server
 

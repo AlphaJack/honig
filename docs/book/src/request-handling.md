@@ -2,8 +2,6 @@
 
 Find out what the server or the client does on its own in a given case.
 
-What the server and the client do by themselves, step by step and case by case.
-
 ## The steps of a request
 
 {{#include generated/server-steps.md}}

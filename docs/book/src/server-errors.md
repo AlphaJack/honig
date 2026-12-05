@@ -38,11 +38,7 @@ Honig fills an error body only where a standard defines the members: RFC 9457 `a
 
 ## Write `error_response`
 
-The catalog declares its own `Error` with a `message`:
-
-```rust
-{{#include ../../../examples/shop/src/internal.rs:error_response}}
-```
+The catalog declares its own `Error` with a `message`. The tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
 
 `rejection.json(&body)` sends the body as `application/json`. Use a media type that the description declares: a strict client refuses any other.
 
