@@ -2,11 +2,12 @@
 //! JSON, XML, multipart, form and percent encoding, cookies, streams, queries and `uniqueItems`. `codecs` times them
 //! and `scaling` counts how their cost grows.
 
+use honig::__private::InstanceLocation;
+use honig::__private::Violation;
 use honig::Blob;
 use honig::Body;
 use honig::ByteStream;
 use honig::Bytes;
-use honig::InstanceLocation;
 use std::collections::BTreeMap;
 use std::hint::black_box;
 
@@ -243,7 +244,7 @@ fn named_object(size: usize) -> String {
 }
 
 /// The violations of a check, where generated code collects them.
-fn violations() -> Vec<honig::Violation> {
+fn violations() -> Vec<Violation> {
     Vec::new()
 }
 

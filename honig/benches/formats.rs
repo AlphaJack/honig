@@ -2,8 +2,9 @@
 //! contains it. A check costs per value and not per body byte.
 
 use divan::Bencher;
+use honig::__private::InstanceLocation;
 use honig::__private::check_format;
-use honig::{EmailStr, HostnameStr, IdnEmailStr, IdnHostnameStr, InstanceLocation};
+use honig::{EmailStr, HostnameStr, IdnEmailStr, IdnHostnameStr};
 
 fn main() {
     // Without its `honig` feature a format is not checked. Its bench would then time nothing.
