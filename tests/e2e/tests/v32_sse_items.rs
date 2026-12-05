@@ -22,8 +22,8 @@ fn hive(hive: &str, jars: i64) -> types::HiveEvent {
 #[test]
 fn a_non_array_schema_types_each_item() {
     // Compiles only when the bodies are `Items<HiveEvent>` and not `Items<Value>`.
-    let _ = ops::hive_stream::Response::Ok(api::Items::List(vec![hive("a", 1)]));
-    let _ = ops::hive_lines::Response::Ok(api::Items::List(vec![hive("a", 1)]));
+    let _ = ops::hive_stream::Response::Ok(api::Items::from(vec![hive("a", 1)]));
+    let _ = ops::hive_lines::Response::Ok(api::Items::from(vec![hive("a", 1)]));
 }
 
 #[tokio::test]
@@ -82,7 +82,7 @@ impl api::Api for Hives {
     }
     async fn hive_top(&self, _: &api::Context) -> Result<ops::hive_top::Response, api::ApiError> {
         // Three hives where the description allows two: the server sends what its code produces.
-        Ok(ops::hive_top::Response::Ok(api::Items::List(vec![hive("a", 1), hive("b", 2), hive("c", 3)])))
+        Ok(ops::hive_top::Response::Ok(api::Items::from(vec![hive("a", 1), hive("b", 2), hive("c", 3)])))
     }
 }
 
@@ -93,7 +93,7 @@ async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
     let service = api::Server::new(Hives).into_service();
     let client = api::Client::new("", service).unwrap();
     let batch = async |hives: Vec<types::HiveEvent>| {
-        client.hive_batch(ops::hive_batch::Params { body: api::Items::List(hives) }).await
+        client.hive_batch(ops::hive_batch::Params { body: api::Items::from(hives) }).await
     };
     assert!(matches!(batch(vec![hive("a", 1), hive("b", 2)]).await, Ok(ops::hive_batch::Response::NoContent)));
     for (hives, why) in [

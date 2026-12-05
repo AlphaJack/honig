@@ -46,7 +46,7 @@ async fn import(client: &api::Client) -> Result<i32, Box<dyn std::error::Error +
         types::StockLine::builder().sku("ACA-0500").jars(120).build()?,
         types::StockLine::builder().sku("CHE-0250").jars(48).build()?,
     ];
-    let params = ops::import_products::Params::new(api::Items::List(lines));
+    let params = ops::import_products::Params::new(api::Items::from(lines));
     Ok(client.import_products(params).await?.into_result()?.lines)
 }
 // ANCHOR_END: send-items

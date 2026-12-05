@@ -43,11 +43,22 @@ pub enum Streamed<S, R> {
 /// A sequential body (JSON Lines, `json-seq` or SSE): every item in memory or items that arrive or leave one at a
 /// time.
 ///
-/// Clients receive `List` from a method that decodes the whole body. A method that streams yields items as they arrive. Server handlers receive a sequential request
-/// body as `Stream`: an upload of events is never buffered whole. `Items` is a `Stream` of its items. Read them one at a time with
-/// [`Items::recv`].
+/// Build one from a `Vec` with `Items::from`, or from items produced later with [`Items::stream`] and
+/// [`Items::events`]. A client method that decodes the whole body returns a list: [`Items::into_list`] gives it back.
+/// Server handlers receive a sequential request body as it arrives: an upload of events is never buffered whole.
+/// `Items` is a `Stream` of its items. Read them one at a time with [`Items::recv`].
+///
+/// Its variants are private, so a list has one way in:
+///
+/// ```compile_fail
+/// let _ = honig::Items::<u8>::List(vec![1]);
+/// ```
 #[derive(Debug, Clone)]
-pub enum Items<T> {
+pub struct Items<T>(Held<T>);
+
+/// Where the items of [`Items`] are.
+#[derive(Debug, Clone)]
+enum Held<T> {
     /// Every item in memory.
     List(Vec<T>),
     /// Items still to come: a request body the server has not consumed or items that your code produces.
@@ -60,7 +71,7 @@ pub enum Items<T> {
 impl<T> Items<T> {
     /// Returns the items that `items` produces while the body is sent.
     pub fn stream<S: Stream<Item = T> + Send + 'static>(items: S) -> Self {
-        Self::Stream(ItemStream::produced(Box::pin(items)))
+        Self(Held::Stream(ItemStream::produced(Box::pin(items))))
     }
 
     /// Returns the items that `producer` sends while the body is sent: `out.send(item).await` sends one. The producer
@@ -89,14 +100,14 @@ impl<T> Items<T> {
     /// Returns the records that `records` produces while the response is sent: items, events with an `id`, comments and
     /// `retry` fields. An empty comment goes out after each quiet 15 seconds: see [`Items::heartbeat`].
     pub fn events<S: Stream<Item = Sse<T>> + Send + 'static>(records: S) -> Self {
-        Self::Events(ItemStream::with(Inner::Produced { feed: Box::pin(records), heartbeat: Some(HEARTBEAT) }))
+        Self(Held::Events(ItemStream::with(Inner::Produced { feed: Box::pin(records), heartbeat: Some(HEARTBEAT) })))
     }
 
     /// Returns the items if they are in memory.
     pub fn into_list(self) -> Option<Vec<T>> {
-        match self {
-            Self::List(v) => Some(v),
-            Self::Stream(_) | Self::Events(_) => None,
+        match self.0 {
+            Held::List(v) => Some(v),
+            Held::Stream(_) | Held::Events(_) => None,
         }
     }
 }
@@ -131,7 +142,7 @@ impl<T: Send + 'static> Items<T> {
     }
 
     fn set_heartbeat(self, every: Option<Duration>) -> Self {
-        if let Self::Events(records) = &self {
+        if let Held::Events(records) = &self.0 {
             records.heartbeat(|heartbeat| *heartbeat = every);
         }
         self
@@ -139,20 +150,20 @@ impl<T: Send + 'static> Items<T> {
 
     /// Returns `Events` with `f` around the stream that produces them. Other items stay as they are.
     fn map_events(self, f: impl FnOnce(Feed<Sse<T>>) -> Feed<Sse<T>>) -> Self {
-        match self {
-            Self::Events(records) => match records.take_inner() {
+        Self(match self.0 {
+            Held::Events(records) => match records.take_inner() {
                 Some(Inner::Produced { feed, heartbeat }) => {
-                    Self::Events(ItemStream::with(Inner::Produced { feed: f(feed), heartbeat }))
+                    Held::Events(ItemStream::with(Inner::Produced { feed: f(feed), heartbeat }))
                 }
                 other => {
                     if let Some(inner) = other {
                         put_slot(&records.0, inner);
                     }
-                    Self::Events(records)
+                    Held::Events(records)
                 }
             },
-            other @ (Self::List(_) | Self::Stream(_)) => other,
-        }
+            other @ (Held::List(_) | Held::Stream(_)) => other,
+        })
     }
 }
 
@@ -163,15 +174,15 @@ impl<T: DeserializeOwned + Send + 'static> Stream for Items<T> {
     type Item = Result<T, ClientError>;
 
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        let this = self.get_mut();
-        if let Self::List(v) = this {
+        let this = &mut self.get_mut().0;
+        if let Held::List(v) = this {
             let items = futures_util::stream::iter(std::mem::take(v));
-            *this = Self::Stream(ItemStream::produced(Box::pin(items)));
+            *this = Held::Stream(ItemStream::produced(Box::pin(items)));
         }
         match this {
-            Self::List(_) => Poll::Ready(None),
-            Self::Stream(items) => Pin::new(items).poll_next(cx),
-            Self::Events(records) => loop {
+            Held::List(_) => Poll::Ready(None),
+            Held::Stream(items) => Pin::new(items).poll_next(cx),
+            Held::Events(records) => loop {
                 match ready!(records.poll_with(cx, |_, _| Poll::Ready(None))) {
                     Some(Ok(Sse::Item(item) | Sse::Event { item, .. })) => return Poll::Ready(Some(Ok(item))),
                     Some(Ok(Sse::Retry(_) | Sse::Comment(_))) => {}
@@ -197,7 +208,7 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
     /// # Errors
     /// The first item that fails as in the `Stream` of `Items`.
     pub async fn collect(mut self) -> Result<Vec<T>, ClientError> {
-        if let Self::List(v) = self {
+        if let Held::List(v) = self.0 {
             return Ok(v);
         }
         let mut out = vec![];
@@ -213,8 +224,8 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
     /// # Errors
     /// An item of a list does not encode. Or `framing` is `Multipart`, which is only decoded.
     pub fn into_body(self, framing: Framing) -> Result<Body, ClientError> {
-        let items = match self {
-            Self::List(v) => {
+        let items = match self.0 {
+            Held::List(v) => {
                 let body = match framing {
                     Framing::JsonLines => jsonl_encode(&v)?,
                     Framing::JsonSeq => json_seq_encode(&v)?,
@@ -224,7 +235,7 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
                 };
                 return Ok(Body::new(body));
             }
-            Self::Events(records) => {
+            Held::Events(records) => {
                 let beat = records.heartbeat(|heartbeat| *heartbeat).flatten();
                 let stream = records.take_feed().map(|feed| match beat {
                     Some(every) => Box::pin(crate::transport::heartbeat(feed, every, || Sse::Comment(String::new()))),
@@ -233,7 +244,7 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
                 let stream = stream.map(|s| ByteStream::new(Framed::new(s, framing, frame_record::<T>)));
                 return Ok(Body::stream(stream.unwrap_or_default()));
             }
-            Self::Stream(items) => items,
+            Held::Stream(items) => items,
         };
         let stream = match items.take_inner() {
             Some(Inner::Produced { feed, .. }) => ByteStream::new(Framed::new(feed, framing, frame_one::<T>)),
@@ -255,9 +266,9 @@ impl<T: DeserializeOwned> Items<T> {
     /// `body` does not decode.
     pub fn received(body: &[u8], stream: &ByteStream, framing: Framing) -> Result<Self, ClientError> {
         if let Some(source) = stream.take_source() {
-            return Ok(Self::Stream(ItemStream::new(REQUEST, ByteStream::pinned(source), framing)));
+            return Ok(Self(Held::Stream(ItemStream::new(REQUEST, ByteStream::pinned(source), framing))));
         }
-        decode_whole(body, framing).map(Self::List)
+        decode_whole(body, framing).map(|v| Self(Held::List(v)))
     }
 
     /// Checks the sequence against `limits`: a list at once, an arriving one as its items arrive.
@@ -269,12 +280,12 @@ impl<T: DeserializeOwned> Items<T> {
     where
         T: Serialize,
     {
-        Ok(match self {
-            Self::List(items) => Self::List(limit_items(REQUEST, items, limits)?),
-            Self::Stream(items) => Self::Stream(items.limited(limits)),
+        Ok(Self(match self.0 {
+            Held::List(items) => Held::List(limit_items(REQUEST, items, limits)?),
+            Held::Stream(items) => Held::Stream(items.limited(limits)),
             // Items that your code produces are not checked.
-            events @ Self::Events(_) => events,
-        })
+            events @ Held::Events(_) => events,
+        }))
     }
 
     /// Returns [`Items::received`] with the text of the library formats of each item checked first, as `H` says
@@ -290,10 +301,10 @@ impl<T: DeserializeOwned> Items<T> {
         type Validated<T, H> = crate::formats::Validated<T, H>;
         if let Some(source) = stream.take_source() {
             let items = ItemStream::new(REQUEST, ByteStream::pinned(source), framing).validated::<H>();
-            return Ok(Self::Stream(items));
+            return Ok(Self(Held::Stream(items)));
         }
         let items: Vec<Validated<T, H>> = decode_whole(body, framing)?;
-        Ok(Self::List(items.into_iter().map(Validated::into_inner).collect()))
+        Ok(Self(Held::List(items.into_iter().map(Validated::into_inner).collect())))
     }
 }
 
@@ -372,17 +383,17 @@ impl<T> Unpin for Items<T> {}
 
 impl<T> From<Vec<T>> for Items<T> {
     fn from(v: Vec<T>) -> Self {
-        Self::List(v)
+        Self(Held::List(v))
     }
 }
 
 impl<T: PartialEq> PartialEq for Items<T> {
     fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Self::List(a), Self::List(b)) => a == b,
-            (Self::Stream(a), Self::Stream(b)) => a.same(b),
-            (Self::Events(a), Self::Events(b)) => a.same(b),
-            (Self::List(_) | Self::Stream(_) | Self::Events(_), _) => false,
+        match (&self.0, &other.0) {
+            (Held::List(a), Held::List(b)) => a == b,
+            (Held::Stream(a), Held::Stream(b)) => a.same(b),
+            (Held::Events(a), Held::Events(b)) => a.same(b),
+            (Held::List(_) | Held::Stream(_) | Held::Events(_), _) => false,
         }
     }
 }
@@ -1277,7 +1288,7 @@ mod tests {
 
     use futures_util::StreamExt;
 
-    use super::{Framing, ItemStream, Items, backoff};
+    use super::{Framing, Held, ItemStream, Items, backoff};
     use crate::{Body, ByteStream, Bytes};
 
     /// A long item costs `uniqueItems` 16 bytes, and two items match only when their canonical JSON does.
@@ -1297,7 +1308,7 @@ mod tests {
                 out.send(n).await;
             }
         });
-        let Items::Stream(stream) = items else { panic!("not a stream") };
+        let Items(Held::Stream(stream)) = items else { panic!("not a stream") };
         let sent: Vec<u32> = crate::block_on(stream.map(Result::unwrap).collect());
         assert_eq!(sent, [1, 2, 3]);
 
@@ -1308,7 +1319,7 @@ mod tests {
                 out.send(*held).await;
             }
         });
-        let Items::Stream(mut stream) = endless else { panic!("not a stream") };
+        let Items(Held::Stream(mut stream)) = endless else { panic!("not a stream") };
         assert_eq!(crate::block_on(stream.next()).map(Result::unwrap), Some(0));
         drop(stream);
         assert_eq!(Arc::strong_count(&alive), 1, "the producer outlived the body");
@@ -1335,7 +1346,7 @@ mod tests {
             &stream,
             Framing::Sse,
         );
-        let Ok(Items::Stream(mut items)) = items else { panic!("a stream") };
+        let Ok(Items(Held::Stream(mut items))) = items else { panic!("a stream") };
         assert!(crate::block_on(items.next()).is_some_and(|i| i.is_err()));
     }
 
@@ -1356,13 +1367,13 @@ mod tests {
 
     #[test]
     fn items_are_equal_by_list_or_by_stream() {
-        assert_eq!(Items::List(vec![1]), Items::List(vec![1]));
-        assert_ne!(Items::List(vec![1]), Items::List(vec![2]));
+        assert_eq!(Items(Held::List(vec![1])), Items(Held::List(vec![1])));
+        assert_ne!(Items(Held::List(vec![1])), Items(Held::List(vec![2])));
         let stream: ItemStream<i32> = ItemStream::new(Some(200), body("1\n"), Framing::JsonLines);
         let other: ItemStream<i32> = ItemStream::new(Some(200), body("1\n"), Framing::JsonLines);
-        assert_eq!(Items::Stream(stream.clone()), Items::Stream(stream.clone()));
-        assert_ne!(Items::Stream(stream.clone()), Items::Stream(other));
-        assert_ne!(Items::Stream(stream), Items::List(vec![1]));
+        assert_eq!(Items(Held::Stream(stream.clone())), Items(Held::Stream(stream.clone())));
+        assert_ne!(Items(Held::Stream(stream.clone())), Items(Held::Stream(other)));
+        assert_ne!(Items(Held::Stream(stream)), Items(Held::List(vec![1])));
     }
 
     /// Asking a decoding stream for the items of your code gives nothing and leaves the stream as it was.
@@ -1390,7 +1401,7 @@ mod tests {
 
     #[test]
     fn a_list_is_in_memory() {
-        assert_eq!(Items::List(vec![1]).into_list(), Some(vec![1]));
+        assert_eq!(Items(Held::List(vec![1])).into_list(), Some(vec![1]));
     }
 
     /// A `retry` or a comment exists only in `text/event-stream`. Other framings write nothing for it.
@@ -1428,7 +1439,7 @@ mod tests {
         let mut stream: ItemStream<i32> =
             ItemStream::new(Some(200), ByteStream::chunks(futures_util::stream::iter(pieces), None), Framing::Sse);
         assert_eq!(crate::block_on(stream.next()).map(Result::unwrap), Some(1));
-        let body = Items::Stream(stream).into_body(Framing::Sse).unwrap();
+        let body = Items(Held::Stream(stream)).into_body(Framing::Sse).unwrap();
         assert_eq!(crate::block_on(body.collect()).unwrap(), &b"data: 2\n\ndata: 3\n\n"[..]);
     }
 

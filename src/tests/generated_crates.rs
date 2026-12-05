@@ -358,7 +358,7 @@ impl api::Api for Items {
     }
 
     async fn get_log(&self, _: &api::Context) -> Result<ops::get_log::Response, honig::ApiError> {
-        Ok(ops::get_log::Response::Ok(honig::Items::List(vec![])))
+        Ok(ops::get_log::Response::Ok(honig::Items::from(vec![])))
     }
 }
 
@@ -441,7 +441,13 @@ fn the_client_reads_only_what_the_format_allows() {
         let client = api::Client::new("", Answer { content_type: "application/jsonl", location: "/", body }).unwrap();
         honig::block_on(async {
             match client.get_log().await {
-                Ok(honig::Streamed::Ok(items)) => honig::Items::Stream(items).collect().await.is_ok(),
+                Ok(honig::Streamed::Ok(mut items)) => {
+                    let mut decoded = true;
+                    while let Some(item) = items.recv().await {
+                        decoded &= item.is_ok();
+                    }
+                    decoded
+                }
                 _ => false,
             }
         })

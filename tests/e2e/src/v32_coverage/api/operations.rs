@@ -779,7 +779,7 @@ pub mod list_products {
                     ) {
                         self::OkBody::Jsonl(
                             ::honig::__private::jsonl_decode(Some(status), &body)
-                                .map(::honig::Items::List)?,
+                                .map(::honig::Items::from)?,
                         )
                     } else {
                         self::OkBody::Json(
