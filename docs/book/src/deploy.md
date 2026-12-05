@@ -105,3 +105,13 @@ location / {
 ```
 
 The server has no timeout of its own for a body that stops arriving: it waits as long as the client keeps the connection open. `client_body_timeout` closes such an upload in nginx, without a status to the client. The server then logs the request as `400` with an unreadable body.
+
+## Compression
+
+The server neither compresses responses nor inflates requests. tower-http's layers do both, outside the server:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/compression.rs:compression}}
+```
+
+`max_body_bytes` counts the inflated body. A gzip body of a few kilobytes that inflates to 3 MB gets `413` from a server with a limit of 1 MB, so a small compressed request cannot fill the memory of the server.
