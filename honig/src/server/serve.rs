@@ -4,6 +4,7 @@
 
 use std::borrow::Cow;
 use std::future::Future;
+use std::sync::Arc;
 
 use super::event::Event;
 #[cfg(any(test, doc))]
@@ -127,24 +128,24 @@ pub(crate) struct MatchedOperation {
 
 /// What your layers found out about a request on its way to the operation. Generated code passes it through.
 #[derive(Debug)]
-pub struct Call<'r, C, Id> {
-    pub(crate) config: &'r Config<Id>,
+pub struct Call<C, Id> {
+    pub(crate) config: Arc<Config<Id>>,
     pub(crate) operation: Id,
     pub(crate) security: C,
-    pub(crate) event: &'r Event,
+    pub(crate) event: Event,
     pub(crate) matched: MatchedOperation,
 }
 
-impl<'r, C, Id> Call<'r, C, Id> {
+impl<C, Id> Call<C, Id> {
     /// Returns the call with `f` of what the server verified: the generated code makes the `Security` of the operation
     /// of it, or `()` for an operation without `security`.
-    pub fn map<D>(self, f: impl FnOnce(C) -> D) -> Call<'r, D, Id> {
+    pub fn map<D>(self, f: impl FnOnce(C) -> D) -> Call<D, Id> {
         let Self { config, operation, security, event, matched } = self;
         Call { config, operation, security: f(security), event, matched }
     }
 }
 
-impl<C, Id: Copy> Call<'_, C, Id> {
+impl<C, Id: Copy> Call<C, Id> {
     /// Returns the operation that the server routed the request to.
     pub const fn operation(&self) -> Id {
         self.operation
@@ -282,7 +283,7 @@ impl<A: Sync, C: Send + 'static, P: Send, R, Id: Send + Sync> OpSteps<C, Id> for
 /// the error renderer.
 pub async fn serve<C, Id: Operation>(
     routed: Routed<'_>,
-    call: Call<'_, C, Id>,
+    call: Call<C, Id>,
     steps: &dyn OpSteps<C, Id>,
 ) -> Response {
     let Routed { request, caps, raw_query, query } = routed;
@@ -337,7 +338,7 @@ pub async fn serve<C, Id: Operation>(
 /// them the answer is 401.
 pub async fn serve_signed_in<C, Id: Operation>(
     routed: Routed<'_>,
-    call: Call<'_, Option<C>, Id>,
+    call: Call<Option<C>, Id>,
     steps: &dyn OpSteps<C, Id>,
 ) -> Response {
     let Call { config, operation, security, event, matched } = call;

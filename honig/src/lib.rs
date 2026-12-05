@@ -186,7 +186,7 @@ pub mod __private {
     #[cfg(feature = "server")]
     pub use crate::server::serve::*;
     #[cfg(feature = "server")]
-    pub use crate::server::service::{BoxFuture, Operations};
+    pub use crate::server::service::{BoxFuture, Operations, Unwound};
     pub use crate::servers::*;
     pub use crate::source::*;
     pub use crate::status::*;

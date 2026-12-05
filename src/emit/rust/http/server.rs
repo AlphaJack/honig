@@ -493,7 +493,6 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             api: &A,
             routed: ::honig::__private::Routed<'_>,
             call: ::honig::__private::Call<
-                '_,
                 Option<::honig::PassedSecurity<<#routes<A> as ::honig::__private::Operations>::Value>>,
                 #id,
             >,

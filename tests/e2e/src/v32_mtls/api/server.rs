@@ -270,15 +270,14 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
             }
         })
     }
-    fn call<'r>(
-        &'r self,
+    fn call(
+        self: ::std::sync::Arc<Self>,
         req: ::honig::Request,
         call: ::honig::__private::Call<
-            'r,
             Option<::honig::PassedSecurity<SchemeValue<A>>>,
             Operation,
         >,
-    ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
+    ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
             let mut req = req;
             let uri = call.uri().clone();
@@ -303,7 +302,6 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
-        '_,
         Option<
             ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
         >,
@@ -330,7 +328,6 @@ async fn private<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
-        '_,
         Option<
             ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
         >,
@@ -370,7 +367,6 @@ async fn token<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
-        '_,
         Option<
             ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
         >,
@@ -410,7 +406,6 @@ async fn keyed<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
-        '_,
         Option<
             ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
         >,

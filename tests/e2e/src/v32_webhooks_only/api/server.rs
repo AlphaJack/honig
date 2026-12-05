@@ -116,15 +116,14 @@ pub mod webhooks {
         > {
             Box::pin(std::future::ready(Ok(None)))
         }
-        fn call<'r>(
-            &'r self,
+        fn call(
+            self: ::std::sync::Arc<Self>,
             req: ::honig::Request,
             call: ::honig::__private::Call<
-                'r,
                 Option<::honig::PassedSecurity<()>>,
                 Operation,
             >,
-        ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
+        ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
             Box::pin(async move {
                 let api = &*self.api;
                 let mut req = req;
@@ -158,7 +157,6 @@ pub mod webhooks {
         api: &A,
         routed: ::honig::__private::Routed<'_>,
         call: ::honig::__private::Call<
-            '_,
             Option<
                 ::honig::PassedSecurity<
                     <Routes<A> as ::honig::__private::Operations>::Value,
