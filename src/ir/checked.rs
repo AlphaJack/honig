@@ -226,51 +226,17 @@ fn yours(types: &TypeSpace, t: &Ty) -> bool {
 
 /// Does the named type `t` check `json` (the checks of [`Constraints::json_checks`]) itself? A checked type of the same
 /// schema does: a value of it needs them checked no second time.
-pub(crate) fn json_held_by_type(types: &TypeSpace, t: &Ty, json: &Constraints, hops: usize) -> bool {
-    match t {
-        Ty::Option(x) | Ty::Indirect(x) => json_held_by_type(types, x, json, hops),
-        Ty::Named(id) => match &types.get(*id).kind {
-            Kind::Alias(x) if hops < MAX_ALIAS_HOPS => json_held_by_type(types, x, json, hops + 1),
-            Kind::Checked(c) => c.constraints.json_checks() == *json,
-            Kind::Alias(_)
-            | Kind::Const(_)
-            | Kind::StrEnum(_)
-            | Kind::IntEnum(_)
-            | Kind::Struct(_)
-            | Kind::Union(_)
-            | Kind::Newtype(_)
-            | Kind::Pending => false,
-        },
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Decimal
-        | Ty::Decimal128
-        | Ty::String
-        | Ty::Bytes
-        | Ty::Binary
-        | Ty::Format(_)
-        | Ty::Any
-        | Ty::Unit
-        | Ty::Vec(_)
-        | Ty::Array(..)
-        | Ty::Map(_)
-        | Ty::Tuple(_) => false,
+pub(crate) fn json_held_by_type(types: &TypeSpace, t: &Ty, json: &Constraints) -> bool {
+    let t = types.unalias(t);
+    if let Ty::Option(x) | Ty::Indirect(x) = t {
+        return json_held_by_type(types, x, json);
     }
+    matches!(t, Ty::Named(id) if matches!(&types.get(*id).kind, Kind::Checked(c) if c.constraints.json_checks() == *json))
 }
 
 /// Is `t` a Rust tuple, maybe through aliases? It carries the rules of the items of a `prefixItems` tuple in their types.
-pub(crate) fn rust_tuple(types: &TypeSpace, t: &Ty, hops: usize) -> bool {
-    let alias = |id: &TypeId| matches!(&types.get(*id).kind, Kind::Alias(x) if rust_tuple(types, x, hops + 1));
-    matches!(t, Ty::Tuple(_)) || matches!(t, Ty::Named(id) if hops < MAX_ALIAS_HOPS && alias(id))
+pub(crate) fn rust_tuple(types: &TypeSpace, t: &Ty) -> bool {
+    matches!(types.unalias(t), Ty::Tuple(_))
 }
 
 /// Does `c` contain a keyword of one kind that a `serde_json::Value` checks by its kind (`minimum`, `maxLength`,
@@ -300,10 +266,10 @@ pub(crate) fn needs_checks(types: &TypeSpace, t: &Ty, c: &Constraints, hops: usi
     }
     let mut json = c.json_checks();
     // A Rust tuple carries the rules of its items in their types.
-    if rust_tuple(types, t, hops) {
+    if rust_tuple(types, t) {
         json.tuple = None;
     }
-    if !json.is_empty() && !json_held_by_type(types, t, &json, hops) {
+    if !json.is_empty() && !json_held_by_type(types, t, &json) {
         return true;
     }
     let c = &c.without_json();
