@@ -94,6 +94,8 @@ pub async fn password_grant<T: Transport>(
 }
 
 /// Returns a fresh access token from a refresh token (RFC 6749 section 6).
+///
+/// The token keeps `refresh` when the server issues no new one.
 /// Errors: a transport failure or a non-2xx or undecodable token response.
 pub async fn refresh_token<T: Transport>(
     transport: &T,
@@ -103,7 +105,9 @@ pub async fn refresh_token<T: Transport>(
     client_secret: Option<&str>,
 ) -> Result<Token, ClientError> {
     let fields = vec!["grant_type=refresh_token".to_owned(), format!("refresh_token={}", pct(refresh, false))];
-    token_call(transport, token_url, fields, client_id, client_secret).await
+    let mut token = token_call(transport, token_url, fields, client_id, client_secret).await?;
+    token.refresh_token.get_or_insert_with(|| refresh.to_owned());
+    Ok(token)
 }
 
 /// The OS gave no randomness for a PKCE verifier. Its `source` is the error of the OS.
@@ -540,6 +544,35 @@ mod tests {
             *sent.lock().unwrap(),
             [(None, format!("{fields}&client_id=app")), (Some("Basic YXBwOnM=".to_owned()), fields.to_owned())]
         );
+    }
+
+    /// A server that never rotates the refresh token answers each renewal with an access token alone. Each renewal
+    /// sends the refresh token of the sign-in.
+    #[test]
+    fn three_renewals_pass_against_a_server_that_never_rotates_the_refresh_token() {
+        let (transport, sent) = endpoint(200, r#"{"access_token": "at", "expires_in": 0}"#);
+        let transport = std::sync::Arc::new(transport);
+        let renew = move |expiring: Token| {
+            let transport = std::sync::Arc::clone(&transport);
+            async move {
+                let refresh =
+                    expiring.refresh_token.ok_or_else(|| ClientError::MissingCredentials("sign in".into()))?;
+                refresh_token(&*transport, "https://id.example/token", &refresh, "app", None).await
+            }
+        };
+        let signed_in = Token {
+            access_token: "at".into(),
+            token_type: "Bearer".into(),
+            expires_in: Some(0),
+            refresh_token: Some("rt".into()),
+            scope: None,
+        };
+        let source = Refreshing::new(signed_in, renew);
+        for _ in 0..3 {
+            crate::block_on(crate::TokenSource::<()>::token(&source, ())).unwrap();
+        }
+        let form = (None, "grant_type=refresh_token&refresh_token=rt&client_id=app".to_owned());
+        assert_eq!(*sent.lock().unwrap(), [form.clone(), form.clone(), form]);
     }
 
     /// The client credentials grant always authenticates the client by HTTP basic auth.

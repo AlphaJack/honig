@@ -42,7 +42,7 @@ A scheme with scopes has a scope enum, and its functions accept the scopes as th
 
 ## Refresh a token that expires
 
-The setter accepts a token source in place of a token. The client asks the source before each request that needs the scheme, and the source gets the operation. `honig::Refreshing` is one source: it renews the token once it expires, and concurrent requests share one renewal. The [recipe](recipe-oauth.md#refresh-the-token) shows it. Implement `honig::TokenSource<ops::Operation>` for a token of your own, such as one per operation, and pass it as `honig::Credential::source(source)`. The source matches on the operation, so a misspelt or renamed operation does not compile:
+The setter accepts a token source in place of a token. The client asks the source before each request that needs the scheme, and the source gets the operation. `honig::Refreshing` is one source: it renews the token before it expires, and concurrent requests share one renewal. The [recipe](recipe-oauth.md#refresh-the-token) shows it. Implement `honig::TokenSource<ops::Operation>` for a token of your own, such as one per operation, and pass it as `honig::Credential::source(source)`. The source matches on the operation, so a misspelt or renamed operation does not compile:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:token-source}}
