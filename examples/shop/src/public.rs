@@ -46,12 +46,10 @@ pub(crate) struct Promo {
 }
 // ANCHOR_END: accounts
 
-// ANCHOR: stored-account
 pub(crate) struct StoredAccount {
     pub(crate) email: honig::EmailStr,
     pub(crate) password_hash: String,
 }
-// ANCHOR_END: stored-account
 
 /// What the token endpoint accepts in exchange for a token.
 pub(crate) enum Grant {
@@ -87,7 +85,6 @@ fn session_cookie(token: &str, max_age: u32) -> api::SetCookie {
 }
 // ANCHOR_END: session-token
 
-// ANCHOR: password-hash
 /// The Argon2 hash of `password`, computed off the async threads: hashing takes tens of milliseconds.
 async fn hash_password(password: String) -> Result<String, api::ApiError> {
     let hashing = tokio::task::spawn_blocking(move || {
@@ -109,9 +106,7 @@ async fn verify_password(stored: String, password: String) -> Result<bool, api::
 /// The hash that a sign-in with an unknown email checks, so that it takes as long as one with a known email.
 const NO_ACCOUNT: &str =
     "$argon2id$v=19$m=19456,t=2,p=1$oiJd/vpHouh1MfKnvYggYQ$n7pMq+WsKT/OKe8Dc/afBWh5tifaztPk+5fGEAR5vJw";
-// ANCHOR_END: password-hash
 
-// ANCHOR: prices
 /// The price of one jar in euros.
 fn price(sku: &str) -> Option<Decimal> {
     match sku.split('-').next()? {
@@ -133,7 +128,6 @@ fn total(cart: &types::Cart, percent_off: u8) -> Result<honig::DecimalStr, api::
     let total = (total * Decimal::from(100 - percent_off) / Decimal::ONE_HUNDRED).round_dp(2);
     Ok(honig::DecimalStr::try_from(total.to_string())?)
 }
-// ANCHOR_END: prices
 
 /// The page of `/oauth/authorize`. The shopper signs in on it and gives the app the scopes that it asks for.
 const CONSENT_PAGE: &str = "<!doctype html><title>Honey shop</title><p>Sign in to give the app access to your orders.";
@@ -351,7 +345,6 @@ impl api::Api for Shop {
         }))
     }
 
-    // ANCHOR: sign-up
     async fn create_account(
         &self,
         params: ops::create_account::Params,
@@ -372,7 +365,6 @@ impl api::Api for Shop {
         accounts.push(StoredAccount { email: email.clone(), password_hash });
         Ok(ops::create_account::Response::Created(types::Account { id, email }))
     }
-    // ANCHOR_END: sign-up
 
     // ANCHOR: sign-in
     async fn sign_in(
@@ -585,25 +577,13 @@ fn public_product(product: &crate::api::internal::types::Product) -> Result<type
 mod tests {
     use super::*;
 
-    // ANCHOR: deal-price
-    /// What one jar costs with the deal, rounded to the cent.
-    fn deal_price(deal: &types::Deal) -> Result<Decimal, rust_decimal::Error> {
-        let deal = deal.as_ref();
-        let price: Decimal = deal.price.as_str().parse()?;
-        let factor = Decimal::from(100 - deal.percent_off.get()) / Decimal::ONE_HUNDRED;
-        Ok((price * factor).round_dp(2))
-    }
-    // ANCHOR_END: deal-price
-
     const CART: &str = r#"{"items": [{"sku": "ACA-0500", "quantity": 2}, {"sku": "CHE-0250", "quantity": 1}]}"#;
 
     #[test]
-    fn a_total_and_a_deal_lose_no_cent() {
+    fn a_total_loses_no_cent_and_a_price_is_a_decimal() {
         let cart: types::Cart = serde_json::from_str(CART).unwrap();
         assert_eq!(total(&cart, 0).unwrap().as_str(), "25.30");
         assert_eq!(total(&cart, 10).unwrap().as_str(), "22.77");
-        let deal = types::Deal::builder().name("Chestnut honey").price("7.50").percent_off(15).build().unwrap();
-        assert_eq!(deal_price(&deal).unwrap().to_string(), "6.38");
         let refused = serde_json::from_str::<types::Deal>(r#"{"name": "x", "price": "7,50", "percentOff": 10}"#);
         assert!(refused.is_err(), "a price that is no decimal does not decode");
     }

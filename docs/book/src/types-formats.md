@@ -71,6 +71,6 @@ A decimal keeps every digit of a number:
 | `{type: number, format: decimal128}` | `api::Decimal128` | Keeps every digit. Accepts only what IEEE 754 decimal128 represents. |
 | `{type: string, format: decimal128}` | `api::Decimal128Str` | Keeps every digit. Accepts only what IEEE 754 decimal128 represents. |
 
-These types store the digits and do no arithmetic. [Charge exact amounts](recipe-decimal.md) shows how to calculate with them.
+These types store the digits and do no arithmetic.
 
 Next: [unions](types-unions.md).

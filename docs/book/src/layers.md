@@ -68,12 +68,6 @@ OpenAPI can't express a rate limit. Add one with a `FilterLayer` of tower. It ru
 
 The `match` lists every operation, so a new operation stops this code compiling until you decide its cost.
 
-The counts live behind a small trait. Several replicas of the server need a store that they share:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:store}}
-```
-
 ## Write a layer for any API
 
 A layer for several Honig servers can't mention the `ops::Operation` of one API. Make it generic over the `honig::Operation` trait, which every generated enum implements. `name()` gives a label such as `get_product`, and `route()` gives the path template.
@@ -102,11 +96,7 @@ A layer outside the server that fails with an error writes no answer, such as a 
 
 ## Find the client behind a proxy
 
-Behind a reverse proxy every connection comes from the proxy, so `honig::peer` returns the address of the proxy. The proxy writes the address that it saw into `X-Forwarded-For`. A client can send that header too, so only you know which proxies to trust. A layer of yours decides and attaches the address that it found as `honig::ClientAddr`. From then on `peer` returns that address:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:client-addr}}
-```
+Behind a reverse proxy every connection comes from the proxy, so `honig::peer` returns the address of the proxy. The proxy writes the address that it saw into `X-Forwarded-For`. A client can send that header too, so only you know which proxies to trust. A layer of yours decides and inserts the address that it found as a `honig::ClientAddr` extension. From then on `peer` returns that address.
 
 The layer goes outside the server, so the address is there when your `verify_` methods and your operation layers run. Serve the router with `into_make_service_with_connect_info::<SocketAddr>()`, so that each request carries the address of its connection.
 
@@ -114,21 +104,5 @@ The layer goes outside the server, so the address is there when your `verify_` m
 |---|---|
 | From the proxy with `X-Forwarded-For: 1.2.3.4, 203.0.113.7` | `203.0.113.7`. The proxy appended it. `1.2.3.4` is what the client claimed. |
 | From any other address with `X-Forwarded-For: 1.2.3.4` | The address of the connection. The header counts for nothing. |
-
-## Serve a WebSocket
-
-OpenAPI can't describe a WebSocket, so Honig generates nothing for it. Serve it as a plain axum route beside the API. It shares the catalog with your handlers through one `Arc`:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/websocket.rs:websocket}}
-```
-
-## Serve a web app next to the API
-
-A single-page app and its API can share one port. The API answers under its base path, and every other path serves the app. [rust-embed](https://crates.io/crates/rust-embed) compiles the folder of the app into the binary:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:web-app}}
-```
 
 Next: [adapters](adapters.md).

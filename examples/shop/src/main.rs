@@ -7,11 +7,6 @@
 //!    `cargo run -p shop -- add "Acacia honey" --kind jar --sku ACA-0001 --raw`,
 //!    `cargo run -p shop -- list --limit 10` and `cargo run -p shop -- get 0`.
 
-// ANCHOR: allocator
-#[global_allocator]
-static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
-// ANCHOR_END: allocator
-
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
     let stop = async {

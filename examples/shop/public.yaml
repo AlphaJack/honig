@@ -113,7 +113,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/DeviceCode'
   # ANCHOR_END: oauth-server
-  # ANCHOR: sign-up
   /accounts:
     post:
       operationId: createAccount
@@ -134,7 +133,6 @@ paths:
                 $ref: '#/components/schemas/Account'
         '409':
           description: An account has this email already
-  # ANCHOR_END: sign-up
   # ANCHOR: sign-in
   /session:
     post:
@@ -583,12 +581,10 @@ components:
           type: integer
           format: int32
           description: How many jars the order has
-        # ANCHOR: total
         total:
           type: string
           format: decimal
           description: What the shopper paid in euros
-        # ANCHOR_END: total
     OrderStatus:
       type: string
       enum:

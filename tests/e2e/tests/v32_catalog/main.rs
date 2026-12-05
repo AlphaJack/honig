@@ -36,9 +36,7 @@ mod auth;
 mod client;
 mod compression;
 mod cookies;
-mod deploy;
 mod errors;
-mod jwt;
 mod lambda;
 mod layers;
 mod observability;
@@ -49,7 +47,6 @@ mod stub;
 mod uploads;
 mod uploads_early;
 mod webhooks;
-mod websocket;
 
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};
