@@ -211,6 +211,12 @@ pub mod xml_attribute_prefix_and_namespace {
         pub const fn new() -> Self {
             Self { body: None }
         }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::Person>) -> Self {
+            self.body = Some(value.into());
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {

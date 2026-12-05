@@ -300,6 +300,18 @@ pub mod put_blob {
                 body: body.into(),
             }
         }
+        ///Sets `legacy`.
+        #[deprecated]
+        #[allow(
+            clippy::allow_attributes,
+            deprecated,
+            reason = "it sets a deprecated parameter"
+        )]
+        #[must_use]
+        pub fn legacy(mut self, value: impl Into<String>) -> Self {
+            self.legacy = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {
@@ -439,6 +451,63 @@ pub mod list_products {
                 x_trace: None,
                 media: Media::ALL[0],
             }
+        }
+        ///Sets `limit`.
+        #[must_use]
+        pub fn limit(mut self, value: types::ListProductsLimit) -> Self {
+            self.limit = Some(value);
+            self
+        }
+        ///Sets `tags`.
+        #[must_use]
+        pub fn tags(mut self, value: Vec<String>) -> Self {
+            self.tags = Some(value);
+            self
+        }
+        ///Sets `filter`.
+        #[must_use]
+        pub fn filter(
+            mut self,
+            value: std::collections::BTreeMap<String, String>,
+        ) -> Self {
+            self.filter = Some(value);
+            self
+        }
+        ///Sets `session`.
+        #[must_use]
+        pub fn session(mut self, value: impl Into<String>) -> Self {
+            self.session = Some(value.into());
+            self
+        }
+        ///Sets `x_rate`.
+        #[deprecated]
+        #[allow(
+            clippy::allow_attributes,
+            deprecated,
+            reason = "it sets a deprecated parameter"
+        )]
+        #[must_use]
+        pub fn x_rate(mut self, value: impl Into<i64>) -> Self {
+            self.x_rate = Some(value.into());
+            self
+        }
+        ///Sets `empty`.
+        #[must_use]
+        pub fn empty(mut self, value: impl Into<String>) -> Self {
+            self.empty = Some(value.into());
+            self
+        }
+        ///Sets `x_trace`.
+        #[must_use]
+        pub fn x_trace(mut self, value: ::honig::UuidStr) -> Self {
+            self.x_trace = Some(value);
+            self
+        }
+        /// Sets the media type of the body.
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -897,6 +966,18 @@ pub mod create_product {
                 body,
             }
         }
+        ///Sets `x_trace`.
+        #[must_use]
+        pub fn x_trace(mut self, value: ::honig::UuidStr) -> Self {
+            self.x_trace = Some(value);
+            self
+        }
+        ///Sets `meta_x_part`.
+        #[must_use]
+        pub fn meta_x_part(mut self, value: impl Into<String>) -> Self {
+            self.meta_x_part = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {
@@ -1085,6 +1166,21 @@ pub mod search_products {
         pub const fn new() -> Self {
             Self { x_trace: None, body: None }
         }
+        ///Sets `x_trace`.
+        #[must_use]
+        pub fn x_trace(mut self, value: ::honig::UuidStr) -> Self {
+            self.x_trace = Some(value);
+            self
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(
+            mut self,
+            value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
+        ) -> Self {
+            self.body = Some(value.into());
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -1234,6 +1330,12 @@ pub mod copy_products {
         #[must_use]
         pub const fn new() -> Self {
             Self { x_trace: None }
+        }
+        ///Sets `x_trace`.
+        #[must_use]
+        pub fn x_trace(mut self, value: ::honig::UuidStr) -> Self {
+            self.x_trace = Some(value);
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -2230,6 +2332,12 @@ pub mod search {
         pub const fn new() -> Self {
             Self { q: None }
         }
+        ///Sets `q`.
+        #[must_use]
+        pub fn q(mut self, value: types::SearchQ) -> Self {
+            self.q = Some(value);
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -2503,6 +2611,12 @@ pub mod create_receipt {
         pub const fn new() -> Self {
             Self { body: None }
         }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::ReceiptRequest>) -> Self {
+            self.body = Some(value.into());
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -2636,6 +2750,12 @@ pub mod create_tasting {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::TastingRequest>) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -3053,6 +3173,12 @@ pub mod get_stock {
         pub const fn new() -> Self {
             Self { media: Media::ALL[0] }
         }
+        /// Sets the media type of the body.
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3204,6 +3330,12 @@ pub mod get_report {
                 id: id.into(),
                 media: Media::ALL[0],
             }
+        }
+        /// Sets the media type of the body.
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
         }
     }
     pub mod builders {
@@ -3396,6 +3528,18 @@ pub mod get_catalog {
         pub const fn new() -> Self {
             Self { q: None, rating: 4.5f64 }
         }
+        ///Sets `q`.
+        #[must_use]
+        pub fn q(mut self, value: impl Into<String>) -> Self {
+            self.q = Some(value.into());
+            self
+        }
+        ///Sets `rating`.
+        #[must_use]
+        pub fn rating(mut self, value: impl Into<f64>) -> Self {
+            self.rating = value.into();
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -3521,6 +3665,12 @@ pub mod get_catalog_params {
         #[must_use]
         pub const fn new() -> Self {
             Self { q: None }
+        }
+        ///Sets `q`.
+        #[must_use]
+        pub fn q(mut self, value: impl Into<String>) -> Self {
+            self.q = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -4440,6 +4590,12 @@ pub mod new_product {
         pub const fn new() -> Self {
             Self { body: None }
         }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::ProductRequest>) -> Self {
+            self.body = Some(value.into());
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -4511,6 +4667,12 @@ pub mod on_sold {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::ProductRequest>) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);

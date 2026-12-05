@@ -52,7 +52,7 @@ Each method accepts the `Params` struct of its operation. `Params` has one field
 
 An operation without required values has `Params::new()` without arguments.
 
-`Params::new()` leaves each optional parameter unset. Set the ones you need by their field. `listProducts` has two optional parameters. The function accepts the limit as its checked type: the caller parses the number where it enters the program, so the function returns only the error of the call:
+`Params::new()` leaves each optional parameter unset. Each one has a method of its own name that sets it and returns the `Params`. `listProducts` has two optional parameters. The function accepts the limit as its checked type: the caller parses the number where it enters the program, so the function returns only the error of the call:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:params}}

@@ -60,6 +60,36 @@ pub mod list_orders {
                 cursor: None,
             }
         }
+        ///Sets `status`.
+        #[must_use]
+        pub fn status(mut self, value: Vec<types::Status>) -> Self {
+            self.status = Some(value);
+            self
+        }
+        ///Sets `created_after`.
+        #[must_use]
+        pub fn created_after(mut self, value: ::honig::DateTimeStr) -> Self {
+            self.created_after = Some(value);
+            self
+        }
+        ///Sets `limit`.
+        #[must_use]
+        pub fn limit(mut self, value: types::ListOrdersLimit) -> Self {
+            self.limit = value;
+            self
+        }
+        ///Sets `sort`.
+        #[must_use]
+        pub fn sort(mut self, value: types::ListOrdersSort) -> Self {
+            self.sort = value;
+            self
+        }
+        ///Sets `cursor`.
+        #[must_use]
+        pub fn cursor(mut self, value: types::ListOrdersCursor) -> Self {
+            self.cursor = Some(value);
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {

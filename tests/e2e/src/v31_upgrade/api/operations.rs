@@ -24,6 +24,18 @@ pub mod get_file {
                 x_trace: None,
             }
         }
+        ///Sets `filter`.
+        #[must_use]
+        pub fn filter(mut self, value: impl Into<String>) -> Self {
+            self.filter = Some(value.into());
+            self
+        }
+        ///Sets `x_trace`.
+        #[must_use]
+        pub fn x_trace(mut self, value: impl Into<String>) -> Self {
+            self.x_trace = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {
