@@ -115,7 +115,11 @@ impl Client {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/octet-stream")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/octet-stream",
+        )?;
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self
             .credentials
@@ -209,7 +213,11 @@ impl Client {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/octet-stream")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/octet-stream",
+        )?;
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self
             .credentials
@@ -223,7 +231,7 @@ impl Client {
         )?;
         ::honig::__private::at_base(&mut req, &self.base_url)?;
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {
             resp
         } else {
@@ -330,12 +338,12 @@ impl Client {
             )?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["application/jsonl"],
             )?;
@@ -594,12 +602,12 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let again = ::honig::__private::resendable(&req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["text/event-stream"],
             )?;
@@ -703,7 +711,7 @@ impl Client {
         let mut req = ops::move_::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {
             resp
         } else {
@@ -1226,7 +1234,7 @@ impl WebhookClient {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
-            ::honig::Message::set_body(
+            ::honig::__private::Message::set_body(
                 &mut req,
                 "application/json",
                 ::honig::__private::json_encode(body)?,
@@ -1269,7 +1277,7 @@ impl WebhookClient {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
-            ::honig::Message::set_body(
+            ::honig::__private::Message::set_body(
                 &mut req,
                 "application/json",
                 ::honig::__private::json_encode(body)?,

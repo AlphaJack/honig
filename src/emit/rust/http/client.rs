@@ -313,11 +313,11 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
             let (v, a) = (pascal_ident(v), lit(&format!("{chosen}{others}{errors}")));
             quote!(#m::Media::#v => #a,)
         });
-        Some(quote!(::honig::Message::set_header(&mut req, "Accept", match p.media { #(#arms)* })?;))
+        Some(quote!(::honig::__private::Message::set_header(&mut req, "Accept", match p.media { #(#arms)* })?;))
     } else {
         accept(op).map(|a| {
             let a = lit(&a);
-            quote!(::honig::Message::set_header(&mut req, "Accept", #a)?;)
+            quote!(::honig::__private::Message::set_header(&mut req, "Accept", #a)?;)
         })
     };
     let take = params_arg(op).is_some().then(|| take_params(op));
@@ -593,8 +593,8 @@ pub(crate) fn stream_method(
         Some(v) => quote!((#framing) #v),
         None => framing,
     };
-    let ct = (groups.len() > 1).then(|| quote!(let ct = ::honig::Message::content_type(&resp).to_owned();));
-    let media = multipart.then(|| quote!(let media = ::honig::Message::content_type(&resp).to_owned();));
+    let ct = (groups.len() > 1).then(|| quote!(let ct = ::honig::__private::Message::content_type(&resp).to_owned();));
+    let media = multipart.then(|| quote!(let media = ::honig::__private::Message::content_type(&resp).to_owned();));
     let all_media = seq.iter().map(|(_, m, ..)| lit(m));
     // An event stream reconnects with the request that it sent. It is kept before the send.
     let again = seq
@@ -619,12 +619,12 @@ pub(crate) fn stream_method(
         ) -> Result<::honig::Streamed<::honig::ItemStream<#item>, #m::Response>, ::honig::ClientError> {
             #prelude
             #again
-            let resp = ::honig::send_streaming(&self.transport, req).await?;
+            let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
             let status = resp.status().as_u16();
             if status == #code {
                 ::honig::__private::check_response_media(
                     resp.status(),
-                    ::honig::Message::content_type(&resp),
+                    ::honig::__private::Message::content_type(&resp),
                     None,
                     &[#(#all_media),*],
                 )?;
@@ -689,7 +689,7 @@ pub(crate) fn blob_stream_method(
         #deprecated
         pub async fn #f(&self, #server #arg) -> Result<#m::Response, ::honig::ClientError> {
             #prelude
-            let resp = ::honig::send_streaming(&self.transport, req).await?;
+            let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
             let resp = if matches!(resp.status().as_u16(), #(#codes)|*) {
                 resp
             } else {
@@ -733,7 +733,7 @@ fn take_params(op: &Operation) -> TokenStream {
 pub(crate) fn client_headers_and_body(space: &Space<'_>, op: &Operation, m: &TokenStream, bx: &Boxing) -> TokenStream {
     let headers = op.params.iter().filter(|p| p.location == Location::Header).map(|p| {
         let (v, e, wire) = (value_expr(p), param_enc(p), lit(&p.wire));
-        quote!(if let Some(h) = ::honig::__private::encode_header(&#v, #e)? { ::honig::Message::set_header(&mut req, #wire, h)?; })
+        quote!(if let Some(h) = ::honig::__private::encode_header(&#v, #e)? { ::honig::__private::Message::set_header(&mut req, #wire, h)?; })
     });
     let cookie_params: Vec<&Param> = op.params.iter().filter(|p| p.location == Location::Cookie).collect();
     let cookies = (!cookie_params.is_empty()).then(|| {

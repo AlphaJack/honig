@@ -4,7 +4,7 @@ use std::fmt;
 
 use serde_json::{Map, Value};
 
-use crate::{ApiError, ClientError, Message, Response, Violation};
+use crate::{ApiError, ClientError, Response, checks::Violation, message::Message};
 
 /// Request bodies larger than this get `413` from the server adapters
 /// unless the server's `max_body_bytes` says otherwise.

@@ -67,7 +67,11 @@ pub mod hive_stream {
         let path = String::from("/hives/stream");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "text/event-stream",
+        )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -133,7 +137,11 @@ pub mod hive_lines {
         let path = String::from("/hives/lines");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/jsonl")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/jsonl",
+        )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -201,7 +209,11 @@ pub mod hive_updates {
         let path = String::from("/hives/updates");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "text/event-stream",
+        )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -273,7 +285,11 @@ pub mod support_stream {
         let path = String::from("/support/stream");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/event-stream")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "text/event-stream",
+        )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -395,7 +411,11 @@ pub mod hive_top {
         let path = String::from("/hives/top");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/jsonl")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/jsonl",
+        )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;

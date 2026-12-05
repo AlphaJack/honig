@@ -12,7 +12,7 @@ use crate::Request;
 pub fn propagate_trace(req: &mut Request) {
     #[cfg(feature = "tracing-opentelemetry")]
     {
-        use crate::Message as _;
+        use crate::message::Message as _;
         use opentelemetry::trace::TraceContextExt;
         use tracing_opentelemetry::OpenTelemetrySpanExt;
         if req.header("traceparent").is_some() {
@@ -173,6 +173,6 @@ mod tests {
     fn a_request_without_a_current_span_gets_no_header() {
         let mut req = crate::message::new_request("GET", "/products".to_owned(), vec![]).unwrap();
         propagate_trace(&mut req);
-        assert_eq!(crate::Message::header(&req, "traceparent"), None);
+        assert_eq!(crate::message::Message::header(&req, "traceparent"), None);
     }
 }

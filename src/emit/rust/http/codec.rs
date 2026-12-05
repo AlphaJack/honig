@@ -64,7 +64,7 @@ pub(crate) fn encode_body(
 ) -> TokenStream {
     let m = lit(&send_media(c));
     if let Some(bytes) = body_bytes(space, e, c, by_ref) {
-        return quote!(::honig::Message::set_body(&mut #target, #m, #bytes););
+        return quote!(::honig::__private::Message::set_body(&mut #target, #m, #bytes););
     }
     let arg = if by_ref { e.clone() } else { quote!(&#e) };
     match c.kind {
@@ -82,7 +82,7 @@ pub(crate) fn encode_body(
             let headers = if parts { quote!(&[&parts[..], &#transfer[..]].concat()) } else { quote!(&#transfer) };
             quote! {
                 let (ct, bytes) = ::honig::__private::multipart_encode_with(#arg, #types, #headers)?;
-                ::honig::Message::set_body(&mut #target, ct, bytes);
+                ::honig::__private::Message::set_body(&mut #target, ct, bytes);
             }
         }
         MediaKind::Multipart => {
@@ -90,12 +90,12 @@ pub(crate) fn encode_body(
             if parts {
                 quote! {
                     let (ct, bytes) = ::honig::__private::multipart_encode_with(#arg, #types, &parts)?;
-                    ::honig::Message::set_body(&mut #target, ct, bytes);
+                    ::honig::__private::Message::set_body(&mut #target, ct, bytes);
                 }
             } else {
                 quote! {
                     let (ct, bytes) = ::honig::__private::multipart_encode(#arg, #types)?;
-                    ::honig::Message::set_body(&mut #target, ct, bytes);
+                    ::honig::__private::Message::set_body(&mut #target, ct, bytes);
                 }
             }
         }
@@ -103,7 +103,7 @@ pub(crate) fn encode_body(
             let types = part_types(c);
             quote! {
                 let (ct, bytes) = ::honig::__private::mixed_encode(#arg, #m, #types)?;
-                ::honig::Message::set_body(&mut #target, ct, bytes);
+                ::honig::__private::Message::set_body(&mut #target, ct, bytes);
             }
         }
         // What is left is a sequential body sent as it is produced. `body_bytes` handled every other kind.

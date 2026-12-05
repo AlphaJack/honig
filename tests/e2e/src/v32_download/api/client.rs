@@ -58,7 +58,7 @@ impl Client {
         let mut req = ops::get_export::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {
             resp
         } else {
@@ -118,7 +118,7 @@ impl Client {
             )?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {
             resp
         } else {

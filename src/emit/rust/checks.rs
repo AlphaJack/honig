@@ -272,7 +272,7 @@ fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Tok
         let re = pattern_static(pattern);
         let matches = quote!(::honig::__private::pattern_matches(#re, name));
         let refuse =
-            quote!(::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), e.to_string()););
+            quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), e.to_string()););
         // Without `additionalProperties` nothing else happens on a match: one `if` tests both conditions.
         if closed {
             quote! {
@@ -300,7 +300,7 @@ fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Tok
             }
             let other = match extra {
                 None => {
-                    let refuse = quote!(::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), "no value is allowed here"););
+                    let refuse = quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), "no value is allowed here"););
                     if rest.is_empty() { refuse } else { quote!(if #(#rest)&&* { #refuse }) }
                 }
                 Some(n) => {
@@ -309,7 +309,7 @@ fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Tok
                         if #(#rest &&)* let Err(e) = item.decode_ref::<#t>() {
                             ::honig::__private::violation(
                                 out,
-                                &::honig::InstanceLocation::Key(#path, name),
+                                &::honig::__private::InstanceLocation::Key(#path, name),
                                 e.to_string(),
                             );
                         }
@@ -351,13 +351,13 @@ fn unevaluated_checks(
     let (binding, check) = match leftover {
         Leftover::Refused => (
             quote!(name),
-            quote!(::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), "is not allowed (unevaluatedProperties)");),
+            quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), "is not allowed (unevaluatedProperties)");),
         ),
         Leftover::Schema(n) => {
             let t = ty(n);
             (
                 quote!((name, item)),
-                decode_check(&quote!(item), &t, &quote!(&::honig::InstanceLocation::Key(#path, name))),
+                decode_check(&quote!(item), &t, &quote!(&::honig::__private::InstanceLocation::Key(#path, name))),
             )
         }
     };
@@ -394,11 +394,11 @@ fn unevaluated_item_checks(
     let evaluated = evaluated_item_expr(ev, ty, &mut flags);
     let check = match leftover {
         Leftover::Refused => {
-            quote!(::honig::__private::violation(out, &::honig::InstanceLocation::Index(#path, i), "is not allowed (unevaluatedItems)");)
+            quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Index(#path, i), "is not allowed (unevaluatedItems)");)
         }
         Leftover::Schema(n) => {
             let t = ty(n);
-            decode_check(&quote!(item), &t, &quote!(&::honig::InstanceLocation::Index(#path, i)))
+            decode_check(&quote!(item), &t, &quote!(&::honig::__private::InstanceLocation::Index(#path, i)))
         }
     };
     // Only `prefixItems` evaluated: the items after them are the rest.
@@ -636,12 +636,12 @@ fn binary_checks(c: &Constraints, path: &TokenStream, whole: Whole<'_>) -> Token
 
 /// Returns the checks of `c` on `json`, a `&serde_json::Value`, at the root.
 pub(super) fn json_checks(c: &Constraints, json: &TokenStream) -> TokenStream {
-    any_checks(c, json, &quote!(&::honig::InstanceLocation::Root), false)
+    any_checks(c, json, &quote!(&::honig::__private::InstanceLocation::Root), false)
 }
 
 /// Returns `propertyNames` on the name in `name`, at the path of that name.
 fn name_check(names: &Constraints, path: &TokenStream) -> TokenStream {
-    string_checks(names, &quote!(name), &quote!(&::honig::InstanceLocation::Key(#path, name)))
+    string_checks(names, &quote!(name), &quote!(&::honig::__private::InstanceLocation::Key(#path, name)))
 }
 
 /// Returns the keywords of one kind beside an implied shape (`required` beside `properties`, `minimum` beside
@@ -800,7 +800,8 @@ fn item_checks(space: &Space<'_>, x: &Ty, c: &Constraints, value: &TokenStream, 
     let unique = c.unique_items.then(|| quote!(::honig::__private::check_unique(out, #path, #value);));
     let ic = c.item_constraints();
     // The parent path is bound once for every item. The index is `index`: a check of the item's JSON loops over `i`.
-    let item = checks(space, x, &ic, &quote!(v), &quote!(&::honig::InstanceLocation::Index(base, index)), None);
+    let item =
+        checks(space, x, &ic, &quote!(v), &quote!(&::honig::__private::InstanceLocation::Index(base, index)), None);
     let r = receiver(value);
     let each =
         (!item.is_empty()).then(|| quote!({ let base = #path; for (index, v) in #r.iter().enumerate() { #item } }));
@@ -1151,7 +1152,7 @@ fn tuple_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Token
     let Some((prefix, rest)) = &c.tuple else { return TokenStream::new() };
     let decodes = |n: usize, at: &TokenStream| {
         let t = ty(n);
-        decode_check(&quote!(item), &t, &quote!(&::honig::InstanceLocation::Index(#path, #at)))
+        decode_check(&quote!(item), &t, &quote!(&::honig::__private::InstanceLocation::Index(#path, #at)))
     };
     let leading = prefix.iter().enumerate().map(|(i, &n)| {
         let item = if i == 0 { quote!(items.first()) } else { quote!(items.get(#i)) };
@@ -1160,7 +1161,7 @@ fn tuple_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Token
             if let Some(item) = #item
                 && let Err(e) = item.decode_ref::<#t>()
             {
-                ::honig::__private::violation(out, &::honig::InstanceLocation::Index(#path, #i), e.to_string());
+                ::honig::__private::violation(out, &::honig::__private::InstanceLocation::Index(#path, #i), e.to_string());
             }
         }
     });
@@ -1169,7 +1170,7 @@ fn tuple_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Token
         Rest::Any => None,
         Rest::Refused => Some(quote! {
             if items.len() > #len {
-                ::honig::__private::violation(out, &::honig::InstanceLocation::Index(#path, #len), "no value is allowed here");
+                ::honig::__private::violation(out, &::honig::__private::InstanceLocation::Index(#path, #len), "no value is allowed here");
             }
         }),
         Rest::Schema(n) => {
@@ -1278,7 +1279,7 @@ fn names_schema_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path:
         if let Some(object) = json.as_object() {
             for (name, _) in object {
                 if !::honig::__private::Content::Str(name.into()).matches::<#t>() {
-                    ::honig::__private::violation(out, &::honig::InstanceLocation::Key(#path, name), "is not an allowed property name");
+                    ::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), "is not an allowed property name");
                 }
             }
         }

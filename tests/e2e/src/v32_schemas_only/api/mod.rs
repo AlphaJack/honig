@@ -37,7 +37,4 @@ pub mod client;
 pub use client::Client;
 pub mod server;
 pub use server::{Api, Problem};
-pub use ::honig::{
-    ApiError, BuildError, ClientError, InstanceLocation, ServerUrl, Transport, Violation,
-    http,
-};
+pub use ::honig::{ApiError, BuildError, ClientError, ServerUrl, Transport, http};

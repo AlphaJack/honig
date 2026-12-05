@@ -3,7 +3,7 @@
 use serde::de::DeserializeOwned;
 
 use crate::stream::{Reconnect, Reconnected};
-use crate::{ClientError, ItemStream, Message, Request, Transport, stream::Connecting};
+use crate::{ClientError, ItemStream, Request, Transport, message::Message, stream::Connecting};
 
 /// Sends `req` again through `transport` and expects the `status` of the stream.
 struct Resend<Tr> {
@@ -29,7 +29,7 @@ impl<Tr: Transport> Reconnect for Resend<Tr> {
                 Some(Err(e)) => return Reconnected::Fatal(ClientError::Encode(format!("Last-Event-ID: {e}"))),
                 None => {}
             }
-            let resp = match crate::send_streaming(&transport, req).await {
+            let resp = match crate::client::transport::send_streaming(&transport, req).await {
                 Ok(resp) => resp,
                 Err(e) => return Reconnected::Retry(e),
             };

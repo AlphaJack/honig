@@ -497,7 +497,10 @@ pub mod webhooks {
             request: &'r ::honig::Request,
         ) -> ::honig::__private::BoxFuture<
             'r,
-            Result<Option<::honig::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+            Result<
+                Option<::honig::__private::Verified<SchemeValue<A>>>,
+                ::honig::ApiError,
+            >,
         > {
             let api = &*self.api;
             Box::pin(async move {
@@ -507,7 +510,9 @@ pub mod webhooks {
                             api
                                 .verify_bearer(credential, request)
                                 .await?
-                                .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
+                                .map(|v| ::honig::__private::Verified::new(
+                                    SchemeValue::Bearer(v),
+                                )),
                         )
                     }
                     "api_key" => {
@@ -515,7 +520,9 @@ pub mod webhooks {
                             api
                                 .verify_api_key(credential, request)
                                 .await?
-                                .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
+                                .map(|v| ::honig::__private::Verified::new(
+                                    SchemeValue::ApiKey(v),
+                                )),
                         )
                     }
                     "oauth2" => {
@@ -523,7 +530,7 @@ pub mod webhooks {
                             api
                                 .verify_oauth2(credential, request)
                                 .await?
-                                .map(|g| ::honig::Verified {
+                                .map(|g| ::honig::__private::Verified {
                                     value: SchemeValue::Oauth2(g.value),
                                     scopes: g
                                         .scopes
@@ -600,12 +607,12 @@ pub mod webhooks {
         ) -> Result<ops::new_product::Params, ::honig::Reason> {
             let ::honig::__private::Incoming { request: req, body, .. } = incoming;
             ::honig::__private::check_media(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &["application/json"],
             )?;
             Ok(ops::new_product::Params {
                 body: if body.is_empty()
-                    && ::honig::Message::header(req, "content-type").is_none()
+                    && ::honig::__private::Message::header(req, "content-type").is_none()
                 {
                     None
                 } else {
@@ -680,12 +687,12 @@ pub mod webhooks {
         ) -> Result<ops::on_sold::Params, ::honig::Reason> {
             let ::honig::__private::Incoming { request: req, body, .. } = incoming;
             ::honig::__private::check_media(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &["application/json"],
             )?;
             Ok(ops::on_sold::Params {
                 body: if body.is_empty()
-                    && ::honig::Message::header(req, "content-type").is_none()
+                    && ::honig::__private::Message::header(req, "content-type").is_none()
                 {
                     None
                 } else {
@@ -978,7 +985,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -988,7 +995,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::Bearer(v),
+                            )),
                     )
                 }
                 "api_key" => {
@@ -996,7 +1005,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::ApiKey(v),
+                            )),
                     )
                 }
                 "oauth2" => {
@@ -1004,7 +1015,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_oauth2(credential, request)
                             .await?
-                            .map(|g| ::honig::Verified {
+                            .map(|g| ::honig::__private::Verified {
                                 value: SchemeValue::Oauth2(g.value),
                                 scopes: g
                                     .scopes
@@ -1173,7 +1184,7 @@ async fn submit_form<A: Api>(
     ) -> Result<ops::submit_form::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/x-www-form-urlencoded"],
         )?;
         Ok(ops::submit_form::Params {
@@ -1277,7 +1288,7 @@ async fn put_blob<A: Api>(
             ..
         } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/octet-stream"],
         )?;
         Ok(ops::put_blob::Params {
@@ -1304,12 +1315,12 @@ async fn put_blob<A: Api>(
                 &x_size,
                 ::honig::__private::Enc::SIMPLE,
             )? {
-                ::honig::Message::set_header(&mut r, "X-Size", h)?;
+                ::honig::__private::Message::set_header(&mut r, "X-Size", h)?;
             }
             if let Some(h) = ::honig::__private::encode_json_header(
                 &::honig::__private::to_value(&x_quota)?,
             ) {
-                ::honig::Message::set_header(&mut r, "X-Quota", h)?;
+                ::honig::__private::Message::set_header(&mut r, "X-Quota", h)?;
             }
             ::honig::__private::set_blob(&mut r, "application/octet-stream", body);
             r
@@ -1406,7 +1417,7 @@ async fn list_products<A: Api>(
             )?,
             session: ::honig::__private::from_text(
                 ::honig::__private::cookie_text(
-                    ::honig::Message::header(req, "cookie").as_deref(),
+                    ::honig::__private::Message::header(req, "cookie").as_deref(),
                     "session",
                     "/cookie/session",
                     ::honig::__private::Style::Cookie,
@@ -1452,17 +1463,17 @@ async fn list_products<A: Api>(
                         &x_next,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "X-Next", h)?;
+                        ::honig::__private::Message::set_header(&mut r, "X-Next", h)?;
                     }
                     if let Some(h) = ::honig::__private::encode_header(
                         &x_total,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "X-Total", h)?;
+                        ::honig::__private::Message::set_header(&mut r, "X-Total", h)?;
                     }
                     match body {
                         ops::list_products::OkBody::Json(b) => {
-                            ::honig::Message::set_body(
+                            ::honig::__private::Message::set_body(
                                 &mut r,
                                 "application/json",
                                 ::honig::__private::json_encode(&b)?,
@@ -1555,7 +1566,7 @@ async fn create_product<A: Api>(
     ) -> Result<ops::create_product::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json", "multipart/form-data", "multipart/mixed"],
         )?;
         Ok(ops::create_product::Params {
@@ -1567,7 +1578,7 @@ async fn create_product<A: Api>(
             meta_x_part: ::honig::__private::from_param(
                 ::honig::__private::decode_header(
                     ::honig::__private::part_header(
-                            ::honig::Message::content_type(req),
+                            ::honig::__private::Message::content_type(req),
                             &body,
                             "meta",
                             "X-Part",
@@ -1581,31 +1592,31 @@ async fn create_product<A: Api>(
                 "/body/meta/X-Part",
             )?,
             body: if ::honig::__private::media_matches(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 "application/json",
             ) {
                 ops::create_product::Body::Json(
                     ::honig::__private::json_decode(None, &body)?,
                 )
             } else if ::honig::__private::media_matches(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 "multipart/form-data",
             ) {
                 ops::create_product::Body::FormData(
                     ::honig::__private::multipart_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                     )?,
                 )
             } else if ::honig::__private::media_matches(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 "multipart/mixed",
             ) {
                 ops::create_product::Body::Mixed(
                     ::honig::__private::mixed_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                         None,
                     )?,
@@ -1669,7 +1680,7 @@ async fn search_products<A: Api>(
     ) -> Result<ops::search_products::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::search_products::Params {
@@ -1679,7 +1690,7 @@ async fn search_products<A: Api>(
                 "/header/X-Trace",
             )?,
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
@@ -2549,12 +2560,12 @@ async fn create_receipt<A: Api>(
     ) -> Result<ops::create_receipt::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::create_receipt::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
@@ -2638,12 +2649,12 @@ async fn create_tasting<A: Api>(
     ) -> Result<ops::create_tasting::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::create_tasting::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
@@ -2895,14 +2906,14 @@ async fn get_stock<A: Api>(
             let mut r = ::honig::__private::new_response(200);
             match media {
                 1 => {
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "text/json",
                         ::honig::__private::json_encode_unchecked(body)?,
                     );
                 }
                 _ => {
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(body)?,
@@ -2992,14 +3003,14 @@ async fn get_report<A: Api>(
                     let mut r = ::honig::__private::new_response(200);
                     match &**body {
                         ops::get_report::OkBody::Json(b) => {
-                            ::honig::Message::set_body(
+                            ::honig::__private::Message::set_body(
                                 &mut r,
                                 "application/json",
                                 ::honig::__private::json_encode_unchecked(b)?,
                             );
                         }
                         ops::get_report::OkBody::HalJson(b) => {
-                            ::honig::Message::set_body(
+                            ::honig::__private::Message::set_body(
                                 &mut r,
                                 "application/hal+json",
                                 ::honig::__private::json_encode_unchecked(b)?,
@@ -3440,7 +3451,7 @@ async fn add_note<A: Api>(
     ) -> Result<ops::add_note::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::add_note::Params {
@@ -3457,7 +3468,7 @@ async fn add_note<A: Api>(
                 &x_count,
                 ::honig::__private::Enc::SIMPLE,
             )? {
-                ::honig::Message::set_header(&mut r, "X-Count", h)?;
+                ::honig::__private::Message::set_header(&mut r, "X-Count", h)?;
             }
             if let Some(h) = ::honig::__private::encode_header(
                 &x_tags,
@@ -3467,9 +3478,9 @@ async fn add_note<A: Api>(
                     allow_reserved: false,
                 },
             )? {
-                ::honig::Message::set_header(&mut r, "X-Tags", h)?;
+                ::honig::__private::Message::set_header(&mut r, "X-Tags", h)?;
             }
-            ::honig::Message::set_body(
+            ::honig::__private::Message::set_body(
                 &mut r,
                 "application/json",
                 ::honig::__private::json_encode(body)?,

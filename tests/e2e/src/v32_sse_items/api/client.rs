@@ -51,12 +51,12 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let again = ::honig::__private::resendable(&req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["text/event-stream"],
             )?;
@@ -100,12 +100,12 @@ impl Client {
         let mut req = ops::hive_lines::encode_request(&self.base_url, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["application/jsonl"],
             )?;
@@ -153,12 +153,12 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let again = ::honig::__private::resendable(&req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["text/event-stream"],
             )?;
@@ -203,12 +203,12 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let again = ::honig::__private::resendable(&req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["text/event-stream"],
             )?;
@@ -288,12 +288,12 @@ impl Client {
         let mut req = ops::hive_top::encode_request(&self.base_url, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["application/jsonl"],
             )?;

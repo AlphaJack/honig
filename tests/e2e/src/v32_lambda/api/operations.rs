@@ -123,12 +123,12 @@ pub mod get_item {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         if let Some(h) = ::honig::__private::encode_header(
             &p.x_trace,
             ::honig::__private::Enc::SIMPLE,
         )? {
-            ::honig::Message::set_header(&mut req, "X-Trace", h)?;
+            ::honig::__private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         let mut cookies: Vec<String> = Vec::new();
         ::honig::__private::encode_cookie(

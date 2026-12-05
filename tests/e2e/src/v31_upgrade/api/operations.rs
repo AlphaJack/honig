@@ -118,12 +118,12 @@ pub mod get_file {
             },
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         if let Some(h) = ::honig::__private::encode_header(
             &p.x_trace,
             ::honig::__private::Enc::SIMPLE,
         )? {
-            ::honig::Message::set_header(&mut req, "X-Trace", h)?;
+            ::honig::__private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;

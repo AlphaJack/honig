@@ -17,12 +17,12 @@ impl Note {
 impl TryFrom<String> for Note {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_pattern(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
                         r"^[^\000-\037]+$",
@@ -117,7 +117,7 @@ impl Vehicle {
         value: VehicleVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             {
@@ -128,7 +128,7 @@ impl Vehicle {
                 if hits != 1 {
                     ::honig::__private::violation(
                         out,
-                        &::honig::InstanceLocation::Root,
+                        &::honig::__private::InstanceLocation::Root,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -243,12 +243,12 @@ impl MoneyCurrency {
 impl TryFrom<String> for MoneyCurrency {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_pattern(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
                         "^[A-Z]{3}$",
@@ -270,13 +270,13 @@ pub struct CustomerName(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CustomerName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             let n = (value.as_str()).chars().count();
             ::honig::__private::check_len(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 n,
                 Some(1),
                 None,
@@ -302,13 +302,13 @@ pub struct CardLast4(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CardLast4 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             let n = (value.as_str()).chars().count();
             ::honig::__private::check_len(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 n,
                 Some(4),
                 Some(4),
@@ -440,12 +440,12 @@ pub struct ListOrdersLimit(pub(super) i32);
 impl TryFrom<i32> for ListOrdersLimit {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_range(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 value,
                 ::honig::__private::Bounds {
                     min: Some(1),
@@ -481,12 +481,12 @@ impl ListOrdersCursor {
 impl TryFrom<String> for ListOrdersCursor {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_pattern(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
                         "^[A-Za-z0-9_-]+$",

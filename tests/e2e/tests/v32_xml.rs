@@ -4,11 +4,11 @@
 mod support;
 
 use e2e::v32_xml::api::{self, operations as ops, types};
+use honig::__private::Message;
 use honig::__private::new_response;
 use honig::__private::xml_decode;
 use honig::__private::xml_encode;
 use honig::Body;
-use honig::Message;
 use honig::http::HeaderValue;
 use honig::http::Request;
 use std::sync::Arc;

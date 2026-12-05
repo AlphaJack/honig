@@ -92,7 +92,7 @@ impl Delivery {
         value: DeliveryVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             if !matches!(value, DeliveryVariants::Other(_)) {
@@ -104,7 +104,7 @@ impl Delivery {
                     if hits != 1 {
                         ::honig::__private::violation(
                             out,
-                            &::honig::InstanceLocation::Root,
+                            &::honig::__private::InstanceLocation::Root,
                             format!("matches {hits} of `oneOf`, not exactly one"),
                         );
                     }
@@ -212,7 +212,7 @@ impl DeliveryRequest {
         value: DeliveryRequestVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             {
@@ -223,7 +223,7 @@ impl DeliveryRequest {
                 if hits != 1 {
                     ::honig::__private::violation(
                         out,
-                        &::honig::InstanceLocation::Root,
+                        &::honig::__private::InstanceLocation::Root,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }

@@ -493,7 +493,7 @@ pub mod get_item {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -612,7 +612,7 @@ pub mod post_closed {
         let path = String::from("/closed");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
@@ -723,7 +723,7 @@ pub mod optional_body {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
-            ::honig::Message::set_body(
+            ::honig::__private::Message::set_body(
                 &mut req,
                 "application/json",
                 ::honig::__private::json_encode_unchecked(body)?,
@@ -826,7 +826,7 @@ pub mod post_product {
         let path = String::from("/products");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
@@ -932,7 +932,7 @@ pub mod upload {
             &p.body,
             &[("file", "image/png")],
         )?;
-        ::honig::Message::set_body(&mut req, ct, bytes);
+        ::honig::__private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,

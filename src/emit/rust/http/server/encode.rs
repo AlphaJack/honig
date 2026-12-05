@@ -78,7 +78,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
             let (n, wire) = (snake_ident(&h.name), lit(&h.wire));
             if h.wire.eq_ignore_ascii_case("set-cookie") {
                 // One line per cookie (RFC 9110 section 5.3).
-                return quote!(for h in ::honig::__private::encode_header_lines(&#n)? { ::honig::Message::set_header(&mut r, #wire, h)?; });
+                return quote!(for h in ::honig::__private::encode_header_lines(&#n)? { ::honig::__private::Message::set_header(&mut r, #wire, h)?; });
             }
             let value = if h.json {
                 quote!(::honig::__private::encode_json_header(&::honig::__private::to_value(&#n)?))
@@ -88,7 +88,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
                 let e = crate::emit::rust::http::shared::enc(crate::ir::http::Style::Simple, h.explode, false);
                 quote!(::honig::__private::encode_header(&#n, #e)?)
             };
-            quote!(if let Some(h) = #value { ::honig::Message::set_header(&mut r, #wire, h)?; })
+            quote!(if let Some(h) = #value { ::honig::__private::Message::set_header(&mut r, #wire, h)?; })
         });
         let e = body_of(bx.resp[i], carries, r.contents.len());
         let body = (!r.contents.is_empty()).then(|| {

@@ -249,7 +249,7 @@ pub(crate) fn verify_fn(api: &Api, ops: &[&Operation], reach: &TokenStream, valu
             fn verify<'r>(
                 &'r self,
                 #names
-            ) -> ::honig::__private::BoxFuture<'r, Result<Option<::honig::Verified<#value_type>>, ::honig::ApiError>>
+            ) -> ::honig::__private::BoxFuture<'r, Result<Option<::honig::__private::Verified<#value_type>>, ::honig::ApiError>>
         }
     };
     let used = used_schemes(api, ops);
@@ -271,8 +271,8 @@ pub(crate) fn verify_fn(api: &Api, ops: &[&Operation], reach: &TokenStream, valu
         };
         let v = ident(&variant);
         let verified = match scope_enum(api, scheme) {
-            None => quote!(#call.map(|v| ::honig::Verified::new(#values::#v(v)))),
-            Some(scope) => quote!(#call.map(|g| ::honig::Verified {
+            None => quote!(#call.map(|v| ::honig::__private::Verified::new(#values::#v(v)))),
+            Some(scope) => quote!(#call.map(|g| ::honig::__private::Verified {
                 value: #values::#v(g.value),
                 scopes: g.scopes.into_iter().map(#scope::as_str).collect(),
             })),

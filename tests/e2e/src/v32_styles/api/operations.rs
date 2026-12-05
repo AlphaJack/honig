@@ -2423,7 +2423,7 @@ pub mod header_fa {
             &p.color,
             ::honig::__private::Enc::SIMPLE,
         )? {
-            ::honig::Message::set_header(&mut req, "color", h)?;
+            ::honig::__private::Message::set_header(&mut req, "color", h)?;
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -2520,7 +2520,7 @@ pub mod header_fo {
             &p.color,
             ::honig::__private::Enc::SIMPLE,
         )? {
-            ::honig::Message::set_header(&mut req, "color", h)?;
+            ::honig::__private::Message::set_header(&mut req, "color", h)?;
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -2621,7 +2621,7 @@ pub mod header_ta {
                 allow_reserved: false,
             },
         )? {
-            ::honig::Message::set_header(&mut req, "color", h)?;
+            ::honig::__private::Message::set_header(&mut req, "color", h)?;
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -2722,7 +2722,7 @@ pub mod header_to {
                 allow_reserved: false,
             },
         )? {
-            ::honig::Message::set_header(&mut req, "color", h)?;
+            ::honig::__private::Message::set_header(&mut req, "color", h)?;
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;

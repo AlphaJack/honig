@@ -145,12 +145,12 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let again = ::honig::__private::resendable(&req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["text/event-stream"],
             )?;
@@ -256,7 +256,7 @@ impl Client {
             )?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {
             resp
         } else {
@@ -329,7 +329,7 @@ impl Client {
             &p.if_match,
             ::honig::__private::Enc::SIMPLE,
         )? {
-            ::honig::Message::set_header(&mut req, "If-Match", h)?;
+            ::honig::__private::Message::set_header(&mut req, "If-Match", h)?;
         }
         ::honig::__private::set_blob_in(&mut req, "image/*", p.body);
         let credentials = self
@@ -368,7 +368,7 @@ impl Client {
         let path = String::from("/products/import");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::__private::set_items(
             &mut req,
             "application/jsonl",
@@ -585,7 +585,7 @@ impl WebhookClient {
         let path = url.to_owned();
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,

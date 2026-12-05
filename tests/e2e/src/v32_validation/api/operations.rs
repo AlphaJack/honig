@@ -72,7 +72,7 @@ pub mod get_mode {
         let path = String::from("/mode");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -266,7 +266,7 @@ pub mod create_customer {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(
+        ::honig::__private::Message::set_header(
             &mut req,
             "Accept",
             "application/json, application/problem+json",
@@ -275,9 +275,9 @@ pub mod create_customer {
             &p.x_team,
             ::honig::__private::Enc::SIMPLE,
         )? {
-            ::honig::Message::set_header(&mut req, "X-Team", h)?;
+            ::honig::__private::Message::set_header(&mut req, "X-Team", h)?;
         }
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode(&p.body)?,
@@ -427,8 +427,12 @@ pub mod create_shipment {
         let path = String::from("/shipments");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/problem+json")?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/problem+json",
+        )?;
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode(&p.body)?,
@@ -544,8 +548,8 @@ pub mod login {
         let path = String::from("/logins");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
@@ -651,14 +655,14 @@ pub mod add_customer {
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         match &p.body {
             self::Body::Json(b) => {
-                ::honig::Message::set_body(
+                ::honig::__private::Message::set_body(
                     &mut req,
                     "application/json",
                     ::honig::__private::json_encode(b)?,
                 );
             }
             self::Body::XWwwFormUrlencoded(b) => {
-                ::honig::Message::set_body(
+                ::honig::__private::Message::set_body(
                     &mut req,
                     "application/x-www-form-urlencoded",
                     ::honig::__private::form_encode(b)?,
@@ -763,21 +767,21 @@ pub mod add_closed {
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         match &p.body {
             self::Body::Json(b) => {
-                ::honig::Message::set_body(
+                ::honig::__private::Message::set_body(
                     &mut req,
                     "application/json",
                     ::honig::__private::json_encode_unchecked(b)?,
                 );
             }
             self::Body::XWwwFormUrlencoded(b) => {
-                ::honig::Message::set_body(
+                ::honig::__private::Message::set_body(
                     &mut req,
                     "application/x-www-form-urlencoded",
                     ::honig::__private::form_encode(b)?,
                 );
             }
             self::Body::Xml(b) => {
-                ::honig::Message::set_body(
+                ::honig::__private::Message::set_body(
                     &mut req,
                     "application/xml",
                     ::honig::__private::xml_encode(b)?,
@@ -889,14 +893,14 @@ pub mod add_badge {
         if let Some(body) = &p.body {
             match body {
                 self::Body::Json(b) => {
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut req,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(b)?,
                     );
                 }
                 self::Body::XWwwFormUrlencoded(b) => {
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut req,
                         "application/x-www-form-urlencoded",
                         ::honig::__private::form_encode(b)?,

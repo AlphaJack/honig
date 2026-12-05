@@ -10,7 +10,7 @@ use crate::auth::{KeyIn, Requirement, Scheme};
 #[cfg(feature = "base64")]
 use crate::base64::base64;
 use crate::transport::{MaybeSend, MaybeSync, Pending};
-use crate::{ClientError, Message, Request, params::pct};
+use crate::{ClientError, Request, message::Message, params::pct};
 
 /// Credentials by scheme name. Basic credentials are `user:password`. `None`: a cookie that the browser or a cookie
 /// store sends itself. `Op` is the generated enum of the operations that the client sends.

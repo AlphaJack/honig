@@ -146,7 +146,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -346,15 +346,19 @@ async fn get_manifest<A: Api>(
                         &etag,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                        ::honig::__private::Message::set_header(&mut r, "ETag", h)?;
                     }
                     if let Some(h) = ::honig::__private::encode_header(
                         &last_modified,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "Last-Modified", h)?;
+                        ::honig::__private::Message::set_header(
+                            &mut r,
+                            "Last-Modified",
+                            h,
+                        )?;
                     }
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(body)?,
@@ -398,7 +402,7 @@ async fn replace_manifest<A: Api>(
     ) -> Result<ops::replace_manifest::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::replace_manifest::Params {

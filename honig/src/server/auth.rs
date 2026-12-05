@@ -202,7 +202,7 @@ mod tests {
     fn request(headers: &[(&'static str, &'static str)]) -> crate::Request {
         let mut r = crate::message::new_request("GET", "/".to_owned(), vec![]).unwrap();
         for (k, v) in headers {
-            crate::Message::set_header(&mut r, k, *v).unwrap();
+            crate::message::Message::set_header(&mut r, k, *v).unwrap();
         }
         r
     }
@@ -243,12 +243,15 @@ mod tests {
         let alts: &[&[Requirement]] = &[&[(KEY, &[])], &[(BASIC, &[])]];
         let basic = format!("Basic {}", crate::base64::base64(b"ann:open sesame"));
         let mut req = request(&[("X-Key", "k1")]);
-        crate::Message::set_header(&mut req, "Authorization", basic).unwrap();
+        crate::message::Message::set_header(&mut req, "Authorization", basic).unwrap();
         let g = check_auth(req.headers(), &[], alts).expect("both present");
         let ctx = Context::new(req, crate::server::serve::TestOp, g);
         assert_eq!(
             ctx.presented(),
-            [crate::Presented::ApiKey("k1"), crate::Presented::Basic { user: "ann", password: "open sesame" }]
+            [
+                crate::auth::Presented::ApiKey("k1"),
+                crate::auth::Presented::Basic { user: "ann", password: "open sesame" }
+            ]
         );
     }
 

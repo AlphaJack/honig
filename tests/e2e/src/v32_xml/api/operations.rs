@@ -111,7 +111,7 @@ pub mod create_shipment {
         let path = String::from("/shipments");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(
+        ::honig::__private::Message::set_header(
             &mut req,
             "Accept",
             match p.media {
@@ -119,7 +119,7 @@ pub mod create_shipment {
                 self::Media::Json => "application/json, application/xml;q=0.9",
             },
         )?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/xml",
             ::honig::__private::xml_encode(&p.body)?,
@@ -232,7 +232,7 @@ pub mod list_parcels {
         let path = String::from("/parcels");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -360,8 +360,8 @@ pub mod label_parcels {
         let path = String::from("/parcels");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/xml",
             ::honig::__private::xml_encode_root(
@@ -576,7 +576,7 @@ pub mod get_shipment {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(
+        ::honig::__private::Message::set_header(
             &mut req,
             "Accept",
             match p.media {

@@ -151,7 +151,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -383,13 +383,13 @@ async fn upload<A: Api>(
     ) -> Result<ops::upload::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::upload::Params {
             body: ::honig::__private::multipart_decode(
                 None,
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &body,
             )?,
         })
@@ -429,12 +429,12 @@ async fn tag<A: Api>(
     ) -> Result<ops::tag::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/x-www-form-urlencoded"],
         )?;
         Ok(ops::tag::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {

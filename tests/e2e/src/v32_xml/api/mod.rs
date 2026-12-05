@@ -39,7 +39,7 @@ pub use server::{Api, Context, OperationRequest, Rejection, Server};
 #[cfg(test)]
 mod documented_examples;
 pub use ::honig::{
-    ApiError, Body, Bytes, ClientError, DecimalStr, ErrorBody, HandlerRequest, Message,
-    Nullable, Operation, PassedSecurity, ProblemSchema, Reason, Request, Response,
-    ServerUrl, Transport, Verified, http, send,
+    ApiError, Body, Bytes, ClientError, DecimalStr, ErrorBody, HandlerRequest, Nullable,
+    Operation, PassedSecurity, ProblemSchema, Reason, Request, Response, ServerUrl,
+    Transport, http, send,
 };

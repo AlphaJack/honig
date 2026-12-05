@@ -60,7 +60,11 @@ impl Client {
         path.push_str("/blob");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/octet-stream")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/octet-stream",
+        )?;
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self.credentials.resolve(&[], ops::Operation::PutBlob).await?;
         ::honig::__private::apply_auth(
@@ -107,7 +111,11 @@ impl Client {
         path.push_str("/blob");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/octet-stream")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "application/octet-stream",
+        )?;
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self.credentials.resolve(&[], ops::Operation::PutBlob).await?;
         ::honig::__private::apply_auth(
@@ -118,7 +126,7 @@ impl Client {
         )?;
         ::honig::__private::at_base(&mut req, &self.base_url)?;
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {
             resp
         } else {

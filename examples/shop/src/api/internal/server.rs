@@ -311,7 +311,10 @@ pub mod webhooks {
             request: &'r ::honig::Request,
         ) -> ::honig::__private::BoxFuture<
             'r,
-            Result<Option<::honig::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+            Result<
+                Option<::honig::__private::Verified<SchemeValue<A>>>,
+                ::honig::ApiError,
+            >,
         > {
             let api = &*self.api;
             Box::pin(async move {
@@ -321,7 +324,7 @@ pub mod webhooks {
                             api
                                 .verify_bearer(credential, request)
                                 .await?
-                                .map(|g| ::honig::Verified {
+                                .map(|g| ::honig::__private::Verified {
                                     value: SchemeValue::Bearer(g.value),
                                     scopes: g
                                         .scopes
@@ -394,7 +397,7 @@ pub mod webhooks {
         ) -> Result<ops::export_ready::Params, ::honig::Reason> {
             let ::honig::__private::Incoming { request: req, body, .. } = incoming;
             ::honig::__private::check_media(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &["application/json"],
             )?;
             Ok(ops::export_ready::Params {
@@ -542,7 +545,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -552,7 +555,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|g| ::honig::Verified {
+                            .map(|g| ::honig::__private::Verified {
                                 value: SchemeValue::Bearer(g.value),
                                 scopes: g
                                     .scopes
@@ -567,7 +570,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_staff(credential, request)
                             .await?
-                            .map(|g| ::honig::Verified {
+                            .map(|g| ::honig::__private::Verified {
                                 value: SchemeValue::Staff(g.value),
                                 scopes: g
                                     .scopes
@@ -582,7 +585,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_warehouse(request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Warehouse(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::Warehouse(v),
+                            )),
                     )
                 }
                 _ => Ok(None),
@@ -707,9 +712,9 @@ async fn list_products<A: Api>(
                         &x_next,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "X-Next", h)?;
+                        ::honig::__private::Message::set_header(&mut r, "X-Next", h)?;
                     }
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(body)?,
@@ -775,7 +780,7 @@ async fn create_product<A: Api>(
     ) -> Result<ops::create_product::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::create_product::Params {
@@ -936,14 +941,14 @@ async fn export_products<A: Api>(
             let mut r = ::honig::__private::new_response(200);
             match body {
                 ops::export_products::OkBody::Json(b) => {
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(&b)?,
                     );
                 }
                 ops::export_products::OkBody::Csv(b) => {
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "text/csv",
                         String::into_bytes(b),
@@ -1093,9 +1098,9 @@ async fn get_product<A: Api>(
                         &etag,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                        ::honig::__private::Message::set_header(&mut r, "ETag", h)?;
                     }
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(body)?,
@@ -1108,7 +1113,7 @@ async fn get_product<A: Api>(
                         &etag,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                        ::honig::__private::Message::set_header(&mut r, "ETag", h)?;
                     }
                     r
                 }
@@ -1267,7 +1272,7 @@ async fn get_product_photo<A: Api>(
                         &etag,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "ETag", h)?;
+                        ::honig::__private::Message::set_header(&mut r, "ETag", h)?;
                     }
                     ::honig::__private::set_blob_in(&mut r, "image/*", body);
                     r
@@ -1326,7 +1331,7 @@ async fn put_product_photo<A: Api>(
     ) -> Result<ops::put_product_photo::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, caps, body, stream, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["image/*"],
         )?;
         Ok(ops::put_product_photo::Params {
@@ -1342,7 +1347,7 @@ async fn put_product_photo<A: Api>(
                 "/header/If-Match",
             )?,
             body: ::honig::Blob::received(body, &stream)
-                .received_as(::honig::Message::content_type(req)),
+                .received_as(::honig::__private::Message::content_type(req)),
         })
     }
     fn to_response(resp: &ops::put_product_photo::Response) -> ::honig::Response {
@@ -1407,7 +1412,7 @@ async fn import_products<A: Api>(
     ) -> Result<ops::import_products::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, stream, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/jsonl"],
         )?;
         Ok(ops::import_products::Params {
@@ -1473,7 +1478,7 @@ async fn put_label<A: Api>(
     ) -> Result<ops::put_label::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::put_label::Params {
@@ -1485,7 +1490,7 @@ async fn put_label<A: Api>(
             )?,
             body: ::honig::__private::multipart_decode(
                 None,
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &body,
             )?,
             part_types: ::honig::PartTypes::new(),
@@ -1542,7 +1547,7 @@ async fn report_stock<A: Api>(
     ) -> Result<ops::report_stock::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::report_stock::Params {

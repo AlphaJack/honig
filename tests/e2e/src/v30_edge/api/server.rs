@@ -136,10 +136,10 @@ const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
     &::honig::ProblemSchema::new(
         "application/problem+json",
         &[
-            ("type", ::honig::ProblemMember::Type),
-            ("title", ::honig::ProblemMember::Title),
-            ("status", ::honig::ProblemMember::Status),
-            ("detail", ::honig::ProblemMember::Detail),
+            ("type", ::honig::__private::ProblemMember::Type),
+            ("title", ::honig::__private::ProblemMember::Title),
+            ("status", ::honig::__private::ProblemMember::Status),
+            ("detail", ::honig::__private::ProblemMember::Detail),
         ],
         true,
     ),
@@ -236,7 +236,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -246,7 +246,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::Bearer(v),
+                            )),
                     )
                 }
                 "api_key" => {
@@ -254,7 +256,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::ApiKey(v),
+                            )),
                     )
                 }
                 "tenant" => {
@@ -262,7 +266,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_tenant(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Tenant(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::Tenant(v),
+                            )),
                     )
                 }
                 _ => Ok(None),
@@ -409,9 +415,13 @@ async fn list_orders<A: Api>(
                         &x_next_cursor,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "X-Next-Cursor", h)?;
+                        ::honig::__private::Message::set_header(
+                            &mut r,
+                            "X-Next-Cursor",
+                            h,
+                        )?;
                     }
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(body)?,
@@ -489,7 +499,7 @@ async fn create_order<A: Api>(
     ) -> Result<ops::create_order::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::create_order::Params {
@@ -607,9 +617,13 @@ async fn get_order<A: Api>(
                         &x_request_id,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "X-Request-Id", h)?;
+                        ::honig::__private::Message::set_header(
+                            &mut r,
+                            "X-Request-Id",
+                            h,
+                        )?;
                     }
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(body)?,
@@ -692,7 +706,7 @@ async fn upload_document<A: Api>(
     ) -> Result<ops::upload_document::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::upload_document::Params {
@@ -704,7 +718,7 @@ async fn upload_document<A: Api>(
             )?,
             body: ::honig::__private::multipart_decode(
                 None,
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &body,
             )?,
         })
@@ -773,7 +787,7 @@ async fn cookie_form_fa<A: Api>(
         Ok(ops::cookie_form_fa::Params {
             color: ::honig::__private::from_param(
                 ::honig::__private::decode_cookie(
-                    ::honig::Message::header(req, "cookie").as_deref(),
+                    ::honig::__private::Message::header(req, "cookie").as_deref(),
                     "color",
                     "/cookie/color",
                     ::honig::__private::Style::Form,
@@ -821,7 +835,7 @@ async fn cookie_form_fo<A: Api>(
         Ok(ops::cookie_form_fo::Params {
             color: ::honig::__private::from_param(
                 ::honig::__private::decode_cookie(
-                    ::honig::Message::header(req, "cookie").as_deref(),
+                    ::honig::__private::Message::header(req, "cookie").as_deref(),
                     "color",
                     "/cookie/color",
                     ::honig::__private::Style::Form,

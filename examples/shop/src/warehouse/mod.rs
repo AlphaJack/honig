@@ -35,6 +35,5 @@ pub mod types;
 pub mod client;
 pub use client::{Client, Credentials};
 pub use ::honig::{
-    Body, BuildError, Bytes, ClientError, InstanceLocation, Message, ServerUrl,
-    Transport, Violation, http, send,
+    Body, BuildError, Bytes, ClientError, ServerUrl, Transport, http, send,
 };

@@ -40,8 +40,7 @@ pub use ::honig::{
     ApiError, Base64Url, Body, BuildError, Bytes, ClientError, DateStr, DateTimeLocalStr,
     DateTimeStr, Decimal, Decimal128, Decimal128Str, DecimalStr, DurationStr, EmailStr,
     FullTime, HandlerRequest, HostnameStr, HttpDateStr, IdnEmailStr, IdnHostnameStr,
-    InstanceLocation, IriReferenceStr, IriStr, JsonPointerStr, Message, Operation,
-    PassedSecurity, ProblemSchema, Reason, RegexStr, RelativeJsonPointerStr, Request,
-    Response, ServerUrl, TimeLocalStr, Transport, UriReferenceStr, UriTemplateStr,
-    UuidStr, Verified, Violation, http, ipnet, send, url,
+    IriReferenceStr, IriStr, JsonPointerStr, Operation, PassedSecurity, ProblemSchema,
+    Reason, RegexStr, RelativeJsonPointerStr, Request, Response, ServerUrl, TimeLocalStr,
+    Transport, UriReferenceStr, UriTemplateStr, UuidStr, http, ipnet, send, url,
 };
