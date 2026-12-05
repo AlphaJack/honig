@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use super::super::rewrite::conditional_union;
 use super::super::{Constraints, Evaluated, EvaluatedItems, Format, JsonKind, Kind, Ty};
+use crate::ir::media::MediaKind;
 use crate::ir::names::{Name, reserved, unique_sorted};
 use crate::json;
 use crate::json::join;
@@ -782,13 +783,12 @@ pub(crate) fn literal_default(s: &Value) -> Option<Value> {
 
 /// Returns a media type whose content is bytes and not text. It is not `text/*`, JSON or XML.
 pub(crate) fn binary_media(media: &str) -> bool {
-    crate::ir::encoding::MediaKind::of(media) == crate::ir::encoding::MediaKind::Bytes
+    MediaKind::of(media) == MediaKind::Bytes
 }
 
 /// Returns `{type: string, contentMediaType: <json>, contentSchema: S}`: S carried as JSON text.
 pub(crate) fn json_string_schema(o: &serde_json::Map<String, Value>) -> Option<&Value> {
-    let media = o.get("contentMediaType")?.as_str()?;
-    let json = media == "application/json" || media.ends_with("+json");
+    let json = MediaKind::of(o.get("contentMediaType")?.as_str()?) == MediaKind::Json;
     (json && o.get("contentEncoding").is_none() && o.get("type").and_then(Value::as_str).is_none_or(|t| t == "string"))
         .then(|| o.get("contentSchema"))
         .flatten()
@@ -894,4 +894,22 @@ pub(super) fn required_only(s: &Value) -> Option<Vec<String>> {
     let o = s.as_object()?;
     let names = o.get("required")?.as_array()?;
     o.keys().all(|k| k == "required" || ANNOTATIONS.contains(&k.as_str())).then(|| json::strings(names))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// A JSON `contentMediaType` is matched as every other media type: without case and parameters, `text/json` too.
+    #[test]
+    fn any_json_content_media_type_carries_its_schema_as_text() {
+        for media in ["application/json", "Application/JSON", "application/json; charset=utf-8", "text/json"] {
+            let schema = json!({"type": "string", "contentMediaType": media, "contentSchema": {"type": "integer"}});
+            assert!(json_string_schema(schema.as_object().unwrap()).is_some(), "{media}");
+        }
+        let schema = json!({"type": "string", "contentMediaType": "application/json-seq", "contentSchema": {}});
+        assert!(json_string_schema(schema.as_object().unwrap()).is_none());
+    }
 }

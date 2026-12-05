@@ -260,10 +260,7 @@ fn form_decode_styles(c: &Content) -> Vec<TokenStream> {
 fn form_types(c: &Content) -> Vec<TokenStream> {
     c.encoding
         .iter()
-        .filter(|(_, ct)| {
-            let m = ct.split([';', ',']).next().unwrap_or("").trim().to_ascii_lowercase();
-            m.ends_with("/xml") || m.ends_with("+xml") || m.ends_with("/json") || m.ends_with("+json")
-        })
+        .filter(|(_, ct)| matches!(MediaKind::of(ct.split(',').next().unwrap_or("")), MediaKind::Json | MediaKind::Xml))
         .map(|(p, ct)| type_pair(p, ct))
         .collect()
 }
