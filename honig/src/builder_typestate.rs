@@ -361,7 +361,12 @@ macro_rules! typestate_builder {
     ) => {
         impl<$($bg,)* $($ag,)*> $builder<$($bg,)* $crate::Unset, $($ag,)*> {
             pub fn $s(self, value: impl Into<$t>) -> $builder<$($bg,)* $crate::Given<$t>, $($ag,)*> {
-                $builder { $($bf: self.$bf,)* $f: $crate::Given::new(value.into()), $($af: self.$af,)* $($of: self.$of,)* }
+                $builder {
+                    $($bf: self.$bf,)*
+                    $f: $crate::Given::new(value.into()),
+                    $($af: self.$af,)*
+                    $($of: self.$of,)*
+                }
             }
         }
     };
