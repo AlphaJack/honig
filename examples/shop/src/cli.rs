@@ -28,7 +28,7 @@ enum Command {
     Serve,
     /// List the products
     List {
-        /// At most this many products (100 at most)
+        /// At most this many products (1 to 100)
         #[arg(long)]
         limit: Option<types::ListProductsLimit>,
     },
@@ -160,7 +160,10 @@ async fn list(
     client: &api::Client,
     limit: Option<types::ListProductsLimit>,
 ) -> Result<Vec<types::Product>, api::ClientError> {
-    let params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
+    let mut params = ops::list_products::Params::new();
+    if let Some(limit) = limit {
+        params.limit = limit;
+    }
     Ok(client.list_products(params).await?.into_result()?.body)
 }
 

@@ -157,7 +157,7 @@ async fn page(
     cursor: String,
 ) -> Result<ops::list_products::Response, api::ClientError> {
     let mut params = ops::list_products::Params::new();
-    params.limit = Some(limit);
+    params.limit = limit;
     params.cursor = Some(cursor);
     match client.list_products(&params).await {
         Err(api::ClientError::Transport(_)) => client.list_products(&params).await,
@@ -381,7 +381,7 @@ async fn remove(client: &api::Client, id: i64) -> Result<bool, api::ClientError>
 #[test]
 fn a_blocking_transport_encodes_and_decodes_without_the_client() {
     let credentials = api::Credentials::new().with_bearer("secret");
-    let params = ops::list_products::Params { limit: None, ..ops::list_products::Params::new() };
+    let params = ops::list_products::Params::new();
     let req = ops::list_products::encode_request("https://shop.example/v1", params, &credentials).unwrap();
     assert_eq!(req.uri(), "https://shop.example/v1/products");
     assert_eq!(req.headers()["authorization"], "Bearer secret");
