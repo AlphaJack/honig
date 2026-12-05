@@ -6,13 +6,13 @@ A server is your type that implements the generated `api::Api` trait, as [Write 
 
 ## Start the server
 
-`api::Server::new(Catalog::default())` builds the server. Two methods serve it:
+`api::Server::new(Catalog::default())` builds the server. One method serves it:
 
 | Method | Result |
 |---|---|
 | `into_service()` | A tower `Service` for hyper and other servers. |
 
-[Adapters](adapters.md) shows both. [Server options](server-options.md) lists the options of the server.
+[Adapters](adapters.md) shows how to serve it with axum and with hyper. [Server options](server-options.md) lists the options of the server.
 
 The server shares your `Api` across requests in an `Arc`. When code outside the server needs the same state, pass an `Arc` and keep a clone: `api::Server::new(Arc::clone(&catalog))`.
 
