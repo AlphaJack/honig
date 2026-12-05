@@ -1161,7 +1161,8 @@ fn tuple_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Token
             if let Some(item) = #item
                 && let Err(e) = item.decode_ref::<#t>()
             {
-                ::honig::__private::violation(out, &::honig::__private::InstanceLocation::Index(#path, #i), e.to_string());
+                let at = ::honig::__private::InstanceLocation::Index(#path, #i);
+                ::honig::__private::violation(out, &at, e.to_string());
             }
         }
     });

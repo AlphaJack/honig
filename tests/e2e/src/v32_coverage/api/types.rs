@@ -7433,26 +7433,20 @@ impl ProductPoint {
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<f64>()
                 {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::__private::InstanceLocation::Index(
-                            &::honig::__private::InstanceLocation::Root,
-                            0,
-                        ),
-                        e.to_string(),
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        0,
                     );
+                    ::honig::__private::violation(out, &at, e.to_string());
                 }
                 if let Some(item) = items.get(1usize)
                     && let Err(e) = item.decode_ref::<f64>()
                 {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::__private::InstanceLocation::Index(
-                            &::honig::__private::InstanceLocation::Root,
-                            1,
-                        ),
-                        e.to_string(),
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        1,
                     );
+                    ::honig::__private::violation(out, &at, e.to_string());
                 }
                 if let Some(items) = json.as_array() {
                     for (i, _) in items.iter().enumerate().skip(2) {
@@ -7516,14 +7510,11 @@ impl CrateArray {
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
                 {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::__private::InstanceLocation::Index(
-                            &::honig::__private::InstanceLocation::Root,
-                            0,
-                        ),
-                        e.to_string(),
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        0,
                     );
+                    ::honig::__private::violation(out, &at, e.to_string());
                 }
             }
         }

@@ -19,14 +19,11 @@ impl Open {
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
                 {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::__private::InstanceLocation::Index(
-                            &::honig::__private::InstanceLocation::Root,
-                            0,
-                        ),
-                        e.to_string(),
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        0,
                     );
+                    ::honig::__private::violation(out, &at, e.to_string());
                 }
             }
         }
