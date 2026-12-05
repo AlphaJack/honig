@@ -6,6 +6,7 @@
 use honig::__private::json_equal;
 use serde_json::Value;
 
+use super::unsatisfiable::{HIGHS, LOWS};
 use crate::diag::Diagnostics;
 use crate::version::Version;
 use crate::walk::{Obj, Visit};
@@ -66,12 +67,12 @@ fn refusals(s: &Obj, default: &Value, refuse: &mut impl FnMut(String)) {
                     super::unsatisfiable::less(b, n) || (exclusive && !super::unsatisfiable::less(n, b))
                 })
             };
-            for (key, exclusive) in [("minimum", false), ("exclusiveMinimum", true)] {
+            for (key, exclusive) in LOWS {
                 if below(key, exclusive) {
                     refuse(format!("is below `{key}`"));
                 }
             }
-            for (key, exclusive) in [("maximum", false), ("exclusiveMaximum", true)] {
+            for (key, exclusive) in HIGHS {
                 if above(key, exclusive) {
                     refuse(format!("is above `{key}`"));
                 }
