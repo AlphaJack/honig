@@ -381,29 +381,42 @@ impl From<ClientError> for Reason {
     }
 }
 
-/// A body or an item still arriving that failed, with the status of its [`Reason`]. So `?` on a chunk or an item that
-/// a handler consumes works.
-impl From<ClientError> for ApiError {
-    fn from(e: ClientError) -> Self {
-        Reason::from(e).into()
+/// `?` on any error of your own code: `500 Internal Server Error`. The span of the request records the message, and
+/// the client gets none of it. A [`BuildError`](crate::BuildError) is `500` with what its schema refuses. A
+/// [`Reason`] or a [`ClientError`] of a body still arriving keeps its status.
+impl<E: std::error::Error + Send + Sync + 'static> From<E> for ApiError {
+    fn from(e: E) -> Self {
+        let mut slot = Some(e);
+        let any: &mut dyn std::any::Any = &mut slot;
+        if let Some(reason) = any.downcast_mut::<Option<Reason>>().and_then(Option::take) {
+            return reason.into_error();
+        }
+        if let Some(client) = any.downcast_mut::<Option<ClientError>>().and_then(Option::take) {
+            return Reason::from(client).into_error();
+        }
+        if let Some(built) = any.downcast_mut::<Option<crate::BuildError>>().and_then(Option::take) {
+            return Self::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, built.to_string());
+        }
+        let cause = slot.map(|e| e.to_string());
+        Self { cause, ..Self::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, "internal error") }
     }
 }
 
-impl From<Reason> for ApiError {
+impl Reason {
     /// Returns the error of your layer or handler as it was. Any other reason with its status and detail.
-    fn from(reason: Reason) -> Self {
-        match reason {
-            Reason::Denied(e) | Reason::Handler(e) => e,
-            other @ (Reason::NotFound
-            | Reason::MethodNotAllowed(_)
-            | Reason::NotAcceptable(_)
-            | Reason::PayloadTooLarge(_)
-            | Reason::UnsupportedMediaType(..)
-            | Reason::Body(_)
-            | Reason::Unreadable(_)
-            | Reason::Invalid(_)
-            | Reason::Unauthorized
-            | Reason::Encode(_)) => Self::detailed(other.status(), other.detail().unwrap_or_default()),
+    pub(crate) fn into_error(self) -> ApiError {
+        match self {
+            Self::Denied(e) | Self::Handler(e) => e,
+            other @ (Self::NotFound
+            | Self::MethodNotAllowed(_)
+            | Self::NotAcceptable(_)
+            | Self::PayloadTooLarge(_)
+            | Self::UnsupportedMediaType(..)
+            | Self::Body(_)
+            | Self::Unreadable(_)
+            | Self::Invalid(_)
+            | Self::Unauthorized
+            | Self::Encode(_)) => ApiError::detailed(other.status(), other.detail().unwrap_or_default()),
         }
     }
 }

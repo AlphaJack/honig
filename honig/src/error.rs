@@ -126,6 +126,8 @@ pub struct ApiError {
     pub body: Option<bytes::Bytes>,
     /// What went wrong when the server made the error itself. The default error response says it.
     pub(crate) detail: Option<String>,
+    /// The message of an error of your own code that `?` converted. The span records it. The client never gets it.
+    pub(crate) cause: Option<String>,
 }
 
 impl ApiError {
@@ -135,12 +137,12 @@ impl ApiError {
     #[must_use]
     pub fn new(status: http::StatusCode, body: &impl ErrorBody) -> Self {
         let body = serde_json::to_vec(&crate::finite::Finite(body)).ok().map(Into::into);
-        Self { status, headers: Box::default(), body, detail: None }
+        Self { status, headers: Box::default(), body, detail: None, cause: None }
     }
 
     /// Creates an error that the server made itself, with what went wrong.
     pub(crate) fn detailed(status: http::StatusCode, detail: impl Into<String>) -> Self {
-        Self { status, headers: Box::default(), body: None, detail: Some(detail.into()) }
+        Self { status, headers: Box::default(), body: None, detail: Some(detail.into()), cause: None }
     }
 
     /// Returns the body as text, else what went wrong.
@@ -172,25 +174,36 @@ impl fmt::Display for ApiError {
     }
 }
 
-impl std::error::Error for ApiError {}
-
-/// The error of a generic tower layer. So `Timeout`, `LoadShed` and `ConcurrencyLimit` fit between routing and the
-/// operations. An [`ApiError`] that a later layer returned passes through as it is. Any other error is
-/// `503 Service Unavailable`, such as a timeout or a shed request.
-impl From<Box<dyn std::error::Error + Send + Sync>> for ApiError {
-    fn from(e: Box<dyn std::error::Error + Send + Sync>) -> Self {
-        match e.downcast::<Self>() {
-            Ok(own) => *own,
-            Err(other) => Self::detailed(http::StatusCode::SERVICE_UNAVAILABLE, other.to_string()),
-        }
+/// An `ApiError` as the error of a generic tower layer, such as the refusal of a `tower::filter::FilterLayer`. It comes
+/// back as it was.
+impl From<ApiError> for Box<dyn std::error::Error + Send + Sync> {
+    fn from(e: ApiError) -> Self {
+        Box::new(Refusal(e))
     }
 }
 
-/// A value that a handler built and that its schema refuses. A handler's inputs are checked already, so the value
-/// came from the server's own data: `500 Internal Server Error`.
-impl From<crate::BuildError> for ApiError {
-    fn from(e: crate::BuildError) -> Self {
-        Self::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
+/// An [`ApiError`] inside a boxed error of tower.
+#[derive(Debug)]
+struct Refusal(ApiError);
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl std::error::Error for Refusal {}
+
+impl ApiError {
+    /// Returns the error of a generic tower layer. So `Timeout`, `LoadShed` and `ConcurrencyLimit` fit between routing
+    /// and the operations. An `ApiError` that a later layer returned passes through as it is. Any other error is
+    /// `503 Service Unavailable`, such as a timeout or a shed request.
+    #[cfg(feature = "server")]
+    pub(crate) fn of_layer(e: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Self {
+        match e.into().downcast::<Refusal>() {
+            Ok(own) => own.0,
+            Err(other) => Self::detailed(http::StatusCode::SERVICE_UNAVAILABLE, other.to_string()),
+        }
     }
 }
 
