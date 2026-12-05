@@ -258,6 +258,12 @@ pub async fn serve<C, Id: Operation>(
             }
         }
     };
+    // 413 before the body is consumed: a declared length past the limit would only arrive to be refused.
+    let declared =
+        request.headers().get(http::header::CONTENT_LENGTH).and_then(|n| n.to_str().ok()?.parse::<usize>().ok());
+    if declared.is_some_and(|n| n > config.max_body_bytes) {
+        return fail(accept_of(request.headers()), Reason::PayloadTooLarge(config.max_body_bytes));
+    }
     // Every body but a binary or sequential one is buffered whole here once your layers let the request through.
     if let Some(unread) = (!op.takes_body).then(|| request.body().chunks().take_source()).flatten() {
         match unread.read_all(config.max_body_bytes).await {
