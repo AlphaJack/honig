@@ -14,6 +14,17 @@ The same handshake verifies client certificates. The verifier accepts a certific
 
 The handshake already checked the signature and the dates. The loop only maps a verified certificate to its subject, here by its SHA-256 digest. It removes the copies of those headers that a client sent, so a client cannot vouch for itself.
 
+## A web app on another site
+
+A web app at `https://app.example.com` that calls the API at `https://api.example.com` signs in with the session cookie. A browser sends that cookie across sites only when both allow it:
+
+- The cookie has `SameSite=None; Secure`. `SameSite=Lax` or `Strict` keeps it to requests from the site of the API.
+- The answer allows credentials for the origin of the web app. `CorsLayer::permissive()` answers `*`, which a browser does not accept with credentials, so list the origins:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/cookies.rs:cors}}
+```
+
 ## nginx in front
 
 nginx ends TLS and passes plain HTTP to the server:
