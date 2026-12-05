@@ -41,7 +41,7 @@ async fn every_product(
     client: &api::Client,
     limit: types::ListProductsLimit,
 ) -> Result<Option<Vec<types::Product>>, api::ClientError> {
-    let mut params = ops::list_products::Params { limit: Some(limit), ..ops::list_products::Params::new() };
+    let mut params = ops::list_products::Params::new().limit(limit);
     let mut products = vec![];
     loop {
         let ops::list_products::Response::Ok { body, x_next } = client.list_products(&params).await? else {
@@ -102,16 +102,13 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
     for name in names {
         create_and_read(&client, types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()))).await.unwrap();
     }
-    let first = client.list_products(ops::list_products::Params {
-        limit: Some(2.try_into().unwrap()),
-        ..ops::list_products::Params::new()
-    });
+    let first = client.list_products(ops::list_products::Params::new().limit(2.try_into().unwrap()));
     let ops::list_products::Response::Ok { body, x_next } = first.await.unwrap() else { panic!("no page") };
     assert_eq!((body.len(), x_next.as_deref()), (2, Some("2")), "the first page and the ID it stops before");
     let every = every_product(&client, 2.try_into().unwrap()).await.unwrap().unwrap();
     let read: Vec<_> = every.iter().map(|product| product.name().as_str()).collect();
     assert_eq!(read, names);
-    let unknown = ops::list_products::Params { cursor: Some("next".to_owned()), ..ops::list_products::Params::new() };
+    let unknown = ops::list_products::Params::new().cursor("next");
     assert!(
         matches!(client.list_products(unknown).await, Ok(ops::list_products::Response::Default { status, .. }) if status.as_u16() == 400)
     );
@@ -160,10 +157,7 @@ async fn a_photo_comes_back_as_it_went_up() {
     let ops::get_product_photo::Response::Ok { body, etag } = got else { panic!("no photo") };
     assert_eq!((body.media(), etag.as_deref()), (Some("image/png"), Some("\"v1\"")));
     assert_eq!(body.collect().await.unwrap(), [0x89, b'P', b'N', b'G']);
-    let stale = ops::put_product_photo::Params {
-        if_match: Some("\"v0\"".to_owned()),
-        ..ops::put_product_photo::Params::new(0, png())
-    };
+    let stale = ops::put_product_photo::Params::new(0, png()).if_match("\"v0\"");
     let refused = client.put_product_photo(stale).await.unwrap();
     assert!(matches!(refused, ops::put_product_photo::Response::PreconditionFailed));
 }

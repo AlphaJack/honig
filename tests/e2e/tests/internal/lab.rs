@@ -28,8 +28,7 @@ async fn lab(req: honig::Request) -> Result<honig::Response, std::convert::Infal
 #[tokio::test]
 async fn a_certificate_download_resumes_with_a_range() {
     let client = api::Client::new("", tower::service_fn(lab)).unwrap();
-    let mut params = ops::get_certificate::Params::new("42".to_owned());
-    params.range = Some("bytes=9-".to_owned());
+    let params = ops::get_certificate::Params::new("42".to_owned()).range("bytes=9-");
     let response = client.get_certificate(params).await.unwrap();
     let ops::get_certificate::Response::PartialContent { body, content_range } = response else { panic!("not 206") };
     assert_eq!(content_range, "bytes 9-31/32");

@@ -116,9 +116,7 @@ async fn product_if_changed(
     id: i64,
     etag: String,
 ) -> Result<ops::get_product::Response, api::ClientError> {
-    let mut params = ops::get_product::Params::new(id);
-    params.if_none_match = Some(etag);
-    client.get_product(params).await
+    client.get_product(ops::get_product::Params::new(id).if_none_match(etag)).await
 }
 // ANCHOR_END: not-modified
 
@@ -156,9 +154,7 @@ async fn page(
     limit: types::ListProductsLimit,
     cursor: String,
 ) -> Result<ops::list_products::Response, api::ClientError> {
-    let mut params = ops::list_products::Params::new();
-    params.limit = Some(limit);
-    params.cursor = Some(cursor);
+    let params = ops::list_products::Params::new().limit(limit).cursor(cursor);
     match client.list_products(&params).await {
         Err(api::ClientError::Transport(_)) => client.list_products(&params).await,
         other => other,
@@ -381,7 +377,7 @@ async fn remove(client: &api::Client, id: i64) -> Result<bool, api::ClientError>
 #[test]
 fn a_blocking_transport_encodes_and_decodes_without_the_client() {
     let credentials = api::Credentials::new().with_bearer("secret");
-    let params = ops::list_products::Params { limit: None, ..ops::list_products::Params::new() };
+    let params = ops::list_products::Params::new();
     let req = ops::list_products::encode_request("https://shop.example/v1", params, &credentials).unwrap();
     assert_eq!(req.uri(), "https://shop.example/v1/products");
     assert_eq!(req.headers()["authorization"], "Bearer secret");

@@ -720,6 +720,7 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
     let constness =
         (!converts && op.params.iter().filter(|p| !is_arg(p)).all(|p| const_default(space, p))).then(|| quote!(const));
     let default = (count == 0).then(|| quote!(::honig::default_from_new!(Params);));
+    let setters = params_setters(space, op);
     quote! {
         impl Params {
             #[must_use]
@@ -727,8 +728,69 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
                 #many
                 Self { #(#inits)* #body_init #part_types_init #media_init }
             }
+            #setters
         }
         #default
+    }
+}
+
+/// Returns a method of `Params` per optional value: each sets it and returns the `Params`.
+fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
+    let setters = op.params.iter().filter(|p| !is_required_param(space, p)).map(|p| {
+        let (n, set) = (snake_ident(&p.name), builder_setter(&p.name));
+        let t = ty(space, p.ty.non_null(), true);
+        let (arg, value) = if converts(space, p.ty.non_null()) { (quote!(impl Into<#t>), quote!(value.into())) } else { (t, quote!(value)) };
+        let value = if p.ty.is_option() { quote!(Some(#value)) } else { value };
+        let doc = format!("Sets `{n}`.");
+        let dep = p.deprecated.then(|| {
+            quote!(#[deprecated] #[allow(clippy::allow_attributes, deprecated, reason = "it sets a deprecated parameter")])
+        });
+        quote! {
+            #[doc = #doc]
+            #dep
+            #[must_use]
+            pub fn #set(mut self, value: #arg) -> Self {
+                self.#n = #value;
+                self
+            }
+        }
+    });
+    let body_setter = op.body.as_ref().filter(|b| !b.required).map(|b| {
+        let t = body_ty(space, &b.contents, "Body");
+        quote! {
+            /// Sets `body`.
+            #[must_use]
+            pub fn body(mut self, value: impl Into<#t>) -> Self {
+                self.body = Some(value.into());
+                self
+            }
+        }
+    });
+    let part_types_setter = chooses_part_types(op).then(|| {
+        quote! {
+            /// Sets the media type of each part.
+            #[must_use]
+            pub fn part_types(mut self, value: ::honig::PartTypes) -> Self {
+                self.part_types = value;
+                self
+            }
+        }
+    });
+    let media_setter = chooses_media(op).then(|| {
+        quote! {
+            /// Sets the media type of the body.
+            #[must_use]
+            pub const fn media(mut self, value: Media) -> Self {
+                self.media = value;
+                self
+            }
+        }
+    });
+    quote! {
+        #(#setters)*
+        #body_setter
+        #part_types_setter
+        #media_setter
     }
 }
 

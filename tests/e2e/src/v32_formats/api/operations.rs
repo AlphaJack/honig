@@ -27,6 +27,24 @@ pub mod get_event {
                 below: None,
             }
         }
+        ///Sets `on`.
+        #[must_use]
+        pub fn on(mut self, value: ::honig::DateStr) -> Self {
+            self.on = Some(value);
+            self
+        }
+        ///Sets `above`.
+        #[must_use]
+        pub fn above(mut self, value: ::honig::Decimal) -> Self {
+            self.above = Some(value);
+            self
+        }
+        ///Sets `below`.
+        #[must_use]
+        pub fn below(mut self, value: ::honig::Decimal128) -> Self {
+            self.below = Some(value);
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {

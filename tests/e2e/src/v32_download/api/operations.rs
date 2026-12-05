@@ -446,6 +446,12 @@ pub mod replace_manifest {
                 body,
             }
         }
+        ///Sets `if_match`.
+        #[must_use]
+        pub fn if_match(mut self, value: impl Into<String>) -> Self {
+            self.if_match = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {

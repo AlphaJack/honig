@@ -36,6 +36,12 @@ pub mod form_with_xml {
         pub const fn new() -> Self {
             Self { body: None }
         }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::FormData>) -> Self {
+            self.body = Some(value.into());
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -153,6 +159,42 @@ pub mod parameter_examples {
                 free_form: None,
                 coordinates: None,
             }
+        }
+        ///Sets `cookie`.
+        #[must_use]
+        pub fn cookie(mut self, value: types::ParameterExamplesCookie) -> Self {
+            self.cookie = Some(value);
+            self
+        }
+        ///Sets `greeting`.
+        #[must_use]
+        pub fn greeting(mut self, value: impl Into<String>) -> Self {
+            self.greeting = Some(value.into());
+            self
+        }
+        ///Sets `thing`.
+        #[must_use]
+        pub fn thing(mut self, value: Vec<String>) -> Self {
+            self.thing = Some(value);
+            self
+        }
+        ///Sets `free_form`.
+        #[must_use]
+        pub fn free_form(
+            mut self,
+            value: std::collections::BTreeMap<String, i64>,
+        ) -> Self {
+            self.free_form = Some(value);
+            self
+        }
+        ///Sets `coordinates`.
+        #[must_use]
+        pub fn coordinates(
+            mut self,
+            value: types::ParameterExamplesCoordinates,
+        ) -> Self {
+            self.coordinates = Some(value);
+            self
         }
     }
     pub mod builders {
@@ -300,6 +342,12 @@ pub mod querystring_form {
         pub const fn new() -> Self {
             Self { metadata: None }
         }
+        ///Sets `metadata`.
+        #[must_use]
+        pub fn metadata(mut self, value: types::QuerystringFormMetadata) -> Self {
+            self.metadata = Some(value);
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -396,6 +444,12 @@ pub mod querystring_json {
         pub const fn new() -> Self {
             Self { json: None }
         }
+        ///Sets `json`.
+        #[must_use]
+        pub fn json(mut self, value: types::QuerystringJsonJson) -> Self {
+            self.json = Some(value);
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -491,6 +545,12 @@ pub mod basic_multipart_form {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::BasicMultipartFormBody>) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -593,6 +653,30 @@ pub mod multipart_form_with_encoding_objects {
                 body: None,
                 part_types: ::honig::PartTypes::new(),
             }
+        }
+        ///Sets `profile_image_x_rate_limit_limit`.
+        #[must_use]
+        pub fn profile_image_x_rate_limit_limit(
+            mut self,
+            value: impl Into<i64>,
+        ) -> Self {
+            self.profile_image_x_rate_limit_limit = Some(value.into());
+            self
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(
+            mut self,
+            value: impl Into<types::MultipartFormWithEncodingObjectsBody>,
+        ) -> Self {
+            self.body = Some(value.into());
+            self
+        }
+        /// Sets the media type of each part.
+        #[must_use]
+        pub fn part_types(mut self, value: ::honig::PartTypes) -> Self {
+            self.part_types = value;
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -711,6 +795,15 @@ pub mod multipart_form_with_multiple_files {
         pub const fn new() -> Self {
             Self { body: None }
         }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(
+            mut self,
+            value: impl Into<types::MultipartFormWithMultipleFilesBody>,
+        ) -> Self {
+            self.body = Some(value.into());
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -804,6 +897,12 @@ pub mod ordered_unnamed_multipart {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<Vec<serde_json::Value>>) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -908,6 +1007,23 @@ pub mod ordered_multipart_with_required_header {
                 body: None,
                 part_types: ::honig::PartTypes::new(),
             }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(
+            mut self,
+            value: impl Into<
+                (String, Vec<types::OrderedMultipartWithRequiredHeaderBodyItem>),
+            >,
+        ) -> Self {
+            self.body = Some(value.into());
+            self
+        }
+        /// Sets the media type of each part.
+        #[must_use]
+        pub fn part_types(mut self, value: ::honig::PartTypes) -> Self {
+            self.part_types = value;
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -1016,6 +1132,12 @@ pub mod nested_multipart_mixed {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(mut self, value: impl Into<Vec<serde_json::Value>>) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -1243,6 +1365,12 @@ pub mod querystring_jsonpath {
         #[must_use]
         pub const fn new() -> Self {
             Self { selector: None }
+        }
+        ///Sets `selector`.
+        #[must_use]
+        pub fn selector(mut self, value: impl Into<String>) -> Self {
+            self.selector = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -1756,6 +1884,12 @@ pub mod log_stream {
         pub const fn new() -> Self {
             Self { media: Media::ALL[0] }
         }
+        /// Sets the media type of the body.
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1863,6 +1997,12 @@ pub mod log_excerpt {
         #[must_use]
         pub const fn new() -> Self {
             Self { media: Media::ALL[0] }
+        }
+        /// Sets the media type of the body.
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
         }
     }
     ::honig::default_from_new!(Params);

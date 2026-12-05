@@ -44,6 +44,12 @@ pub mod create_shipment {
         pub const fn new(body: types::Shipment) -> Self {
             Self { body, media: Media::ALL[0] }
         }
+        /// Sets the media type of the body.
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
+        }
     }
     pub mod builders {
         use super::types;
@@ -464,6 +470,12 @@ pub mod get_shipment {
                 id: id.into(),
                 media: Media::ALL[0],
             }
+        }
+        /// Sets the media type of the body.
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
         }
     }
     pub mod builders {
