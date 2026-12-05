@@ -36,6 +36,20 @@ pub(crate) enum Location {
     Part,
 }
 
+impl Location {
+    /// Returns the location that the `in` value `name` refers to.
+    pub(crate) fn of(name: &str) -> Option<Self> {
+        match name {
+            "path" => Some(Self::Path),
+            "query" => Some(Self::Query),
+            "querystring" => Some(Self::QueryString),
+            "header" => Some(Self::Header),
+            "cookie" => Some(Self::Cookie),
+            _ => None,
+        }
+    }
+}
+
 /// Parameter encoding style.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Style {
@@ -766,13 +780,7 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
     let mut out = vec![];
     for (p, pptr) in raw {
         let wire = p.get("name").and_then(Value::as_str).unwrap_or("param").to_owned();
-        let location = match p.get("in").and_then(Value::as_str) {
-            Some("path") => Location::Path,
-            Some("header") => Location::Header,
-            Some("cookie") => Location::Cookie,
-            Some("querystring") => Location::QueryString,
-            _ => Location::Query,
-        };
+        let location = p.get("in").and_then(Value::as_str).and_then(Location::of).unwrap_or(Location::Query);
         if location == Location::Header && ignored_header(b, &wire, &p, &pptr) {
             continue;
         }
