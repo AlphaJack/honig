@@ -5,6 +5,12 @@ use serde_json::{Number, Value};
 
 use crate::walk::Obj;
 
+/// The lower bounds of a number, each with whether it is exclusive.
+pub(super) const LOWS: [(&str, bool); 2] = [("minimum", false), ("exclusiveMinimum", true)];
+
+/// The upper bounds of a number, each with whether it is exclusive.
+pub(super) const HIGHS: [(&str, bool); 2] = [("maximum", false), ("exclusiveMaximum", true)];
+
 /// Returns (pointer, message) for each schema of `root` that no value of its type meets, where a value must meet it.
 pub(crate) fn found(root: &Value) -> Vec<(String, String)> {
     crate::walk::findings(root, rule).into_iter().filter(|(ptr, _)| must_meet(root, ptr)).collect()
@@ -155,10 +161,8 @@ fn rule(s: &Obj, ptr: &str, out: &mut Vec<(String, String)>) {
     }
     if only(s, &["integer", "number"]) {
         // The lowest bound and the highest: an exclusive one at the same value leaves no number.
-        let lows = [("minimum", false), ("exclusiveMinimum", true)];
-        let highs = [("maximum", false), ("exclusiveMaximum", true)];
-        for (low, low_exclusive) in lows {
-            for (high, high_exclusive) in highs {
+        for (low, low_exclusive) in LOWS {
+            for (high, high_exclusive) in HIGHS {
                 let Some((l, h)) = number(s, low).zip(number(s, high)) else { continue };
                 if less(&h, &l) || (equal(&l, &h) && (low_exclusive || high_exclusive)) {
                     out.push((ptr.to_owned(), format!("`{low}` {l} and `{high}` {h}: no value meets both")));
@@ -169,10 +173,8 @@ fn rule(s: &Obj, ptr: &str, out: &mut Vec<(String, String)>) {
     if only(s, &["integer"]) {
         // The least and the greatest integer that the bounds let through, within the range of the `format`.
         let range = s.get("format").and_then(Value::as_str).and_then(|f| format_range(f).map(|r| (f, r)));
-        let low =
-            [whole(s, "minimum", false, true), whole(s, "exclusiveMinimum", true, true)].into_iter().flatten().max();
-        let high =
-            [whole(s, "maximum", false, false), whole(s, "exclusiveMaximum", true, false)].into_iter().flatten().min();
+        let low = LOWS.into_iter().filter_map(|(key, exclusive)| whole(s, key, exclusive, true)).max();
+        let high = HIGHS.into_iter().filter_map(|(key, exclusive)| whole(s, key, exclusive, false)).min();
         if let Some((format, (lo, hi))) = range
             && (low.is_some_and(|l| l > hi) || high.is_some_and(|h| h < lo))
         {
