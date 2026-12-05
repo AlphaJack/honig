@@ -1,6 +1,7 @@
 //! The type space as the Rust emitter sees it. That is the types of the IR with what only Rust output depends on.
 
 use crate::ir::TypeSpace;
+use crate::ir::types::int_ty;
 use crate::ir::types::{JsonKind, Kind, Ty, TypeId, all_refs, def_types, on_cycle};
 use crate::settings::FormatLibs;
 
@@ -48,14 +49,7 @@ impl<'a> Space<'a> {
             Ty::Indirect(x) => self.is_external(x),
             Ty::Named(id) => self.types.get(*id).rust_type.is_some(),
             Ty::Bool
-            | Ty::I8
-            | Ty::I16
-            | Ty::I32
-            | Ty::I64
-            | Ty::U8
-            | Ty::U16
-            | Ty::U32
-            | Ty::U64
+            | int_ty!()
             | Ty::F32
             | Ty::F64
             | Ty::Decimal

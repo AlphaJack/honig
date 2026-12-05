@@ -26,6 +26,21 @@ pub(crate) const MAX_ALIAS_HOPS: usize = 32;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct TypeId(pub usize);
 
+/// Matches every integer [`Ty`]: a pattern, so a match that lists it stays exhaustive.
+macro_rules! int_ty {
+    () => {
+        $crate::ir::types::Ty::I8
+            | $crate::ir::types::Ty::I16
+            | $crate::ir::types::Ty::I32
+            | $crate::ir::types::Ty::I64
+            | $crate::ir::types::Ty::U8
+            | $crate::ir::types::Ty::U16
+            | $crate::ir::types::Ty::U32
+            | $crate::ir::types::Ty::U64
+    };
+}
+pub(crate) use int_ty;
+
 /// A type expression. It is what a value of a schema contains in terms that every target language can spell.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Ty {

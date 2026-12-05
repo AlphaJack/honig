@@ -6,6 +6,7 @@ use quote::{ToTokens, format_ident, quote};
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::{Space, WORD};
 use crate::ir::names::Name;
+use crate::ir::types::int_ty;
 use crate::ir::types::{Format, Ty, TypeId};
 use crate::settings::FormatLibs;
 
@@ -288,14 +289,7 @@ pub(crate) fn holds(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
             })
         }
         Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
+        | int_ty!()
         | Ty::F32
         | Ty::F64
         | Ty::Decimal

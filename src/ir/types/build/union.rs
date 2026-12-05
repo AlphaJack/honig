@@ -15,6 +15,7 @@ use super::keywords::{
     union_keyword, value_kind,
 };
 use crate::ir::names::{Name, reserved, unique, unique_sorted};
+use crate::ir::types::int_ty;
 use crate::json;
 use crate::json::{escape_token, join};
 
@@ -808,7 +809,7 @@ pub(super) fn is_null_branch(b: &Value) -> bool {
 pub(crate) fn kind_name(ty: &Ty) -> &'static str {
     match ty {
         Ty::Bool => "Bool",
-        Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => "Integer",
+        int_ty!() => "Integer",
         Ty::F32 | Ty::F64 | Ty::Decimal | Ty::Decimal128 => "Number",
         Ty::String => "String",
         Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) => "Array",
@@ -1069,7 +1070,7 @@ impl<'d> Kinds<'d> {
     pub(crate) fn of(&mut self, ty: &Ty) -> JsonKind {
         match ty {
             Ty::Bool => JsonKind::Bool,
-            Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => JsonKind::Integer,
+            int_ty!() => JsonKind::Integer,
             Ty::F32 | Ty::F64 | Ty::Decimal | Ty::Decimal128 => JsonKind::Number,
             Ty::String | Ty::Bytes | Ty::Binary | Ty::Format(_) => JsonKind::String,
             Ty::Any => JsonKind::Any,
@@ -1152,14 +1153,7 @@ impl Builder<'_> {
                 first.parse::<usize>().ok().and_then(|i| items.get(i)).is_some_and(|t| self.pointer_reaches(t, rest))
             }
             Ty::Bool
-            | Ty::I8
-            | Ty::I16
-            | Ty::I32
-            | Ty::I64
-            | Ty::U8
-            | Ty::U16
-            | Ty::U32
-            | Ty::U64
+            | int_ty!()
             | Ty::F32
             | Ty::F64
             | Ty::Decimal

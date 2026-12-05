@@ -8,6 +8,7 @@ use quote::quote;
 use super::defaults::field_default;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, ty, type_ident};
+use crate::ir::types::int_ty;
 use crate::ir::types::{Field, Kind, Struct, Ty, TypeDef, Union, UnionMode};
 
 /// The methods of the traits that a union implements. An inherent method of that name would hide the trait's.
@@ -91,18 +92,7 @@ fn unboxed(t: &Ty) -> &Ty {
 /// Is the generated type of `t` `Copy`: a number, a `bool`, a closed enum, a `const` or a checked number?
 pub(crate) fn is_copy(space: &Space<'_>, t: &Ty) -> bool {
     match space.types.unalias(t) {
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Unit => true,
+        Ty::Bool | int_ty!() | Ty::F32 | Ty::F64 | Ty::Unit => true,
         Ty::Option(t) => is_copy(space, t),
         Ty::Named(id) => {
             let def = space.types.get(*id);
@@ -110,10 +100,7 @@ pub(crate) fn is_copy(space: &Space<'_>, t: &Ty) -> bool {
                 && match &def.kind {
                     Kind::StrEnum(_) => !def.lenient,
                     Kind::IntEnum(_) | Kind::Const(_) => true,
-                    Kind::Checked(c) => matches!(
-                        c.base,
-                        Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 | Ty::F32 | Ty::F64
-                    ),
+                    Kind::Checked(c) => matches!(c.base, int_ty!() | Ty::F32 | Ty::F64),
                     Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Pending => false,
                 }
         }

@@ -13,6 +13,7 @@ use super::{
 };
 use crate::diag::Diagnostics;
 use crate::ir::names::{Name, Reserved, unique, unique_sorted};
+use crate::ir::types::int_ty;
 use crate::json;
 use crate::json::join;
 use crate::json::{Doc, pointer};
@@ -1029,23 +1030,7 @@ impl<'a> Builder<'a> {
                 Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Pending => false,
             };
         }
-        matches!(
-            t,
-            Ty::Bool
-                | Ty::I8
-                | Ty::I16
-                | Ty::I32
-                | Ty::I64
-                | Ty::U8
-                | Ty::U16
-                | Ty::U32
-                | Ty::U64
-                | Ty::F32
-                | Ty::F64
-                | Ty::Decimal
-                | Ty::Decimal128
-                | Ty::String
-        )
+        matches!(t, Ty::Bool | int_ty!() | Ty::F32 | Ty::F64 | Ty::Decimal | Ty::Decimal128 | Ty::String)
     }
 
     fn needs_item(o: &serde_json::Map<String, Value>) -> bool {

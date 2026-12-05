@@ -10,6 +10,7 @@ use super::defaults::field_default;
 use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, type_ident};
+use crate::ir::types::int_ty;
 use crate::ir::types::{EnumValue, JsonKind, Kind, Ty, TypeDef, Union, UnionMode};
 
 /// Adds the enum of the string values of `def`: one variant per value, and a variant for any other value when
@@ -702,14 +703,7 @@ pub(super) fn reads_several_kinds(space: &Space<'_>, t: &Ty, depth: usize) -> bo
             | Kind::Pending => false,
         },
         Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
+        | int_ty!()
         | Ty::F32
         | Ty::F64
         | Ty::String

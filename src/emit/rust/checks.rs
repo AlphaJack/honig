@@ -12,6 +12,7 @@ use serde_json::Number;
 
 use super::syntax::{ident, lit};
 use crate::emit::rust::space::Space;
+use crate::ir::types::int_ty;
 use crate::ir::types::{Branch, Constraints, Evaluated, EvaluatedItems, Kind, Leftover, Rest, Ty};
 
 /// Checks of `value`, an `&Option<t>`. Nested options peel in one pattern
@@ -555,9 +556,7 @@ pub(super) fn checks(
             let checks = string_checks(c, &quote!(text.as_str()), path);
             if checks.is_empty() { checks } else { quote!(let text = ::honig::__private::format_text(#value); #checks) }
         }
-        Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => {
-            integer_checks(t, c, value, path)
-        }
+        int_ty!() => integer_checks(t, c, value, path),
         Ty::F32 | Ty::F64 => float_checks(c, value, path),
         Ty::Decimal => decimal_checks(c, value, path, c.decimal128),
         Ty::Decimal128 => decimal_checks(c, value, path, false),

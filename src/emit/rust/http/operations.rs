@@ -23,6 +23,7 @@ use crate::ir::Api;
 use crate::ir::http::{Content, Link, LinkTarget, Location, OpKind, Operation, Param, Resp, ResponseHeader};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
+use crate::ir::types::int_ty;
 use crate::ir::types::{Kind, Ty};
 
 /// Returns `operations.rs`. `conveniences`: `METHOD`, `PATH`, `Params::new` and the `tags` modules for code that calls
@@ -839,10 +840,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
 fn const_default(space: &Space<'_>, p: &Param) -> bool {
     let Some(d) = &p.default else { return p.ty.is_option() };
     let Ty::Named(id) = p.ty.non_null() else {
-        return matches!(
-            p.ty.non_null(),
-            Ty::Bool | Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 | Ty::F32 | Ty::F64
-        );
+        return matches!(p.ty.non_null(), Ty::Bool | int_ty!() | Ty::F32 | Ty::F64);
     };
     match &space.types.get(*id).kind {
         Kind::StrEnum(values) => values.iter().any(|v| d.as_str() == Some(v.wire.as_str())),

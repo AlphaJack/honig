@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use super::names::Name;
 use super::types::{Builder, Kind, Ty};
+use crate::ir::types::int_ty;
 use crate::json::join;
 
 pub(crate) use super::encoding::MediaKind;
@@ -78,20 +79,7 @@ fn is_list(b: &Builder<'_>, ty: &Ty) -> bool {
 /// Returns whether `ty` is a value that is no string: the text of an element converts to it.
 fn is_value(b: &Builder<'_>, ty: &Ty) -> bool {
     match b.unaliased(ty) {
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Decimal
-        | Ty::Decimal128
-        | Ty::Format(_) => true,
+        Ty::Bool | int_ty!() | Ty::F32 | Ty::F64 | Ty::Decimal | Ty::Decimal128 | Ty::Format(_) => true,
         Ty::Named(id) => match &b.defs[id.0].kind {
             Kind::StrEnum(_) | Kind::IntEnum(_) => true,
             Kind::Checked(c) => c.base != Ty::String,

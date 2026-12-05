@@ -332,7 +332,7 @@ impl Base {
             Ty::String => Self::Str,
             Ty::F32 | Ty::F64 => Self::Float,
             Ty::Decimal | Ty::Decimal128 => Self::Decimal,
-            Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => Self::Int,
+            int_ty!() => Self::Int,
             Ty::Bool
             | Ty::Bytes
             | Ty::Binary
@@ -479,6 +479,7 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
 }
 
 use crate::ir::types::MAX_ALIAS_HOPS;
+use crate::ir::types::int_ty;
 
 /// Returns the element type of a property and whether it is a list. This looks through
 /// `Option`, `Box` and aliases.
@@ -874,14 +875,7 @@ fn holds_checked(space: &Space<'_>, t: &Ty) -> bool {
                     && matches!(f, Format::Email | Format::IdnEmail | Format::Hostname | Format::IdnHostname))
         }
         Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
+        | int_ty!()
         | Ty::F32
         | Ty::F64
         | Ty::Decimal
@@ -921,14 +915,7 @@ pub(crate) fn parses(space: &Space<'_>, t: &Ty) -> bool {
         Ty::Named(id) => matches!(space.types.get(*id).kind, Kind::Checked(_)),
         Ty::Format(_) | Ty::Decimal | Ty::Decimal128 => true,
         Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
+        | int_ty!()
         | Ty::F32
         | Ty::F64
         | Ty::String

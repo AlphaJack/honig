@@ -199,14 +199,7 @@ fn yours(types: &TypeSpace, t: &Ty) -> bool {
         Ty::Option(x) | Ty::Indirect(x) => yours(types, x),
         Ty::Named(id) => types.get(*id).rust_type.is_some(),
         Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
+        | int_ty!()
         | Ty::F32
         | Ty::F64
         | Ty::Decimal
@@ -242,14 +235,7 @@ pub(crate) fn json_held_by_type(types: &TypeSpace, t: &Ty, json: &Constraints, h
             | Kind::Pending => false,
         },
         Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
+        | int_ty!()
         | Ty::F32
         | Ty::F64
         | Ty::Decimal
@@ -287,6 +273,7 @@ fn checked_by_kind(c: &Constraints) -> bool {
 }
 
 use crate::ir::types::MAX_ALIAS_HOPS;
+use crate::ir::types::int_ty;
 
 /// Does `c` ask something of a value of `t` that `t` does not carry? A named type carries its own keywords. A
 /// `pattern` on a format stays unchecked as on its library type.
@@ -315,17 +302,7 @@ pub(crate) fn needs_checks(types: &TypeSpace, t: &Ty, c: &Constraints, hops: usi
         Ty::Option(x) | Ty::Indirect(x) => needs_checks(types, x, c, hops),
         Ty::String | Ty::Format(_) | Ty::Binary => length || c.pattern.is_some(),
         // `Decimal128` holds the limits of decimal128 itself.
-        Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Decimal128 => range,
+        int_ty!() | Ty::F32 | Ty::F64 | Ty::Decimal128 => range,
         Ty::Decimal => range || c.decimal128,
         Ty::Vec(x) => {
             c.min_items.is_some()
