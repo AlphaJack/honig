@@ -209,7 +209,9 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
+impl ::honig::__private::Sealed for super::types::Error {}
 impl ::honig::ErrorBody for super::types::Error {}
+impl ::honig::__private::Sealed for super::types::TokenError {}
 impl ::honig::ErrorBody for super::types::TokenError {}
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ListProducts)],

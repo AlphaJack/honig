@@ -372,7 +372,9 @@ fn error_schema(
         _ => ERROR_SCHEMA_0,
     }
 }
+impl ::honig::__private::Sealed for super::types::Error {}
 impl ::honig::ErrorBody for super::types::Error {}
+impl ::honig::__private::Sealed for super::types::ArchiveConflict {}
 impl ::honig::ErrorBody for super::types::ArchiveConflict {}
 pub mod webhooks {
     use super::super::operations as ops;

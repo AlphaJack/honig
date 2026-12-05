@@ -107,7 +107,15 @@ impl std::error::Error for ClientError {}
 /// ```compile_fail
 /// honig::ApiError::new(honig::http::StatusCode::CONFLICT, &"out of stock");
 /// ```
-pub trait ErrorBody: serde::Serialize {}
+///
+/// Sealed: only generated code implements it.
+///
+/// ```compile_fail
+/// #[derive(serde::Serialize)]
+/// struct Refusal;
+/// impl honig::ErrorBody for Refusal {}
+/// ```
+pub trait ErrorBody: serde::Serialize + crate::sealed::Sealed {}
 
 /// An error returned by a server implementation. Becomes a response through the server's `error_response`.
 ///
