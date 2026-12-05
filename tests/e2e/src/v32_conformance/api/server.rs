@@ -17,63 +17,49 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::CookieKey>, ::honig::ApiError>> + Send;
     fn open(
         &self,
-        ctx: &Context,
+        req: ops::open::Request,
     ) -> impl Future<Output = Result<ops::open::Response, ::honig::ApiError>> + Send;
     fn inherits(
         &self,
-        security: ops::inherits::Security<Self>,
-        ctx: &Context,
+        req: ops::inherits::Request<Self>,
     ) -> impl Future<Output = Result<ops::inherits::Response, ::honig::ApiError>> + Send;
     fn ping(
         &self,
-        ctx: &Context,
+        req: ops::ping::Request,
     ) -> impl Future<Output = Result<ops::ping::Response, ::honig::ApiError>> + Send;
     fn get_item(
         &self,
-        params: ops::get_item::Params,
-        security: ops::get_item::Security<Self>,
-        ctx: &Context,
+        req: ops::get_item::Request<Self>,
     ) -> impl Future<Output = Result<ops::get_item::Response, ::honig::ApiError>> + Send;
     fn post_closed(
         &self,
-        params: ops::post_closed::Params,
-        security: ops::post_closed::Security<Self>,
-        ctx: &Context,
+        req: ops::post_closed::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::post_closed::Response, ::honig::ApiError>,
     > + Send;
     fn optional_body(
         &self,
-        params: ops::optional_body::Params,
-        security: ops::optional_body::Security<Self>,
-        ctx: &Context,
+        req: ops::optional_body::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::optional_body::Response, ::honig::ApiError>,
     > + Send;
     fn post_product(
         &self,
-        params: ops::post_product::Params,
-        security: ops::post_product::Security<Self>,
-        ctx: &Context,
+        req: ops::post_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::post_product::Response, ::honig::ApiError>,
     > + Send;
     fn upload(
         &self,
-        params: ops::upload::Params,
-        security: ops::upload::Security<Self>,
-        ctx: &Context,
+        req: ops::upload::Request<Self>,
     ) -> impl Future<Output = Result<ops::upload::Response, ::honig::ApiError>> + Send;
     fn cookies(
         &self,
-        security: ops::cookies::Security<Self>,
-        ctx: &Context,
+        req: ops::cookies::Request<Self>,
     ) -> impl Future<Output = Result<ops::cookies::Response, ::honig::ApiError>> + Send;
     fn filter(
         &self,
-        params: ops::filter::Params,
-        security: ops::filter::Security<Self>,
-        ctx: &Context,
+        req: ops::filter::Request<Self>,
     ) -> impl Future<Output = Result<ops::filter::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -355,8 +341,8 @@ async fn open<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::open::Params {}),
-        call: |a, _, (), c| Box::pin(a.open(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.open(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -388,8 +374,8 @@ async fn inherits<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::inherits::Params {}),
-        call: |a, _, s, c| Box::pin(a.inherits(s, c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.inherits(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -431,8 +417,8 @@ async fn ping<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::ping::Params {}),
-        call: |a, _, (), c| Box::pin(a.ping(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.ping(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -502,7 +488,7 @@ async fn get_item<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.get_item(p, s, c)),
+        call: |a, r| Box::pin(a.get_item(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -560,7 +546,7 @@ async fn post_closed<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.post_closed(p, s, c)),
+        call: |a, r| Box::pin(a.post_closed(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -624,7 +610,7 @@ async fn optional_body<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.optional_body(p, s, c)),
+        call: |a, r| Box::pin(a.optional_body(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -682,7 +668,7 @@ async fn post_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.post_product(p, s, c)),
+        call: |a, r| Box::pin(a.post_product(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -744,7 +730,7 @@ async fn upload<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.upload(p, s, c)),
+        call: |a, r| Box::pin(a.upload(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -797,8 +783,8 @@ async fn cookies<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::cookies::Params {}),
-        call: |a, _, s, c| Box::pin(a.cookies(s, c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.cookies(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -869,7 +855,7 @@ async fn filter<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.filter(p, s, c)),
+        call: |a, r| Box::pin(a.filter(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(

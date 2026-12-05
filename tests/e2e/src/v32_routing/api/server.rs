@@ -7,64 +7,57 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn search_orders(
         &self,
-        ctx: &Context,
+        req: ops::search_orders::Request,
     ) -> impl Future<
         Output = Result<ops::search_orders::Response, ::honig::ApiError>,
     > + Send;
     fn update_order(
         &self,
-        params: ops::update_order::Params,
-        ctx: &Context,
+        req: ops::update_order::Request,
     ) -> impl Future<
         Output = Result<ops::update_order::Response, ::honig::ApiError>,
     > + Send;
     fn status_at(
         &self,
-        ctx: &Context,
+        req: ops::status_at::Request,
     ) -> impl Future<
         Output = Result<ops::status_at::Response, ::honig::ApiError>,
     > + Send;
     fn status_by_key(
         &self,
-        params: ops::status_by_key::Params,
-        ctx: &Context,
+        req: ops::status_by_key::Request,
     ) -> impl Future<
         Output = Result<ops::status_by_key::Response, ::honig::ApiError>,
     > + Send;
     fn latest_meta(
         &self,
-        ctx: &Context,
+        req: ops::latest_meta::Request,
     ) -> impl Future<
         Output = Result<ops::latest_meta::Response, ::honig::ApiError>,
     > + Send;
     fn file_raw(
         &self,
-        params: ops::file_raw::Params,
-        ctx: &Context,
+        req: ops::file_raw::Request,
     ) -> impl Future<Output = Result<ops::file_raw::Response, ::honig::ApiError>> + Send;
     fn file_ext(
         &self,
-        params: ops::file_ext::Params,
-        ctx: &Context,
+        req: ops::file_ext::Request,
     ) -> impl Future<Output = Result<ops::file_ext::Response, ::honig::ApiError>> + Send;
     fn mix_literal_tail(
         &self,
-        params: ops::mix_literal_tail::Params,
-        ctx: &Context,
+        req: ops::mix_literal_tail::Request,
     ) -> impl Future<
         Output = Result<ops::mix_literal_tail::Response, ::honig::ApiError>,
     > + Send;
     fn mix_mixed_tail(
         &self,
-        params: ops::mix_mixed_tail::Params,
-        ctx: &Context,
+        req: ops::mix_mixed_tail::Request,
     ) -> impl Future<
         Output = Result<ops::mix_mixed_tail::Response, ::honig::ApiError>,
     > + Send;
     fn mix_var_tail(
         &self,
-        params: ops::mix_var_tail::Params,
-        ctx: &Context,
+        req: ops::mix_var_tail::Request,
     ) -> impl Future<
         Output = Result<ops::mix_var_tail::Response, ::honig::ApiError>,
     > + Send;
@@ -378,8 +371,8 @@ async fn search_orders<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::search_orders::Params {}),
-        call: |a, _, (), c| Box::pin(a.search_orders(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.search_orders(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -422,7 +415,7 @@ async fn update_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.update_order(p, c)),
+        call: |a, r| Box::pin(a.update_order(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -451,8 +444,8 @@ async fn status_at<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::status_at::Params {}),
-        call: |a, _, (), c| Box::pin(a.status_at(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.status_at(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -506,7 +499,7 @@ async fn status_by_key<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.status_by_key(p, c)),
+        call: |a, r| Box::pin(a.status_by_key(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -535,8 +528,8 @@ async fn latest_meta<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::latest_meta::Params {}),
-        call: |a, _, (), c| Box::pin(a.latest_meta(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.latest_meta(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -590,7 +583,7 @@ async fn file_raw<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.file_raw(p, c)),
+        call: |a, r| Box::pin(a.file_raw(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -650,7 +643,7 @@ async fn file_ext<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.file_ext(p, c)),
+        call: |a, r| Box::pin(a.file_ext(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -693,7 +686,7 @@ async fn mix_literal_tail<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.mix_literal_tail(p, c)),
+        call: |a, r| Box::pin(a.mix_literal_tail(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -759,7 +752,7 @@ async fn mix_mixed_tail<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.mix_mixed_tail(p, c)),
+        call: |a, r| Box::pin(a.mix_mixed_tail(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -808,7 +801,7 @@ async fn mix_var_tail<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.mix_var_tail(p, c)),
+        call: |a, r| Box::pin(a.mix_var_tail(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

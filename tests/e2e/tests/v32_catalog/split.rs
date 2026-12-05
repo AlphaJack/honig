@@ -31,11 +31,9 @@ impl api::Api for Split {
     // One line per operation: the trait stays one `impl`, and each part of the API has a file of its own.
     async fn get_product(
         &self,
-        params: ops::get_product::Params,
-        _: ops::get_product::Security<Self>,
-        _: &api::Context,
+        req: ops::get_product::Request<Self>,
     ) -> Result<ops::get_product::Response, api::ApiError> {
-        products::get(self, &params)
+        products::get(self, &req.params)
     }
     // ANCHOR_END: split
 

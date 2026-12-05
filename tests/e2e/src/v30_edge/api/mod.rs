@@ -41,7 +41,7 @@ pub use server::{Api, Context, OperationRequest, Rejection, Server};
 mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, Body, BuildError, Bytes, ClientError, Credential, DateTimeStr,
-    ErrorBody, InstanceLocation, Message, Nullable, Operation, PassedSecurity,
-    ProblemMember, ProblemSchema, Reason, Request, Response, Secured, ServerUrl,
-    Transport, UuidStr, Verified, Violation, http, send,
+    ErrorBody, HandlerRequest, InstanceLocation, Message, Nullable, Operation,
+    PassedSecurity, ProblemMember, ProblemSchema, Reason, Request, Response, Secured,
+    ServerUrl, Transport, UuidStr, Verified, Violation, http, send,
 };

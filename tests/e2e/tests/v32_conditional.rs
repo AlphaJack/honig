@@ -34,25 +34,13 @@ fn all_of_with_a_one_of_member_is_one_of_its_branches() {
 struct Accept;
 
 impl api::Api for Accept {
-    fn a(
-        &self,
-        _: ops::a::Params,
-        _: &api::Context,
-    ) -> impl Future<Output = Result<ops::a::Response, api::ApiError>> + Send {
+    fn a(&self, _: ops::a::Request) -> impl Future<Output = Result<ops::a::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::a::Response::NoContent))
     }
-    fn b(
-        &self,
-        _: ops::b::Params,
-        _: &api::Context,
-    ) -> impl Future<Output = Result<ops::b::Response, api::ApiError>> + Send {
+    fn b(&self, _: ops::b::Request) -> impl Future<Output = Result<ops::b::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::b::Response::NoContent))
     }
-    fn c(
-        &self,
-        _: ops::c::Params,
-        _: &api::Context,
-    ) -> impl Future<Output = Result<ops::c::Response, api::ApiError>> + Send {
+    fn c(&self, _: ops::c::Request) -> impl Future<Output = Result<ops::c::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::c::Response::NoContent))
     }
 }

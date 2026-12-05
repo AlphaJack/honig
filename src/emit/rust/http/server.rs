@@ -33,35 +33,49 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     let (doc, name) = (doc_opt(op.doc.as_deref()), snake_ident(&op.name));
     let m = op_path(op);
     let response_ty = quote!(Result<#m::Response, ::honig::ApiError>);
-    let (security, unused) = security_arg(op, &m);
-    let (params, used) = params_arg(op, &m);
     // `allow_unimplemented`: operations added to the description
     // answer 501 until implemented instead of failing the build.
     let body = if allow_unimplemented {
         quote!({
-            let _ = (#used #unused ctx);
+            let _ = req;
             std::future::ready(Err(::honig::__private::not_implemented()))
         })
     } else {
         quote!(;)
     };
+    let req = request_ty(op, &m);
     quote! {
         #doc
-        fn #name(&self, #params #security ctx: &Context)
+        fn #name(&self, req: #req)
             -> impl Future<Output = #response_ty> + Send #body
     }
+}
+
+/// Returns `Request<A>`: what a handler of `op` receives, its parameters, who sent it and its context in one value.
+pub(crate) fn request_alias(op: &Operation) -> TokenStream {
+    let params = if takes_nothing(op) { quote!(()) } else { quote!(Params) };
+    let id = if is_path(op) { quote!(super::Operation) } else { quote!(super::WebhookOperation) };
+    if op.security.is_empty() {
+        return quote!(pub type Request = ::honig::HandlerRequest<#params, (), #id>;);
+    }
+    quote!(pub type Request<A> = ::honig::HandlerRequest<#params, Security<A>, #id>;)
+}
+
+/// Returns the type of the `req` argument of a handler of `op`: `Request<Self>`, without `Self` for an operation
+/// without `security`.
+fn request_ty(op: &Operation, m: &TokenStream) -> TokenStream {
+    if op.security.is_empty() { quote!(#m::Request) } else { quote!(#m::Request<Self>) }
 }
 
 /// Returns the method of `op` as your `impl` of the server trait writes it: `async`, with a `todo!()` body. `module`
 /// is the name that your code refers to the generated module by.
 pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
     let (name, m) = (snake_ident(&op.name), op_path(op));
-    let (module, side) = (ident(module), (!is_path(op)).then(|| quote!(webhooks::)));
-    let (security, _) = security_arg(op, &m);
-    let (params, _) = params_arg(op, &m);
+    let module = ident(module);
     let answer = quote!(Result<#m::Response, #module::ApiError>);
+    let req = request_ty(op, &m);
     quote! {
-        async fn #name(&self, #params #security ctx: &#module::#side Context) -> #answer {
+        async fn #name(&self, req: #req) -> #answer {
             todo!()
         }
     }
@@ -70,24 +84,6 @@ pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
 /// Whether `op` has nothing to decode from the request: no parameter, no body and one media type to answer in.
 fn takes_nothing(op: &Operation) -> bool {
     op.params.is_empty() && op.body.is_none() && !crate::emit::rust::http::shared::chooses_media(op)
-}
-
-/// Returns the `params` argument of a handler of `op` and its name, to mark it used: nothing for an operation that
-/// [`takes_nothing`].
-fn params_arg(op: &Operation, m: &TokenStream) -> (Option<TokenStream>, Option<TokenStream>) {
-    if takes_nothing(op) {
-        return (None, None);
-    }
-    (Some(quote!(params: #m::Params,)), Some(quote!(params,)))
-}
-
-/// Returns the argument of a handler of `op` for who sent the request and its name, to mark it used: nothing for an
-/// operation without `security`.
-fn security_arg(op: &Operation, m: &TokenStream) -> (Option<TokenStream>, Option<TokenStream>) {
-    if op.security.is_empty() {
-        return (None, None);
-    }
-    (Some(quote!(security: #m::Security<Self>,)), Some(quote!(security,)))
 }
 
 /// Returns the server trait of `op` as your code names it below the module: `Api` for a path operation,
@@ -449,7 +445,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let (params_fn, encode_fn) = (ident("params"), ident("to_response"));
     // Decoding borrows the request unless it moves the body out; encoding borrows a response that carries nothing.
     let decode = match (empty, inputs.fallible, inputs.body) {
-        (true, ..) => quote!(|_| Ok(#m::Params {})),
+        (true, ..) => quote!(|_| Ok(())),
         (false, true, true) => quote!(#params_fn),
         (false, true, false) => quote!(|i| #params_fn(&i)),
         (false, false, true) => quote!(|i| Ok(#params_fn(i))),
@@ -471,12 +467,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let info = op_static(op);
     let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
-    let call = match (empty, op.security.is_empty()) {
-        (true, true) => quote!(|a, _, (), c| Box::pin(a.#name(c))),
-        (true, false) => quote!(|a, _, s, c| Box::pin(a.#name(s, c))),
-        (false, true) => quote!(|a, p, (), c| Box::pin(a.#name(p, c))),
-        (false, false) => quote!(|a, p, s, c| Box::pin(a.#name(p, s, c))),
-    };
+    let call = quote!(|a, r| Box::pin(a.#name(r)));
     let serve = if op.security.is_empty() {
         quote!(::honig::__private::serve(routed, call.map(|_| ()), &steps).await)
     } else {

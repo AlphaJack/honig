@@ -58,4 +58,5 @@ pub mod order_shipped {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
 }

@@ -16,8 +16,7 @@ macro_rules! not_here {
         $(
             async fn $bare(
                 &self,
-                _: ops::$bare::Security<Self>,
-                _: &api::Context,
+                _: ops::$bare::Request<Self>,
             ) -> Result<ops::$bare::Response, api::ApiError> {
                 Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, &api::types::Error::new("not here")))
             }
@@ -26,9 +25,7 @@ macro_rules! not_here {
     ($($operation:ident),*) => {$(
         async fn $operation(
             &self,
-            _: ops::$operation::Params,
-            _: ops::$operation::Security<Self>,
-            _: &api::Context,
+            _: ops::$operation::Request<Self>,
         ) -> Result<ops::$operation::Response, api::ApiError> {
             Err(api::ApiError::new(StatusCode::NOT_IMPLEMENTED, &api::types::Error::new("not here")))
         }
@@ -66,11 +63,9 @@ impl api::Api for Server {
 
     async fn list_products(
         &self,
-        _: ops::list_products::Params,
-        account: ops::list_products::Security<Self>,
-        _: &api::Context,
+        req: ops::list_products::Request<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
-        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(account.clone()) })
+        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(req.security.clone()) })
     }
     not_here!(
         create_product,
@@ -124,11 +119,9 @@ impl api::Api for Gated {
 
     async fn list_products(
         &self,
-        _: ops::list_products::Params,
-        account: ops::list_products::Security<Self>,
-        _: &api::Context,
+        req: ops::list_products::Request<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
-        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(account.clone()) })
+        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(req.security.clone()) })
     }
     not_here!(
         create_product,
@@ -210,11 +203,9 @@ impl api::Api for Accounts {
     /// The products of the account who sent the request, and of no other account.
     async fn list_products(
         &self,
-        _: ops::list_products::Params,
-        account: ops::list_products::Security<Self>,
-        _: &api::Context,
+        req: ops::list_products::Request<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
-        let body = self.products.get(&account).cloned().unwrap_or_default();
+        let body = self.products.get(&req.security).cloned().unwrap_or_default();
         Ok(ops::list_products::Response::Ok { body, x_next: None })
     }
     // ANCHOR_END: per-user

@@ -173,12 +173,8 @@ fn full_event() -> types::Event {
 struct Events(std::sync::Mutex<Option<ops::get_event::Params>>);
 
 impl api::Api for Events {
-    async fn get_event(
-        &self,
-        p: ops::get_event::Params,
-        _: &api::Context,
-    ) -> Result<ops::get_event::Response, api::ApiError> {
-        *self.0.lock().expect("lock") = Some(p);
+    async fn get_event(&self, req: ops::get_event::Request) -> Result<ops::get_event::Response, api::ApiError> {
+        *self.0.lock().expect("lock") = Some(req.params);
         Ok(ops::get_event::Response::Ok(full_event()))
     }
 }

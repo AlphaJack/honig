@@ -222,6 +222,7 @@ pub mod list_orders {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -530,6 +531,7 @@ pub mod create_order {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -789,6 +791,7 @@ pub mod get_order {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod links {
         use super::super::super::types;
         /// Place the same order again.
@@ -983,6 +986,7 @@ pub mod upload_document {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1086,6 +1090,7 @@ pub mod cookie_form_fa {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1188,6 +1193,7 @@ pub mod cookie_form_fo {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(

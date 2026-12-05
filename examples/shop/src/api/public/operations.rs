@@ -181,6 +181,7 @@ pub mod list_products {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -308,6 +309,7 @@ pub mod get_product {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -431,6 +433,7 @@ pub mod authorize {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -601,6 +604,7 @@ pub mod token {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -717,6 +721,7 @@ pub mod authorize_device {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -842,6 +847,7 @@ pub mod create_account {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -979,6 +985,7 @@ pub mod sign_in {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1122,6 +1129,7 @@ pub mod sign_out {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -1238,6 +1246,7 @@ pub mod list_deals {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -1381,6 +1390,7 @@ pub mod checkout {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1502,6 +1512,7 @@ pub mod list_orders {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -1608,6 +1619,7 @@ pub mod order_events {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -1715,6 +1727,7 @@ pub mod cancel_order {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1857,6 +1870,7 @@ pub mod set_gift_note {
             }
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(

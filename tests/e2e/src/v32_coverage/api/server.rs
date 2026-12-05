@@ -28,24 +28,18 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn submit_form(
         &self,
-        params: ops::submit_form::Params,
-        security: ops::submit_form::Security<Self>,
-        ctx: &Context,
+        req: ops::submit_form::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::submit_form::Response, ::honig::ApiError>,
     > + Send;
     fn put_blob(
         &self,
-        params: ops::put_blob::Params,
-        security: ops::put_blob::Security<Self>,
-        ctx: &Context,
+        req: ops::put_blob::Request<Self>,
     ) -> impl Future<Output = Result<ops::put_blob::Response, ::honig::ApiError>> + Send;
     /// List products
     fn list_products(
         &self,
-        params: ops::list_products::Params,
-        security: ops::list_products::Security<Self>,
-        ctx: &Context,
+        req: ops::list_products::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::list_products::Response, ::honig::ApiError>,
     > + Send;
@@ -56,9 +50,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     /// See also: <https://example.com/create>
     fn create_product(
         &self,
-        params: ops::create_product::Params,
-        security: ops::create_product::Security<Self>,
-        ctx: &Context,
+        req: ops::create_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::create_product::Response, ::honig::ApiError>,
     > + Send;
@@ -67,9 +59,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     /// All products
     fn search_products(
         &self,
-        params: ops::search_products::Params,
-        security: ops::search_products::Security<Self>,
-        ctx: &Context,
+        req: ops::search_products::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::search_products::Response, ::honig::ApiError>,
     > + Send;
@@ -78,171 +68,128 @@ pub trait Api: Send + Sync + Sized + 'static {
     /// All products
     fn copy_products(
         &self,
-        params: ops::copy_products::Params,
-        security: ops::copy_products::Security<Self>,
-        ctx: &Context,
+        req: ops::copy_products::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::copy_products::Response, ::honig::ApiError>,
     > + Send;
     fn get_product(
         &self,
-        params: ops::get_product::Params,
-        security: ops::get_product::Security<Self>,
-        ctx: &Context,
+        req: ops::get_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::get_product::Response, ::honig::ApiError>,
     > + Send;
     fn put_product(
         &self,
-        params: ops::put_product::Params,
-        security: ops::put_product::Security<Self>,
-        ctx: &Context,
+        req: ops::put_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::put_product::Response, ::honig::ApiError>,
     > + Send;
     fn delete_product(
         &self,
-        params: ops::delete_product::Params,
-        security: ops::delete_product::Security<Self>,
-        ctx: &Context,
+        req: ops::delete_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::delete_product::Response, ::honig::ApiError>,
     > + Send;
     fn options_product(
         &self,
-        params: ops::options_product::Params,
-        security: ops::options_product::Security<Self>,
-        ctx: &Context,
+        req: ops::options_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::options_product::Response, ::honig::ApiError>,
     > + Send;
     fn head_product(
         &self,
-        params: ops::head_product::Params,
-        security: ops::head_product::Security<Self>,
-        ctx: &Context,
+        req: ops::head_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::head_product::Response, ::honig::ApiError>,
     > + Send;
     fn patch_product(
         &self,
-        params: ops::patch_product::Params,
-        security: ops::patch_product::Security<Self>,
-        ctx: &Context,
+        req: ops::patch_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::patch_product::Response, ::honig::ApiError>,
     > + Send;
     fn trace_product(
         &self,
-        params: ops::trace_product::Params,
-        security: ops::trace_product::Security<Self>,
-        ctx: &Context,
+        req: ops::trace_product::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::trace_product::Response, ::honig::ApiError>,
     > + Send;
     fn search(
         &self,
-        params: ops::search::Params,
-        security: ops::search::Security<Self>,
-        ctx: &Context,
+        req: ops::search::Request<Self>,
     ) -> impl Future<Output = Result<ops::search::Response, ::honig::ApiError>> + Send;
     fn search_jars(
         &self,
-        params: ops::search_jars::Params,
-        security: ops::search_jars::Security<Self>,
-        ctx: &Context,
+        req: ops::search_jars::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::search_jars::Response, ::honig::ApiError>,
     > + Send;
     /// Records a receipt of the shop.
     fn create_receipt(
         &self,
-        params: ops::create_receipt::Params,
-        security: ops::create_receipt::Security<Self>,
-        ctx: &Context,
+        req: ops::create_receipt::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::create_receipt::Response, ::honig::ApiError>,
     > + Send;
     fn create_tasting(
         &self,
-        params: ops::create_tasting::Params,
-        security: ops::create_tasting::Security<Self>,
-        ctx: &Context,
+        req: ops::create_tasting::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::create_tasting::Response, ::honig::ApiError>,
     > + Send;
     fn move_(
         &self,
-        params: ops::move_::Params,
-        security: ops::move_::Security<Self>,
-        ctx: &Context,
+        req: ops::move_::Request<Self>,
     ) -> impl Future<Output = Result<ops::move_::Response, ::honig::ApiError>> + Send;
     fn match_(
         &self,
-        params: ops::match_::Params,
-        security: ops::match_::Security<Self>,
-        ctx: &Context,
+        req: ops::match_::Request<Self>,
     ) -> impl Future<Output = Result<ops::match_::Response, ::honig::ApiError>> + Send;
     fn get_stock(
         &self,
-        params: ops::get_stock::Params,
-        security: ops::get_stock::Security<Self>,
-        ctx: &Context,
+        req: ops::get_stock::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::get_stock::Response, ::honig::ApiError>,
     > + Send;
     fn get_report(
         &self,
-        params: ops::get_report::Params,
-        security: ops::get_report::Security<Self>,
-        ctx: &Context,
+        req: ops::get_report::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::get_report::Response, ::honig::ApiError>,
     > + Send;
     fn get_catalog(
         &self,
-        params: ops::get_catalog::Params,
-        security: ops::get_catalog::Security<Self>,
-        ctx: &Context,
+        req: ops::get_catalog::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::get_catalog::Response, ::honig::ApiError>,
     > + Send;
     fn get_catalog_params(
         &self,
-        params: ops::get_catalog_params::Params,
-        security: ops::get_catalog_params::Security<Self>,
-        ctx: &Context,
+        req: ops::get_catalog_params::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::get_catalog_params::Response, ::honig::ApiError>,
     > + Send;
     fn ping(
         &self,
-        security: ops::ping::Security<Self>,
-        ctx: &Context,
+        req: ops::ping::Request<Self>,
     ) -> impl Future<Output = Result<ops::ping::Response, ::honig::ApiError>> + Send;
     fn archive(
         &self,
-        security: ops::archive::Security<Self>,
-        ctx: &Context,
+        req: ops::archive::Request<Self>,
     ) -> impl Future<Output = Result<ops::archive::Response, ::honig::ApiError>> + Send;
     fn unarchive(
         &self,
-        security: ops::unarchive::Security<Self>,
-        ctx: &Context,
+        req: ops::unarchive::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::unarchive::Response, ::honig::ApiError>,
     > + Send;
     fn add_note(
         &self,
-        params: ops::add_note::Params,
-        security: ops::add_note::Security<Self>,
-        ctx: &Context,
+        req: ops::add_note::Request<Self>,
     ) -> impl Future<Output = Result<ops::add_note::Response, ::honig::ApiError>> + Send;
     fn find_box(
         &self,
-        params: ops::find_box::Params,
-        security: ops::find_box::Security<Self>,
-        ctx: &Context,
+        req: ops::find_box::Request<Self>,
     ) -> impl Future<Output = Result<ops::find_box::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -413,24 +360,19 @@ pub mod webhooks {
         > + Send;
         fn new_product(
             &self,
-            params: ops::new_product::Params,
-            security: ops::new_product::Security<Self>,
-            ctx: &Context,
+            req: ops::new_product::Request<Self>,
         ) -> impl Future<
             Output = Result<ops::new_product::Response, ::honig::ApiError>,
         > + Send;
         fn on_sold(
             &self,
-            params: ops::on_sold::Params,
-            security: ops::on_sold::Security<Self>,
-            ctx: &Context,
+            req: ops::on_sold::Request<Self>,
         ) -> impl Future<
             Output = Result<ops::on_sold::Response, ::honig::ApiError>,
         > + Send;
         fn shared(
             &self,
-            security: ops::shared::Security<Self>,
-            ctx: &Context,
+            req: ops::shared::Request<Self>,
         ) -> impl Future<
             Output = Result<ops::shared::Response, ::honig::ApiError>,
         > + Send;
@@ -678,7 +620,7 @@ pub mod webhooks {
         let steps = ::honig::__private::Steps {
             api,
             decode: params,
-            call: |a, p, s, c| Box::pin(a.new_product(p, s, c)),
+            call: |a, r| Box::pin(a.new_product(r)),
             encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve_signed_in(
@@ -758,7 +700,7 @@ pub mod webhooks {
         let steps = ::honig::__private::Steps {
             api,
             decode: params,
-            call: |a, p, s, c| Box::pin(a.on_sold(p, s, c)),
+            call: |a, r| Box::pin(a.on_sold(r)),
             encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve_signed_in(
@@ -819,8 +761,8 @@ pub mod webhooks {
         }
         let steps = ::honig::__private::Steps {
             api,
-            decode: |_| Ok(ops::shared::Params {}),
-            call: |a, _, s, c| Box::pin(a.shared(s, c)),
+            decode: |_| Ok(()),
+            call: |a, r| Box::pin(a.shared(r)),
             encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve_signed_in(
@@ -1268,7 +1210,7 @@ async fn submit_form<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.submit_form(p, s, c)),
+        call: |a, r| Box::pin(a.submit_form(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -1376,7 +1318,7 @@ async fn put_blob<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.put_blob(p, s, c)),
+        call: |a, r| Box::pin(a.put_blob(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
@@ -1553,7 +1495,7 @@ async fn list_products<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.list_products(p, s, c)),
+        call: |a, r| Box::pin(a.list_products(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
@@ -1682,7 +1624,7 @@ async fn create_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.create_product(p, s, c)),
+        call: |a, r| Box::pin(a.create_product(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -1760,7 +1702,7 @@ async fn search_products<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.search_products(p, s, c)),
+        call: |a, r| Box::pin(a.search_products(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -1834,7 +1776,7 @@ async fn copy_products<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.copy_products(p, s, c)),
+        call: |a, r| Box::pin(a.copy_products(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -1918,7 +1860,7 @@ async fn get_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.get_product(p, s, c)),
+        call: |a, r| Box::pin(a.get_product(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -2000,7 +1942,7 @@ async fn put_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.put_product(p, s, c)),
+        call: |a, r| Box::pin(a.put_product(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -2073,7 +2015,7 @@ async fn delete_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.delete_product(p, s, c)),
+        call: |a, r| Box::pin(a.delete_product(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -2148,7 +2090,7 @@ async fn options_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.options_product(p, s, c)),
+        call: |a, r| Box::pin(a.options_product(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -2223,7 +2165,7 @@ async fn head_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.head_product(p, s, c)),
+        call: |a, r| Box::pin(a.head_product(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -2298,7 +2240,7 @@ async fn patch_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.patch_product(p, s, c)),
+        call: |a, r| Box::pin(a.patch_product(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -2373,7 +2315,7 @@ async fn trace_product<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.trace_product(p, s, c)),
+        call: |a, r| Box::pin(a.trace_product(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -2458,7 +2400,7 @@ async fn search<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.search(p, s, c)),
+        call: |a, r| Box::pin(a.search(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve_signed_in(
@@ -2548,7 +2490,7 @@ async fn search_jars<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.search_jars(p, s, c)),
+        call: |a, r| Box::pin(a.search_jars(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -2635,7 +2577,7 @@ async fn create_receipt<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.create_receipt(p, s, c)),
+        call: |a, r| Box::pin(a.create_receipt(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -2724,7 +2666,7 @@ async fn create_tasting<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.create_tasting(p, s, c)),
+        call: |a, r| Box::pin(a.create_tasting(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -2804,7 +2746,7 @@ async fn move_<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.move_(p, s, c)),
+        call: |a, r| Box::pin(a.move_(r)),
         encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve_signed_in(
@@ -2884,7 +2826,7 @@ async fn match_<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.match_(p, s, c)),
+        call: |a, r| Box::pin(a.match_(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -2973,7 +2915,7 @@ async fn get_stock<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| Ok(params(&i)),
-        call: |a, p, s, c| Box::pin(a.get_stock(p, s, c)),
+        call: |a, r| Box::pin(a.get_stock(r)),
         encode: |r, m| to_response(&r, m),
     };
     ::honig::__private::serve_signed_in(
@@ -3075,7 +3017,7 @@ async fn get_report<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.get_report(p, s, c)),
+        call: |a, r| Box::pin(a.get_report(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -3158,7 +3100,7 @@ async fn get_catalog<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.get_catalog(p, s, c)),
+        call: |a, r| Box::pin(a.get_catalog(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -3229,7 +3171,7 @@ async fn get_catalog_params<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.get_catalog_params(p, s, c)),
+        call: |a, r| Box::pin(a.get_catalog_params(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -3284,8 +3226,8 @@ async fn ping<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::ping::Params {}),
-        call: |a, _, s, c| Box::pin(a.ping(s, c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.ping(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -3360,8 +3302,8 @@ async fn archive<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::archive::Params {}),
-        call: |a, _, s, c| Box::pin(a.archive(s, c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.archive(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -3438,8 +3380,8 @@ async fn unarchive<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::unarchive::Params {}),
-        call: |a, _, s, c| Box::pin(a.unarchive(s, c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.unarchive(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -3538,7 +3480,7 @@ async fn add_note<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.add_note(p, s, c)),
+        call: |a, r| Box::pin(a.add_note(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -3646,7 +3588,7 @@ async fn find_box<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.find_box(p, s, c)),
+        call: |a, r| Box::pin(a.find_box(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(

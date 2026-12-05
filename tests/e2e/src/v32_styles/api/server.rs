@@ -7,176 +7,147 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn matrix_fs(
         &self,
-        params: ops::matrix_fs::Params,
-        ctx: &Context,
+        req: ops::matrix_fs::Request,
     ) -> impl Future<
         Output = Result<ops::matrix_fs::Response, ::honig::ApiError>,
     > + Send;
     fn matrix_fa(
         &self,
-        params: ops::matrix_fa::Params,
-        ctx: &Context,
+        req: ops::matrix_fa::Request,
     ) -> impl Future<
         Output = Result<ops::matrix_fa::Response, ::honig::ApiError>,
     > + Send;
     fn matrix_fo(
         &self,
-        params: ops::matrix_fo::Params,
-        ctx: &Context,
+        req: ops::matrix_fo::Request,
     ) -> impl Future<
         Output = Result<ops::matrix_fo::Response, ::honig::ApiError>,
     > + Send;
     fn matrix_ta(
         &self,
-        params: ops::matrix_ta::Params,
-        ctx: &Context,
+        req: ops::matrix_ta::Request,
     ) -> impl Future<
         Output = Result<ops::matrix_ta::Response, ::honig::ApiError>,
     > + Send;
     fn matrix_to(
         &self,
-        params: ops::matrix_to::Params,
-        ctx: &Context,
+        req: ops::matrix_to::Request,
     ) -> impl Future<
         Output = Result<ops::matrix_to::Response, ::honig::ApiError>,
     > + Send;
     fn label_fs(
         &self,
-        params: ops::label_fs::Params,
-        ctx: &Context,
+        req: ops::label_fs::Request,
     ) -> impl Future<Output = Result<ops::label_fs::Response, ::honig::ApiError>> + Send;
     fn label_fa(
         &self,
-        params: ops::label_fa::Params,
-        ctx: &Context,
+        req: ops::label_fa::Request,
     ) -> impl Future<Output = Result<ops::label_fa::Response, ::honig::ApiError>> + Send;
     fn label_fo(
         &self,
-        params: ops::label_fo::Params,
-        ctx: &Context,
+        req: ops::label_fo::Request,
     ) -> impl Future<Output = Result<ops::label_fo::Response, ::honig::ApiError>> + Send;
     fn label_ta(
         &self,
-        params: ops::label_ta::Params,
-        ctx: &Context,
+        req: ops::label_ta::Request,
     ) -> impl Future<Output = Result<ops::label_ta::Response, ::honig::ApiError>> + Send;
     fn label_to(
         &self,
-        params: ops::label_to::Params,
-        ctx: &Context,
+        req: ops::label_to::Request,
     ) -> impl Future<Output = Result<ops::label_to::Response, ::honig::ApiError>> + Send;
     fn simple_fa(
         &self,
-        params: ops::simple_fa::Params,
-        ctx: &Context,
+        req: ops::simple_fa::Request,
     ) -> impl Future<
         Output = Result<ops::simple_fa::Response, ::honig::ApiError>,
     > + Send;
     fn simple_fo(
         &self,
-        params: ops::simple_fo::Params,
-        ctx: &Context,
+        req: ops::simple_fo::Request,
     ) -> impl Future<
         Output = Result<ops::simple_fo::Response, ::honig::ApiError>,
     > + Send;
     fn simple_ta(
         &self,
-        params: ops::simple_ta::Params,
-        ctx: &Context,
+        req: ops::simple_ta::Request,
     ) -> impl Future<
         Output = Result<ops::simple_ta::Response, ::honig::ApiError>,
     > + Send;
     fn simple_to(
         &self,
-        params: ops::simple_to::Params,
-        ctx: &Context,
+        req: ops::simple_to::Request,
     ) -> impl Future<
         Output = Result<ops::simple_to::Response, ::honig::ApiError>,
     > + Send;
     fn form_fa(
         &self,
-        params: ops::form_fa::Params,
-        ctx: &Context,
+        req: ops::form_fa::Request,
     ) -> impl Future<Output = Result<ops::form_fa::Response, ::honig::ApiError>> + Send;
     fn form_fo(
         &self,
-        params: ops::form_fo::Params,
-        ctx: &Context,
+        req: ops::form_fo::Request,
     ) -> impl Future<Output = Result<ops::form_fo::Response, ::honig::ApiError>> + Send;
     fn form_ta(
         &self,
-        params: ops::form_ta::Params,
-        ctx: &Context,
+        req: ops::form_ta::Request,
     ) -> impl Future<Output = Result<ops::form_ta::Response, ::honig::ApiError>> + Send;
     fn form_to(
         &self,
-        params: ops::form_to::Params,
-        ctx: &Context,
+        req: ops::form_to::Request,
     ) -> impl Future<Output = Result<ops::form_to::Response, ::honig::ApiError>> + Send;
     fn space_fa(
         &self,
-        params: ops::space_fa::Params,
-        ctx: &Context,
+        req: ops::space_fa::Request,
     ) -> impl Future<Output = Result<ops::space_fa::Response, ::honig::ApiError>> + Send;
     fn space_fo(
         &self,
-        params: ops::space_fo::Params,
-        ctx: &Context,
+        req: ops::space_fo::Request,
     ) -> impl Future<Output = Result<ops::space_fo::Response, ::honig::ApiError>> + Send;
     fn pipe_fa(
         &self,
-        params: ops::pipe_fa::Params,
-        ctx: &Context,
+        req: ops::pipe_fa::Request,
     ) -> impl Future<Output = Result<ops::pipe_fa::Response, ::honig::ApiError>> + Send;
     fn pipe_fo(
         &self,
-        params: ops::pipe_fo::Params,
-        ctx: &Context,
+        req: ops::pipe_fo::Request,
     ) -> impl Future<Output = Result<ops::pipe_fo::Response, ::honig::ApiError>> + Send;
     fn deep_o(
         &self,
-        params: ops::deep_o::Params,
-        ctx: &Context,
+        req: ops::deep_o::Request,
     ) -> impl Future<Output = Result<ops::deep_o::Response, ::honig::ApiError>> + Send;
     fn header_fa(
         &self,
-        params: ops::header_fa::Params,
-        ctx: &Context,
+        req: ops::header_fa::Request,
     ) -> impl Future<
         Output = Result<ops::header_fa::Response, ::honig::ApiError>,
     > + Send;
     fn header_fo(
         &self,
-        params: ops::header_fo::Params,
-        ctx: &Context,
+        req: ops::header_fo::Request,
     ) -> impl Future<
         Output = Result<ops::header_fo::Response, ::honig::ApiError>,
     > + Send;
     fn header_ta(
         &self,
-        params: ops::header_ta::Params,
-        ctx: &Context,
+        req: ops::header_ta::Request,
     ) -> impl Future<
         Output = Result<ops::header_ta::Response, ::honig::ApiError>,
     > + Send;
     fn header_to(
         &self,
-        params: ops::header_to::Params,
-        ctx: &Context,
+        req: ops::header_to::Request,
     ) -> impl Future<
         Output = Result<ops::header_to::Response, ::honig::ApiError>,
     > + Send;
     fn cookie_ta(
         &self,
-        params: ops::cookie_ta::Params,
-        ctx: &Context,
+        req: ops::cookie_ta::Request,
     ) -> impl Future<
         Output = Result<ops::cookie_ta::Response, ::honig::ApiError>,
     > + Send;
     fn cookie_to(
         &self,
-        params: ops::cookie_to::Params,
-        ctx: &Context,
+        req: ops::cookie_to::Request,
     ) -> impl Future<
         Output = Result<ops::cookie_to::Response, ::honig::ApiError>,
     > + Send;
@@ -611,7 +582,7 @@ async fn matrix_fs<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.matrix_fs(p, c)),
+        call: |a, r| Box::pin(a.matrix_fs(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -661,7 +632,7 @@ async fn matrix_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.matrix_fa(p, c)),
+        call: |a, r| Box::pin(a.matrix_fa(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -711,7 +682,7 @@ async fn matrix_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.matrix_fo(p, c)),
+        call: |a, r| Box::pin(a.matrix_fo(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -761,7 +732,7 @@ async fn matrix_ta<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.matrix_ta(p, c)),
+        call: |a, r| Box::pin(a.matrix_ta(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -811,7 +782,7 @@ async fn matrix_to<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.matrix_to(p, c)),
+        call: |a, r| Box::pin(a.matrix_to(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -854,7 +825,7 @@ async fn label_fs<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.label_fs(p, c)),
+        call: |a, r| Box::pin(a.label_fs(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -904,7 +875,7 @@ async fn label_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.label_fa(p, c)),
+        call: |a, r| Box::pin(a.label_fa(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -954,7 +925,7 @@ async fn label_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.label_fo(p, c)),
+        call: |a, r| Box::pin(a.label_fo(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1004,7 +975,7 @@ async fn label_ta<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.label_ta(p, c)),
+        call: |a, r| Box::pin(a.label_ta(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1054,7 +1025,7 @@ async fn label_to<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.label_to(p, c)),
+        call: |a, r| Box::pin(a.label_to(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1104,7 +1075,7 @@ async fn simple_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.simple_fa(p, c)),
+        call: |a, r| Box::pin(a.simple_fa(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1154,7 +1125,7 @@ async fn simple_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.simple_fo(p, c)),
+        call: |a, r| Box::pin(a.simple_fo(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1204,7 +1175,7 @@ async fn simple_ta<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.simple_ta(p, c)),
+        call: |a, r| Box::pin(a.simple_ta(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1254,7 +1225,7 @@ async fn simple_to<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.simple_to(p, c)),
+        call: |a, r| Box::pin(a.simple_to(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1302,7 +1273,7 @@ async fn form_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.form_fa(p, c)),
+        call: |a, r| Box::pin(a.form_fa(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1350,7 +1321,7 @@ async fn form_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.form_fo(p, c)),
+        call: |a, r| Box::pin(a.form_fo(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1398,7 +1369,7 @@ async fn form_ta<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.form_ta(p, c)),
+        call: |a, r| Box::pin(a.form_ta(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1449,7 +1420,7 @@ async fn form_to<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.form_to(p, c)),
+        call: |a, r| Box::pin(a.form_to(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1497,7 +1468,7 @@ async fn space_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.space_fa(p, c)),
+        call: |a, r| Box::pin(a.space_fa(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1545,7 +1516,7 @@ async fn space_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.space_fo(p, c)),
+        call: |a, r| Box::pin(a.space_fo(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1593,7 +1564,7 @@ async fn pipe_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.pipe_fa(p, c)),
+        call: |a, r| Box::pin(a.pipe_fa(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1641,7 +1612,7 @@ async fn pipe_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.pipe_fo(p, c)),
+        call: |a, r| Box::pin(a.pipe_fo(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1689,7 +1660,7 @@ async fn deep_o<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.deep_o(p, c)),
+        call: |a, r| Box::pin(a.deep_o(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1736,7 +1707,7 @@ async fn header_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.header_fa(p, c)),
+        call: |a, r| Box::pin(a.header_fa(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1783,7 +1754,7 @@ async fn header_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.header_fo(p, c)),
+        call: |a, r| Box::pin(a.header_fo(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1830,7 +1801,7 @@ async fn header_ta<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.header_ta(p, c)),
+        call: |a, r| Box::pin(a.header_ta(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1877,7 +1848,7 @@ async fn header_to<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.header_to(p, c)),
+        call: |a, r| Box::pin(a.header_to(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1925,7 +1896,7 @@ async fn cookie_ta<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.cookie_ta(p, c)),
+        call: |a, r| Box::pin(a.cookie_ta(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -1973,7 +1944,7 @@ async fn cookie_to<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.cookie_to(p, c)),
+        call: |a, r| Box::pin(a.cookie_to(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

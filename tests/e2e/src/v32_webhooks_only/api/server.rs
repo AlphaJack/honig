@@ -34,8 +34,7 @@ pub mod webhooks {
         }
         fn order_shipped(
             &self,
-            params: ops::order_shipped::Params,
-            ctx: &Context,
+            req: ops::order_shipped::Request,
         ) -> impl Future<
             Output = Result<ops::order_shipped::Response, ::honig::ApiError>,
         > + Send;
@@ -187,7 +186,7 @@ pub mod webhooks {
         let steps = ::honig::__private::Steps {
             api,
             decode: params,
-            call: |a, p, (), c| Box::pin(a.order_shipped(p, c)),
+            call: |a, r| Box::pin(a.order_shipped(r)),
             encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

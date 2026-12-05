@@ -7,29 +7,25 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_export(
         &self,
-        params: ops::get_export::Params,
-        ctx: &Context,
+        req: ops::get_export::Request,
     ) -> impl Future<
         Output = Result<ops::get_export::Response, ::honig::ApiError>,
     > + Send;
     fn get_thumbnail(
         &self,
-        params: ops::get_thumbnail::Params,
-        ctx: &Context,
+        req: ops::get_thumbnail::Request,
     ) -> impl Future<
         Output = Result<ops::get_thumbnail::Response, ::honig::ApiError>,
     > + Send;
     fn get_manifest(
         &self,
-        params: ops::get_manifest::Params,
-        ctx: &Context,
+        req: ops::get_manifest::Request,
     ) -> impl Future<
         Output = Result<ops::get_manifest::Response, ::honig::ApiError>,
     > + Send;
     fn replace_manifest(
         &self,
-        params: ops::replace_manifest::Params,
-        ctx: &Context,
+        req: ops::replace_manifest::Request,
     ) -> impl Future<
         Output = Result<ops::replace_manifest::Response, ::honig::ApiError>,
     > + Send;
@@ -249,7 +245,7 @@ async fn get_export<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.get_export(p, c)),
+        call: |a, r| Box::pin(a.get_export(r)),
         encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -300,7 +296,7 @@ async fn get_thumbnail<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.get_thumbnail(p, c)),
+        call: |a, r| Box::pin(a.get_thumbnail(r)),
         encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -374,7 +370,7 @@ async fn get_manifest<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.get_manifest(p, c)),
+        call: |a, r| Box::pin(a.get_manifest(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -433,7 +429,7 @@ async fn replace_manifest<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.replace_manifest(p, c)),
+        call: |a, r| Box::pin(a.replace_manifest(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

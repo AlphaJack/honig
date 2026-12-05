@@ -7,23 +7,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_products(
         &self,
-        ctx: &Context,
+        req: ops::list_products::Request,
     ) -> impl Future<
         Output = Result<ops::list_products::Response, ::honig::ApiError>,
     > + Send;
     fn tag_tree(
         &self,
-        ctx: &Context,
+        req: ops::tag_tree::Request,
     ) -> impl Future<Output = Result<ops::tag_tree::Response, ::honig::ApiError>> + Send;
     fn order_page(
         &self,
-        ctx: &Context,
+        req: ops::order_page::Request,
     ) -> impl Future<
         Output = Result<ops::order_page::Response, ::honig::ApiError>,
     > + Send;
     fn any_page(
         &self,
-        ctx: &Context,
+        req: ops::any_page::Request,
     ) -> impl Future<Output = Result<ops::any_page::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -220,8 +220,8 @@ async fn list_products<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::list_products::Params {}),
-        call: |a, _, (), c| Box::pin(a.list_products(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.list_products(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -255,8 +255,8 @@ async fn tag_tree<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::tag_tree::Params {}),
-        call: |a, _, (), c| Box::pin(a.tag_tree(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.tag_tree(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -296,8 +296,8 @@ async fn order_page<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::order_page::Params {}),
-        call: |a, _, (), c| Box::pin(a.order_page(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.order_page(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -331,8 +331,8 @@ async fn any_page<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::any_page::Params {}),
-        call: |a, _, (), c| Box::pin(a.any_page(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.any_page(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

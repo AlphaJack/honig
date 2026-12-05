@@ -7,18 +7,15 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn a(
         &self,
-        params: ops::a::Params,
-        ctx: &Context,
+        req: ops::a::Request,
     ) -> impl Future<Output = Result<ops::a::Response, ::honig::ApiError>> + Send;
     fn b(
         &self,
-        params: ops::b::Params,
-        ctx: &Context,
+        req: ops::b::Request,
     ) -> impl Future<Output = Result<ops::b::Response, ::honig::ApiError>> + Send;
     fn c(
         &self,
-        params: ops::c::Params,
-        ctx: &Context,
+        req: ops::c::Request,
     ) -> impl Future<Output = Result<ops::c::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -213,7 +210,7 @@ async fn a<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.a(p, c)),
+        call: |a, r| Box::pin(a.a(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -255,7 +252,7 @@ async fn b<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.b(p, c)),
+        call: |a, r| Box::pin(a.b(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -297,7 +294,7 @@ async fn c<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.c(p, c)),
+        call: |a, r| Box::pin(a.c(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

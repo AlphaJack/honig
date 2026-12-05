@@ -7,8 +7,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn put_stamp(
         &self,
-        params: ops::put_stamp::Params,
-        ctx: &Context,
+        req: ops::put_stamp::Request,
     ) -> impl Future<
         Output = Result<ops::put_stamp::Response, ::honig::ApiError>,
     > + Send;
@@ -195,7 +194,7 @@ async fn put_stamp<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.put_stamp(p, c)),
+        call: |a, r| Box::pin(a.put_stamp(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

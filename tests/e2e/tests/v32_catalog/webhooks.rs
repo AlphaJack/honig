@@ -41,15 +41,13 @@ impl api::webhooks::Api for Inbox {
 
     async fn export_ready(
         &self,
-        params: ops::export_ready::Params,
-        _: ops::export_ready::Security<Self>,
-        _: &api::webhooks::Context,
+        req: ops::export_ready::Request<Self>,
     ) -> Result<ops::export_ready::Response, api::ApiError> {
         // A handler that panicked while it held the lock left the inbox half written: `500`, not a panic.
         let mut exports = self.exports.lock().map_err(|_| {
             api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, &types::Error::new("the inbox lock is poisoned"))
         })?;
-        exports.push(params.body);
+        exports.push(req.params.body);
         Ok(ops::export_ready::Response::NoContent)
     }
 }

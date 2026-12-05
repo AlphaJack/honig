@@ -37,7 +37,7 @@ pub use client::{Client, Credentials};
 pub mod server;
 pub use server::{Api, Context, OperationRequest, Rejection, Server, Problem};
 pub use ::honig::{
-    ApiError, Basic, Body, Bytes, ClientError, Credential, Operation, PassedSecurity,
-    ProblemSchema, Reason, Request, Response, Secured, ServerUrl, Transport, Verified,
-    http, send,
+    ApiError, Basic, Body, Bytes, ClientError, Credential, HandlerRequest, Operation,
+    PassedSecurity, ProblemSchema, Reason, Request, Response, Secured, ServerUrl,
+    Transport, Verified, http, send,
 };

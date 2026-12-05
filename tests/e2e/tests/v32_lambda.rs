@@ -12,32 +12,24 @@ use tower::Service;
 struct Server;
 
 impl api::Api for Server {
-    async fn get_item(
-        &self,
-        params: ops::get_item::Params,
-        ctx: &api::Context,
-    ) -> Result<ops::get_item::Response, api::ApiError> {
+    async fn get_item(&self, req: ops::get_item::Request) -> Result<ops::get_item::Response, api::ApiError> {
         // API Gateway knows who sent the request and not a socket. `lambda_http` puts its request context in the extensions.
-        let source_ip = match ctx.extension::<RequestContext>() {
+        let source_ip = match req.ctx.extension::<RequestContext>() {
             Some(RequestContext::ApiGatewayV2(c)) => c.http.source_ip.clone(),
             Some(RequestContext::ApiGatewayV1(c)) => c.identity.source_ip.clone(),
             _ => None,
         };
         Ok(ops::get_item::Response::Ok(types::GetItemOk {
-            id: params.id,
-            tags: params.tag.unwrap_or_default(),
-            trace: params.x_trace,
-            session: params.session,
+            id: req.params.id,
+            tags: req.params.tag.unwrap_or_default(),
+            trace: req.params.x_trace,
+            session: req.params.session,
             source_ip,
         }))
     }
 
-    async fn put_blob(
-        &self,
-        params: ops::put_blob::Params,
-        _: &api::Context,
-    ) -> Result<ops::put_blob::Response, api::ApiError> {
-        let body = params.body.collect().await?;
+    async fn put_blob(&self, req: ops::put_blob::Request) -> Result<ops::put_blob::Response, api::ApiError> {
+        let body = req.params.body.collect().await?;
         Ok(ops::put_blob::Response::Ok(api::Blob::from(body)))
     }
 }

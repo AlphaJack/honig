@@ -133,6 +133,8 @@ pub use server::operation::Operation;
 #[cfg(feature = "server")]
 pub use server::operation_request::OperationRequest;
 #[cfg(feature = "server")]
+pub use server::serve::HandlerRequest;
+#[cfg(feature = "server")]
 #[doc(hidden)]
 pub use server::service::Endpoint;
 #[cfg(feature = "server")]

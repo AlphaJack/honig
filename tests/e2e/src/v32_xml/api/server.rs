@@ -5,28 +5,25 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: Rejection) -> ::honig::Response;
     fn create_shipment(
         &self,
-        params: ops::create_shipment::Params,
-        ctx: &Context,
+        req: ops::create_shipment::Request,
     ) -> impl Future<
         Output = Result<ops::create_shipment::Response, ::honig::ApiError>,
     > + Send;
     fn list_parcels(
         &self,
-        ctx: &Context,
+        req: ops::list_parcels::Request,
     ) -> impl Future<
         Output = Result<ops::list_parcels::Response, ::honig::ApiError>,
     > + Send;
     fn label_parcels(
         &self,
-        params: ops::label_parcels::Params,
-        ctx: &Context,
+        req: ops::label_parcels::Request,
     ) -> impl Future<
         Output = Result<ops::label_parcels::Response, ::honig::ApiError>,
     > + Send;
     fn get_shipment(
         &self,
-        params: ops::get_shipment::Params,
-        ctx: &Context,
+        req: ops::get_shipment::Request,
     ) -> impl Future<
         Output = Result<ops::get_shipment::Response, ::honig::ApiError>,
     > + Send;
@@ -236,7 +233,7 @@ async fn create_shipment<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.create_shipment(p, c)),
+        call: |a, r| Box::pin(a.create_shipment(r)),
         encode: to_response,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -299,8 +296,8 @@ async fn list_parcels<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::list_parcels::Params {}),
-        call: |a, _, (), c| Box::pin(a.list_parcels(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.list_parcels(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -390,7 +387,7 @@ async fn label_parcels<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.label_parcels(p, c)),
+        call: |a, r| Box::pin(a.label_parcels(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -493,7 +490,7 @@ async fn get_shipment<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.get_shipment(p, c)),
+        call: |a, r| Box::pin(a.get_shipment(r)),
         encode: to_response,
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

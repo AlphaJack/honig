@@ -7,13 +7,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_item(
         &self,
-        params: ops::get_item::Params,
-        ctx: &Context,
+        req: ops::get_item::Request,
     ) -> impl Future<Output = Result<ops::get_item::Response, ::honig::ApiError>> + Send;
     fn put_blob(
         &self,
-        params: ops::put_blob::Params,
-        ctx: &Context,
+        req: ops::put_blob::Request,
     ) -> impl Future<Output = Result<ops::put_blob::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -242,7 +240,7 @@ async fn get_item<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.get_item(p, c)),
+        call: |a, r| Box::pin(a.get_item(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -298,7 +296,7 @@ async fn put_blob<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.put_blob(p, c)),
+        call: |a, r| Box::pin(a.put_blob(r)),
         encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

@@ -7,15 +7,13 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_order(
         &self,
-        params: ops::get_order::Params,
-        ctx: &Context,
+        req: ops::get_order::Request,
     ) -> impl Future<
         Output = Result<ops::get_order::Response, ::honig::ApiError>,
     > + Send;
     fn put_order(
         &self,
-        params: ops::put_order::Params,
-        ctx: &Context,
+        req: ops::put_order::Request,
     ) -> impl Future<
         Output = Result<ops::put_order::Response, ::honig::ApiError>,
     > + Send;
@@ -220,7 +218,7 @@ async fn get_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.get_order(p, c)),
+        call: |a, r| Box::pin(a.get_order(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -262,7 +260,7 @@ async fn put_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.put_order(p, c)),
+        call: |a, r| Box::pin(a.put_order(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

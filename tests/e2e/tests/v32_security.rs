@@ -244,47 +244,39 @@ impl api::Api for Server {
         Ok(Self::check("mtls", request))
     }
 
-    async fn public(&self, _: &api::Context) -> Answer<ops::public::Response> {
+    async fn public(&self, _: ops::public::Request) -> Answer<ops::public::Response> {
         self.record(Seen::Public);
         Ok(ops::public::Response::NoContent)
     }
-    async fn me(&self, sender: ops::me::Security<Self>, _: &api::Context) -> Answer<ops::me::Response> {
-        self.record(Seen::Sender(sender.clone()));
+    async fn me(&self, req: ops::me::Request<Self>) -> Answer<ops::me::Response> {
+        self.record(Seen::Sender(req.security.clone()));
         Ok(ops::me::Response::NoContent)
     }
-    async fn list_deals(
-        &self,
-        security: ops::list_deals::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::list_deals::Response> {
+    async fn list_deals(&self, req: ops::list_deals::Request<Self>) -> Answer<ops::list_deals::Response> {
         // The sender is owned, as a handler moves it into a task that outlives the request.
-        let sender: ops::list_deals::Security<Self> = security.clone();
+        let sender: ops::list_deals::Security<Self> = req.security.clone();
         self.record(match sender {
             ops::list_deals::Security::Anonymous => Seen::Anonymous,
             ops::list_deals::Security::Bearer(sender) => Seen::Sender(sender),
         });
         Ok(ops::list_deals::Response::NoContent)
     }
-    async fn read(&self, security: ops::read::Security<Self>, ctx: &api::Context) -> Answer<ops::read::Response> {
-        let sender = match &security {
+    async fn read(&self, req: ops::read::Request<Self>) -> Answer<ops::read::Response> {
+        let sender = match &req.security {
             ops::read::Security::Oauth2(account) => account.clone(),
             ops::read::Security::ApiKey(holder) => holder.text(),
         };
         self.record(Seen::Sender(sender));
-        *self.presented.lock().unwrap() = api::server::credentials(ctx).iter().map(|c| format!("{c:?}")).collect();
+        *self.presented.lock().unwrap() = api::server::credentials(&req.ctx).iter().map(|c| format!("{c:?}")).collect();
         Ok(ops::read::Response::NoContent)
     }
-    async fn write(&self, sender: ops::write::Security<Self>, _: &api::Context) -> Answer<ops::write::Response> {
-        self.record(Seen::Sender(sender.clone()));
+    async fn write(&self, req: ops::write::Request<Self>) -> Answer<ops::write::Response> {
+        self.record(Seen::Sender(req.security.clone()));
         Ok(ops::write::Response::NoContent)
     }
-    async fn checkout(
-        &self,
-        security: ops::checkout::Security<Self>,
-        _: &api::Context,
-    ) -> Result<ops::checkout::Response, api::ApiError> {
+    async fn checkout(&self, req: ops::checkout::Request<Self>) -> Result<ops::checkout::Response, api::ApiError> {
         // The key of the app and the session of the shopper must belong to one account.
-        let ops::checkout::Security::ApiKeyAndCookieKey(app, shopper) = &security;
+        let ops::checkout::Security::ApiKeyAndCookieKey(app, shopper) = &req.security;
         if app.account != shopper.account {
             return Err(api::ApiError::from(Problem::new(
                 StatusCode::UNAUTHORIZED,
@@ -294,17 +286,17 @@ impl api::Api for Server {
         self.record(Seen::Sender(app.text()));
         Ok(ops::checkout::Response::NoContent)
     }
-    async fn login(&self, security: ops::login::Security<Self>, _: &api::Context) -> Answer<ops::login::Response> {
-        let (ops::login::Security::Basic(sender) | ops::login::Security::QueryKey(sender)) = &security;
+    async fn login(&self, req: ops::login::Request<Self>) -> Answer<ops::login::Response> {
+        let (ops::login::Security::Basic(sender) | ops::login::Security::QueryKey(sender)) = &req.security;
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::login::Response::NoContent)
     }
-    async fn cert(&self, sender: ops::cert::Security<Self>, _: &api::Context) -> Answer<ops::cert::Response> {
-        self.record(Seen::Sender(sender.clone()));
+    async fn cert(&self, req: ops::cert::Request<Self>) -> Answer<ops::cert::Response> {
+        self.record(Seen::Sender(req.security.clone()));
         Ok(ops::cert::Response::NoContent)
     }
-    async fn oidc(&self, sender: ops::oidc::Security<Self>, _: &api::Context) -> Answer<ops::oidc::Response> {
-        self.record(Seen::Sender(sender.clone()));
+    async fn oidc(&self, req: ops::oidc::Request<Self>) -> Answer<ops::oidc::Response> {
+        self.record(Seen::Sender(req.security.clone()));
         Ok(ops::oidc::Response::NoContent)
     }
 }

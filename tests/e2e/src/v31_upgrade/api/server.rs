@@ -7,12 +7,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_file(
         &self,
-        params: ops::get_file::Params,
-        ctx: &Context,
+        req: ops::get_file::Request,
     ) -> impl Future<Output = Result<ops::get_file::Response, ::honig::ApiError>> + Send;
     fn admin(
         &self,
-        ctx: &Context,
+        req: ops::admin::Request,
     ) -> impl Future<Output = Result<ops::admin::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -225,7 +224,7 @@ async fn get_file<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.get_file(p, c)),
+        call: |a, r| Box::pin(a.get_file(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -254,8 +253,8 @@ async fn admin<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::admin::Params {}),
-        call: |a, _, (), c| Box::pin(a.admin(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.admin(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

@@ -7,8 +7,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn plan(
         &self,
-        params: ops::plan::Params,
-        ctx: &Context,
+        req: ops::plan::Request,
     ) -> impl Future<Output = Result<ops::plan::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -198,7 +197,7 @@ async fn plan<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.plan(p, c)),
+        call: |a, r| Box::pin(a.plan(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
