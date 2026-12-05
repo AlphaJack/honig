@@ -91,4 +91,4 @@ The server then sees the header:
 
 TLS comes from your own `reqwest` or `ureq` dependency, whose default is rustls. [`ReqwestTransport`](https://docs.rs/honig/latest/honig/struct.ReqwestTransport.html) and [`UreqTransport`](https://docs.rs/honig/latest/honig/struct.UreqTransport.html) explain what a crate without their default features needs.
 
-Next: [observability](observability.md).
+Next: [deploy](deploy.md).

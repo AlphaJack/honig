@@ -10,6 +10,8 @@ create-missing = false
 
 [output.html]
 site-url = "/honig/"
+git-repository-url = "https://github.com/AlphaJack/honig"
+edit-url-template = "https://github.com/AlphaJack/honig/edit/main/docs/book/{path}"
 # The favicon doubles as the logo that pages and the README show.
 theme = "src/assets"
 additional-js = ["mermaid.min.js", "mermaid-init.js"]
