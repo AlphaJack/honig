@@ -4,6 +4,18 @@
 
 {{#include ../../../README.md:lead}}
 
+The server of the honey shop answers `getProduct` with this handler. The `Response` enum has one variant per response that the description declares:
+
+```rust
+{{#include ../../../examples/shop/src/internal.rs:get-product}}
+```
+
+Its client calls the same operation and matches the same enum:
+
+```rust
+{{#include ../../../examples/shop/src/cli.rs:get}}
+```
+
 ## How it fits together
 
 ```mermaid

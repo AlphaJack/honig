@@ -115,3 +115,5 @@ The server neither compresses responses nor inflates requests. tower-http's laye
 ```
 
 `max_body_bytes` counts the inflated body. A gzip body of a few kilobytes that inflates to 3 MB gets `413` from a server with a limit of 1 MB, so a small compressed request cannot fill the memory of the server.
+
+Next: [observability](observability.md).
