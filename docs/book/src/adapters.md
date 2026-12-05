@@ -11,7 +11,7 @@ An adapter connects the generated code to your HTTP library. Each adapter is a c
 | Send requests with `reqwest` | `reqwest` feature: `ReqwestTransport` |
 | Add retries and caching | `reqwest-middleware` feature: `ReqwestMiddlewareTransport`. See [Retries and caching](client-retries.md). |
 | Send blocking requests | `ureq` feature: `UreqTransport` |
-| Send requests from the browser | `gloo-net` feature: `GlooTransport`. See [Client](recipe-browser.md). |
+| Send requests from the browser | `gloo-net` feature: `GlooTransport`. See [Run the client in the browser](recipe-browser.md). |
 
 [Cargo features](features.md) lists all of them.
 
