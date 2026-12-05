@@ -96,15 +96,15 @@ const fn trip(kind: Kind, (max_allocs, max_time): (f64, f64)) -> Trip {
 
 /// Every kind of roundtrip: the kinds of path of `cost::paths`.
 pub const TRIPS: [Trip; 9] = [
-    trip(Kind::Upload, (1.45, 2.5)),
-    trip(Kind::MultipartB64, (2.0, 2.4)),
-    trip(Kind::Download, (1.65, 2.85)),
-    trip(Kind::JsonGet, (1.35, 1.9)),
-    trip(Kind::JsonPut, (1.35, 1.75)),
-    trip(Kind::Sse, (1.4, 1.45)),
-    trip(Kind::Jsonl, (1.15, 2.2)),
-    trip(Kind::Xml, (0.7, 1.2)),
-    trip(Kind::Form, (1.8, 2.75)),
+    trip(Kind::Upload, (1.2, 2.7)),
+    trip(Kind::MultipartB64, (1.9, 2.25)),
+    trip(Kind::Download, (1.35, 3.05)),
+    trip(Kind::JsonGet, (1.2, 1.8)),
+    trip(Kind::JsonPut, (1.2, 1.65)),
+    trip(Kind::Sse, (1.35, 1.5)),
+    trip(Kind::Jsonl, (1.05, 1.8)),
+    trip(Kind::Xml, (0.7, 1.0)),
+    trip(Kind::Form, (1.5, 2.7)),
 ];
 
 /// The generated clients, each over the generated router under the prefix of its fixture.

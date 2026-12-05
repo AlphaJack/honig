@@ -302,11 +302,11 @@ jobs:
             run: cargo bench -p e2e --bench scaling --locked
           # The time and the peak heap of each kind of request, one build for both.
           - bench: time
-            paths: honig/src src/emit tests/e2e
+            paths: honig/src src/emit tests/e2e tests/cost tests/bench-support
             valgrind: false
             run: cargo bench -p e2e --bench time --bench memory --locked
           - bench: roundtrip
-            paths: honig/src src/emit tests/e2e
+            paths: honig/src src/emit tests/e2e tests/cost tests/bench-support
             valgrind: false
             run: cargo bench -p e2e --bench roundtrip --locked
     steps:
