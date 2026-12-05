@@ -80,3 +80,13 @@ location / {
 ```
 
 `optional` lets a client without a certificate connect for the operations of the other schemes. `proxy_set_header` replaces a header of the same name, so a client cannot vouch for itself.
+
+## Large uploads
+
+A client that sends `Expect: 100-continue` waits for the server before it sends the body. The server answers `100 Continue` only when the request passed every check that needs no body: the route, the credentials and the declared `Content-Length` against `max_body_bytes`. Otherwise the refusal arrives first, and the body never leaves the client:
+
+| Request head | First answer |
+| --- | --- |
+| No credentials | `401` |
+| `Content-Length` above `max_body_bytes` | `413` |
+| Everything in order | `100 Continue` |

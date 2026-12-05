@@ -46,6 +46,7 @@ mod schemas;
 mod split;
 mod stub;
 mod uploads;
+mod uploads_early;
 mod webhooks;
 mod websocket;
 
