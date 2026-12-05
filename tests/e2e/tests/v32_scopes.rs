@@ -3,8 +3,8 @@
 //! OR. A token that grants either permission passes. `verify_bearer` returns the
 //! permissions of a token as the typed `BearerScope`, and the server checks them.
 
+use e2e::v32_scopes::api::Problem;
 use honig::__private::new_request;
-use honig::Problem;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use std::future::Future;

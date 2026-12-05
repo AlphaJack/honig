@@ -121,7 +121,7 @@ fn total(cart: &types::Cart, percent_off: u8) -> Result<honig::DecimalStr, api::
     let mut total = Decimal::ZERO;
     for item in cart.items.as_ref() {
         let price = price(item.sku.as_str()).ok_or_else(|| {
-            api::ApiError::from(honig::Problem::new(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar"))
+            api::ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, &types::Error::new("the shop sells no such jar"))
         })?;
         total += price * Decimal::from(item.quantity.get());
     }
@@ -136,7 +136,7 @@ impl Shop {
     /// The code that the consent page gives the app of `request` once `account` signed in and agreed. The token
     /// endpoint accepts it once, from the same app with the same redirect URI and the verifier of the challenge.
     pub fn consent(&self, request: &ops::authorize::Params, account: &str) -> Result<String, api::ApiError> {
-        let refused = |message| api::ApiError::from(honig::Problem::new(StatusCode::BAD_REQUEST, message));
+        let refused = |message| api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::new(message));
         let challenge = request.code_challenge.clone().ok_or_else(|| refused("PKCE is required"))?;
         if request.code_challenge_method.as_deref() != Some("S256") {
             return Err(refused("the challenge method is S256"));
@@ -201,11 +201,14 @@ impl api::Api for Shop {
     type Account = String;
 
     // ANCHOR: problem-instance
-    /// The default problem with the trace ID of the request as its `instance`. A log line or a trace of the request
-    /// then leads to the answer, whoever refused it: honig, a layer or a handler.
+    /// The body of a handler or a layer as it is. Else the default problem with the trace ID of the request as its
+    /// `instance`: a log line or a trace of the request then leads to the answer.
     fn error_response(rejection: api::Rejection) -> api::Response {
         use opentelemetry::trace::TraceContextExt as _;
         use tracing_opentelemetry::OpenTelemetrySpanExt as _;
+        if let Some(own) = rejection.own() {
+            return own;
+        }
         let mut problem = rejection.problem();
         let context = tracing::Span::current().context();
         let trace = context.span().span_context().trace_id();
@@ -265,7 +268,7 @@ impl api::Api for Shop {
         _: &api::Context,
     ) -> Result<ops::authorize::Response, api::ApiError> {
         if params.response_type != "code" {
-            return Err(api::ApiError::from(honig::Problem::new(StatusCode::BAD_REQUEST, "the response type is code")));
+            return Err(api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::new("the response type is code")));
         }
         Ok(ops::authorize::Response::Ok(CONSENT_PAGE.to_owned()))
     }
@@ -330,7 +333,7 @@ impl api::Api for Shop {
         let scopes = params.body.scope.as_deref().unwrap_or_default().split(' ').map(StaffScope::from_name);
         let scopes = scopes
             .collect::<Option<Vec<_>>>()
-            .ok_or_else(|| api::ApiError::from(honig::Problem::new(StatusCode::BAD_REQUEST, "unknown scope")))?;
+            .ok_or_else(|| api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::new("unknown scope")))?;
         let device_code = random_token()?;
         let user_code = random_token()?.chars().filter(char::is_ascii_alphanumeric).take(8).collect::<String>();
         let user_code = user_code.to_ascii_uppercase();
@@ -559,10 +562,10 @@ fn same_page<'a>(shopper: &'a Shopper, csrf: &[u8; 32]) -> Result<&'a Shopper, a
     if shopper.csrf == *csrf {
         Ok(shopper)
     } else {
-        Err(api::ApiError::from(honig::Problem::new(
+        Err(api::ApiError::new(
             StatusCode::FORBIDDEN,
-            "the CSRF token is not the one of the session",
-        )))
+            &types::Error::new("the CSRF token is not the one of the session"),
+        ))
     }
 }
 // ANCHOR_END: csrf

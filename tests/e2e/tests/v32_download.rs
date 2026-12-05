@@ -5,9 +5,9 @@
 //! from `Blob::ranged` is opened at the range.
 
 use assert_matches::assert_matches;
+use e2e::v32_download::api::Problem;
 use honig::__private::new_request;
 use honig::Body;
-use honig::Problem;
 use honig::ReqwestTransport;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;

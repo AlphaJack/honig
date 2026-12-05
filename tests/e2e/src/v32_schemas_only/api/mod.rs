@@ -36,7 +36,8 @@ pub mod types;
 pub mod client;
 pub use client::Client;
 pub mod server;
-pub use server::Api;
+pub use server::{Api, Problem};
 pub use ::honig::{
-    BuildError, ClientError, InstanceLocation, ServerUrl, Transport, Violation,
+    ApiError, BuildError, ClientError, InstanceLocation, ServerUrl, Transport, Violation,
+    http,
 };

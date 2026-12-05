@@ -6,10 +6,10 @@
 //! the `Api` refuses is 401, also on an operation that accepts anonymous requests. A missing scope is 403. An operation
 //! with `security: []` needs nothing.
 
+use e2e::v32_security::api::Problem;
 use honig::__private::Requirement;
 use honig::__private::new_request;
 use honig::__private::unbase64;
-use honig::Problem;
 use honig::http::{HeaderValue, StatusCode};
 use std::sync::{Arc, Mutex};
 

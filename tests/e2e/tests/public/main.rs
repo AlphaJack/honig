@@ -4,7 +4,6 @@ use honig::__private::HidesSetCookie;
 use honig::__private::new_request;
 use honig::__private::new_response;
 use honig::Body;
-use honig::Problem;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use honig::jiff::{SignedDuration, Timestamp};
@@ -114,6 +113,21 @@ async fn a_cart_with_an_invalid_sku_never_reaches_the_handler() {
     assert_eq!(json(&refused)["errors"][0]["pointer"], "#/items/0/sku");
     let unknown = send("POST", "/checkout", both, Some(r#"{"items": [{"sku": "LIN-0500", "quantity": 1}]}"#)).await;
     assert_eq!(unknown.status(), 422, "a valid SKU of a honey that the shop does not sell");
+}
+
+/// The handler answers an unknown SKU in the error schema that `checkout` declares, so the client decodes it.
+#[tokio::test]
+async fn a_client_decodes_the_422_of_an_unknown_sku() {
+    let service = api::Server::new(shop()).into_service();
+    let transport = tower::service_fn(move |mut req: api::Request| {
+        req.headers_mut().insert("cookie", HeaderValue::from_static("session=s-ann"));
+        let answered = service.handle(req);
+        async move { Ok::<_, std::convert::Infallible>(answered.await) }
+    });
+    let client = api::Client::new("", transport).unwrap().with_session_from_transport().with_csrf("c-ann");
+    let cart: types::Cart = serde_json::from_str(r#"{"items": [{"sku": "LIN-0500", "quantity": 1}]}"#).unwrap();
+    let answer = client.checkout(ops::checkout::Params::new(cart)).await.unwrap();
+    assert_eq!(answer, ops::checkout::Response::UnprocessableEntity(types::Error::new("the shop sells no such jar")));
 }
 
 #[tokio::test]
@@ -294,7 +308,7 @@ async fn a_cookie_that_a_browser_hides_is_hidden_and_every_other_arrives() {
     );
 }
 
-/// The `instance` of a refusal is the trace ID of its request, whether honig or a layer refused it.
+/// The `instance` of a refusal of honig is the trace ID of its request. A layer's own body goes out as it is.
 #[tokio::test]
 async fn a_refusal_names_the_trace_of_its_request() {
     let trace = "4bf92f3577b34da6a3ce929d0e0e4736";
@@ -304,10 +318,10 @@ async fn a_refusal_names_the_trace_of_its_request() {
         req
     };
     let refuse = tower::filter::FilterLayer::new(|_: api::OperationRequest<_>| {
-        Err::<api::OperationRequest<_>, _>(api::ApiError::from(Problem::new(
+        Err::<api::OperationRequest<_>, _>(api::ApiError::new(
             StatusCode::TOO_MANY_REQUESTS,
-            "slow down",
-        )))
+            &types::Error::new("slow down"),
+        ))
     });
     let ((by_honig, by_layer), _) = wide_events::recorded(async {
         let by_honig = api::Server::new(shop())
@@ -324,9 +338,8 @@ async fn a_refusal_names_the_trace_of_its_request() {
     .await;
     assert_eq!(by_honig.status(), 401);
     assert_eq!(by_layer.status(), 429);
-    for resp in [by_honig, by_layer] {
-        assert_eq!(json(&resp)["instance"], format!("urn:trace:{trace}"));
-    }
+    assert_eq!(json(&by_honig)["instance"], format!("urn:trace:{trace}"));
+    assert_eq!(json(&by_layer), serde_json::json!({"message": "slow down"}));
 }
 
 /// The `Debug` of a server and of its service shows the settings and not your `Api`.

@@ -9,7 +9,6 @@
 //! - `tests/e2e/benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
 
 use honig::Blob;
-use honig::Problem;
 use std::future::Future;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -71,7 +70,7 @@ pub fn manifest() -> Vec<String> {
 }
 
 fn unused<T>() -> std::future::Ready<Result<T, mp::api::ApiError>> {
-    std::future::ready(Err(mp::api::ApiError::from(Problem::new(
+    std::future::ready(Err(mp::api::ApiError::from(mp::api::Problem::new(
         StatusCode::INTERNAL_SERVER_ERROR,
         "not in the sweep",
     ))))
@@ -253,10 +252,10 @@ impl xml::api::Api for Shipments {
 }
 
 fn not_here<T>() -> std::future::Ready<Result<T, val::api::ApiError>> {
-    std::future::ready(Err(val::api::ApiError::from(Problem::new(
+    std::future::ready(Err(val::api::ApiError::new(
         StatusCode::INTERNAL_SERVER_ERROR,
-        "not in the sweep",
-    ))))
+        &val::api::types::Refusal::new("not in the sweep"),
+    )))
 }
 
 struct Members;

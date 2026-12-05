@@ -400,6 +400,9 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
         if api.http.operations.iter().any(http::is_path) {
             names.push(quote!(Context, OperationRequest, Rejection, Server));
         }
+        if http::sends_problem(api) {
+            names.push(quote!(Problem));
+        }
         if hooks {
             names.push(quote!(webhooks));
         }

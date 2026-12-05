@@ -5,7 +5,6 @@ mod support;
 use assert_matches::assert_matches;
 use honig::__private::new_request;
 use honig::Body;
-use honig::Problem;
 use honig::http::HeaderValue;
 use honig::http::header;
 use std::future::Future;
@@ -95,7 +94,10 @@ impl api::Api for Seen {
         if let Ok(mut s) = self.0.lock() {
             *s = Some(p.limit.get());
         }
-        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::IM_A_TEAPOT, "seen"))))
+        std::future::ready(Err(api::ApiError::new(
+            StatusCode::IM_A_TEAPOT,
+            &types::Problem::new("seen", StatusCode::IM_A_TEAPOT.as_u16()),
+        )))
     }
     fn create_order(
         &self,
@@ -103,7 +105,10 @@ impl api::Api for Seen {
         _: ops::create_order::Security<Self>,
         _: &api::Context,
     ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::IM_A_TEAPOT, "seen"))))
+        std::future::ready(Err(api::ApiError::new(
+            StatusCode::IM_A_TEAPOT,
+            &types::Problem::new("seen", StatusCode::IM_A_TEAPOT.as_u16()),
+        )))
     }
     fn get_order(
         &self,
@@ -111,7 +116,10 @@ impl api::Api for Seen {
         _: ops::get_order::Security<Self>,
         _: &api::Context,
     ) -> impl Future<Output = Result<ops::get_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not used by this test"))))
+        std::future::ready(Err(api::ApiError::new(
+            StatusCode::NOT_IMPLEMENTED,
+            &types::Problem::new("not used by this test", StatusCode::NOT_IMPLEMENTED.as_u16()),
+        )))
     }
     fn upload_document(
         &self,
@@ -119,7 +127,10 @@ impl api::Api for Seen {
         _: ops::upload_document::Security<Self>,
         _: &api::Context,
     ) -> impl Future<Output = Result<ops::upload_document::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not used by this test"))))
+        std::future::ready(Err(api::ApiError::new(
+            StatusCode::NOT_IMPLEMENTED,
+            &types::Problem::new("not used by this test", StatusCode::NOT_IMPLEMENTED.as_u16()),
+        )))
     }
     fn cookie_form_fa(
         &self,

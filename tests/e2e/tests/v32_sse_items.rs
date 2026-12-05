@@ -1,12 +1,12 @@
 //! A non-array `schema` on SSE or JSON Lines types each item. SSE comment
 //! blocks (heartbeats) carry no item.
 
+use e2e::v32_sse_items::api::Problem;
 use e2e::v32_sse_items::api::{self, operations as ops, types};
 use futures_util::StreamExt;
 use honig::__private::sse_decode;
 use honig::ByteStream;
 use honig::Bytes;
-use honig::Problem;
 use honig::http::StatusCode;
 
 /// Bytes in the pieces a server flushes them in.
