@@ -42,7 +42,7 @@ A scheme with scopes has a scope enum, and its functions accept the scopes as th
 
 ## Refresh a token that expires
 
-The setter accepts a token source in place of a token. The client asks the source before each request that needs the scheme, and the source gets the operation. `refreshing` returns one source, a `honig::Refreshing`: it renews the token before it expires, and concurrent requests share one renewal. The [recipe](recipe-oauth.md#refresh-the-token) shows it. A function or closure that takes `ops::Operation` and returns a future of the token is a [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html), such as one token per operation. Pass it as `honig::Credential::source(source)`. The source matches on the operation, so a misspelt or renamed operation does not compile:
+The setter accepts a token source in place of a token. The client asks the source before each request that needs the scheme, and the source gets the operation. `refreshing` returns one source, a `honig::Refreshing`: it renews the token before it expires, and concurrent requests share one renewal. The [recipe](recipe-oauth.md#refresh-the-token) shows it. A function or closure that takes `ops::Operation` and returns a future of the token is a [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html), such as one token per operation. A type of your own implements `token` and returns its future boxed as a [`honig::Pending`](https://docs.rs/honig/latest/honig/type.Pending.html). Pass it as `honig::Credential::source(source)`. The source matches on the operation, so a misspelt or renamed operation does not compile:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:token-source}}
