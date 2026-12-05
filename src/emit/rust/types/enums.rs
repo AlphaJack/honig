@@ -153,9 +153,10 @@ pub(super) fn union(
     let other = open.then(|| quote!(Other(serde_json::Value),));
     let ser = union_serialize(space, &n, u, open);
     let access = super::access::union_access(space, def, u, open);
+    let data = data();
     items.push(quote! {
         #doc
-        #[derive(Debug, Clone, PartialEq, #eq)]
+        #[derive(#(#data,)* #eq)]
         pub enum #n {
             #(#variants)*
             #other
@@ -184,9 +185,10 @@ fn every(
     } else {
         quote!(<::honig::__private::Content<'de> as serde::Deserialize>::deserialize(d)?)
     };
+    let data = data();
     quote! {
         #doc
-        #[derive(Debug, Clone, PartialEq, #eq)]
+        #[derive(#(#data,)* #eq)]
         pub struct #n {
             #(pub #names: Option<#tys>,)*
         }
@@ -861,9 +863,21 @@ pub(super) fn one_of(values: impl Iterator<Item = String>) -> String {
 /// The derives of a fieldless enum or a constant: a value of either carries no data, so it has every comparison.
 pub(super) const PLAIN: [&str; 8] = ["Debug", "Clone", "Copy", "PartialEq", "Eq", "Hash", "PartialOrd", "Ord"];
 
+/// The derives of a type that carries data: a struct, a union or a newtype. `Eq` comes on top unless it holds a float.
+pub(super) const DATA: [&str; 3] = ["Debug", "Clone", "PartialEq"];
+
 /// The idents of [`PLAIN`], for `#[derive(..)]`.
 pub(super) fn plain() -> impl Iterator<Item = proc_macro2::Ident> {
-    PLAIN.iter().map(|d| quote::format_ident!("{d}"))
+    idents(&PLAIN)
+}
+
+/// The idents of [`DATA`], for `#[derive(..)]`.
+pub(super) fn data() -> impl Iterator<Item = proc_macro2::Ident> {
+    idents(&DATA)
+}
+
+fn idents(derives: &'static [&'static str]) -> impl Iterator<Item = proc_macro2::Ident> {
+    derives.iter().map(|d| quote::format_ident!("{d}"))
 }
 
 #[cfg(test)]
