@@ -50,6 +50,33 @@ pub mod get_certificate {
         /// No certificate for this batch
         NotFound,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {
+        /// No certificate for this batch
+        NotFound,
+    }
+    ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::NotFound => 404u16,
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -74,15 +101,10 @@ pub mod get_certificate {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Self, ::honig::ClientError> {
+        pub fn into_result(self) -> Result<Self, Error> {
             match self {
                 success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
-                other @ Self::NotFound => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: 404u16,
-                        response: Box::new(other),
-                    })
-                }
+                Self::NotFound => Err(Error::NotFound),
             }
         }
     }
@@ -148,7 +170,7 @@ pub mod get_certificate {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -156,7 +178,7 @@ pub mod get_certificate {
                             "/header/Content-Range",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),

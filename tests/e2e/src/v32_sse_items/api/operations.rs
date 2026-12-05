@@ -27,6 +27,21 @@ pub mod hive_stream {
         /// One event per hive update (no itemSchema).
         Ok(::honig::Items<types::HiveEvent>),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -35,9 +50,8 @@ pub mod hive_stream {
         }
     }
     impl Response {
-        pub fn into_result(
-            self,
-        ) -> Result<::honig::Items<types::HiveEvent>, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -78,6 +92,21 @@ pub mod hive_lines {
         /// One line per hive update.
         Ok(::honig::Items<types::HiveEvent>),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -86,9 +115,8 @@ pub mod hive_lines {
         }
     }
     impl Response {
-        pub fn into_result(
-            self,
-        ) -> Result<::honig::Items<types::HiveEvent>, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -129,6 +157,21 @@ pub mod hive_updates {
         /// learn.openapis.org Sequential Media Types: an event with an `id` and an object `data`, both optional. It is written field by field even when `id` is absent.
         Ok(::honig::Items<types::HiveUpdatesOkItem>),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -137,9 +180,10 @@ pub mod hive_updates {
         }
     }
     impl Response {
+        #[must_use]
         pub fn into_result(
             self,
-        ) -> Result<::honig::Items<types::HiveUpdatesOkItem>, ::honig::ClientError> {
+        ) -> Result<::honig::Items<types::HiveUpdatesOkItem>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -179,6 +223,21 @@ pub mod support_stream {
         /// Untyped events (`schema: {}`).
         Ok(::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -189,11 +248,12 @@ pub mod support_stream {
         }
     }
     impl Response {
+        #[must_use]
         pub fn into_result(
             self,
         ) -> Result<
             ::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>,
-            ::honig::ClientError,
+            Error,
         > {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -247,9 +307,25 @@ pub mod hive_batch {
         /// Taken.
         NoContent,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -274,6 +350,21 @@ pub mod hive_top {
         /// At most two hives.
         Ok(::honig::Items<types::HiveEvent>),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -282,9 +373,8 @@ pub mod hive_top {
         }
     }
     impl Response {
-        pub fn into_result(
-            self,
-        ) -> Result<::honig::Items<types::HiveEvent>, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

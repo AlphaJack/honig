@@ -922,7 +922,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
         rtys.extend(r.headers.iter().map(|h| &h.ty));
     }
     let eq = eq_derive(space, &rtys);
-    let variants = op.responses.iter().enumerate().map(|(i, r)| {
+    let variant = |(i, r): (usize, &Resp)| {
         let doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
         let v = pascal_ident(&r.variant);
         let body = || boxed(bx.resp[i], resp_body_ty(space, r, &pascal_with(&r.variant, "Body")));
@@ -949,13 +949,26 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
                 quote!(#doc #v { #status #body_field #(#headers)* },)
             }
         }
-    });
+    };
+    let variants = op.responses.iter().enumerate().map(variant);
+    let failures = op.responses.iter().enumerate().filter(|(_, r)| !r.is_success()).map(variant);
     items.push(quote! {
         #[derive(Debug, Clone, PartialEq, #eq)]
         pub enum Response {
             #(#variants)*
         }
     });
+    if op.responses.iter().any(Resp::is_success) {
+        items.push(quote! {
+            /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+            /// a `ClientError::ErrorResponse`.
+            #[derive(Debug, Clone, PartialEq, #eq)]
+            pub enum Error {
+                #(#failures)*
+            }
+        });
+        items.push(error_into_client(op));
+    }
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
         let name = status_enum(r);
         let variants = variant_codes(op, r).into_iter().map(|c| {
@@ -965,7 +978,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
         });
         items.push(quote!(::honig::status_enum!(#name { #(#variants),* });));
     }
-    items.push(response_error(op));
+    items.push(response_error(op, "Response", |_| true));
     items.extend(constructors(space, op, bx));
     items.extend(into_result(space, op, bx));
     for (i, r) in op.responses.iter().enumerate() {
@@ -1047,8 +1060,9 @@ fn or_pattern(patterns: &[TokenStream]) -> TokenStream {
 
 /// Returns `Display` and `Error` for `Response`: its status and variant, so that `?` turns it into any error type. A
 /// body that decodes from one text media type follows as compact JSON, whole: the server's message stays in the error.
-fn response_error(op: &Operation) -> TokenStream {
-    let arms = op.responses.iter().map(|r| {
+fn response_error(op: &Operation, name: &str, keep: impl Fn(&Resp) -> bool) -> TokenStream {
+    let name = format_ident!("{name}");
+    let arms = op.responses.iter().filter(|r| keep(r)).map(|r| {
         let variant = pascal_ident(&r.variant);
         let shown = matches!(r.contents.as_slice(), [c] if matches!(c.kind, MediaKind::Json | MediaKind::Text | MediaKind::Xml | MediaKind::Form));
         let body = shown.then(|| quote!(::honig::__private::JsonText(body)));
@@ -1075,7 +1089,60 @@ fn response_error(op: &Operation) -> TokenStream {
             }
         }
     });
-    quote!(::honig::response_error!(Response { #(#arms)* });)
+    quote!(::honig::response_error!(#name { #(#arms)* });)
+}
+
+/// Returns the names of the fields of a struct variant: the status of a range, the body, then each header.
+fn fields_of(r: &Resp) -> Vec<proc_macro2::Ident> {
+    let status = status_code(r).is_none().then(|| format_ident!("status"));
+    let body = (!r.contents.is_empty()).then(|| format_ident!("body"));
+    status.into_iter().chain(body).chain(r.headers.iter().map(|h| snake_ident(h.name()))).collect()
+}
+
+/// Returns `From<Error> for ClientError`: `ErrorResponse` with the status and the boxed answer.
+fn error_into_client(op: &Operation) -> TokenStream {
+    let arms = op.responses.iter().filter(|r| !r.is_success()).map(|r| match status_code(r) {
+        Some(code) => {
+            let pattern = any_of(r);
+            quote!(#pattern => #code,)
+        }
+        None => {
+            let variant = pascal_ident(&r.variant);
+            quote!(Self::#variant { status, .. } => status.as_u16(),)
+        }
+    });
+    if op.responses.iter().all(Resp::is_success) {
+        return quote! {
+            impl std::fmt::Display for Error {
+                fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                    match *self {}
+                }
+            }
+            impl std::error::Error for Error {}
+            impl From<Error> for ::honig::ClientError {
+                fn from(e: Error) -> Self {
+                    match e {}
+                }
+            }
+        };
+    }
+    let display = response_error(op, "Error", |r| !r.is_success());
+    quote! {
+        #display
+        impl Error {
+            /// Returns the status of the answer.
+            #[must_use]
+            pub fn status(&self) -> ::honig::http::StatusCode {
+                let code = match self { #(#arms)* };
+                ::honig::http::StatusCode::from_u16(code).unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
+            }
+        }
+        impl From<Error> for ::honig::ClientError {
+            fn from(e: Error) -> Self {
+                Self::ErrorResponse { status: e.status(), response: Box::new(e) }
+            }
+        }
+    }
 }
 
 /// A response of an operation and its index among the responses.
@@ -1088,14 +1155,14 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
     let (successes, failures): (Vec<Numbered<'_>>, Vec<Numbered<'_>>) =
         op.responses.iter().enumerate().partition(|(_, r)| r.is_success());
     let failed = failures.iter().map(|(_, r)| {
-        let error =
-            |status| quote!(Err(::honig::ClientError::ErrorResponse { status: #status, response: Box::new(other) }));
-        if let Some(code) = status_code(r) {
-            let (pattern, error) = (any_of(r), error(quote!(#code)));
-            quote!(other @ #pattern => #error,)
-        } else {
-            let (variant, error) = (pascal_ident(&r.variant), error(quote!(status.as_u16())));
-            quote!(other @ Self::#variant { status, .. } => #error,)
+        let variant = pascal_ident(&r.variant);
+        match variant_shape(r) {
+            VariantShape::Unit => quote!(Self::#variant => Err(Error::#variant),),
+            VariantShape::Tuple => quote!(Self::#variant(body) => Err(Error::#variant(body)),),
+            VariantShape::Struct => {
+                let fields = fields_of(r);
+                quote!(Self::#variant { #(#fields),* } => Err(Error::#variant { #(#fields),* }),)
+            }
         }
     });
     let (success, arm, item) = match successes[..] {
@@ -1106,11 +1173,14 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
             (quote!(Self), quote!(success @ #patterns => Ok(success),), None)
         }
     };
+    // A `Result` whose `Err` is uninhabited is no `#[must_use]` type for clippy.
+    let must_use = failures.is_empty().then(|| quote!(#[must_use]));
     Some(quote! {
         #item
         impl Response {
 
-            pub fn into_result(self) -> Result<#success, ::honig::ClientError> {
+            #must_use
+            pub fn into_result(self) -> Result<#success, Error> {
                 match self { #arm #(#failed)* }
             }
         }

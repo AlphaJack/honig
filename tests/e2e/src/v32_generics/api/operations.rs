@@ -25,6 +25,21 @@ pub mod list_products {
         /// A page of products.
         Ok(types::ProductPage),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -37,7 +52,8 @@ pub mod list_products {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::ProductPage, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::ProductPage, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -100,6 +116,21 @@ pub mod tag_tree {
         /// A tree of tags.
         Ok(types::StringTree),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -112,7 +143,8 @@ pub mod tag_tree {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::StringTree, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::StringTree, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -175,6 +207,21 @@ pub mod order_page {
         /// A page of orders.
         Ok(types::OrderPageOk),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -187,7 +234,8 @@ pub mod order_page {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::OrderPageOk, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::OrderPageOk, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -250,6 +298,21 @@ pub mod any_page {
         /// Unbound, the generic's default.
         Ok(types::Page),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -262,7 +325,8 @@ pub mod any_page {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Page, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Page, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }

@@ -13,7 +13,7 @@ pub enum ClientError {
     /// A documented response does not fit its schema. `pointer` says where.
     Decode {
         /// HTTP status code of the response, `None` for a request that a server decodes.
-        status: Option<u16>,
+        status: Option<http::StatusCode>,
         /// What failed to decode.
         message: String,
         /// Raw response body.
@@ -24,7 +24,7 @@ pub enum ClientError {
     /// The status is declared but the response's `Content-Type` is none that the description declares for it.
     UnexpectedMedia {
         /// HTTP status code.
-        status: u16,
+        status: http::StatusCode,
         /// The response's `Content-Type`; empty when it sent none.
         content_type: String,
         /// The media types that the description declares joined with `, `.
@@ -42,8 +42,8 @@ pub enum ClientError {
     /// A declared response that is no success of the operation: `into_result` returns it as an error.
     ErrorResponse {
         /// HTTP status code.
-        status: u16,
-        /// The operation's `Response`. `downcast_ref::<ops::<operation>::Response>()` reaches it and its body.
+        status: http::StatusCode,
+        /// The operation's `Error`. `downcast_ref::<ops::<operation>::Error>()` reaches it and its body.
         response: Box<dyn std::error::Error + Send + Sync>,
     },
     /// The body of a request went past the `max_body_bytes` of a server while it arrived. Only code on the server
@@ -82,11 +82,11 @@ impl fmt::Display for ClientError {
             Self::Encode(m) => write!(f, "cannot encode request: {m}"),
             Self::Decode { status: None, message, .. } => write!(f, "cannot decode request: {message}"),
             Self::Decode { status: Some(status), message, .. } => {
-                write!(f, "cannot decode {status} response: {message}")
+                write!(f, "cannot decode {} response: {message}", status.as_u16())
             }
             Self::UnexpectedMedia { status, content_type, declared, .. } => {
                 let sent = if content_type.is_empty() { "no Content-Type" } else { content_type.as_str() };
-                write!(f, "unexpected media type in {status} response: {sent}, declared {declared}")
+                write!(f, "unexpected media type in {} response: {sent}, declared {declared}", status.as_u16())
             }
             Self::UnexpectedStatus { status, body } => {
                 let text = String::from_utf8_lossy(body.get(..body.len().min(200)).unwrap_or_default());

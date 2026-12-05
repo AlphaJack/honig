@@ -127,9 +127,25 @@ pub mod submit_form {
         /// Accepted.
         NoContent,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -305,6 +321,21 @@ pub mod put_blob {
         /// The stored bytes.
         Ok { body: ::honig::Blob, x_size: Option<i64>, x_quota: types::PutBlobOkXQuota },
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok { .. } => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -323,7 +354,8 @@ pub mod put_blob {
         pub x_quota: types::PutBlobOkXQuota,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::Ok { body, x_size, x_quota } => {
                     Ok(Success { body, x_size, x_quota })
@@ -445,6 +477,37 @@ pub mod list_products {
         /// Error
         Default { status: DefaultStatus, body: types::Error },
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Error {
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Default { status, .. } => status.as_u16(),
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::status_enum!(
         SuccessfulStatus {
             Created = 201,
@@ -536,15 +599,10 @@ pub mod list_products {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Self, ::honig::ClientError> {
+        pub fn into_result(self) -> Result<Self, Error> {
             match self {
                 success @ (Self::Ok { .. } | Self::Successful { .. }) => Ok(success),
-                other @ Self::Default { status, .. } => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: status.as_u16(),
-                        response: Box::new(other),
-                    })
-                }
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -738,7 +796,7 @@ pub mod list_products {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -746,7 +804,7 @@ pub mod list_products {
                             "/header/X-Next",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -761,7 +819,7 @@ pub mod list_products {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -769,7 +827,7 @@ pub mod list_products {
                             "/header/X-Total",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -864,9 +922,25 @@ pub mod create_product {
         /// Created
         Created,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Created => Ok(()),
             }
@@ -1029,6 +1103,21 @@ pub mod search_products {
         /// Products
         Ok(Vec<types::Product>),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -1041,7 +1130,8 @@ pub mod search_products {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<types::Product>, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<Vec<types::Product>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -1162,9 +1252,25 @@ pub mod copy_products {
         /// Copied
         NoContent,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -1265,6 +1371,21 @@ pub mod get_product {
         /// ok
         Ok(types::Product),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -1277,7 +1398,8 @@ pub mod get_product {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Product, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Product, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -1383,6 +1505,21 @@ pub mod put_product {
         /// ok
         Ok(types::PutProductOk),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -1395,7 +1532,8 @@ pub mod put_product {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::PutProductOk, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::PutProductOk, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -1519,9 +1657,25 @@ pub mod delete_product {
         /// deleted
         NoContent,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -1621,9 +1775,25 @@ pub mod options_product {
         /// ok
         Ok,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -1723,9 +1893,25 @@ pub mod head_product {
         /// ok
         Ok,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -1825,9 +2011,25 @@ pub mod patch_product {
         /// ok
         Ok,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -1927,9 +2129,25 @@ pub mod trace_product {
         /// ok
         Ok,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -2030,6 +2248,21 @@ pub mod search {
         /// Events
         Ok(::honig::Items<types::SearchOkItem>),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -2038,9 +2271,8 @@ pub mod search {
         }
     }
     impl Response {
-        pub fn into_result(
-            self,
-        ) -> Result<::honig::Items<types::SearchOkItem>, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<::honig::Items<types::SearchOkItem>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -2124,6 +2356,21 @@ pub mod search_jars {
             >,
         ),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -2141,6 +2388,7 @@ pub mod search_jars {
         }
     }
     impl Response {
+        #[must_use]
         pub fn into_result(
             self,
         ) -> Result<
@@ -2148,7 +2396,7 @@ pub mod search_jars {
                 String,
                 std::collections::BTreeMap<String, Vec<i64>>,
             >,
-            ::honig::ClientError,
+            Error,
         > {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -2273,6 +2521,21 @@ pub mod create_receipt {
         /// Created.
         Created(types::Receipt),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
@@ -2285,7 +2548,8 @@ pub mod create_receipt {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Receipt, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Receipt, Error> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -2391,6 +2655,21 @@ pub mod create_tasting {
         /// Created.
         Created(types::Tasting),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
@@ -2403,7 +2682,8 @@ pub mod create_tasting {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Tasting, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Tasting, Error> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -2506,6 +2786,21 @@ pub mod move_ {
         /// The label to print.
         Ok(::honig::Blob),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -2514,7 +2809,8 @@ pub mod move_ {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<::honig::Blob, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<::honig::Blob, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -2618,6 +2914,21 @@ pub mod match_ {
         /// The jar as a market lists it.
         Ok(types::Listing),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -2630,7 +2941,8 @@ pub mod match_ {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Listing, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Listing, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -2748,6 +3060,21 @@ pub mod get_stock {
         /// The jars in stock.
         Ok(types::Stock),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -2756,7 +3083,8 @@ pub mod get_stock {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Stock, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Stock, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -2897,6 +3225,33 @@ pub mod get_report {
         /// No such report.
         NotFound,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {
+        /// No such report.
+        NotFound,
+    }
+    ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::NotFound => 404u16,
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -2910,15 +3265,10 @@ pub mod get_report {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<OkBody>, ::honig::ClientError> {
+        pub fn into_result(self) -> Result<Box<OkBody>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
-                other @ Self::NotFound => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: 404u16,
-                        response: Box::new(other),
-                    })
-                }
+                Self::NotFound => Err(Error::NotFound),
             }
         }
     }
@@ -3064,9 +3414,25 @@ pub mod get_catalog {
         /// Listed.
         NoContent,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -3173,9 +3539,25 @@ pub mod get_catalog_params {
         /// Listed.
         NoContent,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
             }
@@ -3411,6 +3793,37 @@ pub mod archive {
         /// Already archived.
         Conflict(types::ArchiveConflict),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {
+        /// Already archived.
+        Conflict(types::ArchiveConflict),
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Conflict(body) => format_args!("status 409 (Conflict): {}", ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Conflict(..) => 409u16,
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
@@ -3424,15 +3837,10 @@ pub mod archive {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
-                other @ Self::Conflict(..) => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: 409u16,
-                        response: Box::new(other),
-                    })
-                }
+                Self::Conflict(body) => Err(Error::Conflict(body)),
             }
         }
     }
@@ -3518,6 +3926,37 @@ pub mod unarchive {
         /// Not archived.
         Conflict(types::UnarchiveConflict),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {
+        /// Not archived.
+        Conflict(types::UnarchiveConflict),
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Conflict(body) => format_args!("status 409 (Conflict): {}", ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Conflict(..) => 409u16,
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
@@ -3531,15 +3970,10 @@ pub mod unarchive {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
-                other @ Self::Conflict(..) => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: 409u16,
-                        response: Box::new(other),
-                    })
-                }
+                Self::Conflict(body) => Err(Error::Conflict(body)),
             }
         }
     }
@@ -3644,6 +4078,21 @@ pub mod add_note {
             x_tags: Option<types::AddNoteCreatedXTags>,
         },
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Created { body,.. } => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
@@ -3674,7 +4123,8 @@ pub mod add_note {
         pub x_tags: Option<types::AddNoteCreatedXTags>,
     }
     impl Response {
-        pub fn into_result(self) -> Result<Success, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::Created { body, x_count, x_tags } => {
                     Ok(Success { body, x_count, x_tags })
@@ -3750,7 +4200,7 @@ pub mod add_note {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -3758,7 +4208,7 @@ pub mod add_note {
                             "/header/X-Count",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -3773,7 +4223,7 @@ pub mod add_note {
                                     true,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -3781,7 +4231,7 @@ pub mod add_note {
                             "/header/X-Tags",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -3833,6 +4283,21 @@ pub mod find_box {
         /// The box.
         Ok(types::Box_),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -3845,7 +4310,8 @@ pub mod find_box {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Box_, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Box_, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -3992,9 +4458,25 @@ pub mod new_product {
         /// ok
         Ok,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -4048,9 +4530,25 @@ pub mod on_sold {
         /// ack
         Ok,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Ok => Ok(()),
             }
@@ -4090,9 +4588,25 @@ pub mod shared {
         /// ok
         Ok,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Ok => "status 200 (Ok)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Ok => Ok(()),
             }

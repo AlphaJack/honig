@@ -90,7 +90,7 @@ The `Ok` value is what the operation declares:
 | One success with a body and headers | A `Success` struct with the field `body` and one field per header, such as `etag`. |
 | Several successes or a `2XX` range | The `Response` itself. |
 
-The `Err` value is `ClientError::ErrorResponse` with the status and the whole response. `downcast_ref` gives back the typed response and its body:
+The `Err` value is the `Error` of the operation: an enum of the answers that are no success, with their bodies. `?` turns it into `ClientError::ErrorResponse`. Match it to handle one answer:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:into-err}}
@@ -98,7 +98,7 @@ The `Err` value is `ClientError::ErrorResponse` with the status and the whole re
 
 ## Handle errors
 
-A call returns `Err(api::ClientError)` when no declared response arrived. `into_result` returns `ErrorResponse` for a declared one that is no success:
+A call returns `Err(api::ClientError)` when no declared response arrived. `?` on the `Error` of `into_result` returns `ErrorResponse` for a declared one that is no success:
 
 {{#include generated/errors.md}}
 

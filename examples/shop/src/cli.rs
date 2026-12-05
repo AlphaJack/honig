@@ -166,19 +166,16 @@ async fn list(
 
 /// Adds `product` to the catalog and returns it as the server stored it, with its ID.
 async fn add(client: &api::Client, product: types::ProductRequest) -> Result<types::Product, api::ClientError> {
-    client.create_product(ops::create_product::Params::new(product)).await?.into_result()
+    Ok(client.create_product(ops::create_product::Params::new(product)).await?.into_result()?)
 }
 
 // ANCHOR: get
 /// Returns the product with this ID, `None` when there is none.
 async fn get(client: &api::Client, id: i64) -> Result<Option<types::Product>, api::ClientError> {
-    match client.get_product(ops::get_product::Params::new(id)).await? {
-        ops::get_product::Response::Ok { body, .. } => Ok(Some(body)),
-        ops::get_product::Response::NotFound(_) => Ok(None),
-        // This call sends no `If-None-Match`: the client refuses a `304` to it as an unexpected status.
-        not_modified @ ops::get_product::Response::NotModified { .. } => {
-            Err(api::ClientError::ErrorResponse { status: 304, response: Box::new(not_modified) })
-        }
+    match client.get_product(ops::get_product::Params::new(id)).await?.into_result() {
+        Ok(found) => Ok(Some(found.body)),
+        Err(ops::get_product::Error::NotFound(_)) => Ok(None),
+        Err(other) => Err(other.into()),
     }
 }
 // ANCHOR_END: get

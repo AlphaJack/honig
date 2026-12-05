@@ -39,6 +39,21 @@ pub mod put_file {
         /// What arrived.
         Ok(types::PutFileOk),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -51,7 +66,8 @@ pub mod put_file {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::PutFileOk, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::PutFileOk, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
