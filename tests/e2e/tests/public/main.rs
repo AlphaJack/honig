@@ -350,3 +350,25 @@ fn a_server_debugs_as_its_settings() {
     assert_eq!(format!("{server:?}"), format!("Server {{ {settings} }}"));
     assert_eq!(format!("{:?}", server.into_service()), format!("ApiService {{ {settings} }}"));
 }
+
+/// A refusal of the shop decodes as the `Error` of the description, not as a status that the client does not know.
+#[tokio::test]
+async fn a_refusal_of_the_shop_decodes_as_its_error() {
+    let service = api::Server::new(shop()).into_service();
+    let client = api::Client::new("", service).unwrap().with_session("s-ann").with_csrf("c-bob");
+    let note = ops::set_gift_note::Params::new(0, "For Bob".to_owned().try_into().unwrap());
+    let refused = client.set_gift_note(note).await.unwrap().into_result().unwrap_err();
+    assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+    let consent = ops::authorize::Params {
+        response_type: "token".to_owned(),
+        client_id: "web-shop".to_owned(),
+        redirect_uri: "https://shop.example.com/signed-in".to_owned(),
+        scope: None,
+        state: None,
+        code_challenge: None,
+        code_challenge_method: None,
+    };
+    let refused = client.authorize(consent).await.unwrap().into_result().unwrap_err();
+    let ops::authorize::Error::Default { status, body } = refused;
+    assert_eq!((status.as_u16(), body.message.as_str()), (400, "the response type is code"));
+}

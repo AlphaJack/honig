@@ -445,6 +445,7 @@ async fn dispatch<A: Api>(
 }
 static LIST_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "list_products",
         "GET",
@@ -467,13 +468,23 @@ async fn list_products<A: Api>(
     fn to_response(
         resp: &ops::list_products::Response,
     ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::list_products::Response::Ok(body) = resp;
         Ok(
-            ::honig::__private::body_response(
-                200,
-                "application/json",
-                ::honig::__private::json_encode_unchecked(body)?,
-            ),
+            match resp {
+                ops::list_products::Response::Ok(body) => {
+                    ::honig::__private::body_response(
+                        200,
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+                ops::list_products::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+            },
         )
     }
     let steps = ::honig::__private::Steps {
@@ -486,10 +497,7 @@ async fn list_products<A: Api>(
 }
 static GET_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
-    error_media: |status| match status {
-        404 => &["application/json"],
-        _ => &[],
-    },
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "get_product",
         "GET",
@@ -541,6 +549,13 @@ async fn get_product<A: Api>(
                         ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
+                ops::get_product::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
             },
         )
     }
@@ -554,6 +569,7 @@ async fn get_product<A: Api>(
 }
 static AUTHORIZE_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["text/html"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "authorize",
         "GET",
@@ -624,24 +640,39 @@ async fn authorize<A: Api>(
             )?,
         })
     }
-    fn to_response(resp: ops::authorize::Response) -> ::honig::Response {
-        let ops::authorize::Response::Ok(body) = resp;
-        ::honig::__private::body_response(200, "text/html", String::into_bytes(body))
+    fn to_response(
+        resp: ops::authorize::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::authorize::Response::Ok(body) => {
+                    ::honig::__private::body_response(
+                        200,
+                        "text/html",
+                        String::into_bytes(body),
+                    )
+                }
+                ops::authorize::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(&body)?,
+                    )
+                }
+            },
+        )
     }
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
         call: |a, r| Box::pin(a.authorize(r)),
-        encode: |r, _| Ok(to_response(r)),
+        encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
 static TOKEN_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
-    error_media: |status| match status {
-        400 => &["application/json"],
-        _ => &[],
-    },
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "token",
         "POST",
@@ -692,6 +723,13 @@ async fn token<A: Api>(
                         ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
+                ops::token::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
             },
         )
     }
@@ -705,6 +743,7 @@ async fn token<A: Api>(
 }
 static AUTHORIZE_DEVICE_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "authorize_device",
         "POST",
@@ -739,13 +778,23 @@ async fn authorize_device<A: Api>(
     fn to_response(
         resp: &ops::authorize_device::Response,
     ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::authorize_device::Response::Ok(body) = resp;
         Ok(
-            ::honig::__private::body_response(
-                200,
-                "application/json",
-                ::honig::__private::json_encode_unchecked(body)?,
-            ),
+            match resp {
+                ops::authorize_device::Response::Ok(body) => {
+                    ::honig::__private::body_response(
+                        200,
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+                ops::authorize_device::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+            },
         )
     }
     let steps = ::honig::__private::Steps {
@@ -758,6 +807,7 @@ async fn authorize_device<A: Api>(
 }
 static CREATE_ACCOUNT_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "create_account",
         "POST",
@@ -804,6 +854,13 @@ async fn create_account<A: Api>(
                 ops::create_account::Response::Conflict => {
                     ::honig::__private::new_response(409)
                 }
+                ops::create_account::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
             },
         )
     }
@@ -815,13 +872,16 @@ async fn create_account<A: Api>(
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
-static SIGN_IN_OP: ::honig::__private::Op = ::honig::__private::Op::new(
-    "sign_in",
-    "POST",
-    "/session",
-    "POST /session",
-    error_schema,
-);
+static SIGN_IN_OP: ::honig::__private::Op = ::honig::__private::Op {
+    error_media: |_| &["application/json"],
+    ..::honig::__private::Op::new(
+        "sign_in",
+        "POST",
+        "/session",
+        "POST /session",
+        error_schema,
+    )
+};
 async fn sign_in<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
@@ -874,6 +934,13 @@ async fn sign_in<A: Api>(
                 ops::sign_in::Response::Unauthorized => {
                     ::honig::__private::new_response(401)
                 }
+                ops::sign_in::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
             },
         )
     }
@@ -887,6 +954,7 @@ async fn sign_in<A: Api>(
 }
 static SIGN_OUT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "sign_out",
         "DELETE",
@@ -909,14 +977,28 @@ async fn sign_out<A: Api>(
     fn to_response(
         resp: &ops::sign_out::Response,
     ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::sign_out::Response::NoContent { set_cookie } = resp;
-        Ok({
-            let mut r = ::honig::__private::new_response(204);
-            for h in ::honig::__private::encode_header_lines(&set_cookie)? {
-                ::honig::__private::Message::set_header(&mut r, "Set-Cookie", h)?;
-            }
-            r
-        })
+        Ok(
+            match resp {
+                ops::sign_out::Response::NoContent { set_cookie } => {
+                    let mut r = ::honig::__private::new_response(204);
+                    for h in ::honig::__private::encode_header_lines(&set_cookie)? {
+                        ::honig::__private::Message::set_header(
+                            &mut r,
+                            "Set-Cookie",
+                            h,
+                        )?;
+                    }
+                    r
+                }
+                ops::sign_out::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+            },
+        )
     }
     let steps = ::honig::__private::Steps {
         api,
@@ -949,6 +1031,7 @@ async fn sign_out<A: Api>(
 static LIST_DEALS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_1,
     produces: &["application/json"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "list_deals",
         "GET",
@@ -971,13 +1054,23 @@ async fn list_deals<A: Api>(
     fn to_response(
         resp: &ops::list_deals::Response,
     ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::list_deals::Response::Ok(body) = resp;
         Ok(
-            ::honig::__private::body_response(
-                200,
-                "application/json",
-                ::honig::__private::json_encode_unchecked(body)?,
-            ),
+            match resp {
+                ops::list_deals::Response::Ok(body) => {
+                    ::honig::__private::body_response(
+                        200,
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+                ops::list_deals::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+            },
         )
     }
     let steps = ::honig::__private::Steps {
@@ -1012,10 +1105,7 @@ async fn list_deals<A: Api>(
 static CHECKOUT_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    error_media: |status| match status {
-        422 => &["application/json"],
-        _ => &[],
-    },
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "checkout",
         "POST",
@@ -1066,6 +1156,13 @@ async fn checkout<A: Api>(
                         ::honig::__private::json_encode_unchecked(body)?,
                     )
                 }
+                ops::checkout::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
             },
         )
     }
@@ -1100,6 +1197,7 @@ async fn checkout<A: Api>(
 static LIST_ORDERS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_2,
     produces: &["application/json"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "list_orders",
         "GET",
@@ -1122,13 +1220,23 @@ async fn list_orders<A: Api>(
     fn to_response(
         resp: &ops::list_orders::Response,
     ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::list_orders::Response::Ok(body) = resp;
         Ok(
-            ::honig::__private::body_response(
-                200,
-                "application/json",
-                ::honig::__private::json_encode_unchecked(body)?,
-            ),
+            match resp {
+                ops::list_orders::Response::Ok(body) => {
+                    ::honig::__private::body_response(
+                        200,
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+                ops::list_orders::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+            },
         )
     }
     let steps = ::honig::__private::Steps {
@@ -1168,6 +1276,7 @@ async fn list_orders<A: Api>(
 static ORDER_EVENTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_3,
     produces: &["text/event-stream"],
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "order_events",
         "GET",
@@ -1190,17 +1299,27 @@ async fn order_events<A: Api>(
     fn to_response(
         resp: ops::order_events::Response,
     ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::order_events::Response::Ok(body) = resp;
-        Ok({
-            let mut r = ::honig::__private::new_response(200);
-            ::honig::__private::set_items(
-                &mut r,
-                "text/event-stream",
-                body,
-                ::honig::Framing::Sse,
-            )?;
-            r
-        })
+        Ok(
+            match resp {
+                ops::order_events::Response::Ok(body) => {
+                    let mut r = ::honig::__private::new_response(200);
+                    ::honig::__private::set_items(
+                        &mut r,
+                        "text/event-stream",
+                        body,
+                        ::honig::Framing::Sse,
+                    )?;
+                    r
+                }
+                ops::order_events::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(&body)?,
+                    )
+                }
+            },
+        )
     }
     let steps = ::honig::__private::Steps {
         api,
@@ -1238,6 +1357,7 @@ async fn order_events<A: Api>(
 }
 static CANCEL_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_4,
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "cancel_order",
         "DELETE",
@@ -1270,21 +1390,32 @@ async fn cancel_order<A: Api>(
             )?,
         })
     }
-    fn to_response(resp: &ops::cancel_order::Response) -> ::honig::Response {
-        match resp {
-            ops::cancel_order::Response::NoContent => {
-                ::honig::__private::new_response(204)
-            }
-            ops::cancel_order::Response::NotFound => {
-                ::honig::__private::new_response(404)
-            }
-        }
+    fn to_response(
+        resp: &ops::cancel_order::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::cancel_order::Response::NoContent => {
+                    ::honig::__private::new_response(204)
+                }
+                ops::cancel_order::Response::NotFound => {
+                    ::honig::__private::new_response(404)
+                }
+                ops::cancel_order::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+            },
+        )
     }
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
         call: |a, r| Box::pin(a.cancel_order(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,
@@ -1317,6 +1448,7 @@ async fn cancel_order<A: Api>(
 }
 static SET_GIFT_NOTE_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_4,
+    error_media: |_| &["application/json"],
     ..::honig::__private::Op::new(
         "set_gift_note",
         "PUT",
@@ -1354,21 +1486,32 @@ async fn set_gift_note<A: Api>(
             body: ::honig::__private::text_decode_as(None, &body)?,
         })
     }
-    fn to_response(resp: &ops::set_gift_note::Response) -> ::honig::Response {
-        match resp {
-            ops::set_gift_note::Response::NoContent => {
-                ::honig::__private::new_response(204)
-            }
-            ops::set_gift_note::Response::NotFound => {
-                ::honig::__private::new_response(404)
-            }
-        }
+    fn to_response(
+        resp: &ops::set_gift_note::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                ops::set_gift_note::Response::NoContent => {
+                    ::honig::__private::new_response(204)
+                }
+                ops::set_gift_note::Response::NotFound => {
+                    ::honig::__private::new_response(404)
+                }
+                ops::set_gift_note::Response::Default { status, body } => {
+                    ::honig::__private::body_response(
+                        status.as_u16(),
+                        "application/json",
+                        ::honig::__private::json_encode_unchecked(body)?,
+                    )
+                }
+            },
+        )
     }
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
         call: |a, r| Box::pin(a.set_gift_note(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
             routed,

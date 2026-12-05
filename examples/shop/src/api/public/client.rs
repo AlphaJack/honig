@@ -262,10 +262,20 @@ impl Client {
         let other: Result<ops::order_events::Response, ::honig::ClientError> = async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            let status = head.status.as_u16();
+            {
+                let Ok(typed) = ops::order_events::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(ops::order_events::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
         }
             .await;
         Ok(::honig::Streamed::Whole(other?))
