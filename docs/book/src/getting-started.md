@@ -34,12 +34,10 @@ Why the `reqwest` line? It gives the client its TLS library, which every `https`
 
 That's it. Your crate is ready.
 
-Next: [write the server](tutorial-server.md). The tutorial walks through a finished crate that was set up with exactly these steps.
-
 ## Update Honig
 
 {{#include ../../../README.md:upgrade}}
 
 You do this for every update of Honig, even a patch release, because the version pin is exact.
 
-Next: [write the server](tutorial-server.md) of a small honey shop.
+Next: [write the server](tutorial-server.md) of a small honey shop. The tutorial walks through a finished crate that was set up with exactly these steps.

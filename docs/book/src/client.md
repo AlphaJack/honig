@@ -6,7 +6,11 @@ The generated `Client` has one method per operation. Each method returns exactly
 
 ## Create a client
 
-`ops::SERVERS` lists the servers of the description, each a `honig::ServerUrl`. Its `resolve` fills in the server variables and returns the base URL.
+`ops::SERVERS` lists the servers of the description, each a `honig::ServerUrl`. Its `resolve` fills in the server variables and returns the base URL:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:server-url}}
+```
 
 A client needs a transport and the credentials of the API:
 
@@ -30,19 +34,11 @@ Each operation module has `encode_request`, which returns the `http::Request` th
 
 An operation with a streamed or file body has neither: its body is not bytes in memory. A token source is asked only by the async method, so `encode_request` fails on a credential that is a source.
 
-`ops::SERVERS` lists the `servers` of the description, and `resolve` fills the variables of a server URL:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:server-url}}
-```
-
 ### Cookie sessions
 
 When a browser, the cookie store of the HTTP client or a layer of the transport sends the cookie of a scheme, call `with_<scheme>_from_transport()` in place of `with_<scheme>(value)`. The client then sends no `Cookie` header of its own. The internal API has no such scheme. The [public API](authentication.md#two-credentials-at-once) of the shop does: its checkout needs the `session` cookie of the shopper and the CSRF token of the session.
 
-```rust
-{{#include ../../../examples/shop/browser.rs:cookie-from-transport}}
-```
+[Run the client in the browser](recipe-browser.md) shows such a client.
 
 ## Pass parameters
 
