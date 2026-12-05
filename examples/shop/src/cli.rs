@@ -150,8 +150,8 @@ fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
 // ANCHOR: client
 /// Connects to the internal API at `addr` with the bearer token `token`.
 fn connect(addr: &str, token: &str) -> Result<api::Client, api::ClientError> {
-    let transport = honig::ReqwestTransport::new(format!("http://{addr}/api/internal/v1"))?;
-    Ok(api::Client::new(transport).with_bearer(token))
+    let base_url = format!("http://{addr}/api/internal/v1");
+    Ok(api::Client::new(base_url, honig::ReqwestTransport::new())?.with_bearer(token))
 }
 // ANCHOR_END: client
 

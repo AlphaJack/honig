@@ -354,7 +354,7 @@ where
     S::Future: Send + 'static,
 {
     /// Serves a request in the types of Honig without a framework. A generated client also sends to the
-    /// service itself: `api::Client::new(server.into_service())` runs both in memory.
+    /// service itself: `api::Client::new("", server.into_service())?` runs both in memory.
     pub fn handle(&self, req: Request) -> BoxFuture<'static, Response> {
         let (head, body) = req.into_parts();
         Box::pin(respond(Arc::clone(&self.shared), self.stack.clone(), head, body))

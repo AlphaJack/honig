@@ -8,12 +8,16 @@ use honig::http::HeaderValue;
 
 /// A client whose server answers every request with `body`.
 fn client_answering(body: &'static str) -> api::Client {
-    api::Client::new(tower::service_fn(move |_: api::Request| async move {
-        let mut r = new_response(200);
-        r.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
-        *r.body_mut() = Body::from(body.as_bytes().to_vec());
-        Ok::<_, std::convert::Infallible>(r)
-    }))
+    api::Client::new(
+        "",
+        tower::service_fn(move |_: api::Request| async move {
+            let mut r = new_response(200);
+            r.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
+            *r.body_mut() = Body::from(body.as_bytes().to_vec());
+            Ok::<_, std::convert::Infallible>(r)
+        }),
+    )
+    .unwrap()
 }
 
 #[tokio::test]

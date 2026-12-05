@@ -2,34 +2,41 @@
 use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
+    pub(super) base_url: String,
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
+    pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
+            .field("base_url", &self.base_url)
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
 impl Client {
-    pub fn new(transport: impl ::honig::Transport) -> Self {
-        Self {
+    /// Returns a client that sends each request to `base_url` and the path of its operation, through
+    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+    /// origin of the page, and a service in the same process needs no host.
+    ///
+    /// # Errors
+    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+    pub fn new(
+        base_url: impl Into<String>,
+        transport: impl ::honig::Transport,
+    ) -> Result<Self, ::honig::ClientError> {
+        Ok(Self {
+            base_url: ::honig::__private::base_url(base_url, true)?,
             transport: ::honig::__private::BoxTransport::new(transport),
-            credentials: ::honig::__private::Credentials::new(),
-        }
+            credentials: Credentials::new(),
+        })
     }
-    const WITH: &[(&str, &str)] = &[
-        ("bearer", "Client::with_bearer"),
-        ("query_key", "Client::with_query_key"),
-        ("basic-auth", "Client::with_basic_auth"),
-    ];
     #[must_use]
     pub fn with_bearer(
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
-        self.credentials.insert("bearer".to_owned(), Some(value.into()));
+        self.credentials.values.insert("bearer".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -37,12 +44,13 @@ impl Client {
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
-        self.credentials.insert("query_key".to_owned(), Some(value.into()));
+        self.credentials.values.insert("query_key".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
     pub fn with_basic_auth(mut self, user: &str, password: &str) -> Self {
         self.credentials
+            .values
             .insert(
                 "basic-auth".to_owned(),
                 Some(::honig::Credential::Value(format!("{user}:{password}"))),
@@ -52,81 +60,106 @@ impl Client {
 }
 impl Client {
     pub async fn private(&self) -> Result<ops::private::Response, ::honig::ClientError> {
-        let path = String::from("/private");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_0,
-                Self::WITH,
-                ops::Operation::Private,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_0, ops::Operation::Private)
             .await?;
+        let mut req = ops::private::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::private::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::private::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn token(&self) -> Result<ops::token::Response, ::honig::ClientError> {
-        let path = String::from("/token");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_1,
-                Self::WITH,
-                ops::Operation::Token,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_1, ops::Operation::Token)
             .await?;
+        let mut req = ops::token::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::token::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::token::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn keyed(&self) -> Result<ops::keyed::Response, ::honig::ClientError> {
-        let path = String::from("/keyed");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                ops::SECURITY_2,
-                Self::WITH,
-                ops::Operation::Keyed,
-            )
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_2, ops::Operation::Keyed)
             .await?;
+        let mut req = ops::keyed::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::keyed::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::keyed::decode_response(resp.map(|body| body.into_parts().0))
+    }
+}
+/// The credentials that the client sends, by security scheme.
+#[derive(Clone, Default)]
+pub struct Credentials {
+    pub(super) values: ::honig::__private::Credentials<ops::Operation>,
+}
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials").finish_non_exhaustive()
+    }
+}
+impl Credentials {
+    /// Returns no credentials.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub(super) const WITH: &[(&str, &str)] = &[
+        ("bearer", "Client::with_bearer"),
+        ("query_key", "Client::with_query_key"),
+        ("basic-auth", "Client::with_basic_auth"),
+    ];
+    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+    /// gives it for `operation`.
+    pub(super) async fn resolve(
+        &self,
+        requirements: &[&[::honig::__private::Requirement]],
+        operation: ops::Operation,
+    ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+        Ok(
+            match ::honig::__private::resolve_auth(
+                    &self.values,
+                    requirements,
+                    Self::WITH,
+                    operation,
+                )
+                .await?
+            {
+                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                std::borrow::Cow::Owned(values) => {
+                    std::borrow::Cow::Owned(Self { values })
+                }
+            },
+        )
+    }
+    #[must_use]
+    pub fn with_bearer(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("bearer".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_query_key(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("query_key".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_basic_auth(mut self, user: &str, password: &str) -> Self {
+        self.values
+            .insert(
+                "basic-auth".to_owned(),
+                Some(::honig::Credential::Value(format!("{user}:{password}"))),
+            );
+        self
     }
 }

@@ -2,60 +2,91 @@
 use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
+    pub(super) base_url: String,
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
+    pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
+            .field("base_url", &self.base_url)
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
 impl Client {
-    pub fn new(transport: impl ::honig::Transport) -> Self {
-        Self {
+    /// Returns a client that sends each request to `base_url` and the path of its operation, through
+    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+    /// origin of the page, and a service in the same process needs no host.
+    ///
+    /// # Errors
+    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+    pub fn new(
+        base_url: impl Into<String>,
+        transport: impl ::honig::Transport,
+    ) -> Result<Self, ::honig::ClientError> {
+        Ok(Self {
+            base_url: ::honig::__private::base_url(base_url, true)?,
             transport: ::honig::__private::BoxTransport::new(transport),
-            credentials: ::honig::__private::Credentials::new(),
-        }
+            credentials: Credentials::new(),
+        })
     }
-    const WITH: &[(&str, &str)] = &[];
 }
 impl Client {
     pub async fn subscribe(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::subscribe::Params>,
     ) -> Result<ops::subscribe::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/subscriptions");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
-            &mut req,
-            "application/json",
-            ::honig::__private::json_encode_unchecked(&p.body)?,
-        );
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::Subscribe,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::Subscribe)
             .await?;
+        let mut req = ops::subscribe::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 201 {
-            Ok(ops::subscribe::Response::Created)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::subscribe::decode_response(resp.map(|body| body.into_parts().0))
+    }
+}
+/// The credentials that the client sends, by security scheme.
+#[derive(Clone, Default)]
+pub struct Credentials {
+    pub(super) values: ::honig::__private::Credentials<ops::Operation>,
+}
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials").finish_non_exhaustive()
+    }
+}
+impl Credentials {
+    /// Returns no credentials.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub(super) const WITH: &[(&str, &str)] = &[];
+    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+    /// gives it for `operation`.
+    pub(super) async fn resolve(
+        &self,
+        requirements: &[&[::honig::__private::Requirement]],
+        operation: ops::Operation,
+    ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+        Ok(
+            match ::honig::__private::resolve_auth(
+                    &self.values,
+                    requirements,
+                    Self::WITH,
+                    operation,
+                )
+                .await?
+            {
+                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                std::borrow::Cow::Owned(values) => {
+                    std::borrow::Cow::Owned(Self { values })
+                }
+            },
+        )
     }
 }
 #[derive(Clone)]
@@ -77,7 +108,7 @@ impl WebhookClient {
             credentials: ::honig::__private::Credentials::new(),
         }
     }
-    const WITH: &[(&str, &str)] = &[];
+    pub(super) const WITH: &[(&str, &str)] = &[];
 }
 impl WebhookClient {
     pub async fn new_product(
@@ -94,14 +125,14 @@ impl WebhookClient {
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
         );
-        ::honig::__private::apply_auth(
-                &mut req,
+        let credentials = ::honig::__private::resolve_auth(
                 &self.credentials,
                 &[],
                 Self::WITH,
                 ops::WebhookOperation::NewProduct,
             )
             .await?;
+        ::honig::__private::apply_auth(&mut req, &credentials, &[], Self::WITH)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -132,14 +163,14 @@ impl WebhookClient {
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
         );
-        ::honig::__private::apply_auth(
-                &mut req,
+        let credentials = ::honig::__private::resolve_auth(
                 &self.credentials,
                 &[],
                 Self::WITH,
                 ops::WebhookOperation::OnEvent,
             )
             .await?;
+        ::honig::__private::apply_auth(&mut req, &credentials, &[], Self::WITH)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

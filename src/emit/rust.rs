@@ -385,9 +385,10 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
     let hooks = http::has_hooks(api);
     let client = opts.client.then(|| {
         let mut names = vec![quote!(Client)];
+        names.extend(http::keeps_credentials(api).then(|| quote!(Credentials)));
         names.extend(hooks.then(|| quote!(WebhookClient)));
         names.extend(http::oauth_module(api).map(|_| quote!(oauth)));
-        let names = if names.len() > 1 { quote!({ #(#names),* }) } else { quote!(Client) };
+        let names = quote!({ #(#names),* });
         // In a binary too, so `api::Client` resolves the same in every crate. `mod.rs` of a binary allows the unused
         // import.
         quote! { pub mod client; pub use client::#names; }

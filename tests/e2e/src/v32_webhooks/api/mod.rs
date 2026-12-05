@@ -34,10 +34,11 @@
 pub mod operations;
 pub mod types;
 pub mod client;
-pub use client::{Client, WebhookClient};
+pub use client::{Client, Credentials, WebhookClient};
 pub mod server;
 pub use server::{Api, Context, Rejection, Server, webhooks};
 pub use ::honig::{
-    ApiError, ClientError, DateTimeStr, Exchange, Message, Operation, Passed,
-    ProblemSchema, Reason, Request, Response, ServerUrl, Transport, Verified, send, url,
+    ApiError, Body, Bytes, ClientError, DateTimeStr, Exchange, Message, Operation,
+    Passed, ProblemSchema, Reason, Request, Response, ServerUrl, Transport, Verified,
+    http, send, url,
 };

@@ -2,347 +2,133 @@
 use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
+    pub(super) base_url: String,
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
+    pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
+            .field("base_url", &self.base_url)
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
 impl Client {
-    pub fn new(transport: impl ::honig::Transport) -> Self {
-        Self {
+    /// Returns a client that sends each request to `base_url` and the path of its operation, through
+    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+    /// origin of the page, and a service in the same process needs no host.
+    ///
+    /// # Errors
+    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+    pub fn new(
+        base_url: impl Into<String>,
+        transport: impl ::honig::Transport,
+    ) -> Result<Self, ::honig::ClientError> {
+        Ok(Self {
+            base_url: ::honig::__private::base_url(base_url, true)?,
             transport: ::honig::__private::BoxTransport::new(transport),
-            credentials: ::honig::__private::Credentials::new(),
-        }
+            credentials: Credentials::new(),
+        })
     }
-    const WITH: &[(&str, &str)] = &[];
 }
 impl Client {
     pub async fn list_items(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::list_items::Params>,
     ) -> Result<ops::list_items::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/items/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "ids",
-                &p.ids,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
-        let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "csv",
-            &p.csv,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::Form,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        ::honig::__private::encode_query(
-            &mut query,
-            "ssv",
-            &p.ssv,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::SpaceDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        ::honig::__private::encode_query(
-            &mut query,
-            "tsv",
-            &p.tsv,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::TabDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        ::honig::__private::encode_query(
-            &mut query,
-            "pipes",
-            &p.pipes,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::PipeDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )?;
-        ::honig::__private::encode_query(
-            &mut query,
-            "multi",
-            &p.multi,
-            ::honig::__private::Enc::FORM,
-        )?;
-        ::honig::__private::encode_query(
-            &mut query,
-            "flag",
-            &p.flag,
-            ::honig::__private::Enc::FORM,
-        )?;
-        ::honig::__private::encode_query(
-            &mut query,
-            "page",
-            &p.page,
-            ::honig::__private::Enc::FORM,
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.x_tags,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::Message::set_header(&mut req, "X-Tags", h)?;
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::ListItems,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::ListItems)
             .await?;
+        let mut req = ops::list_items::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(ops::list_items::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::list_items::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn upload(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::upload::Params>,
     ) -> Result<ops::upload::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/upload");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        let (ct, bytes) = ::honig::__private::multipart_encode(&p.body, &[])?;
-        ::honig::Message::set_body(&mut req, ct, bytes);
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::Upload,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::Upload).await?;
+        let mut req = ops::upload::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::upload::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::upload::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn tag(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::tag::Params>,
     ) -> Result<ops::tag::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/tags");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        if let Some(body) = &p.body {
-            ::honig::Message::set_body(
-                &mut req,
-                "application/x-www-form-urlencoded",
-                ::honig::__private::form_encode_styled(
-                    body,
-                    &[
-                        (
-                            "ids",
-                            ::honig::__private::Enc {
-                                style: ::honig::__private::Style::Form,
-                                explode: false,
-                                allow_reserved: false,
-                            },
-                        ),
-                        (
-                            "pipes",
-                            ::honig::__private::Enc {
-                                style: ::honig::__private::Style::PipeDelimited,
-                                explode: false,
-                                allow_reserved: false,
-                            },
-                        ),
-                    ],
-                )?,
-            );
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::Tag,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::Tag).await?;
+        let mut req = ops::tag::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::tag::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::tag::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn rows(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::rows::Params>,
     ) -> Result<ops::rows::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/rows/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "ssv",
-                &p.ssv,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::SpaceDelimited,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        path.push('/');
-        path.push_str(
-            &::honig::__private::encode_path(
-                "pipes",
-                &p.pipes,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::PipeDelimited,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        path.push('/');
-        path.push_str(
-            &::honig::__private::encode_path(
-                "tsv",
-                &p.tsv,
-                ::honig::__private::Enc {
-                    style: ::honig::__private::Style::TabDelimited,
-                    explode: false,
-                    allow_reserved: false,
-                },
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.x_ssv,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::SpaceDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )? {
-            ::honig::Message::set_header(&mut req, "X-Ssv", h)?;
-        }
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.x_pipes,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::PipeDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )? {
-            ::honig::Message::set_header(&mut req, "X-Pipes", h)?;
-        }
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.x_tsv,
-            ::honig::__private::Enc {
-                style: ::honig::__private::Style::TabDelimited,
-                explode: false,
-                allow_reserved: false,
-            },
-        )? {
-            ::honig::Message::set_header(&mut req, "X-Tsv", h)?;
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::Rows,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::Rows).await?;
+        let mut req = ops::rows::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::rows::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::rows::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn list_keys(
         &self,
     ) -> Result<ops::list_keys::Response, ::honig::ClientError> {
-        let path = String::from("/keys");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::ListKeys,
-            )
-            .await?;
+        let credentials = self.credentials.resolve(&[], ops::Operation::ListKeys).await?;
+        let mut req = ops::list_keys::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
+        ops::list_keys::decode_response(resp.map(|body| body.into_parts().0))
+    }
+}
+/// The credentials that the client sends, by security scheme.
+#[derive(Clone, Default)]
+pub struct Credentials {
+    pub(super) values: ::honig::__private::Credentials<ops::Operation>,
+}
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials").finish_non_exhaustive()
+    }
+}
+impl Credentials {
+    /// Returns no credentials.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub(super) const WITH: &[(&str, &str)] = &[];
+    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+    /// gives it for `operation`.
+    pub(super) async fn resolve(
+        &self,
+        requirements: &[&[::honig::__private::Requirement]],
+        operation: ops::Operation,
+    ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+        Ok(
+            match ::honig::__private::resolve_auth(
+                    &self.values,
+                    requirements,
+                    Self::WITH,
+                    operation,
+                )
+                .await?
             {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(ops::list_keys::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                std::borrow::Cow::Owned(values) => {
+                    std::borrow::Cow::Owned(Self { values })
+                }
+            },
+        )
     }
 }

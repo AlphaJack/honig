@@ -20,6 +20,16 @@ Each example below is a function that accepts the client, like the commands of t
 - **The base URL** is yours to set: a test server, a staging host or the server of the description.
 - **The credentials** have one setter per security scheme of the description, such as `with_bearer` or `with_session`. Misspell a scheme and it doesn't compile.
 
+### Without the async client
+
+Each operation module has `encode_request`, which returns the `http::Request` that the client would send, and `decode_response`, which turns the whole `http::Response` into the typed response. A blocking HTTP client or a queue can send it with no async runtime:
+
+```rust
+{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:codec}}
+```
+
+An operation with a streamed or file body has neither: its body is not bytes in memory. A token source is asked only by the async method, so `encode_request` fails on a credential that is a source.
+
 `ops::SERVERS` lists the `servers` of the description, and `resolve` fills the variables of a server URL:
 
 ```rust

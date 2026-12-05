@@ -30,12 +30,17 @@ impl Securities {
 
     /// Returns the requirements of the operation as a `&[&[::honig::__private::Requirement]]` expression.
     pub(crate) fn of(&self, api: &Api, op: &Operation) -> TokenStream {
+        self.within(api, op, &quote!(ops))
+    }
+
+    /// Returns [`Self::of`] as a path from `module`: `ops` from the client, `super` from an operation module.
+    pub(crate) fn within(&self, api: &Api, op: &Operation, module: &TokenStream) -> TokenStream {
         if op.security.is_empty() {
             return quote!(&[]);
         }
         let n = self.0[&security_alts(api, op).to_string()].0;
         let name = format_ident!("SECURITY_{n}");
-        quote!(ops::#name)
+        quote!(#module::#name)
     }
 
     /// Returns the constants. In a binary, `operations.rs` allows the ones that no operation it calls names.

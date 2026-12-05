@@ -117,10 +117,10 @@ fn a_download_of_a_stated_length_is_collected_without_growing() {
         });
     });
     let runtime = cost::runtime();
-    let transport = ReqwestTransport::new(format!("http://{addr}")).unwrap();
+    let transport = ReqwestTransport::new();
     let peak = runtime
         .block_on(cost::heap_of(async || {
-            let req = Request::get("/blob").body(Body::default()).unwrap();
+            let req = Request::get(format!("http://{addr}/blob")).body(Body::default()).unwrap();
             let resp = transport.clone().call(req).await.unwrap();
             assert_eq!(resp.into_body().collect().await.unwrap().len(), LEN);
         }))

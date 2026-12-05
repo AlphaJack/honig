@@ -2,339 +2,139 @@
 use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
+    pub(super) base_url: String,
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
+    pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
+            .field("base_url", &self.base_url)
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
 impl Client {
-    pub fn new(transport: impl ::honig::Transport) -> Self {
-        Self {
+    /// Returns a client that sends each request to `base_url` and the path of its operation, through
+    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+    /// origin of the page, and a service in the same process needs no host.
+    ///
+    /// # Errors
+    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+    pub fn new(
+        base_url: impl Into<String>,
+        transport: impl ::honig::Transport,
+    ) -> Result<Self, ::honig::ClientError> {
+        Ok(Self {
+            base_url: ::honig::__private::base_url(base_url, true)?,
             transport: ::honig::__private::BoxTransport::new(transport),
-            credentials: ::honig::__private::Credentials::new(),
-        }
+            credentials: Credentials::new(),
+        })
     }
-    const WITH: &[(&str, &str)] = &[];
 }
 impl Client {
     pub async fn create_shipment(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::create_shipment::Params>,
     ) -> Result<ops::create_shipment::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/shipments");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                ops::create_shipment::Media::Xml => {
-                    "application/xml, application/json;q=0.9"
-                }
-                ops::create_shipment::Media::Json => {
-                    "application/json, application/xml;q=0.9"
-                }
-            },
-        )?;
-        ::honig::Message::set_body(
-            &mut req,
-            "application/xml",
-            ::honig::__private::xml_encode(&p.body)?,
-        );
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::CreateShipment,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::CreateShipment)
             .await?;
+        let mut req = ops::create_shipment::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        let ct = ::honig::__private::content_type_of(&head.headers);
-        if status == 201 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/xml", "application/json"],
-                )?;
-                Ok(
-                    ops::create_shipment::Response::Created(
-                        if ::honig::__private::media_matches(ct, "application/xml") {
-                            ::honig::__private::xml_decode(Some(status), &body)?
-                        } else if ::honig::__private::media_matches(
-                            ct,
-                            "application/json",
-                        ) {
-                            ::honig::__private::json_decode(Some(status), &body)?
-                        } else {
-                            ::honig::__private::xml_decode(Some(status), &body)?
-                        },
-                    ),
-                )
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::create_shipment::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn list_parcels(
         &self,
     ) -> Result<ops::list_parcels::Response, ::honig::ClientError> {
-        let path = String::from("/parcels");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::ListParcels,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::ListParcels)
             .await?;
+        let mut req = ops::list_parcels::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode_root(
-                        Some(status),
-                        &body,
-                        {
-                            use super::types;
-                            static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-                                name: "parcels",
-                                namespace: "",
-                                prefix: "",
-                                fields: &[
-                                    ::honig::__private::XmlField {
-                                        placement: ::honig::__private::Placement::List,
-                                        name: "parcel",
-                                        item: "parcel",
-                                        child: Some(
-                                            <types::Parcel as ::honig::__private::XmlShape>::xml,
-                                        ),
-                                        required: true,
-                                        ..::honig::__private::XmlField::new("value")
-                                    },
-                                ],
-                            };
-                            &ROOT
-                        },
-                    )
-                    .map(ops::list_parcels::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::list_parcels::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn label_parcels(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::label_parcels::Params>,
     ) -> Result<ops::label_parcels::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/parcels");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::Message::set_body(
-            &mut req,
-            "application/xml",
-            ::honig::__private::xml_encode_root(
-                &p.body,
-                {
-                    static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-                        name: "labels",
-                        namespace: "",
-                        prefix: "",
-                        fields: &[
-                            ::honig::__private::XmlField {
-                                placement: ::honig::__private::Placement::List,
-                                name: "label",
-                                item: "label",
-                                required: true,
-                                ..::honig::__private::XmlField::new("value")
-                            },
-                        ],
-                    };
-                    &ROOT
-                },
-            )?,
-        );
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::LabelParcels,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::LabelParcels)
             .await?;
+        let mut req = ops::label_parcels::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode_root(
-                        Some(status),
-                        &body,
-                        {
-                            static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-                                name: "labelled",
-                                namespace: "",
-                                prefix: "",
-                                fields: &[
-                                    ::honig::__private::XmlField {
-                                        placement: ::honig::__private::Placement::Text,
-                                        required: true,
-                                        ..::honig::__private::XmlField::new("value")
-                                    },
-                                ],
-                            };
-                            &ROOT
-                        },
-                    )
-                    .map(ops::label_parcels::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::label_parcels::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn get_shipment(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::get_shipment::Params>,
     ) -> Result<ops::get_shipment::Response, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/shipments/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "id",
-                &p.id,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                ops::get_shipment::Media::Json => {
-                    "application/json, application/xml;q=0.9, text/plain;q=0.9"
-                }
-                ops::get_shipment::Media::Xml => {
-                    "application/xml, application/json;q=0.9, text/plain;q=0.9"
-                }
-                ops::get_shipment::Media::Plain => {
-                    "text/plain, application/json;q=0.9, application/xml;q=0.9"
-                }
-            },
-        )?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::GetShipment,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::GetShipment)
             .await?;
+        let mut req = ops::get_shipment::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        let ct = ::honig::__private::content_type_of(&head.headers);
-        match status {
-            200 => {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/json", "application/xml", "text/plain"],
-                )?;
-                Ok(
-                    ops::get_shipment::Response::Ok(
-                        Box::new(
-                            if ::honig::__private::media_matches(
-                                ct,
-                                "application/json",
-                            ) {
-                                ops::get_shipment::OkBody::Json(
-                                    ::honig::__private::json_decode(Some(status), &body)?,
-                                )
-                            } else if ::honig::__private::media_matches(
-                                ct,
-                                "application/xml",
-                            ) {
-                                ops::get_shipment::OkBody::Xml(
-                                    ::honig::__private::xml_decode(Some(status), &body)?,
-                                )
-                            } else if ::honig::__private::media_matches(
-                                ct,
-                                "text/plain",
-                            ) {
-                                ops::get_shipment::OkBody::Plain(
-                                    ::honig::__private::text_decode(Some(status), &body)?,
-                                )
-                            } else {
-                                ops::get_shipment::OkBody::Json(
-                                    ::honig::__private::json_decode(Some(status), &body)?,
-                                )
-                            },
-                        ),
-                    ),
+        ops::get_shipment::decode_response(resp.map(|body| body.into_parts().0))
+    }
+}
+/// The credentials that the client sends, by security scheme.
+#[derive(Clone, Default)]
+pub struct Credentials {
+    pub(super) values: ::honig::__private::Credentials<ops::Operation>,
+}
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials").finish_non_exhaustive()
+    }
+}
+impl Credentials {
+    /// Returns no credentials.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub(super) const WITH: &[(&str, &str)] = &[];
+    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+    /// gives it for `operation`.
+    pub(super) async fn resolve(
+        &self,
+        requirements: &[&[::honig::__private::Requirement]],
+        operation: ops::Operation,
+    ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+        Ok(
+            match ::honig::__private::resolve_auth(
+                    &self.values,
+                    requirements,
+                    Self::WITH,
+                    operation,
                 )
-            }
-            404 => {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/json", "application/xml"],
-                )?;
-                Ok(
-                    ops::get_shipment::Response::NotFound(
-                        if ::honig::__private::media_matches(ct, "application/json") {
-                            ::honig::__private::json_decode(Some(status), &body)?
-                        } else if ::honig::__private::media_matches(
-                            ct,
-                            "application/xml",
-                        ) {
-                            ::honig::__private::xml_decode(Some(status), &body)?
-                        } else {
-                            ::honig::__private::json_decode(Some(status), &body)?
-                        },
-                    ),
-                )
-            }
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
-        }
+                .await?
+            {
+                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                std::borrow::Cow::Owned(values) => {
+                    std::borrow::Cow::Owned(Self { values })
+                }
+            },
+        )
     }
 }

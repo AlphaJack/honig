@@ -207,7 +207,11 @@ fn recorder(seen: &Seen) -> impl api::Transport {
 #[tokio::test]
 async fn typed_setters_put_each_credential_where_its_scheme_says() {
     let seen = Seen::default();
-    let client = api::Client::new(recorder(&seen)).with_query_key("k1").with_basic_auth("ann", "pw").with_bearer("t0k");
+    let client = api::Client::new("", recorder(&seen))
+        .unwrap()
+        .with_query_key("k1")
+        .with_basic_auth("ann", "pw")
+        .with_bearer("t0k");
     client.keyed().await.unwrap();
     let req = seen.lock().unwrap().take().expect("sent");
     assert!(req.uri().to_string().ends_with("?key=k1"), "{}", req.uri().to_string());

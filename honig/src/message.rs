@@ -233,13 +233,16 @@ pub fn encode_header_lines<T: Serialize + ?Sized>(v: &T) -> Result<Vec<String>, 
 
 /// Returns a base URL without its trailing slashes.
 ///
-/// A transport puts it before the path of each request. `relative`: a path such as `/api` is one too: a browser
+/// A client puts it before the path of each request. `relative`: a path such as `/api`, or `""`, is one too: a browser
 /// resolves it against the origin of the page, and a service in the same process needs no host.
 ///
 /// # Errors
 /// It has no scheme or no host and is no path that `relative` allows, or it has a query or a fragment.
 pub fn base_url(url: impl Into<String>, relative: bool) -> Result<String, ClientError> {
     let url = url.into();
+    if relative && url.is_empty() {
+        return Ok(url);
+    }
     let uri = http::Uri::try_from(url.as_str()).map_err(ClientError::transport)?;
     let absolute = uri.scheme().is_some() && uri.authority().is_some();
     if !(absolute || relative && url.starts_with('/')) || uri.query().is_some() || url.contains('#') {
@@ -260,10 +263,27 @@ pub fn target(base_url: &str, uri: &http::Uri) -> String {
     if uri.scheme().is_some() { uri.to_string() } else { format!("{base_url}{}", path_and_query(uri)) }
 }
 
+/// Puts `base_url` before the path of `req`, as [`target`] does.
+///
+/// # Errors
+/// The base URL and the path make no URI.
+pub fn at_base(req: &mut Request, base_url: &str) -> Result<(), ClientError> {
+    let uri = http::Uri::try_from(target(base_url, req.uri())).map_err(|e| ClientError::Encode(e.to_string()))?;
+    *req.uri_mut() = uri;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{body_response, check_body_media, new_request};
     use crate::ClientError;
+
+    /// An empty base URL sends each request to its path alone, as a service in the same process receives it.
+    #[test]
+    fn an_empty_base_url_is_the_path_alone() {
+        assert_eq!(super::base_url("", true).unwrap(), "");
+        assert!(super::base_url("", false).is_err());
+    }
 
     #[test]
     fn a_path_value_that_is_a_dot_segment_sends_nothing() {

@@ -16,29 +16,18 @@ type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
 use crate::client::transport::failed;
 
-/// A transport over a tower `Service`: `api::Client::new(api::TowerTransport::new(service, "https://api.example.com"))`.
+/// A transport over a tower `Service`: `api::Client::new("https://api.example.com", api::TowerTransport::new(service))`.
 /// Retries, timeouts, tracing and decompression come from the layers around `service`.
 #[derive(Debug, Clone)]
 pub struct TowerTransport<S> {
     /// The service that sends each request. It is cloned for each one.
     pub service: S,
-    base_url: String,
 }
 
 impl<S> TowerTransport<S> {
-    /// Creates a transport over `service` for this base URL. A path such as `/api` is one too: a service in the same
-    /// process needs no host.
-    ///
-    /// # Errors
-    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
-    pub fn new(service: S, base_url: impl Into<String>) -> Result<Self, ClientError> {
-        Ok(Self { service, base_url: crate::message::base_url(base_url, true)? })
-    }
-
-    /// Returns the base URL without a trailing slash.
-    #[must_use]
-    pub fn base_url(&self) -> &str {
-        &self.base_url
+    /// Creates a transport over `service`.
+    pub const fn new(service: S) -> Self {
+        Self { service }
     }
 }
 
@@ -51,11 +40,9 @@ where
     B::Error: Into<BoxError>,
 {
     /// Sends `req` and returns the response once its head is in. The body is still to come.
-    fn start(&self, mut req: Request) -> impl Future<Output = Result<Response, ClientError>> + MaybeSend + use<S, B> {
+    fn start(&self, req: Request) -> impl Future<Output = Result<Response, ClientError>> + MaybeSend + use<S, B> {
         let mut service = self.service.clone();
-        let target = http::Uri::try_from(crate::message::target(&self.base_url, req.uri()));
         async move {
-            *req.uri_mut() = target.map_err(ClientError::transport)?;
             std::future::poll_fn(|cx| service.poll_ready(cx)).await.map_err(failed)?;
             let resp = service.call(req).await.map_err(failed)?;
             Ok(resp.map(|body| {

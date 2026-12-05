@@ -2,91 +2,65 @@
 use super::operations as ops;
 #[derive(Clone)]
 pub struct Client {
+    pub(super) base_url: String,
     pub(super) transport: ::honig::__private::BoxTransport,
-    pub(super) credentials: ::honig::__private::Credentials<ops::Operation>,
+    pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
+            .field("base_url", &self.base_url)
             .field("transport", &self.transport)
             .finish_non_exhaustive()
     }
 }
 impl Client {
-    pub fn new(transport: impl ::honig::Transport) -> Self {
-        Self {
+    /// Returns a client that sends each request to `base_url` and the path of its operation, through
+    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
+    /// origin of the page, and a service in the same process needs no host.
+    ///
+    /// # Errors
+    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
+    pub fn new(
+        base_url: impl Into<String>,
+        transport: impl ::honig::Transport,
+    ) -> Result<Self, ::honig::ClientError> {
+        Ok(Self {
+            base_url: ::honig::__private::base_url(base_url, true)?,
             transport: ::honig::__private::BoxTransport::new(transport),
-            credentials: ::honig::__private::Credentials::new(),
-        }
+            credentials: Credentials::new(),
+        })
     }
-    const WITH: &[(&str, &str)] = &[];
 }
 impl Client {
     pub async fn no_xml_object(
         &self,
     ) -> Result<ops::no_xml_object::Response, ::honig::ClientError> {
-        let path = String::from("/no-xml-object");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::NoXmlObject,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::NoXmlObject)
             .await?;
+        let mut req = ops::no_xml_object::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::no_xml_object::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::no_xml_object::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn no_xml_object_array(
         &self,
     ) -> Result<ops::no_xml_object_array::Response, ::honig::ClientError> {
-        let path = String::from("/no-xml-object/array");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::NoXmlObjectArray,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::NoXmlObjectArray)
             .await?;
+        let mut req = ops::no_xml_object_array::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::no_xml_object_array::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::no_xml_object_array::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn xml_attribute_prefix_and_namespace(
         &self,
@@ -98,367 +72,233 @@ impl Client {
         ops::xml_attribute_prefix_and_namespace::Response,
         ::honig::ClientError,
     > {
-        let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/people");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        if let Some(body) = &p.body {
-            ::honig::Message::set_body(
-                &mut req,
-                "application/xml",
-                ::honig::__private::xml_encode(body)?,
-            );
-        }
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::XmlAttributePrefixAndNamespace,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::XmlAttributePrefixAndNamespace)
             .await?;
+        let mut req = ops::xml_attribute_prefix_and_namespace::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 204 {
-            Ok(ops::xml_attribute_prefix_and_namespace::Response::NoContent)
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::xml_attribute_prefix_and_namespace::decode_response(
+            resp.map(|body| body.into_parts().0),
+        )
     }
     pub async fn xml_array_item_names(
         &self,
     ) -> Result<ops::xml_array_item_names::Response, ::honig::ClientError> {
-        let path = String::from("/arrays/item-names");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::XmlArrayItemNames,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::XmlArrayItemNames)
             .await?;
+        let mut req = ops::xml_array_item_names::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::xml_array_item_names::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::xml_array_item_names::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn xml_array_name_without_wrapper(
         &self,
     ) -> Result<ops::xml_array_name_without_wrapper::Response, ::honig::ClientError> {
-        let path = String::from("/arrays/unwrapped-name");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::XmlArrayNameWithoutWrapper,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::XmlArrayNameWithoutWrapper)
             .await?;
+        let mut req = ops::xml_array_name_without_wrapper::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::xml_array_name_without_wrapper::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::xml_array_name_without_wrapper::decode_response(
+            resp.map(|body| body.into_parts().0),
+        )
     }
     pub async fn xml_array_wrapped(
         &self,
     ) -> Result<ops::xml_array_wrapped::Response, ::honig::ClientError> {
-        let path = String::from("/arrays/wrapped");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::XmlArrayWrapped,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::XmlArrayWrapped)
             .await?;
+        let mut req = ops::xml_array_wrapped::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::xml_array_wrapped::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::xml_array_wrapped::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn xml_array_wrapped_item_names(
         &self,
     ) -> Result<ops::xml_array_wrapped_item_names::Response, ::honig::ClientError> {
-        let path = String::from("/arrays/wrapped-item-names");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::XmlArrayWrappedItemNames,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::XmlArrayWrappedItemNames)
             .await?;
+        let mut req = ops::xml_array_wrapped_item_names::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::xml_array_wrapped_item_names::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::xml_array_wrapped_item_names::decode_response(
+            resp.map(|body| body.into_parts().0),
+        )
     }
     pub async fn xml_array_wrapped_renamed(
         &self,
     ) -> Result<ops::xml_array_wrapped_renamed::Response, ::honig::ClientError> {
-        let path = String::from("/arrays/wrapped-renamed");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::XmlArrayWrappedRenamed,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::XmlArrayWrappedRenamed)
             .await?;
+        let mut req = ops::xml_array_wrapped_renamed::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::xml_array_wrapped_renamed::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::xml_array_wrapped_renamed::decode_response(
+            resp.map(|body| body.into_parts().0),
+        )
     }
     pub async fn elements_with_attributes_and_text(
         &self,
     ) -> Result<ops::elements_with_attributes_and_text::Response, ::honig::ClientError> {
-        let path = String::from("/products");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::ElementsWithAttributesAndText,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::ElementsWithAttributesAndText)
             .await?;
+        let mut req = ops::elements_with_attributes_and_text::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::text_decode(Some(status), &body)
-                    .map(ops::elements_with_attributes_and_text::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::elements_with_attributes_and_text::decode_response(
+            resp.map(|body| body.into_parts().0),
+        )
     }
     pub async fn referenced_element_with_cdata(
         &self,
     ) -> Result<ops::referenced_element_with_cdata::Response, ::honig::ClientError> {
-        let path = String::from("/docs");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::ReferencedElementWithCdata,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::ReferencedElementWithCdata)
             .await?;
+        let mut req = ops::referenced_element_with_cdata::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::referenced_element_with_cdata::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::referenced_element_with_cdata::decode_response(
+            resp.map(|body| body.into_parts().0),
+        )
     }
     pub async fn ordered_elements(
         &self,
     ) -> Result<ops::ordered_elements::Response, ::honig::ClientError> {
-        let path = String::from("/one-two-three");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::OrderedElements,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::OrderedElements)
             .await?;
+        let mut req = ops::ordered_elements::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::text_decode(Some(status), &body)
-                    .map(ops::ordered_elements::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::ordered_elements::decode_response(resp.map(|body| body.into_parts().0))
     }
     pub async fn ordered_elements_and_text(
         &self,
     ) -> Result<ops::ordered_elements_and_text::Response, ::honig::ClientError> {
-        let path = String::from("/report");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::OrderedElementsAndText,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::OrderedElementsAndText)
             .await?;
+        let mut req = ops::ordered_elements_and_text::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::text_decode(Some(status), &body)
-                    .map(ops::ordered_elements_and_text::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        ops::ordered_elements_and_text::decode_response(
+            resp.map(|body| body.into_parts().0),
+        )
     }
     pub async fn xml_with_null_values(
         &self,
     ) -> Result<ops::xml_with_null_values::Response, ::honig::ClientError> {
-        let path = String::from("/product");
-        let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
-        ::honig::__private::apply_auth(
-                &mut req,
-                &self.credentials,
-                &[],
-                Self::WITH,
-                ops::Operation::XmlWithNullValues,
-            )
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::XmlWithNullValues)
             .await?;
+        let mut req = ops::xml_with_null_values::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
-        let status = head.status.as_u16();
-        if status == 200 {
+        ops::xml_with_null_values::decode_response(resp.map(|body| body.into_parts().0))
+    }
+}
+/// The credentials that the client sends, by security scheme.
+#[derive(Clone, Default)]
+pub struct Credentials {
+    pub(super) values: ::honig::__private::Credentials<ops::Operation>,
+}
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials").finish_non_exhaustive()
+    }
+}
+impl Credentials {
+    /// Returns no credentials.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub(super) const WITH: &[(&str, &str)] = &[];
+    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
+    /// gives it for `operation`.
+    pub(super) async fn resolve(
+        &self,
+        requirements: &[&[::honig::__private::Requirement]],
+        operation: ops::Operation,
+    ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+        Ok(
+            match ::honig::__private::resolve_auth(
+                    &self.values,
+                    requirements,
+                    Self::WITH,
+                    operation,
+                )
+                .await?
             {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(ops::xml_with_null_values::Response::Ok)
-            }
-        } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                std::borrow::Cow::Owned(values) => {
+                    std::borrow::Cow::Owned(Self { values })
+                }
+            },
+        )
     }
 }

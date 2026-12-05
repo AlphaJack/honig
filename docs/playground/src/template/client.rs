@@ -8,8 +8,7 @@ pub async fn run(addr: &str) -> Result<(), api::ClientError> {
 
 /// Connects to the API at `addr`__key_doc__.
 fn connect(addr: &str /*key_param*/) -> Result<api::Client, api::ClientError> {
-    let transport = __transport__::new(format!("http://{addr}__base__"))?;
-    Ok(api::Client::new(transport) /*with_key*/)
+    Ok(api::Client::new(format!("http://{addr}__base__"), __transport__::new())? /*with_key*/)
 }
 
 /// Calls `__op__`, an example operation, and prints its success: any other response is an error.

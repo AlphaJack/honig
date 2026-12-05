@@ -91,7 +91,7 @@ impl api::Api for Hives {
 #[tokio::test]
 async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
     let service = api::Server::new(Hives).into_service();
-    let client = api::Client::new(service);
+    let client = api::Client::new("", service).unwrap();
     let batch = async |hives: Vec<types::HiveEvent>| {
         client.hive_batch(ops::hive_batch::Params { body: api::Items::List(hives) }).await
     };

@@ -149,10 +149,14 @@ fn cookie_client() -> (api::Client, Arc<Mutex<Option<String>>>) {
     let sent = Arc::new(Mutex::new(None::<String>));
     let log = Arc::clone(&sent);
     let service = api::Server::new(Seen::default()).into_service();
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        *log.lock().unwrap() = req.headers().get("cookie").and_then(|v| v.to_str().ok()).map(String::from);
-        service.handle(req)
-    }));
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            *log.lock().unwrap() = req.headers().get("cookie").and_then(|v| v.to_str().ok()).map(String::from);
+            service.handle(req)
+        }),
+    )
+    .unwrap();
     (client, sent)
 }
 
@@ -187,10 +191,14 @@ async fn the_client_leaves_out_a_parameter_at_its_default() {
     let sent = Arc::new(Mutex::new(Vec::<String>::new()));
     let log = Arc::clone(&sent);
     let service = api::Server::new(Seen::default()).into_service();
-    let client = api::Client::new(support::loopback(move |req: api::Request| {
-        log.lock().unwrap().push(req.uri().to_string());
-        service.handle(req)
-    }))
+    let client = api::Client::new(
+        "",
+        support::loopback(move |req: api::Request| {
+            log.lock().unwrap().push(req.uri().to_string());
+            service.handle(req)
+        }),
+    )
+    .unwrap()
     .with_bearer("t");
     for limit in [20, 5] {
         let params = ops::list_orders::Params {

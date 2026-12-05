@@ -9,7 +9,7 @@ use crate::{Body, ByteStream, ClientError, Request, Response, source::BodySource
 /// The most bytes that one pull of a streamed response returns. A pull returns what has arrived up to this.
 const CHUNK: usize = 16 << 10;
 
-/// Blocking `ureq` transport: `api::Client::new(api::UreqTransport::new("https://api.example.com")?)`,
+/// Blocking `ureq` transport: `api::Client::new("https://api.example.com", api::UreqTransport::new())?`,
 /// then `api::block_on(client.some_operation(params))`. Each call blocks its thread.
 ///
 /// TLS comes from your own `ureq` dependency: honig turns off its default features, so cargo adds the ones that your
@@ -19,30 +19,25 @@ pub struct UreqTransport {
     /// The underlying agent. Configure timeouts, proxies, TLS and middleware on it. Error statuses come back as
     /// responses whatever it says about them.
     pub agent: ureq::Agent,
-    base_url: String,
+}
+
+impl Default for UreqTransport {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl UreqTransport {
-    /// Creates a transport with a default agent for this base URL.
-    ///
-    /// # Errors
-    /// The base URL has no scheme or no host, or it has a query or a fragment.
-    pub fn new(base_url: impl Into<String>) -> Result<Self, ClientError> {
-        Self::with_agent(ureq::Agent::new_with_defaults(), base_url)
-    }
-
-    /// Creates a transport with your own agent for this base URL.
-    ///
-    /// # Errors
-    /// As [`UreqTransport::new`].
-    pub fn with_agent(agent: ureq::Agent, base_url: impl Into<String>) -> Result<Self, ClientError> {
-        Ok(Self { agent, base_url: crate::message::base_url(base_url, false)? })
-    }
-
-    /// Returns the base URL without a trailing slash.
+    /// Creates a transport with a default agent.
     #[must_use]
-    pub fn base_url(&self) -> &str {
-        &self.base_url
+    pub fn new() -> Self {
+        Self::with_agent(ureq::Agent::new_with_defaults())
+    }
+
+    /// Creates a transport with your own agent.
+    #[must_use]
+    pub const fn with_agent(agent: ureq::Agent) -> Self {
+        Self { agent }
     }
 
     /// Runs `req` on the agent. Error statuses come back as responses. So documented error bodies decode.
@@ -52,10 +47,7 @@ impl UreqTransport {
 
     /// Sends `req` and returns once the head of the response has arrived. Its body is still to come.
     fn start(&self, req: Request) -> Result<http::Response<ureq::Body>, ClientError> {
-        let target =
-            http::Uri::try_from(crate::message::target(&self.base_url, req.uri())).map_err(ClientError::transport)?;
         let (mut head, body) = req.into_parts();
-        head.uri = target;
         let (bytes, stream) = body.into_parts();
         // A streamed body goes out as it is produced. It is chunked or has its length when its source knows it.
         match stream.take_source() {

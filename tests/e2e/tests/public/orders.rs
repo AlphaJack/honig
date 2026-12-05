@@ -68,7 +68,7 @@ async fn the_feed_shows_the_status_changes_of_the_callers_orders_only() {
     for creds in [ann(), bob()] {
         assert_eq!(service.handle(request("POST", "/checkout", creds, Some(CART))).await.status(), 201);
     }
-    let client = api::Client::new(service).with_session("s-ann");
+    let client = api::Client::new("", service).unwrap().with_session("s-ann");
     let Ok(api::Streamed::Ok(mut feed)) = client.order_events().await else { panic!("the feed") };
     let changed = |shop: &Shop, id| shop.set_status(id, types::OrderStatus::Shipped).unwrap();
     assert!(changed(&shop, 1), "bob's order");

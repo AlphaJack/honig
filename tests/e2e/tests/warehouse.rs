@@ -7,12 +7,16 @@ use shop::warehouse::{self as api, operations as ops, types};
 
 /// A client whose warehouse answers every request with `body`.
 fn client_answering(body: &'static str) -> api::Client {
-    api::Client::new(tower::service_fn(move |_: honig::Request| async move {
-        let mut r = new_response(200);
-        r.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
-        *r.body_mut() = Body::from(body.as_bytes().to_vec());
-        Ok::<_, std::convert::Infallible>(r)
-    }))
+    api::Client::new(
+        "",
+        tower::service_fn(move |_: honig::Request| async move {
+            let mut r = new_response(200);
+            r.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
+            *r.body_mut() = Body::from(body.as_bytes().to_vec());
+            Ok::<_, std::convert::Infallible>(r)
+        }),
+    )
+    .unwrap()
 }
 
 /// The warehouse sends its jars as a number, as the overlay says, and its description says text.
