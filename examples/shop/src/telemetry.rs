@@ -10,7 +10,6 @@ use tracing::span::{Attributes, Id, Record};
 use tracing_subscriber::layer::Context;
 use tracing_subscriber::registry::LookupSpan;
 
-// ANCHOR: wide-events
 /// A `tracing` layer that writes one JSON record per request when the span of the request closes. The record has the
 /// fields of the span and of every event inside it, such as `tracing::info!(tenant = %tenant)` in a handler.
 ///
@@ -104,9 +103,7 @@ where
         }
     }
 }
-// ANCHOR_END: wide-events
 
-// ANCHOR: metrics
 /// The upper bounds of the duration buckets in seconds: the ones that OpenTelemetry advises for
 /// `http.server.request.duration`.
 const BUCKETS: [f64; 14] = [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0];
@@ -192,4 +189,3 @@ impl<S: tracing::Subscriber + for<'a> LookupSpan<'a>> tracing_subscriber::Layer<
         h.seconds += seconds;
     }
 }
-// ANCHOR_END: metrics

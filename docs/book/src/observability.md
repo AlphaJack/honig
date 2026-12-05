@@ -28,13 +28,7 @@ A path outside the base path of the API reaches your router and not the server, 
 
 ## Write one record per request
 
-The shop's layer keeps the fields of the span and of every event inside it, and writes them as one JSON line when the span closes. It keeps every failed or slow request and one in `sample` of the others, since only then does it know the status and the duration:
-
-```rust
-{{#include ../../../examples/shop/src/telemetry.rs:wide-events}}
-```
-
-The shop's server installs it once:
+A `tracing` layer keeps the fields of the span and of every event inside it, and writes them as one JSON line when the span closes. Only then does it know the status and the duration, so it can keep every failed or slow request and a sample of the others. The shop's [`WideEvents`](https://github.com/AlphaJack/honig/blob/main/examples/shop/src/telemetry.rs) is such a layer. Its server installs it once:
 
 ```rust
 {{#include ../../../examples/shop/src/cli.rs:telemetry}}
@@ -54,13 +48,7 @@ Add the layer with `operation_layer(tower::util::MapRequestLayer::new(record_ten
 
 ## Export metrics
 
-The span of a request has its operation, its status and its duration. So a layer of the same subscriber counts requests with no code in the handlers. The shop's layer adds each closed request span to the histogram `http.server.request.duration` of OpenTelemetry, by operation and status, and writes it in the Prometheus text format:
-
-```rust
-{{#include ../../../examples/shop/src/telemetry.rs:metrics}}
-```
-
-The shop installs it next to the wide events in `telemetry` above, and its router serves `render()` on `/metrics`, outside both APIs. Count business events, such as orders and refunds, with metrics of your own in the handlers.
+The span of a request has its operation, its status and its duration. So a layer of the same subscriber counts requests with no code in the handlers. The shop's [`Metrics`](https://github.com/AlphaJack/honig/blob/main/examples/shop/src/telemetry.rs) layer adds each closed request span to the histogram `http.server.request.duration` of OpenTelemetry, by operation and status, and writes it in the Prometheus text format. The shop installs it next to the wide events in `telemetry` above, and its router serves `render()` on `/metrics`, outside both APIs. Count business events, such as orders and refunds, with metrics of your own in the handlers.
 
 The `MetricsLayer` of `tracing-opentelemetry` counts only events whose fields start with `histogram.` or `counter.`, so it can't derive a duration from a span.
 
