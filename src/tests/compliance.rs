@@ -690,6 +690,22 @@ fn a_link_parameter_that_the_target_lacks_is_left_out_with_a_warning() {
     }
 }
 
+/// The warning reads a link key as the generated code does: `path.id` refers to the path parameter `id`, not to a query
+/// parameter whose name is `path.id`, so the value is left out with a warning.
+#[test]
+fn a_link_key_with_a_location_refers_only_to_that_location() {
+    let doc = doc(
+        &json!({"/start": {"get": {"operationId": "start", "responses": {"200": {"description": "ok",
+            "links": {"next": {"operationId": "find", "parameters": {"path.id": "$response.body#/id"}}}}}}},
+            "/items": {"get": {"operationId": "find",
+            "parameters": [{"in": "query", "name": "path.id", "schema": {"type": "string"}}],
+            "responses": {"204": {"description": "ok"}}}}}),
+        &json!({}),
+    );
+    let (_, messages) = common::build(&doc, &[]);
+    assert!(messages.iter().any(|m| m.contains("/links/next/parameters/path.id: ")), "{messages:?}");
+}
+
 /// A `$ref` into a response of a 2.0 or 3.0 description resolves against the description as written: the upgrade
 /// moves a 2.0 response `schema` under `content` and drops the siblings of a 3.0 `$ref`.
 #[test]

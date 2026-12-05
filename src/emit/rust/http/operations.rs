@@ -244,26 +244,6 @@ pub(crate) fn link_target<'a>(api: &'a Api, target: &LinkTarget) -> Option<&'a O
     })
 }
 
-/// Returns a parameter named by a link key: `productId` or `path.productId`.
-pub(crate) fn link_param<'a>(op: &'a Operation, key: &str) -> Option<&'a Param> {
-    let (loc, wire) = match key.split_once('.') {
-        Some((l @ ("path" | "query" | "header" | "cookie"), w)) => (Some(l), w),
-        _ => (None, key),
-    };
-    op.params.iter().find(|p| {
-        p.wire == wire
-            && loc.is_none_or(|l| {
-                matches!(
-                    (l, p.location),
-                    ("path", Location::Path)
-                        | ("query", Location::Query)
-                        | ("header", Location::Header)
-                        | ("cookie", Location::Cookie)
-                )
-            })
-    })
-}
-
 /// Which input a link value uses.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum LinkInput {
@@ -340,7 +320,7 @@ pub(crate) fn expression_source(op: &Operation, text: &str, body: bool) -> (Toke
     }
     if let Some(key) = text.strip_prefix("$request.")
         && !key.starts_with("body")
-        && let Some(p) = link_param(op, key)
+        && let Some(p) = op.link_param(key)
     {
         let f = snake_ident(&p.name);
         return (
@@ -379,7 +359,7 @@ fn link_value(
     if let Some(text) = expr.as_str() {
         if let Some(key) = text.strip_prefix("$request.")
             && !key.starts_with("body")
-            && let Some(p) = link_param(op, key)
+            && let Some(p) = op.link_param(key)
             && space.expanded(p.ty.non_null()) == space.expanded(target)
         {
             reads.inputs.insert(LinkInput::Request);
@@ -517,7 +497,7 @@ fn link_fn(
     let tm = snake_ident(&target.name);
     for param in &target.params {
         let field = snake_ident(&param.name);
-        let given = link.params.iter().find(|(key, _)| link_param(target, key).is_some_and(|q| q.name == param.name));
+        let given = link.params.iter().find(|(key, _)| target.link_param(key).is_some_and(|q| q.name == param.name));
         match given {
             Some((_, expr)) => {
                 let value = link_value(space, op, body, expr, param.ty.non_null(), &mut reads);

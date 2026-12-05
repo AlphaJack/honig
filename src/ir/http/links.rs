@@ -1,19 +1,12 @@
 //! The links of the responses checked against the operations that they target.
 
-use super::{LinkTarget, Location, MediaKind, Operation, Status};
+use super::{LinkTarget, Location, MediaKind, Operation, Param, Status};
 use crate::ir::types::Builder;
 use crate::json::{self, join};
 
 /// Warns about a link that sets a parameter which its target operation does not have: the value is left out. A key is
 /// the name of the parameter or `in.name` (`path.id`).
 pub(super) fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
-    let place = |l: &Location| match l {
-        Location::Path => "path",
-        Location::Query => "query",
-        Location::Header => "header",
-        Location::Cookie => "cookie",
-        Location::QueryString | Location::Part => "",
-    };
     for op in ops {
         for resp in &op.responses {
             let code = match resp.status {
@@ -45,11 +38,7 @@ pub(super) fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
                 }
                 let Some(target) = target else { continue };
                 for (key, _) in &link.params {
-                    let has = target
-                        .params
-                        .iter()
-                        .any(|p| p.wire == *key || format!("{}.{}", place(&p.location), p.wire) == *key);
-                    if !has {
+                    if target.link_param(key).is_none() {
                         b.diags.warning(
                             join(&join(&at, "parameters"), key),
                             format!(
@@ -61,5 +50,15 @@ pub(super) fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
                 }
             }
         }
+    }
+}
+
+impl Operation {
+    /// Returns the parameter that a link key refers to: `productId` or `path.productId`.
+    pub(crate) fn link_param(&self, key: &str) -> Option<&Param> {
+        let place =
+            key.split_once('.').and_then(|(l, w)| Some((Location::of(l).filter(|l| *l != Location::QueryString)?, w)));
+        let (location, wire) = place.map_or((None, key), |(l, w)| (Some(l), w));
+        self.params.iter().find(|p| p.wire == wire && location.is_none_or(|l| l == p.location))
     }
 }
