@@ -543,6 +543,7 @@ pub fn set_blob_in(message: &mut impl Message, range: &str, blob: Blob) {
 
 /// How items of a sequential media type are separated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Framing {
     /// `application/jsonl`: one JSON value per line.
     JsonLines,

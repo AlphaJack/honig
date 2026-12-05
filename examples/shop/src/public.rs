@@ -148,7 +148,7 @@ impl Shop {
             client_id: request.client_id.clone(),
             redirect_uri: request.redirect_uri.clone(),
             challenge,
-            granted: Granted { value: account.to_owned(), scopes },
+            granted: Granted::new(account.to_owned(), scopes),
         };
         lock(&self.grants)?.insert(digest(&code), grant);
         Ok(code)
@@ -317,7 +317,7 @@ impl api::Api for Shop {
                     return token_error("invalid_grant");
                 };
                 let access_token = random_token()?;
-                lock(&self.staff)?.insert(digest(&access_token), Granted { value: member, scopes });
+                lock(&self.staff)?.insert(digest(&access_token), Granted::new(member, scopes));
                 Ok(ops::token::Response::Ok(bearer(access_token, None)))
             }
             _ => token_error("unsupported_grant_type"),

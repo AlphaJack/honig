@@ -3,6 +3,7 @@
 
 use honig::__private::new_request;
 use honig::ErrorResponses;
+use honig::Granted;
 use honig::OperationRequest;
 use honig::http::{HeaderValue, StatusCode, header};
 use sha2::Digest as _;
@@ -417,9 +418,9 @@ impl e2e::v32_scopes::api::Api for Orders {
         &self,
         token: &str,
         _: &e2e::v32_scopes::api::Request,
-    ) -> Result<Option<honig::Granted<(), e2e::v32_scopes::api::operations::BearerScope>>, api::ApiError> {
+    ) -> Result<Option<Granted<(), e2e::v32_scopes::api::operations::BearerScope>>, api::ApiError> {
         let scopes = vec![e2e::v32_scopes::api::operations::BearerScope::OrdersRead];
-        Ok(bool::from(token.as_bytes().ct_eq(b"read")).then_some(honig::Granted { value: (), scopes }))
+        Ok(bool::from(token.as_bytes().ct_eq(b"read")).then_some(Granted::new((), scopes)))
     }
 
     async fn list_orders(

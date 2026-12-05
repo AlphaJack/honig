@@ -110,6 +110,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<ops::oidc::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
+impl ::honig::__private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {

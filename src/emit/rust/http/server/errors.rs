@@ -46,7 +46,7 @@ pub(crate) fn error_schema(space: &Space<'_>, c: &Content) -> Option<TokenStream
     }
     let media = lit(&media);
     let open = !st.closed || st.additional.is_some();
-    Some(quote!(::honig::ProblemSchema { media: #media, fields: &[#(#fields),*], open: #open }))
+    Some(quote!(::honig::ProblemSchema::new(#media, &[#(#fields),*], #open)))
 }
 
 /// Does the server fill every error body that the description declares by itself ([`declared_error_schema`])? Then
@@ -108,7 +108,7 @@ fn declared_error_schema(space: &Space<'_>, r: &crate::ir::http::Resp) -> Option
         let media = send_media(text);
         media.starts_with("text/").then(|| {
             let media = lit(&media);
-            quote!(::honig::ProblemSchema { media: #media, fields: &[], open: false })
+            quote!(::honig::ProblemSchema::new(#media, &[], false))
         })
     })
 }

@@ -61,7 +61,7 @@ impl api::Api for Server {
         key: &str,
         req: &api::Request,
     ) -> Result<Option<api::Granted<String, ops::BearerScope>>, api::ApiError> {
-        Ok((self.0)(key, req).map(|value| api::Granted { value, scopes: vec![] }))
+        Ok((self.0)(key, req).map(|value| api::Granted::new(value, vec![])))
     }
 
     async fn list_products(
@@ -113,9 +113,11 @@ impl api::Api for Gated {
         _: &str,
         req: &api::Request,
     ) -> Result<Option<api::Granted<String, ops::BearerScope>>, api::ApiError> {
-        Ok(req.extensions().get::<Claims>().map(|claims| api::Granted {
-            value: claims.sub.clone(),
-            scopes: claims.roles.iter().filter_map(|role| ops::BearerScope::from_name(role)).collect(),
+        Ok(req.extensions().get::<Claims>().map(|claims| {
+            api::Granted::new(
+                claims.sub.clone(),
+                claims.roles.iter().filter_map(|role| ops::BearerScope::from_name(role)).collect(),
+            )
         }))
     }
     // ANCHOR_END: claims-verify
@@ -200,7 +202,7 @@ impl api::Api for Accounts {
         key: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, ops::BearerScope>>, api::ApiError> {
-        Ok(self.tokens.get(&digest(key)).map(|account| api::Granted { value: account.clone(), scopes: vec![] }))
+        Ok(self.tokens.get(&digest(key)).map(|account| api::Granted::new(account.clone(), vec![])))
     }
     // ANCHOR_END: credentials
 

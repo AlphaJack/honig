@@ -88,6 +88,7 @@ pub(crate) fn raw_part(s: &str) -> Option<Binary> {
 /// A multipart file part also has a file name and a content type. They describe how the data travelled. So two
 /// `Binary` are equal when their bytes are.
 #[derive(Debug, Clone, Default)]
+#[non_exhaustive]
 pub struct Binary {
     /// The data. It is a slice of the body that it arrived in. Clones share it without a copy.
     pub bytes: bytes::Bytes,

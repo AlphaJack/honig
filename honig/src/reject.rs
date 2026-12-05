@@ -180,6 +180,13 @@ impl Reason {
 /// RFC 9457 problem details, the body of `application/problem+json`. [`Rejection::problem`] returns the one the
 /// server would send. Change a member and send it with [`Problem::into_response`].
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+///
+/// A later version may add a member, so build one with [`Problem::new`]:
+///
+/// ```compile_fail
+/// let _ = honig::Problem { r#type: String::new(), title: String::new(), status: 400, detail: None, instance: None, errors: vec![], headers: Default::default() };
+/// ```
+#[non_exhaustive]
 pub struct Problem {
     /// A URI that identifies the problem type. `about:blank`: the problem is what the status says.
     pub r#type: String,
@@ -204,6 +211,7 @@ pub struct Problem {
 /// One entry of the `errors` extension member of a [`Problem`]: the shape of the validation example of RFC 9457
 /// (section 3).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[non_exhaustive]
 pub struct ProblemError {
     /// Why the value is invalid.
     pub detail: String,
@@ -276,6 +284,7 @@ pub fn problem_error(problem: Problem) -> ApiError {
 
 /// The error schema of the description as [`Reason::in_schema`] fills it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ProblemSchema {
     /// Media type of the error response.
     pub media: &'static str,
@@ -284,6 +293,15 @@ pub struct ProblemSchema {
     /// The schema accepts properties it does not declare: validation details go in `violations` when no field
     /// lists them.
     pub open: bool,
+}
+
+impl ProblemSchema {
+    /// Creates the error schema that a description declares. Generated code builds it.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn new(media: &'static str, fields: &'static [(&'static str, ProblemMember)], open: bool) -> Self {
+        Self { media, fields, open }
+    }
 }
 
 impl Reason {

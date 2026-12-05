@@ -117,7 +117,7 @@ impl api::Api for Strict {
         login: api::Basic<'_>,
         _: &api::Request,
     ) -> Result<Option<&'static str>, api::ApiError> {
-        Ok((login == api::Basic { user: "ann", password: "pw" }).then_some("ann"))
+        Ok((login.user == "ann" && login.password == "pw").then_some("ann"))
     }
 
     async fn keyed(

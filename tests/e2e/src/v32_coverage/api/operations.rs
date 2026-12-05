@@ -3,11 +3,11 @@
 ///
 /// `region`: Region
 pub const SERVERS: &[::honig::ServerUrl] = &[
-    ::honig::ServerUrl {
-        template: "https://{region}.example.com/v1",
-        name: Some("production"),
-        variables: &[("region", "eu", &["eu", "us"])],
-    },
+    ::honig::ServerUrl::new(
+        "https://{region}.example.com/v1",
+        Some("production"),
+        &[("region", "eu", &["eu", "us"])],
+    ),
 ];
 #[doc(hidden)]
 pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
@@ -95,11 +95,7 @@ pub mod submit_form {
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/forms";
     pub const SERVERS: &[::honig::ServerUrl] = &[
-        ::honig::ServerUrl {
-            template: "https://forms.example.com",
-            name: Some("forms"),
-            variables: &[],
-        },
+        ::honig::ServerUrl::new("https://forms.example.com", Some("forms"), &[]),
     ];
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
@@ -247,16 +243,16 @@ pub mod put_blob {
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/blobs/{id}";
     pub const SERVERS: &[::honig::ServerUrl] = &[
-        ::honig::ServerUrl {
-            template: "https://{region}.blobs.example.com",
-            name: Some("regional"),
-            variables: &[("region", "eu", &["eu", "us"])],
-        },
-        ::honig::ServerUrl {
-            template: "https://archive.blobs.example.com",
-            name: Some("archive"),
-            variables: &[],
-        },
+        ::honig::ServerUrl::new(
+            "https://{region}.blobs.example.com",
+            Some("regional"),
+            &[("region", "eu", &["eu", "us"])],
+        ),
+        ::honig::ServerUrl::new(
+            "https://archive.blobs.example.com",
+            Some("archive"),
+            &[],
+        ),
     ];
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Server {
@@ -268,18 +264,18 @@ pub mod put_blob {
         pub const fn url(self) -> ::honig::ServerUrl {
             match self {
                 Self::Regional => {
-                    ::honig::ServerUrl {
-                        template: "https://{region}.blobs.example.com",
-                        name: Some("regional"),
-                        variables: &[("region", "eu", &["eu", "us"])],
-                    }
+                    ::honig::ServerUrl::new(
+                        "https://{region}.blobs.example.com",
+                        Some("regional"),
+                        &[("region", "eu", &["eu", "us"])],
+                    )
                 }
                 Self::Archive => {
-                    ::honig::ServerUrl {
-                        template: "https://archive.blobs.example.com",
-                        name: Some("archive"),
-                        variables: &[],
-                    }
+                    ::honig::ServerUrl::new(
+                        "https://archive.blobs.example.com",
+                        Some("archive"),
+                        &[],
+                    )
                 }
             }
         }
@@ -398,11 +394,7 @@ pub mod list_products {
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
     pub const SERVERS: &[::honig::ServerUrl] = &[
-        ::honig::ServerUrl {
-            template: "https://products.example.com",
-            name: None,
-            variables: &[],
-        },
+        ::honig::ServerUrl::new("https://products.example.com", None, &[]),
     ];
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
@@ -944,11 +936,7 @@ pub mod create_product {
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/products";
     pub const SERVERS: &[::honig::ServerUrl] = &[
-        ::honig::ServerUrl {
-            template: "https://products.example.com",
-            name: None,
-            variables: &[],
-        },
+        ::honig::ServerUrl::new("https://products.example.com", None, &[]),
     ];
     #[derive(Debug, Clone, PartialEq)]
     pub struct Params {
@@ -1150,11 +1138,7 @@ pub mod search_products {
     pub const METHOD: &str = "QUERY";
     pub const PATH: &str = "/products";
     pub const SERVERS: &[::honig::ServerUrl] = &[
-        ::honig::ServerUrl {
-            template: "https://products.example.com",
-            name: None,
-            variables: &[],
-        },
+        ::honig::ServerUrl::new("https://products.example.com", None, &[]),
     ];
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
@@ -1316,11 +1300,7 @@ pub mod copy_products {
     pub const METHOD: &str = "COPY";
     pub const PATH: &str = "/products";
     pub const SERVERS: &[::honig::ServerUrl] = &[
-        ::honig::ServerUrl {
-            template: "https://products.example.com",
-            name: None,
-            variables: &[],
-        },
+        ::honig::ServerUrl::new("https://products.example.com", None, &[]),
     ];
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {

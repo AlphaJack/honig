@@ -990,7 +990,7 @@ fn a_text_error_body_is_filled() {
     let g = common::generate(&doc, &[], &crate::emit::Options::default()).expect("generates");
     let server = common::file(&g.files, "server.rs");
     let compact = common::squash(server);
-    assert!(compact.contains(r#"::honig::ProblemSchema{media:"text/plain",fields:&[],open:false}"#), "{server}");
+    assert!(compact.contains(r#"::honig::ProblemSchema::new("text/plain",&[],false)"#), "{server}");
     assert!(!g.diagnostics.iter().any(|d| d.message.contains("cannot fill")), "{:?}", g.diagnostics);
 }
 

@@ -5,6 +5,7 @@ pub type ServerVar = (&'static str, &'static str, &'static [&'static str]);
 
 /// A server of the description: its URL template, its name and its variables.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ServerUrl {
     /// The URL, with `{variable}` in place of each variable.
     pub template: &'static str,
@@ -15,6 +16,13 @@ pub struct ServerUrl {
 }
 
 impl ServerUrl {
+    /// Creates the server that a description declares. Generated code builds `SERVERS` with it.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn new(template: &'static str, name: Option<&'static str>, variables: &'static [ServerVar]) -> Self {
+        Self { template, name, variables }
+    }
+
     /// Returns the URL with `values` for its variables and the default of each other one.
     ///
     /// # Errors

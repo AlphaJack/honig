@@ -8,7 +8,7 @@ use crate::{ProblemSchema, auth::Requirement};
 /// The generated `Operation` enum implements it: one variant per operation. Your code matches on that enum. A layer
 /// meant for any API is generic over this trait and identifies the operation in its logs and metrics with
 /// [`Operation::name`].
-pub trait Operation: Copy + Eq + std::fmt::Debug + Send + Sync + 'static {
+pub trait Operation: crate::sealed::Sealed + Copy + Eq + std::fmt::Debug + Send + Sync + 'static {
     /// Returns how the server routes and serves the operation.
     #[doc(hidden)]
     fn op(self) -> &'static Op;

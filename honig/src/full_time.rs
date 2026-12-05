@@ -24,6 +24,7 @@ pub(crate) fn is_full_time(text: &str) -> bool {
 /// It stores plain numbers, so no date library is part of it. With the feature `jiff`, its methods `time` and `offset`
 /// return it as that library's types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
 pub struct FullTime {
     /// 0 to 23.
     pub hour: u8,

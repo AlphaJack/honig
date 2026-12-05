@@ -13,6 +13,8 @@ use crate::{
 /// It has no `new` of its own: a second `new` on `ReqwestTransport` would make `ReqwestTransport::new()` ambiguous.
 pub type ReqwestMiddlewareTransport = ReqwestTransport<reqwest_middleware::ClientWithMiddleware>;
 
+impl crate::sealed::Sealed for reqwest_middleware::ClientWithMiddleware {}
+
 impl Execute for reqwest_middleware::ClientWithMiddleware {
     fn execute(
         &self,

@@ -198,7 +198,7 @@ impl Server {
     fn scopes<S>(scheme: &str, request: &api::Request, from: fn(&str) -> Option<S>) -> Option<api::Granted<String, S>> {
         match verdict(scheme, &creds_of(request)) {
             Verdict::Valid { value, scopes } => {
-                Some(api::Granted { value, scopes: scopes.into_iter().filter_map(from).collect() })
+                Some(api::Granted::new(value, scopes.into_iter().filter_map(from).collect()))
             }
             Verdict::Absent | Verdict::Refused => None,
         }

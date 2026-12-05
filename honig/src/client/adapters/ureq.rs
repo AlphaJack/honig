@@ -18,7 +18,7 @@ const CHUNK: usize = 16 << 10;
 pub struct UreqTransport {
     /// The underlying agent. Configure timeouts, proxies, TLS and middleware on it. Error statuses come back as
     /// responses whatever it says about them.
-    pub agent: ureq::Agent,
+    agent: ureq::Agent,
 }
 
 impl Default for UreqTransport {

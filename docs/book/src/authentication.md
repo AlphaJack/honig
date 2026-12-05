@@ -96,7 +96,7 @@ An operation layer sees it too: `req.security()` is `None` for an anonymous requ
 
 ## Check scopes and roles
 
-A scheme with scopes or roles has an enum of its own, such as `ops::AccountScope` for a scheme `account`. Its `verify_` method returns `api::Granted { value, scopes }` with the scopes that the credential grants.
+A scheme with scopes or roles has an enum of its own, such as `ops::AccountScope` for a scheme `account`. Its `verify_` method returns `api::Granted::new(value, scopes)` with the scopes that the credential grants.
 
 When a scope is missing the server answers `403`. [`Granted`](https://docs.rs/honig/latest/honig/struct.Granted.html) explains the challenge that goes with it.
 

@@ -69,11 +69,19 @@ impl<V> Verified<V> {
 /// bearer token also gets `WWW-Authenticate: Bearer error="insufficient_scope"` with the scopes required (RFC 6750).
 /// Other schemes get no challenge.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Granted<V, S> {
     /// Who sent the request.
     pub value: V,
     /// The scopes or roles that the credential grants.
     pub scopes: Vec<S>,
+}
+
+impl<V, S> Granted<V, S> {
+    /// Returns who sent the request and the scopes that the credential grants.
+    pub const fn new(value: V, scopes: Vec<S>) -> Self {
+        Self { value, scopes }
+    }
 }
 
 /// The alternative of an operation's `security` that a request passed.
@@ -82,6 +90,7 @@ pub struct Granted<V, S> {
 /// operation of it. A layer finds it with [`OperationRequest::security`](crate::OperationRequest::security). It is absent for an anonymous request that an empty
 /// alternative (`{}`) let in.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PassedSecurity<V> {
     /// The index of the alternative in the operation's `security`.
     pub alternative: usize,
@@ -91,6 +100,7 @@ pub struct PassedSecurity<V> {
 
 /// The credentials of an `http basic` scheme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Basic<'a> {
     /// The user.
     pub user: &'a str,

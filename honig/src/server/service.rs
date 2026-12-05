@@ -91,7 +91,7 @@ pub trait Operations: Send + Sync + 'static {
 ///
 /// A request in your layers and a handler's [`Context`](crate::Context) both carry them. The generated
 /// `server::credentials` returns them typed.
-pub trait Secured {
+pub trait Secured: crate::sealed::Sealed {
     /// Returns credentials of every satisfied security requirement with their scheme. The generated
     /// `server::credentials` returns them typed.
     #[doc(hidden)]
@@ -105,11 +105,15 @@ pub trait Secured {
     }
 }
 
+impl<Id> crate::sealed::Sealed for crate::Context<Id> {}
+
 impl<Id> Secured for crate::Context<Id> {
     fn credentials(&self) -> &[(Scheme, String)] {
         &self.auth
     }
 }
+
+impl<Id, V> crate::sealed::Sealed for OperationRequest<Id, V> {}
 
 impl<Id, V> Secured for OperationRequest<Id, V> {
     fn credentials(&self) -> &[(Scheme, String)] {
