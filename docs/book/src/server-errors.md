@@ -57,14 +57,13 @@ Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the sta
 
 ## Return an error of your own code
 
-`?` converts only two errors into `api::ApiError` by itself: the `api::BuildError` of a value that your handler built, and the error of a chunk or an item of a streamed body. Map every other error yourself, such as one of a database:
+`?` converts any error of your own code, such as one of a database or a file, into a `500`. The client gets a fixed message and the span of the request records the cause:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:own-error}}
 ```
 
-> [!WARNING]
-> The body of an `ApiError` goes to the client. Write it for the client, and send the cause to the span of the request with `tracing::error!`, as the example does.
+A value that your handler built and its schema refuses is also a `500`, with what the schema refuses. The error of a chunk or an item of a streamed body keeps its own status.
 
 ## Change the default problem body
 

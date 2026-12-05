@@ -130,7 +130,7 @@ pub async fn read_body<Id, V>(req: &mut OperationRequest<Id, V>) -> Result<&[u8]
     if let Some(unread) = req.body().chunks().take_source() {
         match unread.read_all(limit).await {
             Ok(bytes) => *req.body_mut() = Body::new(bytes),
-            Err(e) => return Err(Reason::unread_body(e, limit).into()),
+            Err(e) => return Err(Reason::unread_body(e, limit).into_error()),
         }
     }
     Ok(req.body().bytes())
@@ -229,7 +229,8 @@ impl<O: Operations, L> Server<O, L> {
     where
         L: Layer<Endpoint<O>>,
         L::Service: Service<OperationRequest<O::Operation, O::Value>, Response = Response> + Clone + Send + 'static,
-        <L::Service as Service<OperationRequest<O::Operation, O::Value>>>::Error: Into<ApiError>,
+        <L::Service as Service<OperationRequest<O::Operation, O::Value>>>::Error:
+            Into<Box<dyn std::error::Error + Send + Sync>>,
         <L::Service as Service<OperationRequest<O::Operation, O::Value>>>::Future: Send + 'static,
     {
         let shared = Arc::new(Shared { ops: self.ops, config: self.config });
@@ -343,7 +344,7 @@ impl<O, S> ApiService<O, S>
 where
     O: Operations,
     S: Service<OperationRequest<O::Operation, O::Value>, Response = Response> + Clone + Send + 'static,
-    S::Error: Into<ApiError>,
+    S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
     S::Future: Send + 'static,
 {
     /// Serves a request in the types of Honig without a framework. A generated client also sends to the
@@ -358,7 +359,7 @@ impl<O, S, B> Service<http::Request<B>> for ApiService<O, S>
 where
     O: Operations,
     S: Service<OperationRequest<O::Operation, O::Value>, Response = Response> + Clone + Send + 'static,
-    S::Error: Into<ApiError>,
+    S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
     S::Future: Send + 'static,
     B: http_body::Body<Data = bytes::Bytes> + Send + Unpin + 'static,
     B::Error: std::fmt::Display,
@@ -398,7 +399,7 @@ async fn respond<O, S>(shared: Arc<Shared<O>>, mut stack: S, head: http::request
 where
     O: Operations,
     S: Service<OperationRequest<O::Operation, O::Value>, Response = Response>,
-    S::Error: Into<ApiError>,
+    S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
     let config = &shared.config;
     let target = path_and_query(&head.uri);
@@ -432,8 +433,8 @@ where
     let matched = MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans, event: event.clone() };
     let req = OperationRequest { request: req, operation, passed, matched };
     let through = async {
-        std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(Into::into)?;
-        stack.call(req).await.map_err(Into::into)
+        std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(ApiError::of_layer)?;
+        stack.call(req).await.map_err(ApiError::of_layer)
     };
     let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
         Ok(resp) => ranges.answer(conditions.answer(resp)),
@@ -552,10 +553,10 @@ mod tests {
     #[test]
     fn a_layers_boxed_error_is_503_unless_it_is_an_api_error() {
         let own: Box<dyn std::error::Error + Send + Sync> =
-            Box::new(ApiError::detailed(http::StatusCode::TOO_MANY_REQUESTS, "slow down"));
-        assert_eq!(ApiError::from(own).status, 429, "a later layer's refusal passes through");
+            ApiError::detailed(http::StatusCode::TOO_MANY_REQUESTS, "slow down").into();
+        assert_eq!(ApiError::of_layer(own).status, 429, "a later layer's refusal passes through");
         let elapsed: Box<dyn std::error::Error + Send + Sync> = "request timed out".into();
-        let e = ApiError::from(elapsed);
+        let e = ApiError::of_layer(elapsed);
         assert_eq!((e.status.as_u16(), e.detail.as_deref()), (503, Some("request timed out")));
     }
 }
