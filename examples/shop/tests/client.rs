@@ -41,7 +41,7 @@ async fn every_product(
     client: &api::Client,
     limit: types::ListProductsLimit,
 ) -> Result<Option<Vec<types::Product>>, api::ClientError> {
-    let mut params = ops::list_products::Params { limit: Some(limit), ..ops::list_products::Params::new() };
+    let mut params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
     let mut products = vec![];
     loop {
         let ops::list_products::Response::Ok { body, x_next } = client.list_products(&params).await? else {
@@ -103,7 +103,7 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
         create_and_read(&client, types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()))).await.unwrap();
     }
     let first = client.list_products(ops::list_products::Params {
-        limit: Some(2.try_into().unwrap()),
+        limit: 2.try_into().unwrap(),
         ..ops::list_products::Params::new()
     });
     let ops::list_products::Response::Ok { body, x_next } = first.await.unwrap() else { panic!("no page") };
@@ -115,6 +115,17 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
     assert!(
         matches!(client.list_products(unknown).await, Ok(ops::list_products::Response::Default { status, .. }) if status.as_u16() == 400)
     );
+}
+
+/// A page holds 1 to 100 products. A client of another language can send `limit=0`, and the server refuses it.
+#[tokio::test]
+async fn the_server_refuses_an_empty_page() {
+    let base_url = serve(Shop::default()).await;
+    let page = |limit: &str| {
+        reqwest::Client::new().get(format!("{base_url}/products?limit={limit}")).bearer_auth(shop::TOKEN).send()
+    };
+    assert_eq!(page("0").await.unwrap().status(), 400);
+    assert_eq!(page("1").await.unwrap().status(), 200);
 }
 
 /// A deleted product leaves a gap: the next product gets a new ID.

@@ -10,6 +10,14 @@ fn value<T: serde::de::DeserializeOwned>(
 ) -> Option<String> {
     serde_json::from_str::<T>(text).err().map(|e| format!("{at}: {e}"))
 }
+fn param<T: serde::de::DeserializeOwned>(
+    at: &'static str,
+    text: &str,
+) -> Option<String> {
+    ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at)
+        .err()
+        .map(|e| e.to_string())
+}
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
@@ -23,6 +31,11 @@ fn documented_examples_decode() {
             "/components/schemas/Error/examples/0",
             r#"{"message":"no such product"}"#,
             value::<types::Error>,
+        ),
+        (
+            "/paths/~1products/get/parameters/1/schema/default",
+            "20",
+            param::<types::ListProductsLimit>,
         ),
     ];
     mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));

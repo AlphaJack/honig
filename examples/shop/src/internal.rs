@@ -128,7 +128,7 @@ impl api::Api for Shop {
         _: ops::list_products::Security<Self>,
         _: &api::Context,
     ) -> Result<ops::list_products::Response, api::ApiError> {
-        let limit = params.limit.and_then(|n| usize::try_from(n.get()).ok()).unwrap_or(usize::MAX);
+        let limit = params.limit.get().unsigned_abs() as usize;
         // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
         let start = match params.cursor {
             Some(cursor) => cursor

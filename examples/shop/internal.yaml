@@ -18,13 +18,15 @@ paths:
           description: Where the page starts. Send the `X-Next` of the previous page
           schema:
             type: string
-        # ANCHOR_END: cursor
         - name: limit
           in: query
           schema:
             type: integer
             format: int32
+            minimum: 1
             maximum: 100
+            default: 20
+        # ANCHOR_END: cursor
       responses:
         '200':
           description: A page of products
@@ -39,6 +41,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Product'
+          # ANCHOR: next
+          links:
+            Next:
+              operationId: listProducts
+              parameters:
+                cursor: $response.header.X-Next
+                limit: $request.query.limit
+          # ANCHOR_END: next
         default:
           description: Error
           content:

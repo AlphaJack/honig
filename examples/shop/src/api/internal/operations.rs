@@ -92,12 +92,17 @@ pub mod list_products {
     pub struct Params {
         /// Where the page starts. Send the `X-Next` of the previous page
         pub cursor: Option<String>,
-        pub limit: Option<types::ListProductsLimit>,
+        pub limit: types::ListProductsLimit,
     }
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self { cursor: None, limit: None }
+            Self {
+                cursor: None,
+                limit: types::ListProductsLimit {
+                    0: 20i32,
+                },
+            }
         }
     }
     ::honig::default_from_new!(Params);
@@ -108,7 +113,7 @@ pub mod list_products {
             required {}
             optional {
                 cursor(cursor): String = "cursor" => some, None,
-                limit(limit): types::ListProductsLimit = "limit" => some, None,
+                limit(limit): types::ListProductsLimit = "limit" => value, types::ListProductsLimit { 0: 20i32 },
             }
             fixed {}
         }
@@ -246,6 +251,19 @@ pub mod list_products {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub mod links {
+        #[must_use]
+        pub fn next(
+            request: &super::Params,
+            exchange: &::honig::Exchange<'_>,
+        ) -> super::super::list_products::Params {
+            super::super::list_products::Params {
+                cursor: (exchange.eval("$response.header.X-Next"))
+                    .and_then(::honig::__private::link_value),
+                limit: request.limit,
+            }
+        }
+    }
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -262,12 +280,17 @@ pub mod list_products {
             &p.cursor,
             ::honig::__private::Enc::FORM,
         )?;
-        ::honig::__private::encode_query(
-            &mut query,
-            "limit",
-            &p.limit,
-            ::honig::__private::Enc::FORM,
-        )?;
+        let default = types::ListProductsLimit {
+            0: 20i32,
+        };
+        if p.limit != default {
+            ::honig::__private::encode_query(
+                &mut query,
+                "limit",
+                &p.limit,
+                ::honig::__private::Enc::FORM,
+            )?;
+        }
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;

@@ -315,6 +315,7 @@ impl TryFrom<i32> for ListProductsLimit {
                 &::honig::InstanceLocation::Root,
                 value,
                 ::honig::__private::Bounds {
+                    min: Some(1),
                     max: Some(100),
                     ..::honig::__private::Bounds::NONE
                 },
@@ -328,7 +329,7 @@ impl TryFrom<i32> for ListProductsLimit {
 impl ListProductsLimit {
     #[must_use]
     pub const fn new(value: i32) -> Option<Self> {
-        if value <= 100 { Some(Self(value)) } else { None }
+        if value >= 1 && value <= 100 { Some(Self(value)) } else { None }
     }
 }
 ::honig::checked_num_impls!(ListProductsLimit, i32);

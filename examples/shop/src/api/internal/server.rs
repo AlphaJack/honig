@@ -704,8 +704,16 @@ async fn list_products<A: Api>(
                 ::honig::__private::query_text(query, "cursor", "/query/cursor")?,
                 "/query/cursor",
             )?,
-            limit: ::honig::__private::from_text(
-                ::honig::__private::query_text(query, "limit", "/query/limit")?,
+            limit: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                        query,
+                        "limit",
+                        "/query/limit",
+                        ::honig::__private::Style::Form,
+                        ::honig::__private::Shape::Primitive,
+                        true,
+                    )?
+                    .or_else(|| Some(serde_json::Value::from(20i64))),
                 "/query/limit",
             )?,
         })
