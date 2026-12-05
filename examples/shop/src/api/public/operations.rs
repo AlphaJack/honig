@@ -146,25 +146,105 @@ pub mod list_products {
     pub enum Response {
         /// Every product
         Ok(Vec<types::Product>),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
+    pub enum Error {
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Default { status, .. } => status.as_u16(),
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
-    impl std::error::Error for Error {}
     impl From<Error> for ::honig::ClientError {
         fn from(e: Error) -> Self {
-            match e {}
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -172,12 +252,16 @@ pub mod list_products {
         pub const fn ok(body: Vec<types::Product>) -> Self {
             Self::Ok(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
-        #[must_use]
         pub fn into_result(self) -> Result<Vec<types::Product>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -214,10 +298,19 @@ pub mod list_products {
                     .map(self::Response::Ok)
             }
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            {
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
         }
     }
 }
@@ -253,6 +346,8 @@ pub mod get_product {
         Ok(types::Product),
         /// Not found
         NotFound(types::Error),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
@@ -260,10 +355,13 @@ pub mod get_product {
     pub enum Error {
         /// Not found
         NotFound(types::Error),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     ::honig::response_error!(
         Error {
             Self::NotFound(body) => format_args!("status 404 (NotFound): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Error {
@@ -272,6 +370,7 @@ pub mod get_product {
         pub fn status(&self) -> ::honig::http::StatusCode {
             let code = match self {
                 Self::NotFound(..) => 404u16,
+                Self::Default { status, .. } => status.as_u16(),
             };
             ::honig::http::StatusCode::from_u16(code)
                 .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
@@ -285,10 +384,71 @@ pub mod get_product {
             }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
             Self::NotFound(body) => format_args!("status 404 (NotFound): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -300,12 +460,17 @@ pub mod get_product {
         pub const fn not_found(body: types::Error) -> Self {
             Self::NotFound(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
         pub fn into_result(self) -> Result<types::Product, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
                 Self::NotFound(body) => Err(Error::NotFound(body)),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -356,15 +521,23 @@ pub mod get_product {
                     .map(self::Response::NotFound)
             }
             _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
         }
     }
 }
 pub mod authorize {
+    use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/oauth/authorize";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -398,25 +571,105 @@ pub mod authorize {
     pub enum Response {
         /// The page where the shopper signs in and grants the app its scopes
         Ok(String),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
+    pub enum Error {
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Default { status, .. } => status.as_u16(),
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
-    impl std::error::Error for Error {}
     impl From<Error> for ::honig::ClientError {
         fn from(e: Error) -> Self {
-            match e {}
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -424,12 +677,16 @@ pub mod authorize {
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
-        #[must_use]
         pub fn into_result(self) -> Result<String, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -487,7 +744,11 @@ pub mod authorize {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "text/html")?;
+        ::honig::__private::Message::set_header(
+            &mut req,
+            "Accept",
+            "text/html, application/json",
+        )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -510,10 +771,19 @@ pub mod authorize {
                     .map(self::Response::Ok)
             }
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            {
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
         }
     }
 }
@@ -548,6 +818,8 @@ pub mod token {
         Ok(types::Token),
         /// The grant is wrong, expired or still pending
         BadRequest(types::TokenError),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
@@ -555,10 +827,13 @@ pub mod token {
     pub enum Error {
         /// The grant is wrong, expired or still pending
         BadRequest(types::TokenError),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     ::honig::response_error!(
         Error {
             Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Error {
@@ -567,6 +842,7 @@ pub mod token {
         pub fn status(&self) -> ::honig::http::StatusCode {
             let code = match self {
                 Self::BadRequest(..) => 400u16,
+                Self::Default { status, .. } => status.as_u16(),
             };
             ::honig::http::StatusCode::from_u16(code)
                 .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
@@ -580,10 +856,71 @@ pub mod token {
             }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
             Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -595,12 +932,17 @@ pub mod token {
         pub const fn bad_request(body: types::TokenError) -> Self {
             Self::BadRequest(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
         pub fn into_result(self) -> Result<types::Token, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
                 Self::BadRequest(body) => Err(Error::BadRequest(body)),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -649,9 +991,16 @@ pub mod token {
                     .map(self::Response::BadRequest)
             }
             _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
         }
@@ -686,25 +1035,105 @@ pub mod authorize_device {
     pub enum Response {
         /// The code that the user types on another device
         Ok(types::DeviceCode),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
+    pub enum Error {
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Default { status, .. } => status.as_u16(),
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
-    impl std::error::Error for Error {}
     impl From<Error> for ::honig::ClientError {
         fn from(e: Error) -> Self {
-            match e {}
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -712,12 +1141,16 @@ pub mod authorize_device {
         pub const fn ok(body: types::DeviceCode) -> Self {
             Self::Ok(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
-        #[must_use]
         pub fn into_result(self) -> Result<types::DeviceCode, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -761,10 +1194,19 @@ pub mod authorize_device {
                     .map(self::Response::Ok)
             }
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            {
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
         }
     }
 }
@@ -799,6 +1241,8 @@ pub mod create_account {
         Created(types::Account),
         /// An account has this email already
         Conflict,
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
@@ -806,14 +1250,22 @@ pub mod create_account {
     pub enum Error {
         /// An account has this email already
         Conflict,
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
-    ::honig::response_error!(Error { Self::Conflict => "status 409 (Conflict)", });
+    ::honig::response_error!(
+        Error {
+            Self::Conflict => "status 409 (Conflict)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
         pub fn status(&self) -> ::honig::http::StatusCode {
             let code = match self {
                 Self::Conflict => 409u16,
+                Self::Default { status, .. } => status.as_u16(),
             };
             ::honig::http::StatusCode::from_u16(code)
                 .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
@@ -827,10 +1279,71 @@ pub mod create_account {
             }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Ok = 200,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
             Self::Conflict => "status 409 (Conflict)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -838,12 +1351,17 @@ pub mod create_account {
         pub const fn created(body: types::Account) -> Self {
             Self::Created(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
         pub fn into_result(self) -> Result<types::Account, Error> {
             match self {
                 Self::Created(body) => Ok(body),
                 Self::Conflict => Err(Error::Conflict),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -888,9 +1406,16 @@ pub mod create_account {
             }
             409 => Ok(self::Response::Conflict),
             _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
         }
@@ -931,6 +1456,8 @@ pub mod sign_in {
         },
         /// Wrong email or password
         Unauthorized,
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
@@ -938,9 +1465,14 @@ pub mod sign_in {
     pub enum Error {
         /// Wrong email or password
         Unauthorized,
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     ::honig::response_error!(
-        Error { Self::Unauthorized => "status 401 (Unauthorized)", }
+        Error {
+            Self::Unauthorized => "status 401 (Unauthorized)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
     );
     impl Error {
         /// Returns the status of the answer.
@@ -948,6 +1480,7 @@ pub mod sign_in {
         pub fn status(&self) -> ::honig::http::StatusCode {
             let code = match self {
                 Self::Unauthorized => 401u16,
+                Self::Default { status, .. } => status.as_u16(),
             };
             ::honig::http::StatusCode::from_u16(code)
                 .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
@@ -961,12 +1494,79 @@ pub mod sign_in {
             }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Ok = 200,
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::NoContent { .. } => "status 204 (NoContent)",
             Self::Unauthorized => "status 401 (Unauthorized)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
+    impl Response {
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub set_cookie: ::honig::SetCookie,
@@ -982,6 +1582,7 @@ pub mod sign_in {
                     })
                 }
                 Self::Unauthorized => Err(Error::Unauthorized),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -997,6 +1598,7 @@ pub mod sign_in {
         let path = String::from("/session");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
@@ -1060,15 +1662,23 @@ pub mod sign_in {
             }
             401 => Ok(self::Response::Unauthorized),
             _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
         }
     }
 }
 pub mod sign_out {
+    use super::super::types;
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/session";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1084,36 +1694,122 @@ pub mod sign_out {
     pub enum Response {
         /// Signed out. The cookie is cleared
         NoContent { set_cookie: ::honig::SetCookie },
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
+    pub enum Error {
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     ::honig::response_error!(
-        Response { Self::NoContent { .. } => "status 204 (NoContent)", }
+        Error {
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Default { status, .. } => status.as_u16(),
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Ok = 200,
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
+    ::honig::response_error!(
+        Response {
+            Self::NoContent { .. } => "status 204 (NoContent)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
     );
     impl Response {
         #[must_use]
         pub const fn no_content(set_cookie: ::honig::SetCookie) -> Self {
             Self::NoContent { set_cookie }
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
-        #[must_use]
         pub fn into_result(self) -> Result<::honig::SetCookie, Error> {
             match self {
                 Self::NoContent { set_cookie, .. } => Ok(set_cookie),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -1139,6 +1835,7 @@ pub mod sign_out {
         let path = String::from("/session");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("DELETE", path, query)?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -1175,10 +1872,19 @@ pub mod sign_out {
                 })
             }
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            {
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
         }
     }
 }
@@ -1199,25 +1905,105 @@ pub mod list_deals {
     pub enum Response {
         /// The deals of today
         Ok(Vec<types::Deal>),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
+    pub enum Error {
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Default { status, .. } => status.as_u16(),
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
-    impl std::error::Error for Error {}
     impl From<Error> for ::honig::ClientError {
         fn from(e: Error) -> Self {
-            match e {}
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -1225,12 +2011,16 @@ pub mod list_deals {
         pub const fn ok(body: Vec<types::Deal>) -> Self {
             Self::Ok(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
-        #[must_use]
         pub fn into_result(self) -> Result<Vec<types::Deal>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -1284,10 +2074,19 @@ pub mod list_deals {
                     .map(self::Response::Ok)
             }
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            {
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
         }
     }
 }
@@ -1322,6 +2121,8 @@ pub mod checkout {
         Created(types::Order),
         /// The promo code is unknown or has expired
         UnprocessableEntity(types::Error),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
@@ -1329,10 +2130,13 @@ pub mod checkout {
     pub enum Error {
         /// The promo code is unknown or has expired
         UnprocessableEntity(types::Error),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     ::honig::response_error!(
         Error {
             Self::UnprocessableEntity(body) => format_args!("status 422 (UnprocessableEntity): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Error {
@@ -1341,6 +2145,7 @@ pub mod checkout {
         pub fn status(&self) -> ::honig::http::StatusCode {
             let code = match self {
                 Self::UnprocessableEntity(..) => 422u16,
+                Self::Default { status, .. } => status.as_u16(),
             };
             ::honig::http::StatusCode::from_u16(code)
                 .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
@@ -1354,10 +2159,71 @@ pub mod checkout {
             }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Ok = 200,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
             Self::UnprocessableEntity(body) => format_args!("status 422 (UnprocessableEntity): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -1369,12 +2235,17 @@ pub mod checkout {
         pub const fn unprocessable_entity(body: types::Error) -> Self {
             Self::UnprocessableEntity(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
         pub fn into_result(self) -> Result<types::Order, Error> {
             match self {
                 Self::Created(body) => Ok(body),
                 Self::UnprocessableEntity(body) => Err(Error::UnprocessableEntity(body)),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -1440,9 +2311,16 @@ pub mod checkout {
                     .map(self::Response::UnprocessableEntity)
             }
             _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
         }
@@ -1465,25 +2343,105 @@ pub mod list_orders {
     pub enum Response {
         /// The orders of the account
         Ok(Vec<types::Order>),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
+    pub enum Error {
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Default { status, .. } => status.as_u16(),
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
-    impl std::error::Error for Error {}
     impl From<Error> for ::honig::ClientError {
         fn from(e: Error) -> Self {
-            match e {}
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
     impl Response {
@@ -1491,12 +2449,16 @@ pub mod list_orders {
         pub const fn ok(body: Vec<types::Order>) -> Self {
             Self::Ok(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
-        #[must_use]
         pub fn into_result(self) -> Result<Vec<types::Order>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -1550,10 +2512,19 @@ pub mod list_orders {
                     .map(self::Response::Ok)
             }
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            {
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
+            }
         }
     }
 }
@@ -1574,36 +2545,124 @@ pub mod order_events {
     pub enum Response {
         /// One event each time an order of the account changes status
         Ok(::honig::Items<types::OrderEventsOkItem>),
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
+    pub enum Error {
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
+    }
+    ::honig::response_error!(
+        Error {
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Default { status, .. } => status.as_u16(),
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
-    impl std::error::Error for Error {}
     impl From<Error> for ::honig::ClientError {
         fn from(e: Error) -> Self {
-            match e {}
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
         }
     }
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::status_enum!(
+        DefaultStatus {
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            NoContent = 204,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
+    ::honig::response_error!(
+        Response {
+            Self::Ok(..) => "status 200 (Ok)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::OrderEventsOkItem>) -> Self {
             Self::Ok(body)
         }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
     }
     impl Response {
-        #[must_use]
         pub fn into_result(
             self,
         ) -> Result<::honig::Items<types::OrderEventsOkItem>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -1632,7 +2691,7 @@ pub mod order_events {
         ::honig::__private::Message::set_header(
             &mut req,
             "Accept",
-            "text/event-stream",
+            "text/event-stream, application/json",
         )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
@@ -1647,6 +2706,7 @@ pub mod order_events {
     }
 }
 pub mod cancel_order {
+    use super::super::types;
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/orders/{orderId}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1675,6 +2735,8 @@ pub mod cancel_order {
         NoContent,
         /// The account has no such order
         NotFound,
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
@@ -1682,14 +2744,22 @@ pub mod cancel_order {
     pub enum Error {
         /// The account has no such order
         NotFound,
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
-    ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
+    ::honig::response_error!(
+        Error {
+            Self::NotFound => "status 404 (NotFound)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
         pub fn status(&self) -> ::honig::http::StatusCode {
             let code = match self {
                 Self::NotFound => 404u16,
+                Self::Default { status, .. } => status.as_u16(),
             };
             ::honig::http::StatusCode::from_u16(code)
                 .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
@@ -1703,17 +2773,85 @@ pub mod cancel_order {
             }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Ok = 200,
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
             Self::NotFound => "status 404 (NotFound)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
+    impl Response {
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
+    }
     impl Response {
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
                 Self::NotFound => Err(Error::NotFound),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -1750,6 +2888,7 @@ pub mod cancel_order {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("DELETE", path, query)?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -1774,9 +2913,16 @@ pub mod cancel_order {
             204 => Ok(self::Response::NoContent),
             404 => Ok(self::Response::NotFound),
             _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
         }
@@ -1818,6 +2964,8 @@ pub mod set_gift_note {
         NoContent,
         /// The account has no such order
         NotFound,
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
@@ -1825,14 +2973,22 @@ pub mod set_gift_note {
     pub enum Error {
         /// The account has no such order
         NotFound,
+        /// Error
+        Default { status: DefaultStatus, body: types::Error },
     }
-    ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
+    ::honig::response_error!(
+        Error {
+            Self::NotFound => "status 404 (NotFound)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
         pub fn status(&self) -> ::honig::http::StatusCode {
             let code = match self {
                 Self::NotFound => 404u16,
+                Self::Default { status, .. } => status.as_u16(),
             };
             ::honig::http::StatusCode::from_u16(code)
                 .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
@@ -1846,17 +3002,85 @@ pub mod set_gift_note {
             }
         }
     }
+    ::honig::status_enum!(
+        DefaultStatus {
+            Ok = 200,
+            Created = 201,
+            Accepted = 202,
+            NonAuthoritativeInformation = 203,
+            ResetContent = 205,
+            PartialContent = 206,
+            MultiStatus = 207,
+            AlreadyReported = 208,
+            ImUsed = 226,
+            MultipleChoices = 300,
+            MovedPermanently = 301,
+            Found = 302,
+            SeeOther = 303,
+            NotModified = 304,
+            UseProxy = 305,
+            TemporaryRedirect = 307,
+            PermanentRedirect = 308,
+            BadRequest = 400,
+            Unauthorized = 401,
+            PaymentRequired = 402,
+            Forbidden = 403,
+            MethodNotAllowed = 405,
+            NotAcceptable = 406,
+            ProxyAuthenticationRequired = 407,
+            RequestTimeout = 408,
+            Conflict = 409,
+            Gone = 410,
+            LengthRequired = 411,
+            PreconditionFailed = 412,
+            PayloadTooLarge = 413,
+            UriTooLong = 414,
+            UnsupportedMediaType = 415,
+            RangeNotSatisfiable = 416,
+            ExpectationFailed = 417,
+            IMATeapot = 418,
+            MisdirectedRequest = 421,
+            UnprocessableEntity = 422,
+            Locked = 423,
+            FailedDependency = 424,
+            TooEarly = 425,
+            UpgradeRequired = 426,
+            PreconditionRequired = 428,
+            TooManyRequests = 429,
+            RequestHeaderFieldsTooLarge = 431,
+            UnavailableForLegalReasons = 451,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            BadGateway = 502,
+            ServiceUnavailable = 503,
+            GatewayTimeout = 504,
+            HttpVersionNotSupported = 505,
+            VariantAlsoNegotiates = 506,
+            InsufficientStorage = 507,
+            LoopDetected = 508,
+            NotExtended = 510,
+            NetworkAuthenticationRequired = 511,
+        }
+    );
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
             Self::NotFound => "status 404 (NotFound)",
+            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
+    impl Response {
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            Self::Default { status, body }
+        }
+    }
     impl Response {
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
                 Self::NotFound => Err(Error::NotFound),
+                Self::Default { status, body } => Err(Error::Default { status, body }),
             }
         }
     }
@@ -1894,6 +3118,7 @@ pub mod set_gift_note {
         path.push_str("/gift-note");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         ::honig::__private::Message::set_body(
             &mut req,
             "text/plain",
@@ -1923,9 +3148,16 @@ pub mod set_gift_note {
             204 => Ok(self::Response::NoContent),
             404 => Ok(self::Response::NotFound),
             _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
+                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                Ok(self::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
         }
