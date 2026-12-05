@@ -1,6 +1,6 @@
 # Deploy
 
-Serve the API over TLS yourself, or put a proxy such as nginx in front of it. This page shows both, with client certificates for `mutualTLS`.
+Serve the API over TLS yourself, or put a proxy such as nginx in front of it. This page shows both, with client certificates for `mutualTLS`. To serve routes of your own beside the API, see [Adapters](adapters.md#serve-with-axum).
 
 ## TLS in the process
 
@@ -90,3 +90,18 @@ A client that sends `Expect: 100-continue` waits for the server before it sends 
 | No credentials | `401` |
 | `Content-Length` above `max_body_bytes` | `413` |
 | Everything in order | `100 Continue` |
+
+nginx answers `100 Continue` itself, so behind it the client sends the body anyway. With the default `proxy_request_buffering on`, nginx reads the whole body before it passes the request on: a 20 MB upload that the server refuses with `413` is sent in full first. With `proxy_request_buffering off;` nginx streams the body, and the refusal reaches the client after a few megabytes, as a status and not a reset:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    # Stream request bodies, so a refusal arrives before the upload ends.
+    proxy_request_buffering off;
+    # Close an upload that stalls for this long.
+    client_body_timeout 30s;
+}
+```
+
+The server has no timeout of its own for a body that stops arriving: it waits as long as the client keeps the connection open. `client_body_timeout` closes such an upload in nginx, without a status to the client. The server then logs the request as `400` with an unreadable body.
