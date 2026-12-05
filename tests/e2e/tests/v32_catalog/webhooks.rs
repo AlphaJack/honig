@@ -36,7 +36,7 @@ impl api::webhooks::Api for Inbox {
         _: &api::Request,
     ) -> Result<Option<api::Granted<(), ops::BearerScope>>, api::ApiError> {
         let valid = bool::from(key.as_bytes().ct_eq(b"from-the-shop"));
-        Ok(valid.then(|| api::Granted { value: (), scopes: vec![] }))
+        Ok(valid.then(|| api::Granted::new((), vec![])))
     }
 
     async fn export_ready(

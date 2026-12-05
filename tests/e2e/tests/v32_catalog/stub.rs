@@ -42,7 +42,7 @@ impl api::Api for SingleJar {
         _: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<(), ops::BearerScope>>, api::ApiError> {
-        Ok(Some(api::Granted { value: (), scopes: vec![] }))
+        Ok(Some(api::Granted::new((), vec![])))
     }
 
     not_here!(

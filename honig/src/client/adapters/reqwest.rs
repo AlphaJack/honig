@@ -7,13 +7,15 @@ use crate::transport::Pending;
 use crate::{Body, ByteStream, ClientError, Request, Response, transport::MaybeSend, transport::MaybeSync};
 
 /// A client that sends a built `reqwest` request: `reqwest::Client` or a `reqwest-middleware` stack.
-pub trait Execute: Clone + MaybeSend + MaybeSync + 'static {
+pub trait Execute: crate::sealed::Sealed + Clone + MaybeSend + MaybeSync + 'static {
     /// Sends `req` and returns once the response headers are in.
     fn execute(
         &self,
         req: reqwest::Request,
     ) -> impl Future<Output = Result<reqwest::Response, ClientError>> + MaybeSend;
 }
+
+impl crate::sealed::Sealed for reqwest::Client {}
 
 impl Execute for reqwest::Client {
     fn execute(
@@ -32,7 +34,7 @@ impl Execute for reqwest::Client {
 #[derive(Debug, Clone)]
 pub struct ReqwestTransport<C = reqwest::Client> {
     /// The underlying client. Configure timeouts, proxies, TLS or the middleware stack on it.
-    pub client: C,
+    client: C,
 }
 
 impl ReqwestTransport {

@@ -419,7 +419,7 @@ impl e2e::v32_scopes::api::Api for Orders {
         _: &e2e::v32_scopes::api::Request,
     ) -> Result<Option<honig::Granted<(), e2e::v32_scopes::api::operations::BearerScope>>, api::ApiError> {
         let scopes = vec![e2e::v32_scopes::api::operations::BearerScope::OrdersRead];
-        Ok(bool::from(token.as_bytes().ct_eq(b"read")).then_some(honig::Granted { value: (), scopes }))
+        Ok(bool::from(token.as_bytes().ct_eq(b"read")).then_some(honig::Granted::new((), scopes)))
     }
 
     async fn list_orders(

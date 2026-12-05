@@ -10,6 +10,7 @@ use crate::{Message, Request, Response, params::parse_query};
 /// The expressions are `$url`, `$method`, `$statusCode`, `$request.*` and `$response.*`. Leave out what you do not
 /// have. An expression that refers to a missing part evaluates to `None`.
 #[derive(Debug, Clone, Copy, Default)]
+#[non_exhaustive]
 pub struct Exchange<'a> {
     /// The full request URL.
     pub url: &'a str,

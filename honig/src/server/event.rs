@@ -115,6 +115,7 @@ impl Event {
 /// }
 /// ```
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct Context<Id = ()> {
     /// The request as received. An operation that consumes its body finds it empty here.
     pub(crate) request: crate::Request,

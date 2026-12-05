@@ -123,7 +123,7 @@ impl Shop {
     /// Adds the token `token` of an app of others, which `account` gave `scopes`.
     #[must_use]
     pub fn with_grant(self, token: &str, account: &str, scopes: &[AccountScope]) -> Self {
-        let granted = Granted { value: account.to_owned(), scopes: scopes.to_vec() };
+        let granted = Granted::new(account.to_owned(), scopes.to_vec());
         self.tokens.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), granted);
         self
     }
@@ -131,7 +131,7 @@ impl Shop {
     /// Adds the token `token` of the member of the staff `member`, with `scopes`.
     #[must_use]
     pub fn with_staff_token(self, token: &str, member: &str, scopes: &[StaffScope]) -> Self {
-        let granted = Granted { value: member.to_owned(), scopes: scopes.to_vec() };
+        let granted = Granted::new(member.to_owned(), scopes.to_vec());
         self.staff.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), granted);
         self
     }

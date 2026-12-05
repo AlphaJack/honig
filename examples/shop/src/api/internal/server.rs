@@ -128,6 +128,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
 }
 use super::operations::Operation;
+impl ::honig::__private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
@@ -258,6 +259,7 @@ pub mod webhooks {
     ) -> ::honig::Server<Routes<A>> {
         ::honig::Server::new(Routes { api, webhook })
     }
+    impl ::honig::__private::Sealed for Operation {}
     impl ::honig::Operation for Operation {
         fn op(self) -> &'static ::honig::__private::Op {
             match self {

@@ -104,7 +104,7 @@ impl api::Api for Server {
         })?;
         let etag = format!("\"v{}\"", manifest.0);
         // 412 unless the client changed the version it received.
-        ctx.preconditions(Some(honig::CacheValidators { etag: Some(&etag), last_modified: Some(LAST_MODIFIED) }))?;
+        ctx.preconditions(Some(honig::CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
         *manifest = (manifest.0 + 1, p.body);
         Ok(ops::replace_manifest::Response::NoContent)
     }

@@ -17,6 +17,7 @@ use crate::{ApiError, Context, Message, Response, message::joined_header};
 /// These are the HTTP validators of RFC 9110 section 8.8 (`ETag` and `Last-Modified`). They have nothing to do with
 /// the keywords of a schema.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct CacheValidators<'a> {
     /// The `ETag` header value with its quotes, such as `"33a64df5"` or `W/"33a64df5"`.
     pub etag: Option<&'a str>,
@@ -35,6 +36,12 @@ impl<'a> CacheValidators<'a> {
     #[must_use]
     pub const fn last_modified(date: &'a str) -> Self {
         Self { etag: None, last_modified: Some(date) }
+    }
+
+    /// Adds the `Last-Modified` date to the validators of a resource that has an `ETag` too.
+    #[must_use]
+    pub const fn with_last_modified(self, date: &'a str) -> Self {
+        Self { last_modified: Some(date), ..self }
     }
 }
 

@@ -310,7 +310,7 @@ pub(crate) fn server_url(server: &crate::ir::Server) -> TokenStream {
             quote!(Some(#n))
         },
     );
-    quote!(::honig::ServerUrl { template: #template, name: #name, variables: #vars })
+    quote!(::honig::ServerUrl::new(#template, #name, #vars))
 }
 
 fn server_variables(server: &crate::ir::Server) -> TokenStream {

@@ -117,6 +117,7 @@ fn operation_impl(name: &proc_macro2::Ident, ops: &[&Operation], aliases: &[(&st
         quote!(pub type #alias = ::honig::#base<#name>;)
     });
     quote! {
+        impl ::honig::__private::Sealed for #name {}
         impl ::honig::Operation for #name {
             fn op(self) -> &'static ::honig::__private::Op {
                 match self { #(#arms)* }

@@ -21,7 +21,7 @@ use crate::client::transport::failed;
 #[derive(Debug, Clone)]
 pub struct TowerTransport<S> {
     /// The service that sends each request. It is cloned for each one.
-    pub service: S,
+    service: S,
 }
 
 impl<S> TowerTransport<S> {

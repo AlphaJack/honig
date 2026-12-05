@@ -108,14 +108,10 @@ struct Upload {
 }
 
 fn upload(size: usize) -> Upload {
-    Upload {
-        file: runtime::Binary {
-            bytes: raw(size).into(),
-            filename: Some("f.bin".into()),
-            content_type: Some("application/octet-stream".into()),
-        },
-        note: MIXED.to_owned(),
-    }
+    let mut file = runtime::Binary::from(raw(size));
+    file.filename = Some("f.bin".into());
+    file.content_type = Some("application/octet-stream".into());
+    Upload { file, note: MIXED.to_owned() }
 }
 
 /// A form as another client sends it with a boundary of its own, a file part and a text part.

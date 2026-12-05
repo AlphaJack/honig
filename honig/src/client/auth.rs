@@ -23,6 +23,18 @@ pub type Credentials<Op> = BTreeMap<String, Option<Credential<Op>>>;
 ///
 /// `Op` is the generated enum of the operations that the client sends: `ops::Operation`, or `ops::WebhookOperation`
 /// for the webhook client.
+///
+/// A later version may add a kind, so a `match` needs a wildcard arm:
+///
+/// ```compile_fail
+/// fn is_fixed(credential: &honig::Credential<()>) -> bool {
+///     match credential {
+///         honig::Credential::Value(_) => true,
+///         honig::Credential::Source(_) => false,
+///     }
+/// }
+/// ```
+#[non_exhaustive]
 pub enum Credential<Op> {
     /// The value that the client sends with every request.
     Value(String),

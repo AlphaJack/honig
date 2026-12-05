@@ -49,6 +49,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
 }
 use super::operations::Operation;
+impl ::honig::__private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
@@ -65,14 +66,14 @@ impl ::honig::Operation for Operation {
 pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
 const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
-    &::honig::ProblemSchema {
-        media: "application/problem+json",
-        fields: &[
+    &::honig::ProblemSchema::new(
+        "application/problem+json",
+        &[
             ("detail", ::honig::ProblemMember::Detail),
             ("object", ::honig::ProblemMember::Const(r#""error""#)),
         ],
-        open: true,
-    },
+        true,
+    ),
 );
 fn error_schema(
     operation: Option<&str>,

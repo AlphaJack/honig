@@ -108,7 +108,7 @@ impl api::Api for Shop {
         } else {
             return Ok(None);
         };
-        Ok(Some(api::Granted { value: (), scopes }))
+        Ok(Some(api::Granted::new((), scopes)))
     }
     // ANCHOR_END: verify
 

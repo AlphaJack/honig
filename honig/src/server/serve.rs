@@ -338,6 +338,9 @@ pub(crate) fn challenge(resp: &mut Response, security: &[&[Requirement]]) {
 pub(crate) struct TestOp;
 
 #[cfg(test)]
+impl crate::sealed::Sealed for TestOp {}
+
+#[cfg(test)]
 impl Operation for TestOp {
     fn op(self) -> &'static Op {
         static OP: Op = Op {

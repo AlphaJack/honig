@@ -48,6 +48,7 @@ mod pattern;
 mod raw_value;
 mod reject;
 mod scalar;
+mod sealed;
 #[cfg(feature = "server")]
 mod server;
 mod servers;
@@ -188,6 +189,7 @@ pub mod __private {
     #[cfg(feature = "regress")]
     pub use crate::pattern::*;
     pub use crate::reject::*;
+    pub use crate::sealed::Sealed;
     #[cfg(feature = "server")]
     pub use crate::server::auth::*;
     #[cfg(feature = "server")]

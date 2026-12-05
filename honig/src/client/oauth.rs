@@ -13,6 +13,7 @@ use std::fmt;
 
 /// An `OAuth2` access token from a token endpoint. Its `Debug` hides both tokens.
 #[derive(Clone, PartialEq, Eq, serde::Deserialize)]
+#[non_exhaustive]
 pub struct Token {
     /// The bearer credential.
     pub access_token: String,
@@ -181,6 +182,7 @@ impl std::error::Error for NoRandomness {
 /// `verifier` for the code exchange. Its `Debug` hides the verifier.
 #[cfg(feature = "pkce")]
 #[derive(Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Pkce {
     /// The secret kept by the client.
     pub verifier: String,
@@ -267,6 +269,7 @@ pub async fn exchange_code<T: Transport>(
 
 /// Authorization server metadata: `OpenID` Connect discovery or RFC 8414.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Deserialize)]
+#[non_exhaustive]
 pub struct AuthMetadata {
     /// `issuer`.
     #[serde(default)]
@@ -321,6 +324,7 @@ pub async fn client_credentials<T: Transport>(
 /// A device authorization response (RFC 8628 section 3.2). Show `user_code` and
 /// `verification_uri` to the user. Then wait for the token with [`device_wait`]. Its `Debug` hides the device code.
 #[derive(Clone, PartialEq, Eq, serde::Deserialize)]
+#[non_exhaustive]
 pub struct DeviceCode {
     /// Code the client polls with.
     pub device_code: String,

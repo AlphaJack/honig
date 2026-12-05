@@ -1365,7 +1365,11 @@ fn a_required_const_of_an_error_schema_gets_its_value() {
         }}}),
     );
     let server = common::squash(&server_of(&d));
-    let fields = server.split_once("fields:&[").and_then(|(_, rest)| rest.split_once(']')).expect("fields").0;
+    let fields = server
+        .split_once("ProblemSchema::new(\"application/problem+json\",&[")
+        .and_then(|(_, rest)| rest.split_once(']'))
+        .expect("fields")
+        .0;
     assert_eq!(
         fields,
         "(\"detail\",::honig::ProblemMember::Detail),(\"object\",::honig::ProblemMember::Const(r#\"\"error\"\"#)),(\"type\",::honig::ProblemMember::Const(r#\"\"https://shop.example.com/errors/refused\"\"#))",

@@ -246,6 +246,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<ops::find_box::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
+impl ::honig::__private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static ::honig::__private::Op {
         match self {
@@ -355,11 +356,7 @@ impl<A: Api> SchemeValue<A> {
 }
 use super::operations::Oauth2Scope;
 const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
-    &::honig::ProblemSchema {
-        media: "application/problem+json",
-        fields: &[],
-        open: true,
-    },
+    &::honig::ProblemSchema::new("application/problem+json", &[], true),
 );
 fn error_schema(
     operation: Option<&str>,
@@ -453,6 +450,7 @@ pub mod webhooks {
     ) -> ::honig::Server<Routes<A>> {
         ::honig::Server::new(Routes { api, webhook })
     }
+    impl ::honig::__private::Sealed for Operation {}
     impl ::honig::Operation for Operation {
         fn op(self) -> &'static ::honig::__private::Op {
             match self {

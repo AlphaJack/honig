@@ -40,7 +40,7 @@ impl api::Api for Server {
         token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, BearerScope>>, api::ApiError> {
-        Ok(scopes_of(token).map(|scopes| api::Granted { value: token.to_owned(), scopes }))
+        Ok(scopes_of(token).map(|scopes| api::Granted::new(token.to_owned(), scopes)))
     }
 
     fn list_orders(

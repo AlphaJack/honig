@@ -109,7 +109,8 @@ fn callback_urls_evaluate_their_expressions_against_the_request() {
     let req = received();
     let product: types::ProductRequest = serde_json::from_slice(req.body().bytes()).unwrap_or_else(|e| panic!("{e}"));
     let params = ops::create_product::Params::new(ops::create_product::Body::Json(product));
-    let exchange = api::Exchange { request: Some(&req), ..api::Exchange::default() };
+    let mut exchange = api::Exchange::default();
+    exchange.request = Some(&req);
     assert_eq!(
         ops::create_product::callbacks::on_sold_url(&params, &exchange).as_deref(),
         Some("https://hooks.example.com/sold"),
@@ -230,7 +231,7 @@ impl api::Api for Products {
         Ok(Some(()))
     }
     async fn verify_oauth2(&self, _: &str, _: &api::Request) -> Answer<Option<honig::Granted<(), ops::Oauth2Scope>>> {
-        Ok(Some(honig::Granted { value: (), scopes: vec![ops::Oauth2Scope::Read, ops::Oauth2Scope::Write] }))
+        Ok(Some(honig::Granted::new((), vec![ops::Oauth2Scope::Read, ops::Oauth2Scope::Write])))
     }
 
     async fn submit_form(
