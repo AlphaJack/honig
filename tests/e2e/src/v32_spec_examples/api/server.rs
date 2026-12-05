@@ -360,7 +360,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -476,12 +476,12 @@ async fn form_with_xml<A: Api>(
     ) -> Result<ops::form_with_xml::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/x-www-form-urlencoded"],
         )?;
         Ok(ops::form_with_xml::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
@@ -544,7 +544,7 @@ async fn parameter_examples<A: Api>(
             )?,
             cookie: ::honig::__private::from_param(
                 ::honig::__private::decode_cookie(
-                    ::honig::Message::header(req, "cookie").as_deref(),
+                    ::honig::__private::Message::header(req, "cookie").as_deref(),
                     "cookie",
                     "/cookie/cookie",
                     ::honig::__private::Style::Cookie,
@@ -555,7 +555,7 @@ async fn parameter_examples<A: Api>(
             )?,
             greeting: ::honig::__private::from_text(
                 ::honig::__private::cookie_text(
-                    ::honig::Message::header(req, "cookie").as_deref(),
+                    ::honig::__private::Message::header(req, "cookie").as_deref(),
                     "greeting",
                     "/cookie/greeting",
                     ::honig::__private::Style::Form,
@@ -727,19 +727,19 @@ async fn basic_multipart_form<A: Api>(
     ) -> Result<ops::basic_multipart_form::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::basic_multipart_form::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
                 Some(
                     ::honig::__private::multipart_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                     )?,
                 )
@@ -781,14 +781,14 @@ async fn multipart_form_with_encoding_objects<A: Api>(
     ) -> Result<ops::multipart_form_with_encoding_objects::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::multipart_form_with_encoding_objects::Params {
             profile_image_x_rate_limit_limit: ::honig::__private::from_param(
                 ::honig::__private::decode_header(
                     ::honig::__private::part_header(
-                            ::honig::Message::content_type(req),
+                            ::honig::__private::Message::content_type(req),
                             &body,
                             "profileImage",
                             "X-Rate-Limit-Limit",
@@ -802,14 +802,14 @@ async fn multipart_form_with_encoding_objects<A: Api>(
                 "/body/profileImage/X-Rate-Limit-Limit",
             )?,
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
                 Some(
                     ::honig::__private::multipart_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                     )?,
                 )
@@ -854,19 +854,19 @@ async fn multipart_form_with_multiple_files<A: Api>(
     ) -> Result<ops::multipart_form_with_multiple_files::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::multipart_form_with_multiple_files::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
                 Some(
                     ::honig::__private::multipart_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                     )?,
                 )
@@ -910,19 +910,19 @@ async fn ordered_unnamed_multipart<A: Api>(
     ) -> Result<ops::ordered_unnamed_multipart::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/mixed"],
         )?;
         Ok(ops::ordered_unnamed_multipart::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
                 Some(
                     ::honig::__private::mixed_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                         None,
                     )?,
@@ -967,19 +967,19 @@ async fn ordered_multipart_with_required_header<A: Api>(
     ) -> Result<ops::ordered_multipart_with_required_header::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/related; type=text/html"],
         )?;
         Ok(ops::ordered_multipart_with_required_header::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
                 Some(
                     ::honig::__private::mixed_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                         Some(1),
                     )?,
@@ -1025,19 +1025,19 @@ async fn nested_multipart_mixed<A: Api>(
     ) -> Result<ops::nested_multipart_mixed::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/mixed"],
         )?;
         Ok(ops::nested_multipart_mixed::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
                 Some(
                     ::honig::__private::mixed_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                         None,
                     )?,
@@ -1089,7 +1089,7 @@ async fn streaming_multipart<A: Api>(
                 "multipart/mixed",
                 &[("*", "image/jpg")],
             )?;
-            ::honig::Message::set_body(&mut r, ct, bytes);
+            ::honig::__private::Message::set_body(&mut r, ct, bytes);
             r
         })
     }
@@ -1133,7 +1133,7 @@ async fn streaming_byte_ranges<A: Api>(
                 "multipart/byteranges",
                 &[("*", "video/mp4")],
             )?;
-            ::honig::Message::set_body(&mut r, ct, bytes);
+            ::honig::__private::Message::set_body(&mut r, ct, bytes);
             r
         })
     }
@@ -1220,9 +1220,9 @@ async fn collection_with_links<A: Api>(
             if let Some(h) = ::honig::__private::encode_linkset_header(
                 &::honig::__private::to_value(&link)?,
             ) {
-                ::honig::Message::set_header(&mut r, "Link", h)?;
+                ::honig::__private::Message::set_header(&mut r, "Link", h)?;
             }
-            ::honig::Message::set_body(
+            ::honig::__private::Message::set_body(
                 &mut r,
                 "application/json",
                 ::honig::__private::json_encode_unchecked(body)?,
@@ -1531,7 +1531,7 @@ async fn server_sent_event_streams<A: Api>(
     ) -> Result<ops::server_sent_event_streams::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, stream, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["text/event-stream"],
         )?;
         Ok(ops::server_sent_event_streams::Params {

@@ -239,7 +239,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -249,7 +249,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::Bearer(v),
+                            )),
                     )
                 }
                 "cookie_key" => {
@@ -257,7 +259,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_cookie_key(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::CookieKey(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::CookieKey(v),
+                            )),
                     )
                 }
                 _ => Ok(None),
@@ -532,7 +536,7 @@ async fn post_closed<A: Api>(
     ) -> Result<ops::post_closed::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::post_closed::Params {
@@ -590,12 +594,12 @@ async fn optional_body<A: Api>(
     ) -> Result<ops::optional_body::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::optional_body::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
@@ -654,7 +658,7 @@ async fn post_product<A: Api>(
     ) -> Result<ops::post_product::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::post_product::Params {
@@ -712,13 +716,13 @@ async fn upload<A: Api>(
     ) -> Result<ops::upload::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::upload::Params {
             body: ::honig::__private::multipart_decode(
                 None,
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &body,
             )?,
         })
@@ -776,7 +780,7 @@ async fn cookies<A: Api>(
         Ok({
             let mut r = ::honig::__private::new_response(204);
             for h in ::honig::__private::encode_header_lines(&set_cookie)? {
-                ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
+                ::honig::__private::Message::set_header(&mut r, "Set-Cookie", h)?;
             }
             r
         })

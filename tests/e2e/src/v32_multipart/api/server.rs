@@ -132,7 +132,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -206,14 +206,14 @@ async fn upload<A: Api>(
     ) -> Result<ops::upload::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::upload::Params {
             image_x_checksum: ::honig::__private::from_param(
                 ::honig::__private::decode_header(
                     ::honig::__private::part_header(
-                            ::honig::Message::content_type(req),
+                            ::honig::__private::Message::content_type(req),
                             &body,
                             "image",
                             "X-Checksum",
@@ -229,7 +229,7 @@ async fn upload<A: Api>(
             meta_x_revision: ::honig::__private::from_param(
                 ::honig::__private::decode_header(
                     ::honig::__private::part_header(
-                            ::honig::Message::content_type(req),
+                            ::honig::__private::Message::content_type(req),
                             &body,
                             "meta",
                             "X-Revision",
@@ -244,7 +244,7 @@ async fn upload<A: Api>(
             )?,
             body: ::honig::__private::multipart_decode(
                 None,
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &body,
             )?,
         })
@@ -284,13 +284,13 @@ async fn put_icon<A: Api>(
     ) -> Result<ops::put_icon::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::put_icon::Params {
             body: ::honig::__private::multipart_decode(
                 None,
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &body,
             )?,
             part_types: ::honig::PartTypes::new(),
@@ -331,13 +331,13 @@ async fn upload_scan<A: Api>(
     ) -> Result<ops::upload_scan::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::upload_scan::Params {
             body: ::honig::__private::multipart_decode(
                 None,
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &body,
             )?,
         })
@@ -377,19 +377,19 @@ async fn deploy<A: Api>(
     ) -> Result<ops::deploy::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["multipart/form-data"],
         )?;
         Ok(ops::deploy::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
                 Some(
                     ::honig::__private::multipart_decode(
                         None,
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         &body,
                     )?,
                 )

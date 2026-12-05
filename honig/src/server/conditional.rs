@@ -9,7 +9,7 @@ use crate::http_date::{
     DAY_HOURS, DAY_SECONDS, HOUR_MINUTES, HOUR_SECONDS, MINUTE_SECONDS, MONTHS, YEAR_DIGITS, days_from_civil, digits,
     two_digit_year,
 };
-use crate::{ApiError, Context, Message, Response, message::joined_header};
+use crate::{ApiError, Context, Response, message::Message, message::joined_header};
 
 /// The current validators of a resource as its response would carry them. [`Context::preconditions`] compares the
 /// conditions of the request with them.

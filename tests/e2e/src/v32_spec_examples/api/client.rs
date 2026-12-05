@@ -261,16 +261,16 @@ impl Client {
             )?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["multipart/mixed"],
             )?;
-            let media = ::honig::Message::content_type(&resp).to_owned();
+            let media = ::honig::__private::Message::content_type(&resp).to_owned();
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Ok(
@@ -313,16 +313,16 @@ impl Client {
             )?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 206 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["multipart/byteranges"],
             )?;
-            let media = ::honig::Message::content_type(&resp).to_owned();
+            let media = ::honig::__private::Message::content_type(&resp).to_owned();
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Ok(
@@ -441,16 +441,16 @@ impl Client {
         let mut req = ops::log_stream::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["application/json-seq", "application/jsonl", "application/x-ndjson"],
             )?;
-            let ct = ::honig::Message::content_type(&resp).to_owned();
+            let ct = ::honig::__private::Message::content_type(&resp).to_owned();
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Ok(
@@ -508,16 +508,16 @@ impl Client {
         let mut req = ops::log_excerpt::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let resp = ::honig::send_streaming(&self.transport, req).await?;
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
                 resp.status(),
-                ::honig::Message::content_type(&resp),
+                ::honig::__private::Message::content_type(&resp),
                 None,
                 &["application/json-seq", "application/jsonl", "application/x-ndjson"],
             )?;
-            let ct = ::honig::Message::content_type(&resp).to_owned();
+            let ct = ::honig::__private::Message::content_type(&resp).to_owned();
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Ok(

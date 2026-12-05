@@ -70,7 +70,7 @@ pub mod put_stamp {
         let path = String::from("/stamps");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,

@@ -119,7 +119,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -196,7 +196,7 @@ async fn create_shipment<A: Api>(
     ) -> Result<ops::create_shipment::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, media, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/xml"],
         )?;
         Ok(ops::create_shipment::Params {
@@ -213,14 +213,14 @@ async fn create_shipment<A: Api>(
             let mut r = ::honig::__private::new_response(201);
             match media {
                 1 => {
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/json",
                         ::honig::__private::json_encode_unchecked(&body)?,
                     );
                 }
                 _ => {
-                    ::honig::Message::set_body(
+                    ::honig::__private::Message::set_body(
                         &mut r,
                         "application/xml",
                         ::honig::__private::xml_encode(&body)?,
@@ -328,7 +328,7 @@ async fn label_parcels<A: Api>(
     ) -> Result<ops::label_parcels::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/xml"],
         )?;
         Ok(ops::label_parcels::Params {
@@ -441,21 +441,21 @@ async fn get_shipment<A: Api>(
                     let mut r = ::honig::__private::new_response(200);
                     match *body {
                         ops::get_shipment::OkBody::Json(b) => {
-                            ::honig::Message::set_body(
+                            ::honig::__private::Message::set_body(
                                 &mut r,
                                 "application/json",
                                 ::honig::__private::json_encode_unchecked(&b)?,
                             );
                         }
                         ops::get_shipment::OkBody::Xml(b) => {
-                            ::honig::Message::set_body(
+                            ::honig::__private::Message::set_body(
                                 &mut r,
                                 "application/xml",
                                 ::honig::__private::xml_encode(&b)?,
                             );
                         }
                         ops::get_shipment::OkBody::Plain(b) => {
-                            ::honig::Message::set_body(
+                            ::honig::__private::Message::set_body(
                                 &mut r,
                                 "text/plain",
                                 String::into_bytes(b),
@@ -468,14 +468,14 @@ async fn get_shipment<A: Api>(
                     let mut r = ::honig::__private::new_response(404);
                     match media {
                         1 => {
-                            ::honig::Message::set_body(
+                            ::honig::__private::Message::set_body(
                                 &mut r,
                                 "application/xml",
                                 ::honig::__private::xml_encode(&body)?,
                             );
                         }
                         _ => {
-                            ::honig::Message::set_body(
+                            ::honig::__private::Message::set_body(
                                 &mut r,
                                 "application/json",
                                 ::honig::__private::json_encode_unchecked(&body)?,

@@ -117,7 +117,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -216,7 +216,7 @@ async fn get_item<A: Api>(
             )?,
             session: ::honig::__private::from_text(
                 ::honig::__private::cookie_text(
-                    ::honig::Message::header(req, "cookie").as_deref(),
+                    ::honig::__private::Message::header(req, "cookie").as_deref(),
                     "session",
                     "/cookie/session",
                     ::honig::__private::Style::Form,
@@ -272,7 +272,7 @@ async fn put_blob<A: Api>(
     ) -> Result<ops::put_blob::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, caps, body, stream, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/octet-stream"],
         )?;
         Ok(ops::put_blob::Params {

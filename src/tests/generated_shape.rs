@@ -1684,7 +1684,7 @@ fn a_tuple_checks_each_item_against_its_schema() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("::honig::InstanceLocation::Index"), "{types}");
+    assert!(types.contains("::honig::__private::InstanceLocation::Index"), "{types}");
 }
 
 /// `required` of an object without `properties` is a map that must have those names.
@@ -3040,7 +3040,7 @@ fn a_keyword_beside_a_checked_type_is_checked() {
     ));
     assert!(types.contains("pubcode:Option<HolderCodeChecked>"), "{types}");
     assert!(
-        types.contains("check_len(out,&::honig::InstanceLocation::Root,n,Some(2),Some(9),\"characters\""),
+        types.contains("check_len(out,&::honig::__private::InstanceLocation::Root,n,Some(2),Some(9),\"characters\""),
         "{types}"
     );
 }
@@ -3161,7 +3161,7 @@ fn a_format_without_a_type_is_checked_on_strings() {
         &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
         "types.rs",
     ));
-    assert!(types.contains("ifletserde_json::Value::String(text)=&value{::honig::__private::check_format(out,&::honig::InstanceLocation::Root,text,\"email\");}"), "{types}");
+    assert!(types.contains("ifletserde_json::Value::String(text)=&value{::honig::__private::check_format(out,&::honig::__private::InstanceLocation::Root,text,\"email\");}"), "{types}");
 }
 
 /// A tag that each branch pins through `allOf` members makes a tagged union when the pin is `MAX_SCHEMA_DEPTH` deep or

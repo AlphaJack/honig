@@ -86,7 +86,7 @@ pub mod get_subscription {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;

@@ -39,8 +39,8 @@ use crate::server::route::Spans;
 use crate::server::serve::{Call, Config, MatchedOperation, accept_of, challenge, for_method};
 use crate::trace_context::Remote;
 use crate::{
-    ApiError, Body, PassedSecurity, Reason, Rejection, Request, Response, Verified, auth::Requirement, auth::Scheme,
-    message::path_and_query,
+    ApiError, Body, PassedSecurity, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme,
+    message::path_and_query, server::auth::Verified,
 };
 
 /// A boxed future the server's services return. It is the one `futures_util` names.
@@ -100,8 +100,8 @@ pub trait Secured: crate::sealed::Sealed {
     /// Returns the credentials the request presented by the kind of their scheme, for a layer meant for any API. A
     /// layer for one API matches the generated `server::credentials` instead: one variant per scheme of the
     /// description.
-    fn presented(&self) -> Vec<crate::Presented<'_>> {
-        self.credentials().iter().map(|(scheme, value)| crate::Presented::of(*scheme, value)).collect()
+    fn presented(&self) -> Vec<crate::auth::Presented<'_>> {
+        self.credentials().iter().map(|(scheme, value)| crate::auth::Presented::of(*scheme, value)).collect()
     }
 }
 

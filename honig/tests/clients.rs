@@ -7,6 +7,7 @@
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
 use honig::__private::new_request;
+use honig::__private::send_streaming;
 use honig::Body;
 use honig::Bytes;
 #[cfg(feature = "reqwest-middleware")]
@@ -127,7 +128,7 @@ async fn roundtrips(transport: &impl Transport, base: &str) {
         assert_eq!(resp.body().bytes().len(), size, "send, {size} bytes");
         assert!(resp.body().bytes() == want.as_slice(), "send, {size} bytes: the body differs");
 
-        let streaming = honig::send_streaming(transport, request(base, size)).await.unwrap();
+        let streaming = send_streaming(transport, request(base, size)).await.unwrap();
         assert_eq!(streaming.status(), 200);
         let got = streaming.into_body().collect().await.unwrap();
         assert!(got == want, "send_streaming, {size} bytes: the body differs");
@@ -201,7 +202,7 @@ fn held_server(read: std::sync::mpsc::Receiver<()>) -> String {
 /// A transport gives the first piece while the server still keeps the rest. An event stream needs this.
 async fn streams_as_it_arrives(transport: &impl Transport, base: &str, read: std::sync::mpsc::Sender<()>) {
     let events = new_request("GET", format!("{base}/events"), vec![]).unwrap();
-    let resp = honig::send_streaming(transport, events).await.unwrap();
+    let resp = send_streaming(transport, events).await.unwrap();
     assert_eq!(resp.status(), 200);
     let mut streaming = resp.into_body().into_stream();
     let first = streaming.next().await.unwrap().unwrap();

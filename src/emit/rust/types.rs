@@ -369,7 +369,7 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
             pub struct #check;
             impl ::honig::__private::formats::Check for #check {
                 fn check(json: &serde_json::Value) -> Result<(), ::honig::BuildError> {
-                    let mut violations: Vec<::honig::Violation> = Vec::new();
+                    let mut violations: Vec<::honig::__private::Violation> = Vec::new();
                     {
                         let out = &mut violations;
                         #checks
@@ -1163,7 +1163,7 @@ fn checked_type(
     c: &Checked,
 ) {
     let n = type_ident(&def.name);
-    let path = quote!(&::honig::InstanceLocation::Root);
+    let path = quote!(&::honig::__private::InstanceLocation::Root);
     let base = ty(space, &c.base, false);
     let kind = Base::of(c);
     // A scalar's own checks leave out `not`: it is checked here. `checks::checks` checks it for any other base.
@@ -1268,7 +1268,7 @@ fn checked_try_from(
         quote!(Ok(Self(#value)))
     } else {
         quote! {
-            let mut violations: Vec<::honig::Violation> = Vec::new();
+            let mut violations: Vec<::honig::__private::Violation> = Vec::new();
             {
                 let out = &mut violations;
                 #subschemas

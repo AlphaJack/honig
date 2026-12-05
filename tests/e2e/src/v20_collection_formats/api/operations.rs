@@ -222,12 +222,12 @@ pub mod list_items {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         if let Some(h) = ::honig::__private::encode_header(
             &p.x_tags,
             ::honig::__private::Enc::SIMPLE,
         )? {
-            ::honig::Message::set_header(&mut req, "X-Tags", h)?;
+            ::honig::__private::Message::set_header(&mut req, "X-Tags", h)?;
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -325,7 +325,7 @@ pub mod upload {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         let (ct, bytes) = ::honig::__private::multipart_encode(&p.body, &[])?;
-        ::honig::Message::set_body(&mut req, ct, bytes);
+        ::honig::__private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -425,7 +425,7 @@ pub mod tag {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
-            ::honig::Message::set_body(
+            ::honig::__private::Message::set_body(
                 &mut req,
                 "application/x-www-form-urlencoded",
                 ::honig::__private::form_encode_styled(
@@ -588,7 +588,7 @@ pub mod rows {
                 allow_reserved: false,
             },
         )? {
-            ::honig::Message::set_header(&mut req, "X-Ssv", h)?;
+            ::honig::__private::Message::set_header(&mut req, "X-Ssv", h)?;
         }
         if let Some(h) = ::honig::__private::encode_header(
             &p.x_pipes,
@@ -598,7 +598,7 @@ pub mod rows {
                 allow_reserved: false,
             },
         )? {
-            ::honig::Message::set_header(&mut req, "X-Pipes", h)?;
+            ::honig::__private::Message::set_header(&mut req, "X-Pipes", h)?;
         }
         if let Some(h) = ::honig::__private::encode_header(
             &p.x_tsv,
@@ -608,7 +608,7 @@ pub mod rows {
                 allow_reserved: false,
             },
         )? {
-            ::honig::Message::set_header(&mut req, "X-Tsv", h)?;
+            ::honig::__private::Message::set_header(&mut req, "X-Tsv", h)?;
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -697,7 +697,7 @@ pub mod list_keys {
         let path = String::from("/keys");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;

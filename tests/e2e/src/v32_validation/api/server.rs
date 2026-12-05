@@ -63,8 +63,8 @@ const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
     &::honig::ProblemSchema::new(
         "application/problem+json",
         &[
-            ("detail", ::honig::ProblemMember::Detail),
-            ("object", ::honig::ProblemMember::Const(r#""error""#)),
+            ("detail", ::honig::__private::ProblemMember::Detail),
+            ("object", ::honig::__private::ProblemMember::Const(r#""error""#)),
         ],
         true,
     ),
@@ -179,7 +179,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -298,7 +298,7 @@ async fn create_customer<A: Api>(
     ) -> Result<ops::create_customer::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, query, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::create_customer::Params {
@@ -373,7 +373,7 @@ async fn create_shipment<A: Api>(
     ) -> Result<ops::create_shipment::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::create_shipment::Params {
@@ -432,7 +432,7 @@ async fn login<A: Api>(
     ) -> Result<ops::login::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::login::Params {
@@ -482,19 +482,19 @@ async fn add_customer<A: Api>(
     ) -> Result<ops::add_customer::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json", "application/x-www-form-urlencoded"],
         )?;
         Ok(ops::add_customer::Params {
             body: if ::honig::__private::media_matches(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 "application/json",
             ) {
                 ops::add_customer::Body::Json(
                     ::honig::__private::json_decode(None, &body)?,
                 )
             } else if ::honig::__private::media_matches(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 "application/x-www-form-urlencoded",
             ) {
                 ops::add_customer::Body::XWwwFormUrlencoded(
@@ -542,26 +542,26 @@ async fn add_closed<A: Api>(
     ) -> Result<ops::add_closed::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json", "application/x-www-form-urlencoded", "application/xml"],
         )?;
         Ok(ops::add_closed::Params {
             body: if ::honig::__private::media_matches(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 "application/json",
             ) {
                 ops::add_closed::Body::Json(
                     ::honig::__private::json_decode(None, &body)?,
                 )
             } else if ::honig::__private::media_matches(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 "application/x-www-form-urlencoded",
             ) {
                 ops::add_closed::Body::XWwwFormUrlencoded(
                     ::honig::__private::form_decode(None, &body)?,
                 )
             } else if ::honig::__private::media_matches(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 "application/xml",
             ) {
                 ops::add_closed::Body::Xml(::honig::__private::xml_decode(None, &body)?)
@@ -607,25 +607,25 @@ async fn add_badge<A: Api>(
     ) -> Result<ops::add_badge::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json", "application/x-www-form-urlencoded"],
         )?;
         Ok(ops::add_badge::Params {
             body: if body.is_empty()
-                && ::honig::Message::header(req, "content-type").is_none()
+                && ::honig::__private::Message::header(req, "content-type").is_none()
             {
                 None
             } else {
                 Some(
                     if ::honig::__private::media_matches(
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         "application/json",
                     ) {
                         ops::add_badge::Body::Json(
                             ::honig::__private::json_decode(None, &body)?,
                         )
                     } else if ::honig::__private::media_matches(
-                        ::honig::Message::content_type(req),
+                        ::honig::__private::Message::content_type(req),
                         "application/x-www-form-urlencoded",
                     ) {
                         ops::add_badge::Body::XWwwFormUrlencoded(

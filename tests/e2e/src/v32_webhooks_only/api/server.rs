@@ -112,7 +112,7 @@ pub mod webhooks {
             _: &'r ::honig::Request,
         ) -> ::honig::__private::BoxFuture<
             'r,
-            Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+            Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
         > {
             Box::pin(std::future::ready(Ok(None)))
         }
@@ -172,7 +172,7 @@ pub mod webhooks {
         ) -> Result<ops::order_shipped::Params, ::honig::Reason> {
             let ::honig::__private::Incoming { request: req, body, .. } = incoming;
             ::honig::__private::check_media(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &["application/json"],
             )?;
             Ok(ops::order_shipped::Params {

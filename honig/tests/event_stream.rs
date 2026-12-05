@@ -8,6 +8,7 @@ use honig::__private::body_response;
 use honig::__private::new_request;
 use honig::__private::new_response;
 use honig::__private::resendable;
+use honig::__private::send_streaming;
 use honig::Body;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
@@ -52,7 +53,7 @@ fn open(script: &Arc<Script>) -> ItemStream<String> {
     let req = new_request("GET", "/events".to_owned(), vec![]).unwrap();
     let again = resendable(&req);
     let transport = Scripted(Arc::clone(script));
-    let resp = block_on(honig::send_streaming(&transport, req)).unwrap();
+    let resp = block_on(send_streaming(&transport, req)).unwrap();
     let status = resp.status().as_u16();
     ItemStream::new(Some(status), resp.into_body().into_stream(), Framing::Sse).reconnecting(transport, again)
 }

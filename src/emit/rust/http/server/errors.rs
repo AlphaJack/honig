@@ -30,7 +30,7 @@ pub(crate) fn error_schema(space: &Space<'_>, c: &Content) -> Option<TokenStream
         if let Some(value) = const_value(space, &f.ty) {
             if f.required {
                 let v = lit(&value.to_string());
-                fields.push(quote!((#w, ::honig::ProblemMember::Const(#v))));
+                fields.push(quote!((#w, ::honig::__private::ProblemMember::Const(#v))));
             }
             continue;
         }
@@ -42,7 +42,7 @@ pub(crate) fn error_schema(space: &Space<'_>, c: &Content) -> Option<TokenStream
             _ if !f.required => continue,
             _ => return None,
         };
-        fields.push(quote!((#w, ::honig::ProblemMember::#what)));
+        fields.push(quote!((#w, ::honig::__private::ProblemMember::#what)));
     }
     let media = lit(&media);
     let open = !st.closed || st.additional.is_some();

@@ -5,13 +5,13 @@ pub struct AddNoteBody(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for AddNoteBody {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             let n = (value.as_str()).chars().count();
             ::honig::__private::check_len(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 n,
                 None,
                 Some(5),
@@ -40,12 +40,12 @@ impl AddNoteOk {
 impl TryFrom<String> for AddNoteOk {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_pattern(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
                         "^[^a-z]*$",

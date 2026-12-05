@@ -342,7 +342,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -352,7 +352,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_session(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Session(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::Session(v),
+                            )),
                     )
                 }
                 "csrf" => {
@@ -360,7 +362,9 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_csrf(credential, request)
                             .await?
-                            .map(|v| ::honig::Verified::new(SchemeValue::Csrf(v))),
+                            .map(|v| ::honig::__private::Verified::new(
+                                SchemeValue::Csrf(v),
+                            )),
                     )
                 }
                 "account" => {
@@ -368,7 +372,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_account(credential, request)
                             .await?
-                            .map(|g| ::honig::Verified {
+                            .map(|g| ::honig::__private::Verified {
                                 value: SchemeValue::Account(g.value),
                                 scopes: g
                                     .scopes
@@ -662,7 +666,7 @@ async fn token<A: Api>(
     ) -> Result<ops::token::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/x-www-form-urlencoded"],
         )?;
         Ok(ops::token::Params {
@@ -725,7 +729,7 @@ async fn authorize_device<A: Api>(
     ) -> Result<ops::authorize_device::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/x-www-form-urlencoded"],
         )?;
         Ok(ops::authorize_device::Params {
@@ -778,7 +782,7 @@ async fn create_account<A: Api>(
     ) -> Result<ops::create_account::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::create_account::Params {
@@ -834,7 +838,7 @@ async fn sign_in<A: Api>(
     ) -> Result<ops::sign_in::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::sign_in::Params {
@@ -849,13 +853,21 @@ async fn sign_in<A: Api>(
                 ops::sign_in::Response::NoContent { set_cookie, x_csrf_token } => {
                     let mut r = ::honig::__private::new_response(204);
                     for h in ::honig::__private::encode_header_lines(&set_cookie)? {
-                        ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
+                        ::honig::__private::Message::set_header(
+                            &mut r,
+                            "Set-Cookie",
+                            h,
+                        )?;
                     }
                     if let Some(h) = ::honig::__private::encode_header(
                         &x_csrf_token,
                         ::honig::__private::Enc::SIMPLE,
                     )? {
-                        ::honig::Message::set_header(&mut r, "X-CSRF-Token", h)?;
+                        ::honig::__private::Message::set_header(
+                            &mut r,
+                            "X-CSRF-Token",
+                            h,
+                        )?;
                     }
                     r
                 }
@@ -901,7 +913,7 @@ async fn sign_out<A: Api>(
         Ok({
             let mut r = ::honig::__private::new_response(204);
             for h in ::honig::__private::encode_header_lines(&set_cookie)? {
-                ::honig::Message::set_header(&mut r, "Set-Cookie", h)?;
+                ::honig::__private::Message::set_header(&mut r, "Set-Cookie", h)?;
             }
             r
         })
@@ -1028,7 +1040,7 @@ async fn checkout<A: Api>(
     ) -> Result<ops::checkout::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::checkout::Params {
@@ -1329,7 +1341,7 @@ async fn set_gift_note<A: Api>(
     ) -> Result<ops::set_gift_note::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, caps, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["text/plain"],
         )?;
         Ok(ops::set_gift_note::Params {

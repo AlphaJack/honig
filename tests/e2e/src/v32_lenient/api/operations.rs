@@ -87,7 +87,7 @@ pub mod get_order {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -183,7 +183,7 @@ pub mod put_order {
         let path = String::from("/orders");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,

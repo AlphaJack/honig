@@ -72,7 +72,7 @@ pub mod a {
         let path = String::from("/a");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
@@ -168,7 +168,7 @@ pub mod b {
         let path = String::from("/b");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,
@@ -264,7 +264,7 @@ pub mod c {
         let path = String::from("/c");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode_unchecked(&p.body)?,

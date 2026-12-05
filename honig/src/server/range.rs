@@ -148,7 +148,7 @@ mod tests {
     const OK: u16 = http::StatusCode::OK.as_u16();
     const PARTIAL_CONTENT: u16 = http::StatusCode::PARTIAL_CONTENT.as_u16();
     const RANGE_NOT_SATISFIABLE: u16 = http::StatusCode::RANGE_NOT_SATISFIABLE.as_u16();
-    use crate::{Blob, Message};
+    use crate::{Blob, message::Message};
 
     /// A ranged `GET` of `body` with `range` and `if_range`. A `200` that carries `etag` answers it.
     fn ranged(body: Blob, range: &str, if_range: Option<&str>) -> Response {

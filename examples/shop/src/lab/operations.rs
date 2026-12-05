@@ -128,12 +128,12 @@ pub mod get_certificate {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/pdf")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/pdf")?;
         if let Some(h) = ::honig::__private::encode_header(
             &p.range,
             ::honig::__private::Enc::SIMPLE,
         )? {
-            ::honig::Message::set_header(&mut req, "Range", h)?;
+            ::honig::__private::Message::set_header(&mut req, "Range", h)?;
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;

@@ -4,6 +4,8 @@
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
 use futures_util::StreamExt;
+use honig::__private::InstanceLocation;
+use honig::__private::Violation;
 use honig::__private::check_format;
 use honig::__private::new_response;
 use honig::__private::{
@@ -11,10 +13,10 @@ use honig::__private::{
     form_decode_with, form_encode, jsonl_encode, mixed_decode, multipart_decode, multipart_encode_with, parse_cookies,
     parse_query, pct, pct_decode, set_items, sse_decode, xml_decode, xml_encode,
 };
+use honig::ByteStream;
 use honig::Bytes;
 use honig::ClientError;
 use honig::Items;
-use honig::{ByteStream, InstanceLocation, Violation};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::task::Poll;

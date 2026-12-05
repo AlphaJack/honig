@@ -10,7 +10,7 @@ use super::event::Event;
 use super::operation::Op;
 use super::operation::{Operation, ProblemSchemas};
 use crate::{
-    ApiError, Body, Context, Message, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme,
+    ApiError, Body, Context, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme, message::Message,
     params::Query, reject::BODY_LIMIT, server::auth::SatisfiedSecurity, server::route::Spans,
 };
 

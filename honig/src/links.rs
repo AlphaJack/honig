@@ -3,7 +3,7 @@
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::{Message, Request, Response, params::parse_query};
+use crate::{Request, Response, message::Message, params::parse_query};
 
 /// One finished HTTP exchange for the evaluation of `OpenAPI` runtime expressions in links and callbacks.
 ///

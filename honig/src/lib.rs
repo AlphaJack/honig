@@ -69,25 +69,18 @@ mod xml;
 #[cfg(feature = "xml")]
 mod xml_tree;
 
-#[doc(hidden)]
-pub use auth::Presented;
 #[cfg(feature = "base64")]
 pub use binary::Base64Url;
 pub use binary::Binary;
 pub use builder::BuildError;
-pub use builder_typestate::{Given, Set, Unset, put};
+pub use builder_typestate::{Given, Set, Unset};
 pub use bytes::Bytes;
-#[doc(hidden)]
-pub use checks::{InstanceLocation, Violation};
 #[cfg(feature = "client")]
 pub use client::auth::{Credential, TokenSource};
 #[cfg(feature = "oauth")]
 pub use client::oauth::{AuthMetadata, DeviceCode, OAuthClient, Refreshing, Token};
 #[cfg(feature = "pkce")]
 pub use client::oauth::{NoRandomness, Pkce};
-#[cfg(feature = "client")]
-#[doc(hidden)]
-pub use client::transport::send_streaming;
 #[cfg(feature = "client")]
 pub use client::transport::{Transport, send};
 #[cfg(feature = "multipart")]
@@ -108,18 +101,9 @@ pub use ipnet;
 #[cfg(feature = "jiff")]
 pub use jiff;
 pub use links::Exchange;
-/// The header and body helpers of a request and a response that generated code calls. Your code uses the
-/// `headers()` of `http`.
-#[doc(hidden)]
-pub use message::Message;
 pub use message::{Request, Response};
 pub use nullable::Nullable;
-#[doc(hidden)]
-pub use reject::ProblemMember;
 pub use reject::{Problem, ProblemError, ProblemSchema, Reason, Rejection};
-#[cfg(feature = "server")]
-#[doc(hidden)]
-pub use server::auth::Verified;
 #[cfg(feature = "server")]
 pub use server::auth::{Basic, Granted, PassedSecurity};
 #[cfg(feature = "server")]
@@ -135,9 +119,6 @@ pub use server::operation_request::OperationRequest;
 #[cfg(feature = "server")]
 pub use server::serve::HandlerRequest;
 #[cfg(feature = "server")]
-#[doc(hidden)]
-pub use server::service::Endpoint;
-#[cfg(feature = "server")]
 pub use server::service::{ApiService, ErrorResponses, Secured, Server, read_body};
 pub use servers::ServerUrl;
 pub use set_cookie::SetCookie;
@@ -145,8 +126,6 @@ pub use source::{Blob, Body, ByteStream, Sse};
 pub use stream::{Framing, ItemSink, ItemStream, Items, Streamed};
 #[cfg(any(feature = "client", feature = "server"))]
 pub use tower_service::Service;
-#[doc(hidden)]
-pub use transport::MaybeSync;
 pub use transport::browser;
 pub use transport::{MaybeSend, Pending, block_on};
 #[cfg(feature = "url")]
@@ -155,7 +134,12 @@ pub use url;
 pub use uuid;
 
 /// What generated code calls: codecs, parameter styles, routing, the checks of a value and `serve`. It is not for your
-/// code. It changes with the generator. The version of Honig is pinned to the version of the generator.
+/// code. It changes with the generator. The version of Honig is pinned to the version of the generator. The crate root
+/// has none of them:
+///
+/// ```compile_fail
+/// use honig::Violation;
+/// ```
 #[doc(hidden)]
 pub mod __private {
     pub use crate::auth::*;
@@ -163,6 +147,7 @@ pub mod __private {
     pub use crate::base64::*;
     pub use crate::binary::*;
     pub use crate::builder::{Builder, field};
+    pub use crate::builder_typestate::put;
     /// Library types of formats, decoded with their text checked.
     pub mod formats {
         pub use crate::formats::*;

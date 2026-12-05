@@ -1372,7 +1372,7 @@ fn a_required_const_of_an_error_schema_gets_its_value() {
         .0;
     assert_eq!(
         fields,
-        "(\"detail\",::honig::ProblemMember::Detail),(\"object\",::honig::ProblemMember::Const(r#\"\"error\"\"#)),(\"type\",::honig::ProblemMember::Const(r#\"\"https://shop.example.com/errors/refused\"\"#))",
+        "(\"detail\",::honig::__private::ProblemMember::Detail),(\"object\",::honig::__private::ProblemMember::Const(r#\"\"error\"\"#)),(\"type\",::honig::__private::ProblemMember::Const(r#\"\"https://shop.example.com/errors/refused\"\"#))",
     );
 }
 

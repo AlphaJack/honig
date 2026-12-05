@@ -39,5 +39,5 @@ pub use server::{Api, Context, OperationRequest, Rejection, Server, Problem};
 pub use ::honig::{
     ApiError, Basic, Body, Bytes, ClientError, Credential, HandlerRequest, Operation,
     PassedSecurity, ProblemSchema, Reason, Request, Response, Secured, ServerUrl,
-    Transport, Verified, http, send,
+    Transport, http, send,
 };

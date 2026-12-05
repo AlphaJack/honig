@@ -118,7 +118,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -193,7 +193,7 @@ async fn add_note<A: Api>(
     ) -> Result<ops::add_note::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["text/plain"],
         )?;
         Ok(ops::add_note::Params {
@@ -209,9 +209,9 @@ async fn add_note<A: Api>(
             if let Some(h) = ::honig::__private::encode_json_header(
                 &::honig::__private::to_value(&x_count)?,
             ) {
-                ::honig::Message::set_header(&mut r, "X-Count", h)?;
+                ::honig::__private::Message::set_header(&mut r, "X-Count", h)?;
             }
-            ::honig::Message::set_body(
+            ::honig::__private::Message::set_body(
                 &mut r,
                 "text/plain",
                 ::honig::__private::text_encode_as(body)?,
@@ -250,7 +250,7 @@ async fn set_grade<A: Api>(
     ) -> Result<ops::set_grade::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["text/plain"],
         )?;
         Ok(ops::set_grade::Params {

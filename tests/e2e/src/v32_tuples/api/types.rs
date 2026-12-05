@@ -11,7 +11,7 @@ impl Open {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             {
@@ -19,14 +19,11 @@ impl Open {
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
                 {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::InstanceLocation::Index(
-                            &::honig::InstanceLocation::Root,
-                            0,
-                        ),
-                        e.to_string(),
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        0,
                     );
+                    ::honig::__private::violation(out, &at, e.to_string());
                 }
             }
         }

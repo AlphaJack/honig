@@ -187,7 +187,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -197,7 +197,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|g| ::honig::Verified {
+                            .map(|g| ::honig::__private::Verified {
                                 value: SchemeValue::Bearer(g.value),
                                 scopes: g
                                     .scopes

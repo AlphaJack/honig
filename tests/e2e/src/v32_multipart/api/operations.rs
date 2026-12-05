@@ -118,7 +118,7 @@ pub mod upload {
             ],
             &parts,
         )?;
-        ::honig::Message::set_body(&mut req, ct, bytes);
+        ::honig::__private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -227,7 +227,7 @@ pub mod put_icon {
             &p.body,
             &p.part_types.choose(&[("icon", "image/png, image/jpeg")])?,
         )?;
-        ::honig::Message::set_body(&mut req, ct, bytes);
+        ::honig::__private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -325,7 +325,7 @@ pub mod upload_scan {
             &[],
             &[("scan", "Content-Transfer-Encoding", "base64".to_owned())],
         )?;
-        ::honig::Message::set_body(&mut req, ct, bytes);
+        ::honig::__private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -428,7 +428,7 @@ pub mod deploy {
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
             let (ct, bytes) = ::honig::__private::multipart_encode(body, &[])?;
-            ::honig::Message::set_body(&mut req, ct, bytes);
+            ::honig::__private::Message::set_body(&mut req, ct, bytes);
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;

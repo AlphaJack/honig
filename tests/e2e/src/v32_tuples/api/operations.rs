@@ -80,8 +80,8 @@ pub mod plan {
         let path = String::from("/route");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/json")?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
             ::honig::__private::json_encode(&p.body)?,

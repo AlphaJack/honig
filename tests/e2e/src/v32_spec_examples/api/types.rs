@@ -143,12 +143,12 @@ pub struct Log(pub(super) Vec<LogEntry>);
 impl TryFrom<Vec<LogEntry>> for Log {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<LogEntry>) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_len(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 value.len(),
                 None,
                 Some(100),
@@ -219,12 +219,12 @@ impl FormDataCode2 {
 impl TryFrom<String> for FormDataCode2 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_pattern(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
                         "1",
@@ -263,12 +263,12 @@ pub struct LogEntryLevel(pub(super) i64);
 impl TryFrom<i64> for LogEntryLevel {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_range(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 value,
                 ::honig::__private::Bounds {
                     min: Some(0),
@@ -523,12 +523,12 @@ impl MultipartFormWithEncodingObjectsBodyAliasString {
 impl TryFrom<String> for MultipartFormWithEncodingObjectsBodyAliasString {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_pattern(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
                         "^[A-Z][a-z]*$",
@@ -606,7 +606,7 @@ impl ServerSentEventStreamsBodyItem {
         value: ServerSentEventStreamsBodyItemVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             {
@@ -621,7 +621,7 @@ impl ServerSentEventStreamsBodyItem {
                 if hits != 1 {
                     ::honig::__private::violation(
                         out,
-                        &::honig::InstanceLocation::Root,
+                        &::honig::__private::InstanceLocation::Root,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -793,12 +793,12 @@ impl FormDataCodeAllOf1 {
 impl TryFrom<String> for FormDataCodeAllOf1 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_pattern(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
                         "2",
@@ -1168,21 +1168,21 @@ impl FormDataCodeChecked {
         value: FormDataCode,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             {
                 if let Err(e) = json.decode_ref::<FormDataCode2>() {
                     ::honig::__private::violation(
                         out,
-                        &::honig::InstanceLocation::Root,
+                        &::honig::__private::InstanceLocation::Root,
                         e.to_string(),
                     );
                 }
                 if let Err(e) = json.decode_ref::<FormDataCodeAllOf1>() {
                     ::honig::__private::violation(
                         out,
-                        &::honig::InstanceLocation::Root,
+                        &::honig::__private::InstanceLocation::Root,
                         e.to_string(),
                     );
                 }
@@ -1207,13 +1207,13 @@ impl TryFrom<serde_json::Value>
 for ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             if let serde_json::Value::String(text) = &value {
                 ::honig::__private::check_format(
                     out,
-                    &::honig::InstanceLocation::Root,
+                    &::honig::__private::InstanceLocation::Root,
                     text,
                     "int64",
                 );

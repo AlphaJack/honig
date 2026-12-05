@@ -122,11 +122,11 @@ pub(crate) fn param_source(
             quote!(::honig::__private::decode_header(::honig::__private::joined_header(req.headers(), #wire).as_deref(), #at, #s, #shape, #explode)?)
         }
         Location::Cookie => {
-            quote!(::honig::__private::decode_cookie(::honig::Message::header(req, "cookie").as_deref(), #wire, #at, #s, #shape, #explode)?)
+            quote!(::honig::__private::decode_cookie(::honig::__private::Message::header(req, "cookie").as_deref(), #wire, #at, #s, #shape, #explode)?)
         }
         Location::Part => {
             let part = lit(p.part.as_deref().unwrap_or_default());
-            quote!(::honig::__private::decode_header(::honig::__private::part_header(::honig::Message::content_type(req), &#body, #part, #wire).as_deref(), #at, #s, #shape, #explode)?)
+            quote!(::honig::__private::decode_header(::honig::__private::part_header(::honig::__private::Message::content_type(req), &#body, #part, #wire).as_deref(), #at, #s, #shape, #explode)?)
         }
     }
 }
@@ -165,7 +165,7 @@ pub(crate) fn text_decode(
             quote!(::honig::__private::joined_header(req.headers(), #wire).map(::honig::__private::trimmed_header))
         }
         Location::Cookie => {
-            quote!(::honig::__private::cookie_text(::honig::Message::header(req, "cookie").as_deref(), #wire, #at, #s)?)
+            quote!(::honig::__private::cookie_text(::honig::__private::Message::header(req, "cookie").as_deref(), #wire, #at, #s)?)
         }
         Location::QueryString | Location::Part => return None,
     };
@@ -233,7 +233,7 @@ pub(crate) fn server_params(
     let body = op.body.as_ref().map(|b| {
         let d = Decode {
             status: quote!(None),
-            ct: quote!(::honig::Message::content_type(req)),
+            ct: quote!(::honig::__private::Message::content_type(req)),
             body: body_expr.clone(),
             q: quote!(?),
             held: if inputs.take { Held::OwnedCow } else { Held::Borrowed },
@@ -244,13 +244,13 @@ pub(crate) fn server_params(
             quote!(body: #e,)
         } else {
             // Present when sent: an empty form body is still a body.
-            quote!(body: if #body_expr.is_empty() && ::honig::Message::header(req, "content-type").is_none() { None } else { Some(#e) },)
+            quote!(body: if #body_expr.is_empty() && ::honig::__private::Message::header(req, "content-type").is_none() { None } else { Some(#e) },)
         }
     });
     // `415` before decoding: JSON sent as `text/plain` is not JSON the description accepts.
     let media_check = op.body.as_ref().map(|b| {
         let media = b.contents.iter().map(|c| lit(&c.media));
-        quote!(::honig::__private::check_media(::honig::Message::content_type(req), &[#(#media),*])?;)
+        quote!(::honig::__private::check_media(::honig::__private::Message::content_type(req), &[#(#media),*])?;)
     });
     // Which listed type each part went out as is the client's choice; the parts carry their own `Content-Type`.
     let part_types = crate::emit::rust::http::shared::part_types_init(op);

@@ -297,12 +297,12 @@ pub struct Deal(pub(super) DealProperties);
 impl TryFrom<DealProperties> for Deal {
     type Error = ::honig::BuildError;
     fn try_from(value: DealProperties) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 value.sale_price.is_none() || value.sale_ends.is_some(),
                 "`saleEnds` is required when `salePrice` is present",
             );
@@ -402,12 +402,12 @@ impl JarSku {
 impl TryFrom<String> for JarSku {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_pattern(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
                         "^[A-Z]{3}-[0-9]{4}$",
@@ -435,13 +435,13 @@ pub struct AccountPassword(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for AccountPassword {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             let n = (value.as_str()).chars().count();
             ::honig::__private::check_len(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 n,
                 Some(12),
                 Some(128),
@@ -471,13 +471,13 @@ pub struct CredentialsPassword(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CredentialsPassword {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             let n = (value.as_str()).chars().count();
             ::honig::__private::check_len(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 n,
                 None,
                 Some(128),
@@ -503,12 +503,12 @@ pub struct DealPercentOff(pub(super) i32);
 impl TryFrom<i32> for DealPercentOff {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_range(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 value,
                 ::honig::__private::Bounds {
                     min: Some(1),
@@ -536,12 +536,12 @@ pub struct CartItemQuantity(pub(super) i32);
 impl TryFrom<i32> for CartItemQuantity {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_range(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 value,
                 ::honig::__private::Bounds {
                     min: Some(1),
@@ -603,13 +603,13 @@ pub struct SetGiftNoteBody(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for SetGiftNoteBody {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             let n = (value.as_str()).chars().count();
             ::honig::__private::check_len(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 n,
                 None,
                 Some(40),
@@ -779,12 +779,12 @@ pub struct CartItems(pub(super) Vec<CartItem>);
 impl TryFrom<Vec<CartItem>> for CartItems {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<CartItem>) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::Violation> = Vec::new();
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
             ::honig::__private::check_len(
                 out,
-                &::honig::InstanceLocation::Root,
+                &::honig::__private::InstanceLocation::Root,
                 value.len(),
                 Some(1),
                 None,

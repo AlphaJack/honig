@@ -40,8 +40,8 @@ pub use server::{Api, Context, OperationRequest, Rejection, Server};
 mod documented_examples;
 pub use ::honig::{
     ApiError, Body, BuildError, Bytes, ClientError, Credential, DecimalStr, EmailStr,
-    ErrorBody, Framing, Granted, HandlerRequest, InstanceLocation, ItemStream, Items,
-    Message, Nullable, OAuthClient, Operation, PassedSecurity, Pkce, ProblemSchema,
-    Reason, Refreshing, Request, Response, Secured, ServerUrl, SetCookie, Streamed,
-    Token, Transport, Verified, Violation, http, jiff, send, send_streaming,
+    ErrorBody, Framing, Granted, HandlerRequest, ItemStream, Items, Nullable,
+    OAuthClient, Operation, PassedSecurity, Pkce, ProblemSchema, Reason, Refreshing,
+    Request, Response, Secured, ServerUrl, SetCookie, Streamed, Token, Transport, http,
+    jiff, send,
 };

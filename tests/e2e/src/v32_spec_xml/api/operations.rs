@@ -78,7 +78,7 @@ pub mod no_xml_object {
         let path = String::from("/no-xml-object");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -170,7 +170,7 @@ pub mod no_xml_object_array {
         let path = String::from("/no-xml-object/array");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -274,7 +274,7 @@ pub mod xml_attribute_prefix_and_namespace {
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
-            ::honig::Message::set_body(
+            ::honig::__private::Message::set_body(
                 &mut req,
                 "application/xml",
                 ::honig::__private::xml_encode(body)?,
@@ -367,7 +367,7 @@ pub mod xml_array_item_names {
         let path = String::from("/arrays/item-names");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -459,7 +459,7 @@ pub mod xml_array_name_without_wrapper {
         let path = String::from("/arrays/unwrapped-name");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -551,7 +551,7 @@ pub mod xml_array_wrapped {
         let path = String::from("/arrays/wrapped");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -643,7 +643,7 @@ pub mod xml_array_wrapped_item_names {
         let path = String::from("/arrays/wrapped-item-names");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -735,7 +735,7 @@ pub mod xml_array_wrapped_renamed {
         let path = String::from("/arrays/wrapped-renamed");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -826,7 +826,7 @@ pub mod elements_with_attributes_and_text {
         let path = String::from("/products");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -918,7 +918,7 @@ pub mod referenced_element_with_cdata {
         let path = String::from("/docs");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -1009,7 +1009,7 @@ pub mod ordered_elements {
         let path = String::from("/one-two-three");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -1100,7 +1100,7 @@ pub mod ordered_elements_and_text {
         let path = String::from("/report");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;
@@ -1192,7 +1192,7 @@ pub mod xml_with_null_values {
         let path = String::from("/product");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "application/xml")?;
+        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         ::honig::__private::at_base(&mut req, base_url)?;

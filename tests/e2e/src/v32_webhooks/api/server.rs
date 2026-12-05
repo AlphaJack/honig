@@ -146,7 +146,7 @@ pub mod webhooks {
             _: &'r ::honig::Request,
         ) -> ::honig::__private::BoxFuture<
             'r,
-            Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+            Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
         > {
             Box::pin(std::future::ready(Ok(None)))
         }
@@ -208,7 +208,7 @@ pub mod webhooks {
         ) -> Result<ops::new_product::Params, ::honig::Reason> {
             let ::honig::__private::Incoming { request: req, body, .. } = incoming;
             ::honig::__private::check_media(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &["application/json"],
             )?;
             Ok(ops::new_product::Params {
@@ -254,7 +254,7 @@ pub mod webhooks {
         ) -> Result<ops::on_event::Params, ::honig::Reason> {
             let ::honig::__private::Incoming { request: req, body, .. } = incoming;
             ::honig::__private::check_media(
-                ::honig::Message::content_type(req),
+                ::honig::__private::Message::content_type(req),
                 &["application/json"],
             )?;
             Ok(ops::on_event::Params {
@@ -337,7 +337,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -408,7 +408,7 @@ async fn subscribe<A: Api>(
     ) -> Result<ops::subscribe::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { request: req, body, .. } = incoming;
         ::honig::__private::check_media(
-            ::honig::Message::content_type(req),
+            ::honig::__private::Message::content_type(req),
             &["application/json"],
         )?;
         Ok(ops::subscribe::Params {

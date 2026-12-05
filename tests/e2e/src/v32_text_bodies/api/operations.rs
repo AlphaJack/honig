@@ -90,8 +90,8 @@ pub mod add_note {
         let path = String::from("/notes");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::Message::set_header(&mut req, "Accept", "text/plain")?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_header(&mut req, "Accept", "text/plain")?;
+        ::honig::__private::Message::set_body(
             &mut req,
             "text/plain",
             ::honig::__private::text_encode_as(p.body)?,
@@ -204,7 +204,7 @@ pub mod set_grade {
         let path = String::from("/grades");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::Message::set_body(
+        ::honig::__private::Message::set_body(
             &mut req,
             "text/plain",
             ::honig::__private::text_encode_as(p.body)?,

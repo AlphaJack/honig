@@ -409,7 +409,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
         _: &'r ::honig::Request,
     ) -> ::honig::__private::BoxFuture<
         'r,
-        Result<Option<::honig::Verified<()>>, ::honig::ApiError>,
+        Result<Option<::honig::__private::Verified<()>>, ::honig::ApiError>,
     > {
         Box::pin(std::future::ready(Ok(None)))
     }
@@ -1878,7 +1878,7 @@ async fn cookie_ta<A: Api>(
         Ok(ops::cookie_ta::Params {
             color: ::honig::__private::from_param(
                 ::honig::__private::decode_cookie(
-                    ::honig::Message::header(req, "cookie").as_deref(),
+                    ::honig::__private::Message::header(req, "cookie").as_deref(),
                     "color",
                     "/cookie/color",
                     ::honig::__private::Style::Cookie,
@@ -1926,7 +1926,7 @@ async fn cookie_to<A: Api>(
         Ok(ops::cookie_to::Params {
             color: ::honig::__private::from_param(
                 ::honig::__private::decode_cookie(
-                    ::honig::Message::header(req, "cookie").as_deref(),
+                    ::honig::__private::Message::header(req, "cookie").as_deref(),
                     "color",
                     "/cookie/color",
                     ::honig::__private::Style::Cookie,
