@@ -386,9 +386,9 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
 fn extra_derives(def: &TypeDef, derives: &[(String, Vec<String>)]) -> Option<TokenStream> {
     let serde = ["Serialize", "Deserialize"];
     let builtin: Vec<&str> = match &def.kind {
-        Kind::Struct(_) | Kind::Newtype(_) => [&["Debug", "Clone", "PartialEq", "Eq", "Default"][..], &serde].concat(),
+        Kind::Struct(_) | Kind::Newtype(_) => [&enums::DATA[..], &["Eq", "Default"], &serde].concat(),
         Kind::StrEnum(_) | Kind::IntEnum(_) => [&enums::PLAIN[..], &serde].concat(),
-        Kind::Union(_) => [&["Debug", "Clone", "PartialEq", "Eq"][..], &serde].concat(),
+        Kind::Union(_) => [&enums::DATA[..], &["Eq"], &serde].concat(),
         Kind::Const(_) => [&enums::PLAIN[..], &["Default"], &serde].concat(),
         Kind::Alias(_) | Kind::Checked(_) | Kind::Pending => return None,
     };
@@ -528,7 +528,8 @@ fn default_impl(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra:
 fn derives(space: &Space<'_>, id: TypeId, default: bool) -> TokenStream {
     let eq = (!has_float(space, &Ty::Named(id))).then(|| quote!(Eq,));
     let default = default.then(|| quote!(Default,));
-    quote!(#[derive(Debug, Clone, PartialEq, #eq #default serde::Serialize, serde::Deserialize)])
+    let data = enums::data();
+    quote!(#[derive(#(#data,)* #eq #default serde::Serialize, serde::Deserialize)])
 }
 
 /// Returns one field of `::honig::object!`: its kind, its name and its type, with the serde attributes that its kind
@@ -991,9 +992,10 @@ fn json_string(items: &mut Vec<TokenStream>, doc: &TokenStream, space: &Space<'_
     let name = type_ident(&def.name);
     let eq = (!has_float(space, t)).then(|| quote!(Eq,));
     let t = ty(space, t, false);
+    let data = enums::data();
     items.push(quote! {
         #doc
-        #[derive(Debug, Clone, PartialEq, #eq)]
+        #[derive(#(#data,)* #eq)]
         pub struct #name(pub #t);
         ::honig::json_text_impls!(#name);
     });
