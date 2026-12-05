@@ -49,8 +49,8 @@ pub struct Op {
     /// Security requirements (OR of ANDs); empty when the operation needs none.
     pub security: &'static [&'static [Requirement]],
     /// A binary or sequential body moves into the parameters and does not stay in
-    /// [`Context::request`](crate::Context::request). It reaches the handler as it arrives
-    /// ([`Blob::is_streamed`](crate::Blob::is_streamed) and [`Items::Stream`](crate::Items::Stream)). The server
+    /// the request of the [`Context`](crate::Context). It reaches the handler as it arrives
+    /// ([`Blob::is_streamed`](crate::Blob::is_streamed) and an arriving [`Items`](crate::Items)). The server
     /// buffers every other body whole first.
     pub takes_body: bool,
     /// The description's error schemas.

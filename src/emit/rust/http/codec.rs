@@ -379,7 +379,7 @@ fn decode_sequence(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenStream, 
         };
     }
     let f = format_ident!("{}", sequence(c.kind).1);
-    let items = c.streams().then(|| quote!(.map(::honig::Items::List)));
+    let items = c.streams().then(|| quote!(.map(::honig::Items::from)));
     // Each item has the text of its library formats checked first.
     let item = if let Ty::Vec(item) = &c.ty { Some(item.as_ref()) } else { None };
     let checked = item.and_then(|item| {

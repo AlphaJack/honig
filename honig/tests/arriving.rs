@@ -3,8 +3,6 @@
 
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
-use assert_matches::assert_matches;
-
 use futures_util::StreamExt;
 use honig::__private::Limits;
 use honig::__private::{Framing, block_on};
@@ -35,7 +33,7 @@ fn read_all(mut items: Items<Event>) -> Vec<Result<Event, String>> {
 #[test]
 fn items_split_across_chunks_arrive_whole() {
     let items = arriving(&[b"{\"a\":", b"1}\n{\"a\":2}\n{", b"\"a\":3}"]);
-    assert_matches!(items, Items::Stream(_));
+    assert!(items.clone().into_list().is_none(), "arriving, not a list");
     assert_eq!(block_on(items.collect()).unwrap(), vec![Event { a: 1 }, Event { a: 2 }, Event { a: 3 }]);
 }
 
@@ -43,7 +41,7 @@ fn items_split_across_chunks_arrive_whole() {
 fn a_body_read_whole_is_a_list() {
     let items: Items<Event> =
         Items::received(b"{\"a\":1}\n{\"a\":2}\n", &ByteStream::default(), Framing::JsonLines).unwrap();
-    assert_eq!(items, Items::List(vec![Event { a: 1 }, Event { a: 2 }]));
+    assert_eq!(items, Items::from(vec![Event { a: 1 }, Event { a: 2 }]));
 }
 
 /// An item whose `a` must not be negative. Decoding checks it, as a generated checked type does.
@@ -107,6 +105,6 @@ fn an_arriving_body_is_held_to_its_item_limits() {
     let read = limited(&[b"{\"a\":1}\n"], Limits { min: Some(3), ..Limits::default() });
     assert_eq!(read.len(), 2, "the item, then the end short of `minItems`: {read:?}");
     assert!(read[1].as_ref().is_err_and(|e| e.contains("at least 3 items required, found 1")), "{read:?}");
-    let whole: Items<Event> = Items::List(vec![Event { a: 1 }, Event { a: 1 }]);
+    let whole: Items<Event> = Items::from(vec![Event { a: 1 }, Event { a: 1 }]);
     assert!(whole.limited(unique).is_err(), "a list is checked at once");
 }

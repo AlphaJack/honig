@@ -66,7 +66,7 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 
 | Items | Constructor |
 |---|---|
-| A list in memory | `Items::List(vec)` |
+| A list in memory | `Items::from(vec)` |
 | Items as they are produced | `Items::stream` with any `Stream` of items |
 | Items that your code sends one at a time | `Items::produce`: your producer gets an `honig::ItemSink`, and `send(item).await` sends one |
 | Server-sent events with their fields | `Items::events`, or `Items::produce_events` to send them one at a time |
