@@ -160,10 +160,12 @@ pub mod new_product {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::Gone => 410u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {

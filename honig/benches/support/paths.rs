@@ -623,7 +623,12 @@ pub(crate) const PATHS: &[Path] = &[
         name: "check_response_media",
         prepare: |size| {
             let media = long_media(size);
-            (size, on(media, |m| runtime::check_response_media(200, m, Some(b"{}"), &["application/json"]).is_ok()))
+            (
+                size,
+                on(media, |m| {
+                    runtime::check_response_media(http::StatusCode::OK, m, Some(b"{}"), &["application/json"]).is_ok()
+                }),
+            )
         },
     },
     Path {

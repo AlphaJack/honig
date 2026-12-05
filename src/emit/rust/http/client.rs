@@ -623,7 +623,7 @@ pub(crate) fn stream_method(
             let status = resp.status().as_u16();
             if status == #code {
                 ::honig::__private::check_response_media(
-                    status,
+                    resp.status(),
                     ::honig::Message::content_type(&resp),
                     None,
                     &[#(#all_media),*],
@@ -919,7 +919,7 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
     let (n, wire, s) = (snake_ident(&h.name), lit(&h.wire), shape(space, &h.ty));
     let at = lit(&format!("/header/{}", crate::json::escape_token(&h.wire)));
     let failed = quote!(|e| ::honig::ClientError::Decode {
-        status: Some(status),
+        status: Some(head.status),
         message: e.to_string(),
         body: body.clone(),
         pointer: String::new()
@@ -933,7 +933,7 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
         let missing = lit(&format!("/header/{}: is required", h.wire));
         return quote! {
             #n: #lines.ok_or_else(|| ::honig::ClientError::Decode {
-                status: Some(status),
+                status: Some(head.status),
                 message: #missing.to_owned(),
                 body: body.clone(),
                 pointer: String::new(),

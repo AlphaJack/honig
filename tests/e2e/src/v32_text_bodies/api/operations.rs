@@ -122,7 +122,7 @@ pub mod add_note {
                             "/header/X-Count",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),

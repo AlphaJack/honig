@@ -27,7 +27,7 @@ pub(crate) fn declared_media(actual: &str, declared: &[&str]) -> bool {
 /// # Errors
 /// [`crate::ClientError::UnexpectedMedia`] with what was sent and what is declared.
 pub fn check_response_media(
-    status: u16,
+    status: http::StatusCode,
     content_type: &str,
     body: Option<&[u8]>,
     declared: &[&str],

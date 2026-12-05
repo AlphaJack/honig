@@ -107,7 +107,7 @@ impl Client {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -115,7 +115,7 @@ impl Client {
                             "/header/Content-Range",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),

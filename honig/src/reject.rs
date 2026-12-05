@@ -569,7 +569,7 @@ mod tests {
             Reason::Body("cannot encode request: no text".to_owned())
         );
         let response = ClientError::Decode {
-            status: Some(200),
+            status: Some(http::StatusCode::OK),
             message: "expected a number".to_owned(),
             body: bytes::Bytes::new(),
             pointer: String::new(),

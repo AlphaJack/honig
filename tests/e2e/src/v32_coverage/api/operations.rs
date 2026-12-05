@@ -492,10 +492,12 @@ pub mod list_products {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::Default { status, .. } => status.as_u16(),
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -794,7 +796,7 @@ pub mod list_products {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -802,7 +804,7 @@ pub mod list_products {
                             "/header/X-Next",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -817,7 +819,7 @@ pub mod list_products {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -825,7 +827,7 @@ pub mod list_products {
                             "/header/X-Total",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -3234,10 +3236,12 @@ pub mod get_report {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::NotFound => 404u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -3804,10 +3808,12 @@ pub mod archive {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::Conflict(..) => 409u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -3935,10 +3941,12 @@ pub mod unarchive {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::Conflict(..) => 409u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -4192,7 +4200,7 @@ pub mod add_note {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -4200,7 +4208,7 @@ pub mod add_note {
                             "/header/X-Count",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -4215,7 +4223,7 @@ pub mod add_note {
                                     true,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -4223,7 +4231,7 @@ pub mod add_note {
                             "/header/X-Tags",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),

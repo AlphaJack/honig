@@ -15,8 +15,8 @@ pub struct Exchange<'a> {
     pub url: &'a str,
     /// The request method such as `POST`.
     pub method: Option<&'a http::Method>,
-    /// The response status; `0` when there is no response yet (callbacks).
-    pub status: u16,
+    /// The response status; `None` when there is no response yet (callbacks).
+    pub status: Option<http::StatusCode>,
     /// The request: headers, query string (in `path`) and body.
     pub request: Option<&'a Request>,
     /// The response: headers and body.
@@ -40,7 +40,7 @@ impl Exchange<'_> {
         match expr {
             "$url" => return (!self.url.is_empty()).then(|| Value::String(self.url.to_owned())),
             "$method" => return self.method.map(|m| Value::String(m.as_str().to_owned())),
-            "$statusCode" => return (self.status != 0).then(|| Value::from(self.status)),
+            "$statusCode" => return self.status.map(|s| Value::from(s.as_u16())),
             _ => {}
         }
         if let Some(rest) = expr.strip_prefix("$request.") {
@@ -138,7 +138,7 @@ mod tests {
         let ex = Exchange {
             url: "https://api.example/orders",
             method: Some(&http::Method::POST),
-            status: 201,
+            status: Some(http::StatusCode::CREATED),
             request: Some(&req),
             response: Some(&resp),
         };

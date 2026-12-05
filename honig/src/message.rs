@@ -144,7 +144,7 @@ pub fn body_response(status: u16, content_type: impl Into<Cow<'static, str>>, bo
 /// [`ClientError::UnexpectedMedia`] with what was sent and what is declared.
 pub fn check_body_media(resp: &Response, declared: &[&str]) -> Result<(), ClientError> {
     let body = Some(resp.body().bytes());
-    crate::media::check_response_media(resp.status().as_u16(), resp.content_type(), body, declared)
+    crate::media::check_response_media(resp.status(), resp.content_type(), body, declared)
 }
 
 /// Returns whether a response received whole, as its `head` and `body`, is one of the `declared` media types.
@@ -152,7 +152,7 @@ pub fn check_body_media(resp: &Response, declared: &[&str]) -> Result<(), Client
 /// # Errors
 /// [`ClientError::UnexpectedMedia`] with what was sent and what is declared.
 pub fn check_media_of(head: &http::response::Parts, body: &[u8], declared: &[&str]) -> Result<(), ClientError> {
-    crate::media::check_response_media(head.status.as_u16(), content_type_of(&head.headers), Some(body), declared)
+    crate::media::check_response_media(head.status, content_type_of(&head.headers), Some(body), declared)
 }
 
 /// Returns the `Content-Type` in `headers`, or an empty string.
@@ -307,7 +307,7 @@ mod tests {
         assert!(check_body_media(&resp, &["text/html", "application/json"]).is_ok());
         let err = check_body_media(&resp, &["application/json"]).unwrap_err();
         assert!(
-            matches!(&err, ClientError::UnexpectedMedia { status: 200, content_type, declared, .. }
+            matches!(&err, ClientError::UnexpectedMedia { status: http::StatusCode::OK, content_type, declared, .. }
                 if content_type == "text/html" && declared == "application/json"),
             "{err:?}"
         );

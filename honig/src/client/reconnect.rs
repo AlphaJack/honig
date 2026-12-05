@@ -34,7 +34,8 @@ impl<Tr: Transport> Reconnect for Resend<Tr> {
                 Err(e) => return Reconnected::Retry(e),
             };
             let s = resp.status().as_u16();
-            let media = crate::media::check_response_media(s, resp.content_type(), None, &["text/event-stream"]);
+            let media =
+                crate::media::check_response_media(resp.status(), resp.content_type(), None, &["text/event-stream"]);
             match (s, media) {
                 (s, _) if s == http::StatusCode::NO_CONTENT => Reconnected::Done,
                 (s, Ok(())) if Some(s) == status => Reconnected::Open(resp.into_body().into_stream()),
@@ -79,7 +80,7 @@ impl<T: DeserializeOwned> ItemStream<T> {
     #[must_use]
     pub fn reconnecting<Tr: Transport>(self, transport: Tr, req: Option<Request>) -> Self {
         let Some(req) = req else { return self };
-        let status = self.status();
+        let status = self.status().map(|s| s.as_u16());
         let id = req.header("Last-Event-ID").map(std::borrow::Cow::into_owned);
         self.set_reconnect(Box::new(Resend { transport, req, status }), id.as_deref());
         self
