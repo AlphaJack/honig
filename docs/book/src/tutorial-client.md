@@ -15,7 +15,6 @@ A client needs two things: a way to send requests and a credential.
 - The transport sends the requests. This one needs the `reqwest` feature of `honig`. [Adapters](adapters.md) lists the others.
 - The URL ends in `/api/internal/v1`, the path of the `servers` URL in the description.
 - `with_bearer` sets the credential. The method exists because the description declares the scheme `bearer`.
-- `Client` is an alias of the example. It only shortens the signatures.
 
 ## Call an operation
 

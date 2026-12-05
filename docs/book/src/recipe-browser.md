@@ -14,11 +14,11 @@ The same client runs in the browser. It compiles for `wasm32-unknown-unknown` an
 2. Set `server = false` in the module table.
 3. Build the client on `honig::browser::GlooTransport`. For a session cookie, call `with_<scheme>_from_transport()`: a browser refuses a `Cookie` header that code sets.
 
-   ```rust
-   {{#include ../../../examples/shop/browser.rs:cookie-from-transport}}
-   ```
+```rust
+{{#include ../../../examples/shop/browser.rs:cookie-from-transport}}
+```
 
-   For another origin also call `.prepare(|r| r.credentials(web_sys::RequestCredentials::Include))` on the transport.
+For another origin also call `.prepare(|r| r.credentials(web_sys::RequestCredentials::Include))` on the transport.
 
 One catch: futures on wasm32 are not `Send`. If you write a transport service of your own, put `+ honig::MaybeSend` and not `+ Send` on its futures. It then compiles for both targets.
 
