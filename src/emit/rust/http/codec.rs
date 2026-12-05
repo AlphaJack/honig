@@ -16,15 +16,27 @@ pub(crate) fn fallible_encode(c: &Content) -> bool {
     !matches!((c.kind, &c.ty), (MediaKind::Text, Ty::String) | (MediaKind::Bytes, _))
 }
 
+/// Returns the `::honig::Framing` variant and the decode function of a sequential media kind.
+fn sequence(kind: MediaKind) -> (&'static str, &'static str) {
+    match kind {
+        MediaKind::JsonSeq => ("JsonSeq", "json_seq_decode"),
+        MediaKind::Sse => ("Sse", "sse_decode"),
+        MediaKind::JsonLines
+        | MediaKind::Json
+        | MediaKind::Text
+        | MediaKind::Bytes
+        | MediaKind::Form
+        | MediaKind::Multipart
+        | MediaKind::MultipartMixed
+        | MediaKind::Xml
+        | MediaKind::Linkset => ("JsonLines", "jsonl_decode"),
+    }
+}
+
 /// Returns `::honig::Framing` of a sequential media kind.
 pub(crate) fn framing(kind: MediaKind) -> TokenStream {
-    if kind == MediaKind::JsonSeq {
-        quote!(::honig::Framing::JsonSeq)
-    } else if kind == MediaKind::Sse {
-        quote!(::honig::Framing::Sse)
-    } else {
-        quote!(::honig::Framing::JsonLines)
-    }
+    let variant = format_ident!("{}", sequence(kind).0);
+    quote!(::honig::Framing::#variant)
 }
 
 /// Returns the `&[(part, media)]` that a multipart body encodes with. A request whose parts list several
@@ -366,16 +378,7 @@ fn decode_sequence(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenStream, 
             None => (received, true),
         };
     }
-    let f = format_ident!(
-        "{}",
-        if c.kind == MediaKind::JsonSeq {
-            "json_seq_decode"
-        } else if c.kind == MediaKind::Sse {
-            "sse_decode"
-        } else {
-            "jsonl_decode"
-        }
-    );
+    let f = format_ident!("{}", sequence(c.kind).1);
     let items = c.streams().then(|| quote!(.map(::honig::Items::List)));
     // Each item has the text of its library formats checked first.
     let item = if let Ty::Vec(item) = &c.ty { Some(item.as_ref()) } else { None };
