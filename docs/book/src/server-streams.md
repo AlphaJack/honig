@@ -69,7 +69,7 @@ JSON Lines, JSON text sequences and server-sent events use `api::Items<T>`:
 | A list in memory | `Items::from(vec)` |
 | Items as they are produced | `Items::stream` with any `Stream` of items |
 | Items that your code sends one at a time | `Items::produce`: your producer gets an `honig::ItemSink`, and `send(item).await` sends one |
-| Server-sent events with their fields | `Items::events`, or `Items::produce_events` to send them one at a time |
+| Server-sent events with their fields | `Items::from_events` with a list, `Items::events` with a `Stream`, or `Items::produce_events` to send them one at a time |
 
 ## Receive a sequence of items
 
@@ -89,7 +89,7 @@ The internal API of the honey shop imports its stock as JSON Lines:
 
 ## Send server-sent events
 
-The records of `Items::events` contain the `id` and the event type of each event, and optionally a `retry` and comments. A client that reconnects sends the last `id` back as `Last-Event-ID`, and you resume after it:
+The records of `Items::from_events` and `Items::events` contain the `id` and the event type of each event, and optionally a `retry` and comments. A client that reconnects sends the last `id` back as `Last-Event-ID`, and you resume after it:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:stream}}

@@ -12,7 +12,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 |---|---|---|
 | An `operationId` | The method of the `Api` and of the `Client`, and a module of `ops`, in snake case | `getProduct` is `get_product` and `ops::get_product` |
 | The parameters and the body of an operation | `Params` in its module | `ops::get_product::Params` |
-| The responses of an operation | `Response` and `Result` in its module | `ops::get_product::Response` |
+| The responses of an operation | `Response` in its module | `ops::get_product::Response` |
 | A response status | A variant: the reason phrase of the status | `404` is `NotFound`, `410` is `Gone` |
 | A `default` response | The variant `Default` with a `status` of the type `DefaultStatus` | `Response::Default { status, body }` |
 | A `2XX` range | The variant `Successful` with a `status` of the type `SuccessfulStatus` | `Response::Successful { status }` |

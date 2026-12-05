@@ -53,7 +53,7 @@ Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the sta
 ```
 
 > [!TIP]
-> If the operation declares the response, return its variant, as the tutorial does with `Ok(Response::Forbidden(error))`. Keep `ApiError` for the failures that the operation doesn't declare.
+> If the operation declares the response, return its variant, as the tutorial does with `Response::NotFound(error)`. Keep `ApiError` for the failures that the operation doesn't declare.
 
 ## Return an error of your own code
 
