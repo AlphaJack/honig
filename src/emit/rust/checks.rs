@@ -529,14 +529,14 @@ pub(super) fn checks(
         return settled;
     }
     // A Rust tuple carries the rules of its items in their types.
-    let c = &if crate::ir::checked::rust_tuple(space.types, t, 0) {
+    let c = &if crate::ir::checked::rust_tuple(space.types, t) {
         Constraints { tuple: None, ..c.clone() }
     } else {
         c.clone()
     };
     let json = c.json_checks();
     if !json.is_empty() {
-        let held = crate::ir::checked::json_held_by_type(space.types, t, &json, 0);
+        let held = crate::ir::checked::json_held_by_type(space.types, t, &json);
         let typed = (!held).then(|| subschema_checks(space, c, value, path, whole));
         let rest = checks(space, t, &c.without_json(), value, path, whole);
         return quote!(#typed #rest);
