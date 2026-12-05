@@ -7,7 +7,6 @@ use honig::http::HeaderValue;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use shop::api::internal::{
     self as api,
@@ -22,20 +21,14 @@ mod lab;
 mod wide_events;
 
 // ANCHOR: device-flow
-/// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile this polls until
-/// they did. Returns a client that sends their token.
+/// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile `device_wait`
+/// polls until they did. Returns a client that sends their token.
 async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> {
-    let code = api::oauth::staff::device_start(client, "shop-cli", &[ops::StaffScope::CatalogWrite]).await?;
+    let app = api::OAuthClient::new("shop-cli");
+    let code = api::oauth::staff::device_start(client, &app, &[ops::StaffScope::CatalogWrite]).await?;
     println!("Open {} and enter {}", code.verification_uri, code.user_code);
-    let mut wait = Duration::from_secs(code.interval);
-    loop {
-        tokio::time::sleep(wait).await;
-        match api::oauth::staff::device_poll(client, "shop-cli", &code).await? {
-            api::DevicePoll::Ready(token) => return Ok(client.clone().with_staff(token.access_token)),
-            api::DevicePoll::Pending => {}
-            api::DevicePoll::SlowDown => wait += Duration::from_secs(5),
-        }
-    }
+    let token = api::oauth::staff::device_wait(client, &app, &code).await?;
+    Ok(client.clone().with_staff(token.access_token))
 }
 // ANCHOR_END: device-flow
 

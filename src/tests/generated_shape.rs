@@ -464,7 +464,7 @@ fn an_oauth_helper_takes_the_scopes_of_its_scheme() {
         &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
         "client.rs",
     ));
-    assert!(client.contains("client_secret:&str,scopes:&[ops::AppScope]"), "{client}");
+    assert!(client.contains("app:&::honig::OAuthClient,scopes:&[ops::AppScope]"), "{client}");
 }
 
 /// Every `Params` has `new` accepting what is required; `Default` only when that is nothing.
@@ -3359,10 +3359,7 @@ fn every_oauth_flow_takes_the_client_first() {
         "client.rs",
     ));
     for f in ["password", "exchange_code", "refresh"] {
-        assert!(
-            client.contains(&format!("fn{f}(client:&Client,client_id:&str,client_secret:Option<&str>,")),
-            "{f}: {client}"
-        );
+        assert!(client.contains(&format!("fn{f}(client:&Client,app:&::honig::OAuthClient,")), "{f}: {client}");
     }
 }
 
