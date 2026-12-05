@@ -272,10 +272,12 @@ pub mod get_product {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::NotFound(..) => 404u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -563,10 +565,12 @@ pub mod token {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::BadRequest(..) => 400u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -806,10 +810,12 @@ pub mod create_account {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::Conflict => 409u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -937,10 +943,12 @@ pub mod sign_in {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::Unauthorized => 401u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -1014,7 +1022,7 @@ pub mod sign_in {
                             &head.extensions,
                         )
                         .ok_or_else(|| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: "/header/Set-Cookie: is required".to_owned(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -1032,7 +1040,7 @@ pub mod sign_in {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -1040,7 +1048,7 @@ pub mod sign_in {
                             "/header/X-CSRF-Token",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -1155,7 +1163,7 @@ pub mod sign_out {
                             &head.extensions,
                         )
                         .ok_or_else(|| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: "/header/Set-Cookie: is required".to_owned(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -1325,10 +1333,12 @@ pub mod checkout {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::UnprocessableEntity(..) => 422u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -1665,10 +1675,12 @@ pub mod cancel_order {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::NotFound => 404u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -1805,10 +1817,12 @@ pub mod set_gift_note {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::NotFound => 404u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {

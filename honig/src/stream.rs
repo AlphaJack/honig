@@ -714,8 +714,8 @@ impl<T> ItemStream<T> {
     }
 
     /// Returns the HTTP status of the response. `None` for a request body and for items that your code produces.
-    pub fn status(&self) -> Option<u16> {
-        self.decoder(|items| items.status).flatten()
+    pub fn status(&self) -> Option<http::StatusCode> {
+        self.decoder(|items| items.status).flatten().and_then(|s| s.try_into().ok())
     }
 
     /// Ends the stream after `n` reconnections in a row fail. Without this it tries for ever.

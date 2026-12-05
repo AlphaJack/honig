@@ -410,28 +410,30 @@ fn a_one_value_query_parameter_sent_twice_is_refused() {
 fn a_response_of_an_undeclared_media_type_is_refused() {
     use honig::__private::check_response_media;
     use honig::ClientError;
+    use honig::http::StatusCode;
     let json = ["application/json"];
-    assert!(check_response_media(200, "application/json; charset=utf-8", Some(b"{}"), &json).is_ok());
+    assert!(check_response_media(StatusCode::OK, "application/json; charset=utf-8", Some(b"{}"), &json).is_ok());
     // A plain-text 404 under an operation that declares JSON.
-    let refused = check_response_media(404, "text/plain", Some(b"404 page not found"), &json).unwrap_err();
+    let refused =
+        check_response_media(StatusCode::NOT_FOUND, "text/plain", Some(b"404 page not found"), &json).unwrap_err();
     assert!(
-        matches!(&refused, ClientError::UnexpectedMedia { status: 404, content_type, declared, body }
+        matches!(&refused, ClientError::UnexpectedMedia { status: StatusCode::NOT_FOUND, content_type, declared, body }
             if content_type == "text/plain" && declared == "application/json" && body == b"404 page not found".as_slice()),
         "{refused:?}"
     );
     assert_eq!(refused.to_string(), "unexpected media type in 404 response: text/plain, declared application/json");
     // A body without a type is the one type declared (the `OK` of a health check). With two there is no telling
     // which. An empty body needs no type.
-    assert!(check_response_media(200, "", Some(b"OK"), &["text/plain"]).is_ok());
-    assert!(check_response_media(200, "", Some(b"{}"), &json).is_ok());
-    assert!(check_response_media(200, "", Some(b"{}"), &["application/json", "application/xml"]).is_err());
-    assert!(check_response_media(200, "", Some(b""), &["application/json", "application/xml"]).is_ok());
+    assert!(check_response_media(StatusCode::OK, "", Some(b"OK"), &["text/plain"]).is_ok());
+    assert!(check_response_media(StatusCode::OK, "", Some(b"{}"), &json).is_ok());
+    assert!(check_response_media(StatusCode::OK, "", Some(b"{}"), &["application/json", "application/xml"]).is_err());
+    assert!(check_response_media(StatusCode::OK, "", Some(b""), &["application/json", "application/xml"]).is_ok());
     // A stream's body is unread. It is the one type declared or it must state its type.
-    assert!(check_response_media(200, "", None, &["text/event-stream"]).is_ok());
-    assert!(check_response_media(200, "", None, &["text/event-stream", "application/jsonl"]).is_err());
-    assert!(check_response_media(200, "image/png", None, &["image/*"]).is_ok());
+    assert!(check_response_media(StatusCode::OK, "", None, &["text/event-stream"]).is_ok());
+    assert!(check_response_media(StatusCode::OK, "", None, &["text/event-stream", "application/jsonl"]).is_err());
+    assert!(check_response_media(StatusCode::OK, "image/png", None, &["image/*"]).is_ok());
     // Read as UTF-8. So another charset is refused.
-    assert!(check_response_media(200, "text/plain; charset=latin1", Some(b"x"), &["text/plain"]).is_err());
+    assert!(check_response_media(StatusCode::OK, "text/plain; charset=latin1", Some(b"x"), &["text/plain"]).is_err());
 }
 
 #[test]

@@ -1424,7 +1424,7 @@ pub mod collection_with_links {
                             "/header/Link",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),

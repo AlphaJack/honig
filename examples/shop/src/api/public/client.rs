@@ -241,7 +241,7 @@ impl Client {
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
-                status,
+                resp.status(),
                 ::honig::Message::content_type(&resp),
                 None,
                 &["text/event-stream"],

@@ -11,6 +11,7 @@ use honig::ReqwestTransport;
 use honig::Sse;
 use honig::TokenSource;
 use honig::http::Response;
+use honig::http::StatusCode;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -358,6 +359,7 @@ async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), ap
     let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"}))));
     let err = delete(&missing, 7).await.unwrap_err();
     assert_eq!(err.to_string(), r#"status 404 (NotFound): {"message":"gone"}"#);
+    assert!(matches!(err, api::ClientError::ErrorResponse { status: StatusCode::NOT_FOUND, .. }));
     assert!(!remove(&missing, 7).await?);
     assert!(remove(&catalog(|_| std::future::ready(new_response(204))), 7).await?);
     Ok(())

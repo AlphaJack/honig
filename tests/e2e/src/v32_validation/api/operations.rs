@@ -157,10 +157,12 @@ pub mod create_customer {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::ClientError { status, .. } => status.as_u16(),
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -363,10 +365,12 @@ pub mod create_shipment {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::BadRequest(..) => 400u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {

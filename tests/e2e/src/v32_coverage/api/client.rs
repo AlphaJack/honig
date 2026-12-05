@@ -152,7 +152,7 @@ impl Client {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -160,7 +160,7 @@ impl Client {
                             "/header/X-Size",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -172,7 +172,7 @@ impl Client {
                             "/header/X-Quota",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -255,7 +255,7 @@ impl Client {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -263,7 +263,7 @@ impl Client {
                             "/header/X-Size",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -275,7 +275,7 @@ impl Client {
                             "/header/X-Quota",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -334,7 +334,7 @@ impl Client {
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
-                status,
+                resp.status(),
                 ::honig::Message::content_type(&resp),
                 None,
                 &["application/jsonl"],
@@ -598,7 +598,7 @@ impl Client {
         let status = resp.status().as_u16();
         if status == 200 {
             ::honig::__private::check_response_media(
-                status,
+                resp.status(),
                 ::honig::Message::content_type(&resp),
                 None,
                 &["text/event-stream"],

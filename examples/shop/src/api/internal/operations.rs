@@ -139,10 +139,12 @@ pub mod list_products {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::Default { status, .. } => status.as_u16(),
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -303,7 +305,7 @@ pub mod list_products {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -311,7 +313,7 @@ pub mod list_products {
                             "/header/X-Next",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -387,11 +389,13 @@ pub mod create_product {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::Forbidden(..) => 403u16,
                 Self::Default { status, .. } => status.as_u16(),
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -982,11 +986,13 @@ pub mod get_product {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::NotModified { .. } => 304u16,
                 Self::NotFound(..) => 404u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -1103,7 +1109,7 @@ pub mod get_product {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -1111,7 +1117,7 @@ pub mod get_product {
                             "/header/ETag",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -1130,7 +1136,7 @@ pub mod get_product {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -1138,7 +1144,7 @@ pub mod get_product {
                             "/header/ETag",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -1207,10 +1213,12 @@ pub mod delete_product {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::NotFound(..) => 404u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -1340,10 +1348,12 @@ pub mod get_product_photo {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::NotFound => 404u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
@@ -1436,7 +1446,7 @@ pub mod get_product_photo {
                                     false,
                                 )
                                 .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(status),
+                                    status: Some(head.status),
                                     message: e.to_string(),
                                     body: body.clone(),
                                     pointer: String::new(),
@@ -1444,7 +1454,7 @@ pub mod get_product_photo {
                             "/header/ETag",
                         )
                         .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(status),
+                            status: Some(head.status),
                             message: e.to_string(),
                             body: body.clone(),
                             pointer: String::new(),
@@ -1520,11 +1530,13 @@ pub mod put_product_photo {
     impl Error {
         /// Returns the status of the answer.
         #[must_use]
-        pub fn status(&self) -> u16 {
-            match self {
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
                 Self::NotFound => 404u16,
                 Self::PreconditionFailed => 412u16,
-            }
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
     impl From<Error> for ::honig::ClientError {
