@@ -101,7 +101,7 @@ impl fmt::Display for ClientError {
 
 impl std::error::Error for ClientError {}
 
-/// The body of an error response: a type of an error schema of the description, or [`Problem`](crate::Problem). The
+/// The body of an error response: a type of an error schema of the description. The
 /// generator implements it for each type that an error response declares, so a text alone is no body:
 ///
 /// ```compile_fail
@@ -263,7 +263,7 @@ mod tests {
     #[test]
     fn an_api_error_shows_its_status_and_body() {
         let problem = crate::Problem::new(http::StatusCode::CONFLICT, "taken");
-        let e = ApiError::new(http::StatusCode::CONFLICT, &problem);
+        let e = crate::reject::problem_error(problem);
         assert_eq!(e.to_string(), r#"409: {"type":"about:blank","title":"Conflict","status":409,"detail":"taken"}"#);
     }
 }

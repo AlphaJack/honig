@@ -46,7 +46,7 @@ The catalog declares its own `Error` with a `message`. The tutorial [fills it](t
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the status and the body: a type of an error schema of your description, or `honig::Problem`. Both implement `honig::ErrorBody`, so a plain text is no body. The body goes out as JSON, in the media type that the description declares for the operation and status, the one that `Accept` prefers of several, and `application/json` when it declares none. The span of the request records it as `error.detail`:
+Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the status and the body: a type of an error schema of your description. Each one implements `honig::ErrorBody`, so a plain text is no body. An API whose description declares no error schema has `api::Problem` instead: `api::ApiError::from(api::Problem::new(status, detail))` sends RFC 9457 problem details. The body goes out as JSON, in the media type that the description declares for the operation and status, the one that `Accept` prefers of several, and `application/json` when it declares none. The span of the request records it as `error.detail`:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:with-body}}
@@ -69,7 +69,7 @@ A value that your handler built and its schema refuses is also a `500`, with wha
 
 `rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Its `errors` member lists one `honig::ProblemError` per invalid value: a `pointer` into the request and a `detail`. Set a member and send it with `into_response()`.
 
-The internal API declares an error body of its own. The [public API](authentication.md#two-credentials-at-once) of the shop declares none, so this example comes from there. It sets `instance` to the trace ID of the request. `error_response` runs inside the span of the request, and [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header:
+The [public API](authentication.md#two-credentials-at-once) of the shop answers a refusal of the server itself with a problem body. It sends the body of a handler's `ApiError` as it is, then sets `instance` to the trace ID of the request. `error_response` runs inside the span of the request, and [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:problem-instance}}

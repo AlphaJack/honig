@@ -29,6 +29,23 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
+/// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
+/// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem(pub ::honig::Problem);
+impl Problem {
+    /// Returns the problem of `status` with what went wrong: `about:blank`, its reason phrase as the title.
+    #[must_use]
+    pub fn new(status: ::honig::http::StatusCode, detail: impl Into<String>) -> Self {
+        Self(::honig::Problem::new(status, detail))
+    }
+}
+/// The error whose body is the problem, with its status and headers.
+impl From<Problem> for ::honig::ApiError {
+    fn from(problem: Problem) -> Self {
+        ::honig::__private::problem_error(problem.0)
+    }
+}
 static METHODS: &[&[(&str, Operation)]] = &[&[("GET", Operation::GetEvent)]];
 static ROUTES: &[::honig::__private::Node] = &[
     ::honig::__private::node(

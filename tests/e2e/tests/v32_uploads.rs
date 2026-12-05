@@ -1,6 +1,6 @@
 //! Hand-written checks for the `uploads` fixture: a binary request body reaches the handler as it arrives.
 
-use honig::Problem;
+use e2e::v32_uploads::api::Problem;
 use std::collections::VecDeque;
 use std::pin::Pin;
 use std::task::{Context, Poll};

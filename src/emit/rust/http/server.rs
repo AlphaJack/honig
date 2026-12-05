@@ -174,6 +174,29 @@ pub(crate) fn server(
     let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
     let error_bodies = error_bodies(api, space, twins);
+    let problem = sends_problem(api).then(|| {
+        quote! {
+            /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
+            /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
+            #[derive(Debug, Clone, PartialEq, Eq)]
+            pub struct Problem(pub ::honig::Problem);
+
+            impl Problem {
+                /// Returns the problem of `status` with what went wrong: `about:blank`, its reason phrase as the title.
+                #[must_use]
+                pub fn new(status: ::honig::http::StatusCode, detail: impl Into<String>) -> Self {
+                    Self(::honig::Problem::new(status, detail))
+                }
+            }
+
+            /// The error whose body is the problem, with its status and headers.
+            impl From<Problem> for ::honig::ApiError {
+                fn from(problem: Problem) -> Self {
+                    ::honig::__private::problem_error(problem.0)
+                }
+            }
+        }
+    });
     quote! {
         #header
         #ops_import
@@ -192,11 +215,17 @@ pub(crate) fn server(
         #scope
         #error_schemas
         #(#error_bodies)*
+        #problem
 
         #webhooks
         #router
         #(#ops)*
     }
+}
+
+/// Whether the description declares no error schema: a handler of the API then sends RFC 9457 problem details.
+pub(crate) fn sends_problem(api: &Api) -> bool {
+    !(api.http.operations.iter()).flat_map(|op| op.responses.iter()).any(|r| r.is_error() && !r.contents.is_empty())
 }
 
 /// Returns `impl ErrorBody` for each object or union that the JSON body of an error response declares: a handler

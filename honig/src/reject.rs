@@ -265,16 +265,13 @@ pub enum ProblemMember {
     Const(&'static str),
 }
 
-impl crate::ErrorBody for Problem {}
-
-/// The error whose body is the problem, with its status and headers. A status that is no HTTP status is `500`.
-impl From<Problem> for ApiError {
-    fn from(problem: Problem) -> Self {
-        let status = http::StatusCode::from_u16(problem.status).unwrap_or(http::StatusCode::INTERNAL_SERVER_ERROR);
-        let mut error = Self::new(status, &problem);
-        *error.headers = problem.headers;
-        error
-    }
+/// Returns the error whose body is the problem, with its status and headers. A status that is no HTTP status is `500`.
+/// The generated `Problem` of an API whose description declares no error schema calls it.
+#[must_use]
+pub fn problem_error(problem: Problem) -> ApiError {
+    let status = http::StatusCode::from_u16(problem.status).unwrap_or(http::StatusCode::INTERNAL_SERVER_ERROR);
+    let body = serde_json::to_vec(&problem).ok().map(Into::into);
+    ApiError { status, headers: Box::new(problem.headers), body, detail: None, cause: None }
 }
 
 /// The error schema of the description as [`Reason::in_schema`] fills it.
@@ -506,8 +503,10 @@ impl<Id> Rejection<Id> {
     }
 
     /// Returns the body that your handler or a layer set, in the JSON media type that the description declares for the
-    /// operation and status: the one that `Accept` prefers, else the first, else `application/json`.
-    fn own(&self) -> Option<Response> {
+    /// operation and status: the one that `Accept` prefers, else the first, else `application/json`. `None` when the
+    /// server made the error itself.
+    #[must_use]
+    pub fn own(&self) -> Option<Response> {
         let accept = self.accept.as_ref().and_then(|v| v.to_str().ok());
         let media =
             crate::media::negotiate(accept, self.media).and_then(|i| self.media.get(i)).or_else(|| self.media.first());
@@ -722,7 +721,7 @@ mod tests {
         assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
         let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
         assert_eq!(body, serde_json::json!({"code": 405, "message": "Method Not Allowed"}));
-        let own = ApiError::from(Problem::new(http::StatusCode::CONFLICT, "taken"));
+        let own = problem_error(Problem::new(http::StatusCode::CONFLICT, "taken"));
         let resp = rejection(Reason::Handler(own)).json(&serde_json::json!({"code": 409}));
         let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
         assert_eq!(body["detail"], "taken", "the handler's own body goes out");
@@ -732,7 +731,7 @@ mod tests {
     /// that `Accept` prefers, else the first, else `application/json`.
     #[test]
     fn an_own_body_takes_the_declared_media_type() {
-        let own = || Reason::Handler(Problem::new(http::StatusCode::CONFLICT, "out of stock").into());
+        let own = || Reason::Handler(problem_error(Problem::new(http::StatusCode::CONFLICT, "out of stock")));
         let answer = |media: &'static [&'static str], accept: Option<&'static str>| {
             let accept = accept.map(http::HeaderValue::from_static);
             let r = Rejection { media, accept, ..rejection(own()) }.response();

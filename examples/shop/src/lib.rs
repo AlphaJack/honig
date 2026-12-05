@@ -191,10 +191,10 @@ fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, honig::ApiError> {
 /// The client gets a fixed message. The cause goes to the log.
 fn unavailable(cause: impl std::fmt::Display) -> honig::ApiError {
     tracing::error!(%cause, "the shop failed");
-    honig::ApiError::from(honig::Problem::new(
+    honig::ApiError::new(
         honig::http::StatusCode::INTERNAL_SERVER_ERROR,
-        "the shop is unavailable",
-    ))
+        &api::public::types::Error::new("the shop is unavailable"),
+    )
 }
 
 /// An amount of euros in whole cents: `"7.50"` is 750. More than two decimal places is an error, so the code calculates
