@@ -80,11 +80,11 @@ pub trait Operations: Send + Sync + 'static {
 
     /// Serves a request that [`Operations::route`] found an operation for. `call` carries the alternative that passed
     /// and what the `verify_` methods found if one did. Each operation gets what its `security` asks for.
-    fn call<'r>(
-        &'r self,
+    fn call(
+        self: Arc<Self>,
         request: Request,
-        call: Call<'r, Option<PassedSecurity<Self::Value>>, Self::Operation>,
-    ) -> BoxFuture<'r, Response>;
+        call: Call<Option<PassedSecurity<Self::Value>>, Self::Operation>,
+    ) -> BoxFuture<'static, Response>;
 }
 
 /// The credentials a request presented.
@@ -142,8 +142,8 @@ pub async fn read_body<Id, V>(req: &mut OperationRequest<Id, V>) -> Result<&[u8]
 
 /// What the router and the operations share.
 struct Shared<O: Operations> {
-    ops: O,
-    config: Config<O::Operation>,
+    ops: Arc<O>,
+    config: Arc<Config<O::Operation>>,
 }
 
 /// The server of an API: its operations with the tower layers between routing and each operation.
@@ -237,7 +237,7 @@ impl<O: Operations, L> Server<O, L> {
             Into<Box<dyn std::error::Error + Send + Sync>>,
         <L::Service as Service<OperationRequest<O::Operation, O::Value>>>::Future: Send + 'static,
     {
-        let shared = Arc::new(Shared { ops: self.ops, config: self.config });
+        let shared = Arc::new(Shared { ops: Arc::new(self.ops), config: Arc::new(self.config) });
         let stack = self.layer.layer(Endpoint { shared: Arc::clone(&shared) });
         ApiService { shared, stack }
     }
@@ -288,42 +288,52 @@ impl<O: Operations> std::fmt::Debug for Endpoint<O> {
 impl<O: Operations> Service<OperationRequest<O::Operation, O::Value>> for Endpoint<O> {
     type Response = Response;
     type Error = ApiError;
-    type Future = BoxFuture<'static, Result<Response, ApiError>>;
+    type Future = Unwound;
 
     fn poll_ready(&mut self, _: &mut std::task::Context<'_>) -> Poll<Result<(), ApiError>> {
         Poll::Ready(Ok(()))
     }
 
     fn call(&mut self, req: OperationRequest<O::Operation, O::Value>) -> Self::Future {
-        let shared = Arc::clone(&self.shared);
         let OperationRequest { request, operation, passed: security, matched } = req;
-        Box::pin(async move {
-            let event = matched.event.clone();
-            let call = Call { config: &shared.config, operation, security, event: &event, matched };
-            // A handler that panics answers 500 in the error schema: the panic is an event in the span, not in the body.
-            unwound(shared.ops.call(request, call)).await.map_err(|message| {
-                event.panicked(&message);
-                ApiError::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, "the operation panicked")
-            })
-        })
+        let event = matched.event.clone();
+        let call = Call { config: Arc::clone(&self.shared.config), operation, security, event: event.clone(), matched };
+        Unwound { fut: Arc::clone(&self.shared.ops).call(request, call), event }
     }
 }
 
-/// Returns the output of `fut`, or the message of its panic.
-async fn unwound<F: Future>(fut: F) -> Result<F::Output, String> {
-    let mut fut = std::pin::pin!(fut);
-    std::future::poll_fn(move |cx| {
+/// The future of the endpoint at the end of your layers: the response of the operation. A handler that panics answers 500 in the error schema:
+/// the panic is an event in the span, not in the body.
+pub struct Unwound {
+    fut: BoxFuture<'static, Response>,
+    event: Event,
+}
+
+impl std::fmt::Debug for Unwound {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Unwound")
+    }
+}
+
+impl Future for Unwound {
+    type Output = Result<Response, ApiError>;
+
+    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<Self::Output> {
+        let fut = &mut self.fut;
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fut.as_mut().poll(cx))) {
-            Ok(Poll::Ready(out)) => Poll::Ready(Ok(out)),
+            Ok(Poll::Ready(resp)) => Poll::Ready(Ok(resp)),
             Ok(Poll::Pending) => Poll::Pending,
-            Err(payload) => Poll::Ready(Err(payload
-                .downcast_ref::<&str>()
-                .map(|s| (*s).to_owned())
-                .or_else(|| payload.downcast_ref::<String>().cloned())
-                .unwrap_or_else(|| "a panic without a message".to_owned()))),
+            Err(payload) => {
+                let message = payload
+                    .downcast_ref::<&str>()
+                    .map(|s| (*s).to_owned())
+                    .or_else(|| payload.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "a panic without a message".to_owned());
+                self.event.panicked(&message);
+                Poll::Ready(Err(ApiError::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, "the operation panicked")))
+            }
         }
-    })
-    .await
+    }
 }
 
 /// The server as a tower `Service`: what [`Server::into_service`] returns.
@@ -427,7 +437,7 @@ where
     let conditions = Conditions::of(&head);
     let ranges = Ranges::of(&head, op.ranges);
     let req = Request::from_parts(head, body);
-    let (passed, alternative) = match authorize(&shared.ops, &req, op.security, &satisfied.auth).await {
+    let (passed, alternative) = match authorize(&*shared.ops, &req, op.security, &satisfied.auth).await {
         Ok(passed) => passed,
         Err(reason) => return refused(config, operation, &method, &event, reason, accept),
     };
