@@ -218,10 +218,7 @@ async fn a_get_the_client_already_holds_is_answered_304_without_a_body() {
 async fn a_replace_of_a_version_the_client_did_not_read_is_refused_412() {
     let c = client();
     let replace = async |if_match: &str| {
-        let p = ops::replace_manifest::Params {
-            if_match: Some(if_match.to_owned()),
-            ..ops::replace_manifest::Params::new("small", vec!["a.csv".to_owned()])
-        };
+        let p = ops::replace_manifest::Params::new("small", vec!["a.csv".to_owned()]).if_match(if_match);
         c.replace_manifest(p).await.unwrap()
     };
     assert_eq!(replace(r#""v0""#).await, ops::replace_manifest::Response::NoContent);

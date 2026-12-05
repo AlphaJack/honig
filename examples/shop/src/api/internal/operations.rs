@@ -99,6 +99,18 @@ pub mod list_products {
         pub const fn new() -> Self {
             Self { cursor: None, limit: None }
         }
+        ///Sets `cursor`.
+        #[must_use]
+        pub fn cursor(mut self, value: impl Into<String>) -> Self {
+            self.cursor = Some(value.into());
+            self
+        }
+        ///Sets `limit`.
+        #[must_use]
+        pub fn limit(mut self, value: types::ListProductsLimit) -> Self {
+            self.limit = Some(value);
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
@@ -727,6 +739,12 @@ pub mod export_products {
         pub const fn new() -> Self {
             Self { media: Media::ALL[0] }
         }
+        /// Sets the media type of the body.
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
+        }
     }
     ::honig::default_from_new!(Params);
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -937,6 +955,12 @@ pub mod get_product {
                 product_id: product_id.into(),
                 if_none_match: None,
             }
+        }
+        ///Sets `if_none_match`.
+        #[must_use]
+        pub fn if_none_match(mut self, value: impl Into<String>) -> Self {
+            self.if_none_match = Some(value.into());
+            self
         }
     }
     pub mod builders {
@@ -1489,6 +1513,12 @@ pub mod put_product_photo {
                 body: body.into(),
             }
         }
+        ///Sets `if_match`.
+        #[must_use]
+        pub fn if_match(mut self, value: impl Into<String>) -> Self {
+            self.if_match = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {
@@ -1649,6 +1679,12 @@ pub mod put_label {
                 body,
                 part_types: ::honig::PartTypes::new(),
             }
+        }
+        /// Sets the media type of each part.
+        #[must_use]
+        pub fn part_types(mut self, value: ::honig::PartTypes) -> Self {
+            self.part_types = value;
+            self
         }
     }
     pub mod builders {

@@ -201,15 +201,12 @@ async fn the_client_leaves_out_a_parameter_at_its_default() {
     .unwrap()
     .with_bearer("t");
     for limit in [20, 5] {
-        let params = ops::list_orders::Params {
-            limit: limit.try_into().expect("a valid limit"),
-            ..ops::list_orders::Params::default()
-        };
+        let params =
+            ops::list_orders::Params::new().limit(types::ListOrdersLimit::try_from(limit).expect("a valid limit"));
         drop(client.list_orders(params).await);
     }
     // An enum default too.
-    let params =
-        ops::list_orders::Params { sort: types::ListOrdersSort::Oldest, ..ops::list_orders::Params::default() };
+    let params = ops::list_orders::Params::new().sort(types::ListOrdersSort::Oldest);
     drop(client.list_orders(params).await);
     // `limit: 20` and `sort: newest` are the defaults: the same as leaving them out, which some servers require.
     assert_eq!(*sent.lock().unwrap(), ["/orders", "/orders?limit=5", "/orders?sort=oldest"]);

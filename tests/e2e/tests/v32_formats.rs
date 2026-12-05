@@ -191,12 +191,10 @@ async fn every_format_round_trips_through_client_and_server() {
     let service = api::Server::new(Arc::clone(&events)).into_service();
     let client = api::Client::new("", service).unwrap();
     let above: api::Decimal = "12345678901234567.89".parse().expect("a decimal");
-    let sent = ops::get_event::Params {
-        on: Some("2024-01-31".parse().expect("a date")),
-        above: Some(above),
-        below: Some("1234567890123456789012345678901234".parse().expect("34 digits")),
-        ..ops::get_event::Params::new(ID.parse().expect("a uuid"))
-    };
+    let sent = ops::get_event::Params::new(ID.parse().expect("a uuid"))
+        .on("2024-01-31".parse::<honig::DateStr>().expect("a date"))
+        .above(above)
+        .below("1234567890123456789012345678901234".parse::<honig::Decimal128>().expect("34 digits"));
     let got = client.get_event(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::get_event::Response::Ok(full_event())));
     assert_eq!(events.0.lock().expect("lock").take(), Some(sent));
@@ -241,7 +239,7 @@ fn every_decimal128_number_is_one_type() {
     let invoice = types::Invoice { total: e.sum, floor: None };
     assert_eq!(invoice.total, Some(digits34));
     let digits39 = "123456789012345678901234567890123456789";
-    assert!(digits39.parse::<api::Decimal128>().is_err());
+    assert!(digits39.parse::<honig::Decimal128>().is_err());
     assert!(api::Decimal128::try_from(digits39.parse::<api::Decimal>().unwrap()).is_err());
     let decoded = serde_json::from_str::<types::Invoice>(&format!(r#"{{"total": {digits39}}}"#));
     assert!(decoded.is_err(), "{decoded:?}");

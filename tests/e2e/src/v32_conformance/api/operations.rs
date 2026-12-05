@@ -308,6 +308,12 @@ pub mod get_item {
         pub fn new(id: impl Into<String>) -> Self {
             Self { limit: None, id: id.into() }
         }
+        ///Sets `limit`.
+        #[must_use]
+        pub fn limit(mut self, value: impl Into<i64>) -> Self {
+            self.limit = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         ::honig::typestate_builder! {
@@ -647,6 +653,15 @@ pub mod optional_body {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(
+            mut self,
+            value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
+        ) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);
@@ -1049,6 +1064,18 @@ pub mod filter {
         #[must_use]
         pub const fn new() -> Self {
             Self { where_: None, page: None }
+        }
+        ///Sets `where_`.
+        #[must_use]
+        pub fn where_(mut self, value: types::Closed) -> Self {
+            self.where_ = Some(value);
+            self
+        }
+        ///Sets `page`.
+        #[must_use]
+        pub fn page(mut self, value: impl Into<i64>) -> Self {
+            self.page = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);

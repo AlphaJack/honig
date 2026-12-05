@@ -29,6 +29,12 @@ pub mod upload {
                 body,
             }
         }
+        ///Sets `meta_x_revision`.
+        #[must_use]
+        pub fn meta_x_revision(mut self, value: impl Into<i64>) -> Self {
+            self.meta_x_revision = Some(value.into());
+            self
+        }
     }
     pub mod builders {
         use super::types;
@@ -154,6 +160,12 @@ pub mod put_icon {
                 body,
                 part_types: ::honig::PartTypes::new(),
             }
+        }
+        /// Sets the media type of each part.
+        #[must_use]
+        pub fn part_types(mut self, value: ::honig::PartTypes) -> Self {
+            self.part_types = value;
+            self
         }
     }
     pub mod builders {
@@ -348,6 +360,15 @@ pub mod deploy {
         #[must_use]
         pub const fn new() -> Self {
             Self { body: None }
+        }
+        /// Sets `body`.
+        #[must_use]
+        pub fn body(
+            mut self,
+            value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
+        ) -> Self {
+            self.body = Some(value.into());
+            self
         }
     }
     ::honig::default_from_new!(Params);

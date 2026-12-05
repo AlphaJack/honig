@@ -160,7 +160,8 @@ async fn list(
     client: &api::Client,
     limit: Option<types::ListProductsLimit>,
 ) -> Result<Vec<types::Product>, api::ClientError> {
-    let params = ops::list_products::Params { limit, ..ops::list_products::Params::new() };
+    let mut params = ops::list_products::Params::new();
+    params.limit = limit;
     Ok(client.list_products(params).await?.into_result()?.body)
 }
 
