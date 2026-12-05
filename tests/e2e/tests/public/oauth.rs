@@ -30,7 +30,7 @@ async fn sign_in(client: &api::Client, code: &str, pkce: &honig::Pkce) -> Result
 // ANCHOR_END: code
 
 // ANCHOR: refresh
-/// Returns a client that sends `token` and renews it with its refresh token once it expires.
+/// Returns a client that sends `token` and renews it with its refresh token before it expires.
 fn signed_in(client: &api::Client, token: honig::Token) -> api::Client {
     let anonymous = client.clone();
     let renew = move |expired: honig::Token| {

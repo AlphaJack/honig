@@ -47,7 +47,7 @@ The shopper comes back to your redirect URI with a `code` and your `state`. Chec
 
 ## Refresh the token
 
-`honig::Refreshing` stores the token and renews it once `expires_in` has passed. Requests that need the token meanwhile wait for one renewal and send the new token:
+`honig::Refreshing` stores the token and renews it before `expires_in` ends. Requests that need the token meanwhile wait for one renewal and send the new token:
 
 ```rust
 {{#include ../../../tests/e2e/tests/public/oauth.rs:refresh}}
