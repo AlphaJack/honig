@@ -7,8 +7,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn subscribe(
         &self,
-        params: ops::subscribe::Params,
-        ctx: &Context,
+        req: ops::subscribe::Request,
     ) -> impl Future<
         Output = Result<ops::subscribe::Response, ::honig::ApiError>,
     > + Send;
@@ -58,15 +57,13 @@ pub mod webhooks {
         }
         fn new_product(
             &self,
-            params: ops::new_product::Params,
-            ctx: &Context,
+            req: ops::new_product::Request,
         ) -> impl Future<
             Output = Result<ops::new_product::Response, ::honig::ApiError>,
         > + Send;
         fn on_event(
             &self,
-            params: ops::on_event::Params,
-            ctx: &Context,
+            req: ops::on_event::Request,
         ) -> impl Future<
             Output = Result<ops::on_event::Response, ::honig::ApiError>,
         > + Send;
@@ -227,7 +224,7 @@ pub mod webhooks {
         let steps = ::honig::__private::Steps {
             api,
             decode: params,
-            call: |a, p, (), c| Box::pin(a.new_product(p, c)),
+            call: |a, r| Box::pin(a.new_product(r)),
             encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -271,7 +268,7 @@ pub mod webhooks {
         let steps = ::honig::__private::Steps {
             api,
             decode: params,
-            call: |a, p, (), c| Box::pin(a.on_event(p, c)),
+            call: |a, r| Box::pin(a.on_event(r)),
             encode: |r, _| Ok(to_response(&r)),
         };
         ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -425,7 +422,7 @@ async fn subscribe<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.subscribe(p, c)),
+        call: |a, r| Box::pin(a.subscribe(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

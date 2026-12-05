@@ -58,8 +58,8 @@ Let's write the handler of `getProduct`. It returns one product:
 
 Look at what you didn't write: no routing, no parsing of the path, no status codes. Every handler has this same shape:
 
-- `params` contains the parameters and the body, already decoded into their types. Here `params.product_id` is the `productId` of the path as an `i64`.
-- The second argument is what your `verify_bearer` returned, and the third is the request context. This handler ignores both.
+- `req.params` contains the parameters and the body, already decoded into their types. Here `req.params.product_id` is the `productId` of the path as an `i64`.
+- `req.security` is what your `verify_bearer` returned, and `req.ctx` is the rest of the request. This handler ignores both.
 - The handler returns the `Response` enum of the operation, or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
 
@@ -100,7 +100,7 @@ Three things happen here:
 
 - The second argument contains what your `verify_bearer` returned. This handler doesn't need it. [Authentication](authentication.md#read-the-credential-in-a-handler) shows a handler that reads it.
 - A service without the role never reaches the handler. The server answers the `403` that the description declares, with the body that `error_response` below fills.
-- `params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. `Product::from_request` moves the request into a product with that `id`. [Types](types.md#tell-request-and-response-types-apart) explains the two types.
+- `req.params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. `Product::from_request` moves the request into a product with that `id`. [Types](types.md#tell-request-and-response-types-apart) explains the two types.
 
 ### Fill the error body
 

@@ -30,18 +30,15 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::BasicAuth>, ::honig::ApiError>> + Send;
     fn private(
         &self,
-        security: ops::private::Security<Self>,
-        ctx: &Context,
+        req: ops::private::Request<Self>,
     ) -> impl Future<Output = Result<ops::private::Response, ::honig::ApiError>> + Send;
     fn token(
         &self,
-        security: ops::token::Security<Self>,
-        ctx: &Context,
+        req: ops::token::Request<Self>,
     ) -> impl Future<Output = Result<ops::token::Response, ::honig::ApiError>> + Send;
     fn keyed(
         &self,
-        security: ops::keyed::Security<Self>,
-        ctx: &Context,
+        req: ops::keyed::Request<Self>,
     ) -> impl Future<Output = Result<ops::keyed::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -338,8 +335,8 @@ async fn private<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::private::Params {}),
-        call: |a, _, s, c| Box::pin(a.private(s, c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.private(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -378,8 +375,8 @@ async fn token<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::token::Params {}),
-        call: |a, _, s, c| Box::pin(a.token(s, c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.token(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -418,8 +415,8 @@ async fn keyed<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::keyed::Params {}),
-        call: |a, _, s, c| Box::pin(a.keyed(s, c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.keyed(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(

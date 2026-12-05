@@ -73,4 +73,5 @@ pub mod put_file {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
 }

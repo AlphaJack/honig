@@ -235,79 +235,47 @@ impl api::Api for Products {
         Ok(Some(Granted::new((), vec![ops::Oauth2Scope::Read, ops::Oauth2Scope::Write])))
     }
 
-    async fn submit_form(
-        &self,
-        p: ops::submit_form::Params,
-        _: ops::submit_form::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::submit_form::Response> {
-        self.keep(&p);
+    async fn submit_form(&self, req: ops::submit_form::Request<Self>) -> Answer<ops::submit_form::Response> {
+        self.keep(&req.params);
         Ok(ops::submit_form::Response::NoContent)
     }
 
-    async fn put_blob(
-        &self,
-        p: ops::put_blob::Params,
-        _: ops::put_blob::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::put_blob::Response> {
-        let bytes = p.body.collect().await?;
+    async fn put_blob(&self, req: ops::put_blob::Request<Self>) -> Answer<ops::put_blob::Response> {
+        let bytes = req.params.body.collect().await?;
         let size = i64::try_from(bytes.len()).ok();
         Ok(ops::put_blob::Response::Ok { body: bytes.into(), x_size: size, x_quota: types::PutBlobOkXQuota::new(10) })
     }
 
-    async fn list_products(
-        &self,
-        p: ops::list_products::Params,
-        _: ops::list_products::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::list_products::Response> {
-        self.keep(&p);
-        let body = match p.media {
+    async fn list_products(&self, req: ops::list_products::Request<Self>) -> Answer<ops::list_products::Response> {
+        self.keep(&req.params);
+        let body = match req.params.media {
             ops::list_products::Media::Json => ops::list_products::OkBody::Json(vec![honey()]),
             ops::list_products::Media::Jsonl => ops::list_products::OkBody::Jsonl(vec![honey()].into()),
         };
         Ok(ops::list_products::Response::Ok { body, x_next: Some("next".to_owned()), x_total: Some(1) })
     }
 
-    async fn create_product(
-        &self,
-        p: ops::create_product::Params,
-        _: ops::create_product::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::create_product::Response> {
-        self.keep(&p);
+    async fn create_product(&self, req: ops::create_product::Request<Self>) -> Answer<ops::create_product::Response> {
+        self.keep(&req.params);
         Ok(ops::create_product::Response::Created)
     }
 
     async fn search_products(
         &self,
-        p: ops::search_products::Params,
-        _: ops::search_products::Security<Self>,
-        _: &api::Context,
+        req: ops::search_products::Request<Self>,
     ) -> Answer<ops::search_products::Response> {
-        self.keep(&p);
+        self.keep(&req.params);
         Ok(ops::search_products::Response::Ok(vec![honey()]))
     }
 
-    async fn copy_products(
-        &self,
-        p: ops::copy_products::Params,
-        _: ops::copy_products::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::copy_products::Response> {
-        self.keep(&p);
+    async fn copy_products(&self, req: ops::copy_products::Request<Self>) -> Answer<ops::copy_products::Response> {
+        self.keep(&req.params);
         Ok(ops::copy_products::Response::NoContent)
     }
 
-    async fn get_product(
-        &self,
-        p: ops::get_product::Params,
-        _: ops::get_product::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::get_product::Response> {
-        self.keep(&p);
-        let product = lamp_numbered(p.product_id).map_err(|e| {
+    async fn get_product(&self, req: ops::get_product::Request<Self>) -> Answer<ops::get_product::Response> {
+        self.keep(&req.params);
+        let product = lamp_numbered(req.params.product_id).map_err(|e| {
             api::ApiError::new(
                 StatusCode::BAD_REQUEST,
                 &types::Error { message: Some(e.to_string()), ..types::Error::new() },
@@ -316,184 +284,100 @@ impl api::Api for Products {
         Ok(ops::get_product::Response::Ok(product))
     }
 
-    async fn put_product(
-        &self,
-        p: ops::put_product::Params,
-        _: ops::put_product::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::put_product::Response> {
-        self.keep(&p);
+    async fn put_product(&self, req: ops::put_product::Request<Self>) -> Answer<ops::put_product::Response> {
+        self.keep(&req.params);
         Ok(ops::put_product::Response::Ok(types::PutProductOk::new()))
     }
 
-    async fn delete_product(
-        &self,
-        p: ops::delete_product::Params,
-        _: ops::delete_product::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::delete_product::Response> {
-        self.keep(&p);
+    async fn delete_product(&self, req: ops::delete_product::Request<Self>) -> Answer<ops::delete_product::Response> {
+        self.keep(&req.params);
         Ok(ops::delete_product::Response::NoContent)
     }
 
     async fn options_product(
         &self,
-        p: ops::options_product::Params,
-        _: ops::options_product::Security<Self>,
-        _: &api::Context,
+        req: ops::options_product::Request<Self>,
     ) -> Answer<ops::options_product::Response> {
-        self.keep(&p);
+        self.keep(&req.params);
         Ok(ops::options_product::Response::Ok)
     }
 
-    async fn head_product(
-        &self,
-        p: ops::head_product::Params,
-        _: ops::head_product::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::head_product::Response> {
-        self.keep(&p);
+    async fn head_product(&self, req: ops::head_product::Request<Self>) -> Answer<ops::head_product::Response> {
+        self.keep(&req.params);
         Ok(ops::head_product::Response::Ok)
     }
 
-    async fn patch_product(
-        &self,
-        p: ops::patch_product::Params,
-        _: ops::patch_product::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::patch_product::Response> {
-        self.keep(&p);
+    async fn patch_product(&self, req: ops::patch_product::Request<Self>) -> Answer<ops::patch_product::Response> {
+        self.keep(&req.params);
         Ok(ops::patch_product::Response::Ok)
     }
 
-    async fn trace_product(
-        &self,
-        p: ops::trace_product::Params,
-        _: ops::trace_product::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::trace_product::Response> {
-        self.keep(&p);
+    async fn trace_product(&self, req: ops::trace_product::Request<Self>) -> Answer<ops::trace_product::Response> {
+        self.keep(&req.params);
         Ok(ops::trace_product::Response::Ok)
     }
 
-    async fn search(
-        &self,
-        p: ops::search::Params,
-        _: ops::search::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::search::Response> {
-        self.keep(&p);
+    async fn search(&self, req: ops::search::Request<Self>) -> Answer<ops::search::Response> {
+        self.keep(&req.params);
         Ok(ops::search::Response::Ok(vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))].into()))
     }
 
-    async fn search_jars(
-        &self,
-        _: ops::search_jars::Params,
-        _: ops::search_jars::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::search_jars::Response> {
+    async fn search_jars(&self, _: ops::search_jars::Request<Self>) -> Answer<ops::search_jars::Response> {
         Err(not_implemented())
     }
 
-    async fn create_receipt(
-        &self,
-        _: ops::create_receipt::Params,
-        _: ops::create_receipt::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::create_receipt::Response> {
+    async fn create_receipt(&self, _: ops::create_receipt::Request<Self>) -> Answer<ops::create_receipt::Response> {
         Err(not_implemented())
     }
 
-    async fn create_tasting(
-        &self,
-        _: ops::create_tasting::Params,
-        _: ops::create_tasting::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::create_tasting::Response> {
+    async fn create_tasting(&self, _: ops::create_tasting::Request<Self>) -> Answer<ops::create_tasting::Response> {
         Err(not_implemented())
     }
 
-    async fn move_(
-        &self,
-        _: ops::move_::Params,
-        _: ops::move_::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::move_::Response> {
+    async fn move_(&self, _: ops::move_::Request<Self>) -> Answer<ops::move_::Response> {
         Err(not_implemented())
     }
 
-    async fn match_(
-        &self,
-        _: ops::match_::Params,
-        _: ops::match_::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::match_::Response> {
+    async fn match_(&self, _: ops::match_::Request<Self>) -> Answer<ops::match_::Response> {
         Err(not_implemented())
     }
 
-    async fn get_stock(
-        &self,
-        _: ops::get_stock::Params,
-        _: ops::get_stock::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::get_stock::Response> {
+    async fn get_stock(&self, _: ops::get_stock::Request<Self>) -> Answer<ops::get_stock::Response> {
         Err(not_implemented())
     }
 
-    async fn get_report(
-        &self,
-        _: ops::get_report::Params,
-        _: ops::get_report::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::get_report::Response> {
+    async fn get_report(&self, _: ops::get_report::Request<Self>) -> Answer<ops::get_report::Response> {
         Err(not_implemented())
     }
 
-    async fn get_catalog(
-        &self,
-        _: ops::get_catalog::Params,
-        _: ops::get_catalog::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::get_catalog::Response> {
+    async fn get_catalog(&self, _: ops::get_catalog::Request<Self>) -> Answer<ops::get_catalog::Response> {
         Err(not_implemented())
     }
 
     async fn get_catalog_params(
         &self,
-        _: ops::get_catalog_params::Params,
-        _: ops::get_catalog_params::Security<Self>,
-        _: &api::Context,
+        _: ops::get_catalog_params::Request<Self>,
     ) -> Answer<ops::get_catalog_params::Response> {
         Err(not_implemented())
     }
 
-    async fn add_note(
-        &self,
-        _: ops::add_note::Params,
-        _: ops::add_note::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::add_note::Response> {
+    async fn add_note(&self, _: ops::add_note::Request<Self>) -> Answer<ops::add_note::Response> {
         Err(not_implemented())
     }
 
-    async fn find_box(
-        &self,
-        _: ops::find_box::Params,
-        _: ops::find_box::Security<Self>,
-        _: &api::Context,
-    ) -> Answer<ops::find_box::Response> {
+    async fn find_box(&self, _: ops::find_box::Request<Self>) -> Answer<ops::find_box::Response> {
         Err(not_implemented())
     }
 
-    async fn ping(&self, _: ops::ping::Security<Self>, _: &api::Context) -> Answer<ops::ping::Response> {
+    async fn ping(&self, _: ops::ping::Request<Self>) -> Answer<ops::ping::Response> {
         Err(not_implemented())
     }
 
-    async fn archive(&self, _: ops::archive::Security<Self>, _: &api::Context) -> Answer<ops::archive::Response> {
+    async fn archive(&self, _: ops::archive::Request<Self>) -> Answer<ops::archive::Response> {
         Err(not_implemented())
     }
 
-    async fn unarchive(&self, _: ops::unarchive::Security<Self>, _: &api::Context) -> Answer<ops::unarchive::Response> {
+    async fn unarchive(&self, _: ops::unarchive::Request<Self>) -> Answer<ops::unarchive::Response> {
         Err(not_implemented())
     }
 }

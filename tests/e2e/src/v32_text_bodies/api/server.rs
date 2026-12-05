@@ -7,13 +7,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn add_note(
         &self,
-        params: ops::add_note::Params,
-        ctx: &Context,
+        req: ops::add_note::Request,
     ) -> impl Future<Output = Result<ops::add_note::Response, ::honig::ApiError>> + Send;
     fn set_grade(
         &self,
-        params: ops::set_grade::Params,
-        ctx: &Context,
+        req: ops::set_grade::Request,
     ) -> impl Future<
         Output = Result<ops::set_grade::Response, ::honig::ApiError>,
     > + Send;
@@ -224,7 +222,7 @@ async fn add_note<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.add_note(p, c)),
+        call: |a, r| Box::pin(a.add_note(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -266,7 +264,7 @@ async fn set_grade<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.set_grade(p, c)),
+        call: |a, r| Box::pin(a.set_grade(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

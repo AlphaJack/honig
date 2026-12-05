@@ -7,8 +7,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn put_file(
         &self,
-        params: ops::put_file::Params,
-        ctx: &Context,
+        req: ops::put_file::Request,
     ) -> impl Future<Output = Result<ops::put_file::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -212,7 +211,7 @@ async fn put_file<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.put_file(p, c)),
+        call: |a, r| Box::pin(a.put_file(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

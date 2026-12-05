@@ -207,6 +207,7 @@ pub(crate) fn operation_mod(
     }
     response_enum(&mut items, space, op, &bx);
     items.extend(serves.then(|| super::server::security_enum(api, op)).flatten());
+    items.extend(serves.then(|| super::server::request_alias(op)));
     items.extend(links_mod(api, space, op));
     items.extend(callbacks_mod(api, op));
     // Imports follow from the types used and not from a scan of the text.

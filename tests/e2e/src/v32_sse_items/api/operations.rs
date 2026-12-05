@@ -57,6 +57,7 @@ pub mod hive_stream {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -122,6 +123,7 @@ pub mod hive_lines {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -189,6 +191,7 @@ pub mod hive_updates {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -260,6 +263,7 @@ pub mod support_stream {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -331,6 +335,7 @@ pub mod hive_batch {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
 }
 pub mod hive_top {
     use super::super::types;
@@ -380,6 +385,7 @@ pub mod hive_top {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(

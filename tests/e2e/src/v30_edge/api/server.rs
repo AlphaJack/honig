@@ -25,47 +25,37 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::Tenant>, ::honig::ApiError>> + Send;
     fn list_orders(
         &self,
-        params: ops::list_orders::Params,
-        security: ops::list_orders::Security<Self>,
-        ctx: &Context,
+        req: ops::list_orders::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::list_orders::Response, ::honig::ApiError>,
     > + Send;
     fn create_order(
         &self,
-        params: ops::create_order::Params,
-        security: ops::create_order::Security<Self>,
-        ctx: &Context,
+        req: ops::create_order::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::create_order::Response, ::honig::ApiError>,
     > + Send;
     fn get_order(
         &self,
-        params: ops::get_order::Params,
-        security: ops::get_order::Security<Self>,
-        ctx: &Context,
+        req: ops::get_order::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::get_order::Response, ::honig::ApiError>,
     > + Send;
     fn upload_document(
         &self,
-        params: ops::upload_document::Params,
-        security: ops::upload_document::Security<Self>,
-        ctx: &Context,
+        req: ops::upload_document::Request<Self>,
     ) -> impl Future<
         Output = Result<ops::upload_document::Response, ::honig::ApiError>,
     > + Send;
     fn cookie_form_fa(
         &self,
-        params: ops::cookie_form_fa::Params,
-        ctx: &Context,
+        req: ops::cookie_form_fa::Request,
     ) -> impl Future<
         Output = Result<ops::cookie_form_fa::Response, ::honig::ApiError>,
     > + Send;
     fn cookie_form_fo(
         &self,
-        params: ops::cookie_form_fo::Params,
-        ctx: &Context,
+        req: ops::cookie_form_fo::Request,
     ) -> impl Future<
         Output = Result<ops::cookie_form_fo::Response, ::honig::ApiError>,
     > + Send;
@@ -441,7 +431,7 @@ async fn list_orders<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.list_orders(p, s, c)),
+        call: |a, r| Box::pin(a.list_orders(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -538,7 +528,7 @@ async fn create_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.create_order(p, s, c)),
+        call: |a, r| Box::pin(a.create_order(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -646,7 +636,7 @@ async fn get_order<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, s, c| Box::pin(a.get_order(p, s, c)),
+        call: |a, r| Box::pin(a.get_order(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve_signed_in(
@@ -726,7 +716,7 @@ async fn upload_document<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, s, c| Box::pin(a.upload_document(p, s, c)),
+        call: |a, r| Box::pin(a.upload_document(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve_signed_in(
@@ -801,7 +791,7 @@ async fn cookie_form_fa<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.cookie_form_fa(p, c)),
+        call: |a, r| Box::pin(a.cookie_form_fa(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -849,7 +839,7 @@ async fn cookie_form_fo<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.cookie_form_fo(p, c)),
+        call: |a, r| Box::pin(a.cookie_form_fo(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

@@ -20,50 +20,40 @@ struct Seen {
 impl api::Api for Seen {
     fn list_items(
         &self,
-        p: ops::list_items::Params,
-        _: &api::Context,
+        req: ops::list_items::Request,
     ) -> impl Future<Output = Result<ops::list_items::Response, api::ApiError>> + Send {
         if let Ok(mut seen) = self.items.lock() {
-            *seen = Some(p);
+            *seen = Some(req.params);
         }
         std::future::ready(Ok(ops::list_items::Response::Ok(vec![])))
     }
     fn upload(
         &self,
-        p: ops::upload::Params,
-        _: &api::Context,
+        req: ops::upload::Request,
     ) -> impl Future<Output = Result<ops::upload::Response, api::ApiError>> + Send {
         if let Ok(mut seen) = self.upload.lock() {
-            *seen = Some(p);
+            *seen = Some(req.params);
         }
         std::future::ready(Ok(ops::upload::Response::NoContent))
     }
 
-    fn tag(
-        &self,
-        p: ops::tag::Params,
-        _: &api::Context,
-    ) -> impl Future<Output = Result<ops::tag::Response, api::ApiError>> + Send {
+    fn tag(&self, req: ops::tag::Request) -> impl Future<Output = Result<ops::tag::Response, api::ApiError>> + Send {
         if let Ok(mut seen) = self.tag.lock() {
-            *seen = Some(p);
+            *seen = Some(req.params);
         }
         std::future::ready(Ok(ops::tag::Response::NoContent))
     }
 
-    fn rows(
-        &self,
-        p: ops::rows::Params,
-        _: &api::Context,
-    ) -> impl Future<Output = Result<ops::rows::Response, api::ApiError>> + Send {
+    fn rows(&self, req: ops::rows::Request) -> impl Future<Output = Result<ops::rows::Response, api::ApiError>> + Send {
         if let Ok(mut seen) = self.rows.lock() {
-            *seen = Some(p);
+            *seen = Some(req.params);
         }
         std::future::ready(Ok(ops::rows::Response::NoContent))
     }
 
     fn list_keys(
         &self,
-        _: &api::Context,
+        _: ops::list_keys::Request,
     ) -> impl Future<Output = Result<ops::list_keys::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::list_keys::Response::Ok(keys())))
     }

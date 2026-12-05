@@ -425,35 +425,31 @@ impl e2e::v32_scopes::api::Api for Orders {
 
     async fn list_orders(
         &self,
-        _: e2e::v32_scopes::api::operations::list_orders::Security<Self>,
-        _: &e2e::v32_scopes::api::Context,
+        _: e2e::v32_scopes::api::operations::list_orders::Request<Self>,
     ) -> Result<e2e::v32_scopes::api::operations::list_orders::Response, api::ApiError> {
         Ok(e2e::v32_scopes::api::operations::list_orders::Response::NoContent)
     }
     async fn create_order(
         &self,
-        _: e2e::v32_scopes::api::operations::create_order::Security<Self>,
-        _: &e2e::v32_scopes::api::Context,
+        _: e2e::v32_scopes::api::operations::create_order::Request<Self>,
     ) -> Result<e2e::v32_scopes::api::operations::create_order::Response, api::ApiError> {
         Ok(e2e::v32_scopes::api::operations::create_order::Response::NoContent)
     }
     async fn list_refunds(
         &self,
-        _: e2e::v32_scopes::api::operations::list_refunds::Security<Self>,
-        _: &e2e::v32_scopes::api::Context,
+        _: e2e::v32_scopes::api::operations::list_refunds::Request<Self>,
     ) -> Result<e2e::v32_scopes::api::operations::list_refunds::Response, api::ApiError> {
         Ok(e2e::v32_scopes::api::operations::list_refunds::Response::NoContent)
     }
     async fn create_refund(
         &self,
-        _: e2e::v32_scopes::api::operations::create_refund::Security<Self>,
-        _: &e2e::v32_scopes::api::Context,
+        _: e2e::v32_scopes::api::operations::create_refund::Request<Self>,
     ) -> Result<e2e::v32_scopes::api::operations::create_refund::Response, api::ApiError> {
         Ok(e2e::v32_scopes::api::operations::create_refund::Response::NoContent)
     }
     async fn open(
         &self,
-        _: &e2e::v32_scopes::api::Context,
+        _: e2e::v32_scopes::api::operations::open::Request,
     ) -> Result<e2e::v32_scopes::api::operations::open::Response, api::ApiError> {
         Ok(e2e::v32_scopes::api::operations::open::Response::NoContent)
     }

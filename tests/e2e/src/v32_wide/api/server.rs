@@ -7,8 +7,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_subscription(
         &self,
-        params: ops::get_subscription::Params,
-        ctx: &Context,
+        req: ops::get_subscription::Request,
     ) -> impl Future<
         Output = Result<ops::get_subscription::Response, ::honig::ApiError>,
     > + Send;
@@ -208,7 +207,7 @@ async fn get_subscription<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: |i| params(&i),
-        call: |a, p, (), c| Box::pin(a.get_subscription(p, c)),
+        call: |a, r| Box::pin(a.get_subscription(r)),
         encode: |r, _| to_response(&r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

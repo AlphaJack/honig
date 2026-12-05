@@ -7,38 +7,37 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn hive_stream(
         &self,
-        ctx: &Context,
+        req: ops::hive_stream::Request,
     ) -> impl Future<
         Output = Result<ops::hive_stream::Response, ::honig::ApiError>,
     > + Send;
     fn hive_lines(
         &self,
-        ctx: &Context,
+        req: ops::hive_lines::Request,
     ) -> impl Future<
         Output = Result<ops::hive_lines::Response, ::honig::ApiError>,
     > + Send;
     fn hive_updates(
         &self,
-        ctx: &Context,
+        req: ops::hive_updates::Request,
     ) -> impl Future<
         Output = Result<ops::hive_updates::Response, ::honig::ApiError>,
     > + Send;
     fn support_stream(
         &self,
-        ctx: &Context,
+        req: ops::support_stream::Request,
     ) -> impl Future<
         Output = Result<ops::support_stream::Response, ::honig::ApiError>,
     > + Send;
     fn hive_batch(
         &self,
-        params: ops::hive_batch::Params,
-        ctx: &Context,
+        req: ops::hive_batch::Request,
     ) -> impl Future<
         Output = Result<ops::hive_batch::Response, ::honig::ApiError>,
     > + Send;
     fn hive_top(
         &self,
-        ctx: &Context,
+        req: ops::hive_top::Request,
     ) -> impl Future<Output = Result<ops::hive_top::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -265,8 +264,8 @@ async fn hive_stream<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::hive_stream::Params {}),
-        call: |a, _, (), c| Box::pin(a.hive_stream(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.hive_stream(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -309,8 +308,8 @@ async fn hive_lines<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::hive_lines::Params {}),
-        call: |a, _, (), c| Box::pin(a.hive_lines(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.hive_lines(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -353,8 +352,8 @@ async fn hive_updates<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::hive_updates::Params {}),
-        call: |a, _, (), c| Box::pin(a.hive_updates(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.hive_updates(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -397,8 +396,8 @@ async fn support_stream<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::support_stream::Params {}),
-        call: |a, _, (), c| Box::pin(a.support_stream(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.support_stream(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -451,7 +450,7 @@ async fn hive_batch<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.hive_batch(p, c)),
+        call: |a, r| Box::pin(a.hive_batch(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -494,8 +493,8 @@ async fn hive_top<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::hive_top::Params {}),
-        call: |a, _, (), c| Box::pin(a.hive_top(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.hive_top(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

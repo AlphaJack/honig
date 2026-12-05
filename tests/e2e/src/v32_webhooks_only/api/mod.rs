@@ -38,7 +38,7 @@ pub use client::{Client, WebhookClient};
 pub mod server;
 pub use server::{Api, Problem, webhooks};
 pub use ::honig::{
-    ApiError, ClientError, Context, Message, Operation, OperationRequest, PassedSecurity,
-    ProblemSchema, Reason, Rejection, Request, Response, Server, ServerUrl, Transport,
-    Verified, http, send,
+    ApiError, ClientError, Context, HandlerRequest, Message, Operation, OperationRequest,
+    PassedSecurity, ProblemSchema, Reason, Rejection, Request, Response, Server,
+    ServerUrl, Transport, Verified, http, send,
 };

@@ -7,20 +7,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn no_xml_object(
         &self,
-        ctx: &Context,
+        req: ops::no_xml_object::Request,
     ) -> impl Future<
         Output = Result<ops::no_xml_object::Response, ::honig::ApiError>,
     > + Send;
     fn no_xml_object_array(
         &self,
-        ctx: &Context,
+        req: ops::no_xml_object_array::Request,
     ) -> impl Future<
         Output = Result<ops::no_xml_object_array::Response, ::honig::ApiError>,
     > + Send;
     fn xml_attribute_prefix_and_namespace(
         &self,
-        params: ops::xml_attribute_prefix_and_namespace::Params,
-        ctx: &Context,
+        req: ops::xml_attribute_prefix_and_namespace::Request,
     ) -> impl Future<
         Output = Result<
             ops::xml_attribute_prefix_and_namespace::Response,
@@ -29,37 +28,37 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn xml_array_item_names(
         &self,
-        ctx: &Context,
+        req: ops::xml_array_item_names::Request,
     ) -> impl Future<
         Output = Result<ops::xml_array_item_names::Response, ::honig::ApiError>,
     > + Send;
     fn xml_array_name_without_wrapper(
         &self,
-        ctx: &Context,
+        req: ops::xml_array_name_without_wrapper::Request,
     ) -> impl Future<
         Output = Result<ops::xml_array_name_without_wrapper::Response, ::honig::ApiError>,
     > + Send;
     fn xml_array_wrapped(
         &self,
-        ctx: &Context,
+        req: ops::xml_array_wrapped::Request,
     ) -> impl Future<
         Output = Result<ops::xml_array_wrapped::Response, ::honig::ApiError>,
     > + Send;
     fn xml_array_wrapped_item_names(
         &self,
-        ctx: &Context,
+        req: ops::xml_array_wrapped_item_names::Request,
     ) -> impl Future<
         Output = Result<ops::xml_array_wrapped_item_names::Response, ::honig::ApiError>,
     > + Send;
     fn xml_array_wrapped_renamed(
         &self,
-        ctx: &Context,
+        req: ops::xml_array_wrapped_renamed::Request,
     ) -> impl Future<
         Output = Result<ops::xml_array_wrapped_renamed::Response, ::honig::ApiError>,
     > + Send;
     fn elements_with_attributes_and_text(
         &self,
-        ctx: &Context,
+        req: ops::elements_with_attributes_and_text::Request,
     ) -> impl Future<
         Output = Result<
             ops::elements_with_attributes_and_text::Response,
@@ -68,25 +67,25 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn referenced_element_with_cdata(
         &self,
-        ctx: &Context,
+        req: ops::referenced_element_with_cdata::Request,
     ) -> impl Future<
         Output = Result<ops::referenced_element_with_cdata::Response, ::honig::ApiError>,
     > + Send;
     fn ordered_elements(
         &self,
-        ctx: &Context,
+        req: ops::ordered_elements::Request,
     ) -> impl Future<
         Output = Result<ops::ordered_elements::Response, ::honig::ApiError>,
     > + Send;
     fn ordered_elements_and_text(
         &self,
-        ctx: &Context,
+        req: ops::ordered_elements_and_text::Request,
     ) -> impl Future<
         Output = Result<ops::ordered_elements_and_text::Response, ::honig::ApiError>,
     > + Send;
     fn xml_with_null_values(
         &self,
-        ctx: &Context,
+        req: ops::xml_with_null_values::Request,
     ) -> impl Future<
         Output = Result<ops::xml_with_null_values::Response, ::honig::ApiError>,
     > + Send;
@@ -380,8 +379,8 @@ async fn no_xml_object<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::no_xml_object::Params {}),
-        call: |a, _, (), c| Box::pin(a.no_xml_object(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.no_xml_object(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -421,9 +420,8 @@ async fn no_xml_object_array<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::no_xml_object_array::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.no_xml_object_array(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.no_xml_object_array(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -473,7 +471,7 @@ async fn xml_attribute_prefix_and_namespace<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.xml_attribute_prefix_and_namespace(p, c)),
+        call: |a, r| Box::pin(a.xml_attribute_prefix_and_namespace(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -513,9 +511,8 @@ async fn xml_array_item_names<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::xml_array_item_names::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.xml_array_item_names(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.xml_array_item_names(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -555,9 +552,8 @@ async fn xml_array_name_without_wrapper<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::xml_array_name_without_wrapper::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.xml_array_name_without_wrapper(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.xml_array_name_without_wrapper(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -597,8 +593,8 @@ async fn xml_array_wrapped<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::xml_array_wrapped::Params {}),
-        call: |a, _, (), c| Box::pin(a.xml_array_wrapped(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.xml_array_wrapped(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -638,9 +634,8 @@ async fn xml_array_wrapped_item_names<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::xml_array_wrapped_item_names::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.xml_array_wrapped_item_names(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.xml_array_wrapped_item_names(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -680,9 +675,8 @@ async fn xml_array_wrapped_renamed<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::xml_array_wrapped_renamed::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.xml_array_wrapped_renamed(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.xml_array_wrapped_renamed(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -720,9 +714,8 @@ async fn elements_with_attributes_and_text<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::elements_with_attributes_and_text::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.elements_with_attributes_and_text(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.elements_with_attributes_and_text(r)),
         encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -762,9 +755,8 @@ async fn referenced_element_with_cdata<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::referenced_element_with_cdata::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.referenced_element_with_cdata(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.referenced_element_with_cdata(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -800,8 +792,8 @@ async fn ordered_elements<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::ordered_elements::Params {}),
-        call: |a, _, (), c| Box::pin(a.ordered_elements(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.ordered_elements(r)),
         encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -837,9 +829,8 @@ async fn ordered_elements_and_text<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::ordered_elements_and_text::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.ordered_elements_and_text(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.ordered_elements_and_text(r)),
         encode: |r, _| Ok(to_response(r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -879,9 +870,8 @@ async fn xml_with_null_values<A: Api>(
     }
     let steps = ::honig::__private::Steps {
         api,
-        decode: |_| Ok(ops::xml_with_null_values::Params {
-        }),
-        call: |a, _, (), c| Box::pin(a.xml_with_null_values(c)),
+        decode: |_| Ok(()),
+        call: |a, r| Box::pin(a.xml_with_null_values(r)),
         encode: |r, _| to_response(r),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

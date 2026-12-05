@@ -7,25 +7,21 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn upload(
         &self,
-        params: ops::upload::Params,
-        ctx: &Context,
+        req: ops::upload::Request,
     ) -> impl Future<Output = Result<ops::upload::Response, ::honig::ApiError>> + Send;
     fn put_icon(
         &self,
-        params: ops::put_icon::Params,
-        ctx: &Context,
+        req: ops::put_icon::Request,
     ) -> impl Future<Output = Result<ops::put_icon::Response, ::honig::ApiError>> + Send;
     fn upload_scan(
         &self,
-        params: ops::upload_scan::Params,
-        ctx: &Context,
+        req: ops::upload_scan::Request,
     ) -> impl Future<
         Output = Result<ops::upload_scan::Response, ::honig::ApiError>,
     > + Send;
     fn deploy(
         &self,
-        params: ops::deploy::Params,
-        ctx: &Context,
+        req: ops::deploy::Request,
     ) -> impl Future<Output = Result<ops::deploy::Response, ::honig::ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -260,7 +256,7 @@ async fn upload<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.upload(p, c)),
+        call: |a, r| Box::pin(a.upload(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -307,7 +303,7 @@ async fn put_icon<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.put_icon(p, c)),
+        call: |a, r| Box::pin(a.put_icon(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -353,7 +349,7 @@ async fn upload_scan<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.upload_scan(p, c)),
+        call: |a, r| Box::pin(a.upload_scan(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
@@ -407,7 +403,7 @@ async fn deploy<A: Api>(
     let steps = ::honig::__private::Steps {
         api,
         decode: params,
-        call: |a, p, (), c| Box::pin(a.deploy(p, c)),
+        call: |a, r| Box::pin(a.deploy(r)),
         encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await

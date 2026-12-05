@@ -40,7 +40,7 @@ pub use server::{Api, Context, OperationRequest, Rejection, Server};
 mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, Body, BuildError, Bytes, ClientError, Decimal, EmailStr, ErrorBody,
-    IdnHostnameStr, InstanceLocation, Message, Nullable, Operation, PassedSecurity,
-    ProblemMember, ProblemSchema, Reason, Request, Response, ServerUrl, Transport,
-    UuidStr, Verified, Violation, http, send,
+    HandlerRequest, IdnHostnameStr, InstanceLocation, Message, Nullable, Operation,
+    PassedSecurity, ProblemMember, ProblemSchema, Reason, Request, Response, ServerUrl,
+    Transport, UuidStr, Verified, Violation, http, send,
 };

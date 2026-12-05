@@ -63,6 +63,7 @@ pub mod subscribe {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     pub mod callbacks {
         #[must_use]
         pub fn on_event_url(
@@ -187,6 +188,7 @@ pub mod new_product {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
 }
 pub mod on_event {
     use super::super::types;
@@ -242,4 +244,5 @@ pub mod on_event {
             }
         }
     }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
 }

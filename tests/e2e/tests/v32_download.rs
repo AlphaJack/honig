@@ -38,10 +38,9 @@ const LAST_MODIFIED: &str = "Sun, 06 Nov 2026 08:49:37 GMT";
 impl api::Api for Server {
     fn get_export(
         &self,
-        p: ops::get_export::Params,
-        _: &api::Context,
+        req: ops::get_export::Request,
     ) -> impl Future<Output = Result<ops::get_export::Response, api::ApiError>> + Send {
-        let r = match p.id.as_str() {
+        let r = match req.params.id.as_str() {
             "big" => {
                 ops::get_export::Response::Ok(api::Blob::stream(futures_util::stream::iter(CHUNKS.map(<[u8]>::to_vec))))
             }
@@ -63,12 +62,11 @@ impl api::Api for Server {
 
     fn get_thumbnail(
         &self,
-        p: ops::get_thumbnail::Params,
-        _: &api::Context,
+        req: ops::get_thumbnail::Request,
     ) -> impl Future<Output = Result<ops::get_thumbnail::Response, api::ApiError>> + Send {
         // `image/*` declares a range: the blob says which image it is.
         let preview = api::Blob::from(PNG.to_vec());
-        let preview = match p.id.as_str() {
+        let preview = match req.params.id.as_str() {
             "png" => preview.with_media("image/png"),
             "zip" => preview.with_media("application/zip"),
             _ => preview,
@@ -78,10 +76,9 @@ impl api::Api for Server {
 
     fn get_manifest(
         &self,
-        p: ops::get_manifest::Params,
-        _: &api::Context,
+        req: ops::get_manifest::Request,
     ) -> impl Future<Output = Result<ops::get_manifest::Response, api::ApiError>> + Send {
-        let found = (p.id == "small").then(|| self.manifest.lock().map(|m| m.clone()));
+        let found = (req.params.id == "small").then(|| self.manifest.lock().map(|m| m.clone()));
         std::future::ready(match found {
             Some(Ok((version, files))) => Ok(ops::get_manifest::Response::Ok {
                 body: files,
@@ -97,16 +94,15 @@ impl api::Api for Server {
 
     async fn replace_manifest(
         &self,
-        p: ops::replace_manifest::Params,
-        ctx: &api::Context,
+        req: ops::replace_manifest::Request,
     ) -> Result<ops::replace_manifest::Response, api::ApiError> {
         let mut manifest = self.manifest.lock().map_err(|_| {
             api::ApiError::from(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))
         })?;
         let etag = format!("\"v{}\"", manifest.0);
         // 412 unless the client changed the version it received.
-        ctx.preconditions(Some(CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
-        *manifest = (manifest.0 + 1, p.body);
+        req.ctx.preconditions(Some(CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
+        *manifest = (manifest.0 + 1, req.params.body);
         Ok(ops::replace_manifest::Response::NoContent)
     }
 }

@@ -20,11 +20,9 @@ struct SingleJar;
 impl api::Api for SingleJar {
     async fn get_product(
         &self,
-        params: ops::get_product::Params,
-        _: ops::get_product::Security<Self>,
-        _: &api::Context,
+        req: ops::get_product::Request<Self>,
     ) -> Result<ops::get_product::Response, api::ApiError> {
-        Ok(match params.product_id {
+        Ok(match req.params.product_id {
             7 => ops::get_product::Response::Ok { body: types::Jar::new(7, "Acacia honey").into(), etag: None },
             _ => ops::get_product::Response::NotFound(types::Error::new("no such product")),
         })

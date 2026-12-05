@@ -28,9 +28,9 @@ A handler returns a variant of the `Response` enum of its operation. The variant
 
 ## Read what a handler receives
 
-Every handler has `params` with the decoded parameters and body, and `ctx` with the rest. The handler of an operation with `security` also has `security`: what your `verify_` methods returned for the sender ([Authentication](authentication.md#read-the-credential-in-a-handler)).
+Every handler receives one `req`. `req.params` holds the decoded parameters and body, and `req.ctx` the rest. For an operation with `security`, `req.security` holds what your `verify_` methods returned for the sender ([Authentication](authentication.md#read-the-credential-in-a-handler)). A handler names only the parts that it reads.
 
-| Member of `ctx` | What it is | See |
+| Member of `req.ctx` | What it is | See |
 |---|---|---|
 | `ctx.operation` | The operation as a variant of `ops::Operation` | [Names](names.md#operations) |
 | `ctx.method()`, `ctx.path()`, `ctx.headers()` | The method, the path with its query string and the headers as received | |
@@ -104,7 +104,7 @@ An operation can declare several media types for one response. The server answer
 | The same Rust type | Returns that type. The server selects the encoding. |
 | Different Rust types | Receives the choice as a typed `media` field of `Params`. |
 
-The catalog exports its products as JSON or as CSV. The two bodies have different Rust types, so the handler matches on `params.media`:
+The catalog exports its products as JSON or as CSV. The two bodies have different Rust types, so the handler matches on `req.params.media`:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:media}}
@@ -129,6 +129,6 @@ The server answers `304 Not Modified` to a `GET` or `HEAD` by itself when both o
 
 Your handler still runs and returns the response with its `ETag` as always.
 
-In a handler that changes a resource, call [`ctx.preconditions`](https://docs.rs/honig/latest/honig/struct.Context.html#method.preconditions) first. On a mismatch it returns an error that answers `412`. The [photo upload](server-streams.md#receive-an-upload) calls it with the `ETag` of the photo that it replaces.
+In a handler that changes a resource, call [`req.ctx.preconditions`](https://docs.rs/honig/latest/honig/struct.Context.html#method.preconditions) first. On a mismatch it returns an error that answers `412`. The [photo upload](server-streams.md#receive-an-upload) calls it with the `ETag` of the photo that it replaces.
 
 Next: [authentication](authentication.md).

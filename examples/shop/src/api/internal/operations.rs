@@ -259,6 +259,7 @@ pub mod list_products {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod links {
         #[must_use]
         pub fn next(
@@ -528,6 +529,7 @@ pub mod create_product {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -658,6 +660,7 @@ pub mod create_export {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod callbacks {
         #[must_use]
         pub fn export_ready_url(request: &super::Params) -> Option<String> {
@@ -807,6 +810,7 @@ pub mod export_products {
         Csv(String),
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -936,6 +940,7 @@ pub mod stream_product_events {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -1082,6 +1087,7 @@ pub mod get_product {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod links {
         #[must_use]
         pub fn delete_product(
@@ -1293,6 +1299,7 @@ pub mod delete_product {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1433,6 +1440,7 @@ pub mod get_product_photo {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1613,6 +1621,7 @@ pub mod put_product_photo {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
 }
 pub mod import_products {
     use super::super::types;
@@ -1679,6 +1688,7 @@ pub mod import_products {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Staff;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
 }
 pub mod put_label {
     use super::super::types;
@@ -1750,6 +1760,7 @@ pub mod put_label {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Staff;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1859,6 +1870,7 @@ pub mod report_stock {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Warehouse;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1960,4 +1972,9 @@ pub mod export_ready {
         }
     }
     pub type Security<A> = <A as super::super::server::webhooks::Api>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<
+        Params,
+        Security<A>,
+        super::WebhookOperation,
+    >;
 }
