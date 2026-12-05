@@ -50,6 +50,31 @@ pub mod get_certificate {
         /// No certificate for this batch
         NotFound,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {
+        /// No certificate for this batch
+        NotFound,
+    }
+    ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> u16 {
+            match self {
+                Self::NotFound => 404u16,
+            }
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -74,15 +99,10 @@ pub mod get_certificate {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Self, ::honig::ClientError> {
+        pub fn into_result(self) -> Result<Self, Error> {
             match self {
                 success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
-                other @ Self::NotFound => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: 404u16,
-                        response: Box::new(other),
-                    })
-                }
+                Self::NotFound => Err(Error::NotFound),
             }
         }
     }

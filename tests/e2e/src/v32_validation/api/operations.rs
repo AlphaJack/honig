@@ -28,6 +28,21 @@ pub mod get_mode {
         /// The mode
         Ok(types::GetModeOk),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -40,7 +55,8 @@ pub mod get_mode {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::GetModeOk, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::GetModeOk, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -126,6 +142,35 @@ pub mod create_customer {
         /// Refused.
         ClientError { status: ClientErrorStatus, body: types::Problem },
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Error {
+        /// Refused.
+        ClientError { status: ClientErrorStatus, body: types::Problem },
+    }
+    ::honig::response_error!(
+        Error {
+            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> u16 {
+            match self {
+                Self::ClientError { status, .. } => status.as_u16(),
+            }
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::status_enum!(
         ClientErrorStatus {
             BadRequest = 400,
@@ -179,14 +224,11 @@ pub mod create_customer {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<types::Customer>, ::honig::ClientError> {
+        pub fn into_result(self) -> Result<Box<types::Customer>, Error> {
             match self {
                 Self::Created(body) => Ok(body),
-                other @ Self::ClientError { status, .. } => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: status.as_u16(),
-                        response: Box::new(other),
-                    })
+                Self::ClientError { status, body } => {
+                    Err(Error::ClientError { status, body })
                 }
             }
         }
@@ -306,6 +348,35 @@ pub mod create_shipment {
         /// Refused.
         BadRequest(types::Refusal),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {
+        /// Refused.
+        BadRequest(types::Refusal),
+    }
+    ::honig::response_error!(
+        Error {
+            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", ::honig::__private::JsonText(body)),
+        }
+    );
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> u16 {
+            match self {
+                Self::BadRequest(..) => 400u16,
+            }
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Created => "status 201 (Created)",
@@ -319,15 +390,10 @@ pub mod create_shipment {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Created => Ok(()),
-                other @ Self::BadRequest(..) => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: 400u16,
-                        response: Box::new(other),
-                    })
-                }
+                Self::BadRequest(body) => Err(Error::BadRequest(body)),
             }
         }
     }
@@ -413,6 +479,21 @@ pub mod login {
         /// Created.
         Created(types::Login),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
@@ -425,7 +506,8 @@ pub mod login {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Login, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Login, Error> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -511,9 +593,25 @@ pub mod add_customer {
         /// Created.
         Created,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Created => Ok(()),
             }
@@ -606,9 +704,25 @@ pub mod add_closed {
         /// Created.
         Created,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Created => Ok(()),
             }
@@ -708,9 +822,25 @@ pub mod add_badge {
         /// Created.
         Created,
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        pub fn into_result(self) -> Result<(), ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Created => Ok(()),
             }

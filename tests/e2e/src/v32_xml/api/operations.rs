@@ -63,6 +63,21 @@ pub mod create_shipment {
         /// Created.
         Created(types::Shipment),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
     impl Response {
         #[must_use]
@@ -71,7 +86,8 @@ pub mod create_shipment {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<types::Shipment, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Shipment, Error> {
             match self {
                 Self::Created(body) => Ok(body),
             }
@@ -165,6 +181,21 @@ pub mod list_parcels {
         /// The parcels that wait for a label.
         Ok(Vec<types::Parcel>),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -177,7 +208,8 @@ pub mod list_parcels {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Vec<types::Parcel>, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<Vec<types::Parcel>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -274,6 +306,21 @@ pub mod label_parcels {
         /// How many parcels got a label.
         Ok(i64),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    impl std::fmt::Display for Error {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match *self {}
+        }
+    }
+    impl std::error::Error for Error {}
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            match e {}
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -286,7 +333,8 @@ pub mod label_parcels {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<i64, ::honig::ClientError> {
+        #[must_use]
+        pub fn into_result(self) -> Result<i64, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
@@ -437,6 +485,31 @@ pub mod get_shipment {
         /// No such shipment.
         NotFound(types::Problem),
     }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {
+        /// No such shipment.
+        NotFound(types::Problem),
+    }
+    ::honig::response_error!(Error { Self::NotFound(..) => "status 404 (NotFound)", });
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> u16 {
+            match self {
+                Self::NotFound(..) => 404u16,
+            }
+        }
+    }
+    impl From<Error> for ::honig::ClientError {
+        fn from(e: Error) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -454,15 +527,10 @@ pub mod get_shipment {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<OkBody>, ::honig::ClientError> {
+        pub fn into_result(self) -> Result<Box<OkBody>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
-                other @ Self::NotFound(..) => {
-                    Err(::honig::ClientError::ErrorResponse {
-                        status: 404u16,
-                        response: Box::new(other),
-                    })
-                }
+                Self::NotFound(body) => Err(Error::NotFound(body)),
             }
         }
     }

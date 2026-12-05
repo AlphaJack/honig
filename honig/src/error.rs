@@ -43,7 +43,7 @@ pub enum ClientError {
     ErrorResponse {
         /// HTTP status code.
         status: u16,
-        /// The operation's `Response`. `downcast_ref::<ops::<operation>::Response>()` reaches it and its body.
+        /// The operation's `Error`. `downcast_ref::<ops::<operation>::Error>()` reaches it and its body.
         response: Box<dyn std::error::Error + Send + Sync>,
     },
     /// The body of a request went past the `max_body_bytes` of a server while it arrived. Only code on the server

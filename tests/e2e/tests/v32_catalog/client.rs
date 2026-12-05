@@ -346,29 +346,29 @@ async fn the_feed_resumes_after_the_last_event_read() {
 // ANCHOR: into-ok
 /// Deletes the product `id`. Any answer but the `204` is an `Err`.
 async fn delete(client: &api::Client, id: i64) -> Result<(), api::ClientError> {
-    client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()
+    Ok(client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()?)
 }
 // ANCHOR_END: into-ok
 
-/// `into_result` gives the success and any other response as a `ClientError`, the error of a call. The typed response
-/// stays in it.
+/// `into_result` gives the success, or the other answer as the typed `Error` of the operation. `?` turns that into a
+/// `ClientError`.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), api::ClientError> {
     delete(&catalog(|_| std::future::ready(new_response(204))), 7).await?;
     let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"}))));
     let err = delete(&missing, 7).await.unwrap_err();
     assert_eq!(err.to_string(), r#"status 404 (NotFound): {"message":"gone"}"#);
-    assert_eq!(not_found(&err), Some("gone"));
+    assert!(!remove(&missing, 7).await?);
+    assert!(remove(&catalog(|_| std::future::ready(new_response(204))), 7).await?);
     Ok(())
 }
 
 // ANCHOR: into-err
-/// Returns the message of the `404` that answered a deletion.
-fn not_found(err: &api::ClientError) -> Option<&str> {
-    let api::ClientError::ErrorResponse { response, .. } = err else { return None };
-    match response.downcast_ref::<ops::delete_product::Response>()? {
-        ops::delete_product::Response::NotFound(error) => Some(&error.message),
-        ops::delete_product::Response::NoContent => None,
+/// Deletes the product `id`. Returns `false` when there was none.
+async fn remove(client: &api::Client, id: i64) -> Result<bool, api::ClientError> {
+    match client.delete_product(ops::delete_product::Params::new(id)).await?.into_result() {
+        Ok(()) => Ok(true),
+        Err(ops::delete_product::Error::NotFound(_)) => Ok(false),
     }
 }
 // ANCHOR_END: into-err

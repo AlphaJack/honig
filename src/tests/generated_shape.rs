@@ -380,7 +380,7 @@ fn into_result_names_each_value() {
         same.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<String>"),
         "{same}"
     );
-    assert!(same.contains("pub fn into_result(self) -> Result<Success, ::honig::ClientError>"), "{same}");
+    assert!(same.contains("pub fn into_result(self) -> Result<Success, Error>"), "{same}");
     let different = ops(json!({"type": "integer"}));
     assert!(
         different.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<i64>"),
