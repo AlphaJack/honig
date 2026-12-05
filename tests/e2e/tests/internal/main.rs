@@ -34,7 +34,7 @@ async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> 
 
 // ANCHOR: send-items
 /// Imports the stock of two honeys as one JSON Lines body.
-async fn import(client: &api::Client) -> Result<i32, Box<dyn std::error::Error + Send + Sync>> {
+async fn import(client: &api::Client) -> Result<i32, api::ClientError> {
     let lines = vec![
         types::StockLine::builder().sku("ACA-0500").jars(120).build()?,
         types::StockLine::builder().sku("CHE-0250").jars(48).build()?,
@@ -47,7 +47,7 @@ async fn import(client: &api::Client) -> Result<i32, Box<dyn std::error::Error +
 // ANCHOR: send-form
 /// Sends a title and a label image as one `multipart/form-data` body. Each property of the schema is one part.
 /// The image goes out as `image/png`, the first type that the description lists for it.
-async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), api::ClientError> {
     let body = types::PutLabelBody { title: Some("Acacia honey".to_owned()), image: api::Binary::from(png) };
     let sku = sku.try_into()?;
     client.put_label(ops::put_label::Params::new(sku, body)).await?.into_result()?;

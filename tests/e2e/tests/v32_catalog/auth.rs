@@ -58,7 +58,7 @@ impl api::Api for Server {
         key: &str,
         req: &api::Request,
     ) -> Result<Option<api::Granted<String, ops::BearerScope>>, api::ApiError> {
-        Ok((self.0)(key, req).map(|value| api::Granted::new(value, vec![])))
+        Ok((self.0)(key, req).map(Into::into))
     }
 
     async fn list_products(
@@ -195,7 +195,7 @@ impl api::Api for Accounts {
         key: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, ops::BearerScope>>, api::ApiError> {
-        Ok(self.tokens.get(&digest(key)).map(|account| api::Granted::new(account.clone(), vec![])))
+        Ok(self.tokens.get(&digest(key)).map(|account| account.clone().into()))
     }
     // ANCHOR_END: credentials
 

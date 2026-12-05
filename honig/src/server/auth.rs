@@ -84,6 +84,13 @@ impl<V, S> Granted<V, S> {
     }
 }
 
+/// A credential that grants no scope: `Some(account.into())`.
+impl<V, S> From<V> for Granted<V, S> {
+    fn from(value: V) -> Self {
+        Self::new(value, Vec::new())
+    }
+}
+
 /// The alternative of an operation's `security` that a request passed.
 ///
 /// Its index and the value of each of its schemes in its order. The generated code makes the `Security` of the
