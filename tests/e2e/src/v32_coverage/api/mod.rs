@@ -50,8 +50,9 @@ pub use server::{Api, Context, OperationRequest, Rejection, Server, webhooks};
 mod documented_examples;
 pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BuildError, Bytes, ClientError,
-    Credential, Decimal, DeviceCode, DevicePoll, ErrorBody, Exchange, Framing, Granted,
-    InstanceLocation, ItemStream, Items, Message, Nullable, Operation, PassedSecurity,
-    Pkce, ProblemSchema, Reason, Request, Response, Secured, ServerUrl, Streamed, Token,
-    Transport, UuidStr, Verified, Violation, http, send, send_streaming,
+    Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,
+    InstanceLocation, ItemStream, Items, Message, Nullable, OAuthClient, Operation,
+    PassedSecurity, Pkce, ProblemSchema, Reason, Refreshing, Request, Response, Secured,
+    ServerUrl, Streamed, Token, Transport, UuidStr, Verified, Violation, http, send,
+    send_streaming,
 };

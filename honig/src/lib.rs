@@ -81,7 +81,7 @@ pub use checks::{InstanceLocation, Violation};
 #[cfg(feature = "client")]
 pub use client::auth::{Credential, TokenSource};
 #[cfg(feature = "oauth")]
-pub use client::oauth::{AuthMetadata, DeviceCode, DevicePoll, Refreshing, Token};
+pub use client::oauth::{AuthMetadata, DeviceCode, OAuthClient, Refreshing, Token};
 #[cfg(feature = "pkce")]
 pub use client::oauth::{NoRandomness, Pkce};
 #[cfg(feature = "client")]

@@ -38,6 +38,6 @@ pub mod server;
 pub use server::{Api, Context, OperationRequest, Rejection, Server};
 pub use ::honig::{
     ApiError, AuthMetadata, Basic, Body, Bytes, ClientError, Credential, Granted,
-    Operation, PassedSecurity, ProblemSchema, Reason, Request, Response, Secured,
-    ServerUrl, Token, Transport, Verified, http, send,
+    OAuthClient, Operation, PassedSecurity, ProblemSchema, Reason, Refreshing, Request,
+    Response, Secured, ServerUrl, Token, Transport, Verified, http, send,
 };
