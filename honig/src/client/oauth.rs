@@ -45,23 +45,58 @@ impl fmt::Debug for Token {
 /// What `Debug` shows in place of a secret.
 const HIDDEN: &str = "<hidden>";
 
-/// Sends a token request with form `fields`. A given secret means client
-/// authentication by HTTP basic auth. Otherwise `client_id` goes in the form.
+/// The registration of this program at the authorization server: its client ID and, for a confidential client, its
+/// secret. Every flow function accepts it. Its `Debug` hides the secret.
+#[derive(Clone, PartialEq, Eq)]
+pub struct OAuthClient {
+    id: String,
+    secret: Option<String>,
+}
+
+impl OAuthClient {
+    /// Returns a public client: it sends its ID and no secret.
+    pub fn new(id: impl Into<String>) -> Self {
+        Self { id: id.into(), secret: None }
+    }
+
+    /// Returns this client with `secret`: it then authenticates with HTTP basic auth.
+    #[must_use]
+    pub fn with_secret(mut self, secret: impl Into<String>) -> Self {
+        self.secret = Some(secret.into());
+        self
+    }
+
+    /// The client ID.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+impl fmt::Debug for OAuthClient {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OAuthClient")
+            .field("id", &self.id)
+            .field("secret", &self.secret.as_ref().map(|_| HIDDEN))
+            .finish()
+    }
+}
+
+/// Sends a token request with form `fields`. A client with a secret authenticates by HTTP basic auth. Otherwise its
+/// ID goes in the form.
 async fn token_call<T: Transport>(
     transport: &T,
     token_url: &str,
     mut fields: Vec<String>,
-    client_id: &str,
-    client_secret: Option<&str>,
+    app: &OAuthClient,
 ) -> Result<Token, ClientError> {
-    if client_secret.is_none() {
-        fields.push(format!("client_id={}", pct(client_id, false)));
+    if app.secret.is_none() {
+        fields.push(format!("client_id={}", pct(&app.id, false)));
     }
     let mut req = token_request(token_url, &fields)?;
-    if let Some(secret) = client_secret {
+    if let Some(secret) = &app.secret {
         req.set_header(
             "Authorization",
-            format!("Basic {}", base64(format!("{}:{}", pct(client_id, false), pct(secret, false)).as_bytes())),
+            format!("Basic {}", base64(format!("{}:{}", pct(&app.id, false), pct(secret, false)).as_bytes())),
         )?;
     }
     let resp = crate::send(transport, req).await?;
@@ -80,8 +115,7 @@ pub async fn password_grant<T: Transport>(
     token_url: &str,
     username: &str,
     password: &str,
-    client_id: &str,
-    client_secret: Option<&str>,
+    app: &OAuthClient,
     scopes: impl IntoIterator<Item = &'static str>,
 ) -> Result<Token, ClientError> {
     let mut fields = vec![
@@ -90,7 +124,7 @@ pub async fn password_grant<T: Transport>(
         format!("password={}", pct(password, false)),
     ];
     fields.extend(scope_field(scopes));
-    token_call(transport, token_url, fields, client_id, client_secret).await
+    token_call(transport, token_url, fields, app).await
 }
 
 /// Returns a fresh access token from a refresh token (RFC 6749 section 6).
@@ -101,13 +135,27 @@ pub async fn refresh_token<T: Transport>(
     transport: &T,
     token_url: &str,
     refresh: &str,
-    client_id: &str,
-    client_secret: Option<&str>,
+    app: &OAuthClient,
 ) -> Result<Token, ClientError> {
     let fields = vec!["grant_type=refresh_token".to_owned(), format!("refresh_token={}", pct(refresh, false))];
-    let mut token = token_call(transport, token_url, fields, client_id, client_secret).await?;
+    let mut token = token_call(transport, token_url, fields, app).await?;
     token.refresh_token.get_or_insert_with(|| refresh.to_owned());
     Ok(token)
+}
+
+/// Returns a [`Refreshing`] source that starts with `token` and renews it with its refresh token at `token_url`.
+///
+/// A renewal without a refresh token fails with [`ClientError::MissingCredentials`]: the user signs in again.
+pub fn refreshing<T: Transport>(transport: T, token_url: &'static str, app: OAuthClient, token: Token) -> Refreshing {
+    Refreshing::new(token, move |expiring: Token| {
+        let (transport, app) = (transport.clone(), app.clone());
+        async move {
+            let refresh = expiring
+                .refresh_token
+                .ok_or_else(|| ClientError::MissingCredentials("a refresh token: sign in again".to_owned()))?;
+            refresh_token(&transport, token_url, &refresh, &app).await
+        }
+    })
 }
 
 /// The OS gave no randomness for a PKCE verifier. Its `source` is the error of the OS.
@@ -160,7 +208,7 @@ impl Pkce {
 #[cfg(feature = "pkce")]
 pub fn authorization_url(
     base: &str,
-    client_id: &str,
+    app: &OAuthClient,
     redirect_uri: &str,
     scopes: impl IntoIterator<Item = &'static str>,
     state: &str,
@@ -168,7 +216,7 @@ pub fn authorization_url(
 ) -> String {
     let mut q = vec![
         "response_type=code".to_owned(),
-        format!("client_id={}", pct(client_id, false)),
+        format!("client_id={}", pct(&app.id, false)),
         format!("redirect_uri={}", pct(redirect_uri, false)),
         format!("state={}", pct(state, false)),
         format!("code_challenge={}", pct(&pkce.challenge, false)),
@@ -182,14 +230,14 @@ pub fn authorization_url(
 /// OAuth 2.1 deprecates it: prefer the code flow.
 pub fn implicit_url(
     base: &str,
-    client_id: &str,
+    app: &OAuthClient,
     redirect_uri: &str,
     scopes: impl IntoIterator<Item = &'static str>,
     state: &str,
 ) -> String {
     let mut q = vec![
         "response_type=token".to_owned(),
-        format!("client_id={}", pct(client_id, false)),
+        format!("client_id={}", pct(&app.id, false)),
         format!("redirect_uri={}", pct(redirect_uri, false)),
         format!("state={}", pct(state, false)),
     ];
@@ -205,8 +253,7 @@ pub async fn exchange_code<T: Transport>(
     token_url: &str,
     code: &str,
     redirect_uri: &str,
-    client_id: &str,
-    client_secret: Option<&str>,
+    app: &OAuthClient,
     pkce: &Pkce,
 ) -> Result<Token, ClientError> {
     let fields = vec![
@@ -215,7 +262,7 @@ pub async fn exchange_code<T: Transport>(
         format!("redirect_uri={}", pct(redirect_uri, false)),
         format!("code_verifier={}", pct(&pkce.verifier, false)),
     ];
-    token_call(transport, token_url, fields, client_id, client_secret).await
+    token_call(transport, token_url, fields, app).await
 }
 
 /// Authorization server metadata: `OpenID` Connect discovery or RFC 8414.
@@ -257,28 +304,22 @@ fn sha256(data: &[u8]) -> [u8; 32] {
     sha2::Sha256::digest(data).into()
 }
 
-/// Returns a token from the `OAuth2` client credentials grant (RFC 6749 section 4.4) with HTTP basic auth.
+/// Returns a token from the `OAuth2` client credentials grant (RFC 6749 section 4.4). The grant is for a client
+/// with a secret.
 /// Errors: a transport failure or a non-2xx or undecodable token response.
 pub async fn client_credentials<T: Transport>(
     transport: &T,
     token_url: &str,
-    client_id: &str,
-    client_secret: &str,
+    app: &OAuthClient,
     scopes: impl IntoIterator<Item = &'static str>,
 ) -> Result<Token, ClientError> {
-    let mut form = vec!["grant_type=client_credentials".to_owned()];
-    form.extend(scope_field(scopes));
-    let mut req = token_request(token_url, &form)?;
-    req.set_header(
-        "Authorization",
-        format!("Basic {}", base64(format!("{}:{}", pct(client_id, false), pct(client_secret, false)).as_bytes())),
-    )?;
-    let resp = crate::send(transport, req).await?;
-    answer(resp)
+    let mut fields = vec!["grant_type=client_credentials".to_owned()];
+    fields.extend(scope_field(scopes));
+    token_call(transport, token_url, fields, app).await
 }
 
 /// A device authorization response (RFC 8628 section 3.2). Show `user_code` and
-/// `verification_uri` to the user. Then poll with [`device_token`]. Its `Debug` hides the device code.
+/// `verification_uri` to the user. Then wait for the token with [`device_wait`]. Its `Debug` hides the device code.
 #[derive(Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct DeviceCode {
     /// Code the client polls with.
@@ -313,13 +354,16 @@ impl fmt::Debug for DeviceCode {
 /// Seconds between device-flow polls when the server gives none (RFC 8628 section 3.2).
 const DEFAULT_INTERVAL: u64 = 5;
 
+/// Seconds a `slow_down` adds to the interval (RFC 8628 section 3.5).
+const SLOW_DOWN: std::time::Duration = std::time::Duration::from_secs(5);
+
 const fn default_interval() -> u64 {
     DEFAULT_INTERVAL
 }
 
 /// One poll of the device token endpoint.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DevicePoll {
+enum DevicePoll {
     /// The user approved: here is the token.
     Ready(Token),
     /// Not approved yet: poll again after `interval` seconds.
@@ -333,10 +377,10 @@ pub enum DevicePoll {
 pub async fn device_authorization<T: Transport>(
     transport: &T,
     device_url: &str,
-    client_id: &str,
+    app: &OAuthClient,
     scopes: impl IntoIterator<Item = &'static str>,
 ) -> Result<DeviceCode, ClientError> {
-    let mut form = vec![format!("client_id={}", pct(client_id, false))];
+    let mut form = vec![format!("client_id={}", pct(&app.id, false))];
     form.extend(scope_field(scopes));
     let request = token_request(device_url, &form)?;
     let resp = crate::send(transport, request).await?;
@@ -349,18 +393,39 @@ struct OAuthError {
     error: String,
 }
 
-/// Polls the token endpoint once for a device code (RFC 8628 section 3.4). The caller waits between polls.
+/// Polls the token endpoint for a device code until the user approves (RFC 8628 section 3.4).
+///
+/// It waits the `interval` of the code before each poll and 5 seconds more after each `slow_down`.
 /// Errors: a transport failure, a denied or expired code or an undecodable response.
-pub async fn device_token<T: Transport>(
+pub async fn device_wait<T: Transport>(
     transport: &T,
     token_url: &str,
-    client_id: &str,
+    app: &OAuthClient,
+    code: &DeviceCode,
+) -> Result<Token, ClientError> {
+    let mut wait = std::time::Duration::from_secs(code.interval);
+    loop {
+        crate::transport::sleep(wait).await;
+        match device_token(transport, token_url, app, &code.device_code).await? {
+            DevicePoll::Ready(token) => return Ok(token),
+            DevicePoll::Pending => {}
+            DevicePoll::SlowDown => wait += SLOW_DOWN,
+        }
+    }
+}
+
+/// Polls the token endpoint once for a device code (RFC 8628 section 3.4).
+/// Errors: a transport failure, a denied or expired code or an undecodable response.
+async fn device_token<T: Transport>(
+    transport: &T,
+    token_url: &str,
+    app: &OAuthClient,
     device_code: &str,
 ) -> Result<DevicePoll, ClientError> {
     let form = [
         format!("grant_type={}", pct("urn:ietf:params:oauth:grant-type:device_code", false)),
         format!("device_code={}", pct(device_code, false)),
-        format!("client_id={}", pct(client_id, false)),
+        format!("client_id={}", pct(&app.id, false)),
     ];
     let request = token_request(token_url, &form)?;
     let resp = crate::send(transport, request).await?;
@@ -398,7 +463,7 @@ fn answer<R: serde::de::DeserializeOwned>(resp: Response) -> Result<R, ClientErr
 
 #[cfg(test)]
 mod tests {
-    /// The `Debug` of a token, a PKCE pair and a device code, as a log line shows them, holds none of their secrets.
+    /// The `Debug` of each type with a secret, as a log line shows it, holds none of the secrets.
     #[test]
     fn debug_hides_the_secrets() {
         let token = Token {
@@ -414,8 +479,9 @@ mod tests {
         .unwrap();
         #[cfg(feature = "pkce")]
         assert!(!format!("{:?}", Pkce::from_verifier(&"v".repeat(43))).contains(&"v".repeat(43)));
-        let shown = format!("{token:?} {device:?}");
-        assert!(!shown.contains("secret") && shown.contains("Bearer") && shown.contains("WDJB"), "{shown}");
+        let app = OAuthClient::new("web-shop").with_secret("cs-secret");
+        let shown = format!("{token:?} {device:?} {app:?}");
+        assert!(!shown.contains("-secret") && shown.contains("Bearer") && shown.contains("WDJB"), "{shown}");
     }
 
     use assert_matches::assert_matches;
@@ -436,7 +502,7 @@ mod tests {
         assert_eq!(
             authorization_url(
                 "https://id.example/auth",
-                "app 1",
+                &OAuthClient::new("app 1"),
                 "https://app.example/cb",
                 ["read", "write"],
                 "s/1",
@@ -447,7 +513,7 @@ mod tests {
              &scope=read%20write"
         );
         assert_eq!(
-            authorization_url("https://id.example/auth?tenant=t", "a", "r", [], "s", &pkce),
+            authorization_url("https://id.example/auth?tenant=t", &OAuthClient::new("a"), "r", [], "s", &pkce),
             "https://id.example/auth?tenant=t&response_type=code&client_id=a&redirect_uri=r&state=s\
              &code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256",
             "a base with a query gets `&`, and no scopes means no `scope`"
@@ -492,12 +558,12 @@ mod tests {
     #[test]
     fn the_implicit_url_asks_for_a_token() {
         assert_eq!(
-            implicit_url("https://id.example/auth", "a", "https://app.example/cb", ["read"], "s"),
+            implicit_url("https://id.example/auth", &OAuthClient::new("a"), "https://app.example/cb", ["read"], "s"),
             "https://id.example/auth?response_type=token&client_id=a&redirect_uri=https%3A%2F%2Fapp.example%2Fcb&state=s\
              &scope=read"
         );
         assert_eq!(
-            implicit_url("https://id.example/auth?x=1", "a", "r", [], "s"),
+            implicit_url("https://id.example/auth?x=1", &OAuthClient::new("a"), "r", [], "s"),
             "https://id.example/auth?x=1&response_type=token&client_id=a&redirect_uri=r&state=s"
         );
     }
@@ -535,10 +601,10 @@ mod tests {
     #[test]
     fn the_password_grant_sends_the_client_in_the_form_or_as_basic_auth() {
         let (transport, sent) = endpoint(200, TOKEN);
-        let grant =
-            |secret| password_grant(&transport, "https://id.example/token", "ann", "p&w", "app", secret, ["read"]);
-        assert_eq!(crate::block_on(grant(None)).unwrap().access_token, "at");
-        crate::block_on(grant(Some("s"))).unwrap();
+        let grant = |secret| password_grant(&transport, "https://id.example/token", "ann", "p&w", secret, ["read"]);
+        let (public, confidential) = (OAuthClient::new("app"), OAuthClient::new("app").with_secret("s"));
+        assert_eq!(crate::block_on(grant(&public)).unwrap().access_token, "at");
+        crate::block_on(grant(&confidential)).unwrap();
         let fields = "grant_type=password&username=ann&password=p%26w&scope=read";
         assert_eq!(
             *sent.lock().unwrap(),
@@ -551,15 +617,6 @@ mod tests {
     #[test]
     fn three_renewals_pass_against_a_server_that_never_rotates_the_refresh_token() {
         let (transport, sent) = endpoint(200, r#"{"access_token": "at", "expires_in": 0}"#);
-        let transport = std::sync::Arc::new(transport);
-        let renew = move |expiring: Token| {
-            let transport = std::sync::Arc::clone(&transport);
-            async move {
-                let refresh =
-                    expiring.refresh_token.ok_or_else(|| ClientError::MissingCredentials("sign in".into()))?;
-                refresh_token(&*transport, "https://id.example/token", &refresh, "app", None).await
-            }
-        };
         let signed_in = Token {
             access_token: "at".into(),
             token_type: "Bearer".into(),
@@ -567,7 +624,7 @@ mod tests {
             refresh_token: Some("rt".into()),
             scope: None,
         };
-        let source = Refreshing::new(signed_in, renew);
+        let source = refreshing(transport, "https://id.example/token", OAuthClient::new("app"), signed_in);
         for _ in 0..3 {
             crate::block_on(crate::TokenSource::<()>::token(&source, ())).unwrap();
         }
@@ -579,7 +636,13 @@ mod tests {
     #[test]
     fn client_credentials_authenticate_by_basic_auth() {
         let (transport, sent) = endpoint(200, TOKEN);
-        crate::block_on(client_credentials(&transport, "https://id.example/token", "app", "s", [])).unwrap();
+        crate::block_on(client_credentials(
+            &transport,
+            "https://id.example/token",
+            &OAuthClient::new("app").with_secret("s"),
+            [],
+        ))
+        .unwrap();
         assert_eq!(
             *sent.lock().unwrap(),
             [(Some("Basic YXBwOnM=".to_owned()), "grant_type=client_credentials".to_owned())]
@@ -592,13 +655,18 @@ mod tests {
     fn a_device_poll_waits_slows_down_or_ends() {
         let (transport, sent) =
             endpoint(200, r#"{"device_code": "d", "user_code": "u", "verification_uri": "v", "expires_in": 9}"#);
-        let code =
-            crate::block_on(device_authorization(&transport, "https://id.example/device", "app", ["read", "write"]));
+        let code = crate::block_on(device_authorization(
+            &transport,
+            "https://id.example/device",
+            &OAuthClient::new("app"),
+            ["read", "write"],
+        ));
         assert_eq!(code.unwrap().device_code, "d");
         assert_eq!(*sent.lock().unwrap(), [(None, "client_id=app&scope=read%20write".to_owned())]);
         let poll = |status, body| {
             let (transport, sent) = endpoint(status, body);
-            let poll = crate::block_on(device_token(&transport, "https://id.example/token", "app", "d"));
+            let poll =
+                crate::block_on(device_token(&transport, "https://id.example/token", &OAuthClient::new("app"), "d"));
             let form = sent.lock().unwrap().pop().map(|(_, form)| form);
             assert_eq!(
                 form.as_deref(),

@@ -505,28 +505,29 @@ pub mod oauth {
         /// Starts the device flow: the code that the user enters elsewhere.
         pub async fn device_start(
             client: &Client,
-            client_id: &str,
+            app: &::honig::OAuthClient,
             scopes: &[ops::StaffScope],
         ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
             ::honig::__private::device_authorization(
                     &client.transport,
                     "https://shop.example.com/api/v1/oauth/device",
-                    client_id,
+                    app,
                     scopes.iter().copied().map(ops::StaffScope::as_str),
                 )
                 .await
         }
-        /// Asks once whether the user entered the code. A `Ready` token goes to the setter of the scheme.
-        pub async fn device_poll(
+        /// Waits until the user entered the code and returns the token. It polls at the interval of the server and
+        /// slower after each `slow_down`. Pass its `access_token` to the setter of the scheme.
+        pub async fn device_wait(
             client: &Client,
-            client_id: &str,
+            app: &::honig::OAuthClient,
             code: &::honig::DeviceCode,
-        ) -> Result<::honig::DevicePoll, ::honig::ClientError> {
-            ::honig::__private::device_token(
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            ::honig::__private::device_wait(
                     &client.transport,
                     "https://shop.example.com/api/v1/oauth/token",
-                    client_id,
-                    &code.device_code,
+                    app,
+                    code,
                 )
                 .await
         }

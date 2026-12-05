@@ -41,7 +41,7 @@ mod documented_examples;
 pub use ::honig::{
     ApiError, Body, BuildError, Bytes, ClientError, Credential, DecimalStr, EmailStr,
     ErrorBody, Framing, Granted, InstanceLocation, ItemStream, Items, Message, Nullable,
-    Operation, PassedSecurity, Pkce, ProblemSchema, Reason, Request, Response, Secured,
-    ServerUrl, SetCookie, Streamed, Token, Transport, Verified, Violation, http, jiff,
-    send, send_streaming,
+    OAuthClient, Operation, PassedSecurity, Pkce, ProblemSchema, Reason, Refreshing,
+    Request, Response, Secured, ServerUrl, SetCookie, Streamed, Token, Transport,
+    Verified, Violation, http, jiff, send, send_streaming,
 };

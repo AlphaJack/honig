@@ -322,15 +322,13 @@ pub mod oauth {
         /// Fetches a token with the client credentials grant. Pass its `access_token` to the setter of the scheme.
         pub async fn client_credentials(
             client: &Client,
-            client_id: &str,
-            client_secret: &str,
+            app: &::honig::OAuthClient,
             scopes: &[ops::Oauth2Scope],
         ) -> Result<::honig::Token, ::honig::ClientError> {
             ::honig::__private::client_credentials(
                     &client.transport,
                     "https://auth.example.com/token",
-                    client_id,
-                    client_secret,
+                    app,
                     scopes.iter().copied().map(ops::Oauth2Scope::as_str),
                 )
                 .await
@@ -338,18 +336,33 @@ pub mod oauth {
         /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
         pub async fn refresh(
             client: &Client,
-            client_id: &str,
-            client_secret: Option<&str>,
+            app: &::honig::OAuthClient,
             refresh_token: &str,
         ) -> Result<::honig::Token, ::honig::ClientError> {
             ::honig::__private::refresh_token(
                     &client.transport,
                     "https://auth.example.com/token",
                     refresh_token,
-                    client_id,
-                    client_secret,
+                    app,
                 )
                 .await
+        }
+        /// Returns a source that sends `token` and renews it with its refresh token before it expires.
+        ///
+        /// Pass it to the setter of the scheme. A renewal without a refresh token fails with
+        /// `ClientError::MissingCredentials`.
+        #[must_use]
+        pub fn refreshing(
+            client: &Client,
+            app: ::honig::OAuthClient,
+            token: ::honig::Token,
+        ) -> ::honig::Refreshing {
+            ::honig::__private::refreshing(
+                client.transport.clone(),
+                "https://auth.example.com/token",
+                app,
+                token,
+            )
         }
     }
     ///The flows of the scheme `oidc`.
