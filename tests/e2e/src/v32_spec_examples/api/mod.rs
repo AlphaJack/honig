@@ -35,12 +35,13 @@ pub mod types;
 pub mod client;
 pub use client::{Client, Credentials};
 pub mod server;
-pub use server::{Api, Context, Rejection, Server};
+pub use server::{Api, Context, OperationRequest, Rejection, Server};
 #[cfg(test)]
 mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, Body, BuildError, Bytes, ClientError, DateTimeStr, Framing,
-    InstanceLocation, ItemStream, Items, Message, Nullable, Operation, PartTypes, Passed,
-    ProblemSchema, Reason, Request, Response, ServerUrl, Streamed, Transport,
-    UriReferenceStr, UuidStr, Verified, Violation, http, send, send_streaming, url,
+    InstanceLocation, ItemStream, Items, Message, Nullable, Operation, PartTypes,
+    PassedSecurity, ProblemSchema, Reason, Request, Response, ServerUrl, Streamed,
+    Transport, UriReferenceStr, UuidStr, Verified, Violation, http, send, send_streaming,
+    url,
 };

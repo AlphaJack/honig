@@ -194,7 +194,7 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
 }
 
 /// Returns the conversion of what the server verified for `op` to its `Security`: a closure from
-/// `Option<::honig::Passed<value>>` to `Option<Security>` that `::honig::__private::Call::map` applies. `None` is 401.
+/// `Option<::honig::PassedSecurity<value>>` to `Option<Security>` that `::honig::__private::Call::map` applies. `None` is 401.
 pub(crate) fn security_of(api: &Api, op: &Operation, m: &TokenStream) -> TokenStream {
     let variants = security_variants(api, op);
     let single = single_scheme(api, op).is_some();
@@ -229,7 +229,7 @@ pub(crate) fn security_of(api: &Api, op: &Operation, m: &TokenStream) -> TokenSt
         quote!(let passed = passed?;)
     };
     quote! {
-        |passed: Option<::honig::Passed<_>>| {
+        |passed: Option<::honig::PassedSecurity<_>>| {
             #take
             let mut values = passed.values.into_iter();
             match passed.alternative {

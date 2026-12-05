@@ -79,10 +79,10 @@ pub struct Granted<V, S> {
 /// The alternative of an operation's `security` that a request passed.
 ///
 /// Its index and the value of each of its schemes in its order. The generated code makes the `Security` of the
-/// operation of it. Layers find it in the request's extensions. It is absent for an anonymous request that an empty
+/// operation of it. A layer finds it with [`OperationRequest::security`](crate::OperationRequest::security). It is absent for an anonymous request that an empty
 /// alternative (`{}`) let in.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Passed<V> {
+pub struct PassedSecurity<V> {
     /// The index of the alternative in the operation's `security`.
     pub alternative: usize,
     /// What the `verify_` method of each scheme of the alternative found.

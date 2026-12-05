@@ -47,6 +47,8 @@ pub mod webhooks {
     }
     pub type Context = ::honig::Context<Operation>;
     pub type Rejection = ::honig::Rejection<Operation>;
+    /// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
+    pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
     impl<A: Api> ::honig::__private::Operations for Routes<A> {
         type Value = ();
         type Operation = Operation;
@@ -100,7 +102,11 @@ pub mod webhooks {
         fn call<'r>(
             &'r self,
             req: ::honig::Request,
-            call: ::honig::__private::Call<'r, Option<::honig::Passed<()>>, Operation>,
+            call: ::honig::__private::Call<
+                'r,
+                Option<::honig::PassedSecurity<()>>,
+                Operation,
+            >,
         ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
             Box::pin(async move {
                 let api = &*self.api;
@@ -137,7 +143,9 @@ pub mod webhooks {
         call: ::honig::__private::Call<
             '_,
             Option<
-                ::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>,
+                ::honig::PassedSecurity<
+                    <Routes<A> as ::honig::__private::Operations>::Value,
+                >,
             >,
             Operation,
         >,

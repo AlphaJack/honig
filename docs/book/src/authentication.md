@@ -74,7 +74,7 @@ An [operation layer](layers.md) runs after the server checked the credentials. I
 | Call | Returns |
 |---|---|
 | `api::server::credentials(&req)` | What the request presented: one `Credential` variant per scheme, such as `Credential::Bearer("secret")`. A `match` on it stops compiling when the description adds a scheme. |
-| `req.extensions().get::<api::Passed<api::server::SchemeValue<Shop>>>()` | What your `verify_` methods returned for the alternative that passed. `SchemeValue` is the generated enum of those values, and `Shop` is your type that implements `Api`. |
+| `req.verified()` | What your `verify_` methods returned for the alternative that passed, as the generated `SchemeValue` enum. `req.security()` adds which alternative of the operation's `security` passed: an `honig::PassedSecurity`. |
 
 [Limit the request rate](layers.md#limit-the-request-rate) uses the first form.
 
@@ -92,7 +92,7 @@ A session that your `Api` refuses gets `401`, so an invalid session never falls 
 {{#include ../../../examples/shop/src/public.rs:deals}}
 ```
 
-An operation layer sees it too: `api::Passed` is in the extensions of a request whose credentials passed, and absent for an anonymous one.
+An operation layer sees it too: `req.security()` is `None` for an anonymous request, and `req.verified()` is empty.
 
 ## Check scopes and roles
 

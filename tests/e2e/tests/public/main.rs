@@ -303,8 +303,11 @@ async fn a_refusal_names_the_trace_of_its_request() {
         req.headers_mut().insert("traceparent", parent);
         req
     };
-    let refuse = tower::filter::FilterLayer::new(|_: api::Request| {
-        Err::<api::Request, _>(api::ApiError::from(Problem::new(StatusCode::TOO_MANY_REQUESTS, "slow down")))
+    let refuse = tower::filter::FilterLayer::new(|_: api::OperationRequest<_>| {
+        Err::<api::OperationRequest<_>, _>(api::ApiError::from(Problem::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "slow down",
+        )))
     });
     let ((by_honig, by_layer), _) = wide_events::recorded(async {
         let by_honig = api::Server::new(shop())

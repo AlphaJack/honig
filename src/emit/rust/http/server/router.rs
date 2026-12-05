@@ -41,7 +41,7 @@ pub(crate) fn axum_paths(api: &Api) -> BTreeSet<String> {
 /// function of its own. One level of chunks and not a chain: nested futures would grow with the operation count and hit
 /// the layout depth limit of the compiler.
 pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
-    let sig = quote!(routed: ::honig::__private::Routed<'_>, call: ::honig::__private::Call<'_, Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>, Operation>);
+    let sig = quote!(routed: ::honig::__private::Routed<'_>, call: ::honig::__private::Call<'_, Option<::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>>, Operation>);
     // The future of each operation is boxed. So `dispatch` stays a small match. Otherwise it would be one state
     // machine that contains every operation (and your handler) inline. That is large in code and on the stack.
     let arm = |op: &&Operation| {
@@ -372,7 +372,12 @@ pub(crate) fn operations_impl(
     verify: &TokenStream,
     call: &TokenStream,
 ) -> TokenStream {
+    // Without `security` no `verify_` method returns a value, so the request depends on no `Api`.
+    let generic = (value.to_string() != quote!(()).to_string()).then(|| quote!(<A>));
     quote! {
+        /// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
+        pub type OperationRequest #generic = ::honig::OperationRequest<Operation, #value>;
+
         impl<A: Api> ::honig::__private::Operations for Routes<A> {
             type Value = #value;
             type Operation = Operation;
@@ -396,7 +401,7 @@ pub(crate) fn operations_impl(
             fn call<'r>(
                 &'r self,
                 req: ::honig::Request,
-                call: ::honig::__private::Call<'r, Option<::honig::Passed<#value>>, Operation>,
+                call: ::honig::__private::Call<'r, Option<::honig::PassedSecurity<#value>>, Operation>,
             ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
                 #call
             }

@@ -120,7 +120,7 @@ pub use reject::{Problem, ProblemError, ProblemSchema, Reason, Rejection};
 #[doc(hidden)]
 pub use server::auth::Verified;
 #[cfg(feature = "server")]
-pub use server::auth::{Basic, Granted, Passed};
+pub use server::auth::{Basic, Granted, PassedSecurity};
 #[cfg(feature = "server")]
 pub use server::conditional::CacheValidators;
 #[cfg(feature = "server")]
@@ -129,6 +129,8 @@ pub use server::event::Context;
 pub use server::event::{ClientAddr, peer};
 #[cfg(feature = "server")]
 pub use server::operation::Operation;
+#[cfg(feature = "server")]
+pub use server::operation_request::OperationRequest;
 #[cfg(feature = "server")]
 #[doc(hidden)]
 pub use server::service::Endpoint;

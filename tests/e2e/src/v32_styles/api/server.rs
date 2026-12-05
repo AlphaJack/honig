@@ -380,6 +380,8 @@ impl<A: Api> From<A> for Routes<A> {
         Self(std::sync::Arc::new(api))
     }
 }
+/// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
+pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> ::honig::__private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
@@ -425,7 +427,11 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call<'r>(
         &'r self,
         req: ::honig::Request,
-        call: ::honig::__private::Call<'r, Option<::honig::Passed<()>>, Operation>,
+        call: ::honig::__private::Call<
+            'r,
+            Option<::honig::PassedSecurity<()>>,
+            Operation,
+        >,
     ) -> ::honig::__private::BoxFuture<'r, ::honig::Response> {
         Box::pin(async move {
             let mut req = req;
@@ -452,7 +458,9 @@ async fn dispatch<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -494,7 +502,9 @@ async fn dispatch_0<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -532,7 +542,9 @@ async fn dispatch_1<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -555,7 +567,9 @@ async fn matrix_fs<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -596,7 +610,9 @@ async fn matrix_fa<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -644,7 +660,9 @@ async fn matrix_fo<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -692,7 +710,9 @@ async fn matrix_ta<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -740,7 +760,9 @@ async fn matrix_to<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -788,7 +810,9 @@ async fn label_fs<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -829,7 +853,9 @@ async fn label_fa<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -877,7 +903,9 @@ async fn label_fo<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -925,7 +953,9 @@ async fn label_ta<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -973,7 +1003,9 @@ async fn label_to<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1021,7 +1053,9 @@ async fn simple_fa<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1069,7 +1103,9 @@ async fn simple_fo<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1117,7 +1153,9 @@ async fn simple_ta<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1165,7 +1203,9 @@ async fn simple_to<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1213,7 +1253,9 @@ async fn form_fa<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1259,7 +1301,9 @@ async fn form_fo<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1305,7 +1349,9 @@ async fn form_ta<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1351,7 +1397,9 @@ async fn form_to<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1400,7 +1448,9 @@ async fn space_fa<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1446,7 +1496,9 @@ async fn space_fo<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1492,7 +1544,9 @@ async fn pipe_fa<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1538,7 +1592,9 @@ async fn pipe_fo<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1584,7 +1640,9 @@ async fn deep_o<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1630,7 +1688,9 @@ async fn header_fa<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1675,7 +1735,9 @@ async fn header_fo<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1720,7 +1782,9 @@ async fn header_ta<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1765,7 +1829,9 @@ async fn header_to<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1810,7 +1876,9 @@ async fn cookie_ta<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {
@@ -1856,7 +1924,9 @@ async fn cookie_to<A: Api>(
     routed: ::honig::__private::Routed<'_>,
     call: ::honig::__private::Call<
         '_,
-        Option<::honig::Passed<<Routes<A> as ::honig::__private::Operations>::Value>>,
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
         Operation,
     >,
 ) -> ::honig::Response {

@@ -25,7 +25,7 @@ async fn every_request_has_one_wide_event() {
 
 // ANCHOR: event-field
 /// A layer that adds the tenant of each request to its wide event. A handler does the same with the same line.
-fn record_tenant(req: api::Request) -> api::Request {
+fn record_tenant(req: api::OperationRequest<Shop>) -> api::OperationRequest<Shop> {
     let tenant = req.headers().get("x-tenant").and_then(|v| v.to_str().ok()).unwrap_or("none");
     tracing::info!(tenant);
     req
@@ -76,7 +76,7 @@ async fn a_request_continues_the_callers_trace() {
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
     let service = api::Server::new(Shop::default())
-        .operation_layer(tower::filter::FilterLayer::new(move |req: api::Request| {
+        .operation_layer(tower::filter::FilterLayer::new(move |req: api::OperationRequest<Shop>| {
             if let Ok(mut seen) = record.lock() {
                 *seen = Some(trace_id(&tracing::Span::current()));
             }
@@ -133,8 +133,11 @@ async fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
 /// The event records why the request was refused and the body of the error. A layer's 401 is `unauthorized`.
 #[tokio::test]
 async fn the_event_records_the_reason_and_the_body_of_a_refusal() {
-    let refusing = tower::filter::FilterLayer::new(|_: api::Request| {
-        Err::<api::Request, _>(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("expired session")))
+    let refusing = tower::filter::FilterLayer::new(|_: api::OperationRequest<Shop>| {
+        Err::<api::OperationRequest<Shop>, _>(api::ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            &types::Error::new("expired session"),
+        ))
     });
     let service = api::Server::new(Shop::default()).operation_layer(refusing).into_service();
     let client = api::Client::new("", service).unwrap().with_bearer("secret");
