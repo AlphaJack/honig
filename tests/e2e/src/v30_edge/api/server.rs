@@ -160,6 +160,7 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     ERROR_SCHEMA_0
 }
+impl ::honig::__private::Sealed for super::types::Problem {}
 impl ::honig::ErrorBody for super::types::Problem {}
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ListOrders), ("POST", Operation::CreateOrder)],

@@ -51,6 +51,7 @@ const fn error_schema(
 ) -> Option<&'static ::honig::ProblemSchema> {
     None
 }
+impl ::honig::__private::Sealed for super::types::Problem {}
 impl ::honig::ErrorBody for super::types::Problem {}
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::CreateShipment)],

@@ -244,7 +244,10 @@ fn error_bodies(api: &Api, space: &Space<'_>, twins: &std::collections::BTreeMap
     ids.into_iter()
         .map(|id| {
             let name = type_ident(&space.types.get(id).name);
-            quote!(impl ::honig::ErrorBody for super::types::#name {})
+            quote! {
+                impl ::honig::__private::Sealed for super::types::#name {}
+                impl ::honig::ErrorBody for super::types::#name {}
+            }
         })
         .collect()
 }
