@@ -457,10 +457,10 @@ fn guards(space: &Space<'_>, u: &Union, value: &TokenStream) -> Vec<Option<Token
             // serde lets a struct decode an array by position. So a branch of a known kind only sees values of
             // that kind.
             let kind = match space.kind_of(&v.ty) {
-                JsonKind::Object => Some(rtkind::K::Object.path()),
-                JsonKind::Array => Some(rtkind::K::Array.path()),
-                JsonKind::String => Some(rtkind::K::String.path()),
-                JsonKind::Bool => Some(rtkind::K::Bool.path()),
+                JsonKind::Object => Some(kind_path(JsonKind::Object)),
+                JsonKind::Array => Some(kind_path(JsonKind::Array)),
+                JsonKind::String => Some(kind_path(JsonKind::String)),
+                JsonKind::Bool => Some(kind_path(JsonKind::Bool)),
                 JsonKind::Null | JsonKind::Integer | JsonKind::Number | JsonKind::Any => None,
             }
             .map(|k| quote!(v.kind() == #k));
@@ -654,7 +654,6 @@ pub(super) fn counting(counts: bool) -> (TokenStream, TokenStream) {
 /// `Decimal`, an untyped value, an open union) is not checked, an integer may come as a number, and an optional or
 /// nullable field may be absent or `null`. `None` when there is nothing to check.
 pub(super) fn fits(space: &Space<'_>, t: &Ty, v: &TokenStream) -> Option<TokenStream> {
-    use rtkind::K;
     let Ty::Named(id) = t else { return None };
     let Kind::Struct(s) = &space.types.get(*id).kind else { return None };
     let checks: Vec<TokenStream> = s
@@ -663,21 +662,21 @@ pub(super) fn fits(space: &Space<'_>, t: &Ty, v: &TokenStream) -> Option<TokenSt
         .filter_map(|f| {
             let optional = space.types.nullable(&f.ty).is_some();
             let present = f.required && field_default(space, f).is_none() && !optional;
-            let mut kinds: Vec<K> = match space.kind_of(&f.ty) {
+            let mut kinds: Vec<JsonKind> = match space.kind_of(&f.ty) {
                 _ if reads_several_kinds(space, &f.ty, 0) => vec![],
                 JsonKind::Any => vec![],
-                JsonKind::Null => vec![K::Null],
-                JsonKind::Bool => vec![K::Bool],
-                JsonKind::Integer | JsonKind::Number => vec![K::Integer, K::Number],
-                JsonKind::String => vec![K::String],
-                JsonKind::Array => vec![K::Array],
-                JsonKind::Object => vec![K::Object],
+                JsonKind::Null => vec![JsonKind::Null],
+                JsonKind::Bool => vec![JsonKind::Bool],
+                JsonKind::Integer | JsonKind::Number => vec![JsonKind::Integer, JsonKind::Number],
+                JsonKind::String => vec![JsonKind::String],
+                JsonKind::Array => vec![JsonKind::Array],
+                JsonKind::Object => vec![JsonKind::Object],
             };
             if !kinds.is_empty() && (optional || !f.required) {
-                kinds.push(K::Null);
+                kinds.push(JsonKind::Null);
             }
             (present || !kinds.is_empty()).then(|| {
-                let (wire, kinds) = (lit(&f.wire), kinds.iter().map(|k| k.path()));
+                let (wire, kinds) = (lit(&f.wire), kinds.iter().map(|k| kind_path(*k)));
                 quote!((#wire, #present, &[#(#kinds),*]))
             })
         })
@@ -727,38 +726,37 @@ pub(super) fn reads_several_kinds(space: &Space<'_>, t: &Ty, depth: usize) -> bo
 }
 
 /// A variant of a union by kind: the JSON kinds that it takes, its name and its type.
-type KindArm<'u> = (Vec<rtkind::K>, String, &'u Ty);
+type KindArm<'u> = (Vec<JsonKind>, String, &'u Ty);
 
 /// Returns the variant that each JSON kind decodes as, the first variant of a kind taking it, and the kinds that no
 /// variant takes.
-fn kind_arms<'u>(space: &Space<'_>, u: &'u Union) -> (Vec<KindArm<'u>>, Vec<rtkind::K>) {
-    use rtkind::K;
+fn kind_arms<'u>(space: &Space<'_>, u: &'u Union) -> (Vec<KindArm<'u>>, Vec<JsonKind>) {
     let mut kinds: Vec<(JsonKind, String, &Ty)> =
         u.variants.iter().map(|v| (space.kind_of(&v.ty), pascal(&v.name), &v.ty)).collect();
     kinds.sort_by_key(|(k, ..)| *k);
     let has_integer = kinds.iter().any(|(k, ..)| *k == JsonKind::Integer);
-    let mut covered: Vec<K> = vec![];
+    let mut covered: Vec<JsonKind> = vec![];
     let mut arms = vec![];
     for (kind, name, vty) in kinds {
-        let ks: Vec<K> = match kind {
-            JsonKind::Null => vec![K::Null],
-            JsonKind::Bool => vec![K::Bool],
-            JsonKind::Integer => vec![K::Integer],
+        let ks: Vec<JsonKind> = match kind {
+            JsonKind::Null => vec![JsonKind::Null],
+            JsonKind::Bool => vec![JsonKind::Bool],
+            JsonKind::Integer => vec![JsonKind::Integer],
             // A number variant also accepts integers when no integer variant exists.
-            JsonKind::Number if has_integer => vec![K::Number],
-            JsonKind::Number => vec![K::Integer, K::Number],
-            JsonKind::String => vec![K::String],
-            JsonKind::Array => vec![K::Array],
-            JsonKind::Object => vec![K::Object],
-            JsonKind::Any => K::ALL.to_vec(),
+            JsonKind::Number if has_integer => vec![JsonKind::Number],
+            JsonKind::Number => vec![JsonKind::Integer, JsonKind::Number],
+            JsonKind::String => vec![JsonKind::String],
+            JsonKind::Array => vec![JsonKind::Array],
+            JsonKind::Object => vec![JsonKind::Object],
+            JsonKind::Any => JsonKind::VALUES.to_vec(),
         };
-        let fresh: Vec<K> = ks.into_iter().filter(|k| !covered.contains(k)).collect();
+        let fresh: Vec<JsonKind> = ks.into_iter().filter(|k| !covered.contains(k)).collect();
         if !fresh.is_empty() {
             covered.extend(&fresh);
             arms.push((fresh, name, vty));
         }
     }
-    let rest = K::ALL.iter().copied().filter(|k| !covered.contains(k)).collect();
+    let rest = JsonKind::VALUES.iter().copied().filter(|k| !covered.contains(k)).collect();
     (arms, rest)
 }
 
@@ -770,11 +768,11 @@ fn by_kind_macro(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union) -> Option
         return None;
     }
     let arms = arms.iter().map(|(ks, name, _)| {
-        let (ks, v) = (ks.iter().map(|k| k.name()), ident(name));
+        let (ks, v) = (ks.iter().map(|k| kind_name(*k)), ident(name));
         quote!(#(#ks)|* => #v)
     });
     let rest = (!rest.is_empty()).then(|| {
-        let ks = rest.iter().map(|k| k.name());
+        let ks = rest.iter().map(|k| kind_name(*k));
         let fallback = if has_other(u) { quote!(Other) } else { quote!(none) };
         quote!(; #(#ks)|* => #fallback)
     });
@@ -785,7 +783,7 @@ fn by_kind_macro(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union) -> Option
 pub(super) fn by_kind(space: &Space<'_>, u: &Union) -> TokenStream {
     let (kinds, rest) = kind_arms(space, u);
     let arms = kinds.iter().map(|(ks, name, vty)| {
-        let pats = ks.iter().map(|k| k.path());
+        let pats = ks.iter().map(|k| kind_path(*k));
         let c = if u.open {
             // An open union has a branch that accepts any value. A value of this kind that does not decode as the
             // variant, which checks its keywords, is that branch's: `Other` stores it.
@@ -801,7 +799,7 @@ pub(super) fn by_kind(space: &Space<'_>, u: &Union) -> TokenStream {
         };
         quote!(#(#pats)|* => #c,)
     });
-    let rest: Vec<TokenStream> = rest.iter().map(|k| k.path()).collect();
+    let rest: Vec<TokenStream> = rest.iter().map(|k| kind_path(*k)).collect();
     let none = no_variant(u);
     let other = (!rest.is_empty()).then(|| quote!(#(#rest)|* => #none,));
     quote! {
@@ -813,44 +811,15 @@ pub(super) fn by_kind(space: &Space<'_>, u: &Union) -> TokenStream {
 }
 
 /// The JSON kinds of `::honig::__private::Kind` as the emitter spells them.
-pub(super) mod rtkind {
-    use proc_macro2::TokenStream;
-    use quote::quote;
+/// Returns the variant of `::honig::__private::Kind` that stands for `k`.
+fn kind_name(k: JsonKind) -> proc_macro2::Ident {
+    quote::format_ident!("{k:?}")
+}
 
-    #[derive(Clone, Copy, PartialEq, Eq)]
-    pub(super) enum K {
-        Null,
-        Bool,
-        Integer,
-        Number,
-        String,
-        Array,
-        Object,
-    }
-
-    impl K {
-        pub(super) const ALL: [Self; 7] =
-            [Self::Null, Self::Bool, Self::Integer, Self::Number, Self::String, Self::Array, Self::Object];
-
-        /// The variant name of `::honig::__private::Kind`.
-        pub(super) fn name(self) -> proc_macro2::Ident {
-            let name = match self {
-                Self::Null => "Null",
-                Self::Bool => "Bool",
-                Self::Integer => "Integer",
-                Self::Number => "Number",
-                Self::String => "String",
-                Self::Array => "Array",
-                Self::Object => "Object",
-            };
-            quote::format_ident!("{name}")
-        }
-
-        pub(super) fn path(self) -> TokenStream {
-            let name = self.name();
-            quote!(::honig::__private::Kind::#name)
-        }
-    }
+/// Returns `::honig::__private::Kind::<k>`.
+fn kind_path(k: JsonKind) -> TokenStream {
+    let name = kind_name(k);
+    quote!(::honig::__private::Kind::#name)
 }
 
 /// Returns the message of a value that a closed enum does not list. It names the values that the enum lists, not the
@@ -882,7 +851,6 @@ fn idents(derives: &'static [&'static str]) -> impl Iterator<Item = proc_macro2:
 
 #[cfg(test)]
 mod tests {
-    use super::rtkind::K;
 
     /// The message of a closed enum quotes each value it lists.
     #[test]
@@ -894,7 +862,7 @@ mod tests {
     /// Each kind is the last segment of its path.
     #[test]
     fn a_kind_is_named_after_its_path() {
-        let names: Vec<String> = K::ALL.iter().map(|k| k.name().to_string()).collect();
+        let names: Vec<String> = super::JsonKind::VALUES.iter().map(|k| super::kind_name(*k).to_string()).collect();
         assert_eq!(names, ["Null", "Bool", "Integer", "Number", "String", "Array", "Object"]);
     }
 }

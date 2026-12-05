@@ -587,6 +587,10 @@ pub(crate) enum JsonKind {
 }
 
 impl JsonKind {
+    /// Every kind that a JSON value has: all but `Any`.
+    pub(crate) const VALUES: [Self; 7] =
+        [Self::Null, Self::Bool, Self::Integer, Self::Number, Self::String, Self::Array, Self::Object];
+
     /// Returns the `type` keyword of JSON Schema for this kind. `Any` has none.
     pub(crate) const fn keyword(self) -> Option<&'static str> {
         Some(match self {
