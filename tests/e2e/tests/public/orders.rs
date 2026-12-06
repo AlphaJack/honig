@@ -76,3 +76,23 @@ async fn the_feed_shows_the_status_changes_of_the_callers_orders_only() {
     let change = feed.next().await.unwrap().unwrap().data.0;
     assert_eq!((change.order_id, change.status), (0, types::OrderStatus::Shipped), "bob's change never reaches ann");
 }
+
+/// A shopper that falls further behind than the feed keeps gets the end of the body, not a silent gap.
+#[tokio::test]
+async fn a_feed_that_falls_behind_ends() {
+    let shop = Arc::new(shop());
+    let service = api::Server::new(Arc::clone(&shop)).into_service();
+    assert_eq!(service.handle(request("POST", "/checkout", ann(), Some(CART))).await.status(), 201);
+    let client = api::Client::new("", service).unwrap().with_session("s-ann");
+    let Ok(api::Streamed::Ok(feed)) = client.order_events().await else { panic!("the feed") };
+    let mut feed = feed.no_reconnect();
+    for _ in 0..70 {
+        shop.set_status(0, types::OrderStatus::Shipped).unwrap();
+    }
+    let drained = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        while let Some(change) = feed.next().await {
+            change.unwrap();
+        }
+    });
+    assert!(drained.await.is_ok(), "the feed ends");
+}
