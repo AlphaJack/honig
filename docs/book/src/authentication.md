@@ -126,7 +126,7 @@ A `verify_` method also receives the request, so it can use what a tower layer o
 
 ## Verify a signature over the body
 
-To verify a signature over the body, such as the one of a webhook, collect the body with `honig::read_body(&mut req).await` in a layer. The operation then decodes the same bytes:
+To verify a signature over the body, such as the one of a webhook, collect the body with `honig::read_body(&mut req).await` in a layer. The operation then decodes the same bytes. The signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than five minutes is refused as a replay:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:signed-body}}
@@ -136,9 +136,7 @@ To verify a signature over the body, such as the one of a webhook, collect the b
 {{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:read-body}}
 ```
 
-The length of the body stands in for a real HMAC here, to keep the example short.
-
-In a client, sign in the transport, where the request is final and includes the body. `reqwest-middleware` layers and tower layers can sign too.
+In a client, sign in the transport, where the request is final and includes the body. `sign` above is such a step. `reqwest-middleware` layers and tower layers can sign too.
 
 ## Verify a client certificate
 

@@ -57,6 +57,8 @@ reqwest-retry = "0.9"
 # The examples of the book verify a credential as a server must: one key in constant time, a table of keys by digest.
 subtle = "2"
 sha2 = "0.11"
+# The examples of the book sign webhooks with an HMAC.
+hmac = "0.13"
 http-cache-reqwest = { version = "=1.0.0-alpha.11", default-features = false, features = ["manager-moka", "url-standard", "reqwest-middleware"] }
 http = "1"
 # `tests/v32_uploads.rs` sends a body in frames.
