@@ -233,6 +233,23 @@ async fn the_shop_sends_each_change_to_its_feed() {
     }
 }
 
+/// A client that falls further behind than the feed keeps gets the end of the body, not a silent gap.
+#[tokio::test]
+async fn a_feed_that_falls_behind_ends() {
+    let client = shop();
+    let api::Streamed::Ok(stream) = client.stream_product_events().await.unwrap() else { panic!("no feed") };
+    let mut stream = stream.no_reconnect();
+    for _ in 0..70 {
+        added(&client).await;
+    }
+    let drained = tokio::time::timeout(Duration::from_secs(5), async {
+        while let Some(event) = stream.recv().await {
+            event.unwrap();
+        }
+    });
+    assert!(drained.await.is_ok(), "the feed ends");
+}
+
 // ANCHOR: server-url
 /// The URL of the first server in the description, with each variable at its default.
 fn described_url() -> Option<String> {
