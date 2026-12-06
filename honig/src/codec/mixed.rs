@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::multipart::{assemble, boundary_of, media_type, parts};
+use super::multipart::{Part, assemble, boundary_of, media_type, parts, positional_part, transfer_decode};
 use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::json::to_value;
 use crate::media::{json_type, media_essence};
@@ -87,24 +87,38 @@ fn mixed_decode_in<T: DeserializeOwned>(
         boundary_of(content_type).ok_or_else(|| decode_err(status, body, "multipart body without boundary"))?;
     let mut items = vec![];
     for part in parts(body, &boundary, false).map_err(|e| decode_err(status, body, e))? {
-        let ct = part.header("content-type").map_or_else(|| "text/plain".to_owned(), |v| v.trim().to_ascii_lowercase());
-        let data = &part.data[..];
-        let value = if json_type(&ct) {
-            serde_json::from_slice(data).map_err(|e| decode_err(status, body, format!("a JSON part: {e}")))?
-        } else {
-            // A binary part is never text: no UTF-8 pass over its bytes.
-            match ct.starts_with("text/").then(|| utf8(data)).flatten() {
-                Some(text) => Value::String(text.to_owned()),
-                None => Value::String(raw_mark(&part.data, None, Some(ct.as_str()))),
-            }
-        };
-        items.push(value);
+        items.push(item(status, body, &part)?);
     }
     if let Some(n) = prefix {
         let rest = items.split_off(n.min(items.len()));
         items.push(Value::Array(rest));
     }
     raw_parts(|| T::deserialize(Coerce(Value::Array(items)))).map_err(|e| decode_err(status, body, e))
+}
+
+/// Decodes one part of a positional multipart body, headers included, as [`mixed_decode`] decodes each part.
+pub(crate) fn mixed_part_decode<T: DeserializeOwned>(status: Option<u16>, chunk: &[u8]) -> Result<T, ClientError> {
+    raw_parts(|| {
+        let mut part = positional_part(chunk).map_err(|e| decode_err(status, chunk, e))?;
+        transfer_decode(&mut part).map_err(|e| decode_err(status, chunk, e))?;
+        let value = item(status, chunk, &part)?;
+        T::deserialize(Coerce(value)).map_err(|e| decode_err(status, chunk, e))
+    })
+}
+
+/// Returns `part` of `body` as the value of an item: JSON, text or raw bytes by its `Content-Type`.
+fn item(status: Option<u16>, body: &[u8], part: &Part) -> Result<Value, ClientError> {
+    let ct = part.header("content-type").map_or_else(|| "text/plain".to_owned(), |v| v.trim().to_ascii_lowercase());
+    let data = &part.data[..];
+    Ok(if json_type(&ct) {
+        serde_json::from_slice(data).map_err(|e| decode_err(status, body, format!("a JSON part: {e}")))?
+    } else {
+        // A binary part is never text: no UTF-8 pass over its bytes.
+        match ct.starts_with("text/").then(|| utf8(data)).flatten() {
+            Some(text) => Value::String(text.to_owned()),
+            None => Value::String(raw_mark(&part.data, None, Some(ct.as_str()))),
+        }
+    })
 }
 
 #[cfg(test)]
