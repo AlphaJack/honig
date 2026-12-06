@@ -366,7 +366,7 @@ pub(super) fn parts(body: &[u8], boundary: &str, form: bool) -> Result<Vec<Part>
 
 /// Returns the bytes of a part sent with `Content-Transfer-Encoding: base64` or `quoted-printable`, decoded. In 3.2
 /// `contentEncoding` on a multipart field means that header. `7bit`, `8bit` and `binary` are as sent.
-fn transfer_decode(part: &mut Part) -> Result<(), String> {
+pub(super) fn transfer_decode(part: &mut Part) -> Result<(), String> {
     let Some(cte) = part.header("content-transfer-encoding").map(|v| v.trim().to_ascii_lowercase()) else {
         return Ok(());
     };
@@ -421,27 +421,32 @@ fn positional_parts(body: &[u8], boundary: &str) -> Result<Vec<Part>, String> {
         // The line ending after the boundary. Then the one that belongs to the next delimiter.
         let chunk = chunk.strip_prefix(b"\r\n").unwrap_or(chunk);
         let chunk = chunk.strip_suffix(b"\r\n").unwrap_or(chunk);
-        let (head, data) = match chunk.strip_prefix(b"\r\n") {
-            Some(data) => (&b""[..], data),
-            None => match memchr::memmem::find(chunk, b"\r\n\r\n") {
-                Some(end) => {
-                    (chunk.get(..end).unwrap_or_default(), chunk.get(end + "\r\n\r\n".len()..).unwrap_or_default())
-                }
-                None => (chunk, &b""[..]),
-            },
-        };
-        let headers: Vec<(String, String)> = std::str::from_utf8(head)
-            .map_err(|e| format!("the headers of a part are not UTF-8: {e}"))?
-            .lines()
-            .filter_map(|l| l.split_once(':'))
-            .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_owned()))
-            .collect();
-        let disposition = headers.iter().find(|(k, _)| k == "content-disposition").map(|(_, v)| v.as_str());
-        let param = |key: &str| disposition.and_then(|d| parameter(d, key)).map(|n| unquote(n.trim_matches('"')));
-        let (name, filename) = (param("name="), param("filename="));
-        out.push(Part { headers, name, filename, data: Bytes::copy_from_slice(data) });
+        out.push(positional_part(chunk)?);
     }
     Ok(out)
+}
+
+/// Returns the part of `chunk`: its headers, a blank line and its bytes, or its bytes alone after a blank line.
+pub(super) fn positional_part(chunk: &[u8]) -> Result<Part, String> {
+    let (head, data) = match chunk.strip_prefix(b"\r\n") {
+        Some(data) => (&b""[..], data),
+        None => match memchr::memmem::find(chunk, b"\r\n\r\n") {
+            Some(end) => {
+                (chunk.get(..end).unwrap_or_default(), chunk.get(end + "\r\n\r\n".len()..).unwrap_or_default())
+            }
+            None => (chunk, &b""[..]),
+        },
+    };
+    let headers: Vec<(String, String)> = std::str::from_utf8(head)
+        .map_err(|e| format!("the headers of a part are not UTF-8: {e}"))?
+        .lines()
+        .filter_map(|l| l.split_once(':'))
+        .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_owned()))
+        .collect();
+    let disposition = headers.iter().find(|(k, _)| k == "content-disposition").map(|(_, v)| v.as_str());
+    let param = |key: &str| disposition.and_then(|d| parameter(d, key)).map(|n| unquote(n.trim_matches('"')));
+    let (name, filename) = (param("name="), param("filename="));
+    Ok(Part { headers, name, filename, data: Bytes::copy_from_slice(data) })
 }
 
 /// Returns the parts of a `multipart/form-data` body. `multer` parses them from a body already in memory.
