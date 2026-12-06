@@ -941,22 +941,13 @@ type ReadItem<T> = fn(&Record<'_>) -> Result<T, ClientError>;
 pub(crate) struct Record<'a> {
     status: Option<u16>,
     framing: Framing,
-    /// `Framing::Multipart`: the boundary of the body.
-    #[cfg(feature = "multipart")]
-    boundary: &'a str,
     bytes: &'a [u8],
 }
 
 impl<'a> Record<'a> {
-    /// Returns a record with no boundary: one that is not a multipart part.
+    /// Returns the record of `bytes`.
     const fn new(status: Option<u16>, framing: Framing, bytes: &'a [u8]) -> Self {
-        Self {
-            status,
-            framing,
-            #[cfg(feature = "multipart")]
-            boundary: "",
-            bytes,
-        }
+        Self { status, framing, bytes }
     }
 }
 
@@ -967,17 +958,7 @@ fn decode<U: DeserializeOwned>(record: &Record<'_>) -> Result<U, ClientError> {
         Framing::JsonLines | Framing::JsonSeq => crate::codec::json_record(status, bytes),
         Framing::Sse => sse_item(status, &String::from_utf8_lossy(bytes)),
         #[cfg(feature = "multipart")]
-        Framing::Multipart => {
-            // One part decoded as a one-part body would be. Headers, raw bytes and media types are as in a whole
-            // body.
-            let b = record.boundary;
-            let mut one = format!("--{b}\r\n").into_bytes();
-            one.extend_from_slice(bytes);
-            one.extend_from_slice(format!("\r\n--{b}--\r\n").as_bytes());
-            let ct = format!("multipart/mixed; boundary={b}");
-            let items: Vec<U> = crate::codec::mixed_decode(status, &ct, &one, None)?;
-            items.into_iter().next().ok_or_else(|| decode_err(status, bytes, "an empty part"))
-        }
+        Framing::Multipart => crate::codec::mixed_part_decode(status, bytes),
     }
 }
 
@@ -1222,13 +1203,7 @@ impl<T: DeserializeOwned> Decoder<T> {
 
     /// Returns the record at `bytes` with what decoding it needs.
     fn record<'a>(&'a self, bytes: &'a [u8]) -> Record<'a> {
-        match &self.state {
-            #[cfg(feature = "multipart")]
-            State::Multipart { boundary, .. } => {
-                Record { status: self.status, framing: Framing::Multipart, boundary, bytes }
-            }
-            state => Record::new(self.status, state.framing(), bytes),
-        }
+        Record::new(self.status, self.state.framing(), bytes)
     }
 
     /// Returns the next whole part with its headers and body between two delimiter lines. The preamble before the first
