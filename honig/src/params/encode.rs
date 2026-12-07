@@ -1,11 +1,14 @@
 //! Writing a parameter value in its style: path, query, header and cookie.
 
+use std::borrow::Cow;
+
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{Enc, Style, pct, pct_path};
+use super::{Enc, Style, pct, pct_path, push_pct, push_pct_path};
 use crate::auth::add_cookie;
-use crate::scalar::{scalar, scalar_text};
+use crate::scalar::{scalar_ref, scalar_text};
+use crate::text::push_all;
 use crate::{ClientError, Request, json::to_value};
 
 /// Encodes a path parameter. Returns the percent-encoded segment text.
@@ -96,13 +99,14 @@ const COOKIE_RAW: &[char] = &[';', ',', ' '];
 /// Fails when a text in `v` holds a character of `separators`: an item or a key that holds the character that its style
 /// splits on would arrive as two. A scalar that is not text, and a list or object of such, hold none.
 fn reject_separator(v: &Value, separators: &[char], name: &str) -> Result<(), ClientError> {
-    let texts: Vec<String> = match v {
-        Value::Array(a) => a.iter().map(scalar).collect(),
-        Value::Object(o) => o.iter().flat_map(|(k, x)| [k.clone(), scalar(x)]).collect(),
-        Value::String(s) => vec![s.clone()],
-        Value::Null | Value::Bool(_) | Value::Number(_) => vec![],
+    let holds = |t: &Cow<'_, str>| t.contains(separators);
+    let found = match v {
+        Value::Array(a) => a.iter().map(scalar_ref).find(holds),
+        Value::Object(o) => o.iter().flat_map(|(k, x)| [Cow::Borrowed(k.as_str()), scalar_ref(x)]).find(holds),
+        Value::String(s) => Some(Cow::Borrowed(s.as_str())).filter(holds),
+        Value::Null | Value::Bool(_) | Value::Number(_) => None,
     };
-    match texts.iter().find(|t| t.contains(separators)) {
+    match found {
         Some(t) => Err(ClientError::Encode(format!(
             "`{name}`: `{t}` holds a character that separates the items of its style, so it would arrive as several"
         ))),
@@ -130,150 +134,165 @@ pub(crate) fn ordered<'a>(o: &'a Map<String, Value>, order: &[String]) -> Vec<(&
     out
 }
 
-/// Encodes exploded object members as `<prefix>key=value` each. Label is `.k=v.k2=v2`. Matrix is `;k=v;k2=v2`.
-fn pairs(prefix: &str, members: Vec<(&String, &Value)>, e: &dyn Fn(&str) -> String) -> String {
-    let mut out = String::new();
-    for (k, x) in members {
-        crate::text::push_all(&mut out, &[prefix, &e(k), "=", &e(&scalar(x))]);
+/// Writes text into a parameter value: percent-encoded, or as it is.
+type Write<'a> = &'a dyn Fn(&mut String, &str);
+
+/// Writes `items` separated by `sep`.
+fn push_items(out: &mut String, items: &[Value], sep: &str, e: Write<'_>) {
+    for (i, x) in items.iter().enumerate() {
+        if i > 0 {
+            out.push_str(sep);
+        }
+        e(out, &scalar_ref(x));
     }
-    out
+}
+
+/// Writes `members` separated by `sep`, each key joined to its value by `between`.
+fn push_members(out: &mut String, members: &[(&String, &Value)], between: &str, sep: &str, e: Write<'_>) {
+    for (i, (k, x)) in members.iter().enumerate() {
+        if i > 0 {
+            out.push_str(sep);
+        }
+        e(out, k);
+        out.push_str(between);
+        e(out, &scalar_ref(x));
+    }
+}
+
+/// Writes exploded object members as `<prefix>key=value` each. Label is `.k=v.k2=v2`. Matrix is `;k=v;k2=v2`.
+fn pairs(out: &mut String, prefix: &str, members: &[(&String, &Value)], e: Write<'_>) {
+    for (k, x) in members {
+        out.push_str(prefix);
+        e(out, k);
+        out.push('=');
+        e(out, &scalar_ref(x));
+    }
 }
 
 fn encode_path_value(name: &str, v: &Value, enc: Enc, order: &[String]) -> String {
     let Enc { style, explode, allow_reserved } = enc;
-    let e = |s: &str| pct_path(s, allow_reserved);
+    let e = |out: &mut String, s: &str| push_pct_path(out, s, allow_reserved);
+    let mut out = String::new();
     match (style, v) {
         // An undefined value expands to nothing with no prefix (3.2.1 Style
         // Examples after RFC 6570 section 2.3). It is not `.` or `;name=`.
-        (Style::Label | Style::Matrix, Value::Null) => String::new(),
+        (Style::Label | Style::Matrix, Value::Null) => {}
         (Style::Label, Value::Array(a)) => {
-            let sep = if explode { "." } else { "," };
-            format!(".{}", a.iter().map(|x| e(&scalar(x))).collect::<Vec<_>>().join(sep))
+            out.push('.');
+            push_items(&mut out, a, if explode { "." } else { "," }, &e);
         }
-        (Style::Label, Value::Object(o)) => {
-            if explode {
-                pairs(".", ordered(o, order), &e)
-            } else {
-                format!(
-                    ".{}",
-                    ordered(o, order)
-                        .into_iter()
-                        .flat_map(|(k, x)| key_and_value(&e, k, x))
-                        .collect::<Vec<_>>()
-                        .join(",")
-                )
-            }
+        (Style::Label, Value::Object(o)) if explode => pairs(&mut out, ".", &ordered(o, order), &e),
+        (Style::Label, x) => {
+            out.push('.');
+            simple(&mut out, x, false, &e, order);
         }
-        (Style::Label, x) => format!(".{}", e(&scalar(x))),
         // A Swagger 2.0 `collectionFormat` of a path array: its separator, encoded.
         (Style::SpaceDelimited | Style::PipeDelimited | Style::TabDelimited, Value::Array(a)) => {
-            a.iter().map(|x| e(&scalar(x))).collect::<Vec<_>>().join(style.delimiter().unwrap_or(","))
+            push_items(&mut out, a, style.delimiter().unwrap_or(","), &e);
         }
-        (Style::Matrix, Value::Array(a)) => {
-            if explode {
-                let mut out = String::new();
-                for x in a {
-                    crate::text::push_all(&mut out, &[";", name, "=", &e(&scalar(x))]);
-                }
-                out
-            } else {
-                format!(";{name}={}", a.iter().map(|x| e(&scalar(x))).collect::<Vec<_>>().join(","))
+        (Style::Matrix, Value::Array(a)) if explode => {
+            for x in a {
+                push_all(&mut out, &[";", name, "="]);
+                e(&mut out, &scalar_ref(x));
             }
         }
-        (Style::Matrix, Value::Object(o)) => {
-            if explode {
-                pairs(";", ordered(o, order), &e)
-            } else {
-                format!(
-                    ";{name}={}",
-                    ordered(o, order)
-                        .into_iter()
-                        .flat_map(|(k, x)| key_and_value(&e, k, x))
-                        .collect::<Vec<_>>()
-                        .join(",")
-                )
-            }
+        (Style::Matrix, Value::Object(o)) if explode => pairs(&mut out, ";", &ordered(o, order), &e),
+        (Style::Matrix, x) => {
+            push_all(&mut out, &[";", name, "="]);
+            simple(&mut out, x, false, &e, order);
         }
-        (Style::Matrix, x) => format!(";{name}={}", e(&scalar(x))),
-        (_, x) => simple(x, explode, &e, order),
+        (_, x) => simple(&mut out, x, explode, &e, order),
     }
+    out
 }
 
-/// Returns `key=value` with each encoded by `e`.
-fn assignment(e: &dyn Fn(&str) -> String, key: &str, value: &Value) -> String {
-    format!("{}={}", e(key), e(&scalar(value)))
-}
-
-/// Returns a key and its value with each encoded by `e`. They join with the other members.
-fn key_and_value(e: &dyn Fn(&str) -> String, key: &str, value: &Value) -> [String; 2] {
-    [e(key), e(&scalar(value))]
-}
-
-fn simple(v: &Value, explode: bool, e: &dyn Fn(&str) -> String, order: &[String]) -> String {
+/// Writes `v` in the `simple` style: items and members joined with commas.
+fn simple(out: &mut String, v: &Value, explode: bool, e: Write<'_>, order: &[String]) {
     match v {
-        Value::Array(a) => a.iter().map(|x| e(&scalar(x))).collect::<Vec<_>>().join(","),
-        Value::Object(o) => {
-            if explode {
-                ordered(o, order).into_iter().map(|(k, x)| assignment(&e, k, x)).collect::<Vec<_>>().join(",")
-            } else {
-                ordered(o, order).into_iter().flat_map(|(k, x)| key_and_value(&e, k, x)).collect::<Vec<_>>().join(",")
-            }
-        }
-        x @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_)) => e(&scalar(x)),
+        Value::Array(a) => push_items(out, a, ",", e),
+        Value::Object(o) => push_members(out, &ordered(o, order), if explode { "=" } else { "," }, ",", e),
+        x @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_)) => e(out, &scalar_ref(x)),
     }
 }
 
 fn encode_header_value(v: &Value, enc: Enc, order: &[String]) -> Option<String> {
+    let as_is = |out: &mut String, s: &str| out.push_str(s);
+    let mut out = String::new();
     match v {
-        Value::Null => None,
+        Value::Null => return None,
         Value::Array(a) if enc.style.delimiter().is_some() => {
-            Some(a.iter().map(scalar).collect::<Vec<_>>().join(&enc.style.header_separator().to_string()))
+            push_items(&mut out, a, &enc.style.header_separator().to_string(), &as_is);
         }
         Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) | Value::Object(_) => {
-            Some(simple(v, enc.explode, &|s: &str| s.to_owned(), order))
+            simple(&mut out, v, enc.explode, &as_is, order);
         }
     }
+    Some(out)
 }
 
 pub(crate) fn encode_query_value(out: &mut Vec<String>, name: &str, v: &Value, enc: Enc, order: &[String]) {
     let Enc { style, explode, allow_reserved } = enc;
-    let e = |s: &str| pct(s, allow_reserved);
-    let n = pct(name, false);
+    let e = |out: &mut String, s: &str| push_pct(out, s, allow_reserved);
+    let key = pct(name, false);
+    let start = || {
+        let mut pair = String::with_capacity(key.len() + 1);
+        push_all(&mut pair, &[&key, "="]);
+        pair
+    };
     match (style, v) {
         (_, Value::Null) => {}
-        (Style::DeepObject, Value::Object(_)) => deep(out, &n, v, &e, order),
-        (_, Value::Array(a)) => {
-            if let Some(sep) = style.delimiter() {
-                out.push(format!("{n}={}", a.iter().map(|x| e(&scalar(x))).collect::<Vec<_>>().join(sep)));
-            } else if explode {
-                out.extend(a.iter().map(|x| format!("{n}={}", e(&scalar(x)))));
-            } else {
-                out.push(format!("{n}={}", a.iter().map(|x| e(&scalar(x))).collect::<Vec<_>>().join(",")));
+        (Style::DeepObject, Value::Object(_)) => deep(out, &key, v, &e, order),
+        (_, Value::Array(a)) if explode && style.delimiter().is_none() => {
+            for x in a {
+                let mut pair = start();
+                e(&mut pair, &scalar_ref(x));
+                out.push(pair);
             }
+        }
+        (_, Value::Array(a)) => {
+            let mut pair = start();
+            push_items(&mut pair, a, style.delimiter().unwrap_or(","), &e);
+            out.push(pair);
         }
         // Delimited objects join keys and values with the delimiter of their arrays: `color=R%20100%20G%20200`
         // (3.2 section 4.12.6). Other exploded objects send a pair per key. The rest join with commas.
         (_, Value::Object(o)) => {
-            let pairs = ordered(o, order).into_iter().filter(|(_, x)| !x.is_null());
-            let sep = style.delimiter();
-            if explode && sep.is_none() {
-                out.extend(pairs.map(|(k, x)| assignment(&e, k, x)));
-            } else {
-                let joined = pairs.flat_map(|(k, x)| key_and_value(&e, k, x)).collect::<Vec<_>>();
-                out.push(format!("{n}={}", joined.join(sep.unwrap_or(","))));
+            let members = ordered(o, order);
+            match style.delimiter() {
+                None if explode => {
+                    for (k, x) in members {
+                        let mut pair = String::new();
+                        e(&mut pair, k);
+                        pair.push('=');
+                        e(&mut pair, &scalar_ref(x));
+                        out.push(pair);
+                    }
+                }
+                sep => {
+                    let sep = sep.unwrap_or(",");
+                    let mut pair = start();
+                    push_members(&mut pair, &members, sep, sep, &e);
+                    out.push(pair);
+                }
             }
         }
         (_, x) => {
-            out.push(format!("{n}={}", e(&scalar(x))));
+            let mut pair = start();
+            e(&mut pair, &scalar_ref(x));
+            out.push(pair);
         }
     }
 }
 
-fn deep(out: &mut Vec<String>, prefix: &str, v: &Value, e: &dyn Fn(&str) -> String, order: &[String]) {
+fn deep(out: &mut Vec<String>, prefix: &str, v: &Value, e: Write<'_>, order: &[String]) {
     match v {
         Value::Object(o) => {
             for (k, x) in ordered(o, order) {
-                deep(out, &format!("{prefix}%5B{}%5D", pct(k, false)), x, e, &[]);
+                let mut nested = String::new();
+                push_all(&mut nested, &[prefix, "%5B"]);
+                push_pct(&mut nested, k, false);
+                nested.push_str("%5D");
+                deep(out, &nested, x, e, &[]);
             }
         }
         Value::Array(a) => {
@@ -283,7 +302,10 @@ fn deep(out: &mut Vec<String>, prefix: &str, v: &Value, e: &dyn Fn(&str) -> Stri
         }
         Value::Null => {}
         x @ (Value::Bool(_) | Value::Number(_) | Value::String(_)) => {
-            out.push(format!("{prefix}={}", e(&scalar(x))));
+            let mut pair = String::new();
+            push_all(&mut pair, &[prefix, "="]);
+            e(&mut pair, &scalar_ref(x));
+            out.push(pair);
         }
     }
 }
@@ -291,17 +313,32 @@ fn deep(out: &mut Vec<String>, prefix: &str, v: &Value, e: &dyn Fn(&str) -> Stri
 fn encode_cookie_value(out: &mut Vec<String>, name: &str, v: &Value, enc: Enc, order: &[String]) {
     let Enc { style, explode, .. } = enc;
     let raw = style == Style::Cookie;
-    let e = |s: &str| if raw { s.to_owned() } else { pct(s, false) };
+    let e = |out: &mut String, s: &str| if raw { out.push_str(s) } else { push_pct(out, s, false) };
+    let start = |key: &str| {
+        let mut pair = String::new();
+        push_all(&mut pair, &[key, "="]);
+        pair
+    };
     match v {
         Value::Null => {}
         Value::Array(a) if explode => {
-            out.extend(a.iter().map(|x| format!("{name}={}", e(&scalar(x)))));
+            for x in a {
+                let mut pair = start(name);
+                e(&mut pair, &scalar_ref(x));
+                out.push(pair);
+            }
         }
         Value::Object(o) if explode => {
-            out.extend(ordered(o, order).into_iter().map(|(k, x)| format!("{k}={}", e(&scalar(x)))));
+            for (k, x) in ordered(o, order) {
+                let mut pair = start(k);
+                e(&mut pair, &scalar_ref(x));
+                out.push(pair);
+            }
         }
         x @ (Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) | Value::Object(_)) => {
-            out.push(format!("{name}={}", simple(x, false, &e, order)));
+            let mut pair = start(name);
+            simple(&mut pair, x, false, &e, order);
+            out.push(pair);
         }
     }
 }
