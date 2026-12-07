@@ -8,13 +8,6 @@ use std::time::{Duration, Instant};
 #[global_allocator]
 static GLOBAL: bench_support::counting::Counting = bench_support::counting::Counting;
 
-/// Pairs of rounds, one of each side in turn. The median ratio of a pair counts: a stall moves it least.
-const ROUNDS: usize = 15;
-/// About how long one round of one side lasts.
-const ROUND: Duration = Duration::from_millis(4);
-/// Measurements of a path before it fails.
-const ATTEMPTS: usize = 3;
-
 fn main() -> std::process::ExitCode {
     let started = Instant::now();
     let runtime = cost::runtime();
@@ -27,19 +20,7 @@ fn main() -> std::process::ExitCode {
             let max = path.max_time[at];
             let measured = runtime.block_on(async {
                 cost::same_answer(&generated, &baseline, &path).await?;
-                // A shared CI runner stalls now and then. A path over its limit is measured again. A real slowdown
-                // fails every attempt and a stall does not.
-                let mut best = cost::times(&generated, &baseline, &path, ROUNDS, ROUND).await;
-                for _ in 1..ATTEMPTS {
-                    if best.ratio <= max {
-                        break;
-                    }
-                    let again = cost::times(&generated, &baseline, &path, ROUNDS, ROUND).await;
-                    if again.ratio < best.ratio {
-                        best = again;
-                    }
-                }
-                Ok::<_, String>(best)
+                Ok::<_, String>(cost::times(&generated, &baseline, &path, max).await)
             });
             let timing = match measured {
                 Ok(timing) => timing,

@@ -1,9 +1,9 @@
 //! The cost of a roundtrip: business code calls a client, the request crosses a server to its handler and the answer
 //! comes back decoded into a value.
 //!
-//! The generated client over the generated server (`head`) against a hand-rolled
-//! client over the hand-rolled baseline (`base`). Each client sends through the axum router of its server, in the
-//! process: no socket adds noise. The values that the clients send are built once, before any call, as business code
+//! The generated client (`head`) against a hand-rolled client over the hand-rolled baseline (`base`). The generated
+//! client sends to the generated server or to the baseline: see [`Server`]. Each client sends through an axum router,
+//! in the process: no socket adds noise. The values that the clients send are built once, before any call, as business code
 //! keeps them.
 
 use axum::Router;
@@ -96,18 +96,27 @@ const fn trip(kind: Kind, (max_allocs, max_time): (f64, [f64; crate::BENCH_SIZES
 
 /// Every kind of roundtrip: the kinds of path of `cost::paths`.
 pub const TRIPS: [Trip; 9] = [
-    trip(Kind::Upload, (1.2, [2.55, 2.5, 2.55, 2.55])),
-    trip(Kind::MultipartB64, (1.9, [2.05, 1.0, 0.35, 0.6])),
-    trip(Kind::Download, (1.35, [2.95, 2.85, 2.35, 0.95])),
-    trip(Kind::JsonGet, (1.2, [2.1, 1.3, 1.05, 1.05])),
-    trip(Kind::JsonPut, (1.2, [1.85, 1.1, 0.85, 0.75])),
-    trip(Kind::Sse, (1.35, [1.75, 1.3, 1.1, 1.1])),
-    trip(Kind::Jsonl, (1.05, [2.15, 1.45, 1.35, 1.05])),
-    trip(Kind::Xml, (0.7, [1.15, 0.95, 0.9, 0.85])),
-    trip(Kind::Form, (1.5, [2.45, 2.45, 2.5, 2.45])),
+    trip(Kind::Upload, (1.2, [1.75, 1.75, 1.7, 1.75])),
+    trip(Kind::MultipartB64, (1.9, [1.9, 1.35, 1.05, 0.9])),
+    trip(Kind::Download, (1.35, [1.85, 1.75, 1.55, 0.95])),
+    trip(Kind::JsonGet, (1.2, [1.6, 1.2, 1.1, 1.1])),
+    trip(Kind::JsonPut, (1.2, [1.45, 1.2, 1.05, 1.05])),
+    trip(Kind::Sse, (1.35, [1.75, 1.7, 1.75, 1.75])),
+    trip(Kind::Jsonl, (1.05, [1.7, 1.75, 1.8, 1.8])),
+    trip(Kind::Xml, (0.7, [1.15, 1.1, 1.05, 1.05])),
+    trip(Kind::Form, (1.5, [1.7, 1.7, 1.7, 1.7])),
 ];
 
-/// The generated clients, each over the generated router under the prefix of its fixture.
+/// The server that the generated client sends to.
+#[derive(Debug, Clone, Copy)]
+pub enum Server {
+    /// The generated server: a roundtrip of generated code from end to end.
+    Generated,
+    /// The baseline that the hand-rolled client sends to too: only the clients differ.
+    Baseline,
+}
+
+/// The generated clients, each over a router under the prefix of its fixture.
 pub struct Head {
     up: up::api::Client,
     mp: mp::api::Client,
@@ -167,14 +176,18 @@ fn parcels(size: usize) -> impl Iterator<Item = (String, i64)> {
     (0..(size / cost::PARCEL).max(1)).map(|i| (format!("Parcel {i}"), 1900 + i64::try_from(i % 100).unwrap_or(0)))
 }
 
-/// Both clients with [`cost::SIZE`] set to `size`.
+/// Both clients with [`cost::SIZE`] set to `size`, the generated one sending to `server`.
 ///
 /// # Panics
 ///
 /// When a client or a value that it sends cannot be built.
-pub fn at(size: usize) -> (Head, Base) {
+pub fn at(size: usize, server: Server) -> (Head, Base) {
     let (generated, baseline) = cost::at(size);
-    let over = || TowerTransport::new(generated.clone());
+    let router = match server {
+        Server::Generated => generated,
+        Server::Baseline => baseline.clone(),
+    };
+    let over = || TowerTransport::new(router.clone());
     let raw = cost::upload_body(size);
     let shipment = xml::api::types::Shipment::new(
         1,
