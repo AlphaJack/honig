@@ -35,14 +35,54 @@ pub fn check_query(q: &str) -> Result<(), crate::Reason> {
 /// Decoded query pairs. They are borrowed from the target unless decoding changed them.
 pub type Query<'a> = [(Cow<'a, str>, Cow<'a, str>)];
 
-/// Returns the trimmed (name, value) pairs of a `Cookie` header.
+/// Returns the trimmed (name, value) pairs of a `Cookie` header (RFC 6265 section 4.2.1). A piece without `=` or
+/// without a name is skipped. Quotes stay in the value.
 #[cfg(feature = "cookie")]
 pub(crate) fn cookie_pairs(header: &str) -> impl Iterator<Item = (&str, &str)> {
-    cookie::Cookie::split_parse(header).filter_map(Result::ok).filter_map(|c| c.name_raw().zip(c.value_raw()))
+    header.split(';').filter_map(|pair| {
+        let (name, value) = pair.split_once('=')?;
+        let name = name.trim();
+        (!name.is_empty()).then(|| (name, value.trim()))
+    })
 }
 
 /// Parses a `Cookie` header into (name, value) pairs.
 #[cfg(feature = "cookie")]
 pub fn parse_cookies(header: &str) -> Vec<(String, String)> {
     cookie_pairs(header).map(|(k, v)| (k.to_owned(), v.to_owned())).collect()
+}
+
+#[cfg(all(test, feature = "cookie"))]
+mod tests {
+    use super::*;
+
+    /// The cases of `cookie::Cookie::split_parse`, which this replaces.
+    #[test]
+    fn cookie_pairs_are_trimmed_and_need_a_name() {
+        let cases: [(&str, &[(&str, &str)]); 20] = [
+            ("", &[]),
+            (";;", &[]),
+            ("name=value", &[("name", "value")]),
+            ("a=%20", &[("a", "%20")]),
+            ("a=d#$%^&*()_", &[("a", "d#$%^&*()_")]),
+            ("  name=value  ", &[("name", "value")]),
+            ("name=value;;other=key", &[("name", "value"), ("other", "key")]),
+            ("name=value ;  ; other=key;; ", &[("name", "value"), ("other", "key")]),
+            (";a=1 ;  ; b= ", &[("a", "1"), ("b", "")]),
+            (";a=1 ;  ; =v ; c=", &[("a", "1"), ("c", "")]),
+            (" ;   a=1 ;  ; =v ; ;;c===  ", &[("a", "1"), ("c", "==")]),
+            ("flag; a=1", &[("a", "1")]),
+            ("a=\"quoted value\"", &[("a", "\"quoted value\"")]),
+            ("name=value  ", &[("name", "value")]),
+            ("name=value;  ;other=key", &[("name", "value"), ("other", "key")]),
+            ("name=value ;  ;other=key", &[("name", "value"), ("other", "key")]),
+            ("name=value ;  ; other=key", &[("name", "value"), ("other", "key")]),
+            ("name=value ;  ; other=key ", &[("name", "value"), ("other", "key")]),
+            (";name=value ;  ; other=key ", &[("name", "value"), ("other", "key")]),
+            (";a=1 ;  ; b=2 ", &[("a", "1"), ("b", "2")]),
+        ];
+        for (header, pairs) in cases {
+            assert_eq!(cookie_pairs(header).collect::<Vec<_>>(), pairs, "{header:?}");
+        }
+    }
 }
