@@ -1879,3 +1879,22 @@ fn a_component_link_with_an_operation_id_and_ref_fails_generation() {
         err.0
     );
 }
+
+/// A parameter reached through a long chain of `$ref`s is the parameter at its end.
+#[test]
+fn a_long_chain_of_references_reaches_its_parameter() {
+    let mut parameters = serde_json::Map::new();
+    for i in 0..9 {
+        parameters.insert(format!("P{i}"), json!({"$ref": format!("#/components/parameters/P{}", i + 1)}));
+    }
+    parameters.insert("P9".to_owned(), json!({"name": "limit", "in": "query", "schema": {"type": "integer"}}));
+    let d = doc(
+        &json!({"/products": {"get": {
+            "operationId": "listProducts",
+            "parameters": [{"$ref": "#/components/parameters/P0"}],
+            "responses": {"204": {"description": "ok"}}
+        }}}),
+        &json!({"parameters": parameters}),
+    );
+    assert!(common::squash(&operations_of(&d)).contains("pubstructParams{publimit:Option<i64>}"));
+}

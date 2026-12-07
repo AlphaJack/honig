@@ -1211,18 +1211,7 @@ impl<'a> Builder<'a> {
 
     /// Follows `$ref`s to the schema object they point at.
     fn deref(&self, s: &Value) -> Option<(Value, String)> {
-        let mut cur = s.clone();
-        let mut ptr = String::new();
-        for _ in 0..MAX_ALIAS_HOPS {
-            match cur.get("$ref").and_then(Value::as_str) {
-                Some(r) => {
-                    ptr = self.doc.local_pointer(r)?;
-                    cur = pointer(&self.doc.root, &ptr)?.clone();
-                }
-                None => return Some((cur, ptr)),
-            }
-        }
-        None
+        self.doc.follow_refs(s.clone(), String::new(), |_, _| {})
     }
 
     /// Finishes the space: resolves placeholders, checks the defaults of fields and breaks cycles with `Box`.
