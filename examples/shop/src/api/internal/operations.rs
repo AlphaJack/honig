@@ -264,11 +264,10 @@ pub mod list_products {
         #[must_use]
         pub fn next(
             request: &super::Params,
-            exchange: &::honig::Exchange<'_>,
+            x_next: Option<String>,
         ) -> super::super::list_products::Params {
             super::super::list_products::Params {
-                cursor: (exchange.eval("$response.header.X-Next"))
-                    .and_then(::honig::__private::link_value),
+                cursor: x_next,
                 limit: request.limit,
             }
         }

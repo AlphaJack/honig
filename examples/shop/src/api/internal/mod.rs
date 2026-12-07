@@ -40,7 +40,7 @@ pub use server::{Api, Context, OperationRequest, Rejection, Server, webhooks};
 mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, Blob, Body, BuildError, Bytes, ClientError, Credential, DeviceCode,
-    ErrorBody, Exchange, Framing, Granted, HandlerRequest, ItemStream, Items, Nullable,
+    ErrorBody, Framing, Granted, HandlerRequest, ItemStream, Items, Nullable,
     OAuthClient, Operation, PartTypes, PassedSecurity, ProblemSchema, Reason, Request,
     Response, Secured, ServerUrl, Streamed, Token, Transport, UriStr, http, send,
 };

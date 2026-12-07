@@ -51,7 +51,7 @@ async fn every_product(
         if x_next.is_none() {
             return Ok(Some(products));
         }
-        params.cursor = x_next;
+        params = ops::list_products::links::next(&params, x_next);
     }
 }
 // ANCHOR_END: pages

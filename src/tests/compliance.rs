@@ -1225,6 +1225,37 @@ fn every_runtime_expression_form_reaches_a_value_source() {
 }
 
 #[test]
+fn a_declared_response_header_reaches_a_link_decoded() {
+    let d = doc(
+        &json!({"/pages": {"get": {
+            "operationId": "page",
+            "parameters": [{"name": "cursor", "in": "query", "schema": {"type": "string"}}],
+            "responses": {"200": {
+                "description": "a page",
+                "headers": {
+                    "Cursor": {"schema": {"type": "string"}},
+                    "Size": {"required": true, "schema": {"type": "integer"}}
+                },
+                "links": {"Next": {"operationId": "range", "parameters": {"cursor": "$response.header.cursor", "from": "$response.header.Size"}}}
+            }}
+        }}, "/range": {"get": {
+            "operationId": "range",
+            "parameters": [
+                {"name": "cursor", "in": "query", "required": true, "schema": {"type": "string"}},
+                {"name": "from", "in": "query", "schema": {"type": "integer"}},
+                {"name": "size", "in": "query", "required": true, "schema": {"type": "integer"}}
+            ],
+            "responses": {"204": {"description": "ok"}}
+        }}}),
+        &json!({}),
+    );
+    let ops = common::squash(&operations_of(&d));
+    assert!(ops.contains("pubfnnext(cursor2:Option<String>,size2:i64,size:i64)->Option<"), "{ops}");
+    assert!(ops.contains("cursor:cursor2?,from:Some(size2),size}"), "{ops}");
+    assert!(!ops.contains("exchange"), "{ops}");
+}
+
+#[test]
 fn embedded_expressions_in_a_template_are_each_evaluated() {
     let ops = common::squash(&operations_of(&linked(&json!({"v": "/x/{$request.path.id}?s={$statusCode}"}))));
     assert!(ops.contains(r#"::honig::__private::template(&["/x/","?s=",""],vec!["#), "{ops}");
