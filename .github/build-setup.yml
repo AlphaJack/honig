@@ -11,3 +11,18 @@
     else
       echo "sccache unavailable on this runner; building without it"
     fi
+# PGO: an instrumented build generates the shop example; `dist build` then compiles from that profile. On Windows ARM64
+# the instrumented binary writes a profile that `llvm-profdata` cannot read.
+- name: Train the binary for PGO
+  if: ${{ !(runner.os == 'Windows' && runner.arch == 'ARM64') }}
+  shell: bash
+  run: |
+    ${{ matrix.packages_install }}
+    target='${{ matrix.targets[0] }}'
+    rustup target add "$target"
+    rustup component add llvm-tools
+    profiles="$RUNNER_TEMP/pgo"
+    RUSTFLAGS="-Cprofile-generate=$profiles" cargo build --locked --profile dist --bin cargo-honig --target "$target"
+    "target/$target/dist/cargo-honig" honig -q -m examples/shop/Cargo.toml generate --check
+    "$(rustc --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge -o "$profiles/merged.profdata" "$profiles"
+    echo "RUSTFLAGS=-Cprofile-use=$profiles/merged.profdata" >> "$GITHUB_ENV"

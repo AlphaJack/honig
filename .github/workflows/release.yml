@@ -143,6 +143,19 @@ jobs:
             echo "sccache unavailable on this runner; building without it"
           fi
         shell: "bash"
+      - name: "Train the binary for PGO"
+        if: "${{ !(runner.os == 'Windows' && runner.arch == 'ARM64') }}"
+        run: |
+          ${{ matrix.packages_install }}
+          target='${{ matrix.targets[0] }}'
+          rustup target add "$target"
+          rustup component add llvm-tools
+          profiles="$RUNNER_TEMP/pgo"
+          RUSTFLAGS="-Cprofile-generate=$profiles" cargo build --locked --profile dist --bin cargo-honig --target "$target"
+          "target/$target/dist/cargo-honig" honig -q -m examples/shop/Cargo.toml generate --check
+          "$(rustc --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge -o "$profiles/merged.profdata" "$profiles"
+          echo "RUSTFLAGS=-Cprofile-use=$profiles/merged.profdata" >> "$GITHUB_ENV"
+        shell: "bash"
       - name: Install dist
         run: ${{ matrix.install_dist.run }}
       # Get the dist-manifest
