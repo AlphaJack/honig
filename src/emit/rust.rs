@@ -12,6 +12,7 @@ mod jobs;
 pub(crate) mod macro_text;
 pub(crate) mod names;
 pub(crate) mod needs;
+mod print;
 mod raw_text;
 mod space;
 pub(crate) mod syntax;
@@ -69,7 +70,7 @@ pub(crate) fn handlers(api: &Api, opts: &super::Options) -> Result<Vec<Handler>,
             let method = http::api_handler(op, module);
             let server_trait = http::server_trait(op);
             // The first and last line of the `impl` are cut: only the method is printed.
-            let printed = syntax::print("handler", quote!(impl Api for Server { #method }), false)?;
+            let printed = print::print("handler", quote!(impl Api for Server { #method }), false)?;
             let lines: Vec<&str> = printed.lines().collect();
             let code = lines.get(1..lines.len().saturating_sub(1)).unwrap_or_default().join("\n");
             Ok(Handler { name: syntax::snake_ident(&op.name).to_string(), server_trait, code })
@@ -310,7 +311,7 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     honig_names(root.clone(), &mut BTreeSet::new(), Some(&mut declared));
     let library: Vec<proc_macro2::Ident> = used.difference(&declared).map(|n| syntax::ident(n)).collect();
     let reexport = (!library.is_empty()).then(|| quote!(pub use ::honig::{#(#library),*};));
-    let mut files = vec![("mod.rs", syntax::print("mod.rs", quote!(#root #reexport), binary))];
+    let mut files = vec![("mod.rs", print::print("mod.rs", quote!(#root #reexport), binary))];
     files.extend(printed.into_iter().map(|(name, code, _)| (name, code)));
     let header = format!(
         "{MARKER} from {} {}. Do not edit, rerun `cargo honig generate`.\n",
@@ -331,7 +332,7 @@ type Printed = (&'static str, Result<String, Error>, BTreeSet<String>);
 fn print_file(name: &'static str, tokens: TokenStream, binary: bool) -> Printed {
     let mut used = BTreeSet::new();
     honig_names(tokens.clone(), &mut used, None);
-    (name, syntax::print(name, tokens, binary), used)
+    (name, print::print(name, tokens, binary), used)
 }
 
 /// Adds to `used` each name after `honig ::` in `ts`, but macros and the hidden `__private`. Adds every identifier of
