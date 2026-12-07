@@ -224,6 +224,19 @@ async fn a_replace_of_a_version_the_client_did_not_read_is_refused_412() {
     assert_eq!(replace("*").await, ops::replace_manifest::Response::NoContent);
 }
 
+#[tokio::test]
+async fn the_client_reads_the_manifest_that_it_replaced() {
+    let c = client();
+    let files = vec!["orders.csv".to_owned(), "customers.csv".to_owned()];
+    let replaced = c.replace_manifest(ops::replace_manifest::Params::new("small", files.clone()).if_match("*")).await;
+    assert_eq!(replaced.unwrap(), ops::replace_manifest::Response::NoContent);
+    let manifest = c.get_manifest(ops::get_manifest::Params::new("small".to_owned())).await.unwrap();
+    let (etag, last_modified) = (Some(r#""v1""#.to_owned()), Some(LAST_MODIFIED.to_owned()));
+    assert_eq!(manifest, ops::get_manifest::Response::Ok { body: files, etag, last_modified });
+    let missing = c.get_manifest(ops::get_manifest::Params::new("none".to_owned())).await.unwrap();
+    assert_eq!(missing, ops::get_manifest::Response::NotFound);
+}
+
 /// A `GET` of an export with these request headers through the server. Its streamed body is collected.
 async fn get_export(id: &str, headers: &[(&'static str, &'static str)]) -> api::Response {
     let mut req = new_request("GET", format!("/exports/{id}"), vec![]).unwrap();

@@ -3,9 +3,11 @@
 use assert_matches::assert_matches;
 use honig::__private::new_request;
 use honig::Body;
+use honig::Nullable;
 use honig::http::HeaderValue;
 use honig::http::header;
 use std::future::Future;
+use std::sync::{Arc, Mutex};
 
 use e2e::v32_validation::api::{self, operations as ops, types};
 use honig::http::StatusCode;
@@ -14,7 +16,11 @@ use serde_json::json;
 #[path = "support/wide_events.rs"]
 mod wide_events;
 
-struct Customers;
+/// The customer server. It keeps each body that the import received.
+#[derive(Default)]
+struct Customers {
+    imported: Mutex<Vec<ops::add_customer::Body>>,
+}
 
 async fn shipment(body: &serde_json::Value) -> api::Response {
     post("/shipments", "application/json", serde_json::to_vec(body).unwrap()).await
@@ -126,8 +132,11 @@ impl api::Api for Customers {
     }
     fn add_customer(
         &self,
-        _: ops::add_customer::Request,
+        req: ops::add_customer::Request,
     ) -> impl Future<Output = Result<ops::add_customer::Response, api::ApiError>> + Send {
+        if let Ok(mut imported) = self.imported.lock() {
+            imported.push(req.params.body);
+        }
         std::future::ready(Ok(ops::add_customer::Response::Created))
     }
     fn add_badge(
@@ -148,7 +157,7 @@ async fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
     let mut req = new_request("POST", path.to_owned(), vec![]).unwrap();
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::try_from(media.to_owned()).unwrap());
     *req.body_mut() = Body::from(body);
-    api::Server::new(Customers).into_service().handle(req).await
+    api::Server::new(Customers::default()).into_service().handle(req).await
 }
 
 /// A body declared with several media types is checked whichever one arrives.
@@ -175,6 +184,30 @@ async fn every_media_type_of_a_body_is_validated() {
     assert!(violations(&form).join("\n").contains("#/age"), "{:?}", violations(&form));
 }
 
+/// The generated client sends a customer as a form and the generated server decodes the same customer.
+#[tokio::test]
+async fn a_customer_sent_as_a_form_arrives_whole() {
+    let customers = Arc::new(Customers::default());
+    let client = api::Client::new("", api::Server::new(Arc::clone(&customers)).into_service()).unwrap();
+    let customer = types::Customer {
+        name: "Ann".try_into().unwrap(),
+        handle: None,
+        age: Some(30.try_into().unwrap()),
+        score: None,
+        tags: None,
+        tier: types::CustomerTier::Gold,
+        email: None,
+        site: None,
+        meta: None,
+        loyalty: None,
+        note: Nullable::Absent,
+    };
+    let form = ops::add_customer::Body::XWwwFormUrlencoded(customer);
+    let created = client.add_customer(ops::add_customer::Params::new(form.clone())).await.unwrap();
+    assert_eq!(created, ops::add_customer::Response::Created);
+    assert_eq!(*customers.imported.lock().unwrap(), [form]);
+}
+
 /// Untyped keywords of a several-media-types body are checked too. The
 /// request leaves out the required `readOnly` id.
 #[tokio::test]
@@ -194,7 +227,7 @@ async fn send(query: &str, team: &str, body: &serde_json::Value) -> api::Respons
     req.headers_mut().append("x-team", HeaderValue::try_from(team.to_owned()).unwrap());
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
-    api::Server::new(Customers).into_service().handle(req).await
+    api::Server::new(Customers::default()).into_service().handle(req).await
 }
 
 #[tokio::test]
@@ -254,7 +287,7 @@ async fn pattern_fields_are_checked_types() {
 
 #[tokio::test]
 async fn one_wide_event_per_request() {
-    let service = api::Server::new(Customers).into_service();
+    let service = api::Server::new(Customers::default()).into_service();
     let ((), events) = wide_events::recorded(async {
         for body in [
             json!({"name": "Ann", "tier": "standard"}),
