@@ -115,7 +115,12 @@ pub(super) fn cdata_start(out: &mut String) {
 
 /// Writes text in a CDATA section. `]]>` cannot appear inside one: it is split.
 pub(super) fn cdata_text(out: &mut String, text: &str) {
-    out.push_str(&text.replace("]]>", "]]]]><![CDATA[>"));
+    for (i, piece) in text.split("]]>").enumerate() {
+        if i > 0 {
+            out.push_str("]]]]><![CDATA[>");
+        }
+        out.push_str(piece);
+    }
 }
 
 pub(super) fn cdata_end(out: &mut String) {
