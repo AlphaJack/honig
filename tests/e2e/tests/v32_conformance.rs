@@ -264,3 +264,10 @@ async fn into_result_of_a_status_range_keeps_the_status() {
     let got = client.ping().await.unwrap().into_result();
     assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted }));
 }
+
+/// Two `2XX` ranges of the same codes share one status enum: a status of one operation answers the other.
+#[test]
+fn ranges_of_the_same_codes_share_a_status_enum() {
+    let status: ops::get_item::SuccessfulStatus = ops::ping::SuccessfulStatus::Created;
+    assert_eq!(status.as_u16(), 201);
+}
