@@ -116,13 +116,13 @@ const CT: &str = "multipart/form-data; boundary=b";
 #[test]
 fn multipart_without_a_closing_boundary_is_an_error() {
     let body = "--b\r\nContent-Disposition: form-data; name=\"x\"\r\n\r\n1\r\n";
-    assert!(multipart_decode::<Value>(None, CT, body.as_bytes()).is_err());
+    assert!(multipart_decode::<Value>(None, CT, body).is_err());
 }
 
 #[test]
 fn multipart_keeps_line_endings_and_dashes_inside_a_part() {
     let body = "--b\r\nContent-Disposition: form-data; name=\"x\"\r\n\r\nline\r\n\r\n-- b --\r\nend\r\n--b--\r\n";
-    let got: Value = multipart_decode(None, CT, body.as_bytes()).unwrap();
+    let got: Value = multipart_decode(None, CT, body).unwrap();
     assert_eq!(got, json!({"x": "line\r\n\r\n-- b --\r\nend"}));
 }
 
@@ -130,14 +130,14 @@ fn multipart_keeps_line_endings_and_dashes_inside_a_part() {
 fn multipart_repeated_names_become_a_list() {
     let part = |v: &str| format!("--b\r\nContent-Disposition: form-data; name=\"x\"\r\n\r\n{v}\r\n");
     let body = format!("{}{}--b--\r\n", part("one"), part("two"));
-    let got: Value = multipart_decode(None, CT, body.as_bytes()).unwrap();
+    let got: Value = multipart_decode(None, CT, body).unwrap();
     assert_eq!(got, json!({"x": ["one", "two"]}));
 }
 
 #[test]
 fn mixed_parts_without_headers_are_text() {
     let body = "--b\r\n\r\nfirst\r\n--b\r\nContent-Type: application/json\r\n\r\n{\"n\":1}\r\n--b--\r\n";
-    let got: Value = mixed_decode(None, "multipart/mixed; boundary=b", body.as_bytes(), None).unwrap();
+    let got: Value = mixed_decode(None, "multipart/mixed; boundary=b", body, None).unwrap();
     assert_eq!(got, json!(["first", {"n": 1}]));
 }
 
@@ -223,7 +223,7 @@ fn multipart_split_at_every_byte_matches_the_whole_body() {
     while let Some(item) = block_on(items.next()) {
         streamed.push(item.unwrap());
     }
-    assert_eq!(streamed, mixed_decode::<Vec<Value>>(Some(200), ct, body, None).unwrap());
+    assert_eq!(streamed, mixed_decode::<Vec<Value>>(Some(200), ct, &body[..], None).unwrap());
     assert_eq!(streamed, [json!({"n": 1}), json!("two"), json!([3])]);
 }
 
@@ -378,13 +378,13 @@ fn a_transfer_encoded_part_is_decoded_and_a_declared_one_encoded() {
     let body = b"--xyz\r\nContent-Disposition: form-data; name=\"note\"\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n\
                  caf=C3=A9 =\r\nau lait\r\n--xyz\r\nContent-Disposition: form-data; name=\"data\"\r\n\
                  Content-Transfer-Encoding: base64\r\n\r\naGVs\r\nbG8=\r\n--xyz--\r\n";
-    let got: Upload = multipart_decode(Some(200), ct, body).unwrap();
+    let got: Upload = multipart_decode(Some(200), ct, &body[..]).unwrap();
     assert_eq!(got, Upload { note: "café au lait".into(), data: "hello".into() });
     let headers = [("data", "Content-Transfer-Encoding", "base64".to_owned())];
     let (sent_ct, sent) = multipart_encode_with(&got, &[], &headers).unwrap();
     let text = String::from_utf8_lossy(&sent);
     assert!(text.contains("Content-Transfer-Encoding: base64\r\n\r\naGVsbG8=\r\n"), "{text}");
-    assert_eq!(multipart_decode::<Upload>(Some(200), &sent_ct, &sent).unwrap(), got);
+    assert_eq!(multipart_decode::<Upload>(Some(200), &sent_ct, sent).unwrap(), got);
 }
 
 #[test]
@@ -464,7 +464,7 @@ fn a_decimal_keeps_its_digits_in_a_form_and_a_multipart_part() {
     let form: Holder = form_decode(Some(200), format!("d={DIGITS}").as_bytes()).unwrap();
     assert_eq!(form.d.as_str(), DIGITS);
     let body = format!("--b\r\nContent-Disposition: form-data; name=\"d\"\r\n\r\n{DIGITS}\r\n--b--\r\n");
-    let part: Holder = multipart_decode(Some(200), "multipart/form-data; boundary=b", body.as_bytes()).unwrap();
+    let part: Holder = multipart_decode(Some(200), "multipart/form-data; boundary=b", body).unwrap();
     assert_eq!(part.d.as_str(), DIGITS);
 }
 

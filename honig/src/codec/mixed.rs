@@ -1,5 +1,6 @@
 //! Positional `multipart/*` bodies (`multipart/mixed` and the like): one part per array item.
 
+use bytes::Bytes;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -70,17 +71,18 @@ fn mixed_encode_in<T: Serialize>(v: &T, media: &str, types: &[(&str, &str)]) -> 
 pub fn mixed_decode<T: DeserializeOwned>(
     status: Option<u16>,
     content_type: &str,
-    body: &[u8],
+    body: impl Into<Bytes>,
     prefix: Option<usize>,
 ) -> Result<T, ClientError> {
-    raw_parts(|| mixed_decode_in(status, content_type, body, prefix))
+    let body = body.into();
+    raw_parts(|| mixed_decode_in(status, content_type, &body, prefix))
 }
 
 /// Returns [`mixed_decode`] inside its conversion.
 fn mixed_decode_in<T: DeserializeOwned>(
     status: Option<u16>,
     content_type: &str,
-    body: &[u8],
+    body: &Bytes,
     prefix: Option<usize>,
 ) -> Result<T, ClientError> {
     let boundary =
@@ -99,7 +101,7 @@ fn mixed_decode_in<T: DeserializeOwned>(
 /// Decodes one part of a positional multipart body, headers included, as [`mixed_decode`] decodes each part.
 pub(crate) fn mixed_part_decode<T: DeserializeOwned>(status: Option<u16>, chunk: &[u8]) -> Result<T, ClientError> {
     raw_parts(|| {
-        let mut part = positional_part(chunk).map_err(|e| decode_err(status, chunk, e))?;
+        let mut part = positional_part(&Bytes::copy_from_slice(chunk)).map_err(|e| decode_err(status, chunk, e))?;
         transfer_decode(&mut part).map_err(|e| decode_err(status, chunk, e))?;
         let value = item(status, chunk, &part)?;
         T::deserialize(Coerce(value)).map_err(|e| decode_err(status, chunk, e))
@@ -128,14 +130,14 @@ mod tests {
     fn a_part_declared_json_that_does_not_parse_is_an_error() {
         let body = b"--b\r\ncontent-type: application/json\r\n\r\n{not json\r\n--b--\r\n";
         let decoded =
-            super::mixed_decode::<Vec<serde_json::Value>>(Some(400), "multipart/mixed; boundary=b", body, None);
+            super::mixed_decode::<Vec<serde_json::Value>>(Some(400), "multipart/mixed; boundary=b", &body[..], None);
         assert!(decoded.is_err(), "{decoded:?}");
     }
 
     #[test]
     fn a_delimiter_one_byte_into_the_body_does_not_start_a_part() {
         let body = b"X--b\r\ncontent-type: text/plain\r\n\r\na\r\n--b--\r\n";
-        let decoded = super::mixed_decode::<Vec<String>>(Some(200), "multipart/mixed; boundary=b", body, None);
+        let decoded = super::mixed_decode::<Vec<String>>(Some(200), "multipart/mixed; boundary=b", &body[..], None);
         assert!(decoded.as_ref().is_ok_and(Vec::is_empty), "{decoded:?}");
     }
 
@@ -163,7 +165,7 @@ mod tests {
         assert_eq!(text.matches("Content-Type: image/jpeg").count(), 2, "{text}");
         assert_eq!(text.matches("Content-Type: application/json").count(), 1, "{text}");
         assert!(bytes.windows(3).any(|w| w == [0xff, 0xd8, 0]), "raw image bytes, not base64");
-        let back: (serde_json::Value, Vec<Binary>) = super::mixed_decode(Some(200), &ct, &bytes, Some(1)).unwrap();
+        let back: (serde_json::Value, Vec<Binary>) = super::mixed_decode(Some(200), &ct, bytes, Some(1)).unwrap();
         assert_eq!(back, body);
     }
 }

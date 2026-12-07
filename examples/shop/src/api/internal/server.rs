@@ -1476,7 +1476,7 @@ async fn put_label<A: Api>(
             body: ::honig::__private::multipart_decode(
                 None,
                 ::honig::__private::Message::content_type(req),
-                &body,
+                body.clone(),
             )?,
             part_types: ::honig::PartTypes::new(),
         })

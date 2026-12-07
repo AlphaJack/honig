@@ -10,6 +10,7 @@ use bench_support::timed::{self, SIZES};
 use divan::Bencher;
 use divan::counter::BytesCount;
 use honig::__private as runtime;
+use honig::Bytes;
 use order::Order;
 
 const BOUNDARY: &str = "boundary-7d1a2c";
@@ -83,8 +84,10 @@ fn multipart_decode(b: Bencher<'_, '_>, size: usize) {
     body.extend(raw(size));
     body.extend(format!("\r\n--{BOUNDARY}--\r\n").into_bytes());
     let content_type = format!("multipart/form-data; boundary={BOUNDARY}");
-    b.counter(BytesCount::of_slice(&body))
-        .bench(|| runtime::multipart_decode::<Upload>(None, &content_type, divan::black_box(&body)).expect("a form"));
+    let body = Bytes::from(body);
+    b.counter(BytesCount::of_slice(&body)).bench(|| {
+        runtime::multipart_decode::<Upload>(None, &content_type, divan::black_box(body.clone())).expect("a form")
+    });
 }
 
 #[derive(serde::Deserialize)]
@@ -102,8 +105,10 @@ fn multipart_text_decode(b: Bencher<'_, '_>, size: usize) {
     body.extend(order(size));
     body.extend(format!("\r\n--{BOUNDARY}--\r\n").into_bytes());
     let content_type = format!("multipart/form-data; boundary={BOUNDARY}");
-    b.counter(BytesCount::of_slice(&body))
-        .bench(|| runtime::multipart_decode::<Note>(None, &content_type, divan::black_box(&body)).expect("a form"));
+    let body = Bytes::from(body);
+    b.counter(BytesCount::of_slice(&body)).bench(|| {
+        runtime::multipart_decode::<Note>(None, &content_type, divan::black_box(body.clone())).expect("a form")
+    });
 }
 
 /// A form with one file part in base64 at 76 columns with CRLF.
@@ -121,8 +126,10 @@ fn multipart_base64_decode(b: Bencher<'_, '_>, size: usize) {
     }
     body.extend(format!("--{BOUNDARY}--\r\n").into_bytes());
     let content_type = format!("multipart/form-data; boundary={BOUNDARY}");
-    b.counter(BytesCount::of_slice(&body))
-        .bench(|| runtime::multipart_decode::<Upload>(None, &content_type, divan::black_box(&body)).expect("a form"));
+    let body = Bytes::from(body);
+    b.counter(BytesCount::of_slice(&body)).bench(|| {
+        runtime::multipart_decode::<Upload>(None, &content_type, divan::black_box(body.clone())).expect("a form")
+    });
 }
 
 #[divan::bench(args = SIZES)]
@@ -158,6 +165,8 @@ fn multipart_quoted_printable_decode(b: Bencher<'_, '_>, size: usize) {
     body.extend(encoded);
     body.extend(format!("\r\n--{BOUNDARY}--\r\n").into_bytes());
     let content_type = format!("multipart/form-data; boundary={BOUNDARY}");
-    b.counter(BytesCount::of_slice(&body))
-        .bench(|| runtime::multipart_decode::<Note>(None, &content_type, divan::black_box(&body)).expect("a form"));
+    let body = Bytes::from(body);
+    b.counter(BytesCount::of_slice(&body)).bench(|| {
+        runtime::multipart_decode::<Note>(None, &content_type, divan::black_box(body.clone())).expect("a form")
+    });
 }

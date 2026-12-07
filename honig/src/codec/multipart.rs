@@ -307,16 +307,17 @@ fn part_value(
 pub fn multipart_decode<T: DeserializeOwned>(
     status: Option<u16>,
     content_type: &str,
-    body: &[u8],
+    body: impl Into<Bytes>,
 ) -> Result<T, ClientError> {
-    raw_parts(|| multipart_decode_in(status, content_type, body))
+    let body = body.into();
+    raw_parts(|| multipart_decode_in(status, content_type, &body))
 }
 
 /// Returns [`multipart_decode`] inside its conversion.
 fn multipart_decode_in<T: DeserializeOwned>(
     status: Option<u16>,
     content_type: &str,
-    body: &[u8],
+    body: &Bytes,
 ) -> Result<T, ClientError> {
     let boundary =
         boundary_of(content_type).ok_or_else(|| decode_err(status, body, "multipart body without boundary"))?;
@@ -367,7 +368,7 @@ impl Part {
 
 /// Returns every part of a multipart body. A part may have no headers at all. Then it is `text/plain` (RFC 2046 section
 /// 5.1.1). Errors: the body does not end with the closing delimiter of this boundary.
-pub(super) fn parts(body: &[u8], boundary: &str) -> Result<Vec<Part>, String> {
+pub(super) fn parts(body: &Bytes, boundary: &str) -> Result<Vec<Part>, String> {
     let mut parts = positional_parts(body, boundary)?;
     for part in &mut parts {
         transfer_decode(part)?;
@@ -400,7 +401,7 @@ pub(super) fn transfer_decode(part: &mut Part) -> Result<(), String> {
 /// Returns the parts between each `--boundary` line and the next up to the closing `--boundary--`. Spaces and tabs may
 /// follow a delimiter (RFC 2046 section 5.1.1). Errors: a line starts with `--boundary` and something else, or the
 /// closing delimiter is missing.
-fn positional_parts(body: &[u8], boundary: &str) -> Result<Vec<Part>, String> {
+fn positional_parts(body: &Bytes, boundary: &str) -> Result<Vec<Part>, String> {
     let delim = ["--", boundary].concat();
     // A delimiter starts the body or a line.
     let starts: Vec<usize> = memchr::memmem::find_iter(body, delim.as_bytes())
@@ -418,7 +419,7 @@ fn positional_parts(body: &[u8], boundary: &str) -> Result<Vec<Part>, String> {
             return Err(format!("a line starts with `--{boundary}` but is not a delimiter"));
         };
         // The line ending before the next delimiter belongs to it.
-        out.push(positional_part(chunk.strip_suffix(b"\r\n").unwrap_or(chunk))?);
+        out.push(positional_part(&body.slice_ref(chunk.strip_suffix(b"\r\n").unwrap_or(chunk)))?);
     }
     Err(format!("the body does not end with `--{boundary}--`"))
 }
@@ -430,14 +431,14 @@ fn unpad(text: &[u8]) -> &[u8] {
 }
 
 /// Returns the part of `chunk`: its headers, a blank line and its bytes, or its bytes alone after a blank line.
-pub(super) fn positional_part(chunk: &[u8]) -> Result<Part, String> {
+pub(super) fn positional_part(chunk: &Bytes) -> Result<Part, String> {
     let (head, data) = match chunk.strip_prefix(b"\r\n") {
         Some(data) => (&b""[..], data),
         None => match memchr::memmem::find(chunk, b"\r\n\r\n") {
             Some(end) => {
                 (chunk.get(..end).unwrap_or_default(), chunk.get(end + "\r\n\r\n".len()..).unwrap_or_default())
             }
-            None => (chunk, &b""[..]),
+            None => (&chunk[..], &b""[..]),
         },
     };
     let headers: Vec<(String, String)> = std::str::from_utf8(head)
@@ -449,12 +450,12 @@ pub(super) fn positional_part(chunk: &[u8]) -> Result<Part, String> {
     let disposition = headers.iter().find(|(k, _)| k == "content-disposition").map(|(_, v)| v.as_str());
     let param = |key: &str| disposition.and_then(|d| parameter(d, key)).map(|n| unquote(&n));
     let (name, filename) = (param("name"), param("filename"));
-    Ok(Part { headers, name, filename, data: Bytes::copy_from_slice(data) })
+    Ok(Part { headers, name, filename, data: chunk.slice_ref(data) })
 }
 
 /// Returns the parts of a multipart body. That is an object of the named ones or else a list.
 /// A `multipart/*` part is decoded in the same way one level down.
-fn parts_value(body: &[u8], boundary: &str, depth: usize) -> Result<Value, String> {
+fn parts_value(body: &Bytes, boundary: &str, depth: usize) -> Result<Value, String> {
     let mut named = Map::new();
     let mut list = vec![];
     for part in parts(body, boundary)? {
@@ -486,7 +487,7 @@ fn parts_value(body: &[u8], boundary: &str, depth: usize) -> Result<Value, Strin
 
 /// Returns the `header` of the first `multipart/form-data` part named `name`.
 pub fn part_header(content_type: &str, body: &[u8], name: &str, header: &str) -> Option<String> {
-    parts(body, &boundary_of(content_type)?)
+    parts(&Bytes::copy_from_slice(body), &boundary_of(content_type)?)
         .ok()?
         .into_iter()
         .find(|p| p.name.as_deref() == Some(name))
@@ -531,7 +532,7 @@ mod tests {
         };
         let (ct, body) = multipart_encode(&Upload { file: file(None) }, &[]).unwrap();
         assert!(!String::from_utf8_lossy(&body).contains("\nX-Injected"), "{}", String::from_utf8_lossy(&body));
-        let back: Upload = multipart_decode(None, &ct, &body).unwrap();
+        let back: Upload = multipart_decode(None, &ct, body).unwrap();
         assert_eq!(back.file.filename.as_deref(), Some(name));
         let refused = multipart_encode(&Upload { file: file(Some("text/plain\r\nX-Injected: yes")) }, &[]);
         assert!(matches!(refused, Err(ClientError::Encode(_))), "{refused:?}");
@@ -546,7 +547,7 @@ mod tests {
              Content-Transfer-Encoding: quoted-printable\r\n\r\nGr=C3=BC=C3=9Fe  \r\nsoft=\r\nbreak\r\n--{BOUNDARY}--\r\n"
         );
         let ct = format!("multipart/form-data; boundary={BOUNDARY}");
-        let back: Value = multipart_decode(None, &ct, body.as_bytes()).unwrap();
+        let back: Value = multipart_decode(None, &ct, body.into_bytes()).unwrap();
         assert_eq!(back["note"], "Gr\u{fc}\u{df}e\r\nsoftbreak");
     }
 
@@ -574,7 +575,7 @@ mod tests {
     }
 
     fn own_parts(body: &[u8], boundary: &str) -> Option<Vec<Seen>> {
-        let parts = positional_parts(body, boundary).ok()?;
+        let parts = positional_parts(&Bytes::copy_from_slice(body), boundary).ok()?;
         Some(parts.into_iter().map(|p| (p.name, p.filename, p.headers, p.data.to_vec())).collect())
     }
 
@@ -679,7 +680,7 @@ mod tests {
         let two = "--X-BOUNDARY\r\nContent-Disposition: form-data; name=\"my_text_field\"\r\n\r\nabcd\r\n--X-BOUNDARY\r\n\
                    Content-Disposition: form-data; name=\"my_file_field\"; filename=\"a-text-file.txt\"\r\n\
                    Content-Type: text/plain\r\n\r\nHello world\nHello\r\nWorld\rAgain\r\n--X-BOUNDARY--\r\n";
-        let parsed = parts(two.as_bytes(), "X-BOUNDARY").unwrap();
+        let parsed = parts(&two.into(), "X-BOUNDARY").unwrap();
         assert_eq!(
             parsed.iter().map(|p| p.name.as_deref()).collect::<Vec<_>>(),
             [Some("my_text_field"), Some("my_file_field")]
@@ -687,17 +688,17 @@ mod tests {
         assert_eq!(parsed[1].filename.as_deref(), Some("a-text-file.txt"));
         assert_eq!(parsed[1].header("content-type"), Some("text/plain"));
         assert_eq!(&parsed[1].data[..], b"Hello world\nHello\r\nWorld\rAgain");
-        assert_eq!(parts(b"--X-BOUNDARY--\r\n", "X-BOUNDARY").unwrap().len(), 0);
+        assert_eq!(parts(&Bytes::from_static(b"--X-BOUNDARY--\r\n"), "X-BOUNDARY").unwrap().len(), 0);
         let padded = two
             .replacen("--X-BOUNDARY\r\n", "--X-BOUNDARY \t \r\n", 1)
             .replace("--X-BOUNDARY--\r\n", "--X-BOUNDARY--\t\t\r\n");
-        assert_eq!(parts(padded.as_bytes(), "X-BOUNDARY").unwrap().len(), 2);
+        assert_eq!(parts(&padded.clone().into(), "X-BOUNDARY").unwrap().len(), 2);
         let lookalike = padded.replacen("\r\n--X-BOUNDARY\r\n", "\r\n--X-BOUNDARYzz     \r\n", 1);
-        assert!(parts(lookalike.as_bytes(), "X-BOUNDARY").err().is_some_and(|e| e.contains("not a delimiter")));
+        assert!(parts(&lookalike.into(), "X-BOUNDARY").err().is_some_and(|e| e.contains("not a delimiter")));
         let one =
             "--X-BOUNDARY\r\nContent-Disposition: form-data; name=\"my_text_field\"\r\n\r\nabcd\r\n--X-BOUNDARY--\r\n";
         for preamble in ["ignored header\r\n", "\r\nignored header\r\n", "\r\n", "\r\n\r\n"] {
-            let parsed = parts(format!("{preamble}{one}").as_bytes(), "X-BOUNDARY").unwrap();
+            let parsed = parts(&format!("{preamble}{one}").into(), "X-BOUNDARY").unwrap();
             assert_eq!(&parsed[0].data[..], b"abcd", "{preamble:?}");
         }
     }
@@ -707,7 +708,7 @@ mod tests {
     #[test]
     fn a_mixed_body_without_its_end_or_with_a_lookalike_boundary_is_refused() {
         let ct = format!("multipart/mixed; boundary={BOUNDARY}");
-        let decode = |body: String| crate::codec::mixed_decode::<Vec<String>>(None, &ct, body.as_bytes(), None);
+        let decode = |body: String| crate::codec::mixed_decode::<Vec<String>>(None, &ct, body.into_bytes(), None);
         let part = format!("--{BOUNDARY}\r\nContent-Type: text/plain\r\n\r\na\r\n");
         assert_eq!(decode(format!("{part}--{BOUNDARY}--\r\n")).unwrap(), ["a"]);
         assert!(decode(format!("{part}--{BOUNDARY}\r\nContent-Type: text/plain\r\n\r\nb")).is_err(), "no end");
@@ -725,14 +726,14 @@ mod tests {
             let file = crate::Binary { bytes: forged(&b).into_bytes().into(), filename: None, content_type: None };
             let form = Form { comment: forged(&b), file };
             let (ct, body) = multipart_encode(&form, &[]).unwrap();
-            let back: Value = multipart_decode(None, &ct, &body).unwrap();
+            let back: Value = multipart_decode(None, &ct, body.clone()).unwrap();
             assert_eq!(back.as_object().map(Map::len), Some(2), "{back}");
-            let back: Form = multipart_decode(None, &ct, &body).unwrap();
+            let back: Form = multipart_decode(None, &ct, body).unwrap();
             assert_eq!(back.comment, form.comment);
             assert_eq!(back.file.bytes, form.file.bytes);
             let items = [forged(&b)];
             let (ct, body) = crate::codec::mixed_encode(&items, "multipart/mixed", &[]).unwrap();
-            assert_eq!(crate::codec::mixed_decode::<Vec<String>>(None, &ct, &body, None).unwrap(), items);
+            assert_eq!(crate::codec::mixed_decode::<Vec<String>>(None, &ct, body, None).unwrap(), items);
         }
     }
 
