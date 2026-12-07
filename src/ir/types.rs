@@ -22,6 +22,7 @@ use super::names::{Name, unique};
 
 /// `$ref` and alias chains followed before giving up: a chain may loop.
 pub(crate) const MAX_ALIAS_HOPS: usize = 32;
+
 /// Index of a named type in a `TypeSpace`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct TypeId(pub usize);
@@ -116,6 +117,22 @@ pub(crate) enum Ty {
 }
 
 impl Ty {
+    /// Returns the type where `step` stops along the chain from `self`. `Err` with the last type reached when the chain
+    /// is longer than [`MAX_ALIAS_HOPS`]: a chain of references may loop.
+    pub(crate) fn follow<'t>(
+        &'t self,
+        mut step: impl FnMut(&'t Self) -> Option<&'t Self>,
+    ) -> Result<&'t Self, &'t Self> {
+        let mut ty = self;
+        for _ in 0..MAX_ALIAS_HOPS {
+            match step(ty) {
+                Some(next) => ty = next,
+                None => return Ok(ty),
+            }
+        }
+        Err(ty)
+    }
+
     /// Wraps in `Option` unless the type already accepts `null`.
     #[must_use]
     pub(crate) fn option(self) -> Self {
@@ -906,16 +923,7 @@ impl TypeSpace {
 
     /// Returns the type without its `null` when it accepts one. Looks through aliases.
     pub(crate) fn nullable<'a>(&'a self, ty: &'a Ty) -> Option<&'a Ty> {
-        let mut cur = ty;
-        for _ in 0..MAX_ALIAS_HOPS {
-            if let Ty::Option(t) = cur {
-                return Some(t);
-            }
-            let Ty::Named(id) = cur else { return None };
-            let Kind::Alias(t) = &self.get(*id).kind else { return None };
-            cur = t;
-        }
-        None
+        if let Ty::Option(t) = self.unalias(ty) { Some(t) } else { None }
     }
 
     /// Resolves aliases and wrappers down to the JSON kind on the wire.

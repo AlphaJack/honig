@@ -473,27 +473,25 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
     }
 }
 
-use crate::ir::types::MAX_ALIAS_HOPS;
-
 /// Returns the element type of a property and whether it is a list. This looks through
 /// `Option`, `Box` and aliases.
-fn xml_inner<'a>(space: &Space<'a>, mut t: &'a Ty) -> (&'a Ty, bool) {
+fn xml_inner<'a>(space: &Space<'a>, t: &'a Ty) -> (&'a Ty, bool) {
     let mut list = false;
-    for _ in 0..MAX_ALIAS_HOPS {
-        t = if let Ty::Option(x) | Ty::Indirect(x) = t {
-            x
+    let end = t.follow(|t| {
+        if let Ty::Option(x) | Ty::Indirect(x) = t {
+            Some(x)
         } else if let (Ty::Vec(x) | Ty::Array(x, _), false) = (t, list) {
             list = true;
-            x
+            Some(x)
         } else if let Ty::Named(id) = t
             && let Kind::Alias(x) = &space.types.get(*id).kind
         {
-            x
+            Some(x)
         } else {
-            return (t, list);
-        };
-    }
-    (t, list)
+            None
+        }
+    });
+    (end.unwrap_or_else(|last| last), list)
 }
 
 /// Returns `impl Default`. Spec defaults go through their functions. A required unit struct is its value, `Unit {}`.
