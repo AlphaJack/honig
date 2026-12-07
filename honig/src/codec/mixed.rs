@@ -86,7 +86,7 @@ fn mixed_decode_in<T: DeserializeOwned>(
     let boundary =
         boundary_of(content_type).ok_or_else(|| decode_err(status, body, "multipart body without boundary"))?;
     let mut items = vec![];
-    for part in parts(body, &boundary, false).map_err(|e| decode_err(status, body, e))? {
+    for part in parts(body, &boundary).map_err(|e| decode_err(status, body, e))? {
         items.push(item(status, body, &part)?);
     }
     if let Some(n) = prefix {

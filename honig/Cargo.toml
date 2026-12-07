@@ -30,12 +30,10 @@ percent-encoding = "2.3"
 form_urlencoded = "1.2"
 # XML bodies and parts.
 quick-xml = { version = "0.42", optional = true }
-# `multipart/form-data` bodies.
-multer = { version = "3.1", optional = true }
 # Bodies and items that arrive or leave a piece at a time are a `Stream`.
 futures-core = { version = "0.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
-# `multipart/mixed` boundaries and stream framing. multer does not parse these boundaries (parts without headers).
+# Multipart boundaries and stream framing.
 memchr = "2"
 # `Source::unfold` keeps the step it runs inside itself: polled in place, no box per item.
 pin-project-lite = "0.2"
@@ -133,7 +131,7 @@ pkce = ["oauth", "dep:hmac-sha256", "dep:getrandom"]
 ## `Cookie` parameters and API keys
 cookie = []
 ## `multipart/*` bodies and parts
-multipart = ["base64", "dep:multer"]
+multipart = ["base64"]
 ## Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`) and `http basic` credentials
 base64 = ["dep:encodify"]
 ## XML bodies and parts
@@ -154,6 +152,9 @@ tokio = { version = "1", features = ["rt-multi-thread"] }
 divan = "0.1"
 # `service_fn`: a server in memory that a client sends to.
 tower = { version = "0.5", default-features = false, features = ["util"] }
+# The parser that decoded `form-data` before: random bodies must give the same parts or both an error.
+multer = "3.1"
+proptest = { version = "1", default-features = false, features = ["std"] }
 
 [[test]]
 name = "arriving"

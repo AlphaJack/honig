@@ -320,18 +320,31 @@ fn multipart_decode_in<T: DeserializeOwned>(
 ) -> Result<T, ClientError> {
     let boundary =
         boundary_of(content_type).ok_or_else(|| decode_err(status, body, "multipart body without boundary"))?;
-    let value = parts_value(body, &boundary, true, 0).map_err(|e| decode_err(status, body, e))?;
+    let value = parts_value(body, &boundary, 0).map_err(|e| decode_err(status, body, e))?;
     raw_parts(|| T::deserialize(Coerce(value))).map_err(|e| decode_err(status, body, e))
 }
 
-/// Returns the `key` parameter of a header value such as `boundary=` or `name=`. It is still quoted.
-fn parameter<'v>(value: &'v str, key: &str) -> Option<&'v str> {
-    value.split(';').find_map(|p| p.trim().strip_prefix(key))
+/// Returns the `key` parameter of a header value such as `boundary` or `name`, without its quotes. Spaces may surround
+/// the `=`. A `;` inside quotes belongs to the value. A backslash is a plain character: a browser escapes no byte of a
+/// name but LF, CR and `"`, and those as `%0A`, `%0D` and `%22` (WHATWG HTML, multipart/form-data encoding algorithm).
+fn parameter(value: &str, key: &str) -> Option<String> {
+    let mut quoted = false;
+    value
+        .split(|c| {
+            quoted ^= c == '"';
+            c == ';' && !quoted
+        })
+        .find_map(|p| {
+            let (k, v) = p.split_once('=')?;
+            let v = v.trim();
+            let v = v.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(v);
+            k.trim().eq_ignore_ascii_case(key).then(|| v.to_owned())
+        })
 }
 
 /// Returns the `boundary` parameter of a `multipart/*` content type.
 pub(crate) fn boundary_of(content_type: &str) -> Option<String> {
-    parameter(content_type, "boundary=").map(|b| b.trim_matches('"').to_owned())
+    parameter(content_type, "boundary")
 }
 
 /// One part of a multipart body.
@@ -352,12 +365,10 @@ impl Part {
     }
 }
 
-/// Returns every part of a multipart body. `multer` parses `form-data` parts. Other `multipart/*` bodies are split
-/// here. Their parts may have no headers at all. Then they are `text/plain` (RFC 2046 section 5.1.1). `multer` would
-/// parse the body of such a part as its headers. Errors: the body is not `form-data` with this boundary.
-pub(super) fn parts(body: &[u8], boundary: &str, form: bool) -> Result<Vec<Part>, String> {
-    let mut parts =
-        if form { form_parts(body, boundary).map_err(|e| e.to_string())? } else { positional_parts(body, boundary)? };
+/// Returns every part of a multipart body. A part may have no headers at all. Then it is `text/plain` (RFC 2046 section
+/// 5.1.1). Errors: the body does not end with the closing delimiter of this boundary.
+pub(super) fn parts(body: &[u8], boundary: &str) -> Result<Vec<Part>, String> {
+    let mut parts = positional_parts(body, boundary)?;
     for part in &mut parts {
         transfer_decode(part)?;
     }
@@ -386,25 +397,36 @@ pub(super) fn transfer_decode(part: &mut Part) -> Result<(), String> {
     Ok(())
 }
 
-/// Returns the parts between each `--boundary` line and the next up to the closing `--boundary--`.
+/// Returns the parts between each `--boundary` line and the next up to the closing `--boundary--`. Spaces and tabs may
+/// follow a delimiter (RFC 2046 section 5.1.1). Errors: a line starts with `--boundary` and something else, or the
+/// closing delimiter is missing.
 fn positional_parts(body: &[u8], boundary: &str) -> Result<Vec<Part>, String> {
     let delim = ["--", boundary].concat();
-    // A delimiter starts the body or a line (RFC 2046 section 5.1.1).
+    // A delimiter starts the body or a line.
     let starts: Vec<usize> = memchr::memmem::find_iter(body, delim.as_bytes())
         .filter(|at| *at == 0 || at.checked_sub(2).is_some_and(|start| body.get(start..*at) == Some(b"\r\n")))
         .collect();
     let mut out = vec![];
-    for (at, next) in starts.iter().zip(starts.iter().skip(1)) {
-        let chunk = body.get(at + delim.len()..*next).unwrap_or_default();
-        if chunk.starts_with(b"--") {
-            break;
+    for (i, at) in starts.iter().enumerate() {
+        let after = body.get(at + delim.len()..).unwrap_or_default();
+        if after.starts_with(b"--") {
+            return Ok(out);
         }
-        // The line ending after the boundary. Then the one that belongs to the next delimiter.
-        let chunk = chunk.strip_prefix(b"\r\n").unwrap_or(chunk);
-        let chunk = chunk.strip_suffix(b"\r\n").unwrap_or(chunk);
-        out.push(positional_part(chunk)?);
+        let Some(next) = starts.get(i + 1) else { break };
+        let chunk = body.get(at + delim.len()..*next).unwrap_or_default();
+        let Some(chunk) = unpad(chunk).strip_prefix(b"\r\n") else {
+            return Err(format!("a line starts with `--{boundary}` but is not a delimiter"));
+        };
+        // The line ending before the next delimiter belongs to it.
+        out.push(positional_part(chunk.strip_suffix(b"\r\n").unwrap_or(chunk))?);
     }
-    Ok(out)
+    Err(format!("the body does not end with `--{boundary}--`"))
+}
+
+/// Returns `text` without the spaces and tabs that start it: the transport padding after a delimiter.
+fn unpad(text: &[u8]) -> &[u8] {
+    let padding = text.iter().take_while(|b| matches!(b, b' ' | b'\t')).count();
+    text.get(padding..).unwrap_or_default()
 }
 
 /// Returns the part of `chunk`: its headers, a blank line and its bytes, or its bytes alone after a blank line.
@@ -425,43 +447,22 @@ pub(super) fn positional_part(chunk: &[u8]) -> Result<Part, String> {
         .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_owned()))
         .collect();
     let disposition = headers.iter().find(|(k, _)| k == "content-disposition").map(|(_, v)| v.as_str());
-    let param = |key: &str| disposition.and_then(|d| parameter(d, key)).map(|n| unquote(n.trim_matches('"')));
-    let (name, filename) = (param("name="), param("filename="));
+    let param = |key: &str| disposition.and_then(|d| parameter(d, key)).map(|n| unquote(&n));
+    let (name, filename) = (param("name"), param("filename"));
     Ok(Part { headers, name, filename, data: Bytes::copy_from_slice(data) })
-}
-
-/// Returns the parts of a `multipart/form-data` body. `multer` parses them from a body already in memory.
-fn form_parts(body: &[u8], boundary: &str) -> Result<Vec<Part>, multer::Error> {
-    let chunk = futures_util::stream::iter([Ok::<_, std::convert::Infallible>(Bytes::copy_from_slice(body))]);
-    let mut form = multer::Multipart::new(chunk, boundary);
-    // The whole body is one ready chunk: nothing here waits.
-    crate::block_on(async {
-        let mut out = vec![];
-        while let Some(field) = form.next_field().await? {
-            let name = field.name().map(unquote);
-            let filename = field.file_name().map(unquote);
-            let headers = field
-                .headers()
-                .iter()
-                .filter_map(|(k, v)| Some((k.as_str().to_owned(), v.to_str().ok()?.to_owned())))
-                .collect();
-            out.push(Part { headers, name, filename, data: field.bytes().await? });
-        }
-        Ok(out)
-    })
 }
 
 /// Returns the parts of a multipart body. That is an object of the named ones or else a list.
 /// A `multipart/*` part is decoded in the same way one level down.
-fn parts_value(body: &[u8], boundary: &str, form: bool, depth: usize) -> Result<Value, String> {
+fn parts_value(body: &[u8], boundary: &str, depth: usize) -> Result<Value, String> {
     let mut named = Map::new();
     let mut list = vec![];
-    for part in parts(body, boundary, form)? {
+    for part in parts(body, boundary)? {
         let raw_type = part.header("content-type").unwrap_or("");
         let part_type = raw_type.to_ascii_lowercase();
         let nested = is_multipart(&part_type).then(|| boundary_of(raw_type)).flatten().filter(|_| depth < MAX_NESTING);
         let value = if let Some(b) = nested {
-            parts_value(&part.data, &b, part_type.starts_with("multipart/form-data"), depth + 1)?
+            parts_value(&part.data, &b, depth + 1)?
         } else {
             let textual = part_type.is_empty() || part_type.starts_with("text/") || part_type.contains("json");
             // A file or a binary part is never text: no UTF-8 pass over its bytes.
@@ -485,7 +486,7 @@ fn parts_value(body: &[u8], boundary: &str, form: bool, depth: usize) -> Result<
 
 /// Returns the `header` of the first `multipart/form-data` part named `name`.
 pub fn part_header(content_type: &str, body: &[u8], name: &str, header: &str) -> Option<String> {
-    parts(body, &boundary_of(content_type)?, true)
+    parts(body, &boundary_of(content_type)?)
         .ok()?
         .into_iter()
         .find(|p| p.name.as_deref() == Some(name))
@@ -547,6 +548,170 @@ mod tests {
         let ct = format!("multipart/form-data; boundary={BOUNDARY}");
         let back: Value = multipart_decode(None, &ct, body.as_bytes()).unwrap();
         assert_eq!(back["note"], "Gr\u{fc}\u{df}e\r\nsoftbreak");
+    }
+
+    /// A part as both parsers see it: name, file name, headers and bytes.
+    type Seen = (Option<String>, Option<String>, Vec<(String, String)>, Vec<u8>);
+
+    /// The parts of a `form-data` body as `multer` reads them. It parsed them before.
+    fn multer_parts(body: &[u8], boundary: &str) -> Option<Vec<Seen>> {
+        let chunk = futures_util::stream::iter([Ok::<_, std::convert::Infallible>(Bytes::copy_from_slice(body))]);
+        let mut form = multer::Multipart::new(chunk, boundary);
+        crate::block_on(async {
+            let mut out = vec![];
+            while let Some(field) = form.next_field().await.ok()? {
+                let name = field.name().map(unquote);
+                let filename = field.file_name().map(unquote);
+                let headers = field
+                    .headers()
+                    .iter()
+                    .map(|(k, v)| (k.as_str().to_owned(), String::from_utf8_lossy(v.as_bytes()).trim().to_owned()))
+                    .collect();
+                out.push((name, filename, headers, field.bytes().await.ok()?.to_vec()));
+            }
+            Some(out)
+        })
+    }
+
+    fn own_parts(body: &[u8], boundary: &str) -> Option<Vec<Seen>> {
+        let parts = positional_parts(body, boundary).ok()?;
+        Some(parts.into_iter().map(|p| (p.name, p.filename, p.headers, p.data.to_vec())).collect())
+    }
+
+    /// A quoted parameter as a browser sends it, or a bare token.
+    fn param_value() -> impl proptest::strategy::Strategy<Value = String> {
+        use proptest::prelude::*;
+        prop_oneof![
+            // A browser sends `"` as `%22`. `multer` reads a quote after a backslash as escaped and looks for `name`
+            // inside other quoted values: neither a trailing backslash nor `name` is generated.
+            "[a-zA-Z0-9 ;=\\\\é你_.-]{0,8}"
+                .prop_filter("no trailing backslash, no `name`", |v| !v.ends_with('\\') && !v.contains("name"))
+                .prop_map(|v| format!("\"{v}\"")),
+            "[a-zA-Z0-9_.-]{1,8}",
+        ]
+    }
+
+    fn form_part() -> impl proptest::strategy::Strategy<Value = Vec<u8>> {
+        use proptest::prelude::*;
+        let content_type =
+            prop::option::of(prop::sample::select(vec!["text/plain", "application/octet-stream", "image/png"]));
+        let data = prop::collection::vec(prop::sample::select(b"ab-\r\n \t=\"".to_vec()), 0..40);
+        (param_value(), prop::option::of(param_value()), content_type, data).prop_map(|(name, file, ct, data)| {
+            let mut part = format!("Content-Disposition: form-data; name={name}").into_bytes();
+            if let Some(file) = file {
+                part.extend(format!("; filename={file}").into_bytes());
+            }
+            if let Some(ct) = ct {
+                part.extend(format!("\r\nContent-Type: {ct}").into_bytes());
+            }
+            part.extend(b"\r\n\r\n");
+            part.extend(data);
+            part
+        })
+    }
+
+    proptest::proptest! {
+        /// Random `form-data` bodies, padded, with a preamble, cut short or with a line that only starts with the
+        /// boundary: the own parser and `multer` give the same parts or both an error.
+        #[test]
+        fn form_data_parts_match_multer(
+            boundary in "[a-zA-Z0-9'()+_,./:=?-]{1,20}",
+            parts in proptest::collection::vec(form_part(), 0..4),
+            padding in proptest::sample::select(vec!["", " ", "\t ", "  \t"]),
+            preamble in proptest::sample::select(vec!["", "\r\n", "ignored\r\n"]),
+            lookalike in proptest::bool::weighted(0.1),
+            cut in proptest::option::weighted(0.2, 0..400_usize),
+        ) {
+            let mut body = preamble.as_bytes().to_vec();
+            for part in &parts {
+                body.extend(format!("--{boundary}{padding}\r\n").into_bytes());
+                body.extend(part);
+                body.extend(b"\r\n");
+            }
+            if lookalike {
+                body.extend(format!("--{boundary}zz\r\n\r\nx\r\n").into_bytes());
+            }
+            body.extend(format!("--{boundary}--{padding}\r\n").into_bytes());
+            if let Some(cut) = cut {
+                body.truncate(cut);
+            }
+            proptest::prop_assert_eq!(own_parts(&body, &boundary), multer_parts(&body, &boundary), "{}", String::from_utf8_lossy(&body));
+        }
+    }
+
+    /// The `Content-Disposition` cases of the tests of `multer`, which parsed `form-data` before. Its `\"` escapes are
+    /// replaced by names that end in a backslash: a browser sends a backslash as it is.
+    #[test]
+    fn disposition_parameters_match_multer() {
+        let cases: [(&str, Option<&str>, Option<&str>); 22] = [
+            (r#"form-data; name="my_field""#, Some("my_field"), None),
+            ("form-data; name=my_field  ", Some("my_field"), None),
+            ("form-data; name  =  my_field  ", Some("my_field"), None),
+            ("form-data; name  =  ", Some(""), None),
+            (r#"form-data; name="my_field"; filename="file abc.txt""#, Some("my_field"), Some("file abc.txt")),
+            ("form-data; name=\"你好\"; filename=\"file abc.txt\"", Some("你好"), Some("file abc.txt")),
+            ("form-data; name=\"কখগ\"; filename=\"你好.txt\"", Some("কখগ"), Some("你好.txt")),
+            (r#"form-data; filename="file-name.txt""#, None, Some("file-name.txt")),
+            ("form-data; filename=\"কখগ-你好.txt\"", None, Some("কখগ-你好.txt")),
+            ("form-data; filename=file-name.txt; name=file", Some("file"), Some("file-name.txt")),
+            (r#"form-data; filename="file-name.txt"; name="file""#, Some("file"), Some("file-name.txt")),
+            ("form-data; filename=\"你好.txt\"; name=\"কখগ\"", Some("কখগ"), Some("你好.txt")),
+            ("form-data; name=my_field", Some("my_field"), None),
+            ("form-data; name=my_field; filename=file-name.txt", Some("my_field"), Some("file-name.txt")),
+            (r#"form-data; name="my;f;ield""#, Some("my;f;ield"), None),
+            (r#"form-data; name=my_field; filename = "file;name.txt""#, Some("my_field"), Some("file;name.txt")),
+            ("form-data; name=; filename=filename.txt", Some(""), Some("filename.txt")),
+            (r#"form-data; name=";"; filename=";""#, Some(";"), Some(";")),
+            (r#"form-data; name="f"; filename="a\""#, Some("f"), Some(r"a\")),
+            (r#"form-data; filename="a\"; name="f""#, Some("f"), Some(r"a\")),
+            (r#"form-data; name="f"; filename="a;b.txt""#, Some("f"), Some("a;b.txt")),
+            (r#"form-data; NAME="f""#, Some("f"), None),
+        ];
+        for (disposition, name, filename) in cases {
+            assert_eq!(parameter(disposition, "name").as_deref(), name, "{disposition}");
+            assert_eq!(parameter(disposition, "filename").as_deref(), filename, "{disposition}");
+        }
+    }
+
+    /// The bodies of the tests of `multer`: preambles, transport padding and a line that only starts with the boundary.
+    #[test]
+    fn bodies_match_multer() {
+        let two = "--X-BOUNDARY\r\nContent-Disposition: form-data; name=\"my_text_field\"\r\n\r\nabcd\r\n--X-BOUNDARY\r\n\
+                   Content-Disposition: form-data; name=\"my_file_field\"; filename=\"a-text-file.txt\"\r\n\
+                   Content-Type: text/plain\r\n\r\nHello world\nHello\r\nWorld\rAgain\r\n--X-BOUNDARY--\r\n";
+        let parsed = parts(two.as_bytes(), "X-BOUNDARY").unwrap();
+        assert_eq!(
+            parsed.iter().map(|p| p.name.as_deref()).collect::<Vec<_>>(),
+            [Some("my_text_field"), Some("my_file_field")]
+        );
+        assert_eq!(parsed[1].filename.as_deref(), Some("a-text-file.txt"));
+        assert_eq!(parsed[1].header("content-type"), Some("text/plain"));
+        assert_eq!(&parsed[1].data[..], b"Hello world\nHello\r\nWorld\rAgain");
+        assert_eq!(parts(b"--X-BOUNDARY--\r\n", "X-BOUNDARY").unwrap().len(), 0);
+        let padded = two
+            .replacen("--X-BOUNDARY\r\n", "--X-BOUNDARY \t \r\n", 1)
+            .replace("--X-BOUNDARY--\r\n", "--X-BOUNDARY--\t\t\r\n");
+        assert_eq!(parts(padded.as_bytes(), "X-BOUNDARY").unwrap().len(), 2);
+        let lookalike = padded.replacen("\r\n--X-BOUNDARY\r\n", "\r\n--X-BOUNDARYzz     \r\n", 1);
+        assert!(parts(lookalike.as_bytes(), "X-BOUNDARY").err().is_some_and(|e| e.contains("not a delimiter")));
+        let one =
+            "--X-BOUNDARY\r\nContent-Disposition: form-data; name=\"my_text_field\"\r\n\r\nabcd\r\n--X-BOUNDARY--\r\n";
+        for preamble in ["ignored header\r\n", "\r\nignored header\r\n", "\r\n", "\r\n\r\n"] {
+            let parsed = parts(format!("{preamble}{one}").as_bytes(), "X-BOUNDARY").unwrap();
+            assert_eq!(&parsed[0].data[..], b"abcd", "{preamble:?}");
+        }
+    }
+
+    /// `multipart/mixed` went through this parser before `form-data` did. A missing end and a line that only starts with
+    /// the boundary were read as parts.
+    #[test]
+    fn a_mixed_body_without_its_end_or_with_a_lookalike_boundary_is_refused() {
+        let ct = format!("multipart/mixed; boundary={BOUNDARY}");
+        let decode = |body: String| crate::codec::mixed_decode::<Vec<String>>(None, &ct, body.as_bytes(), None);
+        let part = format!("--{BOUNDARY}\r\nContent-Type: text/plain\r\n\r\na\r\n");
+        assert_eq!(decode(format!("{part}--{BOUNDARY}--\r\n")).unwrap(), ["a"]);
+        assert!(decode(format!("{part}--{BOUNDARY}\r\nContent-Type: text/plain\r\n\r\nb")).is_err(), "no end");
+        assert!(decode(format!("{part}--{BOUNDARY}zz\r\n\r\nb\r\n--{BOUNDARY}--\r\n")).is_err(), "lookalike");
     }
 
     #[test]
