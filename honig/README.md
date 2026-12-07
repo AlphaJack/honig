@@ -37,7 +37,7 @@ generated code needs a feature that is off, `generate` stops and prints the line
 | `oauth` |  | The `OAuth` 2.0 flows of the client: token grants, device authorization, discovery and `Refreshing` | The description calls for it |
 | `pkce` | hmac-sha256 | `Pkce`, `authorization_url` and `exchange_code`: the OAuth 2.0 authorization code flow. Outside wasm32 `Pkce::new` makes a verifier from OS randomness | The description calls for it |
 | `cookie` |  | `Cookie` parameters and API keys | The description calls for it |
-| `multipart` | multer | `multipart/*` bodies and parts | The description calls for it |
+| `multipart` |  | `multipart/*` bodies and parts | The description calls for it |
 | `base64` | encodify | Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`) and `http basic` credentials | The description calls for it |
 | `xml` | quick-xml | XML bodies and parts | The description calls for it |
 | `simd` | sonic-rs | SIMD for large bodies: JSON with `sonic-rs` (`x86_64` and `aarch64`), UTF-8 decoding of text with `simdutf8`. Base64 uses SIMD with or without it. Multipart boundaries use `memchr` with or without it | Optional |
