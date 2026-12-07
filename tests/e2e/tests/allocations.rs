@@ -21,7 +21,7 @@ const ROUNDTRIP_LOCKS: u64 = cost::SERVER_LOCKS + 1;
 fn no_generated_path_allocates_much_more_than_its_baseline() {
     let runtime = cost::runtime();
     let mut failed = vec![];
-    let table = cost::bench_table("head", "base", "999999");
+    let table = cost::bench_table("head_allocs", "base_allocs", None, "999999");
     let mut rows = vec![];
     for size in cost::BENCH_SIZES {
         let (generated, baseline) = cost::at(size);
@@ -32,11 +32,11 @@ fn no_generated_path_allocates_much_more_than_its_baseline() {
             });
             let allocs = allocs.saturating_sub(cost::SERVER_LOCKS * cost::lock_box());
             let ratio = allocs as f64 / baseline_allocs.max(1) as f64;
-            let sides = [allocs.to_string(), baseline_allocs.to_string()];
+            let sides = [allocs as f64, baseline_allocs as f64];
             rows.push(cost::Measured { path: path.name, size, sides, ratio, max: path.max_allocs });
         }
     }
-    failed.extend(cost::print_rows(&table, rows, None));
+    failed.extend(cost::print_rows(&table, 0, rows, None));
     assert!(failed.is_empty(), "more allocations than the budget:\n{}", failed.join("\n"));
 }
 
@@ -45,7 +45,7 @@ fn no_generated_path_allocates_much_more_than_its_baseline() {
 fn no_generated_roundtrip_allocates_much_more_than_its_baseline() {
     let runtime = cost::runtime();
     let mut failed = vec![];
-    let table = cost::bench_table("head", "base", "999999");
+    let table = cost::bench_table("head_allocs", "base_allocs", None, "999999");
     let mut rows = vec![];
     for size in cost::BENCH_SIZES {
         let (head, base) = roundtrip::at(size);
@@ -62,11 +62,11 @@ fn no_generated_roundtrip_allocates_much_more_than_its_baseline() {
             });
             let allocs = allocs.saturating_sub(ROUNDTRIP_LOCKS * cost::lock_box());
             let ratio = allocs as f64 / baseline_allocs.max(1) as f64;
-            let sides = [allocs.to_string(), baseline_allocs.to_string()];
+            let sides = [allocs as f64, baseline_allocs as f64];
             rows.push(cost::Measured { path: trip.kind.name(), size, sides, ratio, max: trip.max_allocs });
         }
     }
-    failed.extend(cost::print_rows(&table, rows, None));
+    failed.extend(cost::print_rows(&table, 0, rows, None));
     assert!(failed.is_empty(), "more allocations than the budget:\n{}", failed.join("\n"));
 }
 

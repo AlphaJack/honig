@@ -109,7 +109,7 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> Ex
     }
     columns.extend([
         Column::right("n^k", &format!("{MAX_EXPONENT:.2}")),
-        Column::right("Minstr", "99999.9"),
+        Column::right("head_Minstr", "99999.9"),
         Column::right("main_Minstr", "99999.9"),
         Column::right("change_%", "+999.9"),
         Column::left("result", "stopped".len()),
