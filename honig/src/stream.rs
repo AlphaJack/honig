@@ -797,7 +797,7 @@ impl<T: DeserializeOwned> ItemStream<T> {
     where
         T: Serialize,
     {
-        let key: fn(&T) -> Option<String> = crate::checks::unique_key::<T>;
+        let key: fn(&T) -> Option<u128> = crate::checks::unique_fingerprint::<T>;
         self.decoder(|items| {
             items.counted = Some(Box::new(Counted { limits, count: 0, seen: BTreeSet::new(), key, short: false }));
         });
@@ -870,25 +870,13 @@ fn limit_error(status: Option<u16>, message: String) -> ClientError {
     decode_err(status, &[], message)
 }
 
-/// 16 bytes that stand for an item's canonical JSON, so a long sequence keeps its memory small. Two keyed hashes make a
-/// false duplicate as likely as a 128-bit collision.
-fn fingerprint(key: &str) -> u128 {
-    use std::hash::{Hash, Hasher};
-    let half = |salt: u8| {
-        let mut hasher = std::hash::DefaultHasher::new();
-        (salt, key).hash(&mut hasher);
-        u128::from(hasher.finish())
-    };
-    half(0) << u64::BITS | half(1)
-}
-
 /// What a sequence checked against its [`Limits`] has seen so far.
 struct Counted<T> {
     limits: Limits,
     count: u64,
-    /// The [`fingerprint`] of each item seen: `uniqueItems` only.
+    /// The fingerprint of each item seen: `uniqueItems` only.
     seen: BTreeSet<u128>,
-    key: fn(&T) -> Option<String>,
+    key: fn(&T) -> Option<u128>,
     /// Whether the end short of `min` was reported: once.
     short: bool,
 }
@@ -900,7 +888,7 @@ impl<T> Counted<T> {
         if let Some(max) = self.limits.max.filter(|max| self.count > *max) {
             return Err(limit_error(status, format!("at most {max} items allowed, found more")));
         }
-        if self.limits.unique && (self.key)(&item).is_some_and(|k| !self.seen.insert(fingerprint(&k))) {
+        if self.limits.unique && (self.key)(&item).is_some_and(|k| !self.seen.insert(k)) {
             return Err(limit_error(status, "items must be unique".to_owned()));
         }
         Ok(item)
@@ -1276,10 +1264,12 @@ mod tests {
     /// A long item costs `uniqueItems` 16 bytes, and two items match only when their canonical JSON does.
     #[test]
     fn an_item_is_remembered_by_a_fixed_size_fingerprint() {
-        let long = "x".repeat(1 << 20);
-        assert_eq!(super::fingerprint(&long), super::fingerprint(&long.clone()));
-        assert_ne!(super::fingerprint(&long), super::fingerprint("x"));
-        assert_eq!(size_of_val(&super::fingerprint(&long)), 16);
+        let print = crate::checks::unique_fingerprint::<serde_json::Value>;
+        let long = serde_json::Value::String("x".repeat(1 << 20));
+        assert_eq!(print(&long), print(&long.clone()));
+        assert_ne!(print(&long), print(&serde_json::json!("x")));
+        assert_eq!(print(&serde_json::json!({"a": 1, "b": [2.0]})), print(&serde_json::json!({"b": [2], "a": 1.0})));
+        assert_eq!(size_of_val(&print(&long)), size_of::<Option<u128>>());
     }
 
     /// What a producer sends streams in order. Dropping the body drops the producer, which stops sending.
@@ -1442,7 +1432,7 @@ mod tests {
             limits,
             count: 0,
             seen: BTreeSet::default(),
-            key: |n: &u32| Some(n.to_string()),
+            key: |n: &u32| Some(u128::from(*n)),
             short: false,
         };
         assert!(counted.admit(None, 1).is_ok() && counted.admit(None, 2).is_ok());
