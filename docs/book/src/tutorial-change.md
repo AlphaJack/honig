@@ -37,9 +37,9 @@ hint: add the handler of the new operation `restock_product` to your `impl api::
 
 $ cargo check
 error[E0046]: not all trait items implemented, missing: `restock_product`
-  --> examples/shop/src/internal.rs:86:1
+  --> examples/shop/src/internal.rs:90:1
    |
-86 |   impl api::Api for Shop {
+90 |   impl api::Api for Shop {
    |   ^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 ```
 
@@ -57,15 +57,15 @@ Generate and build again:
 
 ```console
 $ cargo honig generate
-$ cargo check --all-targets
-error[E0004]: non-exhaustive patterns: `shop::api::internal::operations::get_product::Response::Gone` not covered
-   --> examples/shop/src/cli.rs:169:11
+$ cargo check
+error[E0004]: non-exhaustive patterns: `Err(api::internal::operations::get_product::Error::Gone)` not covered
+   --> examples/shop/src/cli.rs:178:11
     |
-169 |     match client.get_product(ops::get_product::Params::new(id)).await? {
-    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `shop::api::internal::operations::get_product::Response::Gone` not covered
+178 |     match client.get_product(ops::get_product::Params::new(id)).await?.into_result() {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `Err(api::internal::operations::get_product::Error::Gone)` not covered
 ```
 
-This time the error is on the client side, in the `get` function of [Use the client](tutorial-client.md#call-an-operation). Every `match` on the response of `get_product` needs a `Gone` arm. Write it like the `NotFound` arm next to it.
+This time the error is on the client side, in the `get` function of [Use the client](tutorial-client.md#call-an-operation). A `410` is no success, so it is a variant of the `Error` of `get_product`, and the `match` needs an arm for it. Write it like the `NotFound` arm next to it.
 
 Where does the name `Gone` come from? From the status. `410` has the reason phrase "Gone" in HTTP, just as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling. [Names](names.md) lists the other rules.
 

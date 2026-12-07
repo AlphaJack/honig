@@ -454,13 +454,24 @@ fn the_changes_of_the_tutorial_generate() {
     // The first line of each compiler error on the page refers to an item that the change added.
     let quoted = |code: &str| {
         let line = book.lines().find(|line| line.starts_with(&format!("error[{code}]"))).unwrap();
-        line.split('`').nth(1).unwrap().rsplit("::").next().unwrap().to_owned()
+        line.split('`').nth(1).unwrap().rsplit("::").next().unwrap().trim_end_matches(')').to_owned()
     };
     let api = dir.join("src").join("api");
     let server = std::fs::read_to_string(api.join("server.rs")).unwrap();
     assert!(server.contains(&format!("fn {}(", quoted("E0046"))), "no handler of the new operation");
     let operations = std::fs::read_to_string(api.join("operations.rs")).unwrap();
     assert!(operations.contains(&format!("        {},\n", quoted("E0004"))), "no 410 answer of get_product");
+    // Each error points at a line of the shop that still has the code that the page shows.
+    let lines: Vec<&str> = book.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
+        let Some(at) = line.trim_start().strip_prefix("--> ") else { continue };
+        let mut parts = at.split(':');
+        let (file, number) = (parts.next().unwrap(), parts.next().unwrap());
+        let shown = lines[i + 2].strip_prefix(&format!("{number} |")).unwrap().trim();
+        let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(file)).unwrap();
+        let actual = source.lines().nth(number.parse::<usize>().unwrap() - 1).unwrap().trim();
+        assert_eq!(shown, actual, "{at}");
+    }
 }
 
 /// Each manifest of the book (`docs/book/manifests`) generates with no warning, with the shop's description at each of its paths.

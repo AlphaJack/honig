@@ -22,7 +22,7 @@ A client needs two things: a way to send requests and a credential.
 {{#include ../../../examples/shop/src/cli.rs:get}}
 ```
 
-`Params::new` accepts the required parameters. `getProduct` declares `200` and `404`, so the `match` has the arms `Ok` and `NotFound`. Its `If-None-Match` header adds `NotModified`. The compiler makes sure you handle all three. A command that needs only the success calls `into_result` instead of a `match`: the `add` command gets the product, and any other response becomes an `Err`.
+`Params::new` accepts the required parameters. `into_result` splits the response: the `200` is `Ok`, and every other declared answer is a variant of `ops::get_product::Error`. `getProduct` declares `404`, and its `If-None-Match` header adds `NotModified`. The `match` has an arm for each, so the compiler makes sure you handle all of them. The `add` command needs only the success: `?` turns any other answer into an `Err`.
 
 One thing trips people up at first: `Ok` appears with two meanings. A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 
