@@ -5,7 +5,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::multipart::{Part, assemble, boundary_of, media_type, parts, positional_part, transfer_decode};
+use super::multipart::{assemble, media_type};
+use super::parts::{Part, boundary_of, parts, positional_part, transfer_decode};
 use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::json::to_value;
 use crate::media::{json_type, media_essence};
