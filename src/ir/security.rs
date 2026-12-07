@@ -192,7 +192,7 @@ pub(crate) fn one_variant_per_scope(b: &mut Builder<'_>, schemes: &[SecuritySche
 /// be met. So it is dropped and never shortened. Shortening `{unknown}` to `{}`
 /// would make the operation public. When every requirement is dropped the
 /// result is empty. That counts as public. So `generate` refuses to emit a
-/// server for such a document (`resolve::unresolved_security`).
+/// server for such a document (`resolve::security::unresolved_security`).
 pub(crate) fn requirements(security: Option<&Value>, schemes: &[SecurityScheme]) -> Vec<Vec<Requirement>> {
     let Some(Value::Array(reqs)) = security else { return vec![] };
     let alts: Vec<Vec<Requirement>> = reqs

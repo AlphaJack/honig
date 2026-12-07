@@ -14,6 +14,7 @@ pub(crate) mod names;
 pub(crate) mod needs;
 mod print;
 mod raw_text;
+mod rustdoc;
 mod space;
 pub(crate) mod syntax;
 mod types;
@@ -382,7 +383,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
         .as_deref()
         .map(str::trim)
         .filter(|d| !d.is_empty())
-        .map(|d| syntax::inner_docs(&syntax::rustdoc(d)));
+        .map(|d| syntax::inner_docs(&rustdoc::rustdoc(d)));
     let hooks = http::has_hooks(api);
     let client = opts.client.then(|| {
         let mut names = vec![quote!(Client)];

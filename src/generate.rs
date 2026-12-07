@@ -104,10 +104,10 @@ fn checked(loaded: &crate::load::Loaded) -> Result<Loaded, Diagnostics> {
     }
     let Some(doc) = loaded.doc() else { return Err(diagnostics) };
     // A requirement on a scheme the generator cannot see cannot be checked: code from it would skip it.
-    for (ptr, key) in crate::resolve::unresolved_security(&doc.root) {
+    for (ptr, key) in crate::resolve::security::unresolved_security(&doc.root) {
         diagnostics.error(ptr, format!("security scheme `{key}` does not resolve: generated code would skip it"));
     }
-    for ptr in crate::resolve::security_not_lists(&doc.root) {
+    for ptr in crate::resolve::security::security_not_lists(&doc.root) {
         diagnostics.error(
             ptr,
             "`security` must be a list: write `[]` for a public operation or remove the key to use the root's",
