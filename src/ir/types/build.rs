@@ -501,12 +501,14 @@ impl<'a> Builder<'a> {
         (prefix, rest)
     }
 
-    /// Queues `not`, and `if` with its `then` and `else` unless a tagged union carries them, as subschemas of `c`.
+    /// Queues `not`, and `if` with its `then` and `else` unless a tagged union carries them, as subschemas of `c`. An
+    /// `if` without either asserts nothing.
     fn queue_not_and_if(&self, s: &Value, at: &str, typed_conditional: bool, c: &mut Constraints) {
         if let Some(not) = s.get("not") {
             c.not.push(self.queue_subschema(not, join(at, "not")));
         }
-        if let Some(cond) = s.get("if").filter(|_| !typed_conditional) {
+        let branched = s.get("then").is_some() || s.get("else").is_some();
+        if let Some(cond) = s.get("if").filter(|_| !typed_conditional && branched) {
             let queue = |k: &str| s.get(k).map(|b| self.queue_subschema(b, join(at, k)));
             c.conditions.push((self.queue_subschema(cond, join(at, "if")), queue("then"), queue("else")));
         }

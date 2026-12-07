@@ -243,3 +243,10 @@ fn descriptive_keywords_assert_nothing() {
     assert!(asserts_nothing(&docs));
     assert!(!asserts_nothing(&json!({"example": 1, "minimum": 0})));
 }
+
+/// An `if` without `then` or `else` asserts nothing: no type for it and no check.
+#[test]
+fn a_lone_if_is_no_check() {
+    let space = build(&json!({"S": {"type": "array", "if": {"contains": {"const": "a"}}}}));
+    assert_eq!(space.defs.iter().map(|d| &d.name).collect::<Vec<_>>(), [&Name::new("S")]);
+}
