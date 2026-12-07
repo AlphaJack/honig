@@ -8,6 +8,9 @@ use honig::__private::new_request;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use std::future::Future;
+use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::Ordering;
 
 use e2e::v32_scopes::api::{
     self,
@@ -130,7 +133,22 @@ async fn a_token_that_the_api_refuses_is_401_not_403() {
 
 #[tokio::test]
 async fn a_missing_token_is_401_before_any_layer() {
-    assert_eq!(send("GET", "/orders", None).await, 401);
+    let reached = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reached);
+    let server = api::Server::new(Server).operation_layer(tower::util::MapRequestLayer::new(
+        move |req: api::OperationRequest<Server>| {
+            counted.fetch_add(1, Ordering::Relaxed);
+            req
+        },
+    ));
+    let service = server.into_service();
+    let resp = service.handle(new_request("GET", "/orders".to_owned(), vec![]).unwrap()).await;
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(reached.load(Ordering::Relaxed), 0);
+    let mut signed = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
+    signed.headers_mut().append("authorization", HeaderValue::from_static("Bearer read"));
+    assert_eq!(service.handle(signed).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(reached.load(Ordering::Relaxed), 1, "a request with its token reaches the layer");
 }
 
 #[tokio::test]
