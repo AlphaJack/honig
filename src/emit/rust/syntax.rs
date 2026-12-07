@@ -31,6 +31,35 @@ pub(crate) fn snake_ident(n: &Name) -> Ident {
     ident(&snake(n))
 }
 
+/// One member of a generated builder: a field of a struct or a parameter of an operation, as `typestate_builder!`
+/// lists it.
+pub(crate) struct Member {
+    name: Ident,
+    setter: Ident,
+    ty: TokenStream,
+    wire: Literal,
+}
+
+impl Member {
+    /// Returns the member `name` of type `ty`, which the wire spells `wire`.
+    pub(crate) fn new(name: &Name, ty: TokenStream, wire: &str) -> Self {
+        Self { name: snake_ident(name), setter: builder_setter(name), ty, wire: lit(wire) }
+    }
+
+    /// Returns the entry of the `i`-th required member: the builder's type changes once it is set.
+    pub(crate) fn required(&self, i: usize) -> TokenStream {
+        let Self { name, setter, ty, wire } = self;
+        let generic = format_ident!("R{i}");
+        quote!(#name (#setter): #generic: #ty = #wire)
+    }
+
+    /// Returns the entry of an optional member: `wrap` turns the value set into the field, which is `start` until then.
+    pub(crate) fn optional(&self, wrap: &TokenStream, start: &TokenStream) -> TokenStream {
+        let Self { name, setter, ty, wire } = self;
+        quote!(#name (#setter): #ty = #wire => #wrap, #start)
+    }
+}
+
 /// Returns the setter of a builder for `n`: its snake name, with `_` when that is the name of a method of the builder or
 /// one that clippy reserves for an iterator.
 pub(crate) fn builder_setter(n: &Name) -> Ident {
