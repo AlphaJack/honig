@@ -398,6 +398,7 @@ fn repeated(at: &str) -> Reason {
 }
 
 /// Returns the trimmed text of a scalar header.
+#[inline]
 pub fn trimmed_header(raw: Cow<'_, str>) -> Cow<'_, str> {
     match raw {
         Cow::Borrowed(s) => Cow::Borrowed(s.trim()),

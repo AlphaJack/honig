@@ -13,6 +13,7 @@ pub enum Part {
 
 /// Returns the path with percent-encoded unreserved characters decoded (RFC 3986
 /// section 6.2.2.2). `/a/%73b` matches `/a/sb`. `/a/%40` still does not match `/a/@`.
+#[inline]
 pub fn normalize_path(path: &str) -> Cow<'_, str> {
     if !path.contains('%') {
         return Cow::Borrowed(path);

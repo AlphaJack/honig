@@ -4,6 +4,7 @@ use std::borrow::Cow;
 
 /// Splits `path?query` into its parts. An absolute target (`https://host/path?query`) loses its `scheme://host`:
 /// it routes by its path.
+#[inline]
 pub fn split_target(target: &str) -> (&str, &str) {
     // Absolute-form targets (`https://host/path` from proxies or operation
     // servers) route by their path.

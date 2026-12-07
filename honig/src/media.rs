@@ -142,6 +142,7 @@ fn ends_with_ignore_case(text: &str, suffix: &str) -> bool {
 }
 
 /// Does a `Content-Type` value match a declared media type (ranges allowed)?
+#[inline]
 pub fn media_matches(actual: &str, declared: &str) -> bool {
     let (a, d) = (media_essence(actual), media_essence(declared));
     if d == "*/*" || a.eq_ignore_ascii_case(d) {
