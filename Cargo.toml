@@ -106,6 +106,10 @@ proptest = { version = "1", default-features = false, features = ["std"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 syn = { version = "3", features = ["full", "visit"] }
 
+# Backtraces keep file and line; a debugger sees no local variables. Builds are smaller and faster.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.dev.package."*"]
 opt-level = 1
 
