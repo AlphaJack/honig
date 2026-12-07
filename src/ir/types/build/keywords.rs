@@ -51,48 +51,37 @@ impl Constraints {
     /// Returns the checks that judge the value as JSON (`not`, `dependentSchemas`, `if`, a counted `oneOf`, keywords
     /// beside a union, a tuple), and no other.
     pub(crate) fn json_checks(&self) -> Self {
-        Self {
-            not: self.not.clone(),
-            dependent_schemas: self.dependent_schemas.clone(),
-            conditions: self.conditions.clone(),
-            one_of: self.one_of.clone(),
-            any_of: self.any_of.clone(),
-            pattern_properties: self.pattern_properties.clone(),
-            closed_to: self.closed_to.clone(),
-            also: self.also.clone(),
-            enum_values: self.enum_values.clone(),
-            const_value: self.const_value.clone(),
-            unevaluated: self.unevaluated.clone(),
-            unevaluated_items: self.unevaluated_items.clone(),
-            names_schema: self.names_schema,
-            json_contains: self.json_contains,
-            json_dependents: self.json_dependents.clone(),
-            tuple: self.tuple.clone(),
-            ..Self::default()
-        }
+        self.split_json().0
     }
 
     /// Returns these constraints without the checks that judge the value as JSON ([`Self::json_checks`]).
     pub(crate) fn without_json(&self) -> Self {
-        Self {
-            not: vec![],
-            dependent_schemas: vec![],
-            conditions: vec![],
-            one_of: vec![],
-            any_of: vec![],
-            pattern_properties: vec![],
-            closed_to: None,
-            also: vec![],
-            enum_values: None,
-            const_value: None,
-            unevaluated: None,
-            unevaluated_items: None,
-            names_schema: None,
-            json_contains: None,
-            json_dependents: vec![],
-            tuple: None,
-            ..self.clone()
-        }
+        self.split_json().1
+    }
+
+    /// Returns [`Self::json_checks`] and [`Self::without_json`].
+    fn split_json(&self) -> (Self, Self) {
+        let mut rest = self.clone();
+        let json = Self {
+            not: std::mem::take(&mut rest.not),
+            dependent_schemas: std::mem::take(&mut rest.dependent_schemas),
+            conditions: std::mem::take(&mut rest.conditions),
+            one_of: std::mem::take(&mut rest.one_of),
+            any_of: std::mem::take(&mut rest.any_of),
+            pattern_properties: std::mem::take(&mut rest.pattern_properties),
+            closed_to: std::mem::take(&mut rest.closed_to),
+            also: std::mem::take(&mut rest.also),
+            enum_values: std::mem::take(&mut rest.enum_values),
+            const_value: std::mem::take(&mut rest.const_value),
+            unevaluated: std::mem::take(&mut rest.unevaluated),
+            unevaluated_items: std::mem::take(&mut rest.unevaluated_items),
+            names_schema: std::mem::take(&mut rest.names_schema),
+            json_contains: std::mem::take(&mut rest.json_contains),
+            json_dependents: std::mem::take(&mut rest.json_dependents),
+            tuple: std::mem::take(&mut rest.tuple),
+            ..Self::default()
+        };
+        (json, rest)
     }
 
     /// Is there anything to check?
