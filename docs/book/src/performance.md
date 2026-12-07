@@ -8,14 +8,9 @@ The `simd` feature speeds up large bodies. Small bodies see no difference, and w
 
 With `simd`, a body that fails to decode is decoded again by `serde_json`. So an error still points to the invalid field.
 
-The libraries of `simd` select their CPU instructions differently:
+`simd` turns on `sonic-rs` for JSON. It runs on x86_64 and aarch64 only, and selects its CPU instructions at compile time. Other targets, such as wasm32, use `serde_json`.
 
-| Library | Targets | Instructions selected |
-|---|---|---|
-| `sonic-rs` (JSON) | x86_64 and aarch64 only. Other targets, such as wasm32, use `serde_json`. | At compile time. |
-| `simdutf8` (UTF-8) | Also the targets without `sonic-rs`. On wasm32 it uses SIMD when you build with `-C target-feature=+simd128`. | When the program starts. |
-
-Base64 and quoted-printable use SIMD on x86_64 and aarch64 with or without `simd`.
+UTF-8 checks, base64 and quoted-printable use SIMD with or without `simd`. They select their CPU instructions when the program starts.
 
 A plain x86_64 build of `sonic-rs` uses SSE2, which every x86_64 CPU has. `RUSTFLAGS="-C target-cpu=native"` adds AVX2. aarch64 needs no flag.
 

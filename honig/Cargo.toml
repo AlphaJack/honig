@@ -35,6 +35,8 @@ futures-core = { version = "0.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 # Multipart boundaries and stream framing.
 memchr = "2"
+# UTF-8 checks of text bodies and parts, with SIMD where the CPU has it.
+simdutf8 = "0.1"
 # `Source::unfold` keeps the step it runs inside itself: polled in place, no box per item.
 pin-project-lite = "0.2"
 reqwest = { version = "0.13", optional = true, default-features = false }
@@ -66,9 +68,8 @@ idna = { version = "1", optional = true }
 icu_properties = { version = "2", optional = true }
 # `pattern` checks: ECMA-262 as JSON Schema interprets it.
 regress = { version = "0.12", optional = true }
-# `simd`: SIMD JSON and UTF-8. serde_json still reports where a body that fails to
+# `simd`: SIMD JSON. serde_json still reports where a body that fails to
 # decode is wrong. sonic-rs has SIMD on x86_64 and aarch64 only. Elsewhere JSON stays on serde_json.
-simdutf8 = { version = "0.1", optional = true }
 
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
 # 0.5.11: the depth limit fits a 2 MiB stack in debug builds too (cloudwego/sonic-rs#267).
@@ -136,8 +137,8 @@ multipart = ["base64"]
 base64 = ["dep:encodify"]
 ## XML bodies and parts
 xml = ["dep:quick-xml"]
-## SIMD for large bodies: JSON with `sonic-rs` (`x86_64` and `aarch64`), UTF-8 decoding of text with `simdutf8`. Base64 uses SIMD with or without it. Multipart boundaries use `memchr` with or without it
-simd = ["dep:sonic-rs", "dep:simdutf8"]
+## SIMD for large JSON bodies with `sonic-rs` (`x86_64` and `aarch64`). UTF-8 checks, base64 and multipart boundaries use SIMD with or without it
+simd = ["dep:sonic-rs"]
 
 [package.metadata.docs.rs]
 all-features = true

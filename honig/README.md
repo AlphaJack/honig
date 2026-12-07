@@ -40,7 +40,7 @@ generated code needs a feature that is off, `generate` stops and prints the line
 | `multipart` |  | `multipart/*` bodies and parts | The description calls for it |
 | `base64` | encodify | Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`) and `http basic` credentials | The description calls for it |
 | `xml` | quick-xml | XML bodies and parts | The description calls for it |
-| `simd` | sonic-rs | SIMD for large bodies: JSON with `sonic-rs` (`x86_64` and `aarch64`), UTF-8 decoding of text with `simdutf8`. Base64 uses SIMD with or without it. Multipart boundaries use `memchr` with or without it | Optional |
+| `simd` | sonic-rs | SIMD for large JSON bodies with `sonic-rs` (`x86_64` and `aarch64`). UTF-8 checks, base64 and multipart boundaries use SIMD with or without it | Optional |
 <!-- end features -->
 
 The [book](https://alphajack.github.io/honig/) covers clients, servers, authentication, layers and every OpenAPI
