@@ -4,7 +4,6 @@ members = ["cargo:."]
 [dist]
 cargo-dist-version = "0.33.0"
 precise-builds = true
-pr-run-mode = "upload"
 ci = "github"
 # The archives are for cargo binstall. There are no installers.
 installers = []

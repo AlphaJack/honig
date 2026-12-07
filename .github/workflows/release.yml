@@ -156,10 +156,6 @@ jobs:
           "$(rustc --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge -o "$profiles/merged.profdata" "$profiles"
           echo "RUSTFLAGS=-Cprofile-use=$profiles/merged.profdata" >> "$GITHUB_ENV"
         shell: "bash"
-      - uses: swatinem/rust-cache@v2
-        with:
-          key: ${{ join(matrix.targets, '-') }}
-          cache-provider: ${{ matrix.cache_provider }}
       - name: Install dist
         run: ${{ matrix.install_dist.run }}
       # Get the dist-manifest
