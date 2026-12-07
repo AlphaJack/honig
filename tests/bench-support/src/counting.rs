@@ -3,11 +3,13 @@
 //! A test binary or a bench installs it with `#[global_allocator] static ALLOC: Counting = Counting;` and
 //! measures with [`start`].
 
-#![expect(unsafe_code, reason = "a global allocator is an unsafe trait; this one only counts, then calls `System`")]
+#![expect(unsafe_code, reason = "a global allocator is an unsafe trait; this one only counts, then calls mimalloc")]
 
-use std::alloc::{GlobalAlloc, Layout, System};
+use std::alloc::{GlobalAlloc, Layout};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
+
+use mimalloc::MiMalloc;
 
 // The allocations of this thread, the bytes it holds and the most it held.
 thread_local! {
@@ -39,31 +41,32 @@ fn signed(n: usize) -> isize {
     isize::try_from(n).unwrap_or(isize::MAX)
 }
 
-/// The counting allocator. Every call goes to `System`.
+/// The counting allocator. Every call goes to mimalloc: with a slow allocator both sides of a time bench pay for it,
+/// which hides the work that only one of them does.
 #[derive(Debug)]
 pub struct Counting;
 
-// SAFETY: every call goes to `System` as it is.
+// SAFETY: every call goes to `MiMalloc` as it is.
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         held(signed(layout.size()), true);
         // SAFETY: the caller keeps the contract of `GlobalAlloc::alloc`.
-        unsafe { System.alloc(layout) }
+        unsafe { MiMalloc.alloc(layout) }
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         held(-signed(layout.size()), false);
         // SAFETY: the caller keeps the contract of `GlobalAlloc::dealloc`.
-        unsafe { System.dealloc(ptr, layout) }
+        unsafe { MiMalloc.dealloc(ptr, layout) }
     }
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
         held(signed(layout.size()), true);
         // SAFETY: the caller keeps the contract of `GlobalAlloc::alloc_zeroed`.
-        unsafe { System.alloc_zeroed(layout) }
+        unsafe { MiMalloc.alloc_zeroed(layout) }
     }
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
         held(signed(new_size) - signed(layout.size()), true);
         // SAFETY: the caller keeps the contract of `GlobalAlloc::realloc`.
-        unsafe { System.realloc(ptr, layout, new_size) }
+        unsafe { MiMalloc.realloc(ptr, layout, new_size) }
     }
 }
 

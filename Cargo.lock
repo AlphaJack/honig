@@ -313,6 +313,7 @@ name = "bench-support"
 version = "0.0.0"
 dependencies = [
  "divan",
+ "mimalloc",
 ]
 
 [[package]]

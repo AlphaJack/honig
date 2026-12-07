@@ -12,3 +12,4 @@ workspace = true
 
 [dependencies]
 divan = "0.1"
+mimalloc = { version = "0.1", default-features = false }
