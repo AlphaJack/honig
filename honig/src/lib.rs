@@ -70,7 +70,7 @@ mod xml;
 mod xml_tree;
 
 #[cfg(feature = "base64")]
-pub use binary::Base64Url;
+pub use base64::Base64Url;
 pub use binary::Binary;
 pub use builder::BuildError;
 pub use builder_typestate::{Given, Set, Unset};
