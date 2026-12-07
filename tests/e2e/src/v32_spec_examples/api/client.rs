@@ -261,6 +261,14 @@ impl Client {
             )?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
+        let decode = |resp: ::honig::Response| async move {
+            let (head, body) = resp.into_parts();
+            let (body, _) = body.into_parts();
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
@@ -283,14 +291,9 @@ impl Client {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::streaming_multipart::Response, ::honig::ClientError> = async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        let other: Result<ops::streaming_multipart::Response, ::honig::ClientError> = decode(
+                resp,
+            )
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
@@ -313,6 +316,14 @@ impl Client {
             )?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
+        let decode = |resp: ::honig::Response| async move {
+            let (head, body) = resp.into_parts();
+            let (body, _) = body.into_parts();
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 206 {
@@ -335,14 +346,9 @@ impl Client {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::streaming_byte_ranges::Response, ::honig::ClientError> = async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        let other: Result<ops::streaming_byte_ranges::Response, ::honig::ClientError> = decode(
+                resp,
+            )
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
@@ -441,6 +447,14 @@ impl Client {
         let mut req = ops::log_stream::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
+        let decode = |resp: ::honig::Response| async move {
+            let (head, body) = resp.into_parts();
+            let (body, _) = body.into_parts();
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
@@ -483,14 +497,7 @@ impl Client {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::log_stream::Response, ::honig::ClientError> = async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        let other: Result<ops::log_stream::Response, ::honig::ClientError> = decode(resp)
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
@@ -508,6 +515,14 @@ impl Client {
         let mut req = ops::log_excerpt::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
+        let decode = |resp: ::honig::Response| async move {
+            let (head, body) = resp.into_parts();
+            let (body, _) = body.into_parts();
+            Err(::honig::ClientError::UnexpectedStatus {
+                status: head.status,
+                body,
+            })
+        };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if status == 200 {
@@ -555,14 +570,9 @@ impl Client {
             head,
             ::honig::Body::new(body.collect().await?),
         );
-        let other: Result<ops::log_excerpt::Response, ::honig::ClientError> = async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
-        }
+        let other: Result<ops::log_excerpt::Response, ::honig::ClientError> = decode(
+                resp,
+            )
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }

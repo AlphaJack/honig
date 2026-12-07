@@ -244,17 +244,23 @@ async fn hive_stream<A: Api>(
     fn to_response(
         resp: ops::hive_stream::Response,
     ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::hive_stream::Response::Ok(body) = resp;
-        Ok({
-            let mut r = ::honig::__private::new_response(200);
-            ::honig::__private::set_items(
-                &mut r,
-                "text/event-stream",
-                body,
-                ::honig::Framing::Sse,
-            )?;
-            r
-        })
+        Ok(
+            match resp {
+                ops::hive_stream::Response::Ok(body) => {
+                    let mut r = ::honig::__private::new_response(200);
+                    ::honig::__private::set_items(
+                        &mut r,
+                        "text/event-stream",
+                        body,
+                        ::honig::Framing::Sse,
+                    )?;
+                    r
+                }
+                ops::hive_stream::Response::Conflict => {
+                    ::honig::__private::new_response(409)
+                }
+            },
+        )
     }
     let steps = ::honig::__private::Steps {
         api,

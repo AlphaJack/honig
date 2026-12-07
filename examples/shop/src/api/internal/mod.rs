@@ -41,6 +41,6 @@ mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, Blob, Body, BuildError, Bytes, ClientError, Credential, DeviceCode,
     ErrorBody, Framing, Granted, HandlerRequest, ItemStream, Items, Nullable,
-    OAuthClient, Operation, PartTypes, PassedSecurity, ProblemSchema, Reason, Request,
-    Response, Secured, ServerUrl, Streamed, Token, Transport, UriStr, http, send,
+    OAuthClient, Operation, PartTypes, PassedSecurity, Pending, ProblemSchema, Reason,
+    Request, Response, Secured, ServerUrl, Streamed, Token, Transport, UriStr, http, send,
 };

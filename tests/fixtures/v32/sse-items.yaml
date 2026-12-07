@@ -10,6 +10,8 @@ paths:
           content:
             text/event-stream:
               schema: {$ref: "#/components/schemas/HiveEvent"}
+        "409":
+          description: The Last-Event-ID of a reconnection is unknown.
   /hives/lines:
     get:
       operationId: hiveLines

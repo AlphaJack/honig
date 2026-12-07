@@ -52,6 +52,6 @@ pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BuildError, Bytes, ClientError,
     Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,
     HandlerRequest, ItemStream, Items, Nullable, OAuthClient, Operation, PassedSecurity,
-    Pkce, ProblemSchema, Reason, Refreshing, Request, Response, Secured, ServerUrl,
-    Streamed, Token, Transport, UuidStr, http, send,
+    Pending, Pkce, ProblemSchema, Reason, Refreshing, Request, Response, Secured,
+    ServerUrl, Streamed, Token, Transport, UuidStr, http, send,
 };

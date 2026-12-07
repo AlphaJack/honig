@@ -236,30 +236,7 @@ impl Client {
         let mut req = ops::order_events::encode_request(&self.base_url, &credentials)?
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
-        let again = ::honig::__private::resendable(&req);
-        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
-        let status = resp.status().as_u16();
-        if status == 200 {
-            ::honig::__private::check_response_media(
-                resp.status(),
-                ::honig::__private::Message::content_type(&resp),
-                None,
-                &["text/event-stream"],
-            )?;
-            let body = resp.into_body().into_stream();
-            return Ok(
-                ::honig::Streamed::Ok(
-                    ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
-                        .reconnecting(self.transport.clone(), again),
-                ),
-            );
-        }
-        let (head, body) = resp.into_parts();
-        let resp = ::honig::Response::from_parts(
-            head,
-            ::honig::Body::new(body.collect().await?),
-        );
-        let other: Result<ops::order_events::Response, ::honig::ClientError> = async move {
+        let decode = |resp: ::honig::Response| async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
             let status = head.status.as_u16();
@@ -276,7 +253,44 @@ impl Client {
                     body: ::honig::__private::json_decode(Some(status), &body)?,
                 })
             }
+        };
+        let again = ::honig::__private::resendable(&req);
+        let declared = move |
+            resp,
+        | -> ::honig::Pending<'static, Option<::honig::ClientError>> {
+            Box::pin(async move {
+                match decode(resp).await.map(ops::order_events::Response::into_result) {
+                    Ok(Ok(_)) => None,
+                    Ok(Err(e)) => Some(e.into()),
+                    Err(e) => Some(e),
+                }
+            })
+        };
+        let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
+        let status = resp.status().as_u16();
+        if status == 200 {
+            ::honig::__private::check_response_media(
+                resp.status(),
+                ::honig::__private::Message::content_type(&resp),
+                None,
+                &["text/event-stream"],
+            )?;
+            let body = resp.into_body().into_stream();
+            return Ok(
+                ::honig::Streamed::Ok(
+                    ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
+                        .reconnecting(self.transport.clone(), again, declared),
+                ),
+            );
         }
+        let (head, body) = resp.into_parts();
+        let resp = ::honig::Response::from_parts(
+            head,
+            ::honig::Body::new(body.collect().await?),
+        );
+        let other: Result<ops::order_events::Response, ::honig::ClientError> = decode(
+                resp,
+            )
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }

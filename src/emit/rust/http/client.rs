@@ -514,10 +514,11 @@ pub(crate) fn stream_target(op: &Operation) -> Option<StreamTarget<'_>> {
                 quote!(::honig::ItemStream::new(Some(status), body, ::honig::Framing::JsonLines))
             }
             MediaKind::JsonSeq => quote!(::honig::ItemStream::new(Some(status), body, ::honig::Framing::JsonSeq)),
-            MediaKind::Sse => quote!(
-                ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
-                    .reconnecting(self.transport.clone(), again)
-            ),
+            MediaKind::Sse => quote!(::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse).reconnecting(
+                self.transport.clone(),
+                again,
+                declared
+            )),
             // An `itemSchema` part list (3.2 "Streaming Multipart" and byte ranges). Its boundary is in `media`.
             MediaKind::MultipartMixed if c.positional_prefix.is_none() => {
                 quote!(::honig::ItemStream::multipart(Some(status), body, &media))
@@ -597,11 +598,9 @@ pub(crate) fn stream_method(
     let media = multipart.then(|| quote!(let media = ::honig::__private::Message::content_type(&resp).to_owned();));
     let all_media = seq.iter().map(|(_, m, ..)| lit(m));
     // An event stream reconnects with the request that it sent. It is kept before the send.
-    let again = seq
-        .iter()
-        .any(|(_, _, kind, _)| *kind == MediaKind::Sse)
-        .then(|| quote!(let again = ::honig::__private::resendable(&req);));
     let m = op_path(op);
+    let again = seq.iter().any(|(_, _, kind, _)| *kind == MediaKind::Sse).then(|| resend(&m));
+    let response = respond(&[status]);
     let server = server_arg(op, &m);
     let f = if only_sequence(op) { snake_ident(&op.name) } else { format_ident!("{}", snake_with(&op.name, "stream")) };
     let code = code(status);
@@ -609,7 +608,7 @@ pub(crate) fn stream_method(
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     // An event stream that reconnects keeps a clone of the transport.
     // The streamed status returned already: the rest of the body decodes every other.
-    let other = other_statuses(&m, &respond(&[status]));
+    let other = other_statuses(&m);
     Some(quote! {
         #doc
         #deprecated
@@ -618,6 +617,8 @@ pub(crate) fn stream_method(
             #server #arg
         ) -> Result<::honig::Streamed<::honig::ItemStream<#item>, #m::Response>, ::honig::ClientError> {
             #prelude
+            // Decodes an answer that is not the stream whole, as the operation's response.
+            let decode = |resp: ::honig::Response| async move { #response };
             #again
             let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
             let status = resp.status().as_u16();
@@ -643,14 +644,31 @@ pub(crate) fn only_sequence(op: &Operation) -> bool {
     stream_target(op).is_some_and(|(ri, _, seq)| seq.len() == op.responses[ri].contents.len())
 }
 
+/// Returns what an event stream keeps to reconnect: the request to send again, and `declared`, which decodes an answer
+/// that is not the stream as the operation's response. So a declared error stays typed.
+fn resend(m: &TokenStream) -> TokenStream {
+    quote! {
+        let again = ::honig::__private::resendable(&req);
+        let declared = move |resp| -> ::honig::Pending<'static, Option<::honig::ClientError>> {
+            Box::pin(async move {
+                match decode(resp).await.map(#m::Response::into_result) {
+                    Ok(Ok(_)) => None,
+                    Ok(Err(e)) => Some(e.into()),
+                    Err(e) => Some(e),
+                }
+            })
+        };
+    }
+}
+
 /// Returns the answer of a streaming method to a status that it does not stream. The body is collected whole and
-/// decoded into the operation's `Response`. So a declared error arrives typed and an undeclared status is still an
-/// error.
-fn other_statuses(m: &TokenStream, response: &TokenStream) -> TokenStream {
+/// `decode` decodes it into the operation's `Response`. So a declared error arrives typed and an undeclared status is
+/// still an error.
+fn other_statuses(m: &TokenStream) -> TokenStream {
     quote! {
         let (head, body) = resp.into_parts();
         let resp = ::honig::Response::from_parts(head, ::honig::Body::new(body.collect().await?));
-        let other: Result<#m::Response, ::honig::ClientError> = async move { #response }.await;
+        let other: Result<#m::Response, ::honig::ClientError> = decode(resp).await;
         Ok(::honig::Streamed::Whole(other?))
     }
 }

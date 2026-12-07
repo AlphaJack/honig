@@ -16,7 +16,8 @@ up to a minute. A `429` or `5xx` counts as failed.
 
 The stream ends in these cases:
 
-- The server answers `204` or another status.
+- The server answers `204` or another status. `declared` decodes that answer as the operation's response: a
+  declared error ends the stream with its typed `ClientError::ErrorResponse`, a declared success with no error.
 - The response is not `text/event-stream`.
 - `ItemStream::max_retries` reconnections failed in a row.
 - `ItemStream::no_reconnect` was called. The stream then ends with its body.
