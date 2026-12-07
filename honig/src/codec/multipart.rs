@@ -623,6 +623,10 @@ mod tests {
             lookalike in proptest::bool::weighted(0.1),
             cut in proptest::option::weighted(0.2, 0..400_usize),
         ) {
+            // RFC 2046 section 5.1.1: the boundary appears in no part. Where it does, the two parsers may split it
+            // differently and both be right.
+            let delimiter = format!("--{boundary}");
+            proptest::prop_assume!(parts.iter().all(|p| memchr::memmem::find(p, delimiter.as_bytes()).is_none()));
             let mut body = preamble.as_bytes().to_vec();
             for part in &parts {
                 body.extend(format!("--{boundary}{padding}\r\n").into_bytes());
