@@ -9,11 +9,6 @@ use std::time::{Duration, Instant};
 static GLOBAL: bench_support::counting::Counting = bench_support::counting::Counting;
 use cost::roundtrip;
 
-/// Pairs of rounds, one of each side in turn. The median ratio of a pair counts: a stall moves it least.
-const ROUNDS: usize = 15;
-/// About how long one round of one side lasts.
-const ROUND: Duration = Duration::from_millis(4);
-
 fn main() -> std::process::ExitCode {
     let started = Instant::now();
     let runtime = cost::runtime();
@@ -23,6 +18,7 @@ fn main() -> std::process::ExitCode {
     for (at, size) in cost::BENCH_SIZES.into_iter().enumerate() {
         let (head, base) = roundtrip::at(size, roundtrip::Server::Baseline);
         for trip in &roundtrip::TRIPS {
+            let max = trip.max_time[at];
             let measured = runtime.block_on(async {
                 roundtrip::same_answer(&head, &base, trip.kind).await?;
                 let ours = async || {
@@ -31,7 +27,7 @@ fn main() -> std::process::ExitCode {
                 let theirs = async || {
                     std::hint::black_box(roundtrip::base(&base, trip.kind).await.ok());
                 };
-                Ok::<_, String>(cost::times_of(&ours, &theirs, ROUNDS, ROUND).await)
+                Ok::<_, String>(cost::times_of(&ours, &theirs, max).await)
             });
             let timing = match measured {
                 Ok(timing) => timing,
@@ -42,7 +38,6 @@ fn main() -> std::process::ExitCode {
             };
             let micros = |d: Duration| d.as_secs_f64() * 1e6;
             let sides = [micros(timing.generated), micros(timing.baseline)];
-            let max = trip.max_time[at];
             rows.push(cost::Measured { path: trip.kind.name(), size, sides, ratio: timing.ratio, max });
         }
     }

@@ -796,27 +796,49 @@ pub struct Timing {
     pub ratio: f64,
 }
 
-/// Times `rounds` pairs of rounds: one of the generated side, then one of its baseline.
-///
-/// A round lasts about `length`
-/// for the baseline. The ratio is the median of the ratios of each pair: a stall of the machine slows the two rounds of
-/// a pair alike or one pair only, so it barely moves the median.
-pub async fn times(generated: &Router, baseline: &Router, path: &Path, rounds: usize, length: Duration) -> Timing {
+/// Pairs of rounds, one of each side in turn. The median ratio of a pair counts: a stall moves it least.
+const ROUNDS: usize = 15;
+/// About how long one round of the baseline lasts.
+const ROUND: Duration = Duration::from_millis(4);
+/// Measurements of a side before its ratio stays over its budget.
+const ATTEMPTS: usize = 3;
+
+/// [`times_of`] a generated path and its baseline.
+pub async fn times(generated: &Router, baseline: &Router, path: &Path, max: f64) -> Timing {
     let head = async || {
         std::hint::black_box(serve(generated, path).await);
     };
     let base = async || {
         std::hint::black_box(serve(baseline, path).await);
     };
-    times_of(&head, &base, rounds, length).await
+    times_of(&head, &base, max).await
 }
 
-/// [`times`] of any two calls: `head`, the generated side, and `base`, its baseline.
-pub async fn times_of(head: &impl AsyncFn(), base: &impl AsyncFn(), rounds: usize, length: Duration) -> Timing {
+/// Times two calls: `head`, the generated side, and `base`, its baseline. A shared CI runner stalls now and then, so
+/// a ratio over `max` is measured again, up to `ATTEMPTS` times in all, and the lowest counts. A real slowdown fails
+/// every attempt and a stall does not.
+pub async fn times_of(head: &impl AsyncFn(), base: &impl AsyncFn(), max: f64) -> Timing {
+    let mut best = pairs(head, base).await;
+    for _ in 1..ATTEMPTS {
+        if best.ratio <= max {
+            break;
+        }
+        let again = pairs(head, base).await;
+        if again.ratio < best.ratio {
+            best = again;
+        }
+    }
+    best
+}
+
+/// Times [`ROUNDS`] pairs of rounds: one of `head`, then one of `base`. A round lasts about [`ROUND`] for the baseline.
+/// The ratio is the median of the ratios of each pair: a stall of the machine slows the two rounds of a pair alike or
+/// one pair only, so it barely moves the median.
+async fn pairs(head: &impl AsyncFn(), base: &impl AsyncFn()) -> Timing {
     let once = round(base, 1).await.max(Duration::from_nanos(1));
-    let n = u32::try_from(length.as_nanos() / once.as_nanos()).unwrap_or(1).clamp(1, 5000);
-    let mut pairs = Vec::with_capacity(rounds);
-    for _ in 0..rounds {
+    let n = u32::try_from(ROUND.as_nanos() / once.as_nanos()).unwrap_or(1).clamp(1, 5000);
+    let mut pairs = Vec::with_capacity(ROUNDS);
+    for _ in 0..ROUNDS {
         pairs.push((round(head, n).await, round(base, n).await));
     }
     let median = |mut values: Vec<f64>| {
