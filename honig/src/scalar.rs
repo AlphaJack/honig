@@ -18,7 +18,6 @@ pub(crate) fn scalar(v: &Value) -> String {
 }
 
 /// Returns [`scalar`] without a copy of a string or a boolean.
-#[cfg(feature = "xml")]
 pub(crate) fn scalar_ref(v: &Value) -> std::borrow::Cow<'_, str> {
     match v {
         Value::String(s) => std::borrow::Cow::Borrowed(s),
