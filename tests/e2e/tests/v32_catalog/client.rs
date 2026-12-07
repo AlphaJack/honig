@@ -207,15 +207,19 @@ async fn an_export_answers_202_with_its_id() {
 
 // ANCHOR: feed
 /// The feed after the event that a reconnecting client received last. Each event carries its `id`. The client sends it
-/// back as `Last-Event-ID`. `retry` tells clients how long to wait before they reconnect.
+/// back as `Last-Event-ID`. `retry` tells clients how long to wait before they reconnect. `None` for an `id` that the
+/// feed no longer keeps: answer `409`, so the client reads the catalog again.
 fn feed(
     events: &[(String, types::ProductEvent)],
     last_event_id: Option<&str>,
     retry: Duration,
-) -> api::Items<types::ProductEvent> {
-    let after = events.iter().position(|(id, _)| Some(id.as_str()) == last_event_id).map_or(0, |i| i + 1);
+) -> Option<api::Items<types::ProductEvent>> {
+    let after = match last_event_id {
+        None => 0,
+        Some(last) => events.iter().position(|(id, _)| id == last)? + 1,
+    };
     let records = events[after..].iter().map(|(id, item)| Sse::with_id(id.clone(), item.clone()));
-    api::Items::from_events(records).retry(retry)
+    Some(api::Items::from_events(records).retry(retry))
 }
 // ANCHOR_END: feed
 
@@ -262,14 +266,15 @@ fn the_description_gives_the_url_of_its_server() {
     assert_eq!(described_url().as_deref(), Some("https://shop.example.com/api/internal/v1"));
 }
 
-/// A `200` with the feed of `events` after `last_event_id`, which asks to reconnect after `retry`.
+/// A `200` with the feed of `events` after `last_event_id`, which asks to reconnect after `retry`. A `409` for an
+/// `id` that `events` lacks.
 fn events_response(
     events: &[(String, types::ProductEvent)],
     last_event_id: Option<&str>,
     retry: Duration,
 ) -> api::Response {
+    let Some(items) = feed(events, last_event_id, retry) else { return new_response(409) };
     let mut resp = new_response(200);
-    let items = feed(events, last_event_id, retry);
     set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
     resp
 }
@@ -315,18 +320,36 @@ async fn the_feed_sends_its_retry_first_and_each_event_with_its_id() {
 }
 
 // ANCHOR: reconnect
+/// How following the feed ended.
+#[derive(Debug, PartialEq, Eq)]
+enum Followed {
+    /// The server answered `204`: the feed has ended.
+    Ended,
+    /// The server answered `409`: it no longer knows the last event read. Read the catalog again, then follow anew.
+    Lost,
+}
+
 /// Follows the feed. When the connection ends or breaks off the stream waits for the `retry` of the server. Then it
-/// asks again with `Last-Event-ID`. So no event is lost or received twice. It ends when the server answers `204` or
-/// after five failed reconnections in a row.
-async fn follow(client: &api::Client, mut on_event: impl FnMut(types::ProductEvent)) -> Result<(), api::ClientError> {
-    let api::Streamed::Ok(stream) = client.stream_product_events().await? else {
-        return Ok(()); // the declared `204`: the feed has ended
-    };
+/// asks again with `Last-Event-ID`. So no event is lost or received twice. It gives up after five failed
+/// reconnections in a row.
+async fn follow(
+    client: &api::Client,
+    mut on_event: impl FnMut(types::ProductEvent),
+) -> Result<Followed, api::ClientError> {
+    let api::Streamed::Ok(stream) = client.stream_product_events().await? else { return Ok(Followed::Ended) };
     let mut stream = stream.max_retries(5);
     while let Some(event) = stream.recv().await {
-        on_event(event?);
+        match event {
+            Ok(event) => on_event(event),
+            Err(api::ClientError::ErrorResponse { response, .. })
+                if matches!(response.downcast_ref(), Some(ops::stream_product_events::Error::Conflict)) =>
+            {
+                return Ok(Followed::Lost);
+            }
+            Err(e) => return Err(e),
+        }
     }
-    Ok(())
+    Ok(Followed::Ended)
 }
 // ANCHOR_END: reconnect
 
@@ -346,9 +369,25 @@ async fn the_feed_resumes_after_the_last_event_read() {
         })
     });
     let mut events = vec![];
-    follow(&client, |e| events.push(e)).await.unwrap();
+    assert_eq!(follow(&client, |e| events.push(e)).await.unwrap(), Followed::Ended);
     assert_eq!(events, [created(0, "Acacia honey"), created(1, "Chestnut honey")]);
     assert_eq!(*asked.lock().unwrap(), [None, Some("e1".to_owned()), Some("e2".to_owned())]);
+}
+
+/// A reconnection after an event that the feed no longer keeps gets `409`: the client tells it from a resume.
+#[tokio::test]
+async fn a_feed_that_lost_the_last_event_says_so() {
+    let events = [("e1".to_owned(), created(0, "Acacia honey")), ("e2".to_owned(), created(1, "Chestnut honey"))];
+    // The first connection sends `e1` and closes. Then the feed keeps only `e2`.
+    let client = catalog(move |req| {
+        std::future::ready(match header(&req, "Last-Event-ID") {
+            None => events_response(&events[..1], None, Duration::ZERO),
+            last => events_response(&events[1..], last, Duration::ZERO),
+        })
+    });
+    let mut events = vec![];
+    assert_eq!(follow(&client, |e| events.push(e)).await.unwrap(), Followed::Lost);
+    assert_eq!(events, [created(0, "Acacia honey")]);
 }
 
 // ANCHOR: into-ok

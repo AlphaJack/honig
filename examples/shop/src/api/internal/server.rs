@@ -1010,6 +1010,9 @@ async fn stream_product_events<A: Api>(
                 ops::stream_product_events::Response::NoContent => {
                     ::honig::__private::new_response(204)
                 }
+                ops::stream_product_events::Response::Conflict => {
+                    ::honig::__private::new_response(409)
+                }
             },
         )
     }

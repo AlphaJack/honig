@@ -152,6 +152,8 @@ paths:
                 $ref: '#/components/schemas/ProductEvent'
         '204':
           description: The feed has ended
+        '409':
+          description: The feed no longer knows the Last-Event-ID. Read the catalog again, then follow the feed from now.
   # ANCHOR_END: stream
   /products/{productId}:
     get:

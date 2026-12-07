@@ -100,7 +100,7 @@ A JSON Lines or JSON text sequence request body is an `api::Items`. The internal
 
 ## Reconnect a stream of events
 
-A stream of server-sent events reconnects by itself and resumes after the last event. This function follows the feed of the catalog and gives up after five failed reconnections in a row:
+A stream of server-sent events reconnects by itself and resumes after the last event. This function follows the feed of the catalog and gives up after five failed reconnections in a row. A `409` that the description declares arrives as the typed `Error` of the operation: here the feed no longer knows the last event, so the caller reads the catalog again:
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:reconnect}}
