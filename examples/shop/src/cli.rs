@@ -178,7 +178,7 @@ async fn get(client: &api::Client, id: i64) -> Result<Option<types::Product>, ap
     match client.get_product(ops::get_product::Params::new(id)).await?.into_result() {
         Ok(found) => Ok(Some(found.body)),
         Err(ops::get_product::Error::NotFound(_)) => Ok(None),
-        Err(other) => Err(other.into()),
+        Err(not_modified @ ops::get_product::Error::NotModified { .. }) => Err(not_modified.into()),
     }
 }
 // ANCHOR_END: get
