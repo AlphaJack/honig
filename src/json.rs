@@ -1,7 +1,7 @@
 //! JSON documents: the lookups that every pass shares, pointers (RFC 6901) and the index of `$anchor`s and `$id`s
 //! that resolves local refs. It is a leaf and uses no other module of the generator.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use honig::__private::pct_decode;
 use serde_json::{Map, Value};
@@ -233,21 +233,24 @@ impl Doc {
 
     /// Returns what `v` at `ptr` refers to through its `$ref`s, and where it is. `hop` sees each object with a `$ref`
     /// and the target that it refers to, which it may change. `None` for a reference outside this document or a chain
-    /// longer than [`MAX_REF_HOPS`]: a chain may loop.
+    /// that loops.
     pub(crate) fn follow_refs(
         &self,
         mut v: Value,
         mut ptr: String,
         mut hop: impl FnMut(&Value, &mut Value),
     ) -> Option<(Value, String)> {
-        for _ in 0..MAX_REF_HOPS {
-            let Some(r) = v.get("$ref").and_then(Value::as_str) else { return Some((v, ptr)) };
+        let mut seen = BTreeSet::new();
+        while let Some(r) = v.get("$ref").and_then(Value::as_str) {
             ptr = self.local_pointer(r)?;
+            if !seen.insert(ptr.clone()) {
+                return None;
+            }
             let mut target = pointer(&self.root, &ptr)?.clone();
             hop(&v, &mut target);
             v = target;
         }
-        None
+        Some((v, ptr))
     }
 
     /// Returns the value that a `$ref` points at if it is in this document.
@@ -255,9 +258,6 @@ impl Doc {
         pointer(&self.root, &self.local_pointer(reference)?)
     }
 }
-
-/// `$ref`s followed to an object: a chain may loop.
-pub(crate) const MAX_REF_HOPS: usize = 32;
 
 /// Calls `f` with every object of `v` that is not data (examples, enums, defaults) and its pointer, an object before
 /// what it contains. `ptr` is the pointer of `v`, and `parent` the key that `v` is under.
