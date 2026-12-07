@@ -2,8 +2,8 @@
 
 /// Serializer methods that each return `Err($refusal)`: shapes that the serializer does not write.
 macro_rules! refuse {
-    ($ok:ty, $error:ty, $refusal:expr; $($method:ident($($arg:ty),*)),* $(,)?) => {$(
-        fn $method(self, $(_: $arg),*) -> Result<$ok, $error> {
+    ($ok:ty, $error:ty, $refusal:expr; $($method:ident($($arg:ident: $ty:ty),*)),* $(,)?) => {$(
+        fn $method(self, $(_: $ty),*) -> Result<$ok, $error> {
             Err($refusal)
         }
     )*};
@@ -86,6 +86,91 @@ macro_rules! deserialize_through {
         fn $method<V: serde::de::Visitor<'de>>(self, $v: V) -> Result<V::Value, Self::Error> {
             let $this = self;
             $inner.$method($visitor)
+        }
+    )*};
+}
+
+/// Calls `$m!` with `$prefix` and then each `serialize_*` method of one scalar: `bool`, every integer, `char` and `str`.
+macro_rules! scalar_serializers {
+    ($m:ident!($($prefix:tt)*)) => {
+        $m!(
+            $($prefix)*
+            serialize_bool(v: bool),
+            serialize_i8(v: i8),
+            serialize_i16(v: i16),
+            serialize_i32(v: i32),
+            serialize_i64(v: i64),
+            serialize_i128(v: i128),
+            serialize_u8(v: u8),
+            serialize_u16(v: u16),
+            serialize_u32(v: u32),
+            serialize_u64(v: u64),
+            serialize_u128(v: u128),
+            serialize_char(v: char),
+            serialize_str(v: &str),
+        );
+    };
+}
+
+/// Calls `$m!` with `$prefix` and then each `serialize_*` method of a value that holds no other value and is no scalar.
+macro_rules! empty_serializers {
+    ($m:ident!($($prefix:tt)*)) => {
+        $m!(
+            $($prefix)*
+            serialize_bytes(v: &[u8]),
+            serialize_none(),
+            serialize_unit(),
+            serialize_unit_struct(name: &'static str),
+            serialize_unit_variant(name: &'static str, index: u32, variant: &'static str),
+        );
+    };
+}
+
+/// Calls `$m!` with each method of `serde::Deserializer` and the arguments that it accepts before the visitor.
+macro_rules! every_deserializer {
+    ($m:ident) => {
+        $m!(
+            deserialize_any(),
+            deserialize_bool(),
+            deserialize_i8(),
+            deserialize_i16(),
+            deserialize_i32(),
+            deserialize_i64(),
+            deserialize_i128(),
+            deserialize_u8(),
+            deserialize_u16(),
+            deserialize_u32(),
+            deserialize_u64(),
+            deserialize_u128(),
+            deserialize_f32(),
+            deserialize_f64(),
+            deserialize_char(),
+            deserialize_str(),
+            deserialize_string(),
+            deserialize_bytes(),
+            deserialize_byte_buf(),
+            deserialize_option(),
+            deserialize_unit(),
+            deserialize_unit_struct(name: &'static str),
+            deserialize_newtype_struct(name: &'static str),
+            deserialize_seq(),
+            deserialize_tuple(len: usize),
+            deserialize_tuple_struct(name: &'static str, len: usize),
+            deserialize_map(),
+            deserialize_struct(name: &'static str, fields: &'static [&'static str]),
+            deserialize_enum(name: &'static str, variants: &'static [&'static str]),
+            deserialize_identifier(),
+            deserialize_ignored_any(),
+        );
+    };
+}
+
+/// Visitor methods that pass their value unchanged to `$inner`, the visitor that `self` as `$this` wraps.
+macro_rules! forward_visits {
+    (|$this:ident| $inner:expr; $($method:ident($ty:ty)),* $(,)?) => {$(
+        fn $method<E: serde::de::Error>(self, v: $ty) -> Result<Self::Value, E> {
+            let $this = self;
+            $inner.$method(v)
         }
     )*};
 }

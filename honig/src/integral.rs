@@ -51,65 +51,21 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Visit<V> {
         self.visit_f64(f64::from(n))
     }
 
-    fn visit_bool<E: de::Error>(self, b: bool) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_bool(b)
-    }
-
-    fn visit_i64<E: de::Error>(self, n: i64) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_i64(n)
-    }
-
-    fn visit_u64<E: de::Error>(self, n: u64) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_u64(n)
-    }
-
-    fn visit_i128<E: de::Error>(self, n: i128) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_i128(n)
-    }
-
-    fn visit_u128<E: de::Error>(self, n: u128) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_u128(n)
-    }
-
-    fn visit_char<E: de::Error>(self, c: char) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_char(c)
-    }
-
-    fn visit_str<E: de::Error>(self, s: &str) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_str(s)
-    }
-
-    fn visit_borrowed_str<E: de::Error>(self, s: &'de str) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_borrowed_str(s)
-    }
-
-    fn visit_string<E: de::Error>(self, s: String) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_string(s)
-    }
-
-    fn visit_bytes<E: de::Error>(self, b: &[u8]) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_bytes(b)
-    }
-
-    fn visit_borrowed_bytes<E: de::Error>(self, b: &'de [u8]) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_borrowed_bytes(b)
-    }
-
-    fn visit_byte_buf<E: de::Error>(self, b: Vec<u8>) -> Result<Self::Value, E> {
-        let Self(v) = self;
-        v.visit_byte_buf(b)
-    }
+    forward_visits!(
+        |this| this.0;
+        visit_bool(bool),
+        visit_i64(i64),
+        visit_u64(u64),
+        visit_i128(i128),
+        visit_u128(u128),
+        visit_char(char),
+        visit_str(&str),
+        visit_borrowed_str(&'de str),
+        visit_string(String),
+        visit_bytes(&[u8]),
+        visit_borrowed_bytes(&'de [u8]),
+        visit_byte_buf(Vec<u8>),
+    );
 
     fn visit_none<E: de::Error>(self) -> Result<Self::Value, E> {
         let Self(v) = self;

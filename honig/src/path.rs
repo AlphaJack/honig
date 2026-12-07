@@ -77,39 +77,7 @@ macro_rules! forward {
 impl<'de, D: Deserializer<'de>> Deserializer<'de> for Tracked<'_, '_, D> {
     type Error = D::Error;
 
-    forward!(
-        deserialize_any(),
-        deserialize_bool(),
-        deserialize_i8(),
-        deserialize_i16(),
-        deserialize_i32(),
-        deserialize_i64(),
-        deserialize_i128(),
-        deserialize_u8(),
-        deserialize_u16(),
-        deserialize_u32(),
-        deserialize_u64(),
-        deserialize_u128(),
-        deserialize_f32(),
-        deserialize_f64(),
-        deserialize_char(),
-        deserialize_str(),
-        deserialize_string(),
-        deserialize_bytes(),
-        deserialize_byte_buf(),
-        deserialize_option(),
-        deserialize_unit(),
-        deserialize_unit_struct(name: &'static str),
-        deserialize_newtype_struct(name: &'static str),
-        deserialize_seq(),
-        deserialize_tuple(len: usize),
-        deserialize_tuple_struct(name: &'static str, len: usize),
-        deserialize_map(),
-        deserialize_struct(name: &'static str, fields: &'static [&'static str]),
-        deserialize_enum(name: &'static str, variants: &'static [&'static str]),
-        deserialize_identifier(),
-        deserialize_ignored_any(),
-    );
+    every_deserializer!(forward);
 
     fn is_human_readable(&self) -> bool {
         self.de.is_human_readable()
@@ -132,21 +100,13 @@ struct Wrap<'a, 'b, V> {
     failed: &'b RefCell<Option<String>>,
 }
 
-/// Forwards each scalar `visit_*` unchanged.
-macro_rules! visit {
-    ($($method:ident($ty:ty)),* $(,)?) => {$(
-        fn $method<E: de::Error>(self, v: $ty) -> Result<Self::Value, E> {
-            self.inner.$method(v)
-        }
-    )*};
-}
-
 impl<'de, V: Visitor<'de>> Visitor<'de> for Wrap<'_, '_, V> {
     type Value = V::Value;
 
     expecting!();
 
-    visit!(
+    forward_visits!(
+        |this| this.inner;
         visit_bool(bool),
         visit_i8(i8),
         visit_i16(i16),
@@ -295,39 +255,7 @@ macro_rules! key_forward {
 impl<'de, D: Deserializer<'de>> Deserializer<'de> for KeyDeserializer<'_, D> {
     type Error = D::Error;
 
-    key_forward!(
-        deserialize_any(),
-        deserialize_bool(),
-        deserialize_i8(),
-        deserialize_i16(),
-        deserialize_i32(),
-        deserialize_i64(),
-        deserialize_i128(),
-        deserialize_u8(),
-        deserialize_u16(),
-        deserialize_u32(),
-        deserialize_u64(),
-        deserialize_u128(),
-        deserialize_f32(),
-        deserialize_f64(),
-        deserialize_char(),
-        deserialize_str(),
-        deserialize_string(),
-        deserialize_bytes(),
-        deserialize_byte_buf(),
-        deserialize_option(),
-        deserialize_unit(),
-        deserialize_unit_struct(name: &'static str),
-        deserialize_newtype_struct(name: &'static str),
-        deserialize_seq(),
-        deserialize_tuple(len: usize),
-        deserialize_tuple_struct(name: &'static str, len: usize),
-        deserialize_map(),
-        deserialize_struct(name: &'static str, fields: &'static [&'static str]),
-        deserialize_enum(name: &'static str, variants: &'static [&'static str]),
-        deserialize_identifier(),
-        deserialize_ignored_any(),
-    );
+    every_deserializer!(key_forward);
 
     fn is_human_readable(&self) -> bool {
         self.de.is_human_readable()
@@ -339,21 +267,14 @@ struct KeyVisitor<'k, V> {
     key: &'k mut Option<String>,
 }
 
-/// Forwards each `visit_*` unchanged; the text ones note the key first.
+/// Visitor methods that note their value as the key, then pass it on unchanged.
 macro_rules! key_visit {
-    (text: $($tmethod:ident($tty:ty)),*; other: $($method:ident($ty:ty)),* $(,)?) => {
-        $(
-            fn $tmethod<E: de::Error>(self, v: $tty) -> Result<Self::Value, E> {
-                *self.key = Some(v.to_string());
-                self.inner.$tmethod(v)
-            }
-        )*
-        $(
-            fn $method<E: de::Error>(self, v: $ty) -> Result<Self::Value, E> {
-                self.inner.$method(v)
-            }
-        )*
-    };
+    ($($method:ident($ty:ty)),* $(,)?) => {$(
+        fn $method<E: de::Error>(self, v: $ty) -> Result<Self::Value, E> {
+            *self.key = Some(v.to_string());
+            self.inner.$method(v)
+        }
+    )*};
 }
 
 impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
@@ -361,10 +282,19 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
 
     expecting!();
 
-    key_visit!(
-        text: visit_str(&str), visit_borrowed_str(&'de str), visit_string(String), visit_u64(u64), visit_i64(i64);
-        other: visit_bool(bool), visit_u8(u8), visit_u16(u16), visit_u32(u32), visit_i8(i8), visit_i16(i16),
-            visit_i32(i32), visit_f64(f64), visit_bytes(&[u8]), visit_byte_buf(Vec<u8>),
+    key_visit!(visit_str(&str), visit_borrowed_str(&'de str), visit_string(String), visit_u64(u64), visit_i64(i64));
+    forward_visits!(
+        |this| this.inner;
+        visit_bool(bool),
+        visit_u8(u8),
+        visit_u16(u16),
+        visit_u32(u32),
+        visit_i8(i8),
+        visit_i16(i16),
+        visit_i32(i32),
+        visit_f64(f64),
+        visit_bytes(&[u8]),
+        visit_byte_buf(Vec<u8>),
     );
 
     fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
