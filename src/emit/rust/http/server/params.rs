@@ -236,7 +236,7 @@ pub(crate) fn server_params(
             ct: quote!(::honig::__private::Message::content_type(req)),
             body: body_expr.clone(),
             q: quote!(?),
-            held: if inputs.take { Held::OwnedCow } else { Held::Borrowed },
+            held: if inputs.take { Held::Taken } else { Held::Borrowed },
             stream: Some(quote!(stream)),
         };
         let e = decode_contents(space, &b.contents, &bx.body_enum, Some(&quote!(#m::Body)), &d);

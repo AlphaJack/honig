@@ -427,10 +427,10 @@ impl Blob {
 
     /// Returns a binary request body as the server received it: arriving when the adapter left it unread in `stream`,
     /// else `body`.
-    pub fn received(body: Cow<'_, [u8]>, stream: &ByteStream) -> Self {
+    pub fn received(body: bytes::Bytes, stream: &ByteStream) -> Self {
         match stream.take_source() {
             Some(source) => Self::of(BlobBody::Stream(ByteStream::pinned(source))),
-            None => Self::of(BlobBody::Bytes(body.into_owned().into())),
+            None => Self::of(BlobBody::Bytes(body)),
         }
     }
 }
@@ -622,6 +622,12 @@ impl Body {
     /// Returns the bytes in memory. A body that streams keeps what came before its chunks.
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
+    }
+
+    /// Returns the bytes in memory, shared.
+    #[cfg(feature = "server")]
+    pub(crate) fn shared(&self) -> bytes::Bytes {
+        self.bytes.clone()
     }
 
     /// Returns how many bytes are in memory.
@@ -936,10 +942,10 @@ mod tests {
     #[test]
     fn a_received_body_streams_only_what_is_unread() {
         let unread = pieces(&["a", "b"]);
-        let blob = Blob::received(std::borrow::Cow::Borrowed(b""), &unread);
+        let blob = Blob::received(bytes::Bytes::new(), &unread);
         assert_eq!(crate::block_on(blob.collect()).unwrap(), b"ab");
         assert!(!unread.is_some(), "the source moved to the blob");
-        let read = Blob::received(std::borrow::Cow::Borrowed(b"ab"), &ByteStream::default());
+        let read = Blob::received(bytes::Bytes::from_static(b"ab"), &ByteStream::default());
         assert_eq!(read.into_bytes(), Some(b"ab".to_vec()));
     }
 }

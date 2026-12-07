@@ -1594,7 +1594,7 @@ async fn create_product<A: Api>(
                     ::honig::__private::multipart_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                     )?,
                 )
             } else if ::honig::__private::media_matches(
@@ -1605,7 +1605,7 @@ async fn create_product<A: Api>(
                     ::honig::__private::mixed_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                         None,
                     )?,
                 )

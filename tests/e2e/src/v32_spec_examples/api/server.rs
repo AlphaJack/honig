@@ -730,7 +730,7 @@ async fn basic_multipart_form<A: Api>(
                     ::honig::__private::multipart_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                     )?,
                 )
             },
@@ -799,7 +799,7 @@ async fn multipart_form_with_encoding_objects<A: Api>(
                     ::honig::__private::multipart_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                     )?,
                 )
             },
@@ -855,7 +855,7 @@ async fn multipart_form_with_multiple_files<A: Api>(
                     ::honig::__private::multipart_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                     )?,
                 )
             },
@@ -910,7 +910,7 @@ async fn ordered_unnamed_multipart<A: Api>(
                     ::honig::__private::mixed_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                         None,
                     )?,
                 )
@@ -966,7 +966,7 @@ async fn ordered_multipart_with_required_header<A: Api>(
                     ::honig::__private::mixed_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                         Some(1),
                     )?,
                 )
@@ -1023,7 +1023,7 @@ async fn nested_multipart_mixed<A: Api>(
                     ::honig::__private::mixed_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                         None,
                     )?,
                 )

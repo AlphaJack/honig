@@ -175,6 +175,10 @@ required-features = ["xml"]
 name = "multipart_stream"
 required-features = ["base64"]
 
+[[test]]
+name = "multipart_memory"
+required-features = ["base64"]
+
 [[bench]]
 name = "codecs"
 harness = false

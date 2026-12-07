@@ -66,7 +66,5 @@ fn a_multipart_body_nested_too_deep_returns() {
     for _ in 0..DEEP / 100 {
         body = format!("--b\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n{body}\r\n--b--\r\n");
     }
-    small_stack(move || {
-        runtime::mixed_decode::<Value>(None, "multipart/mixed; boundary=b", body.as_bytes(), None).ok()
-    });
+    small_stack(move || runtime::mixed_decode::<Value>(None, "multipart/mixed; boundary=b", body, None).ok());
 }

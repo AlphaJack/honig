@@ -252,8 +252,8 @@ pub(crate) enum Held {
     Moved,
     /// Bytes that something uses afterwards: copied. That is a response kept for its headers or a borrowed request.
     Borrowed,
-    /// A request's `Cow` the decoder owns: `into_owned` moves an owned buffer instead of copying it.
-    OwnedCow,
+    /// A request's body the decoder owns: moved, not copied.
+    Taken,
 }
 
 /// Returns the `(name, style, shape, explode)` of each styled form field as the decoder expects them.
@@ -299,6 +299,8 @@ pub(crate) fn validated_map(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
 /// Returns the expression that decodes one content and whether it is a `Result`.
 pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenStream, bool) {
     let (status, ct, body) = (&d.status, &d.ct, &d.body);
+    // A multipart decoder keeps slices of the body for its parts. A clone of `Bytes` shares the buffer.
+    let owned = if matches!(d.held, Held::Borrowed) { quote!(#body.clone()) } else { quote!(#body) };
     match c.kind {
         MediaKind::Json => {
             let checked = validated_map(space, &c.ty);
@@ -317,12 +319,11 @@ pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenS
         },
         MediaKind::Bytes => {
             let bytes = match d.held {
-                Held::Moved => quote!(Vec::from(#body)),
+                Held::Moved | Held::Taken => quote!(Vec::from(#body)),
                 Held::Borrowed => quote!(#body.to_vec()),
-                Held::OwnedCow => quote!(#body.into_owned()),
             };
             let typed = match (&d.stream, d.held) {
-                (Some(stream), Held::OwnedCow) => quote!(::honig::Blob::received(#body, &#stream)),
+                (Some(stream), Held::Taken) => quote!(::honig::Blob::received(#body, &#stream)),
                 (Some(stream), Held::Moved) => quote!(::honig::Blob::arrived(#body, #stream)),
                 (Some(stream), Held::Borrowed) => quote!(::honig::Blob::arrived(#body.clone(), #stream)),
                 // The collected `Bytes` become the blob as they are.
@@ -343,7 +344,7 @@ pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenS
             (quote!(::honig::__private::form_decode_styled(#status, &#body, &[#(#styles),*])), true)
         }
         MediaKind::Form => (quote!(::honig::__private::form_decode(#status, &#body)), true),
-        MediaKind::Multipart => (quote!(::honig::__private::multipart_decode(#status, #ct, &#body)), true),
+        MediaKind::Multipart => (quote!(::honig::__private::multipart_decode(#status, #ct, #owned)), true),
         MediaKind::MultipartMixed => {
             let prefix = c.positional_prefix.map_or_else(
                 || quote!(None),
@@ -352,7 +353,7 @@ pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenS
                     quote!(Some(#n))
                 },
             );
-            (quote!(::honig::__private::mixed_decode(#status, #ct, &#body, #prefix)), true)
+            (quote!(::honig::__private::mixed_decode(#status, #ct, #owned, #prefix)), true)
         }
         MediaKind::JsonLines | MediaKind::JsonSeq | MediaKind::Sse => decode_sequence(space, c, d),
     }
@@ -364,7 +365,7 @@ pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenS
 fn decode_sequence(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenStream, bool) {
     let (status, body) = (&d.status, &d.body);
     // A sequential request body the adapter left unread reaches the handler as it arrives.
-    if let (true, Some(stream), Held::OwnedCow) = (c.streams(), &d.stream, d.held) {
+    if let (true, Some(stream), Held::Taken) = (c.streams(), &d.stream, d.held) {
         let framing = framing(c.kind);
         // Each item has the text of its library formats checked first.
         let checked = if let Ty::Vec(item) = &c.ty { holds(space, item) } else { None };

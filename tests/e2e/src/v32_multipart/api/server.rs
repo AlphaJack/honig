@@ -239,7 +239,7 @@ async fn upload<A: Api>(
             body: ::honig::__private::multipart_decode(
                 None,
                 ::honig::__private::Message::content_type(req),
-                &body,
+                body.clone(),
             )?,
         })
     }
@@ -284,7 +284,7 @@ async fn put_icon<A: Api>(
             body: ::honig::__private::multipart_decode(
                 None,
                 ::honig::__private::Message::content_type(req),
-                &body,
+                body.clone(),
             )?,
             part_types: ::honig::PartTypes::new(),
         })
@@ -330,7 +330,7 @@ async fn upload_scan<A: Api>(
             body: ::honig::__private::multipart_decode(
                 None,
                 ::honig::__private::Message::content_type(req),
-                &body,
+                body.clone(),
             )?,
         })
     }
@@ -381,7 +381,7 @@ async fn deploy<A: Api>(
                     ::honig::__private::multipart_decode(
                         None,
                         ::honig::__private::Message::content_type(req),
-                        &body,
+                        body.clone(),
                     )?,
                 )
             },

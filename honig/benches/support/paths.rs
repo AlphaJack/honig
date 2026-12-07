@@ -329,14 +329,16 @@ pub(crate) const PATHS: &[Path] = &[
         name: "multipart_decode",
         prepare: |size| {
             let (content_type, body) = built(runtime::multipart_encode(&upload(size), &[]));
-            (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload>(None, ct, b)))
+            let body = Bytes::from(body);
+            (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload>(None, ct, b.clone())))
         },
     },
     Path {
         name: "multipart_decode_foreign",
         prepare: |size| {
             let (content_type, body) = foreign_form(size);
-            (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload>(None, ct, b)))
+            let body = Bytes::from(body);
+            (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload>(None, ct, b.clone())))
         },
     },
     Path { name: "multipart_encode", prepare: |size| (size, on(upload(size), |u| runtime::multipart_encode(u, &[]))) },
@@ -492,7 +494,8 @@ pub(crate) const PATHS: &[Path] = &[
         name: "mixed_decode",
         prepare: |size| {
             let (content_type, body) = built(runtime::mixed_encode(&items(size), "multipart/mixed", &[]));
-            (body.len(), on((content_type, body), |(ct, b)| runtime::mixed_decode::<Value>(None, ct, b, None)))
+            let body = Bytes::from(body);
+            (body.len(), on((content_type, body), |(ct, b)| runtime::mixed_decode::<Value>(None, ct, b.clone(), None)))
         },
     },
     Path {

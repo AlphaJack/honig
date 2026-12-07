@@ -383,7 +383,7 @@ async fn upload<A: Api>(
             body: ::honig::__private::multipart_decode(
                 None,
                 ::honig::__private::Message::content_type(req),
-                &body,
+                body.clone(),
             )?,
         })
     }

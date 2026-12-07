@@ -2,7 +2,7 @@
 //! and encoding in that order. Generated code gives what differs per operation. That is an [`Op`], a decoder and an
 //! encoder.
 
-use std::borrow::Cow;
+use bytes::Bytes;
 use std::future::Future;
 use std::sync::Arc;
 
@@ -99,8 +99,8 @@ pub struct Incoming<'r> {
     pub raw_query: &'r str,
     /// The query string's pairs, decoded.
     pub query: &'r Query<'r>,
-    /// The body. It is moved out of the request when the operation consumes it. Otherwise it is borrowed.
-    pub body: Cow<'r, [u8]>,
+    /// The body. It is moved out of the request when the operation consumes it. Otherwise it shares the request's.
+    pub body: Bytes,
     /// The body still to come when the operation consumes it as it arrives. Otherwise empty.
     pub stream: crate::ByteStream,
     /// The index in [`Op::produces`] of the media type `Accept` chose: what the handler answers in.
@@ -212,11 +212,8 @@ impl<'r> Place<'r> {
     fn incoming<Id>(self, ctx: &'r Context<Id>) -> Incoming<'r> {
         let request = &ctx.request;
         let (body, stream) = match self.taken {
-            Some(taken) => {
-                let (bytes, stream) = taken.into_parts();
-                (Cow::Owned(Vec::from(bytes)), stream)
-            }
-            None => (Cow::Borrowed(request.body().bytes()), crate::ByteStream::default()),
+            Some(taken) => taken.into_parts(),
+            None => (request.body().shared(), crate::ByteStream::default()),
         };
         Incoming {
             request,
