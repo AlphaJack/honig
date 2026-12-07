@@ -627,6 +627,8 @@ pub struct Path {
     pub max_allocs: f64,
     /// At most how many times the time of the baseline in a release build, at each of [`BENCH_SIZES`].
     pub max_time: [f64; BENCH_SIZES.len()],
+    /// Its body streams, so it keeps about the same heap at any size.
+    pub streamed: bool,
 }
 
 /// Every kind of path at `size`. Set [`SIZE`] to it before the routers serve.
@@ -640,11 +642,13 @@ pub fn paths(size: usize) -> Vec<Path> {
         body: Bytes::new(),
         max_allocs,
         max_time,
+        streamed: false,
     };
     vec![
         Path {
             content_type: "application/octet-stream",
             body: upload_body(size),
+            streamed: true,
             ..path("upload", "PUT", "/up/files/a", "*/*", (0.95, [1.8, 1.85, 1.9, 2.05]))
         },
         Path {
@@ -652,15 +656,24 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: scan_body(size),
             ..path("multipart_b64", "POST", "/mp/scans", "*/*", (1.2, [1.2, 0.7, 0.3, 0.4]))
         },
-        path("download", "GET", "/dl/exports/x", "application/zip", (1.05, [2.3, 2.25, 2.25, 1.3])),
+        Path {
+            streamed: true,
+            ..path("download", "GET", "/dl/exports/x", "application/zip", (1.05, [2.3, 2.25, 2.25, 1.3]))
+        },
         path("json_get", "GET", "/dl/exports/x/manifest", "application/json", (1.0, [1.7, 1.2, 1.05, 1.05])),
         Path {
             content_type: "application/json",
             body: manifest_body(),
             ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", (1.0, [1.55, 1.05, 0.8, 0.75]))
         },
-        path("sse", "GET", "/sse/hives/stream", "text/event-stream", (0.7, [1.05, 0.55, 0.4, 0.35])),
-        path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (0.9, [2.0, 1.25, 1.0, 1.0])),
+        Path {
+            streamed: true,
+            ..path("sse", "GET", "/sse/hives/stream", "text/event-stream", (0.7, [1.05, 0.55, 0.4, 0.35]))
+        },
+        Path {
+            streamed: true,
+            ..path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (0.9, [2.0, 1.25, 1.0, 1.0]))
+        },
         Path {
             content_type: "application/xml",
             body: shipment_body(size),

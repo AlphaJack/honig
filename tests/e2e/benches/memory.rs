@@ -18,8 +18,6 @@ static GLOBAL: bench_support::counting::Counting = bench_support::counting::Coun
 
 /// The sizes when none is given: 32 times apart, so a body buffered whole shows against one that streams.
 const SIZES: [usize; 2] = [1 << 20, 32 << 20];
-/// The kinds that stream their body: they keep about the same at any size.
-const STREAMED: [&str; 4] = ["upload", "download", "sse", "jsonl"];
 /// The most heap in KiB that a streamed kind may keep.
 const STREAMED_PEAK: isize = 1024;
 /// How many times its baseline's peak a kind buffered whole may keep.
@@ -71,7 +69,7 @@ fn judged(
         results.record(&peak_key, head.peak as f64);
         results.record(&allocs_key, head.allocs as f64);
     }
-    let streamed = STREAMED.contains(&path.name);
+    let streamed = path.streamed;
     let kib = |p: isize| u64::try_from(p).unwrap_or_default();
     let peak_ratio = ratio(kib(head.peak), kib(base.peak));
     let allocs_ratio = ratio(head.allocs, base.allocs);
