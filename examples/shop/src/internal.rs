@@ -252,7 +252,8 @@ impl api::Api for Shop {
 
     // ANCHOR: live-feed
     /// Each change from now on. The shop keeps no history, so a client that reconnects gets the changes after it
-    /// reconnected. The body ends when the shop stops, and its loop ends when the client leaves.
+    /// reconnected. The body ends when the shop stops or the client falls behind, and its loop ends when the client
+    /// leaves.
     async fn stream_product_events(
         &self,
         _: ops::stream_product_events::Request<Self>,
@@ -263,9 +264,9 @@ impl api::Api for Shop {
             loop {
                 match changes.recv().await {
                     Ok(event) => out.send(event).await,
-                    // This client was too slow and missed changes. It goes on with the next one.
-                    Err(RecvError::Lagged(_)) => {}
-                    Err(RecvError::Closed) => return,
+                    // This client was too slow and missed changes. The body ends, so it reconnects and reads the
+                    // catalog again instead of going on with a gap.
+                    Err(RecvError::Lagged(_) | RecvError::Closed) => return,
                 }
             }
         })))
