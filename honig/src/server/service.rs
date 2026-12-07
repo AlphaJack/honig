@@ -40,7 +40,7 @@ use crate::server::serve::{Call, Config, MatchedOperation, accept_of, challenge,
 use crate::trace_context::Remote;
 use crate::{
     ApiError, Body, PassedSecurity, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme,
-    message::path_and_query, server::auth::Verified,
+    message::split_uri, server::auth::Verified,
 };
 
 /// A boxed future the server's services return. It is the one `futures_util` names.
@@ -413,8 +413,8 @@ where
     S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
     let config = &shared.config;
-    let target = path_and_query(&head.uri);
-    let (operation, spans) = match shared.ops.route(head.method.as_str(), target) {
+    let (path, raw_query) = split_uri(&head.uri);
+    let (operation, spans) = match shared.ops.route(head.method.as_str(), path) {
         Ok(routed) => routed,
         Err(rejection) => return config.unrouted(shared.ops.errors(), &head, rejection),
     };
@@ -422,7 +422,6 @@ where
     let method = head.method.clone();
     let event = Event::new(Some(op), &method);
     Remote::of(&head.headers).adopt(event.span());
-    let raw_query = head.uri.query().unwrap_or_default();
     let Some(satisfied) = crate::server::auth::check_auth(&head.headers, raw_query, op.security) else {
         return refused(config, operation, &method, &event, Reason::Unauthorized, accept_of(&head.headers));
     };
