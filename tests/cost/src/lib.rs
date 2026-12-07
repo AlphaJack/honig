@@ -4,8 +4,10 @@
 //!
 //! - `tests/e2e/tests/allocations.rs`: no kind allocates more than `max_allocs` times its baseline at any of [`BENCH_SIZES`].
 //! - `tests/e2e/benches/time.rs`: no kind needs more than `max_time` times its baseline in a release build at any of them.
-//! - `roundtrip.rs` with `tests/e2e/benches/roundtrip.rs` and `tests/e2e/tests/allocations.rs`: the same through the generated client
-//!   against a hand-rolled one.
+//! - `roundtrip.rs` with `tests/e2e/tests/allocations.rs`: the same from the generated client through the generated
+//!   server and back, against a hand-rolled client and server.
+//! - `roundtrip.rs` with `tests/e2e/benches/roundtrip.rs`: the time of the generated client against a hand-rolled one,
+//!   both sending to the hand-rolled server.
 //! - `tests/e2e/benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
 
 use honig::Blob;

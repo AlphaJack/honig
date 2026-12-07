@@ -48,7 +48,7 @@ fn no_generated_roundtrip_allocates_much_more_than_its_baseline() {
     let table = cost::bench_table("head_allocs", "base_allocs", None, "999999");
     let mut rows = vec![];
     for size in cost::BENCH_SIZES {
-        let (head, base) = roundtrip::at(size);
+        let (head, base) = roundtrip::at(size, roundtrip::Server::Generated);
         for trip in &roundtrip::TRIPS {
             let (allocs, baseline_allocs) = runtime.block_on(async {
                 roundtrip::same_answer(&head, &base, trip.kind).await.unwrap();

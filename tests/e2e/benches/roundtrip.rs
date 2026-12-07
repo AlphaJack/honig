@@ -1,6 +1,7 @@
-//! The roundtrip bench: business code calls the generated client, the generated server, the handler and back, against
-//! a hand-rolled client and server. No kind needs more than its `max_time` times its baseline at any of
-//! `cost::BENCH_SIZES`. It needs a release build: `cargo bench -p e2e --bench roundtrip`.
+//! The roundtrip bench: business code calls the generated client and gets its answer back, against a hand-rolled
+//! client. Both send to the same hand-rolled server, so the ratio is the clients alone: `benches/time.rs` times the
+//! server. No kind needs more than its `max_time` times its baseline at any of `cost::BENCH_SIZES`. It needs a
+//! release build: `cargo bench -p e2e --bench roundtrip`.
 
 use std::time::{Duration, Instant};
 
@@ -20,7 +21,7 @@ fn main() -> std::process::ExitCode {
     let table = cost::bench_table("head_µs", "base_µs", Some("main_µs"), "99999.9");
     let mut rows = vec![];
     for (at, size) in cost::BENCH_SIZES.into_iter().enumerate() {
-        let (head, base) = roundtrip::at(size);
+        let (head, base) = roundtrip::at(size, roundtrip::Server::Baseline);
         for trip in &roundtrip::TRIPS {
             let measured = runtime.block_on(async {
                 roundtrip::same_answer(&head, &base, trip.kind).await?;
