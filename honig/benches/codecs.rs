@@ -1,5 +1,5 @@
 //! The codecs of Honig from 256 B to 16 MiB with one bench per path of [`paths::PATHS`]. Throughput is per input
-//! byte.
+//! byte. Run it with and without `--features simd` to see what SIMD JSON changes.
 
 #[path = "support/paths.rs"]
 mod paths;

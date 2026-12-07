@@ -211,11 +211,6 @@ harness = false
 required-features = ["idn"]
 
 [[bench]]
-name = "simd"
-harness = false
-required-features = ["base64"]
-
-[[bench]]
 name = "unions"
 harness = false
 

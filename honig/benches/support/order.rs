@@ -1,4 +1,4 @@
-//! The order that the `simd` and `unions` benches decode.
+//! The order that the `unions` bench decodes.
 
 #[derive(Debug, serde::Deserialize, serde::Serialize)]
 pub(crate) struct Order {
