@@ -276,7 +276,8 @@ async fn the_client_sends_its_request_id() -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
-/// An event stream on the client lives past ten seconds: no total timeout ends it.
+/// An event stream on the client lives past ten seconds: no total timeout ends it. The clock is paused while nothing
+/// connects, so the wait takes no real time.
 #[tokio::test]
 async fn an_event_stream_outlives_the_timeouts_of_the_client() -> Result<(), Box<dyn std::error::Error>> {
     let service = api::Server::new(Shop::default()).into_service();
@@ -286,7 +287,9 @@ async fn an_event_stream_outlives_the_timeouts_of_the_client() -> Result<(), Box
     let client = client(&base_url)?;
     let api::Streamed::Ok(stream) = client.stream_product_events().await? else { panic!("no feed") };
     let mut stream = stream.no_reconnect();
+    tokio::time::pause();
     tokio::time::sleep(Duration::from_secs(11)).await;
+    tokio::time::resume();
     client.create_product(ops::create_product::Params::new(honey())).await?;
     let event = stream.recv().await.expect("the stream is open")?;
     assert_eq!(event.event, types::ProductEventEvent::Created);
