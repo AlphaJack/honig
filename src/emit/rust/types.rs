@@ -6,7 +6,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use std::collections::BTreeMap;
 
-use super::syntax::{doc_opt, docs, has_float, holds, ident, lit, ty};
+use super::syntax::{Member, doc_opt, docs, has_float, holds, ident, lit, ty};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
@@ -908,14 +908,9 @@ pub(crate) fn parses(space: &Space<'_>, t: &Ty) -> bool {
 /// the fields: `name` itself, or the fields of a checked type whose `try_from` then checks the whole value. A builder
 /// whose setters cannot fail and whose value has no rule across its fields is `plain`: `build` returns the value.
 fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Ident, s: &Struct) -> TokenStream {
-    let setter = |f: &Field| super::syntax::builder_setter(&f.name);
-    let required = s.fields.iter().filter(|f| is_arg(space, f)).enumerate().map(|(i, f)| {
-        let (n, g, t, wire) = (snake_ident(&f.name), format_ident!("R{i}"), field_ty_in(space, f, true), lit(&f.wire));
-        let set = setter(f);
-        quote!(#n (#set): #g: #t = #wire)
-    });
+    let required = s.fields.iter().filter(|f| is_arg(space, f)).enumerate();
+    let required = required.map(|(i, f)| Member::new(&f.name, field_ty_in(space, f, true), &f.wire).required(i));
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
-        let (n, set, wire) = (snake_ident(&f.name), setter(f), lit(&f.wire));
         let (t, wrap, start) = if field_default(space, f).is_some() {
             let fun = format_ident!("default_{}", snake(&f.name));
             (ty(space, &f.ty, true), quote!(value), quote!(super::#shape::#fun()))
@@ -926,7 +921,7 @@ fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Id
         } else {
             (ty(space, f.ty.non_null(), true), quote!(some), quote!(None))
         };
-        quote!(#n (#set): #t = #wire => #wrap, #start)
+        Member::new(&f.name, t, &f.wire).optional(&wrap, &start)
     });
     let units = s.fields.iter().filter(|f| !is_arg(space, f) && is_unit(space, f)).map(|f| {
         let (n, t) = (snake_ident(&f.name), field_ty_in(space, f, true));

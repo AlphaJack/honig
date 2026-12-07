@@ -15,7 +15,7 @@ use super::shared::{
 };
 use crate::emit::rust::names::{off_prelude, pascal, pascal_with, snake};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{builder_setter, converts};
+use crate::emit::rust::syntax::{Member, builder_setter, converts};
 use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::emit::rust::types::parses;
@@ -865,33 +865,28 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if op.params.is_empty() && op.body.is_none() {
         return None;
     }
-    let setter = builder_setter;
-    let mut required: Vec<TokenStream> = Vec::new();
-    for (i, p) in new_args(space, op).into_iter().enumerate() {
-        let (n, g, t, w) = (snake_ident(&p.name), format_ident!("R{i}"), ty(space, &p.ty, true), lit(&p.wire));
-        let set = setter(&p.name);
-        required.push(quote!(#n (#set): #g: #t = #w));
-    }
+    let member = |p: &Param| Member::new(&p.name, ty(space, &p.ty, true), &p.wire);
+    let mut required: Vec<TokenStream> =
+        new_args(space, op).into_iter().enumerate().map(|(i, p)| member(p).required(i)).collect();
+    let body_member = |t: &TokenStream| Member::new(&Name::new("body"), t.clone(), "body");
     let body = op.body.as_ref().map(|b| match &b.contents[..] {
         [c] => (b.required, content_ty(space, c)),
         _ => (b.required, quote!(super::Body)),
     });
     if let Some((true, t)) = &body {
-        let g = format_ident!("R{}", required.len());
-        required.push(quote!(body (body): #g: #t = "body"));
+        required.push(body_member(t).required(required.len()));
     }
     let mut optional: Vec<TokenStream> = Vec::new();
     for p in op.params.iter().filter(|p| !is_required_param(space, p)) {
-        let (n, set, w) = (snake_ident(&p.name), setter(&p.name), lit(&p.wire));
         let (t, wrap, start) = if p.ty.is_option() {
             (ty(space, p.ty.non_null(), true), quote!(some), quote!(None))
         } else {
             (ty(space, &p.ty, true), quote!(value), param_start(space, p))
         };
-        optional.push(quote!(#n (#set): #t = #w => #wrap, #start));
+        optional.push(Member::new(&p.name, t, &p.wire).optional(&wrap, &start));
     }
     if let Some((false, t)) = &body {
-        optional.push(quote!(body (body): #t = "body" => some, None));
+        optional.push(body_member(t).optional(&quote!(some), &quote!(None)));
     }
     let mut fixed: Vec<TokenStream> = Vec::new();
     if chooses_part_types(op) {
