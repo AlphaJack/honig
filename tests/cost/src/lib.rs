@@ -514,22 +514,21 @@ pub fn member_body() -> Bytes {
 /// The sizes that both benches check every kind at. A kind keeps one budget across them.
 pub const BENCH_SIZES: [usize; 4] = [256, 2 << 10, 16 << 10, 1 << 20];
 
-/// The table that a bench prints: per kind of path and size, what the generated side (`head`) and its baseline
-/// (`base`) measured, as wide as `sample`, their ratio, the budget of the kind and whether it passes.
-pub fn bench_table(head: &'static str, base: &'static str, sample: &str) -> Table {
+/// The table that a bench prints, per kind of path and size.
+///
+/// It shows what the generated side (`head`), its baseline (`base`) and, with `main`, the generated side on `main`
+/// measured, as wide as `sample`, the ratio of the first two, the budget of the kind and whether it passes.
+pub fn bench_table(head: &'static str, base: &'static str, main: Option<&'static str>, sample: &str) -> Table {
     let sizes = BENCH_SIZES.map(table::kib);
     let widest_size = sizes.iter().max_by_key(|s| s.len()).map_or("", String::as_str);
     let widest_path = paths(BENCH_SIZES[0]).iter().map(|p| p.name.len()).max().unwrap_or_default();
-    Table::new(&[
-        Column::left("request", widest_path),
-        Column::right("size_KiB", widest_size),
-        Column::right(head, sample),
-        Column::right(base, sample),
-        Column::right("ratio", "99.99"),
-        Column::right("main_ratio", "99.99"),
-        Column::right("max", "9.99"),
-        Column::left("result", "FAIL".len()),
-    ])
+    let main = main.map(|m| Column::right(m, sample));
+    let columns = [Column::left("request", widest_path), Column::right("size_KiB", widest_size)]
+        .into_iter()
+        .chain([Column::right(head, sample), Column::right(base, sample)])
+        .chain(main)
+        .chain([Column::right("ratio", "99.99"), Column::right("max", "9.99"), Column::left("result", "FAIL".len())]);
+    Table::new(&columns.collect::<Vec<_>>())
 }
 
 /// One row of a bench: a kind of path at a size, both sides as measured, their ratio and the budget of the kind.
@@ -539,8 +538,8 @@ pub struct Measured {
     pub path: &'static str,
     /// The payload in bytes.
     pub size: usize,
-    /// The generated side and its baseline, as the table shows them.
-    pub sides: [String; 2],
+    /// What the generated side and its baseline measured.
+    pub sides: [f64; 2],
     /// The generated side over its baseline.
     pub ratio: f64,
     /// The budget of the ratio.
@@ -566,7 +565,7 @@ pub fn finish(
     started: Instant,
 ) -> std::process::ExitCode {
     let mut results = Results::open(name);
-    failed.extend(print_rows(table, rows, Some(&mut results)));
+    failed.extend(print_rows(table, 1, rows, Some(&mut results)));
     results.save();
     // stdout, after the table: on stderr a line lands inside it.
     println!("ran {:.1}s", started.elapsed().as_secs_f64());
@@ -576,12 +575,18 @@ pub fn finish(
     if failed.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
 }
 
-/// Prints `rows` by path and then by size.
+/// Prints `rows` by path and then by size, each side with `decimals`.
 ///
 /// The sizes of one kind sit together, with an empty line between kinds.
-/// With `results`, each ratio stands beside the one that `main` measured, and is kept there for the next run on `main`.
+/// With `results`, the generated side stands beside the one that `main` measured, and is kept there for the next run on
+/// `main`.
 /// Returns each row over its budget.
-pub fn print_rows(table: &Table, mut rows: Vec<Measured>, mut results: Option<&mut Results>) -> Vec<String> {
+pub fn print_rows(
+    table: &Table,
+    decimals: usize,
+    mut rows: Vec<Measured>,
+    mut results: Option<&mut Results>,
+) -> Vec<String> {
     rows.sort_by_key(|r| (r.path, r.size));
     let mut over = vec![];
     let mut last = None;
@@ -592,21 +597,16 @@ pub fn print_rows(table: &Table, mut rows: Vec<Measured>, mut results: Option<&m
         last = Some(path);
         let failed = ratio > max;
         let result = if failed { "FAIL" } else { "ok" };
-        let key = format!("{path}/{size}");
-        let main = results.as_deref().and_then(|r| r.main(&key));
-        if let Some(r) = results.as_deref_mut() {
-            r.record(&key, ratio);
-        }
-        let cells = [
-            path.to_owned(),
-            table::kib(size),
-            head,
-            base,
-            format!("{ratio:.2}"),
-            bench_support::results::shown(main, 2),
-            format!("{max:.2}"),
-        ];
-        table.row(&[cells.as_slice(), &[result.to_owned()]].concat());
+        let key = format!("{path}/{size}/head");
+        let main = results.as_deref_mut().map(|r| {
+            r.record(&key, head);
+            bench_support::results::shown(r.main(&key), decimals)
+        });
+        let mut cells =
+            vec![path.to_owned(), table::kib(size), format!("{head:.decimals$}"), format!("{base:.decimals$}")];
+        cells.extend(main);
+        cells.extend([format!("{ratio:.2}"), format!("{max:.2}"), result.to_owned()]);
+        table.row(&cells);
         if failed {
             over.push(format!("{path} at {}", table::size(size)));
         }
