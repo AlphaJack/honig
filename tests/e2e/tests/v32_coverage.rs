@@ -1139,10 +1139,12 @@ fn limits_around_conditionals_and_unions_hold() {
 #[test]
 fn keywords_around_objects_and_enums_hold() {
     each_case_holds([
-        ("draft 7 dependencies", decodes::<types::Wallet>, vec![json!({}), json!({"card": "4", "cvc": "1"})], vec![
-            json!({"card": "4"}),
-            json!({"cvc": "1"}),
-        ]),
+        (
+            "draft 7 dependencies",
+            decodes::<types::Wallet>,
+            vec![json!({}), json!({"card": "4", "cvc": "1"})],
+            vec![json!({"card": "4"}), json!({"cvc": "1"})],
+        ),
         (
             "patternProperties beside allOf",
             decodes::<types::Ordered>,
