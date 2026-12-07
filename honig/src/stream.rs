@@ -809,8 +809,8 @@ impl<T: DeserializeOwned> ItemStream<T> {
     #[cfg(feature = "multipart")]
     #[must_use]
     pub fn multipart(status: Option<u16>, body: ByteStream, content_type: &str) -> Self {
-        let boundary = crate::codec::boundary_of(content_type).unwrap_or_default();
-        Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::Multipart { boundary, closed: false }))))
+        let needle = format!("\r\n--{}", crate::codec::boundary_of(content_type).unwrap_or_default());
+        Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::Multipart { needle, closed: false }))))
     }
 }
 
@@ -1210,17 +1210,18 @@ impl<T: DeserializeOwned> Decoder<T> {
     /// delimiter and the epilogue after the closing one are skipped.
     #[cfg(feature = "multipart")]
     fn take_part(&mut self) -> Option<std::ops::Range<usize>> {
-        let State::Multipart { boundary, closed } = &mut self.state else { return None };
+        let State::Multipart { needle, closed } = &self.state else { return None };
         if *closed {
             self.pos = self.buf.len();
             self.scanned = self.pos;
             return None;
         }
-        let delimiter = format!("--{boundary}");
+        let needle = needle.as_bytes();
         let pending = self.buf.get(self.pos..)?;
         if !self.started {
             // The first delimiter line. It is at the start or after the preamble.
-            let at = find(pending, delimiter.as_bytes())?;
+            let delimiter = needle.get(2..)?;
+            let at = find(pending, delimiter)?;
             let eol = find(&pending[at..], b"\n")?;
             self.pos += at + eol + 1;
             self.started = true;
@@ -1229,13 +1230,12 @@ impl<T: DeserializeOwned> Decoder<T> {
         }
         // Search the bytes that came since the last miss only, and the end of the ones before that a delimiter may
         // start in.
-        let needle = format!("\r\n{delimiter}");
         let from = self.scanned.max(self.pos) - self.pos;
-        let Some(next) = pending.get(from..).and_then(|p| find(p, needle.as_bytes())).map(|at| from + at) else {
+        let Some(next) = pending.get(from..).and_then(|p| find(p, needle)).map(|at| from + at) else {
             self.scanned = (self.buf.len() + 1).saturating_sub(needle.len()).max(self.pos);
             return None;
         };
-        let after = next + 2 + delimiter.len();
+        let after = next + needle.len();
         let rest = pending.get(after..)?;
         // The delimiter line must be whole. `--` closes the body. Otherwise a line break opens the next part.
         if rest.len() < 2 && !self.done {

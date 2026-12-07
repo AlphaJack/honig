@@ -13,10 +13,11 @@ pub(super) enum State {
         at: usize,
     },
     Sse(Box<SseState>),
-    /// The boundary of the `Content-Type` of the response and whether its closing delimiter came.
+    /// What ends each part, `\r\n--` and the boundary of the `Content-Type` of the response, and whether the closing
+    /// delimiter came.
     #[cfg(feature = "multipart")]
     Multipart {
-        boundary: String,
+        needle: String,
         closed: bool,
     },
 }
@@ -49,7 +50,7 @@ impl State {
                 max_retries: None,
             })),
             #[cfg(feature = "multipart")]
-            Framing::Multipart => Self::Multipart { boundary: String::new(), closed: false },
+            Framing::Multipart => Self::Multipart { needle: String::new(), closed: false },
         }
     }
 
