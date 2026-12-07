@@ -1428,17 +1428,6 @@ fn an_open_or_two_pattern_map_is_a_field_per_pattern() {
     assert!(two.contains("pub additional_properties: ::honig::__private::Closed"), "{two}");
 }
 
-/// A schema without `type` whose keywords each apply to one kind of value (`minimum`, `maxLength`, `maxItems`, ...) is
-/// a `serde_json::Value` checked by its kind.
-#[test]
-fn keywords_without_a_type_check_values_of_their_kind() {
-    let any = json!({"type": "object", "properties": {"v": {"minimum": 1, "maxLength": 3, "maxItems": 2}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Loose": any}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("serde_json::Value::Number"), "{types}");
-}
-
 /// A range check states each bound it has (`max: Some(100)`) and leaves the others to `Bounds::NONE`: no four
 /// positional options.
 #[test]
@@ -1525,18 +1514,6 @@ fn a_one_of_of_shared_types_counts_its_branches() {
     assert!(types.contains("of `oneOf`, not exactly one"), "{types}");
 }
 
-/// `required`, `uniqueItems` and `format` without `type` apply to objects, arrays and strings: no schema is checked
-/// whole.
-#[test]
-fn required_unique_and_format_without_a_type_check_their_kind() {
-    let any =
-        json!({"type": "object", "properties": {"v": {"required": ["id"], "uniqueItems": true, "format": "uuid"}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Loose": any}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("::honig::__private::check_unique"), "{types}");
-}
-
 /// `patternProperties` beside declared properties is a map per pattern, of the type of its schema: each undeclared
 /// name decodes into the map of its pattern, and `additionalProperties: false` refuses the rest. No check inspects the
 /// names after decoding. The maps number in the order of the pattern text, so a reorder of the patterns renames none.
@@ -1585,18 +1562,6 @@ fn keywords_beside_a_union_hold_for_each_branch() {
     let item = json!({"type": "object", "maxProperties": 3,
         "oneOf": [{"$ref": "#/components/schemas/A"}, {"$ref": "#/components/schemas/B"}]});
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"A": a, "B": b, "Item": item}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains(".decode_ref::<"), "{types}");
-}
-
-/// An `allOf` whose members one merged type cannot represent (two `maxLength`) is that type, and the value also decodes
-/// as each member.
-#[test]
-fn an_all_of_that_loses_keywords_checks_each_member() {
-    let code = json!({"allOf": [{"type": "string", "maxLength": 8}, {"type": "string", "maxLength": 4}]});
-    let holder = json!({"type": "object", "properties": {"code": code}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains(".decode_ref::<"), "{types}");
@@ -1682,83 +1647,6 @@ fn an_undeclared_dependent_name_keeps_a_closed_struct_closed() {
     assert!(types.contains("deny_unknown_fields") && !types.contains("additional_properties"), "{types}");
 }
 
-/// `contains`, `patternProperties`, `propertyNames` and `dependentRequired` on a schema without `type` apply to values
-/// of their kind only: each is checked on its own.
-#[test]
-fn keywords_of_one_kind_without_a_type_are_checked() {
-    for (keyword, schema, check) in [
-        ("contains", json!({"contains": {"minimum": 5}}), "matching item(s)"),
-        ("patternProperties", json!({"patternProperties": {"^f": {"type": "integer"}}}), "pattern_matches"),
-        ("propertyNames", json!({"propertyNames": {"maxLength": 3}}), "is not an allowed property name"),
-        ("dependentRequired", json!({"dependentRequired": {"a": ["b"]}}), "is required when"),
-    ] {
-        let holder = json!({"type": "object", "required": ["v"], "properties": {"v": schema}});
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-        let types = common::generated(&doc, "types.rs");
-        assert!(types.contains(check), "{keyword}: {types}");
-    }
-}
-
-/// An `if` on one property's constant without `type: object` is no tagged union: its value may be of any kind. The
-/// generated code checks its `then` and `else`, so a value of the wrong branch is not accepted without a word.
-#[test]
-fn a_conditional_without_an_object_type_is_checked() {
-    let v = json!({"if": {"properties": {"kind": {"const": "n"}}, "required": ["kind"]},
-        "then": {"properties": {"x": {"type": "number"}}}, "else": {"properties": {"x": {"type": "string"}}}});
-    let holder = json!({"type": "object", "required": ["v"], "properties": {"v": v}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("`then`: "), "{types}");
-}
-
-/// `contains` and `dependentRequired` without `type` beside `properties` or `patternProperties`: the value is the union
-/// of an implied shape, and each keyword is still checked on the JSON value.
-#[test]
-fn keywords_beside_an_implied_shape_are_checked() {
-    for (keyword, schema, check) in [
-        (
-            "contains",
-            json!({"properties": {"a": {"type": "integer"}}, "contains": {"multipleOf": 3}}),
-            "matching item(s)",
-        ),
-        (
-            "dependentRequired",
-            json!({"patternProperties": {"^x": {"type": "integer"}}, "dependentRequired": {"a": ["b"]}}),
-            "is required when",
-        ),
-    ] {
-        let holder = json!({"type": "object", "required": ["v"], "properties": {"v": schema}});
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-        let types = common::generated(&doc, "types.rs");
-        assert!(types.contains(check), "{keyword}: {types}");
-    }
-}
-
-/// `false` refuses any value that is present, and `items`, `prefixItems` or `additionalProperties` without `type` are
-/// stored by the union of their implied shape.
-#[test]
-fn false_and_implied_shapes_are_checked_by_types() {
-    let holder = json!({"type": "object", "properties": {
-        "list": {"items": {"multipleOf": 2}},
-        "pair": {"prefixItems": [{"type": "integer"}]},
-        "map": {"additionalProperties": {"type": "integer"}},
-        "named": {"patternProperties": {"^a": {}}, "additionalProperties": false},
-        "nothing": false,
-    }});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("no value is allowed here"), "{types}");
-    // The names of the object that `named` accepts match its one pattern.
-    let flat = common::squash(&types);
-    assert!(flat.contains("::honig::__private::check_pattern(") && flat.contains(r#"Pattern::new("^a")"#), "{types}");
-    // Each item of `list` and each value of `map` decodes as its schema: two item checks besides those of `pair`, and
-    // one key check besides the pattern of `named`, whose names its pattern alone judges.
-    assert_eq!(types.matches("InstanceLocation::Index").count(), 4, "{types}");
-    assert_eq!(types.matches("InstanceLocation::Key").count(), 2, "{types}");
-}
-
 /// A `oneOf` or `anyOf` whose branches no union tells apart (a branch without one `type`) counts the branches that the
 /// value decodes as: exactly one of `oneOf`, one at least of `anyOf`.
 #[test]
@@ -1769,21 +1657,6 @@ fn a_loose_union_counts_its_branches() {
         let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
         let types = common::generated(&doc, "types.rs");
         assert!(types.contains(check), "{keyword}: {types}");
-    }
-}
-
-/// Keywords of one kind beside an implied shape (`required` beside `properties`, `minItems` beside `items`, no `type`)
-/// are checked on the value of the union by its kind.
-#[test]
-fn keywords_of_one_kind_beside_an_implied_shape_are_checked() {
-    for (name, schema, check) in [
-        ("required", json!({"properties": {"a": {"type": "integer"}}, "required": ["a"]}), "check_required"),
-        ("min-items", json!({"items": {"type": "integer"}, "minItems": 2}), "check_len"),
-    ] {
-        let holder = json!({"type": "object", "required": ["v"], "properties": {"v": schema}});
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-        let types = common::generated(&doc, "types.rs");
-        assert!(types.contains(check), "{name}: {types}");
     }
 }
 
@@ -2927,18 +2800,6 @@ fn a_member_with_a_union_beside_its_all_of_stays_whole() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains("pub struct S(pub(super) SVariants);"), "{types}");
-}
-
-/// A `format` without `type` (`{format: email}`) applies to strings: the value is checked by its kind, so a string that
-/// is no address is refused and a number passes.
-#[test]
-fn a_format_without_a_type_is_checked_on_strings() {
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"S": {"format": "email"}}}));
-    let types: String = common::squash(common::file(
-        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
-        "types.rs",
-    ));
-    assert!(types.contains("ifletserde_json::Value::String(text)=&value{::honig::__private::check_format(out,&::honig::__private::InstanceLocation::Root,text,\"email\");}"), "{types}");
 }
 
 /// A tag that each branch pins through `allOf` members makes a tagged union when the pin is `MAX_SCHEMA_DEPTH` deep or

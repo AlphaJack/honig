@@ -748,6 +748,32 @@ components:
       properties:
         sized: {$ref: '#/components/schemas/Weight', properties: {unit: {type: string}}, required: [unit]}
         plain: {$ref: '#/components/schemas/Weight', not: {required: [grams]}}
+    # Keywords without `type`: each applies to values of its kind, beside an implied shape too.
+    Untyped:
+      type: object
+      properties:
+        kinds: {minimum: 1, maxLength: 3, maxItems: 2}
+        unique: {required: [id], uniqueItems: true}
+        email: {format: email}
+        contains: {contains: {minimum: 5}}
+        patterns: {patternProperties: {'^f': {type: integer}}}
+        names: {propertyNames: {maxLength: 3}}
+        depends: {dependentRequired: {a: [b]}}
+        conditional:
+          if: {properties: {kind: {const: n}}, required: [kind]}
+          then: {properties: {x: {type: number}}}
+          else: {properties: {x: {type: string}}}
+        shapeContains: {properties: {a: {type: integer}}, contains: {multipleOf: 3}}
+        shapeDepends: {patternProperties: {'^x': {type: integer}}, dependentRequired: {a: [b]}}
+        shapeRequired: {properties: {a: {type: integer}}, required: [a]}
+        shapeMinItems: {items: {type: integer}, minItems: 2}
+        list: {items: {multipleOf: 2}}
+        pair: {prefixItems: [{type: integer}]}
+        map: {additionalProperties: {type: integer}}
+        named: {patternProperties: {'^a': {}}, additionalProperties: false}
+        nothing: false
+        # Two `maxLength` that one merged type cannot hold: the value also decodes as each member.
+        code: {allOf: [{type: string, maxLength: 8}, {type: string, maxLength: 4}]}
   responses:
     Error:
       description: Error

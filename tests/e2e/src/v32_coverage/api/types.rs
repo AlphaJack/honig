@@ -4744,6 +4744,148 @@ impl Weight {
         pub plain: ParcelPlain,
     }
 }
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Untyped {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub kinds: Option<UntypedKinds>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub unique: Option<UntypedUnique>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub email: Option<UntypedEmail>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub contains: Option<UntypedContains>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub patterns: Option<UntypedPatternsChecked>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub names: Option<UntypedNames>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub depends: Option<UntypedDepends>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub conditional: Option<UntypedConditional>,
+        #[serde(rename = "shapeContains")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub shape_contains: Option<UntypedShapeContainsChecked>,
+        #[serde(rename = "shapeDepends")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub shape_depends: Option<UntypedShapeDependsChecked>,
+        #[serde(rename = "shapeRequired")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub shape_required: Option<UntypedShapeRequired>,
+        #[serde(rename = "shapeMinItems")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub shape_min_items: Option<UntypedShapeMinItemsChecked>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub list: Option<UntypedListChecked>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub pair: Option<UntypedPairChecked>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub map: Option<UntypedMap>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub named: Option<UntypedNamed>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub nothing: Option<UntypedNothing>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub code: Option<UntypedCodeChecked>,
+    }
+}
+impl Untyped {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            kinds: None,
+            unique: None,
+            email: None,
+            contains: None,
+            patterns: None,
+            names: None,
+            depends: None,
+            conditional: None,
+            shape_contains: None,
+            shape_depends: None,
+            shape_required: None,
+            shape_min_items: None,
+            list: None,
+            pair: None,
+            map: None,
+            named: None,
+            nothing: None,
+            code: None,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductId(pub(super) i64);
@@ -5995,6 +6137,474 @@ impl ParcelPlain {
 }
 ::honig::checked_json!(ParcelPlain, ParcelPlainProperties);
 ::honig::checked_impls!(ParcelPlain, ParcelPlainProperties);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedPatterns(pub(super) UntypedPatternsVariants);
+::honig::checked_deserialize!(UntypedPatterns, UntypedPatternsVariants, once);
+impl UntypedPatterns {
+    fn checked(
+        value: UntypedPatternsVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for (name, item) in object {
+                        if ::honig::__private::pattern_matches(
+                            {
+                                static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                    "^f",
+                                );
+                                &RE
+                            },
+                            name,
+                        ) && let Err(e) = item.decode_ref::<i64>()
+                        {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                e.to_string(),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedPatterns, UntypedPatternsVariants);
+::honig::checked_impls!(UntypedPatterns, UntypedPatternsVariants);
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct UntypedPatternsObject {
+        #[serde(flatten, deserialize_with = "UntypedPatternsObject::read_pattern_1")]
+        pub pattern_1: std::collections::BTreeMap<String, i64>,
+        #[serde(
+            flatten,
+            deserialize_with = "UntypedPatternsObject::read_additional_properties"
+        )]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl UntypedPatternsObject {
+    #[doc(hidden)]
+    pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<std::collections::BTreeMap<String, i64>, D::Error> {
+        ::honig::__private::pattern_entries(d, &["^f"], 0usize)
+    }
+    #[doc(hidden)]
+    pub fn read_additional_properties<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<std::collections::BTreeMap<String, serde_json::Value>, D::Error> {
+        ::honig::__private::other_entries(d, &["^f"])
+    }
+}
+impl UntypedPatternsObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeContains(pub(super) UntypedShapeContainsVariants);
+::honig::checked_deserialize!(UntypedShapeContains, UntypedShapeContainsVariants, once);
+impl UntypedShapeContains {
+    fn checked(
+        value: UntypedShapeContainsVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(items) = json.as_array() {
+                    let hits = items
+                        .iter()
+                        .filter(|item| item.matches::<UntypedShapeContainsContains>())
+                        .count();
+                    if hits < 1 {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            format!(
+                                "must contain at least {} matching item(s), found {hits}", 1
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedShapeContains, UntypedShapeContainsVariants);
+::honig::checked_impls!(UntypedShapeContains, UntypedShapeContainsVariants);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct UntypedShapeContainsObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub a: Option<i64>,
+    }
+}
+impl UntypedShapeContainsObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { a: None }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeDepends(pub(super) UntypedShapeDependsVariants);
+::honig::checked_deserialize!(UntypedShapeDepends, UntypedShapeDependsVariants, once);
+impl UntypedShapeDepends {
+    fn checked(
+        value: UntypedShapeDependsVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for (name, item) in object {
+                        if ::honig::__private::pattern_matches(
+                            {
+                                static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                    "^x",
+                                );
+                                &RE
+                            },
+                            name,
+                        ) && let Err(e) = item.decode_ref::<i64>()
+                        {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                e.to_string(),
+                            );
+                        }
+                    }
+                }
+                if json.contains_key("a") {
+                    ::honig::__private::check(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        json.contains_key("b"),
+                        "`b` is required when `a` is present",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedShapeDepends, UntypedShapeDependsVariants);
+::honig::checked_impls!(UntypedShapeDepends, UntypedShapeDependsVariants);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeDependsObject(pub(super) UntypedShapeDependsObjectProperties);
+::honig::checked_deserialize!(
+    UntypedShapeDependsObject, UntypedShapeDependsObjectProperties
+);
+impl TryFrom<UntypedShapeDependsObjectProperties> for UntypedShapeDependsObject {
+    type Error = ::honig::BuildError;
+    fn try_from(
+        value: UntypedShapeDependsObjectProperties,
+    ) -> Result<Self, ::honig::BuildError> {
+        Ok(Self(value))
+    }
+}
+::honig::checked_impls!(UntypedShapeDependsObject, UntypedShapeDependsObjectProperties);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeRequired(pub(super) UntypedShapeRequiredVariants);
+::honig::checked_deserialize!(UntypedShapeRequired, UntypedShapeRequiredVariants, once);
+impl UntypedShapeRequired {
+    fn checked(
+        value: UntypedShapeRequiredVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let ::honig::__private::Content::Map(n) = json {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.iter().any(|(k, _)| k == name),
+                        &["a"],
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedShapeRequired, UntypedShapeRequiredVariants);
+::honig::checked_impls!(UntypedShapeRequired, UntypedShapeRequiredVariants);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct UntypedShapeRequiredObject {
+        pub a: i64,
+    }
+}
+impl UntypedShapeRequiredObject {
+    #[must_use]
+    pub fn new(a: impl Into<i64>) -> Self {
+        Self { a: a.into() }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeMinItems(pub(super) UntypedShapeMinItemsVariants);
+::honig::checked_deserialize!(UntypedShapeMinItems, UntypedShapeMinItemsVariants, once);
+impl UntypedShapeMinItems {
+    fn checked(
+        value: UntypedShapeMinItemsVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let items = json.as_array().unwrap_or_default();
+                for (i, item) in items.iter().enumerate() {
+                    if let Err(e) = item.decode_ref::<i64>() {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Index(
+                                &::honig::__private::InstanceLocation::Root,
+                                i,
+                            ),
+                            e.to_string(),
+                        );
+                    }
+                }
+            }
+            {
+                if let ::honig::__private::Content::Seq(n) = json {
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n.len(),
+                        Some(2),
+                        None,
+                        "items",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedShapeMinItems, UntypedShapeMinItemsVariants);
+::honig::checked_impls!(UntypedShapeMinItems, UntypedShapeMinItemsVariants);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedList(pub(super) UntypedListVariants);
+::honig::checked_deserialize!(UntypedList, UntypedListVariants, once);
+impl UntypedList {
+    fn checked(
+        value: UntypedListVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let items = json.as_array().unwrap_or_default();
+                for (i, item) in items.iter().enumerate() {
+                    if let Err(e) = item.decode_ref::<UntypedListItems>() {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Index(
+                                &::honig::__private::InstanceLocation::Root,
+                                i,
+                            ),
+                            e.to_string(),
+                        );
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedList, UntypedListVariants);
+::honig::checked_impls!(UntypedList, UntypedListVariants);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedPair(pub(super) UntypedPairVariants);
+::honig::checked_deserialize!(UntypedPair, UntypedPairVariants, once);
+impl UntypedPair {
+    fn checked(
+        value: UntypedPairVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let items = json.as_array().unwrap_or_default();
+                if let Some(item) = items.first()
+                    && let Err(e) = item.decode_ref::<i64>()
+                {
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        0,
+                    );
+                    ::honig::__private::violation(out, &at, e.to_string());
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedPair, UntypedPairVariants);
+::honig::checked_impls!(UntypedPair, UntypedPairVariants);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedMap(pub(super) UntypedMapVariants);
+::honig::checked_deserialize!(UntypedMap, UntypedMapVariants, once);
+impl UntypedMap {
+    fn checked(
+        value: UntypedMapVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for (name, item) in object {
+                        if let Err(e) = item.decode_ref::<i64>() {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                e.to_string(),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedMap, UntypedMapVariants);
+::honig::checked_impls!(UntypedMap, UntypedMapVariants);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedNamed(pub(super) UntypedNamedVariants);
+::honig::checked_deserialize!(UntypedNamed, UntypedNamedVariants, once);
+impl UntypedNamed {
+    fn checked(
+        value: UntypedNamedVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let ::honig::__private::Content::Map(object) = json {
+                    for name in object.iter().map(|(k, _)| &**k) {
+                        ::honig::__private::check_pattern(
+                            out,
+                            &::honig::__private::InstanceLocation::Key(
+                                &::honig::__private::InstanceLocation::Root,
+                                name,
+                            ),
+                            {
+                                static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                    "^a",
+                                );
+                                &RE
+                            },
+                            name,
+                        );
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedNamed, UntypedNamedVariants);
+::honig::checked_impls!(UntypedNamed, UntypedNamedVariants);
+pub type UntypedCode = UntypedCode2;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedCode2(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for UntypedCode2 {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            let n = (value.as_str()).chars().count();
+            ::honig::__private::check_len(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                n,
+                None,
+                Some(8),
+                "characters",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value.into()))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl UntypedCode2 {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n <= 8u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(UntypedCode2);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SubmitFormBody {
@@ -7058,6 +7668,172 @@ impl TryFrom<String> for CouponCodeNot {
     }
 }
 ::honig::checked_str_impls!(CouponCodeNot);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedConditionalIf(pub(super) UntypedConditionalIfVariants);
+::honig::checked_deserialize!(UntypedConditionalIf, UntypedConditionalIfVariants, once);
+impl UntypedConditionalIf {
+    fn checked(
+        value: UntypedConditionalIfVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let ::honig::__private::Content::Map(n) = json {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.iter().any(|(k, _)| k == name),
+                        &["kind"],
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedConditionalIf, UntypedConditionalIfVariants);
+::honig::checked_impls!(UntypedConditionalIf, UntypedConditionalIfVariants);
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct UntypedConditionalIfObject {
+        pub kind: UntypedConditionalIfObjectKind,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl UntypedConditionalIfObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            kind: UntypedConditionalIfObjectKind {},
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct UntypedConditionalIfObjectKind;
+impl UntypedConditionalIfObjectKind {
+    pub const VALUE: &'static str = "n";
+}
+::honig::const_impls!(UntypedConditionalIfObjectKind, VALUE);
+#[derive(Debug, Clone, PartialEq)]
+pub enum UntypedConditionalThen {
+    Object(UntypedConditionalThenObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedConditionalThen { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedConditionalThen {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<UntypedConditionalThenObject> for UntypedConditionalThen {
+    fn from(branch: UntypedConditionalThenObject) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct UntypedConditionalThenObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub x: Option<f64>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl UntypedConditionalThenObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            x: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedConditionalElse {
+    Object(UntypedConditionalElseObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedConditionalElse { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedConditionalElse {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<UntypedConditionalElseObject> for UntypedConditionalElse {
+    fn from(branch: UntypedConditionalElseObject) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct UntypedConditionalElseObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub x: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl UntypedConditionalElseObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            x: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedCodeAllOf1(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for UntypedCodeAllOf1 {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            let n = (value.as_str()).chars().count();
+            ::honig::__private::check_len(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                n,
+                None,
+                Some(4),
+                "characters",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value.into()))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl UntypedCodeAllOf1 {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n <= 4u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(UntypedCodeAllOf1);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct ShortKeysPropertyNamesNot;
 impl ShortKeysPropertyNamesNot {
@@ -8164,6 +8940,183 @@ impl ParcelPlainProperties {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedPatternsVariants {
+    Object(UntypedPatternsObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedPatternsVariants { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedPatternsVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<UntypedPatternsObject> for UntypedPatternsVariants {
+    fn from(branch: UntypedPatternsObject) -> Self {
+        Self::Object(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedShapeContainsVariants {
+    Object(UntypedShapeContainsObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedShapeContainsVariants { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedShapeContainsVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<UntypedShapeContainsObject> for UntypedShapeContainsVariants {
+    fn from(branch: UntypedShapeContainsObject) -> Self {
+        Self::Object(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedShapeDependsVariants {
+    Object(UntypedShapeDependsObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedShapeDependsVariants { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedShapeDependsVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<UntypedShapeDependsObject> for UntypedShapeDependsVariants {
+    fn from(branch: UntypedShapeDependsObject) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct UntypedShapeDependsObjectProperties {
+        #[serde(
+            flatten,
+            deserialize_with = "UntypedShapeDependsObjectProperties::read_pattern_1"
+        )]
+        pub pattern_1: std::collections::BTreeMap<String, i64>,
+        #[serde(
+            flatten,
+            deserialize_with = "UntypedShapeDependsObjectProperties::read_additional_properties"
+        )]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl UntypedShapeDependsObjectProperties {
+    #[doc(hidden)]
+    pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<std::collections::BTreeMap<String, i64>, D::Error> {
+        ::honig::__private::pattern_entries(d, &["^x"], 0usize)
+    }
+    #[doc(hidden)]
+    pub fn read_additional_properties<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<std::collections::BTreeMap<String, serde_json::Value>, D::Error> {
+        ::honig::__private::other_entries(d, &["^x"])
+    }
+}
+impl UntypedShapeDependsObjectProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedShapeRequiredVariants {
+    Object(UntypedShapeRequiredObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedShapeRequiredVariants { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedShapeRequiredVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<UntypedShapeRequiredObject> for UntypedShapeRequiredVariants {
+    fn from(branch: UntypedShapeRequiredObject) -> Self {
+        Self::Object(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedShapeMinItemsVariants {
+    Array(Vec<i64>),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedShapeMinItemsVariants { Array, Other });
+::honig::by_kind_deserialize!(
+    UntypedShapeMinItemsVariants {
+        Array => Array,
+    };
+    Null | Bool | Integer | Number | String | Object => Other
+);
+impl From<Vec<i64>> for UntypedShapeMinItemsVariants {
+    fn from(branch: Vec<i64>) -> Self {
+        Self::Array(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedListVariants {
+    Array(Vec<serde_json::Value>),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedListVariants { Array, Other });
+::honig::by_kind_deserialize!(
+    UntypedListVariants {
+        Array => Array,
+    };
+    Null | Bool | Integer | Number | String | Object => Other
+);
+impl From<Vec<serde_json::Value>> for UntypedListVariants {
+    fn from(branch: Vec<serde_json::Value>) -> Self {
+        Self::Array(branch)
+    }
+}
+pub type UntypedPairVariants = UntypedListVariants;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedMapVariants {
+    Object(std::collections::BTreeMap<String, i64>),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedMapVariants { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedMapVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<std::collections::BTreeMap<String, i64>> for UntypedMapVariants {
+    fn from(branch: std::collections::BTreeMap<String, i64>) -> Self {
+        Self::Object(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedNamedVariants {
+    Object(std::collections::BTreeMap<String, serde_json::Value>),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedNamedVariants { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedNamedVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<std::collections::BTreeMap<String, serde_json::Value>>
+for UntypedNamedVariants {
+    fn from(branch: std::collections::BTreeMap<String, serde_json::Value>) -> Self {
+        Self::Object(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BinTagsCommonVariants {
     Object(BinTagsCommonObject),
     Other(serde_json::Value),
@@ -8195,6 +9148,23 @@ pub enum EngravingDependentSchemasTextVariants {
 impl From<EngravingDependentSchemasTextObject>
 for EngravingDependentSchemasTextVariants {
     fn from(branch: EngravingDependentSchemasTextObject) -> Self {
+        Self::Object(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UntypedConditionalIfVariants {
+    Object(UntypedConditionalIfObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(UntypedConditionalIfVariants { Object, Other });
+::honig::by_kind_deserialize!(
+    UntypedConditionalIfVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<UntypedConditionalIfObject> for UntypedConditionalIfVariants {
+    fn from(branch: UntypedConditionalIfObject) -> Self {
         Self::Object(branch)
     }
 }
@@ -8619,6 +9589,566 @@ impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>> for TaggingT
 ::honig::checked_impls!(
     TaggingTags, std::collections::BTreeMap < String, serde_json::Value >
 );
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedKinds(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedKinds, serde_json::Value);
+impl TryFrom<serde_json::Value> for UntypedKinds {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            match &value {
+                serde_json::Value::String(text) => {
+                    let n = (text.as_str()).chars().count();
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n,
+                        None,
+                        Some(3),
+                        "characters",
+                    );
+                }
+                serde_json::Value::Number(n) => {
+                    let text = n.to_string();
+                    ::honig::__private::check_decimal_range(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        text.as_str(),
+                        ::honig::__private::Bounds {
+                            min: Some("1"),
+                            ..::honig::__private::Bounds::NONE
+                        },
+                    );
+                }
+                serde_json::Value::Array(n) => {
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n.len(),
+                        None,
+                        Some(2),
+                        "items",
+                    );
+                }
+                serde_json::Value::Null
+                | serde_json::Value::Bool(_)
+                | serde_json::Value::Object(_) => {}
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(UntypedKinds, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedUnique(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedUnique, serde_json::Value);
+impl TryFrom<serde_json::Value> for UntypedUnique {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            match &value {
+                serde_json::Value::Array(n) => {
+                    ::honig::__private::check_unique(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n,
+                    );
+                }
+                serde_json::Value::Object(n) => {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["id"],
+                    );
+                }
+                serde_json::Value::Null
+                | serde_json::Value::Bool(_)
+                | serde_json::Value::String(_)
+                | serde_json::Value::Number(_) => {}
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(UntypedUnique, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedEmail(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedEmail, serde_json::Value);
+impl TryFrom<serde_json::Value> for UntypedEmail {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            if let serde_json::Value::String(text) = &value {
+                ::honig::__private::check_format(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    text,
+                    "email",
+                );
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(UntypedEmail, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedContains(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedContains, serde_json::Value, once);
+impl UntypedContains {
+    fn checked(
+        value: serde_json::Value,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(items) = json.as_array() {
+                    let hits = items
+                        .iter()
+                        .filter(|item| item.matches::<UntypedContainsContains>())
+                        .count();
+                    if hits < 1 {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            format!(
+                                "must contain at least {} matching item(s), found {hits}", 1
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedContains, serde_json::Value);
+::honig::checked_impls!(UntypedContains, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedPatternsChecked(pub(super) UntypedPatterns);
+::honig::checked_deserialize!(UntypedPatternsChecked, UntypedPatterns, once);
+impl UntypedPatternsChecked {
+    fn checked(
+        value: UntypedPatterns,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for (name, item) in object {
+                        if ::honig::__private::pattern_matches(
+                            {
+                                static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                    "^f",
+                                );
+                                &RE
+                            },
+                            name,
+                        ) && let Err(e) = item.decode_ref::<i64>()
+                        {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                e.to_string(),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedPatternsChecked, UntypedPatterns);
+::honig::checked_impls!(UntypedPatternsChecked, UntypedPatterns);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedNames(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedNames, serde_json::Value, once);
+impl UntypedNames {
+    fn checked(
+        value: serde_json::Value,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for (name, _) in object {
+                        if !::honig::__private::Content::Str(name.into())
+                            .matches::<UntypedNamesPropertyNames>()
+                        {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                "is not an allowed property name",
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedNames, serde_json::Value);
+::honig::checked_impls!(UntypedNames, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedDepends(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedDepends, serde_json::Value, once);
+impl UntypedDepends {
+    fn checked(
+        value: serde_json::Value,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.contains_key("a") {
+                    ::honig::__private::check(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        json.contains_key("b"),
+                        "`b` is required when `a` is present",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedDepends, serde_json::Value);
+::honig::checked_impls!(UntypedDepends, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedConditional(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedConditional, serde_json::Value, once);
+impl UntypedConditional {
+    fn checked(
+        value: serde_json::Value,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.matches::<UntypedConditionalIf>() {
+                    if let Err(e) = json.decode_ref::<UntypedConditionalThen>() {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            format!("{}{e}", "`then`: "),
+                        );
+                    }
+                } else if let Err(e) = json.decode_ref::<UntypedConditionalElse>() {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        format!("{}{e}", "`else`: "),
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedConditional, serde_json::Value);
+::honig::checked_impls!(UntypedConditional, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeContainsChecked(pub(super) UntypedShapeContains);
+::honig::checked_deserialize!(UntypedShapeContainsChecked, UntypedShapeContains, once);
+impl UntypedShapeContainsChecked {
+    fn checked(
+        value: UntypedShapeContains,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(items) = json.as_array() {
+                    let hits = items
+                        .iter()
+                        .filter(|item| {
+                            item.matches::<UntypedShapeContainsContainsChecked>()
+                        })
+                        .count();
+                    if hits < 1 {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            format!(
+                                "must contain at least {} matching item(s), found {hits}", 1
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedShapeContainsChecked, UntypedShapeContains);
+::honig::checked_impls!(UntypedShapeContainsChecked, UntypedShapeContains);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeDependsChecked(pub(super) UntypedShapeDepends);
+::honig::checked_deserialize!(UntypedShapeDependsChecked, UntypedShapeDepends, once);
+impl UntypedShapeDependsChecked {
+    fn checked(
+        value: UntypedShapeDepends,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for (name, item) in object {
+                        if ::honig::__private::pattern_matches(
+                            {
+                                static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                    "^x",
+                                );
+                                &RE
+                            },
+                            name,
+                        ) && let Err(e) = item.decode_ref::<i64>()
+                        {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                e.to_string(),
+                            );
+                        }
+                    }
+                }
+                if json.contains_key("a") {
+                    ::honig::__private::check(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        json.contains_key("b"),
+                        "`b` is required when `a` is present",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedShapeDependsChecked, UntypedShapeDepends);
+::honig::checked_impls!(UntypedShapeDependsChecked, UntypedShapeDepends);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeMinItemsChecked(pub(super) UntypedShapeMinItems);
+::honig::checked_deserialize!(UntypedShapeMinItemsChecked, UntypedShapeMinItems, once);
+impl UntypedShapeMinItemsChecked {
+    fn checked(
+        value: UntypedShapeMinItems,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let items = json.as_array().unwrap_or_default();
+                for (i, item) in items.iter().enumerate() {
+                    if let Err(e) = item.decode_ref::<i64>() {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Index(
+                                &::honig::__private::InstanceLocation::Root,
+                                i,
+                            ),
+                            e.to_string(),
+                        );
+                    }
+                }
+            }
+            {
+                let json = ::honig::__private::to_value(
+                        ::core::convert::AsRef::<
+                            UntypedShapeMinItemsVariants,
+                        >::as_ref(&value),
+                    )
+                    .unwrap_or_default();
+                let json = &::honig::__private::Content::of(&json);
+                if let ::honig::__private::Content::Seq(n) = json {
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n.len(),
+                        Some(2),
+                        None,
+                        "items",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedShapeMinItemsChecked, UntypedShapeMinItems);
+::honig::checked_impls!(UntypedShapeMinItemsChecked, UntypedShapeMinItems);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedListChecked(pub(super) UntypedList);
+::honig::checked_deserialize!(UntypedListChecked, UntypedList, once);
+impl UntypedListChecked {
+    fn checked(
+        value: UntypedList,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let items = json.as_array().unwrap_or_default();
+                for (i, item) in items.iter().enumerate() {
+                    if let Err(e) = item.decode_ref::<UntypedListItemsChecked>() {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Index(
+                                &::honig::__private::InstanceLocation::Root,
+                                i,
+                            ),
+                            e.to_string(),
+                        );
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedListChecked, UntypedList);
+::honig::checked_impls!(UntypedListChecked, UntypedList);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedPairChecked(pub(super) UntypedPair);
+::honig::checked_deserialize!(UntypedPairChecked, UntypedPair, once);
+impl UntypedPairChecked {
+    fn checked(
+        value: UntypedPair,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let items = json.as_array().unwrap_or_default();
+                if let Some(item) = items.first()
+                    && let Err(e) = item.decode_ref::<i64>()
+                {
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        0,
+                    );
+                    ::honig::__private::violation(out, &at, e.to_string());
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedPairChecked, UntypedPair);
+::honig::checked_impls!(UntypedPairChecked, UntypedPair);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedNothing(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedNothing, serde_json::Value);
+::honig::checked_twin!(UntypedNothing, Nothing, serde_json::Value);
+::honig::checked_impls!(UntypedNothing, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedCodeChecked(pub(super) UntypedCode);
+::honig::checked_deserialize!(UntypedCodeChecked, UntypedCode, once);
+impl UntypedCodeChecked {
+    fn checked(
+        value: UntypedCode,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Err(e) = json.decode_ref::<UntypedCode2>() {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        e.to_string(),
+                    );
+                }
+                if let Err(e) = json.decode_ref::<UntypedCodeAllOf1>() {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        e.to_string(),
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(UntypedCodeChecked, UntypedCode);
+::honig::checked_impls!(UntypedCodeChecked, UntypedCode);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
@@ -9153,6 +10683,129 @@ impl TryFrom<serde_json::Value> for ParcelPlainAllOf1Not {
     }
 }
 ::honig::checked_impls!(ParcelPlainAllOf1Not, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedContainsContains(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedContainsContains, serde_json::Value);
+impl TryFrom<serde_json::Value> for UntypedContainsContains {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            if let serde_json::Value::Number(n) = &value {
+                let text = n.to_string();
+                ::honig::__private::check_decimal_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    text.as_str(),
+                    ::honig::__private::Bounds {
+                        min: Some("5"),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(UntypedContainsContains, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedNamesPropertyNames(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedNamesPropertyNames, serde_json::Value);
+impl TryFrom<serde_json::Value> for UntypedNamesPropertyNames {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            if let serde_json::Value::String(text) = &value {
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    None,
+                    Some(3),
+                    "characters",
+                );
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(UntypedNamesPropertyNames, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeContainsContains(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedShapeContainsContains, serde_json::Value);
+impl TryFrom<serde_json::Value> for UntypedShapeContainsContains {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            if let serde_json::Value::Number(n) = &value {
+                let text = n.to_string();
+                ::honig::__private::check_multiple_text(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    text.as_str(),
+                    "3",
+                );
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(UntypedShapeContainsContains, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedShapeContainsContainsChecked(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedShapeContainsContainsChecked, serde_json::Value);
+::honig::checked_twin!(
+    UntypedShapeContainsContainsChecked, UntypedShapeContainsContains, serde_json::Value
+);
+::honig::checked_impls!(UntypedShapeContainsContainsChecked, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedListItems(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedListItems, serde_json::Value);
+impl TryFrom<serde_json::Value> for UntypedListItems {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            if let serde_json::Value::Number(n) = &value {
+                let text = n.to_string();
+                ::honig::__private::check_multiple_text(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    text.as_str(),
+                    "2",
+                );
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(UntypedListItems, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct UntypedListItemsChecked(pub(super) serde_json::Value);
+::honig::checked_deserialize!(UntypedListItemsChecked, serde_json::Value);
+::honig::checked_twin!(UntypedListItemsChecked, UntypedListItems, serde_json::Value);
+::honig::checked_impls!(UntypedListItemsChecked, serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -9681,6 +11334,31 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        Untyped => super::Untyped;
+        required {}
+        optional {
+            kinds(kinds): types::UntypedKinds = "kinds" => some, None,
+            unique(unique): types::UntypedUnique = "unique" => some, None,
+            email(email): types::UntypedEmail = "email" => some, None,
+            contains(contains): types::UntypedContains = "contains" => some, None,
+            patterns(patterns): types::UntypedPatternsChecked = "patterns" => some, None,
+            names(names): types::UntypedNames = "names" => some, None,
+            depends(depends): types::UntypedDepends = "depends" => some, None,
+            conditional(conditional): types::UntypedConditional = "conditional" => some, None,
+            shape_contains(shape_contains): types::UntypedShapeContainsChecked = "shapeContains" => some, None,
+            shape_depends(shape_depends): types::UntypedShapeDependsChecked = "shapeDepends" => some, None,
+            shape_required(shape_required): types::UntypedShapeRequired = "shapeRequired" => some, None,
+            shape_min_items(shape_min_items): types::UntypedShapeMinItemsChecked = "shapeMinItems" => some, None,
+            list(list): types::UntypedListChecked = "list" => some, None,
+            pair(pair): types::UntypedPairChecked = "pair" => some, None,
+            map(map): types::UntypedMap = "map" => some, None,
+            named(named): types::UntypedNamed = "named" => some, None,
+            nothing(nothing): types::UntypedNothing = "nothing" => some, None,
+            code(code): types::UntypedCodeChecked = "code" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ProductAttrs => super::AttrsProperties, try_from super::ProductAttrs;
         required {}
         optional {}
@@ -10015,6 +11693,40 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        plain UntypedPatternsObject => super::UntypedPatternsObject;
+        required {}
+        optional {}
+        fixed {
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain UntypedShapeContainsObject => super::UntypedShapeContainsObject;
+        required {}
+        optional {
+            a(a): i64 = "a" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        UntypedShapeDependsObject => super::UntypedShapeDependsObjectProperties, try_from super::UntypedShapeDependsObject;
+        required {}
+        optional {}
+        fixed {
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain UntypedShapeRequiredObject => super::UntypedShapeRequiredObject;
+        required {
+            a(a): R0: i64 = "a",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         plain SubmitFormBody => super::SubmitFormBody;
         required {
             tags(tags): R0: Vec<String> = "tags",
@@ -10235,6 +11947,35 @@ pub mod builders {
         required {}
         optional {
             value(value): types::DimensionElseObjectValue = "value" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain UntypedConditionalIfObject => super::UntypedConditionalIfObject;
+        required {}
+        optional {}
+        fixed {
+            kind: types::UntypedConditionalIfObjectKind {},
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain UntypedConditionalThenObject => super::UntypedConditionalThenObject;
+        required {}
+        optional {
+            x(x): f64 = "x" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain UntypedConditionalElseObject => super::UntypedConditionalElseObject;
+        required {}
+        optional {
+            x(x): String = "x" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -10500,6 +12241,15 @@ pub mod builders {
             grams(grams): i64 = "grams" => some, None,
         }
         fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain UntypedShapeDependsObjectProperties => super::UntypedShapeDependsObjectProperties;
+        required {}
+        optional {}
+        fixed {
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
     }
     ::honig::typestate_builder! {
         ProductRequestProperties => super::ProductRequestProperties;
