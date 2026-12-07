@@ -172,6 +172,9 @@ name = "xml_memory"
 required-features = ["xml"]
 
 [[test]]
+name = "sse_allocations"
+
+[[test]]
 name = "multipart_stream"
 required-features = ["base64"]
 
