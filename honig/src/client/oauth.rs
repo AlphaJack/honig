@@ -204,7 +204,7 @@ impl Pkce {
     /// Creates the pair for a verifier from a CSPRNG (43 to 128 unreserved
     /// characters). Outside wasm32 `Pkce::new` makes one.
     pub fn from_verifier(verifier: &str) -> Self {
-        Self { verifier: verifier.to_owned(), challenge: base64url(&sha256(verifier.as_bytes())) }
+        Self { verifier: verifier.to_owned(), challenge: base64url(&hmac_sha256::Hash::hash(verifier.as_bytes())) }
     }
 }
 
@@ -300,13 +300,6 @@ pub async fn discover<T: Transport>(transport: &T, url: &str) -> Result<AuthMeta
     req.set_header("Accept", "application/json")?;
     let resp = crate::send(transport, req).await?;
     answer(resp)
-}
-
-/// Returns SHA-256 for the PKCE challenge.
-#[cfg(feature = "pkce")]
-fn sha256(data: &[u8]) -> [u8; 32] {
-    use sha2::Digest as _;
-    sha2::Sha256::digest(data).into()
 }
 
 /// Returns a token from the `OAuth2` client credentials grant (RFC 6749 section 4.4). The grant is for a client
