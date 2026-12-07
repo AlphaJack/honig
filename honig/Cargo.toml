@@ -44,8 +44,8 @@ pin-project-lite = "0.2"
 reqwest = { version = "0.13", optional = true, default-features = false }
 reqwest-middleware = { version = "0.5", optional = true }
 ureq = { version = "3", optional = true, default-features = false }
-# `format: byte`, base64 parts, Basic auth and PKCE. `simd` keeps only `base64url` here.
-base64 = { version = "0.23", optional = true, default-features = false, features = ["std"] }
+# `format: byte`, base64 and quoted-printable parts, Basic auth and PKCE. SIMD where the CPU has it.
+encodify = { version = "1.0.3", optional = true }
 # `Blob::Bytes`: clones share one buffer. A transport sends it without a copy.
 bytes = "1.10"
 axum = { version = "0.8", optional = true, default-features = false }
@@ -70,10 +70,9 @@ idna = { version = "1", optional = true }
 icu_properties = { version = "2", optional = true }
 # `pattern` checks: ECMA-262 as JSON Schema interprets it.
 regress = { version = "0.12", optional = true }
-# `simd`: SIMD JSON, UTF-8 and base64. serde_json still reports where a body that fails to
+# `simd`: SIMD JSON and UTF-8. serde_json still reports where a body that fails to
 # decode is wrong. sonic-rs has SIMD on x86_64 and aarch64 only. Elsewhere JSON stays on serde_json.
 simdutf8 = { version = "0.1", optional = true }
-base64-simd = { version = "0.8", optional = true }
 
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
 # 0.5.11: the depth limit fits a 2 MiB stack in debug builds too (cloudwego/sonic-rs#267).
@@ -138,11 +137,11 @@ cookie = ["dep:cookie"]
 ## `multipart/*` bodies and parts
 multipart = ["base64", "dep:multer"]
 ## Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`) and `http basic` credentials
-base64 = ["dep:base64"]
+base64 = ["dep:encodify"]
 ## XML bodies and parts
 xml = ["dep:quick-xml"]
-## SIMD for large bodies: JSON with `sonic-rs` (`x86_64` and `aarch64`), UTF-8 decoding of text with `simdutf8` and base64 with `base64-simd`. Multipart boundaries use `memchr` with or without it
-simd = ["base64", "dep:sonic-rs", "dep:simdutf8", "dep:base64-simd"]
+## SIMD for large bodies: JSON with `sonic-rs` (`x86_64` and `aarch64`), UTF-8 decoding of text with `simdutf8`. Base64 uses SIMD with or without it. Multipart boundaries use `memchr` with or without it
+simd = ["dep:sonic-rs", "dep:simdutf8"]
 
 [package.metadata.docs.rs]
 all-features = true

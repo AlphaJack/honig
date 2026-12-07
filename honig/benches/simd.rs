@@ -105,3 +105,59 @@ fn multipart_text_decode(b: Bencher<'_, '_>, size: usize) {
     b.counter(BytesCount::of_slice(&body))
         .bench(|| runtime::multipart_decode::<Note>(None, &content_type, divan::black_box(&body)).expect("a form"));
 }
+
+/// A form with one file part in base64 at 76 columns with CRLF.
+#[divan::bench(args = SIZES)]
+fn multipart_base64_decode(b: Bencher<'_, '_>, size: usize) {
+    let text = runtime::base64(&raw(size));
+    let mut body = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"f.bin\"\r\n\
+         Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+    )
+    .into_bytes();
+    for line in text.as_bytes().chunks(76) {
+        body.extend_from_slice(line);
+        body.extend_from_slice(b"\r\n");
+    }
+    body.extend(format!("--{BOUNDARY}--\r\n").into_bytes());
+    let content_type = format!("multipart/form-data; boundary={BOUNDARY}");
+    b.counter(BytesCount::of_slice(&body))
+        .bench(|| runtime::multipart_decode::<Upload>(None, &content_type, divan::black_box(&body)).expect("a form"));
+}
+
+#[divan::bench(args = SIZES)]
+fn base64url_encode(b: Bencher<'_, '_>, size: usize) {
+    let data = honig::Base64Url(raw(size));
+    b.counter(BytesCount::of_slice(&data.0)).bench(|| serde_json::to_vec(divan::black_box(&data)));
+}
+
+/// A form with one text part in quoted-printable: non-ASCII escaped and lines of 76 with soft breaks.
+#[divan::bench(args = SIZES)]
+fn multipart_quoted_printable_decode(b: Bencher<'_, '_>, size: usize) {
+    let mut encoded = Vec::new();
+    let mut column = 0;
+    for byte in order(size) {
+        let escaped = byte >= 0x80 || byte == b'=';
+        let width = if escaped { 3 } else { 1 };
+        if column + width > 75 {
+            encoded.extend_from_slice(b"=\r\n");
+            column = 0;
+        }
+        if escaped {
+            encoded.extend(format!("={byte:02X}").into_bytes());
+        } else {
+            encoded.push(byte);
+        }
+        column += width;
+    }
+    let mut body = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"note\"\r\n\
+         Content-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
+    )
+    .into_bytes();
+    body.extend(encoded);
+    body.extend(format!("\r\n--{BOUNDARY}--\r\n").into_bytes());
+    let content_type = format!("multipart/form-data; boundary={BOUNDARY}");
+    b.counter(BytesCount::of_slice(&body))
+        .bench(|| runtime::multipart_decode::<Note>(None, &content_type, divan::black_box(&body)).expect("a form"));
+}

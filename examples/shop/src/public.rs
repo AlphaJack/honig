@@ -2,7 +2,6 @@
 
 use argon2::Argon2;
 use argon2::password_hash::{PasswordHasher as _, PasswordVerifier as _, phc::PasswordHash};
-use base64::Engine as _;
 use honig::http::StatusCode;
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
@@ -74,7 +73,7 @@ pub(crate) enum Grant {
 fn random_token() -> Result<String, api::ApiError> {
     let mut bytes = [0_u8; 32];
     getrandom::fill(&mut bytes).map_err(unavailable)?;
-    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
+    Ok(encodify::base64::URL_SAFE_NO_PAD.encode(bytes))
 }
 
 /// How long a session lasts, in seconds: one day.

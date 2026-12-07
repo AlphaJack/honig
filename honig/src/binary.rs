@@ -10,7 +10,7 @@ use serde::de::{self, Deserializer, Visitor};
 use serde::{Deserialize, Serialize, Serializer};
 
 #[cfg(feature = "base64")]
-use crate::base64::{base64, base64url, unbase64};
+use crate::base64::{base64, base64url, unbase64, unbase64url};
 use std::cmp::Ordering;
 
 /// Marks a JSON string that carries raw part bytes (base64) inside a
@@ -229,19 +229,7 @@ impl Serialize for Base64Url {
 impl<'de> Deserialize<'de> for Base64Url {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let s = <String as Deserialize>::deserialize(d)?;
-        let standard: String = s
-            .trim()
-            .chars()
-            .map(|c| match c {
-                '-' => '+',
-                '_' => '/',
-                other => other,
-            })
-            .collect();
-        if s.contains(['+', '/']) {
-            return Err(de::Error::custom("base64url value uses the standard alphabet"));
-        }
-        unbase64(&standard).map(Self).ok_or_else(|| de::Error::custom("value is not base64url"))
+        unbase64url(s.trim()).map(Self).ok_or_else(|| de::Error::custom("value is not base64url"))
     }
 }
 
