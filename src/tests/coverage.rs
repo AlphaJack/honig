@@ -494,8 +494,10 @@ fn every_model_field_reaches_the_generated_code_or_is_explained() {
             tries.push((fixture, prepared, key, paths));
         }
     }
+    tries.sort_by_key(|(_, (_, _, base), ..)| base.len());
     // One field of one fixture per try, so the tries of a large fixture share the cores. A field that one fixture
-    // showed to change the code is not tried again, so `changes` does not depend on the order.
+    // showed to change the code is not tried again, so `changes` does not depend on the order. The small fixtures go
+    // first: a field they show to change the code is not tried on a large fixture, where one try costs the most.
     let changes: Mutex<BTreeSet<(String, String)>> = Mutex::new(BTreeSet::new());
     in_parallel(&tries, |((_, doc, opts, _, from_v20), (_, externals, base), key, paths)| {
         if changes.lock().unwrap().contains(key) {
