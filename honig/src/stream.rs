@@ -942,12 +942,14 @@ pub(crate) struct Record<'a> {
     status: Option<u16>,
     framing: Framing,
     bytes: &'a [u8],
+    /// The text of `bytes` when it was already decoded from UTF-8: an SSE event is, to find its `id` and `retry`.
+    text: Option<&'a str>,
 }
 
 impl<'a> Record<'a> {
     /// Returns the record of `bytes`.
     const fn new(status: Option<u16>, framing: Framing, bytes: &'a [u8]) -> Self {
-        Self { status, framing, bytes }
+        Self { status, framing, bytes, text: None }
     }
 }
 
@@ -956,7 +958,10 @@ fn decode<U: DeserializeOwned>(record: &Record<'_>) -> Result<U, ClientError> {
     let (status, bytes) = (record.status, record.bytes);
     match record.framing {
         Framing::JsonLines | Framing::JsonSeq => crate::codec::json_record(status, bytes),
-        Framing::Sse => sse_item(status, &String::from_utf8_lossy(bytes)),
+        Framing::Sse => match record.text {
+            Some(text) => sse_item(status, text),
+            None => sse_item(status, &String::from_utf8_lossy(bytes)),
+        },
         #[cfg(feature = "base64")]
         Framing::Multipart => crate::codec::mixed_part_decode(status, bytes),
     }
@@ -1028,7 +1033,8 @@ impl<T: DeserializeOwned> Decoder<T> {
                     if crate::codec::blank_record(text.as_bytes()) || sse_comment_only(&text) {
                         continue;
                     }
-                    return Poll::Ready(Some((self.item)(&self.record(self.buf.get(at).unwrap_or_default()))));
+                    let record = Record { text: Some(&text), ..self.record(self.buf.get(at).unwrap_or_default()) };
+                    return Poll::Ready(Some((self.item)(&record)));
                 }
                 let record = self.buf.get(at).unwrap_or_default();
                 if self.skips(record) {
@@ -1417,6 +1423,14 @@ mod tests {
         assert_eq!(crate::block_on(stream.next()).map(Result::unwrap), Some(1));
         let body = Items(Held::Stream(stream)).into_body(Framing::Sse).unwrap();
         assert_eq!(crate::block_on(body.collect()).unwrap(), &b"data: 2\n\ndata: 3\n\n"[..]);
+    }
+
+    /// An SSE event decodes from the text that `poll_item` already checked for its `id` and `retry`: its bytes are
+    /// not decoded from UTF-8 again.
+    #[test]
+    fn an_event_decodes_from_its_checked_text() {
+        let record = super::Record { text: Some("data: 2\n"), ..super::Record::new(None, Framing::Sse, b"data: 1\n") };
+        assert_eq!(super::decode::<u32>(&record).unwrap(), 2);
     }
 
     /// A sequence that arrives an item at a time: the item past `max` and a repeated one are errors, and so is an end
