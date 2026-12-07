@@ -10,7 +10,7 @@ use crate::params::parse_cookies;
 pub struct SatisfiedSecurity {
     /// Credentials of every satisfied requirement with their scheme. Each scheme comes once.
     pub auth: Vec<(Scheme, String)>,
-    /// The alternative that passed: empty until [`keep`](Self::keep).
+    /// The alternative that passed: empty until the server has verified its credentials.
     pub alternative: &'static [Requirement],
 }
 
