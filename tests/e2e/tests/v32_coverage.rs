@@ -1029,3 +1029,42 @@ fn keywords_beside_a_ref_to_an_object_are_checked() {
     assert!(!parcel(json!({"grams": 500}), json!({})), "sized requires a unit");
     assert!(!parcel(json!({"grams": 500, "unit": "g"}), json!({"grams": 5})), "plain matches not");
 }
+
+/// Keywords without `type` check the values of their kind and let the other kinds through, beside an implied shape
+/// too.
+#[test]
+fn keywords_without_a_type_check_values_of_their_kind() {
+    let field = |name: &str, v: serde_json::Value| serde_json::from_value::<types::Untyped>(json!({name: v})).is_ok();
+    let cases = [
+        ("kinds", vec![json!(5), json!("ab"), json!(true)], vec![json!(0), json!("abcd"), json!([1, 2, 3])]),
+        ("unique", vec![json!({"id": 1}), json!([1, 2]), json!("x")], vec![json!({}), json!([1, 1])]),
+        ("email", vec![json!("ann@example.com"), json!(5)], vec![json!("ann")]),
+        ("contains", vec![json!([1, 6]), json!("x")], vec![json!([1])]),
+        ("patterns", vec![json!({"f1": 1, "g": "x"}), json!(3)], vec![json!({"f1": "one"})]),
+        ("names", vec![json!({"ab": 1}), json!([1])], vec![json!({"long": 1})]),
+        ("depends", vec![json!({"a": 1, "b": 2}), json!([1])], vec![json!({"a": 1})]),
+        (
+            "conditional",
+            vec![json!({"kind": "n", "x": 1}), json!({"kind": "s", "x": "t"})],
+            vec![json!({"kind": "n", "x": "t"}), json!({"kind": "s", "x": 1})],
+        ),
+        ("shapeContains", vec![json!([3]), json!({"a": 1})], vec![json!([1]), json!({"a": "x"})]),
+        ("shapeDepends", vec![json!({"a": 1, "b": 1}), json!({"x1": 1})], vec![json!({"a": 1}), json!({"x1": "s"})]),
+        ("shapeRequired", vec![json!({"a": 1}), json!(5)], vec![json!({})]),
+        ("shapeMinItems", vec![json!([1, 2]), json!("x")], vec![json!([1]), json!(["a", "b"])]),
+        ("list", vec![json!([2, 4])], vec![json!([3])]),
+        ("pair", vec![json!([1, "x"])], vec![json!(["a"])]),
+        ("map", vec![json!({"k": 1})], vec![json!({"k": "one"})]),
+        ("named", vec![json!({"a1": 1})], vec![json!({"b": 1})]),
+        ("nothing", vec![], vec![json!(null), json!(1)]),
+        ("code", vec![json!("abc")], vec![json!("abcde")]),
+    ];
+    for (name, valid, invalid) in cases {
+        for v in valid {
+            assert!(field(name, v.clone()), "{name}: {v}");
+        }
+        for v in invalid {
+            assert!(!field(name, v.clone()), "{name}: {v}");
+        }
+    }
+}
