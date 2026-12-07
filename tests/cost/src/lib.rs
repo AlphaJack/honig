@@ -546,15 +546,6 @@ pub struct Measured {
     pub max: f64,
 }
 
-/// How much more time the smallest size may need: one run there is a few microseconds, and the jitter of a shared
-/// runner is a larger share of it than of a large body.
-const SMALLEST_SLACK: f64 = 1.25;
-
-/// Returns the time budget of a path whose budget is `max` at `size`: wider at the smallest of [`BENCH_SIZES`].
-pub fn time_budget(max: f64, size: usize) -> f64 {
-    if Some(&size) == BENCH_SIZES.first() { max * SMALLEST_SLACK } else { max }
-}
-
 /// Prints the table of a timing bench, saves its results under `name`, then every failure. Fails when any row or
 /// side did.
 pub fn finish(
@@ -618,9 +609,9 @@ pub fn print_rows(
 ///
 /// The allocation budget
 /// is the most that the kind makes at any of [`BENCH_SIZES`], rounded up to the next 0.05: counts are the same on every
-/// run, so it needs no margin. The time budget is the worst ratio of the kind in the CI runs so far and a tenth more,
-/// rounded up to the next 0.05: ratios differ between machines, so they come from the runner that enforces them. Lower
-/// a budget when a change makes the kind cheaper.
+/// run, so it needs no margin. The time budget at each of [`BENCH_SIZES`] is the worst ratio of the kind at that size
+/// in the CI runs so far and a tenth more, rounded up to the next 0.05: ratios differ between machines, so they come
+/// from the runner that enforces them. Lower a budget when a change makes the kind cheaper.
 #[derive(Debug)]
 pub struct Path {
     /// The kind of path, as the tables show it.
@@ -632,8 +623,8 @@ pub struct Path {
     body: Bytes,
     /// At most how many times the allocations of the baseline.
     pub max_allocs: f64,
-    /// At most how many times the time of the baseline in a release build.
-    pub max_time: f64,
+    /// At most how many times the time of the baseline in a release build, at each of [`BENCH_SIZES`].
+    pub max_time: [f64; BENCH_SIZES.len()],
 }
 
 /// Every kind of path at `size`. Set [`SIZE`] to it before the routers serve.
@@ -652,31 +643,31 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/octet-stream",
             body: upload_body(size),
-            ..path("upload", "PUT", "/up/files/a", "*/*", (0.95, 2.2))
+            ..path("upload", "PUT", "/up/files/a", "*/*", (0.95, [1.8, 1.85, 1.9, 2.05]))
         },
         Path {
             content_type: SCAN_TYPE,
             body: scan_body(size),
-            ..path("multipart_b64", "POST", "/mp/scans", "*/*", (1.2, 1.4))
+            ..path("multipart_b64", "POST", "/mp/scans", "*/*", (1.2, [1.2, 0.7, 0.3, 0.4]))
         },
-        path("download", "GET", "/dl/exports/x", "application/zip", (1.05, 2.55)),
-        path("json_get", "GET", "/dl/exports/x/manifest", "application/json", (1.0, 1.5)),
+        path("download", "GET", "/dl/exports/x", "application/zip", (1.05, [2.3, 2.25, 2.25, 1.3])),
+        path("json_get", "GET", "/dl/exports/x/manifest", "application/json", (1.0, [1.7, 1.2, 1.05, 1.05])),
         Path {
             content_type: "application/json",
             body: manifest_body(),
-            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", (1.0, 1.45))
+            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", (1.0, [1.55, 1.05, 0.8, 0.75]))
         },
-        path("sse", "GET", "/sse/hives/stream", "text/event-stream", (0.7, 0.95)),
-        path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (0.9, 1.7)),
+        path("sse", "GET", "/sse/hives/stream", "text/event-stream", (0.7, [1.05, 0.55, 0.4, 0.35])),
+        path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (0.9, [2.0, 1.25, 1.0, 1.0])),
         Path {
             content_type: "application/xml",
             body: shipment_body(size),
-            ..path("xml", "POST", "/xml/shipments", "application/xml", (0.7, 1.0))
+            ..path("xml", "POST", "/xml/shipments", "application/xml", (0.7, [1.1, 0.95, 0.95, 0.95]))
         },
         Path {
             content_type: "application/x-www-form-urlencoded",
             body: member_body(),
-            ..path("form", "POST", "/val/customers/import", "*/*", (1.0, 2.0))
+            ..path("form", "POST", "/val/customers/import", "*/*", (1.0, [1.8, 1.75, 1.8, 1.8]))
         },
     ]
 }

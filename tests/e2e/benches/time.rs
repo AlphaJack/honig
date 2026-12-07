@@ -21,10 +21,10 @@ fn main() -> std::process::ExitCode {
     let mut failed = vec![];
     let table = cost::bench_table("head_µs", "base_µs", Some("main_µs"), "99999.9");
     let mut rows = vec![];
-    for size in cost::BENCH_SIZES {
+    for (at, size) in cost::BENCH_SIZES.into_iter().enumerate() {
         let (generated, baseline) = cost::at(size);
         for path in cost::paths(size) {
-            let max = cost::time_budget(path.max_time, size);
+            let max = path.max_time[at];
             let measured = runtime.block_on(async {
                 cost::same_answer(&generated, &baseline, &path).await?;
                 // A shared CI runner stalls now and then. A path over its limit is measured again. A real slowdown

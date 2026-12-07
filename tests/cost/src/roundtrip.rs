@@ -86,25 +86,25 @@ pub struct Trip {
     pub kind: Kind,
     /// At most how many times the allocations of the baseline.
     pub max_allocs: f64,
-    /// At most how many times the time of the baseline in a release build.
-    pub max_time: f64,
+    /// At most how many times the time of the baseline in a release build, at each of `cost::BENCH_SIZES`.
+    pub max_time: [f64; crate::BENCH_SIZES.len()],
 }
 
-const fn trip(kind: Kind, (max_allocs, max_time): (f64, f64)) -> Trip {
+const fn trip(kind: Kind, (max_allocs, max_time): (f64, [f64; crate::BENCH_SIZES.len()])) -> Trip {
     Trip { kind, max_allocs, max_time }
 }
 
 /// Every kind of roundtrip: the kinds of path of `cost::paths`.
 pub const TRIPS: [Trip; 9] = [
-    trip(Kind::Upload, (1.2, 2.7)),
-    trip(Kind::MultipartB64, (1.9, 2.25)),
-    trip(Kind::Download, (1.35, 3.05)),
-    trip(Kind::JsonGet, (1.2, 1.8)),
-    trip(Kind::JsonPut, (1.2, 1.65)),
-    trip(Kind::Sse, (1.35, 1.5)),
-    trip(Kind::Jsonl, (1.05, 1.8)),
-    trip(Kind::Xml, (0.7, 1.0)),
-    trip(Kind::Form, (1.5, 2.7)),
+    trip(Kind::Upload, (1.2, [2.55, 2.5, 2.55, 2.55])),
+    trip(Kind::MultipartB64, (1.9, [2.05, 1.0, 0.35, 0.6])),
+    trip(Kind::Download, (1.35, [2.95, 2.85, 2.35, 0.95])),
+    trip(Kind::JsonGet, (1.2, [2.1, 1.3, 1.05, 1.05])),
+    trip(Kind::JsonPut, (1.2, [1.85, 1.1, 0.85, 0.75])),
+    trip(Kind::Sse, (1.35, [1.75, 1.3, 1.1, 1.1])),
+    trip(Kind::Jsonl, (1.05, [2.15, 1.45, 1.35, 1.05])),
+    trip(Kind::Xml, (0.7, [1.15, 0.95, 0.9, 0.85])),
+    trip(Kind::Form, (1.5, [2.45, 2.45, 2.5, 2.45])),
 ];
 
 /// The generated clients, each over the generated router under the prefix of its fixture.

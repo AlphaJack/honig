@@ -19,7 +19,7 @@ fn main() -> std::process::ExitCode {
     let mut failed = vec![];
     let table = cost::bench_table("head_µs", "base_µs", Some("main_µs"), "99999.9");
     let mut rows = vec![];
-    for size in cost::BENCH_SIZES {
+    for (at, size) in cost::BENCH_SIZES.into_iter().enumerate() {
         let (head, base) = roundtrip::at(size);
         for trip in &roundtrip::TRIPS {
             let measured = runtime.block_on(async {
@@ -41,7 +41,7 @@ fn main() -> std::process::ExitCode {
             };
             let micros = |d: Duration| d.as_secs_f64() * 1e6;
             let sides = [micros(timing.generated), micros(timing.baseline)];
-            let max = cost::time_budget(trip.max_time, size);
+            let max = trip.max_time[at];
             rows.push(cost::Measured { path: trip.kind.name(), size, sides, ratio: timing.ratio, max });
         }
     }
