@@ -2,7 +2,7 @@
 
 Get an OAuth2 token for the client from an authorization server.
 
-Each security scheme with OAuth2 flows gets a module of functions: `api::oauth::<s>`, where `<s>` is the name of the scheme in snake case. They need the `oauth` feature of Honig.
+Each security scheme with OAuth2 flows gets a module of functions: `api::oauth::<s>`, where `<s>` is the name of the scheme in snake case. They need the `client` and `base64` features of Honig.
 
 Each function accepts the registration of your program as `api::OAuthClient`: `OAuthClient::new(client_id)` for a public client, plus `.with_secret(secret)` for a confidential one. A function that calls the authorization server also accepts `&api::Client` and sends through its transport, not its credentials. It returns the token and changes no client. Give the token to the client with the setter of the scheme: `client.with_account(token.access_token)`.
 

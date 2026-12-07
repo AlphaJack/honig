@@ -230,7 +230,7 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
                     Framing::JsonLines => jsonl_encode(&v)?,
                     Framing::JsonSeq => json_seq_encode(&v)?,
                     Framing::Sse => sse_encode(&v)?,
-                    #[cfg(feature = "multipart")]
+                    #[cfg(feature = "base64")]
                     Framing::Multipart => return Err(not_encoded()),
                 };
                 return Ok(Body::new(body));
@@ -314,7 +314,7 @@ fn decode_whole<T: DeserializeOwned>(body: &[u8], framing: Framing) -> Result<Ve
         Framing::JsonLines => crate::codec::jsonl_decode(REQUEST, body),
         Framing::JsonSeq => crate::codec::json_seq_decode(REQUEST, body),
         Framing::Sse => crate::codec::sse_decode(REQUEST, body),
-        #[cfg(feature = "multipart")]
+        #[cfg(feature = "base64")]
         Framing::Multipart => Err(not_encoded()),
     }
 }
@@ -402,13 +402,13 @@ impl<T: Eq> Eq for Items<T> {}
 
 /// Returns the error of a multipart body to encode: `Framing::Multipart` only decodes. A server returns a multipart
 /// body whole from a list.
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 fn not_encoded() -> ClientError {
     ClientError::Encode("a multipart body is written whole, not item by item".to_owned())
 }
 
 /// Returns where `needle` first starts in `hay`.
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     memchr::memmem::find(hay, needle)
 }
@@ -419,7 +419,7 @@ fn frame_one<T: Serialize>(item: &T, framing: Framing, out: &mut Vec<u8>) -> Res
         Framing::JsonLines => crate::codec::jsonl_write(out, item),
         Framing::JsonSeq => crate::codec::json_seq_write(out, item),
         Framing::Sse => crate::codec::sse_write(out, item),
-        #[cfg(feature = "multipart")]
+        #[cfg(feature = "base64")]
         Framing::Multipart => Err(not_encoded()),
     }
 }
@@ -553,7 +553,7 @@ pub enum Framing {
     Sse,
     /// `multipart/mixed` and `multipart/byteranges` (an `itemSchema`). One item per part between the delimiters of
     /// the boundary of the response. Decoding only. A server returns such a body whole.
-    #[cfg(feature = "multipart")]
+    #[cfg(feature = "base64")]
     Multipart,
 }
 
@@ -806,7 +806,7 @@ impl<T: DeserializeOwned> ItemStream<T> {
 
     /// Returns the parts of a `multipart/*` body. It is a response with this status and `Content-Type`. The parts are
     /// decoded as they arrive.
-    #[cfg(feature = "multipart")]
+    #[cfg(feature = "base64")]
     #[must_use]
     pub fn multipart(status: Option<u16>, body: ByteStream, content_type: &str) -> Self {
         let needle = format!("\r\n--{}", crate::codec::boundary_of(content_type).unwrap_or_default());
@@ -957,7 +957,7 @@ fn decode<U: DeserializeOwned>(record: &Record<'_>) -> Result<U, ClientError> {
     match record.framing {
         Framing::JsonLines | Framing::JsonSeq => crate::codec::json_record(status, bytes),
         Framing::Sse => sse_item(status, &String::from_utf8_lossy(bytes)),
-        #[cfg(feature = "multipart")]
+        #[cfg(feature = "base64")]
         Framing::Multipart => crate::codec::mixed_part_decode(status, bytes),
     }
 }
@@ -1159,7 +1159,7 @@ impl<T: DeserializeOwned> Decoder<T> {
 
     /// Returns a record that carries no item. It is blank or an SSE comment (a heartbeat).
     fn skips(&self, record: &[u8]) -> bool {
-        #[cfg(feature = "multipart")]
+        #[cfg(feature = "base64")]
         if let State::Multipart { closed, .. } = self.state {
             // After the closing delimiter is the epilogue. It carries no part.
             return closed && record.is_empty();
@@ -1171,7 +1171,7 @@ impl<T: DeserializeOwned> Decoder<T> {
     /// Returns where the next complete SSE event or multipart part lies in the buffer if it contains one. It counts as
     /// consumed.
     fn take_record(&mut self) -> Option<std::ops::Range<usize>> {
-        #[cfg(feature = "multipart")]
+        #[cfg(feature = "base64")]
         if matches!(self.state, State::Multipart { .. }) {
             return self.take_part();
         }
@@ -1208,7 +1208,7 @@ impl<T: DeserializeOwned> Decoder<T> {
 
     /// Returns the next whole part with its headers and body between two delimiter lines. The preamble before the first
     /// delimiter and the epilogue after the closing one are skipped.
-    #[cfg(feature = "multipart")]
+    #[cfg(feature = "base64")]
     fn take_part(&mut self) -> Option<std::ops::Range<usize>> {
         let State::Multipart { needle, closed } = &self.state else { return None };
         if *closed {

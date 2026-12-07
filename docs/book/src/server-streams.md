@@ -55,7 +55,7 @@ A `multipart/form-data` body is a struct with one field per part. The server dec
 
 [Send a form with a file](client-streams.md#send-a-form-with-a-file) shows the client side.
 
-Multipart bodies need the `multipart` feature of Honig.
+Multipart bodies need the `base64` feature of Honig.
 
 > [!TIP]
 > The whole form counts against `max_body_bytes`. For a large file declare a binary body, as in [Receive an upload](#receive-an-upload). It reaches the handler as a stream.

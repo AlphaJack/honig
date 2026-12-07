@@ -15,7 +15,7 @@ pub(super) enum State {
     Sse(Box<SseState>),
     /// What ends each part, `\r\n--` and the boundary of the `Content-Type` of the response, and whether the closing
     /// delimiter came.
-    #[cfg(feature = "multipart")]
+    #[cfg(feature = "base64")]
     Multipart {
         needle: String,
         closed: bool,
@@ -49,7 +49,7 @@ impl State {
                 failures: 0,
                 max_retries: None,
             })),
-            #[cfg(feature = "multipart")]
+            #[cfg(feature = "base64")]
             Framing::Multipart => Self::Multipart { needle: String::new(), closed: false },
         }
     }
@@ -59,7 +59,7 @@ impl State {
         match self {
             Self::Sse(sse) => Some(sse),
             Self::Lines { .. } => None,
-            #[cfg(feature = "multipart")]
+            #[cfg(feature = "base64")]
             Self::Multipart { .. } => None,
         }
     }
@@ -68,7 +68,7 @@ impl State {
         match self {
             Self::Lines { framing, .. } => *framing,
             Self::Sse(_) => Framing::Sse,
-            #[cfg(feature = "multipart")]
+            #[cfg(feature = "base64")]
             Self::Multipart { .. } => Framing::Multipart,
         }
     }

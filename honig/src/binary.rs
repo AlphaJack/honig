@@ -29,7 +29,7 @@ thread_local! {
 
 /// Runs `f` inside a multipart conversion. There is one for the whole of an encode or decode. So a part marked while
 /// the body is split is still there when the value is decoded. A conversion already open is joined.
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 pub(crate) fn raw_parts<R>(f: impl FnOnce() -> R) -> R {
     /// Closes the conversion also when `f` unwinds. A worker thread must not keep its parts.
     struct Close;
@@ -53,7 +53,7 @@ fn in_raw_parts() -> bool {
 }
 
 /// Returns a marker for raw part bytes inside a multipart conversion: their place in [`RAW_PARTS`].
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 pub(crate) fn raw_mark(bytes: &bytes::Bytes, filename: Option<&str>, content_type: Option<&str>) -> String {
     raw_store(Binary {
         // A slice of the body the part arrived in: no copy.
@@ -269,7 +269,7 @@ mod tests {
     }
 
     /// A marker resolved after its conversion ended refers to no part.
-    #[cfg(feature = "multipart")]
+    #[cfg(feature = "base64")]
     #[test]
     fn parts_are_dropped_when_the_conversion_ends() {
         let mark = raw_parts(|| raw_mark(&bytes::Bytes::from_static(b"x"), None, None));

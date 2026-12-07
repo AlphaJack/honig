@@ -37,7 +37,6 @@ pub type Query<'a> = [(Cow<'a, str>, Cow<'a, str>)];
 
 /// Returns the trimmed (name, value) pairs of a `Cookie` header (RFC 6265 section 4.2.1). A piece without `=` or
 /// without a name is skipped. Quotes stay in the value.
-#[cfg(feature = "cookie")]
 pub(crate) fn cookie_pairs(header: &str) -> impl Iterator<Item = (&str, &str)> {
     header.split(';').filter_map(|pair| {
         let (name, value) = pair.split_once('=')?;
@@ -47,12 +46,11 @@ pub(crate) fn cookie_pairs(header: &str) -> impl Iterator<Item = (&str, &str)> {
 }
 
 /// Parses a `Cookie` header into (name, value) pairs.
-#[cfg(feature = "cookie")]
 pub fn parse_cookies(header: &str) -> Vec<(String, String)> {
     cookie_pairs(header).map(|(k, v)| (k.to_owned(), v.to_owned())).collect()
 }
 
-#[cfg(all(test, feature = "cookie"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 

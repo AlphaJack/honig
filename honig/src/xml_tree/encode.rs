@@ -72,7 +72,7 @@ pub(super) fn body<T: Serialize + ?Sized>(v: &T, node: &'static XmlNode) -> std:
 }
 
 /// Returns a `Value` as an XML document whose root is `root`.
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 pub(super) fn document(root: &str, v: &Value) -> std::result::Result<String, ClientError> {
     let mut out = String::from(write::DECLARATION);
     let tag = data_tag(root)?;
@@ -841,7 +841,7 @@ mod tests {
         assert_eq!(out, serde_json::to_value(0.1_f32).unwrap().to_string());
     }
 
-    #[cfg(feature = "multipart")]
+    #[cfg(feature = "base64")]
     use super::super::xml_document;
     use super::super::{Placement, XmlField, XmlNode, XmlShape, xml_encode, xml_fields};
 
@@ -1019,7 +1019,7 @@ mod tests {
             r#"<none xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>"#,
             "<tags>x</tags><tags>y</tags>"
         );
-        #[cfg(feature = "multipart")]
+        #[cfg(feature = "base64")]
         assert_eq!(
             text(xml_document("root", &v).unwrap()),
             format!(r#"<?xml version="1.0" encoding="UTF-8"?><root>{fields}</root>"#)

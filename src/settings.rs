@@ -607,7 +607,7 @@ pub(crate) enum Trigger {
 /// Every `honig` feature and when the generated code needs it.
 ///
 /// The book's table of features shows this one.
-pub(crate) const FEATURES: [(&str, Trigger); 21] = [
+pub(crate) const FEATURES: [(&str, Trigger); 18] = [
     (CLIENT, Trigger::Half(Side::Client)),
     (SERVER, Trigger::Half(Side::Server)),
     ("reqwest", Trigger::Library(Side::Client)),
@@ -617,14 +617,11 @@ pub(crate) const FEATURES: [(&str, Trigger); 21] = [
     ("axum", Trigger::Library(Side::Server)),
     ("tracing-opentelemetry", Trigger::Library(Side::Both)),
     (BASE64, Trigger::Description),
-    (COOKIE, Trigger::Description),
     (IDN, Trigger::Description),
     (JIFF, Trigger::Types),
     (UUID, Trigger::Types),
     (URL, Trigger::Types),
     (IPNET, Trigger::Types),
-    (MULTIPART, Trigger::Description),
-    (OAUTH, Trigger::Description),
     (PKCE, Trigger::Description),
     (REGRESS, Trigger::Description),
     (XML, Trigger::Description),
@@ -635,20 +632,14 @@ pub(crate) const FEATURES: [(&str, Trigger); 21] = [
 pub(crate) const CLIENT: &str = "client";
 /// The generated server's half of `honig`.
 pub(crate) const SERVER: &str = "server";
-/// `Cookie` parameters and API keys.
-pub(crate) const COOKIE: &str = "cookie";
 /// `email`, `idn-email`, `hostname` and `idn-hostname` checks (IDNA2008 and punycode).
 pub(crate) const IDN: &str = "idn";
 /// `ipv4-cidr` and `ipv6-cidr` as `ipnet` networks.
 pub(crate) const IPNET: &str = "ipnet";
 /// Dates and times as `jiff` types.
 pub(crate) const JIFF: &str = "jiff";
-/// `multipart/*` bodies.
-pub(crate) const MULTIPART: &str = "multipart";
-/// Binary data in JSON and `http basic` credentials: base64.
+/// Binary data in JSON, `http basic` credentials, `multipart/*` bodies and the `OAuth` 2.0 flows of the client: base64.
 pub(crate) const BASE64: &str = "base64";
-/// The `OAuth` 2.0 flows of the client.
-pub(crate) const OAUTH: &str = "oauth";
 /// The OAuth 2.0 authorization code flow. The client starts it with a PKCE challenge.
 pub(crate) const PKCE: &str = "pkce";
 /// `pattern` and `patternProperties` checks.

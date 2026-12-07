@@ -77,13 +77,13 @@ pub use builder_typestate::{Given, Set, Unset};
 pub use bytes::Bytes;
 #[cfg(feature = "client")]
 pub use client::auth::{Credential, TokenSource};
-#[cfg(feature = "oauth")]
+#[cfg(all(feature = "client", feature = "base64"))]
 pub use client::oauth::{AuthMetadata, DeviceCode, OAuthClient, Refreshing, Token};
 #[cfg(feature = "pkce")]
 pub use client::oauth::{NoRandomness, Pkce};
 #[cfg(feature = "client")]
 pub use client::transport::{Transport, send};
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 pub use codec::PartTypes;
 pub use decimal::{Decimal, Decimal128};
 pub use error::{ApiError, ClientError, ErrorBody};
@@ -155,7 +155,7 @@ pub mod __private {
     pub use crate::checks::*;
     #[cfg(feature = "client")]
     pub use crate::client::auth::*;
-    #[cfg(feature = "oauth")]
+    #[cfg(all(feature = "client", feature = "base64"))]
     pub use crate::client::oauth::*;
     #[cfg(feature = "client")]
     pub use crate::client::transport::*;

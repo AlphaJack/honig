@@ -6,7 +6,6 @@ use serde::Serialize;
 use serde::de::{DeserializeOwned, Deserializer, Visitor};
 use serde_json::{Map, Value};
 
-#[cfg(feature = "cookie")]
 use super::cookie_pairs;
 use super::{Query, Shape, Style, parse_query, pct_decode};
 use crate::json::push_multi;
@@ -281,7 +280,6 @@ pub fn decode_querystring(raw_query: &str, at: &str, form: bool) -> Result<Optio
 }
 
 /// Parses a cookie parameter from (name, value) pairs.
-#[cfg(feature = "cookie")]
 ///
 /// # Errors
 /// It does not decode in its style.
@@ -400,7 +398,6 @@ pub fn trimmed_header(raw: Cow<'_, str>) -> Cow<'_, str> {
 ///
 /// # Errors
 /// The decoded text is not UTF-8.
-#[cfg(feature = "cookie")]
 pub fn cookie_text<'h>(
     header: Option<&'h str>,
     name: &str,
@@ -596,7 +593,6 @@ mod tests {
         assert_eq!(super::decode_querystring("%7B%7D", "/querystring/q", false), Ok(Some(json!({}))));
     }
 
-    #[cfg(feature = "cookie")]
     #[test]
     fn a_cookie_is_found_by_its_name() {
         assert_eq!(

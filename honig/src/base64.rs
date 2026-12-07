@@ -21,7 +21,6 @@ pub fn unbase64(input: &str) -> Option<Vec<u8>> {
 
 /// Decodes base64 that MIME broke into lines (RFC 2045 section 6.8). Whitespace anywhere is skipped. `None` on any
 /// other character that is not base64.
-#[cfg(feature = "multipart")]
 pub(crate) fn unbase64_mime(text: &[u8]) -> Option<Vec<u8>> {
     engine::MIME.decode(text).ok()
 }
@@ -52,7 +51,6 @@ mod tests {
     }
 
     /// MIME breaks base64 into lines. A line need not end on a whole group, and stray spaces or tabs are skipped too.
-    #[cfg(feature = "multipart")]
     #[test]
     fn mime_base64_skips_whitespace_anywhere() {
         let data: Vec<u8> = (0..=200_u8).collect();

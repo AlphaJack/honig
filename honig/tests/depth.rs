@@ -1,7 +1,7 @@
 //! Every decoder that recurses as its input nests, fed an input nested far past its limit on a stack of 1 MiB: half of
 //! the 2 MiB that an async runtime gives a worker thread. Each one returns: the input sets no depth of the stack.
 
-#![cfg(all(feature = "multipart", feature = "xml"))]
+#![cfg(all(feature = "base64", feature = "xml"))]
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
 use honig::__private as runtime;

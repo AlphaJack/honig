@@ -166,7 +166,7 @@ pub(crate) fn xml_fields(v: &Value) -> Result<String, ClientError> {
 /// Returns a multipart part declared `application/xml` that contains an object or a list. An example is `addresses` as
 /// `application/xml; charset=utf-8` in 3.2 "Multipart Form with Encoding Objects". It is one document. Its root has
 /// the name of the part.
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 pub(crate) fn xml_document(root: &str, v: &Value) -> Result<Vec<u8>, ClientError> {
     encode::document(root, v).map(String::into_bytes)
 }
@@ -545,7 +545,7 @@ mod tests {
     }
 
     /// A multipart part sent as XML is one document whose root has the name of the part.
-    #[cfg(feature = "multipart")]
+    #[cfg(feature = "base64")]
     #[test]
     fn a_part_is_a_document_named_after_it() {
         let doc = super::xml_document("address", &json!({"city": "Bern", "lines": ["a", "b"]})).unwrap();

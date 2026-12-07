@@ -388,7 +388,7 @@ mod tests {
     }
 
     /// A multipart part declared XML is parsed as XML when an object is wanted. A part of another media type is not.
-    #[cfg(all(feature = "multipart", feature = "xml"))]
+    #[cfg(all(feature = "base64", feature = "xml"))]
     #[test]
     fn an_xml_part_is_read_as_an_object() {
         use std::collections::BTreeMap;

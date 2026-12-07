@@ -2,18 +2,18 @@
 
 mod form;
 mod json;
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 mod mixed;
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 mod multipart;
 mod seq;
 mod sse;
 
 pub use form::*;
 pub use json::*;
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 pub use mixed::*;
-#[cfg(feature = "multipart")]
+#[cfg(feature = "base64")]
 pub use multipart::*;
 pub use seq::*;
 pub use sse::*;

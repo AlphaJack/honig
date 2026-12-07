@@ -86,7 +86,7 @@ A `multipart/form-data` request body is a struct with one field per part. A file
 {{#include ../../../tests/e2e/tests/internal/main.rs:send-form}}
 ```
 
-Multipart bodies need the `multipart` feature of Honig. When the description lists several media types for a part, the `part_types` field of `Params` chooses one, such as `honig::PartTypes::from([("icon", "image/jpeg")])`. A part that it does not name goes out as the first listed type. [Receive a form with a file](server-streams.md#receive-a-form-with-a-file) shows the server side.
+Multipart bodies need the `base64` feature of Honig. When the description lists several media types for a part, the `part_types` field of `Params` chooses one, such as `honig::PartTypes::from([("icon", "image/jpeg")])`. A part that it does not name goes out as the first listed type. [Receive a form with a file](server-streams.md#receive-a-form-with-a-file) shows the server side.
 
 ## Send a sequence of items
 

@@ -1,6 +1,5 @@
 //! The client's side of security: sending the credentials an operation's requirements ask for.
 
-#[cfg(feature = "cookie")]
 use crate::auth::add_cookie;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -203,7 +202,6 @@ pub fn apply_auth<Op>(
                 let target = format!("{target}{sep}{}={}", pct(p, false), pct(c, false));
                 *req.uri_mut() = http::Uri::try_from(target).map_err(|e| ClientError::Encode(e.to_string()))?;
             }
-            #[cfg(feature = "cookie")]
             Scheme::ApiKey(_, KeyIn::Cookie, p) => add_cookie(req, &format!("{p}={c}"))?,
             #[cfg(feature = "base64")]
             Scheme::Basic(_) => req.set_header("Authorization", format!("Basic {}", base64(c.as_bytes())))?,

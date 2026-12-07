@@ -2,7 +2,7 @@
 
 Use this when your app acts for a shopper and must not see the shopper's password.
 
-A shopper signs in on a page of the authorization server, and your app gets a token with the permissions that the shopper granted. This recipe is the authorization code flow with PKCE, from the side of the client. It needs the `oauth` and `pkce` features of Honig.
+A shopper signs in on a page of the authorization server, and your app gets a token with the permissions that the shopper granted. This recipe is the authorization code flow with PKCE, from the side of the client. It needs the `pkce` feature of Honig.
 
 ```mermaid
 sequenceDiagram

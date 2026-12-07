@@ -69,8 +69,7 @@ pub enum KeyIn {
     Header,
     /// In the query string.
     Query,
-    /// In a cookie: the server parses it with the `cookie` feature.
-    #[cfg(feature = "cookie")]
+    /// In a cookie.
     Cookie,
 }
 

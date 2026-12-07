@@ -519,9 +519,9 @@ fn the_authorization_code_client_alone_turns_on_pkce() {
     assert!(!features(&credentials, &both).contains(&crate::settings::PKCE));
 }
 
-/// A client of any `OAuth` 2.0 flow, or of discovery alone, turns on Honig's `oauth` helpers.
+/// A client of any `OAuth` 2.0 flow, or of discovery alone, turns on `base64`, which Honig's `OAuth` helpers need.
 #[test]
-fn each_oauth_flow_alone_turns_on_oauth() {
+fn each_oauth_flow_alone_turns_on_base64() {
     let urls = json!({"tokenUrl": "https://shop.example/token", "authorizationUrl": "https://shop.example/auth",
         "deviceAuthorizationUrl": "https://shop.example/device", "scopes": {}});
     let schemes = ["clientCredentials", "password", "authorizationCode", "implicit", "deviceAuthorization"]
@@ -531,7 +531,7 @@ fn each_oauth_flow_alone_turns_on_oauth() {
     for scheme in schemes {
         let doc = common::spec("3.2.0", &json!({}), &json!({"securitySchemes": {"auth": scheme}}));
         let g = common::generate(&doc, &[], &crate::emit::Options::default()).expect("generates");
-        assert!(g.runtime_features.contains(&crate::settings::OAUTH), "{scheme}: {:?}", g.runtime_features);
+        assert!(g.runtime_features.contains(&crate::settings::BASE64), "{scheme}: {:?}", g.runtime_features);
     }
 }
 
@@ -2867,32 +2867,26 @@ fn an_alias_of_a_checked_type_is_checked_once() {
     assert!(types.contains("pub a: Option<A>") && !types.contains("pub struct HolderA("), "{types}");
 }
 
-/// `xml` is a feature only for an XML body or a part whose `encoding.contentType` lists XML, and `cookie` only for an
-/// API key in a cookie or a cookie parameter of the server.
+/// `xml` is a feature only for an XML body or a part whose `encoding.contentType` lists XML. A multipart body needs
+/// `base64`.
 #[test]
 fn codec_features_follow_the_description() {
-    let features = |body: serde_json::Value, params: serde_json::Value, key_in: &str| {
-        let paths = json!({"/a": {"post": {"operationId": "a", "parameters": params, "security": [{"key": []}],
+    let features = |body: serde_json::Value| {
+        let paths = json!({"/a": {"post": {"operationId": "a",
             "requestBody": {"content": body}, "responses": {"204": {"description": "ok"}}}}});
-        let schemes = json!({"securitySchemes": {"key": {"type": "apiKey", "in": key_in, "name": "k"}}});
-        let doc = common::spec("3.2.0", &paths, &schemes);
+        let doc = common::spec("3.2.0", &paths, &json!({}));
         common::generate(&doc, &[], &crate::emit::Options::default()).expect("generates").runtime_features
     };
     let object = json!({"type": "object", "properties": {"meta": {"type": "object"}}});
     let part =
         |types: &str| json!({"multipart/form-data": {"schema": object, "encoding": {"meta": {"contentType": types}}}});
-    let (xml, cookie) = (&crate::settings::XML, &crate::settings::COOKIE);
-    let plain = features(json!({"application/json": {"schema": object}}), json!([]), "header");
-    assert!(!plain.contains(xml) && !plain.contains(cookie), "{plain:?}");
-    let listed = features(part("application/json, application/xml"), json!([]), "header");
+    let (xml, base64) = (&crate::settings::XML, &crate::settings::BASE64);
+    let plain = features(json!({"application/json": {"schema": object}}));
+    assert!(!plain.contains(xml) && !plain.contains(base64), "{plain:?}");
+    let listed = features(part("application/json, application/xml"));
     assert!(listed.contains(xml), "{listed:?}");
-    let json_part = features(part("application/json"), json!([]), "header");
-    assert!(!json_part.contains(xml), "{json_part:?}");
-    let in_cookie = features(json!({"application/json": {"schema": object}}), json!([]), "cookie");
-    assert!(in_cookie.contains(cookie), "{in_cookie:?}");
-    let cookie_param = json!([{"name": "session", "in": "cookie", "schema": {"type": "string"}}]);
-    let param = features(json!({"application/json": {"schema": object}}), cookie_param, "header");
-    assert!(param.contains(cookie), "{param:?}");
+    let json_part = features(part("application/json"));
+    assert!(!json_part.contains(xml) && json_part.contains(base64), "{json_part:?}");
 }
 
 /// An `enum` that no Rust type holds (objects, numbers beside strings, `null` alone) is compared as JSON; one of strings

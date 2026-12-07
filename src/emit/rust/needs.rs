@@ -4,11 +4,11 @@ use std::collections::BTreeSet;
 
 use super::syntax::untyped;
 use crate::ir::Api;
-use crate::ir::http::{Location, Operation};
+use crate::ir::http::Operation;
 use crate::ir::media::MediaKind;
 use crate::ir::security::{SchemeKind, SecurityScheme};
 use crate::ir::types::{Format, Leaf, Ty, def_types};
-use crate::settings::{BASE64, CLIENT, COOKIE, FormatLibs, IDN, MULTIPART, OAUTH, PKCE, REGRESS, SERVER, XML};
+use crate::settings::{BASE64, CLIENT, FormatLibs, IDN, PKCE, REGRESS, SERVER, XML};
 
 /// Returns `honig` features that the description needs whatever the crate depends on. That is the halves that it
 /// generates and the codecs, checks and flows that they call. `patterns`: it has a `pattern`. [`uses_pattern`] finds
@@ -20,14 +20,22 @@ pub(crate) fn runtime_features(
     server: bool,
     uses: Uses,
 ) -> Vec<&'static str> {
-    let mut features = codecs(api, server);
+    let contents = || api.http.operations.iter().flat_map(Operation::contents);
+    let mut features = vec![];
     features.extend(client.then_some(CLIENT));
     features.extend(server.then_some(SERVER));
     features.extend((client && api.schemes.iter().any(|s| s.code.is_some())).then_some(PKCE));
-    features.extend((client && api.schemes.iter().any(has_flows)).then_some(OAUTH));
+    let flows = client && api.schemes.iter().any(has_flows);
     let basic = api.schemes.iter().any(|s| s.kind == SchemeKind::Basic);
+    let multipart = contents().any(|c| c.kind.is_multipart());
     let binary = every_ty(api).any(holds_binary);
-    features.extend((basic || binary).then_some(BASE64));
+    features.extend((flows || basic || multipart || binary).then_some(BASE64));
+    // A part's `encoding.contentType` may list several types.
+    let xml = contents().any(|c| {
+        c.kind == MediaKind::Xml
+            || c.encoding.iter().any(|(_, types)| types.split(',').any(|t| MediaKind::of(t) == MediaKind::Xml))
+    });
+    features.extend(xml.then_some(XML));
     features.extend(format_checks(api, libs));
     if uses.patterns && !features.contains(&REGRESS) {
         features.push(REGRESS);
@@ -37,31 +45,6 @@ pub(crate) fn runtime_features(
         features.push(IDN);
     }
     features
-}
-
-/// Returns Honig codecs that the generated code calls. That is for a body or part in their media types, a
-/// `Cookie` API key or a cookie parameter that the server parses. The client writes one without the parser of the
-/// runtime.
-fn codecs(api: &Api, server: bool) -> Vec<&'static str> {
-    let contents = || api.http.operations.iter().flat_map(Operation::contents);
-    // A part's `encoding.contentType` may list several types.
-    let declared = |kind: MediaKind| {
-        contents().any(|c| {
-            c.kind == kind || c.encoding.iter().any(|(_, types)| types.split(',').any(|t| MediaKind::of(t) == kind))
-        })
-    };
-    let multipart = contents().any(|c| c.kind.is_multipart());
-    let cookie_key = |name: &str| {
-        api.schemes
-            .iter()
-            .any(|s| s.name == name && matches!(&s.kind, SchemeKind::ApiKey { location, .. } if location == "cookie"))
-    };
-    let cookie = api.http.operations.iter().any(|o| {
-        o.security.iter().flatten().any(|r| cookie_key(&r.scheme))
-            || (server && o.params.iter().any(|p| p.location == Location::Cookie))
-    });
-    let needed = [(COOKIE, cookie), (MULTIPART, multipart), (XML, declared(MediaKind::Xml))];
-    needed.into_iter().filter_map(|(feature, on)| on.then_some(feature)).collect()
 }
 
 /// Returns `honig` features of the string formats that a description uses. `idn` is for the types of mail addresses

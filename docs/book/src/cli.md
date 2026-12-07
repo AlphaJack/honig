@@ -24,7 +24,7 @@ Every command exits with one of these codes:
 $ cargo honig init openapi.yaml
 added [package.metadata.honig.api] to Cargo.toml, run these commands next:
 
-cargo add honig@=x.y.z -F client,server,cookie,idn,oauth,pkce,regress
+cargo add honig@=x.y.z -F client,server,base64,idn,pkce,regress
 cargo add serde -F derive
 cargo add serde_json
 cargo honig generate
