@@ -235,3 +235,11 @@ fn a_value_has_the_type_keyword_of_its_kind() {
     assert_eq!(keywords, want);
     assert_eq!(JsonKind::Any.keyword(), None);
 }
+
+/// A schema of descriptive keywords accepts every value: `example`, `summary` and `externalDocs` assert nothing.
+#[test]
+fn descriptive_keywords_assert_nothing() {
+    let docs = json!({"example": 1, "summary": "Any value", "externalDocs": {"url": "https://example.com/values"}});
+    assert!(asserts_nothing(&docs));
+    assert!(!asserts_nothing(&json!({"example": 1, "minimum": 0})));
+}

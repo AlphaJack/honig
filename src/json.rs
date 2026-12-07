@@ -115,9 +115,14 @@ pub(crate) fn join(pointer: &str, token: &str) -> String {
     out
 }
 
-/// Returns whether `key` only annotates a schema: one of `list` or an extension (`x-`).
-pub(crate) fn annotates(list: &[&str], key: &str) -> bool {
-    list.contains(&key) || key.starts_with("x-")
+/// Keywords that describe a schema and assert nothing about its value.
+const DESCRIPTIVE: &[&str] =
+    &["title", "description", "summary", "examples", "example", "deprecated", "$comment", "externalDocs"];
+
+/// Returns whether `key` describes a schema and asserts nothing about its value: a descriptive keyword or an extension
+/// (`x-`).
+pub(crate) fn describes(key: &str) -> bool {
+    DESCRIPTIVE.contains(&key) || key.starts_with("x-")
 }
 
 /// Does `key` (in an object found under `parent`) contain literal data?
@@ -347,12 +352,11 @@ mod tests {
 
     use super::*;
 
-    /// A keyword of the list or an extension annotates. Any other keyword does not.
+    /// A descriptive keyword or an extension describes. Any other keyword does not.
     #[test]
-    fn a_listed_keyword_or_an_extension_annotates() {
-        let list = ["title"];
-        assert!(annotates(&list, "title") && annotates(&list, "x-internal"));
-        assert!(!annotates(&list, "format") && !annotates(&list, "x"));
+    fn a_descriptive_keyword_or_an_extension_describes() {
+        assert!(describes("title") && describes("example") && describes("x-internal"));
+        assert!(!describes("format") && !describes("x"));
     }
 
     /// Each object outside data, with its escaped pointer, an object before its children. An example is data, but a

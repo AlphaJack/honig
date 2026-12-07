@@ -458,8 +458,8 @@ pub(super) fn values_union(o: &serde_json::Map<String, Value>) -> Option<serde_j
         let kind = value_kind(v).keyword().unwrap_or_default();
         types.is_empty() || types.iter().any(|t| t == kind || (t == "number" && kind == "integer"))
     };
-    let annotation = |k: &str| k == "enum" || k == "type" || json::annotates(ANNOTATIONS, k);
-    if !values.iter().all(allowed) || !o.keys().all(|k| annotation(k)) {
+    let kept = |k: &str| k == "enum" || k == "type" || annotation(k);
+    if !values.iter().all(allowed) || !o.keys().all(|k| kept(k)) {
         return None;
     }
     let branches = values
@@ -504,7 +504,7 @@ pub(super) fn both(props: &mut serde_json::Map<String, Value>, name: &str, schem
 /// `{const: image}` implies `{type: string}`, and `{type: string, maxLength: 5}` implies `{type: [string, null]}`.
 pub(super) fn implied(wide: &Value, narrow: &Value) -> bool {
     let (Some(w), Some(n)) = (wide.as_object(), narrow.as_object()) else { return false };
-    if w.keys().any(|k| k != "type" && !ANNOTATIONS.contains(&k.as_str())) {
+    if w.keys().any(|k| k != "type" && !annotation(k)) {
         return false;
     }
     let (wide_types, _) = type_set(w);
@@ -626,10 +626,7 @@ pub(super) fn count_of(s: &Value, k: &str) -> Option<u64> {
 pub(super) fn asserts_nothing(s: &Value) -> bool {
     match s {
         Value::Bool(b) => *b,
-        Value::Object(o) => o.keys().all(|k| {
-            matches!(k.as_str(), "$comment" | "description" | "title" | "examples" | "deprecated")
-                || k.starts_with("x-")
-        }),
+        Value::Object(o) => o.keys().all(|k| json::describes(k)),
         Value::Null | Value::Number(_) | Value::String(_) | Value::Array(_) => false,
     }
 }
@@ -832,24 +829,16 @@ pub(crate) fn int_enum(o: &serde_json::Map<String, Value>, values: &[i64]) -> Ki
     Kind::IntEnum(unique_sorted(bases, &mut taken).into_iter().zip(values.iter().copied()).collect())
 }
 
-/// Keywords that only annotate and never change the type.
-pub(crate) const ANNOTATIONS: &[&str] = &[
-    "title",
-    "description",
-    "summary",
+/// Keywords besides the descriptive ones ([`json::describes`]) that never change the type.
+const TYPE_NEUTRAL: &[&str] = &[
     "default",
-    "examples",
-    "example",
-    "deprecated",
     "readOnly",
     "writeOnly",
-    "$comment",
     "$schema",
     "$id",
     "$anchor",
     "$dynamicAnchor",
     "xml",
-    "externalDocs",
     "format",
     "discriminator",
     "$defs",
@@ -857,6 +846,11 @@ pub(crate) const ANNOTATIONS: &[&str] = &[
     "contentMediaType",
     "contentEncoding",
 ];
+
+/// Does `key` never change the type: it describes the schema or is one of [`TYPE_NEUTRAL`]?
+pub(crate) fn annotation(key: &str) -> bool {
+    json::describes(key) || TYPE_NEUTRAL.contains(&key)
+}
 
 pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool) {
     let mut types: Vec<String> = match o.get("type") {
@@ -893,7 +887,7 @@ pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool
 pub(super) fn required_only(s: &Value) -> Option<Vec<String>> {
     let o = s.as_object()?;
     let names = o.get("required")?.as_array()?;
-    o.keys().all(|k| k == "required" || ANNOTATIONS.contains(&k.as_str())).then(|| json::strings(names))
+    o.keys().all(|k| k == "required" || annotation(k)).then(|| json::strings(names))
 }
 
 #[cfg(test)]
