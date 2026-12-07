@@ -21,11 +21,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Product'
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   /products/{productId}:
     get:
       operationId: getProduct
@@ -51,11 +47,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR_END: products
   # ANCHOR: oauth-server
   /oauth/authorize:
@@ -78,11 +70,7 @@ paths:
               schema:
                 type: string
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   /oauth/token:
     post:
       operationId: token
@@ -107,11 +95,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenError'
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   /oauth/device:
     post:
       operationId: authorizeDevice
@@ -137,11 +121,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/DeviceCode'
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR_END: oauth-server
   /accounts:
     post:
@@ -164,11 +144,7 @@ paths:
         '409':
           description: An account has this email already
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR: sign-in
   /session:
     post:
@@ -197,11 +173,7 @@ paths:
         '401':
           description: Wrong email or password
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
     delete:
       operationId: signOut
       security:
@@ -216,11 +188,7 @@ paths:
               schema:
                 type: string
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR_END: sign-in
   # ANCHOR: deals
   /deals:
@@ -240,11 +208,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Deal'
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR_END: deals
   # ANCHOR: checkout
   /checkout:
@@ -274,11 +238,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR_END: checkout
   # ANCHOR: orders
   /orders:
@@ -301,11 +261,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Order'
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR: order-events
   /orders/events:
     get:
@@ -331,11 +287,7 @@ paths:
                     contentSchema:
                       $ref: '#/components/schemas/OrderStatusChange'
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR_END: order-events
   /orders/{orderId}:
     delete:
@@ -358,11 +310,7 @@ paths:
         '404':
           description: The account has no such order
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR_END: orders
   # ANCHOR: gift-note
   /orders/{orderId}/gift-note:
@@ -393,13 +341,16 @@ paths:
         '404':
           description: The account has no such order
         default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ShopError'
   # ANCHOR_END: gift-note
 components:
+  responses:
+    ShopError:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   securitySchemes:
     # ANCHOR: session
     session:
