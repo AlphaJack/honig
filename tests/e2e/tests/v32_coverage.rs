@@ -923,3 +923,60 @@ fn unevaluated_properties_see_dependent_schemas() {
     assert!(engraving(json!({"font": "serif"})).is_err(), "no text: nothing evaluates font");
     assert!(engraving(json!({"text": "For Ann"})).is_err(), "text needs a font");
 }
+
+/// An `if` that is no tagged union checks the value as `then` when it matches `if`, else as `else`.
+#[test]
+fn if_then_else_checks_the_value_as_its_branch() {
+    let dimension = |unit: &str, value: f64| {
+        serde_json::from_value::<types::Dimension>(json!({"unit": unit, "value": value})).is_ok()
+    };
+    assert!(dimension("cm", 250.0), "then allows up to 300");
+    assert!(!dimension("cm", 350.0), "then refuses past 300");
+    assert!(dimension("in", 100.0), "else allows up to 120");
+    assert!(!dimension("in", 250.0), "else refuses past 120");
+}
+
+/// `not` refuses a value that decodes as the type of its schema.
+#[test]
+fn not_refuses_a_value_of_its_type() {
+    let coupon = |code: &str| serde_json::from_value::<types::Coupon>(json!({"code": code})).is_ok();
+    assert!(coupon("SAVE10"));
+    assert!(!coupon("xmas"), "matches the pattern of not");
+}
+
+/// A tuple that no Rust tuple holds checks each item against its schema and refuses items past the prefix.
+#[test]
+fn an_open_length_tuple_checks_each_item() {
+    let pair = |v: serde_json::Value| serde_json::from_value::<types::Pairing>(json!({"pair": v})).is_ok();
+    assert!(pair(json!(["Acacia honey", 3])) && pair(json!(["Acacia honey"])));
+    assert!(!pair(json!(["Acacia honey", "three"])), "the second item is an integer");
+    assert!(!pair(json!(["Acacia honey", 3, 4])), "items: false");
+}
+
+/// `required` of a map refuses a map without those names.
+#[test]
+fn a_map_refuses_a_value_without_its_required_names() {
+    let tagging = |v: serde_json::Value| serde_json::from_value::<types::Tagging>(json!({"tags": v})).is_ok();
+    assert!(tagging(json!({"sku": "ACA-0042", "color": "gold"})));
+    assert!(!tagging(json!({"color": "gold"})), "no sku");
+}
+
+/// An `anyOf` of required-only branches takes a value with at least one of the names.
+#[test]
+fn a_required_only_any_of_takes_one_name_or_more() {
+    let build = |v: serde_json::Value| serde_json::from_value::<types::Build>(v).is_ok();
+    assert!(build(json!({"source": "main"})) && build(json!({"buildType": "release"})));
+    assert!(build(json!({"source": "main", "buildType": "release"})));
+    assert!(!build(json!({})), "neither name");
+}
+
+/// Keywords beside a `$ref` to an object are checked: the `required` of the merged type, and `not` on its own.
+#[test]
+fn keywords_beside_a_ref_to_an_object_are_checked() {
+    let parcel = |sized: serde_json::Value, plain: serde_json::Value| {
+        serde_json::from_value::<types::Parcel>(json!({"sized": sized, "plain": plain})).is_ok()
+    };
+    assert!(parcel(json!({"grams": 500, "unit": "g"}), json!({})));
+    assert!(!parcel(json!({"grams": 500}), json!({})), "sized requires a unit");
+    assert!(!parcel(json!({"grams": 500, "unit": "g"}), json!({"grams": 5})), "plain matches not");
+}

@@ -709,6 +709,45 @@ components:
       dependentSchemas:
         text: {properties: {font: {const: serif}}, required: [font]}
       unevaluatedProperties: false
+    # An `if` that is no tagged union: a value that matches `if` decodes as `then`, any other as `else`.
+    Dimension:
+      type: object
+      properties:
+        unit: {type: string}
+        value: {type: number}
+      if: {properties: {unit: {type: string, pattern: '^cm$'}}}
+      then: {properties: {value: {type: number, maximum: 300}}}
+      else: {properties: {value: {type: number, maximum: 120}}}
+    # `not` beside a type: a value that decodes as the type of `not` is refused.
+    Coupon:
+      type: object
+      properties:
+        code: {type: string, not: {type: string, pattern: '^x'}}
+    # `prefixItems` with `items: false` and no `minItems`: no Rust tuple holds it, each item is checked.
+    Pairing:
+      type: object
+      properties:
+        pair: {type: array, prefixItems: [{type: string}, {type: integer}], items: false}
+    # `required` of an object without `properties`: a map that must have those names.
+    Tagging:
+      type: object
+      properties:
+        tags: {type: object, required: [sku]}
+    # An `anyOf` of branches that only list `required`: a value with at least one of the names.
+    Build:
+      type: object
+      properties:
+        source: {type: string}
+        buildType: {type: string}
+      anyOf: [{required: [buildType]}, {required: [source]}]
+    Weight: {type: object, properties: {grams: {type: integer}}}
+    # Keywords beside a `$ref` to an object: the merged type checks them, and `not` is checked on its own.
+    Parcel:
+      type: object
+      required: [sized, plain]
+      properties:
+        sized: {$ref: '#/components/schemas/Weight', properties: {unit: {type: string}}, required: [unit]}
+        plain: {$ref: '#/components/schemas/Weight', not: {required: [grams]}}
   responses:
     Error:
       description: Error
