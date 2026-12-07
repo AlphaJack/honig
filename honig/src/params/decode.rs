@@ -37,16 +37,27 @@ fn split_value(raw: &str, shape: Shape, explode: bool, sep: char) -> Option<Valu
     })
 }
 
-/// Percent-decodes every name and value. `None` when one is not UTF-8.
-fn decode_parts(v: Value) -> Option<Value> {
-    Some(match v {
-        Value::String(s) => Value::String(pct_decode(&s)?),
-        Value::Array(a) => Value::Array(a.into_iter().map(decode_parts).collect::<Option<_>>()?),
-        Value::Object(o) => {
-            Value::Object(o.into_iter().map(|(k, v)| pct_decode(&k).zip(decode_parts(v))).collect::<Option<_>>()?)
+/// Percent-decodes every name and value in place. Text without `%` stays as it is. `None` when one is not UTF-8.
+fn decode_parts(mut v: Value) -> Option<Value> {
+    match &mut v {
+        Value::String(s) if s.contains('%') => *s = pct_decode(s)?,
+        Value::Array(a) => {
+            for item in a.iter_mut() {
+                *item = decode_parts(item.take())?;
+            }
         }
-        other @ (Value::Null | Value::Bool(_) | Value::Number(_)) => other,
-    })
+        Value::Object(o) if o.keys().any(|k| k.contains('%')) => {
+            let decoded = std::mem::take(o).into_iter().map(|(k, v)| pct_decode(&k).zip(decode_parts(v)));
+            *o = decoded.collect::<Option<_>>()?;
+        }
+        Value::Object(o) => {
+            for (_, item) in o.iter_mut() {
+                *item = decode_parts(item.take())?;
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+    }
+    Some(v)
 }
 
 /// Returns the error of a parameter at `at` whose value does not decode in its style.

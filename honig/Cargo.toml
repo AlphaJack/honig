@@ -178,6 +178,9 @@ name = "sse_allocations"
 name = "param_encode_allocations"
 
 [[test]]
+name = "param_allocations"
+
+[[test]]
 name = "multipart_stream"
 required-features = ["base64"]
 
