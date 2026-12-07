@@ -262,6 +262,37 @@ impl Doc {
     pub(crate) fn get(&self, reference: &str) -> Option<&Value> {
         pointer(&self.root, &self.local_pointer(reference)?)
     }
+
+    /// Returns the first `Some` of `find` on `s`, then on its `allOf` members, then on what its `$ref` refers to, depth
+    /// first.
+    pub(crate) fn find_in_all_of<'v, T>(
+        &'v self,
+        s: &'v Value,
+        mut find: impl FnMut(&'v Value) -> Option<T>,
+    ) -> Option<T> {
+        self.find_on_path(s, &mut find, &mut vec![])
+    }
+
+    /// [`Doc::find_in_all_of`] below the `$ref`s in `seen`: one met again is a cycle, which finds nothing more.
+    fn find_on_path<'v, T>(
+        &'v self,
+        s: &'v Value,
+        find: &mut impl FnMut(&'v Value) -> Option<T>,
+        seen: &mut Vec<&'v str>,
+    ) -> Option<T> {
+        if let Some(found) = find(s) {
+            return Some(found);
+        }
+        let mut members = s.get("allOf").and_then(Value::as_array).into_iter().flatten();
+        if let Some(found) = members.find_map(|m| self.find_on_path(m, find, seen)) {
+            return Some(found);
+        }
+        let r = s.get("$ref").and_then(Value::as_str).filter(|r| !seen.contains(r))?;
+        seen.push(r);
+        let found = self.find_on_path(self.get(r)?, find, seen);
+        seen.pop();
+        found
+    }
 }
 
 /// Calls `f` with every object of `v` that is not data (examples, enums, defaults) and its pointer, an object before

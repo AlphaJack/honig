@@ -218,53 +218,23 @@ impl Found<'_> {
         without_annotations(b, "")
     }
 
-    /// Returns whether the branch through `$ref`s and `allOf` members fixes `prop` to one value. `seen` contains the
-    /// `$ref`s on the way: one met again is a cycle, which fixes nothing more.
-    fn pins(&self, branch: &Value, prop: &str, seen: &mut Vec<String>) -> bool {
-        let branch = match branch.get("$ref").and_then(Value::as_str) {
-            Some(r) if seen.iter().any(|s| s == r) => return false,
-            Some(r) => match self.doc.get(r) {
-                Some(t) => {
-                    seen.push(r.to_owned());
-                    let pinned = self.pins(t, prop, seen);
-                    seen.pop();
-                    return pinned;
-                }
-                None => return false,
-            },
-            None => branch,
-        };
-        let own = branch.get("properties").and_then(|p| p.get(prop)).is_some_and(crate::json::fixes_one_value);
-        own || branch.get("allOf").and_then(Value::as_array).is_some_and(|m| m.iter().any(|m| self.pins(m, prop, seen)))
+    /// Does `branch` (through `allOf` members and `$ref`s) fix `prop` with `const` or a one-value `enum`?
+    fn pins(&self, branch: &Value, prop: &str) -> bool {
+        let pinned = |s: &Value| s.get("properties")?.get(prop).is_some_and(crate::json::fixes_one_value).then_some(());
+        self.doc.find_in_all_of(branch, pinned).is_some()
     }
 
     /// Returns the values that `branch` allows for `prop`: its `const`, or the list of its `enum`. `None` when it
     /// allows any.
-    fn tag_values(&self, branch: &Value, prop: &str, seen: &mut Vec<String>) -> Option<Vec<Value>> {
-        if let Some(r) = branch.get("$ref").and_then(Value::as_str) {
-            if seen.iter().any(|s| s == r) {
-                return None;
-            }
-            seen.push(r.to_owned());
-            let values = self.doc.get(r).map(|target| self.tag_values(target, prop, seen));
-            seen.pop();
-            return values.flatten();
-        }
-        let own =
-            branch.get("properties").and_then(|p| p.get(prop)).and_then(|s| match (s.get("const"), s.get("enum")) {
+    fn tag_values(&self, branch: &Value, prop: &str) -> Option<Vec<Value>> {
+        self.doc.find_in_all_of(branch, |b| {
+            let s = b.get("properties")?.get(prop)?;
+            match (s.get("const"), s.get("enum")) {
                 (Some(c), _) => Some(vec![c.clone()]),
                 (None, Some(Value::Array(values))) => Some(values.clone()),
                 (None, _) => None,
-            });
-        if own.is_some() {
-            return own;
-        }
-        for member in array(branch, "allOf") {
-            if let Some(values) = self.tag_values(member, prop, seen) {
-                return Some(values);
             }
-        }
-        None
+        })
     }
 }
 
@@ -325,19 +295,15 @@ impl Visit for Found<'_> {
             return;
         }
         // Tags that no two branches share tell every value apart, as a `const` in each would.
-        let tags: Option<Vec<Vec<Value>>> = branches.iter().map(|b| self.tag_values(b, prop, &mut vec![])).collect();
+        let tags: Option<Vec<Vec<Value>>> = branches.iter().map(|b| self.tag_values(b, prop)).collect();
         let shared = |tags: &[Vec<Value>]| {
             tags.iter().enumerate().any(|(i, a)| tags[i + 1..].iter().any(|b| a.iter().any(|v| b.contains(v))))
         };
         if tags.is_some_and(|tags| !shared(&tags)) {
             return;
         }
-        let loose: Vec<String> = branches
-            .iter()
-            .enumerate()
-            .filter(|(_, b)| !self.pins(b, prop, &mut vec![]))
-            .map(|(i, b)| name(b, i))
-            .collect();
+        let loose: Vec<String> =
+            branches.iter().enumerate().filter(|(_, b)| !self.pins(b, prop)).map(|(i, b)| name(b, i)).collect();
         // Two branches that only the tag tells apart, and one leaves it open: a value can match both.
         let rest = |b: &Value| {
             self.object(b, &mut vec![]).map(|mut o| {
@@ -505,5 +471,16 @@ mod tests {
         schemas.insert("D20".into(), json!({"$ref": "#/components/schemas/D0"}));
         let cycle = json!({"openapi": "3.2.0", "components": {"schemas": schemas}});
         assert_eq!(warnings(cycle).len(), 1, "a cycle pins nothing");
+    }
+
+    /// A tag pinned beside a `$ref` pins it: the keywords beside a `$ref` apply with it.
+    #[test]
+    fn a_tag_pinned_beside_a_ref_is_pinned() {
+        let branch = |tag: &str| json!({"$ref": "#/components/schemas/Base", "properties": {"kind": {"const": tag}}});
+        let doc = json!({"openapi": "3.2.0", "components": {"schemas": {
+            "Item": {"oneOf": [branch("candle"), branch("jar")], "discriminator": {"propertyName": "kind"}},
+            "Base": {"type": "object", "properties": {"kind": {"type": "string"}, "name": {"type": "string"}}}
+        }}});
+        assert_eq!(warnings(doc), Vec::<String>::new());
     }
 }
