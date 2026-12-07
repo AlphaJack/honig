@@ -10,7 +10,7 @@ use serde::de::{self, Deserializer, Visitor};
 use serde::{Deserialize, Serialize, Serializer};
 
 #[cfg(feature = "base64")]
-use crate::base64::{base64, base64url, unbase64, unbase64url};
+use crate::base64::{base64, unbase64};
 use std::cmp::Ordering;
 
 /// Marks a JSON string that carries raw part bytes (base64) inside a
@@ -191,48 +191,6 @@ impl<'de> Deserialize<'de> for Binary {
     }
 }
 
-#[cfg(feature = "base64")]
-/// Bytes in a string with `contentEncoding: base64url`. It uses the URL-safe
-/// alphabet (`-` and `_`) without padding. Decoding also accepts padding.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Base64Url(pub Vec<u8>);
-
-#[cfg(feature = "base64")]
-impl From<Vec<u8>> for Base64Url {
-    fn from(v: Vec<u8>) -> Self {
-        Self(v)
-    }
-}
-
-#[cfg(feature = "base64")]
-impl From<Base64Url> for Vec<u8> {
-    fn from(b: Base64Url) -> Self {
-        b.0
-    }
-}
-
-#[cfg(feature = "base64")]
-impl AsRef<[u8]> for Base64Url {
-    fn as_ref(&self) -> &[u8] {
-        &self.0
-    }
-}
-
-#[cfg(feature = "base64")]
-impl Serialize for Base64Url {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&base64url(&self.0))
-    }
-}
-
-#[cfg(feature = "base64")]
-impl<'de> Deserialize<'de> for Base64Url {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let s = <String as Deserialize>::deserialize(d)?;
-        unbase64url(s.trim()).map(Self).ok_or_else(|| de::Error::custom("value is not base64url"))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -242,12 +200,6 @@ mod tests {
         let b = Binary::from(bytes::Bytes::from_static(b"abc"));
         assert_eq!(b.as_ref(), b"abc");
         assert_eq!(bytes::Bytes::from(b), bytes::Bytes::from_static(b"abc"));
-        #[cfg(feature = "base64")]
-        {
-            let u = Base64Url::from(b"xy".to_vec());
-            assert_eq!(u.as_ref(), b"xy");
-            assert_eq!(Vec::<u8>::from(u), b"xy");
-        }
     }
 
     #[test]

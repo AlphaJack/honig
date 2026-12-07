@@ -1,6 +1,10 @@
 //! Base64, standard and URL-safe. encodify does the work, with SIMD where the CPU has it.
 
 use encodify::base64::{self as engine, Base64, Padding};
+#[cfg(feature = "base64")]
+use serde::de::{self, Deserializer};
+#[cfg(feature = "base64")]
+use serde::{Deserialize, Serialize, Serializer};
 
 /// Writes padding and decodes text with or without it.
 const STANDARD: Base64 = engine::STANDARD.with_padding(Padding::Optional);
@@ -34,6 +38,48 @@ pub(crate) fn base64url(bytes: &[u8]) -> String {
 pub(crate) fn unbase64url(text: &str) -> Option<Vec<u8>> {
     URL_SAFE.decode(text).ok()
 }
+#[cfg(feature = "base64")]
+/// Bytes in a string with `contentEncoding: base64url`. It uses the URL-safe
+/// alphabet (`-` and `_`) without padding. Decoding also accepts padding.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Base64Url(pub Vec<u8>);
+
+#[cfg(feature = "base64")]
+impl From<Vec<u8>> for Base64Url {
+    fn from(v: Vec<u8>) -> Self {
+        Self(v)
+    }
+}
+
+#[cfg(feature = "base64")]
+impl From<Base64Url> for Vec<u8> {
+    fn from(b: Base64Url) -> Self {
+        b.0
+    }
+}
+
+#[cfg(feature = "base64")]
+impl AsRef<[u8]> for Base64Url {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+#[cfg(feature = "base64")]
+impl Serialize for Base64Url {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&base64url(&self.0))
+    }
+}
+
+#[cfg(feature = "base64")]
+impl<'de> Deserialize<'de> for Base64Url {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let s = <String as Deserialize>::deserialize(d)?;
+        unbase64url(s.trim()).map(Self).ok_or_else(|| de::Error::custom("value is not base64url"))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,5 +125,13 @@ mod tests {
     #[test]
     fn pkce_uses_the_url_safe_alphabet_without_padding() {
         assert_eq!(base64url(&[0xfb, 0xff]), "-_8");
+    }
+
+    #[cfg(feature = "base64")]
+    #[test]
+    fn base64url_bytes_convert_to_and_from_plain_bytes() {
+        let u = Base64Url::from(b"xy".to_vec());
+        assert_eq!(u.as_ref(), b"xy");
+        assert_eq!(Vec::<u8>::from(u), b"xy");
     }
 }
