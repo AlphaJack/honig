@@ -148,13 +148,15 @@ impl Client {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
             let status = head.status.as_u16();
-            if status == 204 {
-                Ok(ops::stream_product_events::Response::NoContent)
-            } else {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
+            match status {
+                204 => Ok(ops::stream_product_events::Response::NoContent),
+                409 => Ok(ops::stream_product_events::Response::Conflict),
+                _ => {
+                    Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    })
+                }
             }
         };
         let again = ::honig::__private::resendable(&req);

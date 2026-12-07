@@ -99,7 +99,7 @@ The records of `Items::from_events` and `Items::events` contain the `id` and the
 {{#include ../../../tests/e2e/tests/v32_catalog/client.rs:feed}}
 ```
 
-Answer `204` to a client that must stop reconnecting.
+Answer `204` to a client that must stop reconnecting. Answer a status that you declare, such as `409`, when you can no longer resume after its `id`: the client gets it as the typed `Error` of the operation.
 
 An event stream sends an empty comment after 15 quiet seconds. Many proxies and load balancers close a connection that is idle for 60 seconds. The comment keeps it open, and a failed write tells the server that the client left. [`Items::heartbeat`](https://docs.rs/honig/latest/honig/enum.Items.html#method.heartbeat) explains how to change it.
 
