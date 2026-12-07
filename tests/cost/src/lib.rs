@@ -814,9 +814,10 @@ pub async fn times(generated: &Router, baseline: &Router, path: &Path, max: f64)
     times_of(&head, &base, max).await
 }
 
-/// Times two calls: `head`, the generated side, and `base`, its baseline. A shared CI runner stalls now and then, so
-/// a ratio over `max` is measured again, up to `ATTEMPTS` times in all, and the lowest counts. A real slowdown fails
-/// every attempt and a stall does not.
+/// Times two calls: `head`, the generated side, and `base`, its baseline.
+///
+/// A shared CI runner stalls now and then, so a ratio over `max` is measured again, up to `ATTEMPTS` times in all, and
+/// the lowest counts. A real slowdown fails every attempt and a stall does not.
 pub async fn times_of(head: &impl AsyncFn(), base: &impl AsyncFn(), max: f64) -> Timing {
     let mut best = pairs(head, base).await;
     for _ in 1..ATTEMPTS {
