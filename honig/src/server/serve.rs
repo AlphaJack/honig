@@ -303,20 +303,21 @@ pub async fn serve<C, Id: Operation>(routed: Routed<'_>, call: Call<C, Id>, step
             }
         }
     };
-    // 413 before the body is consumed: a declared length past the limit would only arrive to be refused.
+    // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client that
+    // waits with `Expect: 100-continue` sends nothing; one that sends anyway is read on, so it reads the 413.
     let declared =
         request.headers().get(http::header::CONTENT_LENGTH).and_then(|n| n.to_str().ok()?.parse::<usize>().ok());
     if declared.is_some_and(|n| n > config.max_body_bytes) {
+        if !request.headers().contains_key(http::header::EXPECT) {
+            drop(request.body_mut().buffer(0).await);
+        }
         return fail(accept_of(request.headers()), Reason::PayloadTooLarge(config.max_body_bytes));
     }
     // Every body but a binary or sequential one is buffered whole here once your layers let the request through.
-    if let Some(unread) = (!op.takes_body).then(|| request.body().chunks().take_source()).flatten() {
-        match unread.read_all(config.max_body_bytes).await {
-            Ok(body) => *request.body_mut() = Body::new(body),
-            Err(e) => {
-                return fail(accept_of(request.headers()), Reason::unread_body(e, config.max_body_bytes));
-            }
-        }
+    if !op.takes_body
+        && let Err(e) = request.body_mut().buffer(config.max_body_bytes).await
+    {
+        return fail(accept_of(request.headers()), Reason::unread_body(e, config.max_body_bytes));
     }
     // Before the body may move into the parameters; a streamed one counts as 0.
     event.received(request.body().len());

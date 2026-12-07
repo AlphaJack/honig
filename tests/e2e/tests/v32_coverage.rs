@@ -15,12 +15,20 @@ use honig::Body;
 use honig::Granted;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
+use honig::http::Request;
 use honig::http::header;
+use std::convert::Infallible;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::Ordering;
+use std::task::Context;
+use std::task::Poll;
 
 use e2e::v32_coverage::api::{self, operations as ops, types};
 use honig::http::StatusCode;
+use hyper::body::Frame;
 use serde_json::json;
 
 #[tokio::test]
@@ -617,6 +625,47 @@ async fn a_body_past_the_limit_gets_its_413_over_http1() {
             .await;
         assert_eq!(sent.map(|r| r.status().as_u16()).map_err(|e| format!("{e:?}")), Ok(413));
     }
+}
+
+/// A body that counts the bytes the server reads of it.
+struct Counted {
+    left: usize,
+    read: Arc<AtomicUsize>,
+}
+
+impl hyper::body::Body for Counted {
+    type Data = bytes::Bytes;
+    type Error = Infallible;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        _: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<bytes::Bytes>, Self::Error>>> {
+        let n = self.left.min(1 << 16);
+        if n == 0 {
+            return Poll::Ready(None);
+        }
+        self.left -= n;
+        self.read.fetch_add(n, Ordering::Relaxed);
+        Poll::Ready(Some(Ok(Frame::data(bytes::Bytes::from(vec![b' '; n])))))
+    }
+}
+
+/// A declared `Content-Length` past the limit is read on before the 413 too, so the client still sending reads it.
+#[tokio::test]
+async fn a_declared_length_past_the_limit_is_read_on_before_its_413() {
+    use tower::ServiceExt as _;
+    let service = api::Server::new(Products::default()).max_body_bytes(1 << 20).into_service();
+    let read = Arc::new(AtomicUsize::new(0));
+    let request = Request::post("/v1/products")
+        .header(header::AUTHORIZATION, "Bearer t")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::CONTENT_LENGTH, 3 << 20)
+        .body(Counted { left: 3 << 20, read: Arc::clone(&read) })
+        .unwrap();
+    let response = service.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(read.load(Ordering::Relaxed), 3 << 20);
 }
 
 /// A binary body accepts the bytes as they are: `new` converts a `Vec<u8>` into the `Blob`.

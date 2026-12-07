@@ -131,11 +131,8 @@ impl<Id, V> Secured for OperationRequest<Id, V> {
 /// The body is larger than `max_body_bytes` (413) or does not arrive (400). Return the error from your layer.
 pub async fn read_body<Id, V>(req: &mut OperationRequest<Id, V>) -> Result<&[u8], ApiError> {
     let limit = req.matched.body_limit;
-    if let Some(unread) = req.body().chunks().take_source() {
-        match unread.read_all(limit).await {
-            Ok(bytes) => *req.body_mut() = Body::new(bytes),
-            Err(e) => return Err(Reason::unread_body(e, limit).into_error()),
-        }
+    if let Err(e) = req.body_mut().buffer(limit).await {
+        return Err(Reason::unread_body(e, limit).into_error());
     }
     Ok(req.body().bytes())
 }
