@@ -28,8 +28,6 @@ serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 hmac-sha256 = { version = "1.1.15", optional = true }
 percent-encoding = "2.3"
 form_urlencoded = "1.2"
-# `Cookie` parameters and API keys.
-cookie = { version = "0.18", optional = true, default-features = false }
 # XML bodies and parts.
 quick-xml = { version = "0.42", optional = true }
 # `multipart/form-data` bodies.
@@ -133,7 +131,7 @@ oauth = ["client", "base64", "futures-util/std"]
 ## `Pkce`, `authorization_url` and `exchange_code`: the OAuth 2.0 authorization code flow. Outside wasm32 `Pkce::new` makes a verifier from OS randomness
 pkce = ["oauth", "dep:hmac-sha256", "dep:getrandom"]
 ## `Cookie` parameters and API keys
-cookie = ["dep:cookie"]
+cookie = []
 ## `multipart/*` bodies and parts
 multipart = ["base64", "dep:multer"]
 ## Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`) and `http basic` credentials
