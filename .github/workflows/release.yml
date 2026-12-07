@@ -144,6 +144,7 @@ jobs:
           fi
         shell: "bash"
       - name: "Train the binary for PGO"
+        if: "${{ !(runner.os == 'Windows' && runner.arch == 'ARM64') }}"
         run: |
           ${{ matrix.packages_install }}
           target='${{ matrix.targets[0] }}'
