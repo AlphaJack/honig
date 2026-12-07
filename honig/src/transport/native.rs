@@ -21,7 +21,7 @@ impl<T: Sync + ?Sized> MaybeSync for T {}
 pub type Pending<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// Returns the time since the first call: a clock that never goes back.
-#[cfg(feature = "oauth")]
+#[cfg(all(feature = "client", feature = "base64"))]
 pub(crate) fn now() -> Duration {
     static START: OnceLock<Instant> = OnceLock::new();
     START.get_or_init(Instant::now).elapsed()

@@ -3,7 +3,7 @@
 
 pub(crate) mod adapters;
 pub(crate) mod auth;
-#[cfg(feature = "oauth")]
+#[cfg(feature = "base64")]
 pub(crate) mod oauth;
 pub(crate) mod reconnect;
 pub(crate) mod transport;

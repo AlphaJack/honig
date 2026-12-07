@@ -229,7 +229,7 @@ mod tests {
         assert!(super::range("text/plain").is_some());
     }
 
-    #[cfg(feature = "multipart")]
+    #[cfg(feature = "base64")]
     #[test]
     fn json_types_end_in_json() {
         for json in ["application/json", "application/problem+json", "text/json; charset=utf-8", "Application/JSON"] {

@@ -4,7 +4,6 @@ use crate::auth::{KeyIn, Requirement, Scheme};
 #[cfg(feature = "base64")]
 use crate::base64::unbase64;
 use crate::params::Query;
-#[cfg(feature = "cookie")]
 use crate::params::parse_cookies;
 
 /// What the satisfied security requirements presented and require.
@@ -164,7 +163,6 @@ fn satisfied(headers: &http::HeaderMap, query: &Query<'_>, requirements: &[&[Req
                 Scheme::ApiKey(_, KeyIn::Query, p) => {
                     query.iter().find(|(k, _)| k == p).map(|(_, v)| v.clone().into_owned())
                 }
-                #[cfg(feature = "cookie")]
                 Scheme::ApiKey(_, KeyIn::Cookie, p) => parse_cookies(&header("cookie").unwrap_or_default())
                     .into_iter()
                     .find(|(k, _)| k == p)

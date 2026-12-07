@@ -96,8 +96,8 @@ wasm-bindgen-futures = { version = "0.4", optional = true }
 # A `##` comment documents the feature below it. A test turns them into the table in the book. The table also says
 # when generated code needs each one (`settings::FEATURES` in the generator).
 [features]
-## The generated client: the `Transport` bound over tower services and `TowerTransport`
-client = ["dep:tower-service"]
+## The generated client: the `Transport` bound over tower services and `TowerTransport`. With `base64` also the `OAuth` 2.0 flows: token grants, device authorization, discovery and `Refreshing`
+client = ["dep:tower-service", "futures-util/std"]
 ## The generated server: a tower `Service`, routing, conditional requests and a `tracing` span per request
 server = ["dep:tower-service", "dep:tower-layer", "dep:tracing"]
 ## `ReqwestTransport`: async client with streaming bodies
@@ -125,15 +125,9 @@ ipnet = ["dep:ipnet"]
 idn = ["dep:idna", "dep:icu_properties"]
 ## `pattern` and `patternProperties` (ECMA-262)
 regress = ["dep:regress"]
-## The `OAuth` 2.0 flows of the client: token grants, device authorization, discovery and `Refreshing`
-oauth = ["client", "base64", "futures-util/std"]
 ## `Pkce`, `authorization_url` and `exchange_code`: the OAuth 2.0 authorization code flow. Outside wasm32 `Pkce::new` makes a verifier from OS randomness
-pkce = ["oauth", "dep:hmac-sha256", "dep:getrandom"]
-## `Cookie` parameters and API keys
-cookie = []
-## `multipart/*` bodies and parts
-multipart = ["base64"]
-## Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`) and `http basic` credentials
+pkce = ["client", "base64", "dep:hmac-sha256", "dep:getrandom"]
+## Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`), `http basic` credentials and `multipart/*` bodies and parts
 base64 = ["dep:encodify"]
 ## XML bodies and parts
 xml = ["dep:quick-xml"]
@@ -167,7 +161,7 @@ required-features = ["client"]
 
 [[test]]
 name = "codecs"
-required-features = ["cookie", "multipart", "xml"]
+required-features = ["base64", "xml"]
 
 [[test]]
 name = "format_checks"
@@ -179,17 +173,17 @@ required-features = ["xml"]
 
 [[test]]
 name = "multipart_stream"
-required-features = ["multipart"]
+required-features = ["base64"]
 
 [[bench]]
 name = "codecs"
 harness = false
-required-features = ["cookie", "multipart", "xml"]
+required-features = ["base64", "xml"]
 
 [[bench]]
 name = "scaling"
 harness = false
-required-features = ["cookie", "multipart", "server", "xml"]
+required-features = ["base64", "server", "xml"]
 
 [[bench]]
 name = "formats"
@@ -199,7 +193,7 @@ required-features = ["idn"]
 [[bench]]
 name = "simd"
 harness = false
-required-features = ["multipart"]
+required-features = ["base64"]
 
 [[bench]]
 name = "unions"

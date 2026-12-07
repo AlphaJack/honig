@@ -28,7 +28,7 @@ pub(crate) fn sleep(delay: Duration) -> impl Future<Output = ()> {
 }
 
 /// Returns the time on the browser's clock.
-#[cfg(feature = "oauth")]
+#[cfg(all(feature = "client", feature = "base64"))]
 pub(crate) fn now() -> Duration {
     const MS_PER_S: f64 = 1000.0;
     Duration::from_secs_f64(js_sys::Date::now() / MS_PER_S)

@@ -2,7 +2,7 @@
 
 | Feature | Crate | Adds | Needed when |
 |---|---|---|---|
-| `client` | tower-service | The generated client: the `Transport` bound over tower services and `TowerTransport` | You generate the client |
+| `client` | tower-service | The generated client: the `Transport` bound over tower services and `TowerTransport`. With `base64` also the `OAuth` 2.0 flows: token grants, device authorization, discovery and `Refreshing` | You generate the client |
 | `server` | tower-service | The generated server: a tower `Service`, routing, conditional requests and a `tracing` span per request | You generate the server |
 | `reqwest` | reqwest | `ReqwestTransport`: async client with streaming bodies | Optional: you use this library |
 | `reqwest-middleware` | reqwest-middleware | `ReqwestMiddlewareTransport`: retries, tracing and caching from your middleware stack | Optional: you use this library |
@@ -16,10 +16,7 @@
 | `ipnet` | ipnet | `ipv4-cidr` and `ipv6-cidr` as `ipnet` networks | Optional: you want these types |
 | `idn` | idna | The formats `email`, `idn-email`, `hostname` and `idn-hostname` | The description calls for it |
 | `regress` | regress | `pattern` and `patternProperties` (ECMA-262) | The description calls for it |
-| `oauth` |  | The `OAuth` 2.0 flows of the client: token grants, device authorization, discovery and `Refreshing` | The description calls for it |
 | `pkce` | hmac-sha256 | `Pkce`, `authorization_url` and `exchange_code`: the OAuth 2.0 authorization code flow. Outside wasm32 `Pkce::new` makes a verifier from OS randomness | The description calls for it |
-| `cookie` |  | `Cookie` parameters and API keys | The description calls for it |
-| `multipart` |  | `multipart/*` bodies and parts | The description calls for it |
-| `base64` | encodify | Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`) and `http basic` credentials | The description calls for it |
+| `base64` | encodify | Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`), `http basic` credentials and `multipart/*` bodies and parts | The description calls for it |
 | `xml` | quick-xml | XML bodies and parts | The description calls for it |
 | `simd` | sonic-rs | SIMD for large JSON bodies with `sonic-rs` (`x86_64` and `aarch64`). UTF-8 checks, base64 and multipart boundaries use SIMD with or without it | Optional |
