@@ -109,11 +109,7 @@ impl Found<'_> {
                 o.types.insert(name.clone(), t.clone());
             }
         }
-        o.required.extend(
-            array(branch, "required")
-                .filter_map(Value::as_str)
-                .map(String::from),
-        );
+        o.required.extend(array(branch, "required").filter_map(Value::as_str).map(String::from));
         for m in array(branch, "allOf") {
             let m = self.object(m, seen).unwrap_or_default();
             o.properties.extend(m.properties);
