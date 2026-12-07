@@ -174,8 +174,8 @@ fn run(shape: fn(usize) -> Value, size: usize) -> (usize, Work) {
     run_with(shape, size, true)
 }
 
-/// [`run`] for a lenient client (`client = { strict = false }`) when `strict` is false: every enum, closed struct and
-/// tagged union splits into a type for requests and one for responses.
+/// [`run`] for a lenient client (`client = { allow_unknown_values = true }`) when `strict` is false: every enum, closed
+/// struct and tagged union splits into a type for requests and one for responses.
 fn run_with(shape: fn(usize) -> Value, size: usize, strict: bool) -> (usize, Work) {
     use generator::__private::phases;
     let text = shape(size).to_string();
