@@ -374,20 +374,7 @@ pub mod get_item {
             }
         }
     }
-    ::honig::status_enum!(
-        SuccessfulStatus {
-            Ok = 200,
-            Created = 201,
-            Accepted = 202,
-            NonAuthoritativeInformation = 203,
-            NoContent = 204,
-            ResetContent = 205,
-            PartialContent = 206,
-            MultiStatus = 207,
-            AlreadyReported = 208,
-            ImUsed = 226,
-        }
-    );
+    pub use super::ping::SuccessfulStatus;
     ::honig::status_enum!(
         DefaultStatus {
             MultipleChoices = 300,

@@ -205,7 +205,7 @@ pub(crate) fn operation_mod(
     {
         items.push(content_enum(space, "Body", &body.contents, &bx.body_enum));
     }
-    response_enum(&mut items, space, op, &bx);
+    response_enum(&mut items, api, space, op, &bx);
     items.extend(serves.then(|| super::server::security_enum(api, op)).flatten());
     items.extend(serves.then(|| super::server::request_alias(op)));
     items.extend(links_mod(api, space, op));
@@ -1012,7 +1012,7 @@ pub(crate) fn with_media_doc(doc: Option<String>, contents: &[Content]) -> Optio
 }
 
 /// Emits the `Response` enum of one operation and its per-status content enums.
-pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx: &Boxing) {
+pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Space<'_>, op: &Operation, bx: &Boxing) {
     let mut rtys: Vec<&Ty> = vec![];
     for r in &op.responses {
         rtys.extend(r.contents.iter().map(|c| &c.ty));
@@ -1068,7 +1068,12 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
     }
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
         let name = status_enum(r);
-        let variants = variant_codes(op, r).into_iter().map(|c| {
+        let codes = variant_codes(op, r);
+        if let Some(shared) = shared_status_enum(api, r, &codes) {
+            items.push(shared);
+            continue;
+        }
+        let variants = codes.into_iter().map(|c| {
             let v = format_ident!("{}", pascal(&Name::new(honig::__private::reason(c).unwrap_or_default())));
             let c = proc_macro2::Literal::u16_unsuffixed(c);
             quote!(#v = #c)
@@ -1091,6 +1096,23 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, space: &Space<'_>, op:
         }
         items.push(content_enum(space, &name.to_string(), &r.contents, &bx.resp_enums[i]));
     }
+}
+
+/// Returns the re-export of the status enum of an earlier range or `default` response with the same `codes`, `None`
+/// when `r` is the first.
+fn shared_status_enum(api: &Api, r: &Resp, codes: &[u16]) -> Option<TokenStream> {
+    let (owner, first) = (api.http.operations.iter())
+        .flat_map(|o| o.responses.iter().filter(|x| status_code(x).is_none()).map(move |x| (o, x)))
+        .find(|(o, x)| variant_codes(o, x) == codes)?;
+    if std::ptr::eq(first, r) {
+        return None;
+    }
+    let (module, defined, name) = (snake_ident(&owner.name), status_enum(first), status_enum(r));
+    Some(if defined == name {
+        quote!(pub use super::#module::#name;)
+    } else {
+        quote!(pub use super::#module::#defined as #name;)
+    })
 }
 
 /// Returns a constructor of `Response` per variant that carries anything: `Response::ok(body)`. It takes every value of
