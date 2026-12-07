@@ -23,11 +23,11 @@ mod keywords;
 mod union;
 
 use keywords::{
-    Evaluation, MAX_ALIAS_HOPS, MAX_SCHEMA_DEPTH, MAX_TUPLE, MAX_TYPE_DEPTH, UNTYPED_KEYWORDS, annotation,
-    asserts_nothing, beside_union, checked_items, checked_scalar, count_of, fixed_len, inferred_kind, int_enum,
-    int_enum_values, int_format, json_string_schema, kind_scoped, may_be, mixed, references, required_only,
-    scoped_keywords, struct_patterns, type_set, typed_conditional, typed_const, typed_dependent_schemas,
-    typed_object_keywords, typed_patterns, typeless_assertions, untyped, untyped_value_checks, values_union,
+    Evaluation, MAX_SCHEMA_DEPTH, MAX_TUPLE, MAX_TYPE_DEPTH, UNTYPED_KEYWORDS, annotation, asserts_nothing,
+    beside_union, checked_items, checked_scalar, count_of, fixed_len, inferred_kind, int_enum, int_enum_values,
+    int_format, json_string_schema, kind_scoped, may_be, mixed, references, required_only, scoped_keywords,
+    struct_patterns, type_set, typed_conditional, typed_const, typed_dependent_schemas, typed_object_keywords,
+    typed_patterns, typeless_assertions, untyped, untyped_value_checks, values_union,
 };
 pub(crate) use keywords::{binary_media, literal_default, string_format};
 pub(crate) use union::{Kinds, doc_of, is_annotation_only, kind_in, text_of, with_external_docs};
@@ -95,15 +95,18 @@ pub(crate) struct Builder<'a> {
     deferred: Vec<(TypeId, Value, String)>,
 }
 
-/// Returns `ty` with its aliases in `defs` followed at most 16 deep. An alias chain can loop.
+/// Returns `ty` with its aliases in `defs` followed. An alias chain can loop.
 pub(super) fn unalias<'t>(defs: &'t [TypeDef], ty: &'t Ty) -> &'t Ty {
-    let mut cur = ty;
-    for _ in 0..MAX_ALIAS_HOPS {
-        let Ty::Named(id) = cur else { break };
-        let Kind::Alias(t) = &defs[id.0].kind else { break };
-        cur = t;
-    }
-    cur
+    ty.follow(|t| {
+        if let Ty::Named(id) = t
+            && let Kind::Alias(x) = &defs[id.0].kind
+        {
+            Some(x)
+        } else {
+            None
+        }
+    })
+    .unwrap_or_else(|last| last)
 }
 
 impl<'a> Builder<'a> {

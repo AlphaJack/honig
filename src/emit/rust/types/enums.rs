@@ -1,6 +1,5 @@
 //! Enums and unions: the types that contain one of several values.
 
-use crate::ir::types::MAX_ALIAS_HOPS;
 use proc_macro2::TokenStream;
 use quote::quote;
 
@@ -592,8 +591,7 @@ fn kept_scores(
     order: &[(usize, &crate::ir::types::Variant)],
     value: &TokenStream,
 ) -> Option<Vec<TokenStream>> {
-    let members: Vec<Option<(Vec<String>, bool)>> =
-        order.iter().map(|(_, v)| object_members(space, &v.ty, 0)).collect();
+    let members: Vec<Option<(Vec<String>, bool)>> = order.iter().map(|(_, v)| object_members(space, &v.ty)).collect();
     (members.iter().flatten().count() > 1).then(|| {
         members
             .into_iter()
@@ -610,24 +608,26 @@ fn kept_scores(
 
 /// Returns the names that the object type `t` declares, and whether it keeps every other member too (a map of the
 /// rest). `None` for a type that is no struct.
-fn object_members(space: &Space<'_>, t: &Ty, hops: usize) -> Option<(Vec<String>, bool)> {
-    let t = if let Ty::Indirect(i) = t { i.as_ref() } else { t };
-    let Ty::Named(id) = space.types.unalias(t) else { return None };
-    match &space.types.get(*id).kind {
-        Kind::Struct(s) => {
-            let names = s.fields.iter().map(|f| f.wire.clone()).collect();
-            Some((names, s.additional.is_some() || !s.patterns.is_empty()))
-        }
-        Kind::Checked(c) if hops < MAX_ALIAS_HOPS => object_members(space, &c.base, hops + 1),
-        Kind::Checked(_)
-        | Kind::StrEnum(_)
-        | Kind::IntEnum(_)
-        | Kind::Union(_)
-        | Kind::Alias(_)
-        | Kind::Newtype(_)
-        | Kind::Const(_)
-        | Kind::Pending => None,
-    }
+fn object_members(space: &Space<'_>, t: &Ty) -> Option<(Vec<String>, bool)> {
+    let end = t.follow(|t| match t {
+        Ty::Indirect(x) => Some(x),
+        Ty::Named(id) => match &space.types.get(*id).kind {
+            Kind::Alias(x) => Some(x),
+            Kind::Checked(c) => Some(&c.base),
+            Kind::Struct(_)
+            | Kind::StrEnum(_)
+            | Kind::IntEnum(_)
+            | Kind::Union(_)
+            | Kind::Newtype(_)
+            | Kind::Const(_)
+            | Kind::Pending => None,
+        },
+        Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) | Ty::Option(_) => None,
+    });
+    let Ok(Ty::Named(id)) = end else { return None };
+    let Kind::Struct(s) = &space.types.get(*id).kind else { return None };
+    let names = s.fields.iter().map(|f| f.wire.clone()).collect();
+    Some((names, s.additional.is_some() || !s.patterns.is_empty()))
 }
 
 /// Returns what a `oneOf` that `counts` declares before its branches and decides after them: how many decoded and the
@@ -663,7 +663,7 @@ pub(super) fn fits(space: &Space<'_>, t: &Ty, v: &TokenStream) -> Option<TokenSt
             let optional = space.types.nullable(&f.ty).is_some();
             let present = f.required && field_default(space, f).is_none() && !optional;
             let mut kinds: Vec<JsonKind> = match space.kind_of(&f.ty) {
-                _ if reads_several_kinds(space, &f.ty, 0) => vec![],
+                _ if reads_several_kinds(space, &f.ty) => vec![],
                 JsonKind::Any => vec![],
                 JsonKind::Null => vec![JsonKind::Null],
                 JsonKind::Bool => vec![JsonKind::Bool],
@@ -687,23 +687,22 @@ pub(super) fn fits(space: &Space<'_>, t: &Ty, v: &TokenStream) -> Option<TokenSt
 /// Whether `t` decodes from more JSON kinds than [`TypeSpace::kind_of`](crate::ir::types::TypeSpace::kind_of) names: a
 /// `Decimal` decodes from a number or a string and bytes decode from an array or a string. Seen through options, boxes,
 /// aliases and newtypes.
-pub(super) fn reads_several_kinds(space: &Space<'_>, t: &Ty, depth: usize) -> bool {
-    match t {
-        _ if depth > MAX_ALIAS_HOPS => true,
-        Ty::Leaf(Leaf::Decimal | Leaf::Decimal128 | Leaf::Bytes) => true,
-        Ty::Option(x) | Ty::Indirect(x) => reads_several_kinds(space, x, depth + 1),
+pub(super) fn reads_several_kinds(space: &Space<'_>, t: &Ty) -> bool {
+    let end = t.follow(|t| match t {
+        Ty::Option(x) | Ty::Indirect(x) => Some(x),
         Ty::Named(id) => match &space.types.get(*id).kind {
-            Kind::Alias(x) | Kind::Newtype(x) => reads_several_kinds(space, x, depth + 1),
+            Kind::Alias(x) | Kind::Newtype(x) => Some(x),
             Kind::Struct(_)
             | Kind::StrEnum(_)
             | Kind::IntEnum(_)
             | Kind::Checked(_)
             | Kind::Const(_)
             | Kind::Union(_)
-            | Kind::Pending => false,
+            | Kind::Pending => None,
         },
-        Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) => false,
-    }
+        Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) => None,
+    });
+    matches!(end, Ok(Ty::Leaf(Leaf::Decimal | Leaf::Decimal128 | Leaf::Bytes)) | Err(_))
 }
 
 /// A variant of a union by kind: the JSON kinds that it takes, its name and its type.
