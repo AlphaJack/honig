@@ -118,6 +118,11 @@ fn documented_examples_decode() {
             value::<types::CandleName>,
         ),
         (
+            "/components/schemas/Refund/properties/cvc/default",
+            r#""000""#,
+            value::<String>,
+        ),
+        (
             "/components/schemas/Product/properties/name/examples/0",
             r#""Honey""#,
             value::<types::ProductName>,
