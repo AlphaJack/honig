@@ -66,7 +66,10 @@ pub fn shown(main: Option<f64>, decimals: usize) -> String {
 #[must_use]
 pub fn change(now: f64, main: Option<f64>) -> String {
     match main {
-        Some(m) if m > 0.0 => format!("{:+.1}", (now / m - 1.0) * 100.0),
+        Some(m) if m > 0.0 => match format!("{:+.1}", (now / m - 1.0) * 100.0) {
+            zero if zero == "-0.0" => "+0.0".to_owned(),
+            shown => shown,
+        },
         _ => "-".to_owned(),
     }
 }
@@ -80,6 +83,7 @@ mod tests {
         assert_eq!(change(110.0, Some(100.0)), "+10.0");
         assert_eq!(change(90.0, Some(100.0)), "-10.0");
         assert_eq!(change(90.0, None), "-");
+        assert_eq!(change(99.9999, Some(100.0)), "+0.0");
         assert_eq!(shown(Some(1.234), 2), "1.23");
         assert_eq!(shown(None, 2), "-");
     }
