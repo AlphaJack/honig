@@ -88,10 +88,7 @@ pub fn utf8_text(status: Option<u16>, body: &[u8]) -> Result<&str, ClientError> 
 
 /// Returns `bytes` as text when they are UTF-8.
 pub(crate) fn utf8(bytes: &[u8]) -> Option<&str> {
-    #[cfg(feature = "simd")]
-    return simdutf8::basic::from_utf8(bytes).ok();
-    #[cfg(not(feature = "simd"))]
-    std::str::from_utf8(bytes).ok()
+    simdutf8::basic::from_utf8(bytes).ok()
 }
 
 /// Appends each piece. That is what `out.push_str(&format!(..))` writes but without a `String` for each call.

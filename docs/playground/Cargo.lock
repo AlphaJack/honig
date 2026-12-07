@@ -346,6 +346,7 @@ dependencies = [
  "regress",
  "serde",
  "serde_json",
+ "simdutf8",
 ]
 
 [[package]]
