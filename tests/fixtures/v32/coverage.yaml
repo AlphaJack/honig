@@ -774,6 +774,49 @@ components:
         nothing: false
         # Two `maxLength` that one merged type cannot hold: the value also decodes as each member.
         code: {allOf: [{type: string, maxLength: 8}, {type: string, maxLength: 4}]}
+    # `contains` counts the items that decode as its schema, up to `maxContains`.
+    Badged:
+      type: object
+      properties:
+        tags: {type: array, items: {type: string}, contains: {const: vip}, maxContains: 1}
+    # The `then` keeps every limit beside those of the base: `maxProperties`, and both `name` schemas.
+    Contact:
+      type: object
+      properties:
+        kind: {type: string}
+        name: {type: string, maxLength: 5}
+      if: {properties: {kind: {const: person}}}
+      then: {properties: {name: {minLength: 1}}, maxProperties: 2}
+    OfferA: {type: object, required: [kind], properties: {kind: {const: a}, x: {type: integer}}}
+    OfferB: {type: object, required: [kind], properties: {kind: {const: b}, y: {type: integer}}}
+    # Keywords beside a `oneOf` hold for whichever branch matches.
+    Offer:
+      type: object
+      maxProperties: 3
+      oneOf: [{$ref: '#/components/schemas/OfferA'}, {$ref: '#/components/schemas/OfferB'}]
+    # What a nested `then` evaluates counts only when the `if` around it matched too.
+    Basket:
+      type: object
+      properties:
+        list:
+          type: array
+          if: {type: array, contains: {const: a}}
+          then: {type: array, if: {type: array, contains: {const: b}}}
+          unevaluatedItems: false
+    # `dependentSchemas` of an undeclared name beside `additionalProperties: false`: the struct stays closed.
+    Lockbox:
+      type: object
+      properties:
+        a: {type: string}
+      dependentSchemas:
+        b: {required: [a]}
+      additionalProperties: false
+    # `items` and `additionalProperties` see only their own `prefixItems` and `properties`, not an `allOf` member's.
+    Mixed:
+      type: object
+      properties:
+        list: {allOf: [{prefixItems: [{minimum: 3}]}], items: {minimum: 5}}
+        bag: {allOf: [{properties: {foo: {}}}], additionalProperties: {type: boolean}}
   responses:
     Error:
       description: Error

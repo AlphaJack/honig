@@ -1068,3 +1068,62 @@ fn keywords_without_a_type_check_values_of_their_kind() {
         }
     }
 }
+
+/// Conditionals, unions and `contains` keep every limit around them: each case decodes a valid and an invalid value.
+#[test]
+fn limits_around_conditionals_and_unions_hold() {
+    fn decodes<T: serde::de::DeserializeOwned>(v: &serde_json::Value) -> bool {
+        serde_json::from_value::<T>(v.clone()).is_ok()
+    }
+    let cases: [(&str, fn(&serde_json::Value) -> bool, Vec<serde_json::Value>, Vec<serde_json::Value>); 7] = [
+        (
+            "contains up to maxContains",
+            decodes::<types::Badged>,
+            vec![json!({"tags": ["vip", "new"]})],
+            vec![json!({"tags": ["vip", "vip"]}), json!({"tags": ["new"]})],
+        ),
+        (
+            "then beside the base",
+            decodes::<types::Contact>,
+            vec![json!({"kind": "person", "name": "Ann"}), json!({"kind": "shop", "name": "Ann", "x": 1})],
+            vec![
+                json!({"kind": "person", "name": ""}),
+                json!({"kind": "person", "name": "Annabel"}),
+                json!({"kind": "person", "name": "Ann", "x": 1}),
+            ],
+        ),
+        (
+            "keywords beside oneOf",
+            decodes::<types::Offer>,
+            vec![json!({"kind": "a", "x": 1})],
+            vec![json!({"kind": "a", "x": 1, "m": 1, "n": 2})],
+        ),
+        (
+            "a nested then",
+            decodes::<types::Basket>,
+            vec![json!({"list": ["a", "b"]}), json!({"list": ["a"]})],
+            vec![json!({"list": ["b"]}), json!({"list": ["a", "c"]})],
+        ),
+        ("a closed struct", decodes::<types::Lockbox>, vec![json!({"a": "x"})], vec![json!({"a": "x", "b": 1})]),
+        (
+            "items beside allOf",
+            decodes::<types::Mixed>,
+            vec![json!({"list": [5, 6]})],
+            vec![json!({"list": [4]}), json!({"list": [3]})],
+        ),
+        (
+            "additionalProperties beside allOf",
+            decodes::<types::Mixed>,
+            vec![json!({"bag": {"foo": true, "bar": false}})],
+            vec![json!({"bag": {"foo": 1}})],
+        ),
+    ];
+    for (case, decode, valid, invalid) in cases {
+        for v in valid {
+            assert!(decode(&v), "{case}: {v}");
+        }
+        for v in invalid {
+            assert!(!decode(&v), "{case}: {v}");
+        }
+    }
+}
