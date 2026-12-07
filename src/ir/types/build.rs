@@ -788,10 +788,7 @@ impl<'a> Builder<'a> {
         }
         let Some((b, _)) = self.deref(branch) else { return false };
         let own = b.get("properties").and_then(|p| p.get(prop)).is_some_and(json::fixes_one_value);
-        own || b
-            .get("allOf")
-            .and_then(Value::as_array)
-            .is_some_and(|m| m.iter().any(|m| self.pins_tag(m, prop, depth + 1)))
+        own || json::array(&b, "allOf").any(|m| self.pins_tag(m, prop, depth + 1))
     }
 
     /// Returns the `xml` object of a body's schema through `$ref`s. Its name and the name of its items go through `allOf`

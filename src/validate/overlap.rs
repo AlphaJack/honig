@@ -110,11 +110,7 @@ impl Found<'_> {
             }
         }
         o.required.extend(
-            branch
-                .get("required")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
+            array(branch, "required")
                 .filter_map(Value::as_str)
                 .map(String::from),
         );
