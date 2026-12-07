@@ -160,7 +160,11 @@ pub(crate) fn sse_boundary(buf: &[u8], from: usize, done: bool) -> Result<(usize
                 None => i += n,
             },
             None if pending(i) => return Err(i),
-            None => i += 1,
+            // Not a line ending: jump to the next byte that may start one.
+            None => {
+                let next = buf.get(i + 1..).and_then(|rest| memchr::memchr2(b'\r', b'\n', rest));
+                i = next.map_or(buf.len(), |at| i + 1 + at);
+            }
         }
     }
     Err(i)
