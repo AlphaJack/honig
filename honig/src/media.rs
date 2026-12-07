@@ -97,8 +97,8 @@ pub fn negotiate(accept: Option<&str>, offered: &[&str]) -> Option<usize> {
 
 /// `q=1` in thousandths. A range without `q` has it.
 const FULL: u16 = 1000;
-/// RFC 9110 section 12.4.2: a `qvalue` has at most three decimals.
-const DECIMALS: usize = 3;
+/// RFC 9110 section 12.4.2: a `qvalue` has at most three decimals. Each is worth these thousandths.
+const PLACES: [u16; 3] = [100, 10, 1];
 
 /// Returns one range of an `Accept` header: type, subtype and quality in thousandths. `None` when it does not parse.
 fn range(part: &str) -> Option<(&str, &str, u16)> {
@@ -119,10 +119,10 @@ fn range(part: &str) -> Option<(&str, &str, u16)> {
 /// Returns a `qvalue` (`0`, `0.5`, `1.000`) in thousandths.
 fn quality(v: &str) -> Option<u16> {
     let (whole, frac) = v.split_once('.').unwrap_or((v, ""));
-    if frac.len() > DECIMALS || !frac.bytes().all(|b| b.is_ascii_digit()) {
+    if frac.len() > PLACES.len() || !frac.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let thousandths: u16 = format!("{frac:0<DECIMALS$}").parse().ok()?;
+    let thousandths = frac.bytes().zip(PLACES).map(|(b, place)| u16::from(b - b'0') * place).sum::<u16>();
     match whole {
         "0" => Some(thousandths),
         "1" if thousandths == 0 => Some(FULL),
