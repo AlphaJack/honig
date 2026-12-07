@@ -84,8 +84,6 @@ pub struct Routed<'r> {
     pub caps: &'r [&'r str],
     /// The query string without `?`.
     pub raw_query: &'r str,
-    /// The query string's pairs, decoded.
-    pub query: &'r Query<'r>,
 }
 
 /// What an operation's parameter decoder decodes.
@@ -279,16 +277,17 @@ impl<A: Sync, C: Send + 'static, P: Send, R, Id: Send + Sync> OpSteps<C, Id> for
 /// Read the body, decode it into its types, run your handler and encode its response. Every failure goes through
 /// the error renderer.
 pub async fn serve<C, Id: Operation>(routed: Routed<'_>, call: Call<C, Id>, steps: &dyn OpSteps<C, Id>) -> Response {
-    let Routed { request, caps, raw_query, query } = routed;
+    let Routed { request, caps, raw_query } = routed;
     let Call { config, operation, security, event, matched } = call;
     let op = operation.op();
     let fail = |accept: Option<http::HeaderValue>, reason: Reason| {
         event.fail(&reason);
         config.reject(op.errors, Some(operation), reason, accept)
     };
-    if let Err(reason) = crate::params::check_query(raw_query) {
-        return fail(accept_of(request.headers()), reason);
-    }
+    let query = match crate::params::parse_query_strict(raw_query) {
+        Ok(query) => query,
+        Err(reason) => return fail(accept_of(request.headers()), reason),
+    };
     // 406 before the body is consumed: no answer the client accepts is worth receiving it for.
     let media = if op.produces.is_empty() {
         0
@@ -321,7 +320,7 @@ pub async fn serve<C, Id: Operation>(routed: Routed<'_>, call: Call<C, Id>, step
     let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
     let accept = accept_of(request.headers());
     let ctx = Context::new(std::mem::take(request), operation, matched.satisfied);
-    let place = Place { caps, raw_query, query, taken, media };
+    let place = Place { caps, raw_query, query: &query, taken, media };
     match steps.run(place, security, ctx).await {
         Ok(resp) => resp,
         Err(reason) => fail(accept, reason),

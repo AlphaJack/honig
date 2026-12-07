@@ -280,8 +280,7 @@ fn call_body() -> TokenStream {
             let (path, raw_query) = ::honig::__private::split_target(::honig::__private::path_and_query(&uri));
             let path = ::honig::__private::normalize_path(path);
             let caps = call.captures(&path);
-            let query = ::honig::__private::parse_query(raw_query);
-            let routed = ::honig::__private::Routed { request: &mut req, caps: &caps, raw_query, query: &query };
+            let routed = ::honig::__private::Routed { request: &mut req, caps: &caps, raw_query };
             dispatch(&*self.0, call.operation(), routed, call).await
         })
     }
