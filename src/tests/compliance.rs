@@ -1884,10 +1884,10 @@ fn a_component_link_with_an_operation_id_and_ref_fails_generation() {
 #[test]
 fn a_long_chain_of_references_reaches_its_parameter() {
     let mut parameters = serde_json::Map::new();
-    for i in 0..9 {
+    for i in 0..40 {
         parameters.insert(format!("P{i}"), json!({"$ref": format!("#/components/parameters/P{}", i + 1)}));
     }
-    parameters.insert("P9".to_owned(), json!({"name": "limit", "in": "query", "schema": {"type": "integer"}}));
+    parameters.insert("P40".to_owned(), json!({"name": "limit", "in": "query", "schema": {"type": "integer"}}));
     let d = doc(
         &json!({"/products": {"get": {
             "operationId": "listProducts",
