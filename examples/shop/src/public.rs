@@ -482,8 +482,10 @@ impl api::Api for Shop {
                             let item = types::OrderEventsOkItem::new(types::OrderEventsOkItemData(change));
                             return Some((item, changes));
                         }
-                        Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
-                        Err(tokio::sync::broadcast::error::RecvError::Closed) => return None,
+                        Ok(_) => {}
+                        // A shopper too slow to keep up missed changes: the body ends, so the app reconnects and
+                        // reads the orders again.
+                        Err(_) => return None,
                     }
                 }
             }

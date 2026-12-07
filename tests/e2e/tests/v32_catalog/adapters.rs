@@ -8,7 +8,9 @@ use honig::UreqTransport;
 use honig::http::{HeaderValue, StatusCode};
 use hyper_util::service::TowerToHyperService;
 use std::convert::Infallible;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tower::ServiceExt as _;
 
 use shop::api::internal::{self as api, operations as ops, types};
@@ -224,20 +226,28 @@ async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
 }
 
 // ANCHOR: client
-/// The client of the catalog. Its requests give up after ten seconds, say which program sends them and carry a request
-/// ID. An error here is one of the setup, such as a malformed `base_url`, and not one of a call.
+/// The client of the catalog. It gives up on a connection after ten seconds and on a response that sends nothing for
+/// thirty. That is longer than the fifteen seconds between the heartbeats of an event stream: a total timeout would end
+/// each stream too. It says which program sends its requests and gives each a request ID. An error here is one of the
+/// setup, such as a malformed `base_url`, and not one of a call.
 fn client(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {
-    let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent("shop-cli").build()?;
+    let http = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(10))
+        .read_timeout(Duration::from_secs(30))
+        .user_agent("shop-cli")
+        .build()?;
     let transport = tower::ServiceBuilder::new().layer(request_id()).service(ReqwestTransport::with_client(http));
     Ok(api::Client::new(base_url, transport)?.with_bearer("secret"))
 }
 // ANCHOR_END: client
 
 // ANCHOR: request-id
-/// A transport is any tower `Service`, so tower's layers wrap one. This one adds a request ID to every request.
+/// A transport is any tower `Service`, so tower's layers wrap one. This one gives every request an ID of its own.
 fn request_id() -> tower::util::MapRequestLayer<fn(api::Request) -> api::Request> {
     tower::util::MapRequestLayer::new(|mut req: api::Request| {
-        req.headers_mut().insert("x-request-id", HeaderValue::from_static("req-1"));
+        static SENT: AtomicU64 = AtomicU64::new(1);
+        let id = format!("req-{}", SENT.fetch_add(1, Ordering::Relaxed));
+        req.headers_mut().insert("x-request-id", HeaderValue::try_from(id).expect("the ID is ASCII"));
         req
     })
 }
@@ -260,7 +270,25 @@ async fn the_client_sends_its_request_id() -> Result<(), Box<dyn std::error::Err
     // ANCHOR: client-call
     let found = client(&base_url)?.get_product(ops::get_product::Params::new(0)).await?;
     assert_matches!(found, ops::get_product::Response::NotFound(_));
-    assert_eq!(*seen.lock().unwrap(), Some(HeaderValue::from_static("req-1")), "the server sees the request ID");
+    let id = seen.lock().unwrap().clone();
+    assert!(id.is_some_and(|id| id.as_bytes().starts_with(b"req-")), "the server sees the request ID");
     // ANCHOR_END: client-call
+    Ok(())
+}
+
+/// An event stream on the client lives past ten seconds: no total timeout ends it.
+#[tokio::test]
+async fn an_event_stream_outlives_the_timeouts_of_the_client() -> Result<(), Box<dyn std::error::Error>> {
+    let service = api::Server::new(Shop::default()).into_service();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr()?);
+    tokio::spawn(async move { axum::serve(listener, axum::Router::new().fallback_service(service)).await });
+    let client = client(&base_url)?;
+    let api::Streamed::Ok(stream) = client.stream_product_events().await? else { panic!("no feed") };
+    let mut stream = stream.no_reconnect();
+    tokio::time::sleep(Duration::from_secs(11)).await;
+    client.create_product(ops::create_product::Params::new(honey())).await?;
+    let event = stream.recv().await.expect("the stream is open")?;
+    assert_eq!(event.event, types::ProductEventEvent::Created);
     Ok(())
 }
