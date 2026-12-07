@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::super::rewrite::FALLBACK;
 use super::super::{
-    Access, Constraints, EnumValue, Field, JsonKind, Kind, Struct, Ty, TypeDef, Union, UnionMode, Variant,
+    Access, Constraints, EnumValue, Field, Int, JsonKind, Kind, Leaf, Struct, Ty, TypeDef, Union, UnionMode, Variant,
 };
 use super::Builder;
 use super::keywords::{
@@ -85,8 +85,8 @@ impl Builder<'_> {
             }
             // A name that `patternProperties` matches is not additional, so its value need not fit
             // `additionalProperties`: the map stores any value and the run-time check judges each by its name.
-            Some(Value::Bool(true) | Value::Object(_)) => Some(Ty::Any),
-            None if self.keep_unknown => Some(Ty::Any),
+            Some(Value::Bool(true) | Value::Object(_)) => Some(Ty::Leaf(Leaf::Any)),
+            None if self.keep_unknown => Some(Ty::Leaf(Leaf::Any)),
             _ => None,
         };
         // `additionalProperties: false` (JSON Schema 2020-12 section 10.3.2.3). An
@@ -104,7 +104,7 @@ impl Builder<'_> {
         let additional = additional.or_else(|| {
             (["patternProperties", "unevaluatedProperties", "propertyNames"].iter().any(|k| o.contains_key(*k))
                 || undeclared_dependent)
-                .then_some(Ty::Any)
+                .then_some(Ty::Leaf(Leaf::Any))
         });
         if let Some(held) = struct_patterns(&Value::Object(o.clone())).cloned() {
             return self.patterned(o, &held, fields, ptr, name);
@@ -142,7 +142,7 @@ impl Builder<'_> {
                 Some(self.ty(extra, &join(ptr, "additionalProperties"), &name.and(&Name::new("Value")))),
                 Box::new(self.constraints(extra, &join(ptr, "additionalProperties"))),
             ),
-            _ => (Some(Ty::Any), Box::default()),
+            _ => (Some(Ty::Leaf(Leaf::Any)), Box::default()),
         };
         let closed = additional.is_none();
         Struct { fields, additional, closed, patterns, additional_constraints }
@@ -291,7 +291,7 @@ impl Builder<'_> {
         let members: Vec<Value> =
             o.get("allOf").and_then(Value::as_array)?.iter().filter(|m| !is_annotation_only(m)).cloned().collect();
         if members.is_empty() {
-            return Some(Kind::Alias(Ty::Any));
+            return Some(Kind::Alias(Ty::Leaf(Leaf::Any)));
         }
         let own_props = json::object(o, "properties").is_some_and(|p| !p.is_empty());
         if members.len() == 1 && !own_props && !o.contains_key("oneOf") && !o.contains_key("anyOf") {
@@ -407,7 +407,7 @@ impl Builder<'_> {
             }
         }
         if variants.is_empty() {
-            return Some(Kind::Alias(Ty::Unit));
+            return Some(Kind::Alias(Ty::Leaf(Leaf::Unit)));
         }
         if variants.len() == 1 {
             let (b, bptr) = &variants[0];
@@ -433,7 +433,7 @@ impl Builder<'_> {
                             // An inline branch's type is named after the union: the variant keeps the rest.
                             let own = &self.defs[id.0].name;
                             (own != name).then(|| own.after(name).unwrap_or_else(|| own.clone()))
-                        } else if let Ty::Format(f) = &ty {
+                        } else if let Ty::Leaf(Leaf::Format(f)) = &ty {
                             Some(Name::new(f.name()))
                         } else {
                             Some(Name::new(kind_name(&ty)))
@@ -465,9 +465,10 @@ impl Builder<'_> {
             .collect();
         // A branch that any value passes (`{$comment: ...}` or the RFC 2557 example of 3.2) is what `Other` already
         // stores. Next to typed branches it would be a second catch-all that cannot be told apart.
-        let open = out.iter().any(|v| v.ty != Ty::Any) && out.iter().any(|v| v.ty == Ty::Any);
+        let any = Ty::Leaf(Leaf::Any);
+        let open = out.iter().any(|v| v.ty != any) && out.iter().any(|v| v.ty == any);
         if open {
-            (variants, out) = variants.into_iter().zip(out).filter(|(_, v)| v.ty != Ty::Any).unzip();
+            (variants, out) = variants.into_iter().zip(out).filter(|(_, v)| v.ty != any).unzip();
         }
         strip_common_prefix(&mut out);
         let mut mode = self.union_mode(o, &variants, &mut out);
@@ -494,7 +495,7 @@ impl Builder<'_> {
             self.array_name(t)
         } else if let Ty::Named(id) = ty {
             self.defs[id.0].name.words().join("_")
-        } else if let Ty::Format(f) = ty {
+        } else if let Ty::Leaf(Leaf::Format(f)) = ty {
             f.name().to_owned()
         } else {
             kind_name(ty).to_owned()
@@ -807,14 +808,14 @@ pub(super) fn is_null_branch(b: &Value) -> bool {
 
 pub(crate) fn kind_name(ty: &Ty) -> &'static str {
     match ty {
-        Ty::Bool => "Bool",
-        Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => "Integer",
-        Ty::F32 | Ty::F64 | Ty::Decimal | Ty::Decimal128 => "Number",
-        Ty::String => "String",
+        Ty::Leaf(Leaf::Bool) => "Bool",
+        Ty::Leaf(Leaf::Int(_)) => "Integer",
+        Ty::Leaf(Leaf::F32 | Leaf::F64 | Leaf::Decimal | Leaf::Decimal128) => "Number",
+        Ty::Leaf(Leaf::String) => "String",
         Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) => "Array",
         Ty::Map(_) => "Object",
-        Ty::Unit => "Null",
-        Ty::Bytes | Ty::Binary | Ty::Format(_) | Ty::Any | Ty::Named(_) | Ty::Option(_) | Ty::Indirect(_) => "Value",
+        Ty::Leaf(Leaf::Unit) => "Null",
+        Ty::Leaf(_) | Ty::Named(_) | Ty::Option(_) | Ty::Indirect(_) => "Value",
     }
 }
 
@@ -905,12 +906,12 @@ pub(crate) fn const_of(m: &serde_json::Map<String, Value>, prop: &str) -> Option
 
 pub(crate) fn const_ty(c: &Value) -> Ty {
     match c {
-        Value::Bool(_) => Ty::Bool,
-        Value::Number(n) if n.is_i64() || n.is_u64() => Ty::I64,
-        Value::Number(_) => Ty::F64,
-        Value::String(_) => Ty::String,
-        Value::Null => Ty::Unit,
-        Value::Array(_) | Value::Object(_) => Ty::Any,
+        Value::Bool(_) => Ty::Leaf(Leaf::Bool),
+        Value::Number(n) if n.is_i64() || n.is_u64() => Ty::Leaf(Leaf::Int(Int::I64)),
+        Value::Number(_) => Ty::Leaf(Leaf::F64),
+        Value::String(_) => Ty::Leaf(Leaf::String),
+        Value::Null => Ty::Leaf(Leaf::Unit),
+        Value::Array(_) | Value::Object(_) => Ty::Leaf(Leaf::Any),
     }
 }
 
@@ -1068,12 +1069,12 @@ impl<'d> Kinds<'d> {
 
     pub(crate) fn of(&mut self, ty: &Ty) -> JsonKind {
         match ty {
-            Ty::Bool => JsonKind::Bool,
-            Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => JsonKind::Integer,
-            Ty::F32 | Ty::F64 | Ty::Decimal | Ty::Decimal128 => JsonKind::Number,
-            Ty::String | Ty::Bytes | Ty::Binary | Ty::Format(_) => JsonKind::String,
-            Ty::Any => JsonKind::Any,
-            Ty::Unit => JsonKind::Null,
+            Ty::Leaf(Leaf::Bool) => JsonKind::Bool,
+            Ty::Leaf(Leaf::Int(_)) => JsonKind::Integer,
+            Ty::Leaf(Leaf::F32 | Leaf::F64 | Leaf::Decimal | Leaf::Decimal128) => JsonKind::Number,
+            Ty::Leaf(Leaf::String | Leaf::Bytes | Leaf::Binary | Leaf::Format(_)) => JsonKind::String,
+            Ty::Leaf(Leaf::Any) => JsonKind::Any,
+            Ty::Leaf(_) => JsonKind::Null,
             Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) => JsonKind::Array,
             Ty::Map(_) => JsonKind::Object,
             Ty::Option(t) | Ty::Indirect(t) => self.of(t),
@@ -1147,28 +1148,11 @@ impl Builder<'_> {
             },
             Ty::Vec(t) | Ty::Array(t, _) => first.parse::<usize>().is_ok() && self.pointer_reaches(t, rest),
             Ty::Option(t) | Ty::Indirect(t) => self.pointer_reaches(t, tokens),
-            Ty::Map(_) | Ty::Any => true,
+            Ty::Map(_) | Ty::Leaf(Leaf::Any) => true,
             Ty::Tuple(items) => {
                 first.parse::<usize>().ok().and_then(|i| items.get(i)).is_some_and(|t| self.pointer_reaches(t, rest))
             }
-            Ty::Bool
-            | Ty::I8
-            | Ty::I16
-            | Ty::I32
-            | Ty::I64
-            | Ty::U8
-            | Ty::U16
-            | Ty::U32
-            | Ty::U64
-            | Ty::F32
-            | Ty::F64
-            | Ty::Decimal
-            | Ty::Decimal128
-            | Ty::String
-            | Ty::Bytes
-            | Ty::Binary
-            | Ty::Format(_)
-            | Ty::Unit => false,
+            Ty::Leaf(_) => false,
         }
     }
 

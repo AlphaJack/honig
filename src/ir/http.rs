@@ -10,7 +10,7 @@ use super::media::{MediaKind, XmlRoot, limits_text, unchecked_keywords, xml_root
 use super::names::{Name, reserved, unique, unique_sorted};
 use super::refs::{MAX_REF_HOPS, resolve_value};
 use super::security::{Requirement, SecurityScheme, requirements};
-use super::types::{Builder, Ty, TypeId, TypeSpace, doc_of};
+use super::types::{Builder, Leaf, Ty, TypeId, TypeSpace, doc_of};
 use crate::json;
 use crate::json::pointer;
 use crate::json::{escape_token, join};
@@ -1253,13 +1253,14 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &str, hint: &Name) -> Vec<
             kind = MediaKind::JsonLines;
         }
         unchecked_keywords(b, kind, schema, &join(&mptr, "schema"), media);
-        let schema_ty = |b: &mut Builder<'_>| schema.map_or(Ty::Any, |s| b.ty(s, &join(&mptr, "schema"), hint));
+        let schema_ty =
+            |b: &mut Builder<'_>| schema.map_or(Ty::Leaf(Leaf::Any), |s| b.ty(s, &join(&mptr, "schema"), hint));
         let item_hint = hint.and(&Name::new("Item"));
         let mut open_prefix = None;
         let ty = match kind {
             MediaKind::Text if limits_text(schema) => schema_ty(b),
-            MediaKind::Text => Ty::String,
-            MediaKind::Bytes => Ty::Bytes,
+            MediaKind::Text => Ty::Leaf(Leaf::String),
+            MediaKind::Bytes => Ty::Leaf(Leaf::Bytes),
             MediaKind::JsonLines | MediaKind::JsonSeq | MediaKind::Sse => {
                 let item_ty = match (item_schema, schema.and_then(|s| s.get("items"))) {
                     (Some(item), _) => b.ty(item, &join(&mptr, "itemSchema"), &item_hint),
@@ -1268,7 +1269,7 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &str, hint: &Name) -> Vec<
                     (None, None) => match schema.map(|s| b.ty(s, &join(&mptr, "schema"), &item_hint)) {
                         Some(Ty::Vec(item)) => *item,
                         Some(item) => item,
-                        None => Ty::Any,
+                        None => Ty::Leaf(Leaf::Any),
                     },
                 };
                 Ty::Vec(Box::new(if kind == MediaKind::Sse { fields_if_any(item_ty) } else { item_ty }))
@@ -1284,14 +1285,14 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &str, hint: &Name) -> Vec<
                 open_prefix = prefix;
                 ty.unwrap_or_else(|| {
                     kind = MediaKind::Bytes;
-                    Ty::Bytes
+                    Ty::Leaf(Leaf::Bytes)
                 })
             }
             MediaKind::Xml => {
                 let ty = schema_ty(b);
                 xml_ty(b, ty, &mptr, media).unwrap_or_else(|| {
                     kind = MediaKind::Text;
-                    Ty::String
+                    Ty::Leaf(Leaf::String)
                 })
             }
         };
@@ -1388,7 +1389,7 @@ fn binary_parts(schema: &Value, media_obj: &Value) -> Option<Value> {
 /// Returns the type of form fields, multipart parts and SSE events, which are always named values on the wire. Without
 /// a schema (`{}` or none) they are a map: a bare JSON value cannot round-trip through them.
 fn fields_if_any(ty: Ty) -> Ty {
-    if ty == Ty::Any { Ty::Map(Box::new(Ty::Any)) } else { ty }
+    if ty == Ty::Leaf(Leaf::Any) { Ty::Map(Box::new(Ty::Leaf(Leaf::Any))) } else { ty }
 }
 
 /// Returns the type of a positional multipart body. It is `Vec<Item>` for `itemSchema` or
@@ -1401,7 +1402,7 @@ fn mixed_ty(b: &mut Builder<'_>, media_obj: &Value, mptr: &str, hint: &Name) -> 
     let part = |b: &mut Builder<'_>, s: &Value, at: &str, name: &Name, enc: Option<&Value>| {
         let ct = enc.and_then(|e| e.get("contentType")).and_then(Value::as_str);
         let binary = ct.is_none_or(all_binary);
-        if binary && is_empty_schema(s) { Ty::Binary } else { b.ty(s, at, name) }
+        if binary && is_empty_schema(s) { Ty::Leaf(Leaf::Binary) } else { b.ty(s, at, name) }
     };
     if let Some(item) = item_schema {
         let ty = part(b, item, &join(mptr, "itemSchema"), &hint.and(&Name::new("Item")), media_obj.get("itemEncoding"));

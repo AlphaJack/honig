@@ -11,7 +11,7 @@ use crate::emit::rust::syntax::lit;
 use crate::ir::Api;
 use crate::ir::http::{Content, Status};
 use crate::ir::media::MediaKind;
-use crate::ir::types::{JsonKind, Kind, Ty};
+use crate::ir::types::{JsonKind, Kind, Leaf, Ty};
 
 /// Returns the `::honig::ProblemSchema` of the JSON body of an error response if the generator can fill it: RFC 9457
 /// `problem+json`, whose members the RFC names. Each of `type`, `title`, `status` and `detail` of the RFC's type is
@@ -104,7 +104,7 @@ fn has_error_body(r: &crate::ir::http::Resp) -> bool {
 fn declared_error_schema(space: &Space<'_>, r: &crate::ir::http::Resp) -> Option<TokenStream> {
     let json = r.contents.iter().find(|c| c.kind == MediaKind::Json).and_then(|c| error_schema(space, c));
     json.or_else(|| {
-        let text = r.contents.iter().find(|c| c.kind == MediaKind::Text && c.ty == Ty::String)?;
+        let text = r.contents.iter().find(|c| c.kind == MediaKind::Text && c.ty == Ty::Leaf(Leaf::String))?;
         let media = send_media(text);
         media.starts_with("text/").then(|| {
             let media = lit(&media);

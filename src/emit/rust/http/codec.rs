@@ -9,11 +9,11 @@ use crate::emit::rust::syntax::pascal_ident;
 use crate::emit::rust::syntax::{has_float, holds, ident, lit, ty};
 use crate::ir::http::{Content, ItemLimits};
 use crate::ir::media::MediaKind;
-use crate::ir::types::{Kind, Ty};
+use crate::ir::types::{Kind, Leaf, Ty};
 
 /// Can encoding body `c` fail? Only a plain `String` text body and bytes cannot.
 pub(crate) fn fallible_encode(c: &Content) -> bool {
-    !matches!((c.kind, &c.ty), (MediaKind::Text, Ty::String) | (MediaKind::Bytes, _))
+    !matches!((c.kind, &c.ty), (MediaKind::Text, Ty::Leaf(Leaf::String)) | (MediaKind::Bytes, _))
 }
 
 /// Returns the `::honig::Framing` variant and the decode function of a sequential media kind.
@@ -131,7 +131,7 @@ pub(crate) fn body_bytes(space: &Space<'_>, e: &TokenStream, c: &Content, by_ref
         MediaKind::Linkset => quote!(::honig::__private::linkset_encode(#arg)?.into_bytes()),
         // An owned `String` body moves into the response (no copy). A named string type converts first. The
         // function form also accepts `*body` (the body of a boxed variant). `*body.into_bytes()` would misparse that.
-        MediaKind::Text if matches!(c.ty, Ty::String) => quote!(String::into_bytes(#e)),
+        MediaKind::Text if matches!(c.ty, Ty::Leaf(Leaf::String)) => quote!(String::into_bytes(#e)),
         MediaKind::Text => quote!(::honig::__private::text_encode_as(#e)?),
         MediaKind::Xml => match xml_root(space, c) {
             Some(root) => quote!(::honig::__private::xml_encode_root(#arg, #root)?),
@@ -307,7 +307,7 @@ pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenS
         MediaKind::Linkset => {
             (quote!(::honig::__private::linkset_decode(#status, ::honig::__private::utf8_text(#status, &#body)?)), true)
         }
-        MediaKind::Text if matches!(c.ty, Ty::String) => {
+        MediaKind::Text if matches!(c.ty, Ty::Leaf(Leaf::String)) => {
             (quote!(::honig::__private::text_decode(#status, &#body)), true)
         }
         MediaKind::Text => (quote!(::honig::__private::text_decode_as(#status, &#body)), true),

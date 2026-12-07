@@ -13,7 +13,7 @@ use crate::emit::rust::syntax::snake_ident;
 use crate::emit::rust::syntax::{json_tokens, lit};
 use crate::ir::http::{Location, Operation, Param};
 use crate::ir::media::MediaKind;
-use crate::ir::types::{JsonKind, Ty};
+use crate::ir::types::{JsonKind, Leaf, Ty};
 
 pub(crate) struct ParamInputs {
     pub(crate) req: bool,
@@ -109,8 +109,8 @@ pub(crate) fn param_source(
         // non-string types decode an empty value as absent.
         Location::Query if p.allow_empty => {
             let inner = p.ty.non_null();
-            let as_flag = *inner == Ty::Bool;
-            let text = *inner == Ty::String;
+            let as_flag = *inner == Ty::Leaf(Leaf::Bool);
+            let text = *inner == Ty::Leaf(Leaf::String);
             quote!(::honig::__private::empty_value(::honig::__private::decode_query(query, #wire, #at, #s, #shape, #explode)?, #as_flag, #text))
         }
         Location::Query => quote!(::honig::__private::decode_query(query, #wire, #at, #s, #shape, #explode)?),

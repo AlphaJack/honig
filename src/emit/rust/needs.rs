@@ -7,7 +7,7 @@ use crate::ir::Api;
 use crate::ir::http::{Location, Operation};
 use crate::ir::media::MediaKind;
 use crate::ir::security::{SchemeKind, SecurityScheme};
-use crate::ir::types::{Format, Ty, def_types};
+use crate::ir::types::{Format, Leaf, Ty, def_types};
 use crate::settings::{BASE64, CLIENT, COOKIE, FormatLibs, IDN, MULTIPART, OAUTH, PKCE, REGRESS, SERVER, XML};
 
 /// Returns `honig` features that the description needs whatever the crate depends on. That is the halves that it
@@ -97,7 +97,7 @@ fn every_ty(api: &Api) -> impl Iterator<Item = &Ty> {
 
 /// Does `ty` contain binary data that JSON carries as base64 (`Binary` or `base64url`), itself or in what it contains?
 fn holds_binary(ty: &Ty) -> bool {
-    matches!(ty, Ty::Binary | Ty::Format(Format::Base64Url)) || ty.children().iter().any(holds_binary)
+    matches!(ty, Ty::Leaf(Leaf::Binary | Leaf::Format(Format::Base64Url))) || ty.children().iter().any(holds_binary)
 }
 
 /// Does the client have a helper for an `OAuth` 2.0 flow of `s`: a grant, the device flow, refresh or discovery?
@@ -112,7 +112,7 @@ fn has_flows(s: &SecurityScheme) -> bool {
 
 /// Collects every string format that `ty` contains itself or in what it contains.
 fn formats_in(ty: &Ty, out: &mut BTreeSet<Format>) {
-    if let Ty::Format(f) = ty {
+    if let Ty::Leaf(Leaf::Format(f)) = ty {
         out.insert(*f);
     }
     // A named type's own fields are walked with the rest of the type space.

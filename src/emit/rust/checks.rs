@@ -12,7 +12,7 @@ use serde_json::Number;
 
 use super::syntax::{ident, lit};
 use crate::emit::rust::space::Space;
-use crate::ir::types::{Branch, Constraints, Evaluated, EvaluatedItems, Kind, Leftover, Rest, Ty};
+use crate::ir::types::{Branch, Constraints, Evaluated, EvaluatedItems, Int, Kind, Leaf, Leftover, Rest, Ty};
 
 /// Checks of `value`, an `&Option<t>`. Nested options peel in one pattern
 /// (`if let Some(Some(v))`) and never one `if let` inside another.
@@ -60,7 +60,11 @@ fn unborrowed(value: &TokenStream) -> Option<TokenStream> {
 /// Returns the value that the checked `value` wraps, by `AsRef`: a checked string refers to its text as `str`, every
 /// other checked type to its base type.
 fn base_of(space: &Space<'_>, own: &crate::ir::types::Checked, value: &TokenStream) -> TokenStream {
-    let base = if matches!(own.base, Ty::String) { quote!(str) } else { super::syntax::ty(space, &own.base, false) };
+    let base = if matches!(own.base, Ty::Leaf(Leaf::String)) {
+        quote!(str)
+    } else {
+        super::syntax::ty(space, &own.base, false)
+    };
     quote!(::core::convert::AsRef::<#base>::as_ref(#value))
 }
 
@@ -544,23 +548,21 @@ pub(super) fn checks(
     match t {
         Ty::Option(x) => option_checks(space, x, c, value, path),
         Ty::Indirect(x) => checks(space, x, c, &quote!((#value).as_ref()), path, None),
-        Ty::String => string_checks(c, value, path),
+        Ty::Leaf(Leaf::String) => string_checks(c, value, path),
         // A format without its library is a `::honig::Formatted` text: decoding parses the format, and its length and
         // pattern are checked here on its `str`.
-        Ty::Format(f) if super::syntax::untyped(space.libs, *f) => {
+        Ty::Leaf(Leaf::Format(f)) if super::syntax::untyped(space.libs, *f) => {
             string_checks(c, &quote!(::core::convert::AsRef::<str>::as_ref(#value)), path)
         }
         // A library type keeps no text: its length and pattern run on the text that it writes, its canonical spelling.
-        Ty::Format(_) => {
+        Ty::Leaf(Leaf::Format(_)) => {
             let checks = string_checks(c, &quote!(text.as_str()), path);
             if checks.is_empty() { checks } else { quote!(let text = ::honig::__private::format_text(#value); #checks) }
         }
-        Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => {
-            integer_checks(t, c, value, path)
-        }
-        Ty::F32 | Ty::F64 => float_checks(c, value, path),
-        Ty::Decimal => decimal_checks(c, value, path, c.decimal128),
-        Ty::Decimal128 => decimal_checks(c, value, path, false),
+        Ty::Leaf(Leaf::Int(_)) => integer_checks(t, c, value, path),
+        Ty::Leaf(Leaf::F32 | Leaf::F64) => float_checks(c, value, path),
+        Ty::Leaf(Leaf::Decimal) => decimal_checks(c, value, path, c.decimal128),
+        Ty::Leaf(Leaf::Decimal128) => decimal_checks(c, value, path, false),
         Ty::Vec(x) => {
             let len = (c.min_items.is_some() || c.max_items.is_some()).then(|| {
                 let (min, max) = (opt_u64(c.min_items), opt_u64(c.max_items));
@@ -610,9 +612,9 @@ pub(super) fn checks(
             | Kind::Checked(_)
             | Kind::Pending => TokenStream::new(),
         },
-        Ty::Any => any_checks(c, value, path, false),
-        Ty::Binary => binary_checks(c, path, whole),
-        Ty::Bool | Ty::Bytes | Ty::Unit | Ty::Tuple(_) => TokenStream::new(),
+        Ty::Leaf(Leaf::Any) => any_checks(c, value, path, false),
+        Ty::Leaf(Leaf::Binary) => binary_checks(c, path, whole),
+        Ty::Leaf(_) | Ty::Tuple(_) => TokenStream::new(),
     }
 }
 
@@ -820,16 +822,7 @@ fn opt_u64(v: Option<u64>) -> TokenStream {
 
 /// Returns the least and the greatest value of integer type `t`. Any type that is no smaller integer is an `i64`.
 pub(super) fn integer_range(t: &Ty) -> (i128, i128) {
-    let ranges: [(Ty, i128, i128); 7] = [
-        (Ty::I8, i8::MIN.into(), i8::MAX.into()),
-        (Ty::I16, i16::MIN.into(), i16::MAX.into()),
-        (Ty::I32, i32::MIN.into(), i32::MAX.into()),
-        (Ty::U8, 0, u8::MAX.into()),
-        (Ty::U16, 0, u16::MAX.into()),
-        (Ty::U32, 0, u32::MAX.into()),
-        (Ty::U64, 0, u64::MAX.into()),
-    ];
-    ranges.iter().find(|(k, ..)| k == t).map_or_else(|| (i64::MIN.into(), i64::MAX.into()), |&(_, lo, hi)| (lo, hi))
+    if let Ty::Leaf(Leaf::Int(int)) = t { int.range() } else { Int::I64.range() }
 }
 
 /// Returns what `given`, a bound of kind `bound`, leaves of the values of integer type `t`.

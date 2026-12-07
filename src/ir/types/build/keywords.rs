@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::super::rewrite::conditional_union;
-use super::super::{Constraints, Evaluated, EvaluatedItems, Format, JsonKind, Kind, Ty};
+use super::super::{Constraints, Evaluated, EvaluatedItems, Format, Int, JsonKind, Kind, Leaf, Ty};
 use crate::ir::media::MediaKind;
 use crate::ir::names::{Name, reserved, unique_sorted};
 use crate::json;
@@ -394,14 +394,14 @@ pub(crate) fn string_format(format: &str) -> Option<Format> {
 /// Returns the integer of a registered integer `format` (<https://spec.openapis.org/registry/format/>).
 pub(super) fn int_format(format: &str) -> Option<Ty> {
     Some(match format {
-        "int8" => Ty::I8,
-        "int16" => Ty::I16,
-        "int32" => Ty::I32,
-        "int64" | "double-int" => Ty::I64,
-        "uint8" => Ty::U8,
-        "uint16" => Ty::U16,
-        "uint32" => Ty::U32,
-        "uint64" | "uint" => Ty::U64,
+        "int8" => Ty::Leaf(Leaf::Int(Int::I8)),
+        "int16" => Ty::Leaf(Leaf::Int(Int::I16)),
+        "int32" => Ty::Leaf(Leaf::Int(Int::I32)),
+        "int64" | "double-int" => Ty::Leaf(Leaf::Int(Int::I64)),
+        "uint8" => Ty::Leaf(Leaf::Int(Int::U8)),
+        "uint16" => Ty::Leaf(Leaf::Int(Int::U16)),
+        "uint32" => Ty::Leaf(Leaf::Int(Int::U32)),
+        "uint64" | "uint" => Ty::Leaf(Leaf::Int(Int::U64)),
         _ => return None,
     })
 }

@@ -26,11 +26,9 @@ pub(crate) const MAX_ALIAS_HOPS: usize = 32;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct TypeId(pub usize);
 
-/// A type expression. It is what a value of a schema contains in terms that every target language can spell.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) enum Ty {
-    /// A boolean.
-    Bool,
+/// An integer type by its width and sign.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Int {
     /// A signed 8-bit integer (`format: int8`).
     I8,
     /// A signed 16-bit integer (`format: int16`).
@@ -47,6 +45,31 @@ pub(crate) enum Ty {
     U32,
     /// An unsigned 64-bit integer (`format: uint64`).
     U64,
+}
+
+impl Int {
+    /// Returns the least and the greatest value.
+    pub(crate) fn range(self) -> (i128, i128) {
+        match self {
+            Self::I8 => (i8::MIN.into(), i8::MAX.into()),
+            Self::I16 => (i16::MIN.into(), i16::MAX.into()),
+            Self::I32 => (i32::MIN.into(), i32::MAX.into()),
+            Self::I64 => (i64::MIN.into(), i64::MAX.into()),
+            Self::U8 => (0, u8::MAX.into()),
+            Self::U16 => (0, u16::MAX.into()),
+            Self::U32 => (0, u32::MAX.into()),
+            Self::U64 => (0, u64::MAX.into()),
+        }
+    }
+}
+
+/// A type that contains no other type: a scalar, bytes, any JSON value or `null`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Leaf {
+    /// A boolean.
+    Bool,
+    /// An integer of a fixed width.
+    Int(Int),
     /// A 32-bit float (`format: float`).
     F32,
     /// A 64-bit float: any other `number`.
@@ -69,6 +92,13 @@ pub(crate) enum Ty {
     Any,
     /// JSON `null` only.
     Unit,
+}
+
+/// A type expression. It is what a value of a schema contains in terms that every target language can spell.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Ty {
+    /// A type that contains no other type.
+    Leaf(Leaf),
     /// A generated type.
     Named(TypeId),
     /// A list.
@@ -89,7 +119,11 @@ impl Ty {
     /// Wraps in `Option` unless the type already accepts `null`.
     #[must_use]
     pub(crate) fn option(self) -> Self {
-        if matches!(self, Self::Option(_) | Self::Any | Self::Unit) { self } else { Self::Option(Box::new(self)) }
+        if matches!(self, Self::Option(_) | Self::Leaf(Leaf::Any | Leaf::Unit)) {
+            self
+        } else {
+            Self::Option(Box::new(self))
+        }
     }
 
     /// Returns the types that this one contains directly. That is its item, value or positions or the type that it
@@ -100,26 +134,7 @@ impl Ty {
                 std::slice::from_ref(t)
             }
             Self::Tuple(ts) => ts,
-            Self::Bool
-            | Self::I8
-            | Self::I16
-            | Self::I32
-            | Self::I64
-            | Self::U8
-            | Self::U16
-            | Self::U32
-            | Self::U64
-            | Self::F32
-            | Self::F64
-            | Self::Decimal
-            | Self::Decimal128
-            | Self::String
-            | Self::Bytes
-            | Self::Binary
-            | Self::Format(_)
-            | Self::Any
-            | Self::Unit
-            | Self::Named(_) => &[],
+            Self::Leaf(_) | Self::Named(_) => &[],
         }
     }
 
@@ -130,26 +145,7 @@ impl Ty {
                 std::slice::from_mut(t)
             }
             Self::Tuple(ts) => ts,
-            Self::Bool
-            | Self::I8
-            | Self::I16
-            | Self::I32
-            | Self::I64
-            | Self::U8
-            | Self::U16
-            | Self::U32
-            | Self::U64
-            | Self::F32
-            | Self::F64
-            | Self::Decimal
-            | Self::Decimal128
-            | Self::String
-            | Self::Bytes
-            | Self::Binary
-            | Self::Format(_)
-            | Self::Any
-            | Self::Unit
-            | Self::Named(_) => &mut [],
+            Self::Leaf(_) | Self::Named(_) => &mut [],
         }
     }
 

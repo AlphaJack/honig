@@ -1,14 +1,14 @@
 //! The type space as the Rust emitter sees it. That is the types of the IR with what only Rust output depends on.
 
 use crate::ir::TypeSpace;
-use crate::ir::types::{JsonKind, Kind, Ty, TypeId, all_refs, def_types, on_cycle};
+use crate::ir::types::{Int, JsonKind, Kind, Leaf, Ty, TypeId, all_refs, def_types, on_cycle};
 use crate::settings::FormatLibs;
 
-/// The types of the IR, the libraries that the target crate provides for `Ty::Format` and which types contain a float.
+/// The types of the IR, the libraries that the target crate provides for `Leaf::Format` and which types contain a float.
 pub(crate) struct Space<'a> {
     /// Every named type.
     pub types: &'a TypeSpace,
-    /// Libraries the target crate provides for `Ty::Format`.
+    /// Libraries the target crate provides for `Leaf::Format`.
     pub libs: &'a FormatLibs,
     /// Which definitions contain a float somewhere by `TypeId`.
     floats: Vec<bool>,
@@ -47,30 +47,7 @@ impl<'a> Space<'a> {
         match t {
             Ty::Indirect(x) => self.is_external(x),
             Ty::Named(id) => self.types.get(*id).rust_type.is_some(),
-            Ty::Bool
-            | Ty::I8
-            | Ty::I16
-            | Ty::I32
-            | Ty::I64
-            | Ty::U8
-            | Ty::U16
-            | Ty::U32
-            | Ty::U64
-            | Ty::F32
-            | Ty::F64
-            | Ty::Decimal
-            | Ty::Decimal128
-            | Ty::String
-            | Ty::Bytes
-            | Ty::Binary
-            | Ty::Format(_)
-            | Ty::Any
-            | Ty::Unit
-            | Ty::Vec(_)
-            | Ty::Array(..)
-            | Ty::Tuple(_)
-            | Ty::Map(_)
-            | Ty::Option(_) => false,
+            Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) | Ty::Option(_) => false,
         }
     }
 
@@ -193,12 +170,12 @@ fn reaching(space: &TypeSpace, own: impl Fn(&crate::ir::types::TypeDef) -> bool)
 
 /// Returns whether `ty` contains a float itself. Named types that it refers to do not count.
 fn float_here(ty: &Ty) -> bool {
-    matches!(ty, Ty::F32 | Ty::F64) || ty.children().iter().any(float_here)
+    matches!(ty, Ty::Leaf(Leaf::F32 | Leaf::F64)) || ty.children().iter().any(float_here)
 }
 
 /// Returns whether `ty` contains a `Decimal` itself. Named types that it refers to do not count.
 fn decimal_here(ty: &Ty) -> bool {
-    matches!(ty, Ty::Decimal | Ty::Decimal128) || ty.children().iter().any(decimal_here)
+    matches!(ty, Ty::Leaf(Leaf::Decimal | Leaf::Decimal128)) || ty.children().iter().any(decimal_here)
 }
 
 /// The size of a pointer, and of a variant that is boxed.
@@ -256,21 +233,16 @@ fn def_size(kind: &Kind, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
 
 fn size_in(ty: &Ty, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
     match ty {
-        Ty::Unit => 0,
-        Ty::Bool | Ty::I8 | Ty::U8 => size_of::<u8>(),
-        Ty::I16 | Ty::U16 => size_of::<u16>(),
-        Ty::I32 | Ty::U32 | Ty::F32 => size_of::<u32>(),
-        Ty::I64 | Ty::U64 | Ty::F64 => size_of::<u64>(),
+        Ty::Leaf(Leaf::Unit) => 0,
+        Ty::Leaf(Leaf::Bool | Leaf::Int(Int::I8 | Int::U8)) => size_of::<u8>(),
+        Ty::Leaf(Leaf::Int(Int::I16 | Int::U16)) => size_of::<u16>(),
+        Ty::Leaf(Leaf::Int(Int::I32 | Int::U32) | Leaf::F32) => size_of::<u32>(),
+        Ty::Leaf(Leaf::Int(Int::I64 | Int::U64) | Leaf::F64) => size_of::<u64>(),
         Ty::Indirect(_) => WORD,
-        Ty::String
-        | Ty::Bytes
-        | Ty::Binary
-        | Ty::Format(_)
+        Ty::Leaf(Leaf::String | Leaf::Bytes | Leaf::Binary | Leaf::Format(_) | Leaf::Decimal | Leaf::Decimal128)
         | Ty::Vec(_)
-        | Ty::Map(_)
-        | Ty::Decimal
-        | Ty::Decimal128 => COLLECTION,
-        Ty::Any => JSON_VALUE,
+        | Ty::Map(_) => COLLECTION,
+        Ty::Leaf(Leaf::Any) => JSON_VALUE,
         Ty::Option(t) => option_size(t, named),
         Ty::Tuple(ts) => ts.iter().map(|t| size_in(t, named)).sum(),
         Ty::Array(t, n) => n * size_in(t, named),
@@ -282,7 +254,11 @@ fn option_size(t: &Ty, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
     let inner = size_in(t, named);
     if matches!(
         t,
-        Ty::String | Ty::Bytes | Ty::Binary | Ty::Format(_) | Ty::Vec(_) | Ty::Map(_) | Ty::Indirect(_) | Ty::Named(_)
+        Ty::Leaf(Leaf::String | Leaf::Bytes | Leaf::Binary | Leaf::Format(_))
+            | Ty::Vec(_)
+            | Ty::Map(_)
+            | Ty::Indirect(_)
+            | Ty::Named(_)
     ) {
         inner
     } else {

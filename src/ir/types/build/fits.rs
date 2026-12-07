@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::Builder;
 use super::keywords::{MAX_ALIAS_HOPS, regex};
-use crate::ir::types::{Access, Constraints, Kind, Struct, Ty, TypeDef};
+use crate::ir::types::{Access, Constraints, Kind, Leaf, Struct, Ty, TypeDef};
 use crate::json;
 use crate::json::join;
 use crate::validate::unsatisfiable::less;
@@ -98,20 +98,16 @@ fn refused(v: &Value, at: &str, why: &str) -> Fit {
 fn shape(defs: &[TypeDef], t: &Ty, v: &Value, at: &str, hops: usize) -> Fit {
     let none = Constraints::default();
     match (t, v) {
-        (Ty::Option(_) | Ty::Unit, Value::Null)
-        | (Ty::Any, _)
-        | (Ty::Bool, Value::Bool(_))
-        | (Ty::String, Value::String(_))
-        | (Ty::F32 | Ty::F64 | Ty::Decimal, Value::Number(_)) => Fit::Yes,
+        (Ty::Option(_) | Ty::Leaf(Leaf::Unit), Value::Null)
+        | (Ty::Leaf(Leaf::Any), _)
+        | (Ty::Leaf(Leaf::Bool), Value::Bool(_))
+        | (Ty::Leaf(Leaf::String), Value::String(_))
+        | (Ty::Leaf(Leaf::F32 | Leaf::F64 | Leaf::Decimal), Value::Number(_)) => Fit::Yes,
         (Ty::Option(x) | Ty::Indirect(x), _) => shape(defs, x, v, at, hops),
-        (Ty::I8, _) => integer(v, at, i8::MIN.into(), i8::MAX.into()),
-        (Ty::I16, _) => integer(v, at, i16::MIN.into(), i16::MAX.into()),
-        (Ty::I32, _) => integer(v, at, i32::MIN.into(), i32::MAX.into()),
-        (Ty::I64, _) => integer(v, at, i64::MIN.into(), i64::MAX.into()),
-        (Ty::U8, _) => integer(v, at, 0, u8::MAX.into()),
-        (Ty::U16, _) => integer(v, at, 0, u16::MAX.into()),
-        (Ty::U32, _) => integer(v, at, 0, u32::MAX.into()),
-        (Ty::U64, _) => integer(v, at, 0, u64::MAX.into()),
+        (Ty::Leaf(Leaf::Int(int)), _) => {
+            let (lo, hi) = int.range();
+            integer(v, at, lo, hi)
+        }
         (Ty::Vec(x), Value::Array(items)) => Fit::all(
             items.iter().enumerate().map(|(i, item)| fits(defs, x, &none, item, &join(at, &i.to_string()), hops)),
         ),
@@ -129,11 +125,11 @@ fn shape(defs: &[TypeDef], t: &Ty, v: &Value, at: &str, hops: usize) -> Fit {
             Fit::all(members.iter().map(|(k, member)| fits(defs, x, &none, member, &join(at, k), hops)))
         }
         (Ty::Named(id), _) => named(defs, &defs[id.0], v, at, hops + 1),
-        (Ty::Decimal | Ty::Decimal128 | Ty::Bytes | Ty::Binary | Ty::Format(_), _) => Fit::Unknown,
-        (Ty::Bool, _) => refused(v, at, "is not a boolean"),
-        (Ty::String, _) => refused(v, at, "is not a string"),
-        (Ty::F32 | Ty::F64, _) => refused(v, at, "is not a number"),
-        (Ty::Unit, _) => refused(v, at, "is not null"),
+        (Ty::Leaf(Leaf::Decimal | Leaf::Decimal128 | Leaf::Bytes | Leaf::Binary | Leaf::Format(_)), _) => Fit::Unknown,
+        (Ty::Leaf(Leaf::Bool), _) => refused(v, at, "is not a boolean"),
+        (Ty::Leaf(Leaf::String), _) => refused(v, at, "is not a string"),
+        (Ty::Leaf(Leaf::F32 | Leaf::F64), _) => refused(v, at, "is not a number"),
+        (Ty::Leaf(_), _) => refused(v, at, "is not null"),
         (Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_), _) => refused(v, at, "is not a list"),
         (Ty::Map(_), _) => refused(v, at, "is not an object"),
     }

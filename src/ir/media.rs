@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use super::names::Name;
-use super::types::{Builder, Kind, Ty};
+use super::types::{Builder, Kind, Leaf, Ty};
 use crate::json::join;
 
 pub(crate) use super::encoding::MediaKind;
@@ -53,7 +53,7 @@ pub(crate) struct XmlRoot {
 /// `None`, with a warning unless the schema asks for text or bytes or says nothing.
 pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &str, media: &str) -> Option<Ty> {
     let t = b.unaliased(&ty);
-    let why = if matches!(t, Ty::String | Ty::Any | Ty::Bytes | Ty::Binary) {
+    let why = if matches!(t, Ty::Leaf(Leaf::String | Leaf::Any | Leaf::Bytes | Leaf::Binary)) {
         return None;
     } else if b.is_struct(t) || is_value(b, t) || is_list(b, t) {
         return Some(ty);
@@ -78,46 +78,25 @@ fn is_list(b: &Builder<'_>, ty: &Ty) -> bool {
 /// Returns whether `ty` is a value that is no string: the text of an element converts to it.
 fn is_value(b: &Builder<'_>, ty: &Ty) -> bool {
     match b.unaliased(ty) {
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Decimal
-        | Ty::Decimal128
-        | Ty::Format(_) => true,
+        Ty::Leaf(
+            Leaf::Bool | Leaf::Int(_) | Leaf::F32 | Leaf::F64 | Leaf::Decimal | Leaf::Decimal128 | Leaf::Format(_),
+        ) => true,
         Ty::Named(id) => match &b.defs[id.0].kind {
             Kind::StrEnum(_) | Kind::IntEnum(_) => true,
-            Kind::Checked(c) => c.base != Ty::String,
+            Kind::Checked(c) => c.base != Ty::Leaf(Leaf::String),
             Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Const(_) | Kind::Pending => {
                 false
             }
         },
-        Ty::String
-        | Ty::Bytes
-        | Ty::Binary
-        | Ty::Any
-        | Ty::Unit
-        | Ty::Vec(_)
-        | Ty::Array(..)
-        | Ty::Tuple(_)
-        | Ty::Map(_)
-        | Ty::Option(_)
-        | Ty::Indirect(_) => false,
+        Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) | Ty::Option(_) | Ty::Indirect(_) => false,
     }
 }
 
 /// Returns whether `ty` is a string, with or without keywords that its type checks.
 fn is_string(b: &Builder<'_>, ty: &Ty) -> bool {
     let t = b.unaliased(ty);
-    *t == Ty::String
-        || matches!(t, Ty::Named(id) if matches!(&b.defs[id.0].kind, Kind::Checked(c) if c.base == Ty::String))
+    *t == Ty::Leaf(Leaf::String)
+        || matches!(t, Ty::Named(id) if matches!(&b.defs[id.0].kind, Kind::Checked(c) if c.base == Ty::Leaf(Leaf::String)))
 }
 
 /// Returns the [`XmlRoot`] of an XML body of type `ty` and `schema` that is no object. A schema without `xml.name` that

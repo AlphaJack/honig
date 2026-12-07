@@ -10,7 +10,7 @@ use super::defaults::field_default;
 use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, type_ident};
-use crate::ir::types::{EnumValue, JsonKind, Kind, Ty, TypeDef, Union, UnionMode};
+use crate::ir::types::{EnumValue, JsonKind, Kind, Leaf, Ty, TypeDef, Union, UnionMode};
 
 /// Adds the enum of the string values of `def`: one variant per value, and a variant for any other value when
 /// `def` is lenient.
@@ -341,7 +341,7 @@ pub(super) fn declares_tag(space: &Space<'_>, t: &Ty, property: &str, tag: &str)
     let t = if let Ty::Indirect(inner) = t { inner } else { t };
     let Ty::Named(id) = t else { return false };
     let holds = |f: &Ty| {
-        *f == Ty::String
+        *f == Ty::Leaf(Leaf::String)
             || matches!(f, Ty::Named(c) if matches!(&space.types.get(*c).kind, Kind::Const(serde_json::Value::String(v)) if v == tag))
     };
     matches!(&space.types.get(*id).kind, Kind::Struct(s) if s.fields.iter().any(|f| f.wire == property && f.required && holds(&f.ty)))
@@ -690,7 +690,7 @@ pub(super) fn fits(space: &Space<'_>, t: &Ty, v: &TokenStream) -> Option<TokenSt
 pub(super) fn reads_several_kinds(space: &Space<'_>, t: &Ty, depth: usize) -> bool {
     match t {
         _ if depth > MAX_ALIAS_HOPS => true,
-        Ty::Decimal | Ty::Decimal128 | Ty::Bytes => true,
+        Ty::Leaf(Leaf::Decimal | Leaf::Decimal128 | Leaf::Bytes) => true,
         Ty::Option(x) | Ty::Indirect(x) => reads_several_kinds(space, x, depth + 1),
         Ty::Named(id) => match &space.types.get(*id).kind {
             Kind::Alias(x) | Kind::Newtype(x) => reads_several_kinds(space, x, depth + 1),
@@ -702,26 +702,7 @@ pub(super) fn reads_several_kinds(space: &Space<'_>, t: &Ty, depth: usize) -> bo
             | Kind::Union(_)
             | Kind::Pending => false,
         },
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::String
-        | Ty::Binary
-        | Ty::Format(_)
-        | Ty::Any
-        | Ty::Unit
-        | Ty::Vec(_)
-        | Ty::Array(..)
-        | Ty::Tuple(_)
-        | Ty::Map(_) => false,
+        Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) => false,
     }
 }
 

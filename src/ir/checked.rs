@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::http::Http;
 use super::names::{Name, unique};
-use super::types::{Checked, Constraints, Kind, Ty, TypeDef, TypeId, TypeSpace, XmlHint};
+use super::types::{Checked, Constraints, Kind, Leaf, Ty, TypeDef, TypeId, TypeSpace, XmlHint};
 
 /// Wraps every value with checks that its type does not carry in a checked type of its own.
 pub(crate) fn wrap(types: &mut TypeSpace, http: &mut Http) {
@@ -57,7 +57,7 @@ pub(crate) fn wrap(types: &mut TypeSpace, http: &mut Http) {
     // The type of a schema that a check decodes the value as (`not`, `dependentSchemas`) checks all that the schema
     // says: a value that decodes as it is one that the schema allows.
     for n in 0..space.types.subschemas.len() {
-        let (ty, c) = std::mem::replace(&mut space.types.subschemas[n], (Ty::Any, Constraints::default()));
+        let (ty, c) = std::mem::replace(&mut space.types.subschemas[n], (Ty::Leaf(Leaf::Any), Constraints::default()));
         let name = space.types.subschema_names.get(n).cloned().unwrap_or_else(|| Name::new("Not"));
         let ty = space.wrap(&ty, &c, &name);
         space.types.subschemas[n] = (ty, Constraints::default());
@@ -198,29 +198,7 @@ fn yours(types: &TypeSpace, t: &Ty) -> bool {
     match t {
         Ty::Option(x) | Ty::Indirect(x) => yours(types, x),
         Ty::Named(id) => types.get(*id).rust_type.is_some(),
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Decimal
-        | Ty::Decimal128
-        | Ty::String
-        | Ty::Bytes
-        | Ty::Binary
-        | Ty::Format(_)
-        | Ty::Any
-        | Ty::Unit
-        | Ty::Vec(_)
-        | Ty::Array(..)
-        | Ty::Tuple(_)
-        | Ty::Map(_) => false,
+        Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) => false,
     }
 }
 
@@ -279,20 +257,10 @@ pub(crate) fn needs_checks(types: &TypeSpace, t: &Ty, c: &Constraints, hops: usi
     let length = c.min_length.is_some() || c.max_length.is_some();
     match t {
         Ty::Option(x) | Ty::Indirect(x) => needs_checks(types, x, c, hops),
-        Ty::String | Ty::Format(_) | Ty::Binary => length || c.pattern.is_some(),
+        Ty::Leaf(Leaf::String | Leaf::Format(_) | Leaf::Binary) => length || c.pattern.is_some(),
         // `Decimal128` holds the limits of decimal128 itself.
-        Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Decimal128 => range,
-        Ty::Decimal => range || c.decimal128,
+        Ty::Leaf(Leaf::Int(_) | Leaf::F32 | Leaf::F64 | Leaf::Decimal128) => range,
+        Ty::Leaf(Leaf::Decimal) => range || c.decimal128,
         Ty::Vec(x) => {
             c.min_items.is_some()
                 || c.max_items.is_some()
@@ -329,7 +297,7 @@ pub(crate) fn needs_checks(types: &TypeSpace, t: &Ty, c: &Constraints, hops: usi
             | Kind::Checked(_)
             | Kind::Pending => false,
         },
-        Ty::Any => checked_by_kind(c),
-        Ty::Bool | Ty::Bytes | Ty::Unit | Ty::Tuple(_) => false,
+        Ty::Leaf(Leaf::Any) => checked_by_kind(c),
+        Ty::Leaf(_) | Ty::Tuple(_) => false,
     }
 }

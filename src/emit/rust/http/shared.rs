@@ -14,7 +14,7 @@ use crate::ir::Api;
 use crate::ir::http::{Content, OpKind, Operation, Param, Resp, Status, Style};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
-use crate::ir::types::{JsonKind, Ty};
+use crate::ir::types::{JsonKind, Leaf, Ty};
 
 /// Operations per router dispatch function (keeps each under `too_many_lines`).
 pub(crate) const DISPATCH_CHUNK: usize = 25;
@@ -217,7 +217,7 @@ pub(crate) fn boxing(space: &Space<'_>, op: &Operation) -> Boxing {
 
 /// Is `c` a binary body typed `::honig::Blob`? It is in memory, streamed out or (for a request) still arriving.
 pub(crate) fn blob(c: &Content) -> bool {
-    c.kind == MediaKind::Bytes && c.ty == Ty::Bytes
+    c.kind == MediaKind::Bytes && c.ty == Ty::Leaf(Leaf::Bytes)
 }
 
 /// Returns the Rust type of one content: `::honig::Items<T>` for sequential bodies, `::honig::Blob` for binary bodies.
@@ -443,5 +443,6 @@ impl Resp {
 pub(crate) fn set_cookie(space: &Space<'_>, h: &crate::ir::http::ResponseHeader) -> bool {
     let t = space.types.unalias(h.ty.non_null());
     h.wire.eq_ignore_ascii_case("set-cookie")
-        && (matches!(t, Ty::String) || matches!(t, Ty::Vec(item) if matches!(space.types.unalias(item), Ty::String)))
+        && (matches!(t, Ty::Leaf(Leaf::String))
+            || matches!(t, Ty::Vec(item) if matches!(space.types.unalias(item), Ty::Leaf(Leaf::String))))
 }
