@@ -682,10 +682,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "check_auth",
         prepare: |size| {
             let query = format!("{}&key=secret", long_query(size));
-            let auth = |q: &String| {
-                let pairs = runtime::parse_query(q);
-                runtime::check_auth(&http::HeaderMap::new(), &pairs, KEY_IN_QUERY).is_some()
-            };
+            let auth = |q: &String| runtime::check_auth(&http::HeaderMap::new(), q, KEY_IN_QUERY).is_some();
             (query.len(), on(query, auth))
         },
     },

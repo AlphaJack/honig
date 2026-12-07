@@ -156,6 +156,10 @@ name = "arriving"
 required-features = ["client"]
 
 [[test]]
+name = "auth_allocations"
+required-features = ["server"]
+
+[[test]]
 name = "event_stream"
 required-features = ["client"]
 

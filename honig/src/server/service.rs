@@ -423,9 +423,7 @@ where
     let event = Event::new(Some(op), &method);
     Remote::of(&head.headers).adopt(event.span());
     let raw_query = head.uri.query().unwrap_or_default();
-    let Some(satisfied) =
-        crate::server::auth::check_auth(&head.headers, &crate::params::parse_query(raw_query), op.security)
-    else {
+    let Some(satisfied) = crate::server::auth::check_auth(&head.headers, raw_query, op.security) else {
         return refused(config, operation, &method, &event, Reason::Unauthorized, accept_of(&head.headers));
     };
     // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).

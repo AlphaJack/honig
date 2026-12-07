@@ -3,7 +3,6 @@
 use crate::auth::{KeyIn, Requirement, Scheme};
 #[cfg(feature = "base64")]
 use crate::base64::unbase64;
-use crate::params::Query;
 use crate::params::parse_cookies;
 
 /// What the satisfied security requirements presented and require.
@@ -125,9 +124,11 @@ impl<'a> Basic<'a> {
 
 /// Returns, on the server side, the credentials and scopes of every requirement whose credentials
 /// are all present. `None` if there is none. Whether they are valid is for the `Api` to check.
+///
+/// `query` is the query string without `?`: it is parsed only for an API key in it.
 pub fn check_auth(
     headers: &http::HeaderMap,
-    query: &Query<'_>,
+    query: &str,
     requirements: &[&[Requirement]],
 ) -> Option<SatisfiedSecurity> {
     if requirements.is_empty() {
@@ -149,7 +150,7 @@ pub fn check_auth(
 type Satisfied = (Vec<(Scheme, String)>, Vec<&'static str>);
 
 /// Returns each requirement whose credentials are all present.
-fn satisfied(headers: &http::HeaderMap, query: &Query<'_>, requirements: &[&[Requirement]]) -> Vec<Satisfied> {
+fn satisfied(headers: &http::HeaderMap, query: &str, requirements: &[&[Requirement]]) -> Vec<Satisfied> {
     let header = |name: &str| crate::message::first_header(headers, name);
     let auth = header("authorization").unwrap_or_default();
     let auth = auth.as_ref();
@@ -161,7 +162,7 @@ fn satisfied(headers: &http::HeaderMap, query: &Query<'_>, requirements: &[&[Req
             let cred = match s {
                 Scheme::ApiKey(_, KeyIn::Header, p) => header(p).map(std::borrow::Cow::into_owned),
                 Scheme::ApiKey(_, KeyIn::Query, p) => {
-                    query.iter().find(|(k, _)| k == p).map(|(_, v)| v.clone().into_owned())
+                    form_urlencoded::parse(query.as_bytes()).find(|(k, _)| k == p).map(|(_, v)| v.into_owned())
                 }
                 Scheme::ApiKey(_, KeyIn::Cookie, p) => parse_cookies(&header("cookie").unwrap_or_default())
                     .into_iter()
@@ -213,7 +214,7 @@ mod tests {
     }
 
     fn check(headers: &[(&'static str, &'static str)], requirements: &[&[Requirement]]) -> Option<SatisfiedSecurity> {
-        check_auth(request(headers).headers(), &[], requirements)
+        check_auth(request(headers).headers(), "", requirements)
     }
 
     #[test]
@@ -249,7 +250,7 @@ mod tests {
         let basic = format!("Basic {}", crate::base64::base64(b"ann:open sesame"));
         let mut req = request(&[("X-Key", "k1")]);
         crate::message::Message::set_header(&mut req, "Authorization", basic).unwrap();
-        let g = check_auth(req.headers(), &[], alts).expect("both present");
+        let g = check_auth(req.headers(), "", alts).expect("both present");
         let ctx = Context::new(req, crate::server::serve::TestOp, g);
         assert_eq!(
             ctx.presented(),
