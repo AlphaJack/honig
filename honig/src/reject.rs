@@ -118,7 +118,8 @@ impl Reason {
             Self::MethodNotAllowed(_) => "method_not_allowed",
             Self::NotAcceptable(_) => "not_acceptable",
             Self::PayloadTooLarge(_) => "payload_too_large",
-            Self::UnsupportedMediaType(..) | Self::Body(_) | Self::Unreadable(_) => "bad_request",
+            Self::UnsupportedMediaType(..) => "unsupported_media_type",
+            Self::Body(_) | Self::Unreadable(_) => "bad_request",
             Self::Invalid(_) => "invalid",
             Self::Unauthorized => "unauthorized",
             Self::Denied(e) if e.status == http::StatusCode::UNAUTHORIZED => "unauthorized",
@@ -558,6 +559,13 @@ mod tests {
     /// A rejection for `reason` outside any operation.
     fn rejection(reason: Reason) -> Rejection {
         Rejection { reason, operation: None, schema: None, media: &[], accept: None }
+    }
+
+    /// A refusal for its status alone records the reason phrase of that status.
+    #[test]
+    fn a_status_reason_records_its_phrase() {
+        let unsupported = Reason::UnsupportedMediaType("text/plain".into(), "application/json".into());
+        assert_eq!(unsupported.name(), "unsupported_media_type");
     }
 
     /// A path that answers `OPTIONS` itself lists it once.
