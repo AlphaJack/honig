@@ -801,23 +801,12 @@ impl<'a> Builder<'a> {
 
     /// Returns the `items` schema of an array reached through `$ref` and `allOf`.
     fn array_items(&self, s: &Value) -> Option<Value> {
-        let (s, _) = self.deref(s)?;
-        if let Some(items) = s.get("items") {
-            return Some(items.clone());
-        }
-        s.get("allOf").and_then(Value::as_array)?.iter().find_map(|m| self.array_items(m))
+        self.doc.find_in_all_of(s, |s| s.get("items").cloned())
     }
 
     /// Returns `xml.name` of a schema through `$ref` and `allOf` members.
     fn xml_name(&self, s: &Value) -> Option<String> {
-        if let Some(n) = XmlHint::of(s).name {
-            return Some(n);
-        }
-        if let Some(members) = s.get("allOf").and_then(Value::as_array) {
-            return members.iter().find_map(|m| self.xml_name(m));
-        }
-        let (target, _) = s.get("$ref").and_then(|_| self.deref(s))?;
-        self.xml_name(&target)
+        self.doc.find_in_all_of(s, |s| XmlHint::of(s).name)
     }
 
     /// Is `ty` (through aliases) a struct?
