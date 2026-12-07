@@ -1,13 +1,22 @@
 //! A non-array `schema` on SSE or JSON Lines types each item. SSE comment
 //! blocks (heartbeats) carry no item.
 
+mod support;
+
 use e2e::v32_sse_items::api::Problem;
 use e2e::v32_sse_items::api::{self, operations as ops, types};
 use futures_util::StreamExt;
+use honig::__private::new_response;
 use honig::__private::sse_decode;
+use honig::Body;
 use honig::ByteStream;
 use honig::Bytes;
+use honig::http::HeaderValue;
 use honig::http::StatusCode;
+use honig::http::header;
+use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::Ordering;
 
 /// Bytes in the pieces a server flushes them in.
 fn pieces(pieces: Vec<&'static [u8]>) -> honig::ByteStream {
@@ -132,4 +141,30 @@ async fn a_done_marker_ends_the_feed() {
         }
     }
     assert_eq!(events, [hive("a", 1)]);
+}
+
+/// A declared error that answers a reconnection ends the stream with the operation's typed `Error`, not a bare status.
+#[tokio::test]
+async fn a_declared_error_on_a_reconnection_is_typed() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let transport = support::loopback(move |_: honig::Request| {
+        let (status, media, body): (u16, &str, &[u8]) = if calls.fetch_add(1, Ordering::Relaxed) == 0 {
+            (200, "text/event-stream", b"id: e1\nretry: 1\ndata: {\"hive\":\"a\",\"jars\":1}\n\n")
+        } else {
+            (409, "text/plain", b"")
+        };
+        let mut resp = new_response(status);
+        resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static(media));
+        *resp.body_mut() = Body::from(body.to_vec());
+        std::future::ready(resp)
+    });
+    let client = api::Client::new("", transport).unwrap();
+    let Ok(api::Streamed::Ok(mut items)) = client.hive_stream().await else { panic!("the stream") };
+    assert_eq!(items.next().await.map(Result::unwrap), Some(hive("a", 1)));
+    let Some(Err(api::ClientError::ErrorResponse { status, response })) = items.next().await else {
+        panic!("the 409 of the reconnection")
+    };
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert!(matches!(response.downcast_ref::<ops::hive_stream::Error>(), Some(ops::hive_stream::Error::Conflict)));
+    assert!(items.next().await.is_none(), "a declared error ends the stream");
 }

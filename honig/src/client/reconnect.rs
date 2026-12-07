@@ -2,14 +2,23 @@
 
 use serde::de::DeserializeOwned;
 
-use crate::stream::{Reconnect, Reconnected};
-use crate::{ClientError, ItemStream, Request, Transport, message::Message, stream::Connecting};
+use std::sync::Arc;
 
-/// Sends `req` again through `transport` and expects the `status` of the stream.
+use crate::stream::{Reconnect, Reconnected};
+use crate::{
+    Body, ClientError, ItemStream, Pending, Request, Response, Transport, message::Message, stream::Connecting,
+};
+
+/// Decodes an answer to a reconnection that is not the stream: the error that ends the stream, `None` for a declared
+/// success that is no stream.
+type Declared = Arc<dyn Fn(Response) -> Pending<'static, Option<ClientError>> + Send + Sync>;
+
+/// Sends `req` again through `transport` and expects the `status` of the stream. `declared` decodes any other answer.
 struct Resend<Tr> {
     transport: Tr,
     req: Request,
     status: Option<u16>,
+    declared: Declared,
 }
 
 impl<Tr: Transport> Reconnect for Resend<Tr> {
@@ -20,7 +29,7 @@ impl<Tr: Transport> Reconnect for Resend<Tr> {
         headers.insert(http::header::CACHE_CONTROL, http::HeaderValue::from_static("no-cache"));
         headers.remove("last-event-id");
         let id = (!last_event_id.is_empty()).then(|| http::HeaderValue::from_str(last_event_id));
-        let (transport, status) = (self.transport.clone(), self.status);
+        let (transport, status, declared) = (self.transport.clone(), self.status, Arc::clone(&self.declared));
         Box::pin(async move {
             match id {
                 Some(Ok(id)) => {
@@ -41,12 +50,15 @@ impl<Tr: Transport> Reconnect for Resend<Tr> {
                 (s, Ok(())) if Some(s) == status => Reconnected::Open(resp.into_body().into_stream()),
                 (s, Err(e)) if Some(s) == status => Reconnected::Fatal(e),
                 (s, _) => {
-                    let status = resp.status();
-                    let body = resp.into_body().collect().await.unwrap_or_default();
-                    let e = ClientError::UnexpectedStatus { status, body };
+                    let (head, body) = resp.into_parts();
+                    let body = body.collect().await.unwrap_or_default();
                     let busy = s == http::StatusCode::TOO_MANY_REQUESTS
                         || http::StatusCode::from_u16(s).is_ok_and(|s| s.is_server_error());
-                    if busy { Reconnected::Retry(e) } else { Reconnected::Fatal(e) }
+                    if busy {
+                        return Reconnected::Retry(ClientError::UnexpectedStatus { status: head.status, body });
+                    }
+                    let declared = declared(Response::from_parts(head, Body::new(body))).await;
+                    declared.map_or(Reconnected::Done, Reconnected::Fatal)
                 }
             }
         })
@@ -70,7 +82,8 @@ impl<T: DeserializeOwned> ItemStream<T> {
     ///
     /// The stream ends in these cases:
     ///
-    /// - The server answers `204` or another status.
+    /// - The server answers `204` or another status. `declared` decodes that answer as the operation's response: a
+    ///   declared error ends the stream with its typed `ClientError::ErrorResponse`, a declared success with no error.
     /// - The response is not `text/event-stream`.
     /// - [`ItemStream::max_retries`] reconnections failed in a row.
     /// - [`ItemStream::no_reconnect`] was called. The stream then ends with its body.
@@ -78,11 +91,17 @@ impl<T: DeserializeOwned> ItemStream<T> {
     /// Only an event stream reconnects. A stream of another framing ends where its body ends. So does a stream
     /// without a request to send again: a streamed request body cannot be sent twice.
     #[must_use]
-    pub fn reconnecting<Tr: Transport>(self, transport: Tr, req: Option<Request>) -> Self {
+    pub fn reconnecting<Tr: Transport>(
+        self,
+        transport: Tr,
+        req: Option<Request>,
+        declared: impl Fn(Response) -> Pending<'static, Option<ClientError>> + Send + Sync + 'static,
+    ) -> Self {
         let Some(req) = req else { return self };
         let status = self.status().map(|s| s.as_u16());
         let id = req.header("Last-Event-ID").map(std::borrow::Cow::into_owned);
-        self.set_reconnect(Box::new(Resend { transport, req, status }), id.as_deref());
+        let declared: Declared = Arc::new(declared);
+        self.set_reconnect(Box::new(Resend { transport, req, status, declared }), id.as_deref());
         self
     }
 }

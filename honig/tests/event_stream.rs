@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use futures_util::StreamExt;
 use honig::__private::{Framing, set_items};
-use honig::{ByteStream, Bytes, ClientError, ItemStream, Items, Request, Response, Sse};
+use honig::{ByteStream, Bytes, ClientError, ItemStream, Items, Pending, Request, Response, Sse};
 
 /// One scripted answer. It is a status, a `Content-Type` and body pieces (`None` breaks the connection). Or it is a
 /// request that fails.
@@ -55,7 +55,14 @@ fn open(script: &Arc<Script>) -> ItemStream<String> {
     let transport = Scripted(Arc::clone(script));
     let resp = block_on(send_streaming(&transport, req)).unwrap();
     let status = resp.status().as_u16();
-    ItemStream::new(Some(status), resp.into_body().into_stream(), Framing::Sse).reconnecting(transport, again)
+    let body = resp.into_body().into_stream();
+    ItemStream::new(Some(status), body, Framing::Sse).reconnecting(transport, again, undeclared)
+}
+
+/// Decodes every answer that is not the stream as a status that the description does not declare.
+fn undeclared(resp: Response) -> Pending<'static, Option<ClientError>> {
+    let status = resp.status();
+    Box::pin(async move { Some(ClientError::UnexpectedStatus { status, body: resp.into_body().into_parts().0 }) })
 }
 
 /// Body pieces in order. `None` breaks the connection.

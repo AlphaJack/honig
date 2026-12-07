@@ -26,23 +26,42 @@ pub mod hive_stream {
     pub enum Response {
         /// One event per hive update (no itemSchema).
         Ok(::honig::Items<types::HiveEvent>),
+        /// The Last-Event-ID of a reconnection is unknown.
+        Conflict,
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
+    pub enum Error {
+        /// The Last-Event-ID of a reconnection is unknown.
+        Conflict,
+    }
+    ::honig::response_error!(Error { Self::Conflict => "status 409 (Conflict)", });
+    impl Error {
+        /// Returns the status of the answer.
+        #[must_use]
+        pub fn status(&self) -> ::honig::http::StatusCode {
+            let code = match self {
+                Self::Conflict => 409u16,
+            };
+            ::honig::http::StatusCode::from_u16(code)
+                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
-    impl std::error::Error for Error {}
     impl From<Error> for ::honig::ClientError {
         fn from(e: Error) -> Self {
-            match e {}
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
         }
     }
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
+    ::honig::response_error!(
+        Response {
+            Self::Ok(..) => "status 200 (Ok)",
+            Self::Conflict => "status 409 (Conflict)",
+        }
+    );
     impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
@@ -50,10 +69,10 @@ pub mod hive_stream {
         }
     }
     impl Response {
-        #[must_use]
         pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
+                Self::Conflict => Err(Error::Conflict),
             }
         }
     }
