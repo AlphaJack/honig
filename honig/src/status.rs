@@ -25,6 +25,7 @@ pub fn status_of(code: impl TryInto<u16>) -> http::StatusCode {
 /// Returns the reason phrase of a registered status as the `http` crate spells it. The generator derives the names of
 /// response variants from it (`404` is `NotFound`).
 #[must_use]
+#[inline]
 pub fn reason(code: u16) -> Option<&'static str> {
     http::StatusCode::from_u16(code).ok()?.canonical_reason()
 }

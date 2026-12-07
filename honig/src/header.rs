@@ -30,6 +30,7 @@ pub fn browser_refuses(name: &str, value: &http::HeaderValue) -> Option<String> 
 
 /// Returns a header value as text. It is borrowed when it is UTF-8. Otherwise it is decoded as ISO-8859-1. Adapters use
 /// it.
+#[inline]
 pub fn header_text(bytes: &[u8]) -> Cow<'_, str> {
     match std::str::from_utf8(bytes) {
         Ok(text) => Cow::Borrowed(text),

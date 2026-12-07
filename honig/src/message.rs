@@ -125,6 +125,7 @@ pub(crate) fn copy_request(req: &Request) -> Request {
 }
 
 /// Creates an empty response with this status. A status out of range is `500`.
+#[inline]
 pub fn new_response(status: u16) -> Response {
     let mut resp = Response::new(Body::default());
     *resp.status_mut() = http::StatusCode::from_u16(status).unwrap_or(http::StatusCode::INTERNAL_SERVER_ERROR);
@@ -259,6 +260,7 @@ pub fn path_and_query(uri: &http::Uri) -> &str {
 }
 
 /// Returns the path of `uri`, `/` when it has none, and its query without `?`: [`path_and_query`] split, with no scan.
+#[inline]
 pub fn split_uri(uri: &http::Uri) -> (&str, &str) {
     let path = match uri.path() {
         "" => "/",
