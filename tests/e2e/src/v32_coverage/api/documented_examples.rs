@@ -72,6 +72,7 @@ fn documented_examples_decode() {
             r#""upload""#,
             value::<types::ImageNoteSource>,
         ),
+        ("/components/schemas/Stocked/properties/count/default", "3", value::<i64>),
         (
             "/components/schemas/Note/oneOf/1/properties/width/default",
             "64",

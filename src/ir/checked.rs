@@ -118,6 +118,7 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
             one_of: own.one_of.clone(),
             any_of: own.any_of.clone(),
             closed_to: own.closed_to.clone(),
+            pattern_properties: own.pattern_properties.clone(),
             tuple: own.tuple.clone(),
             also: own.also.clone(),
             const_value: own.const_value.clone(),
