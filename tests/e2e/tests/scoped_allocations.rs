@@ -77,7 +77,7 @@ async fn a_scoped_token_copies_its_credential_once() {
     let open = allocations("/public", false).await;
     let scoped = allocations("/orders", true).await;
     println!("open {open}, scoped {scoped}");
-    // The token and the list that stores it, the scopes it needs, the future of `verify_bearer`, the scopes it grants
-    // and their names, the verdict of each scheme and the values of the alternative that passed.
-    assert!(scoped - open <= 10, "a scoped token took {scoped} allocations, an open request {open}");
+    // The token and the list that stores it, the future of `verify_bearer`, the scopes it grants and their names, and
+    // the verdict of each scheme. The values of the alternative that passed are `()` here: their list allocates nothing.
+    assert!(scoped - open <= 6, "a scoped token took {scoped} allocations, an open request {open}");
 }

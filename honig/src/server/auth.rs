@@ -10,17 +10,21 @@ use crate::params::parse_cookies;
 pub struct SatisfiedSecurity {
     /// Credentials of every satisfied requirement with their scheme. Each scheme comes once.
     pub auth: Vec<(Scheme, String)>,
-    /// Scopes that the first satisfied requirement requires across its schemes.
-    pub scopes: Vec<&'static str>,
+    /// The alternative that passed: empty until [`keep`](Self::keep).
+    pub alternative: &'static [Requirement],
 }
 
 impl SatisfiedSecurity {
-    /// Keeps the credentials and scopes of `alternative`, the one that passed. A credential of another alternative was
-    /// presented but no `verify_` method accepted it.
-    pub(crate) fn keep(&mut self, alternative: &[Requirement]) {
+    /// Keeps the credentials of `alternative`, the one that passed. A credential of another alternative was presented
+    /// but no `verify_` method accepted it.
+    pub(crate) fn keep(&mut self, alternative: &'static [Requirement]) {
         self.auth.retain(|(s, _)| alternative.iter().any(|(r, _)| r == s));
-        self.scopes.clear();
-        self.scopes.extend(alternative.iter().flat_map(|(_, scopes)| scopes.iter().copied()));
+        self.alternative = alternative;
+    }
+
+    /// The scopes that the alternative that passed requires across its schemes.
+    pub(crate) fn scopes(&self) -> impl Iterator<Item = &'static str> {
+        self.alternative.iter().flat_map(|(_, scopes)| scopes.iter().copied())
     }
 }
 
@@ -123,8 +127,7 @@ impl<'a> Basic<'a> {
     }
 }
 
-/// Returns, on the server side, the credentials and scopes of every requirement whose credentials
-/// are all present. `None` if there is none. Whether they are valid is for the `Api` to check.
+/// Returns, on the server side, the credentials of every requirement whose credentials are all present. `None` if there is none. Whether they are valid is for the `Api` to check.
 ///
 /// `query` is the query string without `?`: it is parsed only for an API key in it.
 pub fn check_auth(
@@ -155,10 +158,7 @@ pub fn check_auth(
                 }
             }
         }
-        if !satisfied {
-            g.scopes = alt.iter().flat_map(|(_, scopes)| scopes.iter().copied()).collect();
-            satisfied = true;
-        }
+        satisfied = true;
     }
     satisfied.then_some(g)
 }
@@ -222,23 +222,25 @@ mod tests {
     fn either_permission_on_one_token_presents_it_once() {
         let alts: &[&[Requirement]] = &[&[(READ, &["issues:read"])], &[(READ, &["issues:write"])]];
         let g = check(&[("Authorization", "Bearer t")], alts).expect("token present");
-        assert_eq!(g.scopes, ["issues:read"], "first requirement");
         assert_eq!(g.auth, [(READ, "t".to_owned())], "the token once");
     }
 
     #[test]
-    fn only_alternatives_with_credentials_count() {
-        let alts: &[&[Requirement]] = &[&[(KEY, &["admin"])], &[(READ, &["issues:read"])]];
-        let g = check(&[("Authorization", "Bearer t")], alts).expect("token present");
-        assert_eq!(g.scopes, ["issues:read"], "no key, so `admin` cannot be what grants access");
+    fn and_requires_every_scheme() {
+        const ALTS: &[&[Requirement]] = &[&[(KEY, &["a"]), (READ, &["b"])]];
+        assert_eq!(check(&[("Authorization", "Bearer t")], ALTS), None, "the key is missing");
+        let mut g = check(&[("Authorization", "Bearer t"), ("X-Key", "k")], ALTS).expect("both present");
+        g.keep(ALTS[0]);
+        assert_eq!(g.scopes().collect::<Vec<_>>(), ["a", "b"]);
     }
 
     #[test]
-    fn and_requires_every_scheme() {
-        let alts: &[&[Requirement]] = &[&[(KEY, &["a"]), (READ, &["b"])]];
-        assert_eq!(check(&[("Authorization", "Bearer t")], alts), None, "the key is missing");
-        let g = check(&[("Authorization", "Bearer t"), ("X-Key", "k")], alts).expect("both present");
-        assert_eq!(g.scopes, ["a", "b"]);
+    fn keep_drops_the_credentials_of_the_other_alternatives() {
+        const ALTS: &[&[Requirement]] = &[&[(KEY, &["admin"])], &[(READ, &["issues:read"])]];
+        let mut g = check(&[("Authorization", "Bearer t"), ("X-Key", "k")], ALTS).expect("both present");
+        g.keep(ALTS[1]);
+        assert_eq!(g.auth, [(READ, "t".to_owned())]);
+        assert_eq!(g.scopes().collect::<Vec<_>>(), ["issues:read"]);
     }
 
     /// A layer for any API gets each credential by the kind of its scheme, not by the scheme's name.

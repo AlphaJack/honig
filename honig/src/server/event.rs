@@ -79,12 +79,16 @@ impl Event {
 
     /// Records the granted schemes and required scopes, each list separated by spaces.
     pub(crate) fn security(&self, satisfied: &SatisfiedSecurity) {
+        if self.0.is_disabled() {
+            return;
+        }
         let schemes: Vec<&str> = satisfied.auth.iter().map(|(s, _)| s.name()).collect();
         if !schemes.is_empty() {
             self.0.record("schemes", schemes.join(" "));
         }
-        if !satisfied.scopes.is_empty() {
-            self.0.record("scopes", satisfied.scopes.join(" "));
+        let scopes: Vec<&str> = satisfied.scopes().collect();
+        if !scopes.is_empty() {
+            self.0.record("scopes", scopes.join(" "));
         }
     }
 
