@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
-use crate::json::{Doc, annotates, join};
+use crate::json::{Doc, describes, join};
 use crate::walk::{self, Obj, Visit};
 
 /// Warns about each discriminated `oneOf` with a branch that does not pin its tag, and about each union with two
@@ -40,10 +40,6 @@ pub(crate) fn ties(doc: &Doc, branches: &[Value]) -> bool {
     };
     objects.iter().enumerate().any(|(i, x)| objects[i + 1..].iter().any(|y| !(x.apart(y) || x.keeps(y) || y.keeps(x))))
 }
-
-/// Keywords that never change which values a schema accepts.
-const ANNOTATIONS: [&str; 8] =
-    ["title", "description", "summary", "examples", "example", "deprecated", "$comment", "externalDocs"];
 
 struct Found<'a> {
     doc: &'a Doc,
@@ -212,7 +208,7 @@ impl Found<'_> {
         let mut seen = vec![];
         let mut b = branch;
         while let Some(r) = b.get("$ref").and_then(Value::as_str)
-            && b.as_object().is_some_and(|o| o.keys().all(|k| k == "$ref" || annotates(&ANNOTATIONS, k)))
+            && b.as_object().is_some_and(|o| o.keys().all(|k| k == "$ref" || describes(k)))
             && !seen.contains(&r)
             && let Some(t) = self.doc.get(r)
         {
@@ -284,7 +280,7 @@ fn without_annotations(v: &Value, parent: &str) -> Value {
     match v {
         Value::Object(o) => Value::Object(
             (o.iter())
-                .filter(|(k, _)| names || !annotates(&ANNOTATIONS, k))
+                .filter(|(k, _)| names || !describes(k))
                 .map(|(k, x)| {
                     let x = if crate::json::is_data(parent, k) { x.clone() } else { without_annotations(x, k) };
                     (k.clone(), x)

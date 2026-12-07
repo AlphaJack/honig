@@ -26,17 +26,14 @@ pub(crate) fn tested_value(cond: &Value) -> Option<(String, Vec<String>)> {
     Some((p.clone(), values))
 }
 
-/// Is `key` a keyword that only describes the schema? A branch that drops it loses no check.
-fn is_annotation(key: &str) -> bool {
-    matches!(key, "title" | "description" | "$comment" | "examples" | "example" | "deprecated")
-}
-
 /// Is a `then` or `else` one that the branches of a union can hold? A keyword other than `properties` and `required`
 /// (`maxProperties`, `not`) would be dropped by them: the conditional then stays a runtime check as written.
 fn plain(t: Option<&Value>) -> bool {
     match t {
         None | Some(Value::Bool(true)) => true,
-        Some(Value::Object(t)) => t.keys().all(|k| matches!(k.as_str(), "properties" | "required") || is_annotation(k)),
+        Some(Value::Object(t)) => {
+            t.keys().all(|k| matches!(k.as_str(), "properties" | "required") || json::describes(k))
+        }
         Some(_) => false,
     }
 }

@@ -11,7 +11,7 @@ use super::super::{
 };
 use super::Builder;
 use super::keywords::{
-    ANNOTATIONS, MAX_SCHEMA_DEPTH, both, dependent_names, property_examples, regex, struct_patterns, type_set,
+    MAX_SCHEMA_DEPTH, annotation, both, dependent_names, property_examples, regex, struct_patterns, type_set,
     union_keyword, value_kind,
 };
 use crate::ir::names::{Name, reserved, unique, unique_sorted};
@@ -945,11 +945,11 @@ pub(super) fn named_by_description(ptr: &str) -> bool {
 }
 
 pub(crate) fn is_annotation_only(v: &Value) -> bool {
-    v.as_object().is_some_and(|o| o.keys().all(|k| json::annotates(ANNOTATIONS, k)))
+    v.as_object().is_some_and(|o| o.keys().all(|k| annotation(k)))
 }
 
 pub(crate) fn has_ref_only(o: &serde_json::Map<String, Value>) -> bool {
-    o.contains_key("$ref") && o.keys().all(|k| k == "$ref" || json::annotates(ANNOTATIONS, k))
+    o.contains_key("$ref") && o.keys().all(|k| k == "$ref" || annotation(k))
 }
 
 /// The value of a `type` keyword for these names. That is one string or a list.

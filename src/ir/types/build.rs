@@ -23,7 +23,7 @@ mod keywords;
 mod union;
 
 use keywords::{
-    ANNOTATIONS, Evaluation, MAX_ALIAS_HOPS, MAX_SCHEMA_DEPTH, MAX_TUPLE, MAX_TYPE_DEPTH, UNTYPED_KEYWORDS,
+    Evaluation, MAX_ALIAS_HOPS, MAX_SCHEMA_DEPTH, MAX_TUPLE, MAX_TYPE_DEPTH, UNTYPED_KEYWORDS, annotation,
     asserts_nothing, beside_union, checked_items, checked_scalar, count_of, fixed_len, inferred_kind, int_enum,
     int_enum_values, int_format, json_string_schema, kind_scoped, may_be, mixed, references, required_only,
     scoped_keywords, struct_patterns, type_set, typed_conditional, typed_const, typed_dependent_schemas,
@@ -700,7 +700,7 @@ impl<'a> Builder<'a> {
                 // that two members declare merges into the `allOf` of its schemas: its field carries both.
                 let lossless = matches!(k.as_str(), "type" | "required" | "allOf" | "$ref" | "properties")
                     || UNTYPED_KEYWORDS.contains(&k.as_str())
-                    || json::annotates(ANNOTATIONS, k);
+                    || annotation(k);
                 if !lossless && !keys.insert(k.clone()) {
                     return true;
                 }
@@ -1001,7 +1001,7 @@ impl<'a> Builder<'a> {
     /// Returns `X` of `anyOf: [{$ref: X}, {type: null}]` (or `oneOf`) when every other keyword only annotates.
     fn nullable_ref(o: &serde_json::Map<String, Value>) -> Option<&str> {
         let key = ["anyOf", "oneOf"].into_iter().find(|k| o.contains_key(*k))?;
-        if !o.keys().all(|k| k == key || json::annotates(ANNOTATIONS, k)) {
+        if !o.keys().all(|k| k == key || annotation(k)) {
             return None;
         }
         let [a, b] = o.get(key)?.as_array()?.as_slice() else { return None };
