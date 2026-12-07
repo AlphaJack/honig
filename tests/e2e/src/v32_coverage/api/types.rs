@@ -4601,6 +4601,149 @@ impl Engraving {
 }
 ::honig::checked_json!(Engraving, EngravingProperties);
 ::honig::checked_impls!(Engraving, EngravingProperties);
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Dimension(pub(super) DimensionProperties);
+::honig::checked_deserialize!(Dimension, DimensionProperties, once);
+impl Dimension {
+    fn checked(
+        value: DimensionProperties,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.matches::<DimensionIf>() {
+                    if let Err(e) = json.decode_ref::<DimensionThen>() {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            format!("{}{e}", "`then`: "),
+                        );
+                    }
+                } else if let Err(e) = json.decode_ref::<DimensionElse>() {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        format!("{}{e}", "`else`: "),
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Dimension, DimensionProperties);
+::honig::checked_impls!(Dimension, DimensionProperties);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Coupon {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub code: Option<CouponCode>,
+    }
+}
+impl Coupon {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { code: None }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Pairing {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub pair: Option<PairingPair>,
+    }
+}
+impl Pairing {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { pair: None }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Tagging {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<TaggingTags>,
+    }
+}
+impl Tagging {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { tags: None }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Build(pub(super) BuildVariants);
+::honig::checked_deserialize!(Build, BuildVariants, once);
+impl Build {
+    fn checked(
+        value: BuildVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if !((json.as_object().is_none() || json.contains_key("buildType"))
+                    || (json.as_object().is_none() || json.contains_key("source")))
+                {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        "matches none of `anyOf`",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Build, BuildVariants);
+::honig::checked_impls!(Build, BuildVariants);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Weight {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub grams: Option<i64>,
+    }
+}
+impl Weight {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { grams: None }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Parcel {
+        pub sized: ParcelSized,
+        pub plain: ParcelPlain,
+    }
+}
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductId(pub(super) i64);
@@ -5760,6 +5903,100 @@ pub type LineSku = Sku;
 pub type LineQuantity = Quantity;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct BuildObject1 {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub source: Option<String>,
+        #[serde(rename = "buildType")]
+        pub build_type: String,
+    }
+}
+impl BuildObject1 {
+    #[must_use]
+    pub fn new(build_type: impl Into<String>) -> Self {
+        Self {
+            source: None,
+            build_type: build_type.into(),
+        }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct BuildObject2 {
+        pub source: String,
+        #[serde(rename = "buildType")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub build_type: Option<String>,
+    }
+}
+impl BuildObject2 {
+    #[must_use]
+    pub fn new(source: impl Into<String>) -> Self {
+        Self {
+            source: source.into(),
+            build_type: None,
+        }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ParcelSized {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub grams: Option<i64>,
+        pub unit: String,
+    }
+}
+impl ParcelSized {
+    #[must_use]
+    pub fn new(unit: impl Into<String>) -> Self {
+        Self {
+            grams: None,
+            unit: unit.into(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ParcelPlain(pub(super) ParcelPlainProperties);
+::honig::checked_deserialize!(ParcelPlain, ParcelPlainProperties, once);
+impl ParcelPlain {
+    fn checked(
+        value: ParcelPlainProperties,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.matches::<ParcelPlainAllOf1Not>() {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        "matches `not`",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(ParcelPlain, ParcelPlainProperties);
+::honig::checked_impls!(ParcelPlain, ParcelPlainProperties);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SubmitFormBody {
         pub tags: Vec<String>,
         #[serde(
@@ -6591,6 +6828,236 @@ impl EngravingDependentSchemasTextObjectFont {
     pub const VALUE: &'static str = "serif";
 }
 ::honig::const_impls!(EngravingDependentSchemasTextObjectFont, VALUE);
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DimensionIf {
+    Object(DimensionIfObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(DimensionIf { Object, Other });
+::honig::by_kind_deserialize!(
+    DimensionIf {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<DimensionIfObject> for DimensionIf {
+    fn from(branch: DimensionIfObject) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct DimensionIfObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub unit: Option<DimensionIfObjectUnit>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl DimensionIfObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            unit: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct DimensionIfObjectUnit(pub(super) String);
+impl DimensionIfObjectUnit {
+    pub const PATTERN: &'static str = "^cm$";
+}
+impl TryFrom<String> for DimensionIfObjectUnit {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_pattern(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                {
+                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                        "^cm$",
+                    );
+                    &RE
+                },
+                value.as_str(),
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_str_impls!(DimensionIfObjectUnit);
+#[derive(Debug, Clone, PartialEq)]
+pub enum DimensionThen {
+    Object(DimensionThenObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(DimensionThen { Object, Other });
+::honig::by_kind_deserialize!(
+    DimensionThen {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<DimensionThenObject> for DimensionThen {
+    fn from(branch: DimensionThenObject) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct DimensionThenObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub value: Option<DimensionThenObjectValue>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl DimensionThenObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            value: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[serde(transparent)]
+pub struct DimensionThenObjectValue(pub(super) f64);
+impl TryFrom<f64> for DimensionThenObjectValue {
+    type Error = ::honig::BuildError;
+    fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value,
+                ::honig::__private::Bounds {
+                    max: Some(300.0),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_num_impls!(DimensionThenObjectValue, f64);
+#[derive(Debug, Clone, PartialEq)]
+pub enum DimensionElse {
+    Object(DimensionElseObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(DimensionElse { Object, Other });
+::honig::by_kind_deserialize!(
+    DimensionElse {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<DimensionElseObject> for DimensionElse {
+    fn from(branch: DimensionElseObject) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct DimensionElseObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub value: Option<DimensionElseObjectValue>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl DimensionElseObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            value: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[serde(transparent)]
+pub struct DimensionElseObjectValue(pub(super) f64);
+impl TryFrom<f64> for DimensionElseObjectValue {
+    type Error = ::honig::BuildError;
+    fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value,
+                ::honig::__private::Bounds {
+                    max: Some(120.0),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_num_impls!(DimensionElseObjectValue, f64);
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct CouponCodeNot(pub(super) String);
+impl CouponCodeNot {
+    pub const PATTERN: &'static str = "^x";
+}
+impl TryFrom<String> for CouponCodeNot {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_pattern(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                {
+                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                        "^x",
+                    );
+                    &RE
+                },
+                value.as_str(),
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_str_impls!(CouponCodeNot);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct ShortKeysPropertyNamesNot;
 impl ShortKeysPropertyNamesNot {
@@ -7478,6 +7945,114 @@ impl EngravingProperties {
     }
 }
 ::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct DimensionProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub unit: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub value: Option<f64>,
+    }
+}
+impl DimensionProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { unit: None, value: None }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BuildVariants {
+    Object1(BuildObject1),
+    Object2(BuildObject2),
+}
+::honig::union_serialize!(BuildVariants { Object1, Object2 });
+impl<'de> serde::Deserialize<'de> for BuildVariants {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <::honig::__private::Content<
+            'de,
+        > as serde::Deserialize>::deserialize(d)?;
+        let fit_0 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[
+                    (
+                        "source",
+                        false,
+                        &[
+                            ::honig::__private::Kind::String,
+                            ::honig::__private::Kind::Null,
+                        ],
+                    ),
+                    ("buildType", true, &[::honig::__private::Kind::String]),
+                ],
+            );
+        let fit_1 = v.kind() == ::honig::__private::Kind::Object
+            && ::honig::__private::fits(
+                &v,
+                &[
+                    ("source", true, &[::honig::__private::Kind::String]),
+                    (
+                        "buildType",
+                        false,
+                        &[
+                            ::honig::__private::Kind::String,
+                            ::honig::__private::Kind::Null,
+                        ],
+                    ),
+                ],
+            );
+        let mut first: Option<String> = None;
+        let mut ranked = [
+            (::honig::__private::kept(&v, &["source", "buildType"], false), 0),
+            (::honig::__private::kept(&v, &["source", "buildType"], false), 1),
+        ];
+        ranked.sort_by_key(|(kept, _)| ::std::cmp::Reverse(*kept));
+        for (_, branch) in ranked {
+            match branch {
+                0 if fit_0 => {
+                    match v.decode_ref::<BuildObject1>() {
+                        Ok(x) => return Ok(Self::Object1(x)),
+                        Err(e) => {
+                            first.get_or_insert(e.to_string());
+                        }
+                    }
+                }
+                1 if fit_1 => {
+                    match v.decode_ref::<BuildObject2>() {
+                        Ok(x) => return Ok(Self::Object2(x)),
+                        Err(e) => {
+                            first.get_or_insert(e.to_string());
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        Err(
+            serde::de::Error::custom(
+                first.unwrap_or_else(|| "matches no variant".to_owned()),
+            ),
+        )
+    }
+}
+impl From<BuildObject1> for BuildVariants {
+    fn from(branch: BuildObject1) -> Self {
+        Self::Object1(branch)
+    }
+}
+impl From<BuildObject2> for BuildVariants {
+    fn from(branch: BuildObject2) -> Self {
+        Self::Object2(branch)
+    }
+}
+::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct AttrsProperties {
@@ -7569,6 +8144,23 @@ pub enum ShelvesItemVariants {
 impl From<Vec<ShelvesItemArrayItem>> for ShelvesItemVariants {
     fn from(branch: Vec<ShelvesItemArrayItem>) -> Self {
         Self::Array(branch)
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ParcelPlainProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub grams: Option<i64>,
+    }
+}
+impl ParcelPlainProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { grams: None }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -7919,6 +8511,114 @@ impl ShelfSlots {
 }
 ::honig::checked_json!(ShelfSlots, Vec < serde_json::Value >);
 ::honig::checked_impls!(ShelfSlots, Vec < serde_json::Value >);
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct CouponCode(pub(super) String);
+impl CouponCode {
+    fn checked(
+        value: String,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.matches::<CouponCodeNot>() {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        "matches `not`",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(CouponCode, String);
+::honig::checked_str_impls!(CouponCode);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct PairingPair(pub(super) Vec<serde_json::Value>);
+::honig::checked_deserialize!(PairingPair, Vec < serde_json::Value >, once);
+impl PairingPair {
+    fn checked(
+        value: Vec<serde_json::Value>,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                let items = json.as_array().unwrap_or_default();
+                if let Some(item) = items.first()
+                    && let Err(e) = item.decode_ref::<String>()
+                {
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        0,
+                    );
+                    ::honig::__private::violation(out, &at, e.to_string());
+                }
+                if let Some(item) = items.get(1usize)
+                    && let Err(e) = item.decode_ref::<i64>()
+                {
+                    let at = ::honig::__private::InstanceLocation::Index(
+                        &::honig::__private::InstanceLocation::Root,
+                        1,
+                    );
+                    ::honig::__private::violation(out, &at, e.to_string());
+                }
+                if items.len() > 2 {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Index(
+                            &::honig::__private::InstanceLocation::Root,
+                            2,
+                        ),
+                        "no value is allowed here",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(PairingPair, Vec < serde_json::Value >);
+::honig::checked_impls!(PairingPair, Vec < serde_json::Value >);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct TaggingTags(pub(super) std::collections::BTreeMap<String, serde_json::Value>);
+::honig::checked_deserialize!(
+    TaggingTags, std::collections::BTreeMap < String, serde_json::Value >
+);
+impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>> for TaggingTags {
+    type Error = ::honig::BuildError;
+    fn try_from(
+        value: std::collections::BTreeMap<String, serde_json::Value>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_required(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                |name| value.contains_key(name),
+                &["sku"],
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(
+    TaggingTags, std::collections::BTreeMap < String, serde_json::Value >
+);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
@@ -8428,6 +9128,31 @@ impl TryFrom<serde_json::Value> for EngravingDependentSchemasTextChecked {
     }
 }
 ::honig::checked_impls!(EngravingDependentSchemasTextChecked, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ParcelPlainAllOf1Not(pub(super) serde_json::Value);
+::honig::checked_deserialize!(ParcelPlainAllOf1Not, serde_json::Value);
+impl TryFrom<serde_json::Value> for ParcelPlainAllOf1Not {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            if let serde_json::Value::Object(n) = &value {
+                ::honig::__private::check_required(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    |name| n.contains_key(name),
+                    &["grams"],
+                );
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(ParcelPlainAllOf1Not, serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -8906,6 +9631,56 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
+        Dimension => super::DimensionProperties, try_from super::Dimension;
+        required {}
+        optional {
+            unit(unit): String = "unit" => some, None,
+            value(value): f64 = "value" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Coupon => super::Coupon;
+        required {}
+        optional {
+            code(code): types::CouponCode = "code" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Pairing => super::Pairing;
+        required {}
+        optional {
+            pair(pair): types::PairingPair = "pair" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Tagging => super::Tagging;
+        required {}
+        optional {
+            tags(tags): types::TaggingTags = "tags" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain Weight => super::Weight;
+        required {}
+        optional {
+            grams(grams): i64 = "grams" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Parcel => super::Parcel;
+        required {
+            sized(sized): R0: types::ParcelSized = "sized",
+            plain(plain): R1: types::ParcelPlain = "plain",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ProductAttrs => super::AttrsProperties, try_from super::ProductAttrs;
         required {}
         optional {}
@@ -9202,6 +9977,44 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        plain BuildObject1 => super::BuildObject1;
+        required {
+            build_type(build_type): R0: String = "buildType",
+        }
+        optional {
+            source(source): String = "source" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain BuildObject2 => super::BuildObject2;
+        required {
+            source(source): R0: String = "source",
+        }
+        optional {
+            build_type(build_type): String = "buildType" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain ParcelSized => super::ParcelSized;
+        required {
+            unit(unit): R0: String = "unit",
+        }
+        optional {
+            grams(grams): i64 = "grams" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        ParcelPlain => super::ParcelPlainProperties, try_from super::ParcelPlain;
+        required {}
+        optional {
+            grams(grams): i64 = "grams" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         plain SubmitFormBody => super::SubmitFormBody;
         required {
             tags(tags): R0: Vec<String> = "tags",
@@ -9394,6 +10207,36 @@ pub mod builders {
         optional {}
         fixed {
             font: types::EngravingDependentSchemasTextObjectFont {},
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        DimensionIfObject => super::DimensionIfObject;
+        required {}
+        optional {
+            unit(unit): types::DimensionIfObjectUnit = "unit" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        DimensionThenObject => super::DimensionThenObject;
+        required {}
+        optional {
+            value(value): types::DimensionThenObjectValue = "value" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        DimensionElseObject => super::DimensionElseObject;
+        required {}
+        optional {
+            value(value): types::DimensionElseObjectValue = "value" => some, None,
+        }
+        fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
@@ -9620,6 +10463,15 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
+        plain DimensionProperties => super::DimensionProperties;
+        required {}
+        optional {
+            unit(unit): String = "unit" => some, None,
+            value(value): f64 = "value" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         plain AttrsProperties => super::AttrsProperties;
         required {}
         optional {}
@@ -9638,6 +10490,14 @@ pub mod builders {
             point(point): [f64; 2] = "point" => some, None,
             rgb(rgb): types::NoteTextNoteRgb = "rgb" => some, None,
             size(size): i64 = "size" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain ParcelPlainProperties => super::ParcelPlainProperties;
+        required {}
+        optional {
+            grams(grams): i64 = "grams" => some, None,
         }
         fixed {}
     }

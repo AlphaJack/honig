@@ -300,19 +300,6 @@ fn the_root_skips_rustfmt_once_and_re_exports_each_module_once() {
     assert_eq!(root.matches("pub use server::").count(), 1, "{root}");
 }
 
-/// An `anyOf` branch that only lists `required` checks the names of the value, as a `oneOf` one does: no type of its
-/// own decodes the value for it.
-#[test]
-fn a_required_only_any_of_branch_checks_its_names() {
-    let pages = json!({"type": "object", "properties": {"source": {"type": "string"}, "build_type": {"type": "string"}},
-        "anyOf": [{"required": ["build_type"]}, {"required": ["source"]}]});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Pages": pages}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains(r#"json.contains_key("source")"#), "{types}");
-    assert!(!types.contains("NotChecked"), "{types}");
-}
-
 /// A `oneOf` branch that only lists `required` is counted by its names: no type of its own decodes the value.
 #[test]
 fn a_required_only_branch_is_counted_by_its_names() {
@@ -1452,16 +1439,6 @@ fn keywords_without_a_type_check_values_of_their_kind() {
     assert!(types.contains("serde_json::Value::Number"), "{types}");
 }
 
-/// `not: S` is a check that the value does not decode as the type of `S`.
-#[test]
-fn not_is_a_check_against_the_type_of_its_schema() {
-    let code = json!({"type": "object", "properties": {"code": {"type": "string", "not": {"type": "string", "pattern": "^x"}}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Coded": code}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains(".matches::<"), "{types}");
-}
-
 /// A range check states each bound it has (`max: Some(100)`) and leaves the others to `Bounds::NONE`: no four
 /// positional options.
 #[test]
@@ -1497,20 +1474,6 @@ fn a_pattern_is_printed_once_per_check() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert_eq!(types.matches("^[A-Z]+$").count(), 2, "{types}");
-}
-
-/// An `if` that is no tagged union checks the value against the types of its schemas: a value of the type of `if` is
-/// one of the type of `then`, any other one of the type of `else`.
-#[test]
-fn if_then_else_checks_against_the_types_of_its_schemas() {
-    let size = json!({"type": "object", "properties": {"unit": {"type": "string"}, "value": {"type": "number"}},
-        "if": {"properties": {"unit": {"type": "string", "pattern": "^cm$"}}},
-        "then": {"properties": {"value": {"type": "number", "maximum": 300}}},
-        "else": {"properties": {"value": {"type": "number", "maximum": 120}}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Size": size}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("`then`: "), "{types}");
 }
 
 /// A named type checks its own `not`: a field of it gets no checked type of its own.
@@ -1612,28 +1575,6 @@ fn additional_properties_beside_patterns_types_the_other_names() {
     assert!(types.contains("pub pattern_1: std::collections::BTreeMap<String, String>"), "{types}");
     assert!(types.contains("pub additional_properties: std::collections::BTreeMap<String, i64>"), "{types}");
     assert!(!types.contains("let mut matched = false;"), "{types}");
-}
-
-/// A tuple that no Rust tuple represents (`prefixItems` with fewer `minItems`, or open) checks each item against the
-/// type of its schema.
-#[test]
-fn a_tuple_checks_each_item_against_its_schema() {
-    let pair = json!({"type": "array", "prefixItems": [{"type": "string"}, {"type": "integer"}], "items": false});
-    let holder = json!({"type": "object", "properties": {"pair": pair}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("::honig::__private::InstanceLocation::Index"), "{types}");
-}
-
-/// `required` of an object without `properties` is a map that must have those names.
-#[test]
-fn a_map_checks_the_names_it_requires() {
-    let holder = json!({"type": "object", "properties": {"tags": {"type": "object", "required": ["foo"]}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("::honig::__private::check_required") && types.contains("\"foo\""), "{types}");
 }
 
 /// Keywords beside a `oneOf` apply to whichever branch matches: the value also decodes as their type.
@@ -1846,10 +1787,9 @@ fn keywords_of_one_kind_beside_an_implied_shape_are_checked() {
     }
 }
 
-/// A `$ref` with keywords beside it is the `allOf` of the two: the merged type carries them, and a member that it
-/// cannot carry is checked on its own.
+/// A `$ref` with keywords beside it is the `allOf` of the two: the merged type carries the properties beside it.
 #[test]
-fn keywords_beside_a_ref_are_checked() {
+fn keywords_beside_a_ref_merge_into_its_type() {
     let doc = common::spec(
         "3.2.0",
         &json!({}),
@@ -1865,7 +1805,6 @@ fn keywords_beside_a_ref_are_checked() {
     );
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("check_len") && types.contains("matches `not`"), "{types}");
     assert!(types.contains("pub b: String"), "{types}");
 }
 
@@ -1926,18 +1865,6 @@ fn a_nested_resource_reached_directly_keeps_its_anchor() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains("pub content: Option<i64>"), "{types}");
-}
-
-/// `dependentRequired` of a name that the struct does not declare: the struct keeps that name, and the rule is checked
-/// on the JSON object.
-#[test]
-fn an_undeclared_dependent_required_name_is_checked() {
-    let card = json!({"type": "object", "properties": {"card": {"type": "string"}},
-        "dependentRequired": {"card": ["cvc"]}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Card": card}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("`cvc` is required when `card` is present"), "{types}");
 }
 
 /// `items` and `additionalProperties` see only their own schema's `prefixItems` and `properties`, not those of an
@@ -2887,9 +2814,9 @@ fn macro_bodies_print_one_entry_per_line() {
 }
 
 /// A keyword beside a `$ref` to a checked type (`minLength` beside a `maxLength` type) is not the type's own: the field
-/// gets a checked type of its own that checks it.
+/// gets a checked type of its own.
 #[test]
-fn a_keyword_beside_a_checked_type_is_checked() {
+fn a_keyword_beside_a_checked_type_gets_a_type_of_its_own() {
     let code = json!({"type": "string", "maxLength": 9});
     let holder =
         json!({"type": "object", "properties": {"code": {"$ref": "#/components/schemas/Code", "minLength": 2}}});
@@ -2899,10 +2826,6 @@ fn a_keyword_beside_a_checked_type_is_checked() {
         "types.rs",
     ));
     assert!(types.contains("pubcode:Option<HolderCodeChecked>"), "{types}");
-    assert!(
-        types.contains("check_len(out,&::honig::__private::InstanceLocation::Root,n,Some(2),Some(9),\"characters\""),
-        "{types}"
-    );
 }
 
 /// The default of a number field is a literal of the field's Rust type, for every width: `5i8`, `5u16`, `1.5f32`.
