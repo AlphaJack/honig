@@ -4,8 +4,8 @@
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
 use bench_support::counting::{self, Counting};
-use honig::__private::{Placement, XmlField, XmlNode, XmlShape, xml_decode};
-use serde::Deserialize;
+use honig::__private::{Placement, XmlField, XmlNode, XmlShape, xml_decode, xml_encode_root};
+use serde::{Deserialize, Serialize};
 
 #[global_allocator]
 static ALLOC: Counting = Counting;
@@ -97,4 +97,43 @@ fn an_unlisted_element_costs_its_name_once() {
     drop(order);
     println!("{UNKNOWN} unlisted elements: {allocations} allocations");
     assert!(allocations <= 6 * UNKNOWN, "{UNKNOWN} unlisted elements took {allocations} allocations");
+}
+
+#[derive(Serialize)]
+struct Remark {
+    text: String,
+}
+
+static REMARK: XmlNode = XmlNode {
+    name: "remark",
+    namespace: "",
+    prefix: "",
+    fields: &[XmlField { placement: Placement::Text, cdata: true, ..XmlField::new("text") }],
+};
+
+static REMARK_LIST: XmlNode = XmlNode {
+    name: "remarks",
+    namespace: "",
+    prefix: "",
+    fields: &[XmlField {
+        placement: Placement::List,
+        item: "remark",
+        child: Some(|| &REMARK),
+        ..XmlField::new("value")
+    }],
+};
+
+/// Remarks in the encoded list.
+const REMARKS: u64 = 1_000;
+
+/// The text of a CDATA section is written as it is: no copy unless it holds `]]>`.
+#[test]
+fn cdata_text_is_written_without_a_copy() {
+    let remarks: Vec<Remark> = (0..REMARKS).map(|_| Remark { text: "fragile <glass>".to_owned() }).collect();
+    let mark = counting::start();
+    let body = xml_encode_root(&remarks, &REMARK_LIST).unwrap();
+    let (allocations, _) = mark.stop();
+    assert!(String::from_utf8(body).unwrap().contains("<![CDATA[fragile <glass>]]>"));
+    println!("{REMARKS} CDATA remarks: {allocations} allocations");
+    assert!(allocations <= REMARKS / 10, "{REMARKS} CDATA remarks took {allocations} allocations");
 }
