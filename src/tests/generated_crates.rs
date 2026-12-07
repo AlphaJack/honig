@@ -46,56 +46,26 @@ fn a_binary_server_builds_without_warnings() {
     assert!(status.success(), "a binary server has warnings");
 }
 
-/// The date and time formats with `jiff`: a `time` keeps its offset and its leap second in `::honig::FullTime`.
-#[test]
-#[ignore = "compiles generated crates"]
-fn jiff_dates() {
-    let out = fresh("jiff-dates");
-    let manifest = r#"[package]
-name = "jiff-dates"
-version = "0.1.0"
-edition = "2024"
-publish = false
+/// A schema of every date and time format: with `jiff`, a `time` keeps its offset and its leap second in
+/// `::honig::FullTime`.
+fn shift_schema() -> serde_json::Value {
+    serde_json::json!({
+        "type": "object",
+        "required": ["day", "opens", "starts", "local", "ends"],
+        "properties": {
+            "day": {"type": "string", "format": "date"},
+            "opens": {"type": "string", "format": "time"},
+            "starts": {"type": "string", "format": "date-time"},
+            "local": {"type": "string", "format": "date-time-local"},
+            "ends": {"type": "string", "format": "time-local"},
+        },
+    })
+}
 
-[dependencies]
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-jiff = { version = "1", features = ["serde"] }
-"#;
-    let doc = super::common::spec(
-        "3.2.0",
-        &serde_json::json!({}),
-        &serde_json::json!({"schemas": {"Shift": {
-            "type": "object",
-            "required": ["day", "opens", "starts", "local", "ends"],
-            "properties": {
-                "day": {"type": "string", "format": "date"},
-                "opens": {"type": "string", "format": "time"},
-                "starts": {"type": "string", "format": "date-time"},
-                "local": {"type": "string", "format": "date-time-local"},
-                "ends": {"type": "string", "format": "time-local"},
-            },
-        }}}),
-    );
-    let libs = crate::settings::FormatLibs { jiff: true, ..Default::default() };
-    let opts = crate::emit::Options {
-        client: false,
-        server: false,
-        tests: false,
-        rust: crate::emit::rust::Options { libs, ..Default::default() },
-        ..crate::emit::Options::default()
-    };
-    let generated =
-        super::common::generate(&doc, &[], &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
-    let api = out.join("src").join("api");
-    crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
-    std::fs::write(out.join("Cargo.toml"), super::common::with_runtime(manifest, &generated, &opts.rust.libs, &[]))
-        .unwrap();
-    super::common::use_local_runtime(&out.join("Cargo.toml"));
-    std::fs::write(
-        out.join("src").join("lib.rs"),
-        r##"#![deny(warnings)]
-pub mod api;
+/// The test of the dates of the generated crate.
+const SHIFT_TEST: &str = r##"#[cfg(test)]
+mod dates {
+use super::api;
 
 #[test]
 fn a_shift_keeps_every_offset_as_sent() {
@@ -106,24 +76,8 @@ fn a_shift_keeps_every_offset_as_sent() {
     assert_eq!(serde_json::to_value(&shift).unwrap()["opens"], "23:59:60Z");
     assert!(serde_json::from_str::<api::types::Shift>(&text.replace("23:59:60Z", "10:00:00")).is_err());
 }
-"##,
-    )
-    .unwrap();
-    let status = cargo("test", &out).status().expect("cargo runs");
-    assert!(status.success(), "the jiff crate does not build or its test fails");
 }
-
-/// A library type accepts more than its format allows: `jiff` accepts `2024-06-19 08:30:06Z`, `uuid`
-/// accepts `{...}`, `url` accepts a space and `ipnet` accepts `01.2.3.4/8`. Generated code checks the text first, in
-/// every place a field can contain it.
-#[test]
-#[ignore = "compiles generated crates"]
-fn library_types_read_only_their_format() {
-    let types = Crate { paths: serde_json::json!({}), schemas: validated_schemas(), test: VALIDATED_TEST, http: false };
-    let libs = crate::settings::FormatLibs { uuid: true, url: true, ipnet: true, jiff: true, ..Default::default() };
-    let jiff = "jiff = { version = \"1\", features = [\"serde\"] }";
-    build_validated("validated-jiff", jiff, libs, &types);
-}
+"##;
 
 /// A struct with a checked format in every place a field can contain one: itself, `Option`, `::honig::Nullable`, a
 /// list, a tuple, an array, an alias, the undeclared properties, a union branch and a newtype.
@@ -172,11 +126,8 @@ fn validated_schemas() -> serde_json::Value {
 }
 
 /// The test of the generated crate: each place refuses a text that its library alone would accept.
-const VALIDATED_TEST: &str = r##"#![deny(warnings)]
-pub mod api;
-
-#[cfg(test)]
-mod tests {
+const VALIDATED_TEST: &str = r##"#[cfg(test)]
+mod types {
 use super::api;
 
 const OK: &str = r#"{"at":"2024-06-19T08:30:06Z","id":"01234567-89ab-4def-8123-456789abcdef","maybe_at":null,
@@ -241,43 +192,6 @@ fn an_untagged_branch_checks_its_text() {
 }
 "##;
 
-/// The description and the test of a generated crate. `http` generates its client and server too.
-struct Crate<'a> {
-    paths: serde_json::Value,
-    schemas: serde_json::Value,
-    test: &'a str,
-    http: bool,
-}
-
-/// Generates `krate` with `libs` into a crate named `name` that depends on `lib` too, and runs its test.
-fn build_validated(name: &str, lib: &str, libs: crate::settings::FormatLibs, krate: &Crate<'_>) {
-    let out = fresh(name);
-    let manifest = format!(
-        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\n\
-         serde = {{ version = \"1\", features = [\"derive\"] }}\nserde_json = \"1\"\n{lib}\n\
-         uuid = {{ version = \"1\", features = [\"serde\"] }}\nurl = {{ version = \"2\", features = [\"serde\"] }}\n\
-         ipnet = {{ version = \"2\", features = [\"serde\"] }}\n"
-    );
-    let opts = crate::emit::Options {
-        client: krate.http,
-        server: krate.http,
-        tests: false,
-        rust: crate::emit::rust::Options { libs, ..Default::default() },
-        ..crate::emit::Options::default()
-    };
-    let doc = super::common::spec("3.2.0", &krate.paths, &serde_json::json!({"schemas": krate.schemas}));
-    let generated =
-        super::common::generate(&doc, &[], &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
-    let api = out.join("src").join("api");
-    crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
-    let manifest = super::common::with_runtime(&manifest, &generated, &opts.rust.libs, &[]);
-    std::fs::write(out.join("Cargo.toml"), manifest).unwrap();
-    super::common::use_local_runtime(&out.join("Cargo.toml"));
-    std::fs::write(out.join("src").join("lib.rs"), krate.test).unwrap();
-    let status = cargo("test", &out).status().expect("cargo runs");
-    assert!(status.success(), "{name} does not build or its test fails");
-}
-
 /// Operations whose parameters, bodies and response headers are library types.
 fn validated_paths() -> serde_json::Value {
     serde_json::json!({
@@ -315,25 +229,46 @@ fn validated_paths() -> serde_json::Value {
     })
 }
 
-/// Parameters and bodies of requests that are library types have their text matched against the format. Responses
-/// are left to the library.
+/// A library type accepts more than its format allows: `jiff` accepts `2024-06-19 08:30:06Z`, `uuid` accepts `{...}`,
+/// `url` accepts a space and `ipnet` accepts `01.2.3.4/8`. Generated code checks the text first, in every place a
+/// field can contain it and in the parameters and bodies of requests. Responses are left to the library. One crate
+/// tests all of it, so it compiles once.
 #[test]
 #[ignore = "compiles generated crates"]
-fn library_types_in_requests_read_only_their_format() {
-    let http =
-        Crate { paths: validated_paths(), schemas: serde_json::json!({}), test: VALIDATED_HTTP_TEST, http: true };
-    let jiff = "jiff = { version = \"1\", features = [\"serde\"] }";
+fn library_types_read_only_their_format() {
+    let out = fresh("validated");
+    let manifest = "[package]\nname = \"validated\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
+                    [dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n\
+                    jiff = { version = \"1\", features = [\"serde\"] }\n\
+                    uuid = { version = \"1\", features = [\"serde\"] }\n\
+                    url = { version = \"2\", features = [\"serde\"] }\n\
+                    ipnet = { version = \"2\", features = [\"serde\"] }\n";
     let libs = crate::settings::FormatLibs { uuid: true, url: true, ipnet: true, jiff: true, ..Default::default() };
-    build_validated("validated-http", jiff, libs, &http);
+    let opts = crate::emit::Options {
+        tests: false,
+        rust: crate::emit::rust::Options { libs, ..Default::default() },
+        ..crate::emit::Options::default()
+    };
+    let mut schemas = validated_schemas();
+    schemas["Shift"] = shift_schema();
+    let doc = super::common::spec("3.2.0", &validated_paths(), &serde_json::json!({"schemas": schemas}));
+    let generated =
+        super::common::generate(&doc, &[], &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
+    let api = out.join("src").join("api");
+    crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
+    let manifest = super::common::with_runtime(manifest, &generated, &opts.rust.libs, &[]);
+    std::fs::write(out.join("Cargo.toml"), manifest).unwrap();
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    let lib = format!("#![deny(warnings)]\npub mod api;\n\n{VALIDATED_TEST}{VALIDATED_HTTP_TEST}{SHIFT_TEST}");
+    std::fs::write(out.join("src").join("lib.rs"), lib).unwrap();
+    let status = cargo("test", &out).status().expect("cargo runs");
+    assert!(status.success(), "the validated crate does not build or its test fails");
 }
 
 /// The test of the generated client and server: a request with text that only the library accepts fails. A response
 /// with it is decoded.
-const VALIDATED_HTTP_TEST: &str = r#"#![deny(warnings)]
-pub mod api;
-
-#[cfg(test)]
-mod tests {
+const VALIDATED_HTTP_TEST: &str = r#"#[cfg(test)]
+mod http {
 use super::api::{self, operations as ops};
 
 const ID: &str = "01234567-89ab-4def-8123-456789abcdef";
