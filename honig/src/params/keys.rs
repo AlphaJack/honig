@@ -110,29 +110,9 @@ impl Serializer for Keys {
     type SerializeStructVariant = Impossible<Vec<(String, serde_json::Value)>, NoObject>;
 
     // Every kind of value but an object: no names.
-    refuse!(
-        Vec<(String, serde_json::Value)>, NoObject, NoObject(None);
-        serialize_bool(bool),
-        serialize_i8(i8),
-        serialize_i16(i16),
-        serialize_i32(i32),
-        serialize_i64(i64),
-        serialize_i128(i128),
-        serialize_u8(u8),
-        serialize_u16(u16),
-        serialize_u32(u32),
-        serialize_u64(u64),
-        serialize_u128(u128),
-        serialize_f32(f32),
-        serialize_f64(f64),
-        serialize_char(char),
-        serialize_str(&str),
-        serialize_bytes(&[u8]),
-        serialize_none(),
-        serialize_unit(),
-        serialize_unit_struct(&'static str),
-        serialize_unit_variant(&'static str, u32, &'static str),
-    );
+    scalar_serializers!(refuse!(Vec<(String, serde_json::Value)>, NoObject, NoObject(None);));
+    empty_serializers!(refuse!(Vec<(String, serde_json::Value)>, NoObject, NoObject(None);));
+    refuse!(Vec<(String, serde_json::Value)>, NoObject, NoObject(None); serialize_f32(v: f32), serialize_f64(v: f64));
 
     fn serialize_some<T: Serialize + ?Sized>(self, v: &T) -> Result<Vec<(String, serde_json::Value)>, NoObject> {
         v.serialize(self)

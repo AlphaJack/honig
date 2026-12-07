@@ -72,7 +72,7 @@ impl serde::ser::Error for NotScalar {
 struct ScalarText;
 
 macro_rules! scalar_text_display {
-    ($($f:ident: $t:ty),*) => {
+    ($($f:ident(v: $t:ty)),* $(,)?) => {
         $(fn $f(self, v: $t) -> Result<Option<String>, NotScalar> { Ok(Some(v.to_string())) })*
     };
 }
@@ -88,11 +88,7 @@ impl Serializer for ScalarText {
     type SerializeStruct = RawText;
     type SerializeStructVariant = serde::ser::Impossible<Option<String>, NotScalar>;
 
-    scalar_text_display!(
-        serialize_bool: bool, serialize_i8: i8, serialize_i16: i16, serialize_i32: i32, serialize_i64: i64,
-        serialize_i128: i128, serialize_u8: u8, serialize_u16: u16, serialize_u32: u32, serialize_u64: u64,
-        serialize_u128: u128, serialize_char: char, serialize_str: &str
-    );
+    scalar_serializers!(scalar_text_display!());
 
     fn serialize_f32(self, v: f32) -> Result<Option<String>, NotScalar> {
         Ok(serde_json::Number::from_f64(f64::from(v)).map(|n| n.to_string()))
