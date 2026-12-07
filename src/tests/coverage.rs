@@ -117,7 +117,7 @@ impl Kinds {
     }
 
     fn list<'a>(v: &'a Value, key: &str) -> impl Iterator<Item = (String, &'a Value)> {
-        v.get(key).and_then(Value::as_array).into_iter().flatten().enumerate().map(|(i, x)| (i.to_string(), x))
+        crate::json::items(v.get(key)).map(|(i, x)| (i.to_string(), x))
     }
 
     /// A `$ref` object is a Reference Object and not the kind that it stands for.

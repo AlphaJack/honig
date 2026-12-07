@@ -283,7 +283,7 @@ impl Doc {
         if let Some(found) = find(s) {
             return Some(found);
         }
-        let mut members = s.get("allOf").and_then(Value::as_array).into_iter().flatten();
+        let mut members = array(s, "allOf");
         if let Some(found) = members.find_map(|m| self.find_on_path(m, find, seen)) {
             return Some(found);
         }

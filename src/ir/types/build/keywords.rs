@@ -863,7 +863,7 @@ pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool
         }
     }
     let nullable = types.iter().any(|t| t == "null")
-        || o.get("enum").and_then(Value::as_array).is_some_and(|e| e.iter().any(Value::is_null))
+        || json::array(o, "enum").any(Value::is_null)
         || o.get("oneOf")
             .or_else(|| o.get("anyOf"))
             .and_then(Value::as_array)

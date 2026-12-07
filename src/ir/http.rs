@@ -685,14 +685,7 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
         security: requirements(security, schemes),
         kind: OpKind::Path,
         operation_id: op.get("operationId").and_then(Value::as_str).map(String::from),
-        tags: op
-            .get("tags")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .map(String::from)
-            .collect(),
+        tags: json::array(op, "tags").filter_map(Value::as_str).map(String::from).collect(),
         servers,
         pointer: site.op_ptr.to_owned(),
     }
