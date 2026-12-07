@@ -1,0 +1,396 @@
+//! Items decoded from a body as its bytes arrive.
+
+use std::pin::Pin;
+use std::task::{Context, Poll, ready};
+use std::time::Duration;
+
+use futures_core::Stream;
+use serde::de::DeserializeOwned;
+
+use super::state::State;
+use super::{Counted, Framing, Reconnected};
+use crate::ClientError;
+use crate::codec::{sse_boundary, sse_comment_only, sse_item, sse_state};
+use crate::source::ByteStream;
+
+/// The longest wait that [`backoff`] grows to. A longer `retry` wins.
+const MAX_BACKOFF: Duration = Duration::from_secs(60);
+/// Failed reconnections that double the wait: 64 times `RETRY` is past [`MAX_BACKOFF`] already.
+const MAX_DOUBLINGS: u32 = 6;
+
+/// Returns the wait before a reconnection. It is the `retry` of the stream doubled for each failed reconnection in a
+/// row. It stops at a minute or at `retry` if that is longer.
+pub(super) fn backoff(retry: Duration, failures: u32) -> Duration {
+    retry.saturating_mul(1 << failures.min(MAX_DOUBLINGS)).min(retry.max(MAX_BACKOFF))
+}
+
+/// The byte order mark that an SSE stream may start with. It is not part of the first event.
+const BOM: &str = "\u{feff}";
+
+/// Decodes the items of a body as its bytes arrive.
+pub(crate) struct Decoder<T> {
+    pub(super) status: Option<u16>,
+    body: ByteStream,
+    /// Bytes received; those before `pos` are records already returned.
+    buf: Vec<u8>,
+    pos: usize,
+    /// Where the search for the next record's end resumes: the bytes from `pos` to here contain none.
+    scanned: usize,
+    done: bool,
+    /// Whether the first bytes were seen (an SSE stream may start with a BOM).
+    started: bool,
+    /// What its framing alone keeps.
+    pub(super) state: State,
+    /// Reads one record as an item: as `T`, or with the text of its library formats checked first.
+    pub(super) item: ReadItem<T>,
+    /// The [`Limits`](super::Limits) of the sequence and what it has seen: `None` without any.
+    pub(super) counted: Option<Box<Counted<T>>>,
+}
+
+/// Reads one record as an item.
+type ReadItem<T> = fn(&Record<'_>) -> Result<T, ClientError>;
+
+/// One record of an arriving body and what decoding it needs.
+pub(crate) struct Record<'a> {
+    status: Option<u16>,
+    framing: Framing,
+    bytes: &'a [u8],
+    /// The text of `bytes` when it was already decoded from UTF-8: an SSE event is, to find its `id` and `retry`.
+    text: Option<&'a str>,
+}
+
+impl<'a> Record<'a> {
+    /// Returns the record of `bytes`.
+    const fn new(status: Option<u16>, framing: Framing, bytes: &'a [u8]) -> Self {
+        Self { status, framing, bytes, text: None }
+    }
+}
+
+/// Returns `record` decoded as `U`: `T`, or `T` decoded through `__private::formats`.
+fn decode<U: DeserializeOwned>(record: &Record<'_>) -> Result<U, ClientError> {
+    let (status, bytes) = (record.status, record.bytes);
+    match record.framing {
+        Framing::JsonLines | Framing::JsonSeq => crate::codec::json_record(status, bytes),
+        Framing::Sse => match record.text {
+            Some(text) => sse_item(status, text),
+            None => sse_item(status, &String::from_utf8_lossy(bytes)),
+        },
+        #[cfg(feature = "base64")]
+        Framing::Multipart => crate::codec::mixed_part_decode(status, bytes),
+    }
+}
+
+/// Decodes a record as `Validated<T, H>`: the text of each library format in `T` is checked before its library parses
+/// it.
+pub(super) fn read_validated<T: DeserializeOwned, H: for<'de> crate::formats::Holds<'de, T>>(
+    record: &Record<'_>,
+) -> Result<T, ClientError> {
+    decode::<crate::formats::Validated<T, H>>(record).map(crate::formats::Validated::into_inner)
+}
+
+impl<T: DeserializeOwned> Decoder<T> {
+    pub(super) fn new(status: Option<u16>, body: ByteStream, state: State) -> Self {
+        Self {
+            status,
+            body,
+            buf: vec![],
+            pos: 0,
+            scanned: 0,
+            done: false,
+            started: false,
+            state,
+            item: decode::<T>,
+            counted: None,
+        }
+    }
+
+    /// Returns the next item checked against the [`Limits`](super::Limits) of the sequence, and the error of an end
+    /// short of them.
+    pub(super) fn poll_limited(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<T, ClientError>>> {
+        let next = ready!(self.poll_item(cx));
+        let status = self.status;
+        let Some(counted) = self.counted.as_mut() else { return Poll::Ready(next) };
+        Poll::Ready(match next {
+            Some(Ok(item)) => Some(counted.admit(status, item)),
+            None => counted.at_end(status).map(Err),
+            other @ Some(Err(_)) => other,
+        })
+    }
+
+    /// Returns the bytes received but not yet returned as items. Also the body still to come.
+    pub(super) fn into_unread(self) -> (Vec<u8>, ByteStream) {
+        let Self { mut buf, pos, state, body, .. } = self;
+        buf.drain(..pos.min(buf.len()));
+        if let State::Lines { frame, at, .. } = state {
+            buf.extend_from_slice(frame.get(at..).unwrap_or_default());
+        }
+        (buf, body)
+    }
+
+    /// Returns the next item or `None` once the body has ended.
+    fn poll_item(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<T, ClientError>>> {
+        if matches!(self.state, State::Lines { .. }) {
+            return self.poll_line(cx);
+        }
+        loop {
+            // A record is decoded where it lies in the buffer. It is never copied out.
+            if let Some(at) = self.take_record() {
+                if let State::Sse(sse) = &mut self.state {
+                    let text = String::from_utf8_lossy(self.buf.get(at.clone()).unwrap_or_default());
+                    let (id, retry) = sse_state(&text);
+                    if let Some(id) = id {
+                        id.clone_into(&mut sse.last_event_id);
+                    }
+                    if let Some(ms) = retry {
+                        sse.retry = Duration::from_millis(ms);
+                    }
+                    if crate::codec::blank_record(text.as_bytes()) || sse_comment_only(&text) {
+                        continue;
+                    }
+                    let record = Record { text: Some(&text), ..self.record(self.buf.get(at).unwrap_or_default()) };
+                    return Poll::Ready(Some((self.item)(&record)));
+                }
+                let record = self.buf.get(at).unwrap_or_default();
+                if self.skips(record) {
+                    continue;
+                }
+                return Poll::Ready(Some((self.item)(&self.record(record))));
+            }
+            if self.done && matches!(self.state, State::Sse(_)) {
+                // An event the body ended inside is dropped: the stream broke off before it was whole.
+                self.pos = self.buf.len();
+                self.scanned = self.pos;
+                match ready!(self.poll_reconnect(cx)) {
+                    None => return Poll::Ready(None),
+                    Some(Ok(())) => continue,
+                    Some(Err(e)) => return Poll::Ready(Some(Err(e))),
+                }
+            }
+            if self.done {
+                let rest = self.pos.min(self.buf.len())..self.buf.len();
+                self.pos = self.buf.len();
+                let record = self.buf.get(rest).unwrap_or_default();
+                if self.skips(record) {
+                    return Poll::Ready(None);
+                }
+                return Poll::Ready(Some((self.item)(&self.record(record))));
+            }
+            match ready!(Pin::new(&mut self.body).poll_next(cx)) {
+                Some(Ok(chunk)) => {
+                    // Returned records are dropped once they are half the buffer: each byte moves at most once.
+                    if self.pos > self.buf.len() / 2 {
+                        self.buf.drain(..self.pos);
+                        self.scanned -= self.pos;
+                        self.pos = 0;
+                    }
+                    self.buf.extend_from_slice(&chunk);
+                }
+                // A stream that reconnects resumes after a break as after its end.
+                Some(Err(_)) if matches!(&self.state, State::Sse(sse) if sse.reconnect.is_some()) => self.done = true,
+                Some(Err(e)) => return Poll::Ready(Some(Err(e))),
+                None => self.done = true,
+            }
+        }
+    }
+
+    /// Sends the request again after the wait. `None` when the stream may not. `Err` when this attempt failed.
+    fn poll_reconnect(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<(), ClientError>>> {
+        let State::Sse(sse) = &mut self.state else { return Poll::Ready(None) };
+        if sse.connecting.is_none() {
+            if sse.max_retries.is_some_and(|max| sse.failures >= max) {
+                sse.reconnect = None;
+            }
+            let Some(again) = sse.reconnect.as_mut() else { return Poll::Ready(None) };
+            let wait = crate::transport::sleep(backoff(sse.retry, sse.failures));
+            let connect = again.connect(&sse.last_event_id);
+            sse.connecting = Some(Box::pin(async move {
+                wait.await;
+                connect.await
+            }));
+        }
+        let Some(connecting) = sse.connecting.as_mut() else { return Poll::Ready(None) };
+        let got = ready!(connecting.as_mut().poll(cx));
+        sse.connecting = None;
+        Poll::Ready(match got {
+            Reconnected::Open(body) => {
+                self.body = body;
+                self.buf.clear();
+                (self.pos, self.scanned, self.done, self.started, sse.failures) = (0, 0, false, false, 0);
+                Some(Ok(()))
+            }
+            Reconnected::Done => {
+                sse.reconnect = None;
+                None
+            }
+            Reconnected::Retry(e) => {
+                sse.failures += 1;
+                Some(Err(e))
+            }
+            Reconnected::Fatal(e) => {
+                sse.reconnect = None;
+                Some(Err(e))
+            }
+        })
+    }
+
+    /// Returns the next item of a line framing. It is decoded where it lies in its frame. A line that spans two frames
+    /// is joined in `buf` first. Nothing else is copied.
+    fn poll_line(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<T, ClientError>>> {
+        let State::Lines { framing, frame, at } = &mut self.state else { return Poll::Ready(None) };
+        let framing = *framing;
+        // A line carries no item when it is blank.
+        let read = |item: ReadItem<T>, status, bytes: &[u8]| {
+            (!crate::codec::blank_record(bytes)).then(|| item(&Record::new(status, framing, bytes)))
+        };
+        loop {
+            let rest = frame.get(*at..).unwrap_or_default();
+            // JSON Lines ends a record at a line break; `json-seq` at the RS that starts the next one (RFC 7464), so a
+            // record may span lines.
+            let separator = if framing == Framing::JsonSeq { crate::codec::RECORD_SEPARATOR } else { b'\n' };
+            if let Some(end) = memchr::memchr(separator, rest) {
+                let line = *at..*at + end;
+                *at += end + 1;
+                if !self.buf.is_empty() {
+                    self.buf.extend_from_slice(frame.get(line.clone()).unwrap_or_default());
+                }
+                let record =
+                    if self.buf.is_empty() { frame.get(line).unwrap_or_default() } else { self.buf.as_slice() };
+                let item = read(self.item, self.status, record);
+                self.buf.clear();
+                match item {
+                    Some(item) => return Poll::Ready(Some(item)),
+                    None => continue,
+                }
+            }
+            self.buf.extend_from_slice(rest);
+            *at = frame.len();
+            if self.done {
+                let item = read(self.item, self.status, &self.buf);
+                self.buf.clear();
+                return Poll::Ready(item);
+            }
+            match ready!(Pin::new(&mut self.body).poll_next(cx)) {
+                Some(Ok(next)) => (*frame, *at) = (next, 0),
+                Some(Err(e)) => return Poll::Ready(Some(Err(e))),
+                None => self.done = true,
+            }
+        }
+    }
+
+    /// Returns a record that carries no item. It is blank or an SSE comment (a heartbeat).
+    fn skips(&self, record: &[u8]) -> bool {
+        #[cfg(feature = "base64")]
+        if let State::Multipart { closed, .. } = self.state {
+            // After the closing delimiter is the epilogue. It carries no part.
+            return closed && record.is_empty();
+        }
+        crate::codec::blank_record(record)
+            || (matches!(self.state, State::Sse(_)) && sse_comment_only(&String::from_utf8_lossy(record)))
+    }
+
+    /// Returns where the next complete SSE event or multipart part lies in the buffer if it contains one. It counts as
+    /// consumed.
+    fn take_record(&mut self) -> Option<std::ops::Range<usize>> {
+        #[cfg(feature = "base64")]
+        if matches!(self.state, State::Multipart { .. }) {
+            return self.take_part();
+        }
+        if matches!(self.state, State::Sse(_)) && !self.started {
+            // The BOM may arrive a byte at a time: decide once it could be whole.
+            if self.buf.len() < BOM.len() && !self.done {
+                return None;
+            }
+            self.started = true;
+            if self.buf.starts_with(BOM.as_bytes()) {
+                self.pos = BOM.len();
+                self.scanned = self.pos;
+            }
+        }
+        let pending = self.buf.get(self.pos..)?;
+        let from = self.scanned - self.pos;
+        let (end, consumed) = match sse_boundary(pending, from, self.done) {
+            Ok(found) => found,
+            Err(stopped) => {
+                self.scanned = self.pos + stopped;
+                return None;
+            }
+        };
+        let record = self.pos..self.pos + end;
+        self.pos += consumed;
+        self.scanned = self.pos;
+        Some(record)
+    }
+
+    /// Returns the record at `bytes` with what decoding it needs.
+    fn record<'a>(&'a self, bytes: &'a [u8]) -> Record<'a> {
+        Record::new(self.status, self.state.framing(), bytes)
+    }
+
+    /// Returns the next whole part with its headers and body between two delimiter lines. The preamble before the first
+    /// delimiter and the epilogue after the closing one are skipped.
+    #[cfg(feature = "base64")]
+    fn take_part(&mut self) -> Option<std::ops::Range<usize>> {
+        let State::Multipart { needle, closed } = &self.state else { return None };
+        if *closed {
+            self.pos = self.buf.len();
+            self.scanned = self.pos;
+            return None;
+        }
+        let needle = needle.as_bytes();
+        let pending = self.buf.get(self.pos..)?;
+        if !self.started {
+            // The first delimiter line. It is at the start or after the preamble.
+            let delimiter = needle.get(2..)?;
+            let at = find(pending, delimiter)?;
+            let eol = find(&pending[at..], b"\n")?;
+            self.pos += at + eol + 1;
+            self.started = true;
+            self.scanned = self.pos;
+            return self.take_part();
+        }
+        // Search the bytes that came since the last miss only, and the end of the ones before that a delimiter may
+        // start in.
+        let from = self.scanned.max(self.pos) - self.pos;
+        let Some(next) = pending.get(from..).and_then(|p| find(p, needle)).map(|at| from + at) else {
+            self.scanned = (self.buf.len() + 1).saturating_sub(needle.len()).max(self.pos);
+            return None;
+        };
+        let after = next + needle.len();
+        let rest = pending.get(after..)?;
+        // The delimiter line must be whole. `--` closes the body. Otherwise a line break opens the next part.
+        if rest.len() < 2 && !self.done {
+            return None;
+        }
+        let record = self.pos..self.pos + next;
+        if rest.starts_with(b"--") {
+            if let State::Multipart { closed, .. } = &mut self.state {
+                *closed = true;
+            }
+            self.pos = self.buf.len();
+        } else {
+            let eol = find(rest, b"\n")?;
+            self.pos += after + eol + 1;
+        }
+        self.scanned = self.pos;
+        Some(record)
+    }
+}
+
+/// Returns where `needle` first starts in `hay`.
+#[cfg(feature = "base64")]
+fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    memchr::memmem::find(hay, needle)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Framing, Record, decode};
+
+    /// An SSE event decodes from the text that `poll_item` already checked for its `id` and `retry`: its bytes are
+    /// not decoded from UTF-8 again.
+    #[test]
+    fn an_event_decodes_from_its_checked_text() {
+        let record = Record { text: Some("data: 2\n"), ..Record::new(None, Framing::Sse, b"data: 1\n") };
+        assert_eq!(decode::<u32>(&record).unwrap(), 2);
+    }
+}
