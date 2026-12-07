@@ -1,123 +1,40 @@
-//! Base64, standard and URL-safe. The `base64` crate does the work. With the `simd` feature `base64-simd` does the
-//! standard alphabet.
+//! Base64, standard and URL-safe. encodify does the work, with SIMD where the CPU has it.
 
-use ::base64::Engine as _;
-use ::base64::alphabet;
-use ::base64::engine::GeneralPurpose;
-use ::base64::engine::general_purpose::NO_PAD;
+use encodify::base64::{self as engine, Base64, Padding};
 
-#[cfg(feature = "simd")]
-mod standard {
-    /// Returns standard base64 with padding.
-    pub(super) fn encode(input: &[u8]) -> String {
-        base64_simd::STANDARD.encode_to_string(input)
-    }
+/// Writes padding and decodes text with or without it.
+const STANDARD: Base64 = engine::STANDARD.with_padding(Padding::Optional);
 
-    /// Appends the bytes of `text` with or without padding to `out`. `None` on an invalid character.
-    pub(super) fn decode_append(text: &[u8], out: &mut Vec<u8>) -> Option<()> {
-        let (unpadded, _) = text.split_at(text.iter().rposition(|c| *c != b'=').map_or(0, |last| last + 1));
-        base64_simd::STANDARD_NO_PAD.decode_append(unpadded, out).ok()
-    }
-}
-
-#[cfg(not(feature = "simd"))]
-mod standard {
-    use ::base64::Engine as _;
-    use ::base64::alphabet;
-    use ::base64::engine::GeneralPurpose;
-    use ::base64::engine::general_purpose::PAD_INDIFFERENT;
-
-    /// Writes padding and decodes text with or without it. The bits a last character carries past the data are ignored,
-    /// as RFC 4648 section 3.5 allows a decoder.
-    const ENGINE: GeneralPurpose =
-        GeneralPurpose::new(&alphabet::STANDARD, PAD_INDIFFERENT.with_decode_allow_trailing_bits(true));
-
-    /// Returns standard base64 with padding.
-    pub(super) fn encode(input: &[u8]) -> String {
-        ENGINE.encode(input)
-    }
-
-    /// Appends the bytes of `text` with or without padding to `out`. `None` on an invalid character.
-    pub(super) fn decode_append(text: &[u8], out: &mut Vec<u8>) -> Option<()> {
-        ENGINE.decode_vec(text, out).ok()
-    }
-}
-
-/// PKCE sends 32 bytes. SIMD gains nothing there.
-const URL_SAFE: GeneralPurpose = GeneralPurpose::new(&alphabet::URL_SAFE, NO_PAD);
+/// Writes no padding and decodes text with or without it.
+const URL_SAFE: Base64 = engine::URL_SAFE.with_padding(Padding::Optional);
 
 /// Returns standard base64 with padding.
 pub fn base64(input: &[u8]) -> String {
-    standard::encode(input)
+    STANDARD.encode(input)
 }
 
-/// Decodes standard base64 with or without padding. `None` on an invalid character.
+/// Decodes standard base64 with or without padding. `None` on an invalid character or on bits a last character
+/// carries past the data.
 pub fn unbase64(input: &str) -> Option<Vec<u8>> {
-    let mut out = vec![];
-    standard::decode_append(input.as_bytes(), &mut out).map(|()| out)
-}
-
-/// Four characters make one group of three bytes.
-#[cfg(feature = "multipart")]
-const GROUP_CHARS: usize = 4;
-#[cfg(feature = "multipart")]
-const GROUP_BYTES: usize = 3;
-
-/// Decodes base64 given in pieces, as if they were one text. Each piece is decoded where it is while the pieces end on
-/// whole groups. A MIME line of 76 does. A group that spans two pieces has the rest joined first.
-#[cfg(feature = "multipart")]
-fn decode_pieces<'a>(pieces: impl Iterator<Item = &'a [u8]>, capacity: usize) -> Option<Vec<u8>> {
-    let mut out = Vec::with_capacity(capacity);
-    let mut pieces = pieces.peekable();
-    while let Some(piece) = pieces.next() {
-        if !piece.len().is_multiple_of(GROUP_CHARS) && pieces.peek().is_some() {
-            let mut rest = piece.to_vec();
-            for p in pieces {
-                rest.extend_from_slice(p);
-            }
-            standard::decode_append(&rest, &mut out)?;
-            break;
-        }
-        standard::decode_append(piece, &mut out)?;
-    }
-    Some(out)
+    STANDARD.decode(input).ok()
 }
 
 /// Decodes base64 that MIME broke into lines (RFC 2045 section 6.8). Whitespace anywhere is skipped. `None` on any
 /// other character that is not base64.
 #[cfg(feature = "multipart")]
 pub(crate) fn unbase64_mime(text: &[u8]) -> Option<Vec<u8>> {
-    let capacity = text.len() / GROUP_CHARS * GROUP_BYTES;
-    // Line breaks are found with `memchr`. A space or a tab inside a line is not base64, so such a text goes again
-    // split at every kind of whitespace.
-    decode_pieces(lines(text), capacity)
-        .or_else(|| decode_pieces(text.split(u8::is_ascii_whitespace).filter(|p| !p.is_empty()), capacity))
+    engine::MIME.decode(text).ok()
 }
 
-/// Returns the non-empty pieces of `text` between `\r` and `\n`.
-#[cfg(feature = "multipart")]
-fn lines(text: &[u8]) -> impl Iterator<Item = &[u8]> {
-    let mut rest = text;
-    std::iter::from_fn(move || {
-        loop {
-            if rest.is_empty() {
-                return None;
-            }
-            let end = memchr::memchr2(b'\r', b'\n', rest).unwrap_or(rest.len());
-            let (line, after) = rest.split_at(end);
-            rest = after.get(1..).unwrap_or_default();
-            if !line.is_empty() {
-                return Some(line);
-            }
-        }
-    })
-}
-
-/// Returns URL-safe base64 without padding (RFC 4648 section 5) for PKCE.
+/// Returns URL-safe base64 without padding (RFC 4648 section 5) for PKCE and `base64url`.
 pub(crate) fn base64url(bytes: &[u8]) -> String {
-    URL_SAFE.encode(bytes)
+    engine::URL_SAFE_NO_PAD.encode(bytes)
 }
 
+/// Decodes URL-safe base64 with or without padding. `None` on a character of the standard alphabet.
+pub(crate) fn unbase64url(text: &str) -> Option<Vec<u8>> {
+    URL_SAFE.decode(text).ok()
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,10 +72,10 @@ mod tests {
         assert_eq!(unbase64("aGVs=bG8="), None);
     }
 
-    #[cfg(not(feature = "simd"))]
+    /// RFC 4648 section 3.5 lets a decoder refuse them. `aGVsbG8=` is the only text for `hello`.
     #[test]
-    fn bits_left_over_in_the_last_character_are_ignored() {
-        assert_eq!(unbase64("aGVsbG9="), Some(b"hello".to_vec()));
+    fn bits_left_over_in_the_last_character_are_refused() {
+        assert_eq!(unbase64("aGVsbG9="), None);
     }
 
     #[test]
