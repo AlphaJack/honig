@@ -8,8 +8,8 @@ use serde_json::Value;
 use super::cycles::break_cycles;
 use super::rewrite::conditional_union;
 use super::{
-    Branch, Checked, Constraints, Evaluated, EvaluatedItems, Format, JsonKind, Kind, Leftover, Rest, Ty, TypeDef,
-    TypeId, TypeSpace, UnionMode, XmlHint,
+    Branch, Checked, Constraints, Evaluated, EvaluatedItems, Format, Int, JsonKind, Kind, Leaf, Leftover, Rest, Ty,
+    TypeDef, TypeId, TypeSpace, UnionMode, XmlHint,
 };
 use crate::diag::Diagnostics;
 use crate::ir::names::{Name, Reserved, unique, unique_sorted};
@@ -261,7 +261,8 @@ impl<'a> Builder<'a> {
             None => Kind::Alias(self.ty(schema, ptr, &name)),
         };
         // An alias of itself (`A: {$ref: A}`) is meaningless: make it Any.
-        let kind = if matches!(kind, Kind::Alias(Ty::Named(t)) if t == id) { Kind::Alias(Ty::Any) } else { kind };
+        let kind =
+            if matches!(kind, Kind::Alias(Ty::Named(t)) if t == id) { Kind::Alias(Ty::Leaf(Leaf::Any)) } else { kind };
         self.defs[id.0].doc = doc;
         self.defs[id.0].kind = kind;
         self.defs[id.0].own = self.constraints_at_ptr(schema, ptr);
@@ -921,7 +922,7 @@ impl<'a> Builder<'a> {
 
     /// Returns the type expression for a schema at `ptr`. `hint` gives the name of any inline type.
     pub(crate) fn ty(&mut self, s: &Value, ptr: &str, hint: &Name) -> Ty {
-        let Some(o) = s.as_object() else { return Ty::Any };
+        let Some(o) = s.as_object() else { return Ty::Leaf(Leaf::Any) };
         if self.depth > MAX_TYPE_DEPTH {
             // Its type accepts `null` too: the reserved type is the whole schema.
             if let Some(id) = self.by_ptr.get(ptr) {
@@ -939,7 +940,7 @@ impl<'a> Builder<'a> {
     }
 
     fn ty_non_null(&mut self, s: &Value, ptr: &str, hint: &Name) -> Ty {
-        let Some(o) = s.as_object() else { return Ty::Any };
+        let Some(o) = s.as_object() else { return Ty::Leaf(Leaf::Any) };
         if let Some(r) = o.get("$ref").and_then(Value::as_str) {
             if has_ref_only(o) {
                 return self.ty_ref(r, ptr);
@@ -967,7 +968,7 @@ impl<'a> Builder<'a> {
             // Bookended by more than one resource and not bound by a generic: it resolves in the dynamic scope,
             // somewhere a type cannot know. The run-time check judges the value.
             if self.dynamic_ref_varies(r) {
-                return Ty::Any;
+                return Ty::Leaf(Leaf::Any);
             }
             return self.ty_ref(r, ptr);
         }
@@ -1031,20 +1032,9 @@ impl<'a> Builder<'a> {
         }
         matches!(
             t,
-            Ty::Bool
-                | Ty::I8
-                | Ty::I16
-                | Ty::I32
-                | Ty::I64
-                | Ty::U8
-                | Ty::U16
-                | Ty::U32
-                | Ty::U64
-                | Ty::F32
-                | Ty::F64
-                | Ty::Decimal
-                | Ty::Decimal128
-                | Ty::String
+            Ty::Leaf(
+                Leaf::Bool | Leaf::Int(_) | Leaf::F32 | Leaf::F64 | Leaf::Decimal | Leaf::Decimal128 | Leaf::String
+            )
         )
     }
 
@@ -1097,7 +1087,7 @@ impl<'a> Builder<'a> {
                     None => Ty::Vec(Box::new(item)),
                 }
             }
-            _ => Ty::Vec(Box::new(Ty::Any)),
+            _ => Ty::Vec(Box::new(Ty::Leaf(Leaf::Any))),
         }
     }
 
@@ -1107,20 +1097,20 @@ impl<'a> Builder<'a> {
         // Values of several kinds and no type for them all, such as `enum: [6, "foo", []]`: the first kind would refuse
         // the others. The run-time check judges the value (`untyped_values`).
         if types.iter().filter(|t| *t != "null").count() > 1 {
-            return Ty::Any;
+            return Ty::Leaf(Leaf::Any);
         }
         // `null` beside another type makes that type nullable. Alone it is the type: `type: null` allows only `null`.
         let t = types.iter().find(|t| *t != "null").or_else(|| types.first()).map(String::as_str);
         let format = o.get("format").and_then(Value::as_str).unwrap_or("");
         match t {
-            Some("boolean") => Ty::Bool,
-            Some("integer") => int_format(format).unwrap_or(Ty::I64),
+            Some("boolean") => Ty::Leaf(Leaf::Bool),
+            Some("integer") => int_format(format).unwrap_or(Ty::Leaf(Leaf::Int(Int::I64))),
             // The registry lists the integer formats for `number` too.
-            Some("number") if format == "float" => Ty::F32,
+            Some("number") if format == "float" => Ty::Leaf(Leaf::F32),
             // "A fixed point decimal number of unspecified precision and range". Its digits and never an f64.
-            Some("number") if format == "decimal" => Ty::Decimal,
-            Some("number") if format == "decimal128" => Ty::Decimal128,
-            Some("number") => int_format(format).unwrap_or(Ty::F64),
+            Some("number") if format == "decimal" => Ty::Leaf(Leaf::Decimal),
+            Some("number") if format == "decimal128" => Ty::Leaf(Leaf::Decimal128),
+            Some("number") => int_format(format).unwrap_or(Ty::Leaf(Leaf::F64)),
             // 3.0 `format: byte` is base64 like 3.1 `contentEncoding: base64`; 3.1 writes 3.0's `format: binary`
             // as a `contentMediaType` that is not text.
             Some("string")
@@ -1129,16 +1119,16 @@ impl<'a> Builder<'a> {
                     || o.get("contentEncoding").and_then(Value::as_str) == Some("base64")
                     || o.get("contentMediaType").and_then(Value::as_str).is_some_and(binary_media) =>
             {
-                Ty::Binary
+                Ty::Leaf(Leaf::Binary)
             }
             Some("string") if o.get("contentEncoding").and_then(Value::as_str) == Some("base64url") => {
-                Ty::Format(Format::Base64Url)
+                Ty::Leaf(Leaf::Format(Format::Base64Url))
             }
             Some("string") => match string_format(format) {
-                Some(f) => Ty::Format(f),
-                None => Ty::String,
+                Some(f) => Ty::Leaf(Leaf::Format(f)),
+                None => Ty::Leaf(Leaf::String),
             },
-            Some("null") => Ty::Unit,
+            Some("null") => Ty::Leaf(Leaf::Unit),
             Some("array") => self.array(o, ptr, hint),
             Some("object") | None => {
                 if let Some(c) = o.get("const") {
@@ -1164,19 +1154,19 @@ impl<'a> Builder<'a> {
                         || o.contains_key("properties")
                         || o.contains_key("additionalProperties") =>
                     {
-                        Ty::Map(Box::new(Ty::Any))
+                        Ty::Map(Box::new(Ty::Leaf(Leaf::Any)))
                     }
-                    _ => Ty::Any,
+                    _ => Ty::Leaf(Leaf::Any),
                 }
             }
-            Some(_) => Ty::Any,
+            Some(_) => Ty::Leaf(Leaf::Any),
         }
     }
 
     fn ty_ref(&mut self, r: &str, at: &str) -> Ty {
         let Some(target) = self.doc.local_pointer(r) else {
             self.diags.error(at, format!("`{r}` does not resolve"));
-            return Ty::Any;
+            return Ty::Leaf(Leaf::Any);
         };
         if let Some(id) = self.by_ptr.get(&target).copied() {
             // A named type that also accepts `null` (`type: [string, "null"]` or `null` among its `enum` values) is
@@ -1194,7 +1184,7 @@ impl<'a> Builder<'a> {
                 at,
                 format!("`{r}` refers back to itself outside `components/schemas`: its value is not checked"),
             );
-            return Ty::Any;
+            return Ty::Leaf(Leaf::Any);
         }
         let schema = pointer(&self.doc.root, &target).cloned().unwrap_or(Value::Bool(true));
         let hint = target.rsplit('/').next().map(json::unescape_token).unwrap_or_default();
@@ -1244,7 +1234,7 @@ impl<'a> Builder<'a> {
         }
         for d in &mut self.defs {
             if matches!(d.kind, Kind::Pending) {
-                d.kind = Kind::Alias(Ty::Any);
+                d.kind = Kind::Alias(Ty::Leaf(Leaf::Any));
             }
         }
         by_kind_when_known(&mut self.defs);

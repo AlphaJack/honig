@@ -6,6 +6,7 @@
 use super::common;
 
 use crate::emit::Options;
+use crate::ir::types::{Int, Leaf, Ty};
 use serde_json::{Value, json};
 
 /// The options of a crate with a client and no server and no tests.
@@ -996,7 +997,7 @@ fn a_text_plain_response_header_keeps_its_schema() {
     );
     let headers = &api.http.operations[0].responses[0].headers;
     let count = headers.iter().find(|h| h.wire == "X-Count").expect("X-Count");
-    assert_eq!(count.ty, crate::ir::types::Ty::I64, "not untyped JSON");
+    assert_eq!(count.ty, Ty::Leaf(Leaf::Int(Int::I64)), "not untyped JSON");
     assert!(!count.json, "text/plain carries the value's own text");
     assert!(headers.iter().find(|h| h.wire == "X-Meta").expect("X-Meta").json);
 }
@@ -1023,11 +1024,11 @@ fn a_content_entry_may_reference_a_reusable_media_type() {
     );
     assert!(w.iter().all(|m| !m.contains("does not resolve")), "{w:#?}");
     let p = &api.http.operations[0].params[0];
-    let crate::ir::types::Ty::Option(named) = &p.ty else { panic!("optional: {:?}", p.ty) };
-    let crate::ir::types::Ty::Named(id) = named.as_ref() else { panic!("a checked type: {named:?}") };
+    let Ty::Option(named) = &p.ty else { panic!("optional: {:?}", p.ty) };
+    let Ty::Named(id) = named.as_ref() else { panic!("a checked type: {named:?}") };
     let crate::ir::types::Kind::Checked(c) = &api.types.get(*id).kind else { panic!("checked") };
-    assert_eq!((&c.base, c.constraints.max_length), (&crate::ir::types::Ty::String, Some(4)));
-    assert_eq!(api.http.operations[0].responses[0].headers[0].ty, crate::ir::types::Ty::I64);
+    assert_eq!((&c.base, c.constraints.max_length), (&Ty::Leaf(Leaf::String), Some(4)));
+    assert_eq!(api.http.operations[0].responses[0].headers[0].ty, Ty::Leaf(Leaf::Int(Int::I64)));
 }
 
 #[test]

@@ -6,7 +6,7 @@ use quote::{ToTokens, format_ident, quote};
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::{Space, WORD};
 use crate::ir::names::Name;
-use crate::ir::types::{Format, Ty, TypeId};
+use crate::ir::types::{Format, Int, Leaf, Ty, TypeId};
 use crate::settings::FormatLibs;
 
 /// Returns a Rust string literal with every special character escaped.
@@ -89,7 +89,7 @@ pub(crate) fn doc_opt(d: Option<&str>) -> TokenStream {
 /// Does an argument of type `t` accept `impl Into<..>`? Only where every conversion is lossless and a literal
 /// still infers: an integer literal falls back to `i32`, which converts into `i32` and `i64` only.
 pub(crate) fn converts(space: &Space<'_>, t: &Ty) -> bool {
-    matches!(space.types.unalias(t), Ty::String | Ty::I32 | Ty::I64 | Ty::F64 | Ty::Binary)
+    matches!(space.types.unalias(t), Ty::Leaf(Leaf::String | Leaf::Int(Int::I32 | Int::I64) | Leaf::F64 | Leaf::Binary))
 }
 
 /// Returns the Rust type of `ty`. Named types get `types::` when `qualify` is set.
@@ -105,25 +105,25 @@ pub(crate) fn ty(space: &Space<'_>, t: &Ty, qualify: bool) -> TokenStream {
 fn ty_with(space: &Space<'_>, t: &Ty, named: &dyn Fn(TypeId) -> TokenStream) -> TokenStream {
     let inner = |x: &Ty| ty_with(space, x, named);
     match t {
-        Ty::Bool => quote!(bool),
-        Ty::I8 => quote!(i8),
-        Ty::I16 => quote!(i16),
-        Ty::I32 => quote!(i32),
-        Ty::I64 => quote!(i64),
-        Ty::U8 => quote!(u8),
-        Ty::U16 => quote!(u16),
-        Ty::U32 => quote!(u32),
-        Ty::U64 => quote!(u64),
-        Ty::F32 => quote!(f32),
-        Ty::F64 => quote!(f64),
-        Ty::Decimal => quote!(::honig::Decimal),
-        Ty::Decimal128 => quote!(::honig::Decimal128),
-        Ty::String => quote!(String),
-        Ty::Bytes => quote!(Vec<u8>),
-        Ty::Binary => quote!(::honig::Binary),
-        Ty::Format(f) => format_ty(space.libs, *f),
-        Ty::Any => quote!(serde_json::Value),
-        Ty::Unit => quote!(()),
+        Ty::Leaf(Leaf::Bool) => quote!(bool),
+        Ty::Leaf(Leaf::Int(Int::I8)) => quote!(i8),
+        Ty::Leaf(Leaf::Int(Int::I16)) => quote!(i16),
+        Ty::Leaf(Leaf::Int(Int::I32)) => quote!(i32),
+        Ty::Leaf(Leaf::Int(Int::I64)) => quote!(i64),
+        Ty::Leaf(Leaf::Int(Int::U8)) => quote!(u8),
+        Ty::Leaf(Leaf::Int(Int::U16)) => quote!(u16),
+        Ty::Leaf(Leaf::Int(Int::U32)) => quote!(u32),
+        Ty::Leaf(Leaf::Int(Int::U64)) => quote!(u64),
+        Ty::Leaf(Leaf::F32) => quote!(f32),
+        Ty::Leaf(Leaf::F64) => quote!(f64),
+        Ty::Leaf(Leaf::Decimal) => quote!(::honig::Decimal),
+        Ty::Leaf(Leaf::Decimal128) => quote!(::honig::Decimal128),
+        Ty::Leaf(Leaf::String) => quote!(String),
+        Ty::Leaf(Leaf::Bytes) => quote!(Vec<u8>),
+        Ty::Leaf(Leaf::Binary) => quote!(::honig::Binary),
+        Ty::Leaf(Leaf::Format(f)) => format_ty(space.libs, *f),
+        Ty::Leaf(Leaf::Any) => quote!(serde_json::Value),
+        Ty::Leaf(Leaf::Unit) => quote!(()),
         Ty::Named(id) => named(*id),
         Ty::Vec(x) => {
             let x = inner(x);
@@ -271,7 +271,7 @@ fn validated_format(libs: &FormatLibs, f: Format) -> Option<Ident> {
 pub(crate) fn holds(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
     let c = quote!(::honig::__private::formats);
     match space.types.unalias(t) {
-        Ty::Format(f) => validated_format(space.libs, *f).map(|m| quote!(#c::Text<#c::format::#m>)),
+        Ty::Leaf(Leaf::Format(f)) => validated_format(space.libs, *f).map(|m| quote!(#c::Text<#c::format::#m>)),
         Ty::Vec(x) => holds(space, x).map(|h| quote!(#c::Many<#h>)),
         Ty::Array(x, n) => {
             let n = Literal::usize_unsuffixed(*n);
@@ -287,24 +287,7 @@ pub(crate) fn holds(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
                 quote!((#(#each,)*))
             })
         }
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Decimal
-        | Ty::Decimal128
-        | Ty::String
-        | Ty::Bytes
-        | Ty::Binary
-        | Ty::Any
-        | Ty::Unit => None,
+        Ty::Leaf(_) => None,
         // A type of yours with limits decodes from JSON that they check first.
         Ty::Named(id) => {
             let def = space.types.get(*id);
@@ -320,10 +303,14 @@ pub(crate) fn holds(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
 pub(crate) fn mentions(t: &Ty) -> (bool, bool) {
     let runtime = matches!(
         t,
-        Ty::Binary
-            | Ty::Decimal
-            | Ty::Decimal128
-            | Ty::Format(Format::Base64Url | Format::Email | Format::IdnEmail | Format::Hostname | Format::IdnHostname)
+        Ty::Leaf(
+            Leaf::Binary
+                | Leaf::Decimal
+                | Leaf::Decimal128
+                | Leaf::Format(
+                    Format::Base64Url | Format::Email | Format::IdnEmail | Format::Hostname | Format::IdnHostname
+                )
+        )
     );
     t.children().iter().map(mentions).fold((matches!(t, Ty::Named(_)), runtime), |a, b| (a.0 || b.0, a.1 || b.1))
 }
@@ -976,12 +963,12 @@ mod tests {
     /// A type refers to a generated type or a runtime one when anything it contains does.
     #[test]
     fn a_type_mentions_what_it_holds() {
-        use crate::ir::types::{Ty, TypeId};
+        use crate::ir::types::{Leaf, Ty, TypeId};
         let named = Ty::Named(TypeId(0));
         assert_eq!(super::mentions(&Ty::Vec(Box::new(named.clone()))), (true, false));
-        assert_eq!(super::mentions(&Ty::Vec(Box::new(Ty::Binary))), (false, true));
-        assert_eq!(super::mentions(&Ty::Tuple(vec![named, Ty::Binary])), (true, true));
-        assert_eq!(super::mentions(&Ty::Vec(Box::new(Ty::String))), (false, false));
+        assert_eq!(super::mentions(&Ty::Vec(Box::new(Ty::Leaf(Leaf::Binary)))), (false, true));
+        assert_eq!(super::mentions(&Ty::Tuple(vec![named, Ty::Leaf(Leaf::Binary)])), (true, true));
+        assert_eq!(super::mentions(&Ty::Vec(Box::new(Ty::Leaf(Leaf::String)))), (false, false));
     }
 
     /// The words of the description stay as it wrote them, `snake_case` and `CamelCase` too. Only what rustdoc would

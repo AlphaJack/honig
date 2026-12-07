@@ -7,7 +7,7 @@ use super::super::syntax::{ident, lit, ty};
 
 use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
-use crate::ir::types::{Checked, Field, Kind, Struct, Ty};
+use crate::ir::types::{Checked, Field, Int, Kind, Leaf, Struct, Ty};
 
 /// Returns the literal `v` as an expression of type `t` (`qualify`: `types::` paths)
 /// if it fits. That is scalars and string/integer enums through aliases. A default that its schema refuses never gets
@@ -21,49 +21,49 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
     use proc_macro2::Literal;
     let t = space.types.unalias(t);
     Some(match (t, v) {
-        (Ty::String, serde_json::Value::String(x)) if x.is_empty() => quote!(String::new()),
-        (Ty::String, serde_json::Value::String(x)) => {
+        (Ty::Leaf(Leaf::String), serde_json::Value::String(x)) if x.is_empty() => quote!(String::new()),
+        (Ty::Leaf(Leaf::String), serde_json::Value::String(x)) => {
             let x = lit(x);
             quote!(#x.to_owned())
         }
-        (Ty::Bool, serde_json::Value::Bool(b)) => quote!(#b),
-        (Ty::I8, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::Bool), serde_json::Value::Bool(b)) => quote!(#b),
+        (Ty::Leaf(Leaf::Int(Int::I8)), serde_json::Value::Number(n)) => {
             let l = Literal::i8_suffixed(i8::try_from(n.as_i64()?).ok()?);
             quote!(#l)
         }
-        (Ty::I16, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::Int(Int::I16)), serde_json::Value::Number(n)) => {
             let l = Literal::i16_suffixed(i16::try_from(n.as_i64()?).ok()?);
             quote!(#l)
         }
-        (Ty::I32, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::Int(Int::I32)), serde_json::Value::Number(n)) => {
             let l = Literal::i32_suffixed(i32::try_from(n.as_i64()?).ok()?);
             quote!(#l)
         }
-        (Ty::I64, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::Int(Int::I64)), serde_json::Value::Number(n)) => {
             let l = Literal::i64_suffixed(n.as_i64()?);
             quote!(#l)
         }
-        (Ty::U8, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::Int(Int::U8)), serde_json::Value::Number(n)) => {
             let l = Literal::u8_suffixed(u8::try_from(n.as_u64()?).ok()?);
             quote!(#l)
         }
-        (Ty::U16, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::Int(Int::U16)), serde_json::Value::Number(n)) => {
             let l = Literal::u16_suffixed(u16::try_from(n.as_u64()?).ok()?);
             quote!(#l)
         }
-        (Ty::U32, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::Int(Int::U32)), serde_json::Value::Number(n)) => {
             let l = Literal::u32_suffixed(u32::try_from(n.as_u64()?).ok()?);
             quote!(#l)
         }
-        (Ty::U64, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::Int(Int::U64)), serde_json::Value::Number(n)) => {
             let l = Literal::u64_suffixed(n.as_u64()?);
             quote!(#l)
         }
-        (Ty::F64, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::F64), serde_json::Value::Number(n)) => {
             let l = Literal::f64_suffixed(n.as_f64()?);
             quote!(#l)
         }
-        (Ty::F32, serde_json::Value::Number(n)) => {
+        (Ty::Leaf(Leaf::F32), serde_json::Value::Number(n)) => {
             #[expect(clippy::cast_possible_truncation, reason = "an f32 field's default is written as f32")]
             let l = Literal::f32_suffixed(n.as_f64()? as f32);
             quote!(#l)
@@ -101,7 +101,9 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
 pub(super) fn length_only(c: &Checked) -> bool {
     let mut rest = c.constraints.clone();
     let (min, max) = (rest.min_length.take(), rest.max_length.take());
-    c.base == Ty::String && rest == crate::ir::types::Constraints::default() && (min.is_some() || max.is_some())
+    c.base == Ty::Leaf(Leaf::String)
+        && rest == crate::ir::types::Constraints::default()
+        && (min.is_some() || max.is_some())
 }
 
 /// Returns the default of an enum: the variant of a listed value. So a `const fn` can set it. A value the enum does not
@@ -142,7 +144,7 @@ fn decoded_default(f: &Field) -> bool {
 pub(super) fn const_default(space: &Space<'_>, f: &Field) -> bool {
     let t = space.types.unalias(&f.ty);
     let t = if let Ty::Option(inner) = t { space.types.unalias(inner) } else { t };
-    !matches!(t, Ty::String | Ty::Named(_)) && !decoded_default(f)
+    !matches!(t, Ty::Leaf(Leaf::String) | Ty::Named(_)) && !decoded_default(f)
 }
 
 /// Does `s` take no required argument? Then it has a `Default`. With one it has none: `..Default::default()` would

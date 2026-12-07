@@ -12,7 +12,7 @@ use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::Name;
-use crate::ir::types::{Access, Checked, Field, Format, Kind, Struct, Ty, TypeDef, TypeId};
+use crate::ir::types::{Access, Checked, Field, Format, Kind, Leaf, Struct, Ty, TypeDef, TypeId};
 
 pub(crate) mod access;
 mod defaults;
@@ -329,16 +329,11 @@ impl Base {
     /// Returns how the checked type `c` is written.
     const fn of(c: &Checked) -> Self {
         match &c.base {
-            Ty::String => Self::Str,
-            Ty::F32 | Ty::F64 => Self::Float,
-            Ty::Decimal | Ty::Decimal128 => Self::Decimal,
-            Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 => Self::Int,
-            Ty::Bool
-            | Ty::Bytes
-            | Ty::Binary
-            | Ty::Format(_)
-            | Ty::Any
-            | Ty::Unit
+            Ty::Leaf(Leaf::String) => Self::Str,
+            Ty::Leaf(Leaf::F32 | Leaf::F64) => Self::Float,
+            Ty::Leaf(Leaf::Decimal | Leaf::Decimal128) => Self::Decimal,
+            Ty::Leaf(Leaf::Int(_)) => Self::Int,
+            Ty::Leaf(_)
             | Ty::Named(_)
             | Ty::Vec(_)
             | Ty::Array(..)
@@ -869,29 +864,12 @@ fn holds_checked(space: &Space<'_>, t: &Ty) -> bool {
             | Kind::Const(_)
             | Kind::Pending => false,
         },
-        Ty::Format(f) => {
+        Ty::Leaf(Leaf::Format(f)) => {
             super::syntax::untyped(space.libs, *f)
                 || (!space.libs.named.contains_key(f)
                     && matches!(f, Format::Email | Format::IdnEmail | Format::Hostname | Format::IdnHostname))
         }
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::Decimal
-        | Ty::Decimal128
-        | Ty::String
-        | Ty::Bytes
-        | Ty::Binary
-        | Ty::Any
-        | Ty::Unit => false,
+        Ty::Leaf(_) => false,
         Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) | Ty::Option(_) | Ty::Indirect(_) => {
             t.children().iter().any(|c| holds_checked(space, c))
         }
@@ -920,27 +898,8 @@ pub(crate) fn parses(space: &Space<'_>, t: &Ty) -> bool {
     match space.types.unalias(t) {
         Ty::Option(x) | Ty::Indirect(x) => parses(space, x),
         Ty::Named(id) => matches!(space.types.get(*id).kind, Kind::Checked(_)),
-        Ty::Format(_) | Ty::Decimal | Ty::Decimal128 => true,
-        Ty::Bool
-        | Ty::I8
-        | Ty::I16
-        | Ty::I32
-        | Ty::I64
-        | Ty::U8
-        | Ty::U16
-        | Ty::U32
-        | Ty::U64
-        | Ty::F32
-        | Ty::F64
-        | Ty::String
-        | Ty::Bytes
-        | Ty::Binary
-        | Ty::Any
-        | Ty::Unit
-        | Ty::Vec(_)
-        | Ty::Array(..)
-        | Ty::Map(_)
-        | Ty::Tuple(_) => false,
+        Ty::Leaf(Leaf::Format(_) | Leaf::Decimal | Leaf::Decimal128) => true,
+        Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Map(_) | Ty::Tuple(_) => false,
     }
 }
 
@@ -1185,7 +1144,7 @@ fn checked_type(
             (checks, quote!(Copy, PartialOrd,), None)
         }
         Base::Decimal => {
-            let limits = c.constraints.decimal128 && c.base == Ty::Decimal;
+            let limits = c.constraints.decimal128 && c.base == Ty::Leaf(Leaf::Decimal);
             let checks = super::checks::decimal_checks(&c.constraints, &quote!(&value), &path, limits);
             (checks, quote!(Eq, Hash,), None)
         }

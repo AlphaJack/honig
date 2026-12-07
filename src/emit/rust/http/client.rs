@@ -24,7 +24,7 @@ use crate::ir::Api;
 use crate::ir::http::{Location, Operation, Param, Resp, ResponseHeader, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::security::SchemeKind;
-use crate::ir::types::{JsonKind, Ty};
+use crate::ir::types::{JsonKind, Leaf, Ty};
 
 /// Returns whether `Client` keeps `Credentials`: the operations use them and the setters write them.
 pub(crate) fn keeps_credentials(api: &Api) -> bool {
@@ -459,7 +459,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
 fn query_param(space: &Space<'_>, p: &Param, in_ops: bool) -> TokenStream {
     let (wire, v, e) = (lit(&p.wire), value_expr(p), param_enc(p));
     let encode = quote!(::honig::__private::encode_query(&mut query, #wire, &#v, #e)?;);
-    let float = matches!(space.types.unalias(&p.ty), Ty::F32 | Ty::F64);
+    let float = matches!(space.types.unalias(&p.ty), Ty::Leaf(Leaf::F32 | Leaf::F64));
     spec_default(space, p).map_or_else(
         || encode.clone(),
         |d| {

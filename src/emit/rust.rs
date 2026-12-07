@@ -24,6 +24,7 @@ use quote::quote;
 
 use crate::error::Error;
 use crate::ir::Api;
+use crate::ir::types::{Kind, Leaf, Ty};
 use space::Space;
 
 /// Version of Honig the generated code needs: always the generator's own.
@@ -117,7 +118,7 @@ pub(crate) struct Trees {
 /// list: then every one stays.
 fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
     use crate::ir::http::OpKind;
-    use crate::ir::types::{Kind, TypeId};
+    use crate::ir::types::TypeId;
     let names = opts.operations.as_deref()?;
     let keeps = |op: &crate::ir::http::Operation| http::listed(names, op);
     let mut api = api.clone();
@@ -227,7 +228,7 @@ fn refs_in(value: &serde_json::Value, out: &mut Vec<String>) {
 pub(crate) fn counts(api: &Api, opts: &super::Options) -> (usize, usize) {
     let kept = kept(api, opts);
     let api = kept.as_ref().unwrap_or(api);
-    let types = api.types.defs.iter().filter(|d| !matches!(d.kind, crate::ir::types::Kind::Pending)).count();
+    let types = api.types.defs.iter().filter(|d| !matches!(d.kind, Kind::Pending)).count();
     (api.http.operations.len(), types)
 }
 
@@ -248,10 +249,10 @@ pub(crate) fn unknown_derives<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'
 /// on.
 pub(crate) fn underivable<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a str> {
     let plain = |key: &str| {
-        api.types.defs.iter().any(|d| {
-            matches!(d.kind, crate::ir::types::Kind::Alias(_) | crate::ir::types::Kind::Checked(_))
-                && names::type_name(&d.name) == key
-        })
+        api.types
+            .defs
+            .iter()
+            .any(|d| matches!(d.kind, Kind::Alias(_) | Kind::Checked(_)) && names::type_name(&d.name) == key)
     };
     opts.rust.derives.iter().map(|(key, _)| key.as_str()).filter(|key| plain(key)).collect()
 }
@@ -274,10 +275,9 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
             t.defs[i].name = name;
         }
         for (i, variant) in boxed {
-            if let crate::ir::types::Kind::Union(u) = &mut t.defs[i].kind {
+            if let Kind::Union(u) = &mut t.defs[i].kind {
                 let v = &mut u.variants[variant];
-                v.ty =
-                    crate::ir::types::Ty::Indirect(Box::new(std::mem::replace(&mut v.ty, crate::ir::types::Ty::Unit)));
+                v.ty = Ty::Indirect(Box::new(std::mem::replace(&mut v.ty, Ty::Leaf(Leaf::Unit))));
             }
         }
         owned.insert(t)

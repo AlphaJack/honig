@@ -13,7 +13,7 @@ use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::http::{Content, Operation};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
-use crate::ir::types::Ty;
+use crate::ir::types::{Leaf, Ty};
 
 /// Does any response variant contain a body or a header the encoder moves out? A status alone is copied.
 /// Does the encoder take the response by value? Only when an arm moves a body out (an owned `String` text body, bytes, a
@@ -21,7 +21,7 @@ use crate::ir::types::Ty;
 /// body and every header encodes from a borrow.
 pub(crate) fn carries_data(op: &Operation) -> bool {
     op.responses.iter().flat_map(|r| &r.contents).any(|c| match c.kind {
-        MediaKind::Text => matches!(c.ty, Ty::String),
+        MediaKind::Text => matches!(c.ty, Ty::Leaf(Leaf::String)),
         MediaKind::Json | MediaKind::Linkset | MediaKind::Form => false,
         MediaKind::JsonLines | MediaKind::JsonSeq | MediaKind::Sse => c.streams(),
         MediaKind::Xml => c.xml.is_none(),

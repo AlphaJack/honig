@@ -173,10 +173,10 @@ fn struct_fields_and_inline_types() {
         "nick": {"type": ["string", "null"]}
     }}}));
     let Kind::Struct(st) = &by_name(&s, "Product").kind else { panic!() };
-    assert_eq!(st.fields[0].ty, Ty::I64);
+    assert_eq!(st.fields[0].ty, Ty::Leaf(Leaf::Int(Int::I64)));
     assert!(st.fields[0].required);
     assert_matches!(by_name(&s, "ProductKind").kind, Kind::StrEnum(_) | Kind::IntEnum(_));
-    assert_eq!(st.fields[2].ty, Ty::Option(Box::new(Ty::String)));
+    assert_eq!(st.fields[2].ty, Ty::Option(Box::new(Ty::Leaf(Leaf::String))));
 }
 
 #[test]

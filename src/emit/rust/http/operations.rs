@@ -23,7 +23,7 @@ use crate::ir::Api;
 use crate::ir::http::{Content, Link, LinkTarget, Location, OpKind, Operation, Param, Resp, ResponseHeader};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
-use crate::ir::types::{Kind, Ty};
+use crate::ir::types::{Kind, Leaf, Ty};
 
 /// Returns `operations.rs`. `conveniences`: `METHOD`, `PATH`, `Params::new` and the `tags` modules for code that calls
 /// the API. A binary that only serves it (no client) never refers to them. So they are left out and not left unused.
@@ -925,16 +925,13 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
 fn const_default(space: &Space<'_>, p: &Param) -> bool {
     let Some(d) = &p.default else { return p.ty.is_option() };
     let Ty::Named(id) = p.ty.non_null() else {
-        return matches!(
-            p.ty.non_null(),
-            Ty::Bool | Ty::I8 | Ty::I16 | Ty::I32 | Ty::I64 | Ty::U8 | Ty::U16 | Ty::U32 | Ty::U64 | Ty::F32 | Ty::F64
-        );
+        return matches!(p.ty.non_null(), Ty::Leaf(Leaf::Bool | Leaf::Int(_) | Leaf::F32 | Leaf::F64));
     };
     match &space.types.get(*id).kind {
         Kind::StrEnum(values) => values.iter().any(|v| d.as_str() == Some(v.wire.as_str())),
         Kind::IntEnum(values) => values.iter().any(|(_, v)| d.as_i64() == Some(*v)),
         // A number default is the tuple of its literal. A string one is built at run time.
-        Kind::Checked(c) => !matches!(c.base, Ty::String | Ty::Decimal | Ty::Decimal128),
+        Kind::Checked(c) => !matches!(c.base, Ty::Leaf(Leaf::String | Leaf::Decimal | Leaf::Decimal128)),
         Kind::Struct(_) | Kind::Alias(_) | Kind::Union(_) | Kind::Newtype(_) | Kind::Const(_) | Kind::Pending => false,
     }
 }

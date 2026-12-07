@@ -12,7 +12,7 @@ use crate::emit::rust::syntax::{lit, ty};
 use crate::ir::Api;
 use crate::ir::http::{Location, Operation, Param};
 use crate::ir::media::MediaKind;
-use crate::ir::types::{Kind, Ty};
+use crate::ir::types::{Kind, Leaf, Ty};
 
 /// Returns every parameter's `serializedValue` check.
 pub(crate) fn wire_checks(api: &Api, space: &Space<'_>) -> Vec<TokenStream> {
@@ -303,7 +303,7 @@ pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {
     })
 }
 
-/// Whether `t` is or contains `Ty::Binary`.
+/// Whether `t` is or contains `Leaf::Binary`.
 fn binary(t: &Ty) -> bool {
-    matches!(t, Ty::Binary) || t.children().iter().any(binary)
+    matches!(t, Ty::Leaf(Leaf::Binary)) || t.children().iter().any(binary)
 }
