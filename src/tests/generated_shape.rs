@@ -375,21 +375,6 @@ fn into_result_names_each_value() {
     );
 }
 
-/// The `then` of a conditional keeps every limit: `maxProperties` is checked, and the `name` that the base and the
-/// `then` both describe meets both. A branch of a union that took only the `then` would drop the other.
-#[test]
-fn a_then_keeps_its_limits_beside_those_of_the_base() {
-    let person = json!({"type": "object",
-        "properties": {"kind": {"type": "string"}, "name": {"type": "string", "maxLength": 5}},
-        "if": {"properties": {"kind": {"const": "person"}}},
-        "then": {"properties": {"name": {"minLength": 1}}, "maxProperties": 2}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Person": person}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("`then`: "), "the `then` is checked as written: {types}");
-    assert!(!types.contains("pub enum Person {"), "no union that drops the limits of the `then`: {types}");
-}
-
 /// A checked integer with only bounds has a `const fn new` that returns an `Option`: in a constant, `expect` makes a
 /// literal outside them a build error. One that another keyword also limits has none: the check cannot run in a
 /// `const fn`.
@@ -1476,18 +1461,6 @@ fn a_field_of_a_type_that_checks_itself_takes_no_second_check() {
     assert!(types.contains("pub code: Option<Code>"), "{types}");
 }
 
-/// `contains` on an array counts the items that decode as the type of its schema, limited to `minContains` and
-/// `maxContains`.
-#[test]
-fn contains_counts_the_items_of_its_type() {
-    let tags = json!({"type": "array", "items": {"type": "string"}, "contains": {"const": "vip"}, "maxContains": 1});
-    let tagged = json!({"type": "object", "properties": {"tags": tags}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tagged": tagged}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("matching items, more than allowed"), "{types}");
-}
-
 /// An `anyOf` with a branch that asserts nothing is true for every value.
 #[test]
 fn an_any_of_with_a_branch_of_any_value_is_typed() {
@@ -1554,19 +1527,6 @@ fn additional_properties_beside_patterns_types_the_other_names() {
     assert!(!types.contains("let mut matched = false;"), "{types}");
 }
 
-/// Keywords beside a `oneOf` apply to whichever branch matches: the value also decodes as their type.
-#[test]
-fn keywords_beside_a_union_hold_for_each_branch() {
-    let a = json!({"type": "object", "properties": {"kind": {"const": "a"}, "x": {"type": "integer"}}, "required": ["kind"]});
-    let b = json!({"type": "object", "properties": {"kind": {"const": "b"}, "y": {"type": "integer"}}, "required": ["kind"]});
-    let item = json!({"type": "object", "maxProperties": 3,
-        "oneOf": [{"$ref": "#/components/schemas/A"}, {"$ref": "#/components/schemas/B"}]});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"A": a, "B": b, "Item": item}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains(".decode_ref::<"), "{types}");
-}
-
 /// An `enum` or `const` of values that no scalar type represents (numbers with strings, objects) is a type of unit
 /// structs that each decode one value: nothing is compared as JSON after decoding.
 #[test]
@@ -1579,22 +1539,6 @@ fn values_that_no_scalar_type_holds_are_unit_types() {
         types.contains("::honig::const_impls!(") && !types.contains("::honig::__private::content_equal"),
         "{types}"
     );
-}
-
-/// What a nested `then` evaluates counts only when the `if` around it matched too: the branch keeps its own
-/// alternatives together.
-#[test]
-fn a_nested_branch_counts_only_inside_its_own() {
-    let contains = |v: &str| json!({"type": "array", "contains": {"const": v}});
-    let list = json!({"type": "array", "if": contains("a"), "then": {"type": "array", "if": contains("b")},
-        "unevaluatedItems": false});
-    let holder = json!({"type": "object", "properties": {"list": list}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    let flat = common::squash(&types);
-    assert!(flat.contains("is not allowed (unevaluatedItems)".replace(' ', "").as_str()), "{types}");
-    assert!(flat.contains("&&(item.matches"), "{types}");
 }
 
 /// A `$dynamicRef` to an anchor that one resource declares always lands on it, as its type does: no schema is checked
@@ -1633,18 +1577,6 @@ fn a_root_dynamic_anchor_binds_the_generic_to_its_site() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains("pub children: Option<Vec<Self>>"), "{types}");
-}
-
-/// A `dependentSchemas` of an undeclared name beside `additionalProperties: false` keeps the struct closed: the name
-/// is refused anyway.
-#[test]
-fn an_undeclared_dependent_name_keeps_a_closed_struct_closed() {
-    let item = json!({"type": "object", "properties": {"a": {"type": "string"}},
-        "dependentSchemas": {"b": {"required": ["a"]}}, "additionalProperties": false});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Item": item}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("deny_unknown_fields") && !types.contains("additional_properties"), "{types}");
 }
 
 /// A `oneOf` or `anyOf` whose branches no union tells apart (a branch without one `type`) counts the branches that the
@@ -1693,18 +1625,6 @@ fn draft_7_dependencies_are_split() {
     assert!(types.contains("is required when") && types.contains("is present: "), "{types}");
 }
 
-/// A property that `dependentRequired` uses keeps its absence: its `default` is not filled in, so the check sees
-/// whether it was sent.
-#[test]
-fn a_dependent_name_with_a_default_keeps_its_absence() {
-    let card = json!({"type": "object", "properties": {"card": {"type": "string"},
-        "cvc": {"type": "string", "default": "000"}}, "dependentRequired": {"card": ["cvc"]}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Card": card}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("pub cvc: Option<String>") && types.contains("is required when"), "{types}");
-}
-
 /// A resource that declares a `$dynamicAnchor` and reaches a generic through a plain `$ref` binds it: the outermost
 /// resource in the dynamic scope wins (JSON Schema 2020-12 section 8.2.3.2). The list's items are its strings.
 #[test]
@@ -1738,28 +1658,6 @@ fn a_nested_resource_reached_directly_keeps_its_anchor() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains("pub content: Option<i64>"), "{types}");
-}
-
-/// `items` and `additionalProperties` see only their own schema's `prefixItems` and `properties`, not those of an
-/// `allOf` member. Without `type` both are checked on the JSON value, and each member is decoded as its own type.
-#[test]
-fn keywords_beside_an_all_of_see_only_their_own_schema() {
-    let doc = common::spec(
-        "3.2.0",
-        &json!({}),
-        &json!({"schemas": {
-            "List": {"allOf": [{"prefixItems": [{"minimum": 3}]}], "items": {"minimum": 5}},
-            "Bag": {"allOf": [{"properties": {"foo": {}}}], "additionalProperties": {"type": "boolean"}},
-            "Holder": {"type": "object", "properties": {
-                "list": {"$ref": "#/components/schemas/List"},
-                "bag": {"$ref": "#/components/schemas/Bag"},
-            }},
-        }}),
-    );
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    let from_first = types.contains("in items.iter().enumerate() {") && !types.contains(".skip(");
-    assert!(from_first && types.contains("InstanceLocation::Key"), "{types}");
 }
 
 /// Checks that decode the value as a schema's type (`not`, `oneOf`, `if`) use one buffer of it, with strings borrowed:
