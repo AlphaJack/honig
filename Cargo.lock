@@ -1221,6 +1221,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "hmac-sha256"
+version = "1.1.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ad320b3b96fb2a455a0726d16efe0a5afdbd34b71dea5bc53b05ea057714d4e"
+
+[[package]]
 name = "honig"
 version = "0.0.3"
 dependencies = [
@@ -1237,6 +1243,7 @@ dependencies = [
  "getrandom 0.4.3",
  "gloo-net",
  "gloo-timers",
+ "hmac-sha256",
  "http",
  "http-body",
  "icu_properties",
@@ -1256,7 +1263,6 @@ dependencies = [
  "reqwest-middleware",
  "serde",
  "serde_json",
- "sha2",
  "simdutf8",
  "sonic-rs",
  "tokio",
