@@ -1075,7 +1075,8 @@ fn limits_around_conditionals_and_unions_hold() {
     fn decodes<T: serde::de::DeserializeOwned>(v: &serde_json::Value) -> bool {
         serde_json::from_value::<T>(v.clone()).is_ok()
     }
-    let cases: [(&str, fn(&serde_json::Value) -> bool, Vec<serde_json::Value>, Vec<serde_json::Value>); 7] = [
+    type Decode = fn(&serde_json::Value) -> bool;
+    let cases: [(&str, Decode, Vec<_>, Vec<_>); 7] = [
         (
             "contains up to maxContains",
             decodes::<types::Badged>,

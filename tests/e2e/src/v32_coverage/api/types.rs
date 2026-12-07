@@ -10751,7 +10751,7 @@ impl BasketList {
             let out = &mut violations;
             {
                 if json.matches::<BasketListIf>()
-                    && let Err(e) = json.decode_ref::<BasketListThen>()
+                    && let Err(e) = json.decode_ref::<Vec<serde_json::Value>>()
                 {
                     ::honig::__private::violation(
                         out,
@@ -11625,27 +11625,6 @@ impl BasketListIf {
 }
 ::honig::checked_json!(BasketListIf, Vec < serde_json::Value >);
 ::honig::checked_impls!(BasketListIf, Vec < serde_json::Value >);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct BasketListThen(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(BasketListThen, Vec < serde_json::Value >, once);
-impl BasketListThen {
-    fn checked(
-        value: Vec<serde_json::Value>,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {}
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_json!(BasketListThen, Vec < serde_json::Value >);
-::honig::checked_impls!(BasketListThen, Vec < serde_json::Value >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct BasketListThenIf(pub(super) Vec<serde_json::Value>);
