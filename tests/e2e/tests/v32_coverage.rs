@@ -182,7 +182,7 @@ fn each_scheme_hands_the_operation_its_typed_credential() {
                 .append(HeaderName::try_from(name).unwrap(), HeaderValue::try_from(value.to_owned()).unwrap());
         }
         let requirements: &[&[Requirement]] = &[&[(scheme, &[])]];
-        let satisfied = check_auth(req.headers(), &[], requirements).unwrap_or_else(|| panic!("{scheme:?} satisfied"));
+        let satisfied = check_auth(req.headers(), "", requirements).unwrap_or_else(|| panic!("{scheme:?} satisfied"));
         let ctx = api::Context::new(req, ops::Operation::ListProducts, satisfied);
         assert_eq!(credentials(&ctx), [want], "{scheme:?}");
     }
