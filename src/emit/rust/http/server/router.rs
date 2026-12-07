@@ -277,7 +277,7 @@ fn call_body() -> TokenStream {
         Box::pin(async move {
             let mut req = req;
             let uri = call.uri().clone();
-            let (path, raw_query) = ::honig::__private::split_target(::honig::__private::path_and_query(&uri));
+            let (path, raw_query) = ::honig::__private::split_uri(&uri);
             let path = ::honig::__private::normalize_path(path);
             let caps = call.captures(&path);
             let routed = ::honig::__private::Routed { request: &mut req, caps: &caps, raw_query };

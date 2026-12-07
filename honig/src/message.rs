@@ -258,6 +258,15 @@ pub fn path_and_query(uri: &http::Uri) -> &str {
     uri.path_and_query().map_or("/", http::uri::PathAndQuery::as_str)
 }
 
+/// Returns the path of `uri`, `/` when it has none, and its query without `?`: [`path_and_query`] split, with no scan.
+pub fn split_uri(uri: &http::Uri) -> (&str, &str) {
+    let path = match uri.path() {
+        "" => "/",
+        path => path,
+    };
+    (path, uri.query().unwrap_or_default())
+}
+
 /// Returns where a request goes. A target that is a whole URL stays as it is. Any other goes after `base_url`.
 pub fn target(base_url: &str, uri: &http::Uri) -> String {
     if uri.scheme().is_some() { uri.to_string() } else { format!("{base_url}{}", path_and_query(uri)) }
@@ -277,6 +286,16 @@ pub fn at_base(req: &mut Request, base_url: &str) -> Result<(), ClientError> {
 mod tests {
     use super::{body_response, check_body_media, new_request};
     use crate::ClientError;
+
+    /// The path and query of the `Uri` are those that `split_target` finds in its target.
+    #[test]
+    fn split_uri_is_the_split_target() {
+        let origin = ["/p?a=1", "/p", "/p?r=https://x/y?z", "/a/https://b", "*"];
+        for target in origin.into_iter().chain(["example.com:443", "https://h", "https://h/p?q"]) {
+            let uri: http::Uri = target.parse().unwrap();
+            assert_eq!(super::split_uri(&uri), crate::params::split_target(super::path_and_query(&uri)), "{target}");
+        }
+    }
 
     /// An empty base URL sends each request to its path alone, as a service in the same process receives it.
     #[test]
