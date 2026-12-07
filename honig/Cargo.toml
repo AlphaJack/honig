@@ -177,6 +177,10 @@ required-features = ["idn"]
 name = "xml_memory"
 required-features = ["xml"]
 
+[[test]]
+name = "multipart_stream"
+required-features = ["multipart"]
+
 [[bench]]
 name = "codecs"
 harness = false
