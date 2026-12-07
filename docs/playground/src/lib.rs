@@ -168,7 +168,8 @@ impl syn::visit_mut::VisitMut for Paths {
 }
 
 /// The items of `impl api::Api` by group: one type per scheme, the checks, the other methods without a default and the
-/// handlers of the operations. Each stub ignores its arguments and is `async fn` where the trait returns a future.
+/// handlers of the operations. Each stub keeps the names of its arguments and is `async fn` where the trait returns a
+/// future.
 fn api_items(api: &syn::ItemTrait, handlers: &[(&str, String)]) -> [Vec<syn::ImplItem>; 4] {
     let mut groups: [Vec<syn::ImplItem>; 4] = Default::default();
     for item in &api.items {
@@ -183,11 +184,6 @@ fn api_items(api: &syn::ItemTrait, handlers: &[(&str, String)]) -> [Vec<syn::Imp
                 #[expect(clippy::disallowed_methods, reason = "the generator gives each handler as text")]
                 let stub = handler.and_then(|(_, code)| syn::parse_str::<syn::ImplItemFn>(code).ok());
                 let mut sig = stub.map_or_else(|| f.sig.clone(), |m| m.sig);
-                for input in &mut sig.inputs {
-                    if let syn::FnArg::Typed(t) = input {
-                        *t.pat = syn::parse_quote!(_);
-                    }
-                }
                 // `fn f() -> impl Future<Output = T> + Send` is written `async fn f() -> T` in an `impl`.
                 if let Some(output) = future_output(&sig.output) {
                     sig.asyncness = Some(syn::token::Async::default());
@@ -638,6 +634,25 @@ mod tests {
         assert!(code.contains("use crate::api;\n"), "{code}");
         assert!(code.contains("let success = client.get_order().await?.into_result()?;"), "{code}");
         assert!(!code.contains("Failure") && !code.contains("credential"), "{code}");
+    }
+
+    #[test]
+    fn a_stub_keeps_the_names_of_its_arguments() {
+        let code = server_code(
+            &syn::parse_quote!(
+                pub trait Api {
+                    fn verify_bearer(
+                        &self,
+                        credential: &str,
+                        request: &::honig::Request,
+                    ) -> impl Future<Output = Result<Option<()>, ::honig::ApiError>> + Send;
+                }
+            ),
+            &[],
+            &Default::default(),
+            "",
+        );
+        assert!(code.contains("async fn verify_bearer(\n        &self,\n        credential: &str,"), "{code}");
     }
 
     #[test]
