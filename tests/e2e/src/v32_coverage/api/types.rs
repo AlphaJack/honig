@@ -4369,6 +4369,238 @@ impl Tin {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Checkout(pub(super) CheckoutProperties);
+::honig::checked_deserialize!(Checkout, CheckoutProperties, once);
+impl Checkout {
+    fn checked(
+        value: CheckoutProperties,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.contains_key("card") {
+                    ::honig::__private::check(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        json.contains_key("cvc"),
+                        "`cvc` is required when `card` is present",
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Checkout, CheckoutProperties);
+::honig::checked_impls!(Checkout, CheckoutProperties);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Refund(pub(super) RefundProperties);
+::honig::checked_deserialize!(Refund, RefundProperties);
+impl TryFrom<RefundProperties> for Refund {
+    type Error = ::honig::BuildError;
+    fn try_from(value: RefundProperties) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value.card.is_none() || value.cvc.is_some(),
+                "`cvc` is required when `card` is present",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(Refund, RefundProperties);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Swatch {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub colors: Option<SwatchColors>,
+    }
+}
+impl Swatch {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { colors: None }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Gift(pub(super) GiftProperties);
+::honig::checked_deserialize!(Gift, GiftProperties, once);
+impl Gift {
+    fn checked(
+        value: GiftProperties,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.get("wrap").is_some()
+                    && let Err(e) = json.decode_ref::<GiftDependentSchemasWrap>()
+                {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        format!("{}{e}", "`wrap` is present: "),
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Gift, GiftProperties);
+::honig::checked_impls!(Gift, GiftProperties);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct BundleBase {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+    }
+}
+impl BundleBase {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { id: None }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Bundle(pub(super) BundleProperties);
+::honig::checked_deserialize!(Bundle, BundleProperties, once);
+impl Bundle {
+    fn checked(
+        value: BundleProperties,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.matches::<BundleIf>()
+                    && let Err(e) = json.decode_ref::<BundleThen>()
+                {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        format!("{}{e}", "`then`: "),
+                    );
+                }
+                if let Some(object) = json.as_object() {
+                    let matched_0 = json.matches::<BundleIf>();
+                    for name in object.map(|(name, _)| name) {
+                        if !(matches!(name, "size" | "id")
+                            || matched_0 && (matches!(name, "size" | "label")))
+                        {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                "is not allowed (unevaluatedProperties)",
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Bundle, BundleProperties);
+::honig::checked_impls!(Bundle, BundleProperties);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Shelf {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub slots: Option<ShelfSlots>,
+    }
+}
+impl Shelf {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { slots: None }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Engraving(pub(super) EngravingProperties);
+::honig::checked_deserialize!(Engraving, EngravingProperties, once);
+impl Engraving {
+    fn checked(
+        value: EngravingProperties,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if json.get("text").is_some()
+                    && let Err(e) = json.decode_ref::<EngravingDependentSchemasText>()
+                {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        format!("{}{e}", "`text` is present: "),
+                    );
+                }
+                if let Some(object) = json.as_object() {
+                    let matched_0 = json
+                        .matches::<EngravingDependentSchemasTextChecked>();
+                    for name in object.map(|(name, _)| name) {
+                        if !(matches!(name, "text")
+                            || matched_0 && (matches!(name, "font")))
+                        {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                "is not allowed (unevaluatedProperties)",
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(Engraving, EngravingProperties);
+::honig::checked_impls!(Engraving, EngravingProperties);
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductId(pub(super) i64);
@@ -6213,6 +6445,152 @@ impl PalletContains {
     pub const VALUE: u64 = 0u64;
 }
 ::honig::const_impls!(PalletContains, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum SwatchColorsPropertyNames {
+    Red,
+    Green,
+}
+::honig::str_enum_impls!(SwatchColorsPropertyNames { Green => "green", Red => "red" });
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct BundleIf {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub size: Option<BundleIfSize>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl BundleIf {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            size: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct BundleIfSize(pub(super) i64);
+impl TryFrom<i64> for BundleIfSize {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value,
+                ::honig::__private::Bounds {
+                    min: Some(10),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl BundleIfSize {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 10 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(BundleIfSize, i64);
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct BundleThen {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub label: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl BundleThen {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            label: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct EngravingDependentSchemasText(
+    pub(super) EngravingDependentSchemasTextVariants,
+);
+::honig::checked_deserialize!(
+    EngravingDependentSchemasText, EngravingDependentSchemasTextVariants, once
+);
+impl EngravingDependentSchemasText {
+    fn checked(
+        value: EngravingDependentSchemasTextVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let ::honig::__private::Content::Map(n) = json {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.iter().any(|(k, _)| k == name),
+                        &["font"],
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(
+    EngravingDependentSchemasText, EngravingDependentSchemasTextVariants
+);
+::honig::checked_impls!(
+    EngravingDependentSchemasText, EngravingDependentSchemasTextVariants
+);
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct EngravingDependentSchemasTextObject {
+        pub font: EngravingDependentSchemasTextObjectFont,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl EngravingDependentSchemasTextObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            font: EngravingDependentSchemasTextObjectFont {
+            },
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct EngravingDependentSchemasTextObjectFont;
+impl EngravingDependentSchemasTextObjectFont {
+    pub const VALUE: &'static str = "serif";
+}
+::honig::const_impls!(EngravingDependentSchemasTextObjectFont, VALUE);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct ShortKeysPropertyNamesNot;
 impl ShortKeysPropertyNamesNot {
@@ -6980,6 +7358,128 @@ impl From<Tin> for PackVariants {
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct CheckoutProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub card: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl CheckoutProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            card: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct RefundProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub card: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub cvc: Option<String>,
+    }
+}
+impl RefundProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { card: None, cvc: None }
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct GiftProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub message: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl GiftProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            message: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct BundleProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub id: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub size: Option<i64>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl BundleProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            id: None,
+            size: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct EngravingProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub text: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl EngravingProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            text: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct AttrsProperties {
         #[serde(flatten, deserialize_with = "AttrsProperties::read_pattern_1")]
         pub pattern_1: std::collections::BTreeMap<String, String>,
@@ -7085,6 +7585,24 @@ pub enum BinTagsCommonVariants {
 );
 impl From<BinTagsCommonObject> for BinTagsCommonVariants {
     fn from(branch: BinTagsCommonObject) -> Self {
+        Self::Object(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EngravingDependentSchemasTextVariants {
+    Object(EngravingDependentSchemasTextObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(EngravingDependentSchemasTextVariants { Object, Other });
+::honig::by_kind_deserialize!(
+    EngravingDependentSchemasTextVariants {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<EngravingDependentSchemasTextObject>
+for EngravingDependentSchemasTextVariants {
+    fn from(branch: EngravingDependentSchemasTextObject) -> Self {
         Self::Object(branch)
     }
 }
@@ -7312,6 +7830,95 @@ impl TryFrom<LineQuantity> for LineQuantityChecked {
     }
 }
 ::honig::checked_impls!(LineQuantityChecked, LineQuantity);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct SwatchColors(pub(super) std::collections::BTreeMap<String, String>);
+::honig::checked_deserialize!(
+    SwatchColors, std::collections::BTreeMap < String, String >, once
+);
+impl SwatchColors {
+    fn checked(
+        value: std::collections::BTreeMap<String, String>,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for (name, _) in object {
+                        if !::honig::__private::Content::Str(name.into())
+                            .matches::<SwatchColorsPropertyNames>()
+                        {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                "is not an allowed property name",
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(SwatchColors, std::collections::BTreeMap < String, String >);
+::honig::checked_impls!(SwatchColors, std::collections::BTreeMap < String, String >);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShelfSlots(pub(super) Vec<serde_json::Value>);
+::honig::checked_deserialize!(ShelfSlots, Vec < serde_json::Value >, once);
+impl ShelfSlots {
+    fn checked(
+        value: Vec<serde_json::Value>,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(items) = json.as_array() {
+                    for (i, item) in items.iter().enumerate() {
+                        if !(item.matches::<i64>()) {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Index(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    i,
+                                ),
+                                "is not allowed (unevaluatedItems)",
+                            );
+                        }
+                    }
+                }
+            }
+            {
+                let items = json.as_array().unwrap_or_default();
+                let hits = items.iter().filter(|item| item.matches::<i64>()).count();
+                if hits < 1 {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        format!(
+                            "must contain at least {} matching item(s), found {hits}", 1
+                        ),
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(ShelfSlots, Vec < serde_json::Value >);
+::honig::checked_impls!(ShelfSlots, Vec < serde_json::Value >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
@@ -7764,6 +8371,63 @@ impl PalletCommon {
 }
 ::honig::checked_json!(PalletCommon, serde_json::Value);
 ::honig::checked_impls!(PalletCommon, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct GiftDependentSchemasWrap(
+    pub(super) std::collections::BTreeMap<String, serde_json::Value>,
+);
+::honig::checked_deserialize!(
+    GiftDependentSchemasWrap, std::collections::BTreeMap < String, serde_json::Value >
+);
+impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>>
+for GiftDependentSchemasWrap {
+    type Error = ::honig::BuildError;
+    fn try_from(
+        value: std::collections::BTreeMap<String, serde_json::Value>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_required(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                |name| value.contains_key(name),
+                &["message"],
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(
+    GiftDependentSchemasWrap, std::collections::BTreeMap < String, serde_json::Value >
+);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct EngravingDependentSchemasTextChecked(pub(super) serde_json::Value);
+::honig::checked_deserialize!(EngravingDependentSchemasTextChecked, serde_json::Value);
+impl TryFrom<serde_json::Value> for EngravingDependentSchemasTextChecked {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            if let serde_json::Value::Object(n) = &value {
+                ::honig::__private::check_required(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    |name| n.contains_key(name),
+                    &["text"],
+                );
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(EngravingDependentSchemasTextChecked, serde_json::Value);
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {
@@ -8166,6 +8830,80 @@ pub mod builders {
             sealed(sealed): bool = "sealed" => some, None,
         }
         fixed {}
+    }
+    ::honig::typestate_builder! {
+        Checkout => super::CheckoutProperties, try_from super::Checkout;
+        required {}
+        optional {
+            card(card): String = "card" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        Refund => super::RefundProperties, try_from super::Refund;
+        required {}
+        optional {
+            card(card): String = "card" => some, None,
+            cvc(cvc): String = "cvc" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Swatch => super::Swatch;
+        required {}
+        optional {
+            colors(colors): types::SwatchColors = "colors" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Gift => super::GiftProperties, try_from super::Gift;
+        required {}
+        optional {
+            message(message): String = "message" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain BundleBase => super::BundleBase;
+        required {}
+        optional {
+            id(id): String = "id" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Bundle => super::BundleProperties, try_from super::Bundle;
+        required {}
+        optional {
+            id(id): String = "id" => some, None,
+            size(size): i64 = "size" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        Shelf => super::Shelf;
+        required {}
+        optional {
+            slots(slots): types::ShelfSlots = "slots" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Engraving => super::EngravingProperties, try_from super::Engraving;
+        required {}
+        optional {
+            text(text): String = "text" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
     }
     ::honig::typestate_builder! {
         ProductAttrs => super::AttrsProperties, try_from super::ProductAttrs;
@@ -8631,6 +9369,35 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
+        BundleIf => super::BundleIf;
+        required {}
+        optional {
+            size(size): types::BundleIfSize = "size" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain BundleThen => super::BundleThen;
+        required {}
+        optional {
+            label(label): String = "label" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain EngravingDependentSchemasTextObject => super::EngravingDependentSchemasTextObject;
+        required {}
+        optional {}
+        fixed {
+            font: types::EngravingDependentSchemasTextObjectFont {},
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
         ProductRequest => super::ProductRequestProperties, try_from super::ProductRequest;
         required {
             name(name): R0: types::ProductName = "name",
@@ -8797,6 +9564,56 @@ pub mod builders {
         required {}
         optional {
             sku(sku): String = "sku" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain CheckoutProperties => super::CheckoutProperties;
+        required {}
+        optional {
+            card(card): String = "card" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain RefundProperties => super::RefundProperties;
+        required {}
+        optional {
+            card(card): String = "card" => some, None,
+            cvc(cvc): String = "cvc" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain GiftProperties => super::GiftProperties;
+        required {}
+        optional {
+            message(message): String = "message" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain BundleProperties => super::BundleProperties;
+        required {}
+        optional {
+            id(id): String = "id" => some, None,
+            size(size): i64 = "size" => some, None,
+        }
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain EngravingProperties => super::EngravingProperties;
+        required {}
+        optional {
+            text(text): String = "text" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),

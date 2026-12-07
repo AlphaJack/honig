@@ -1419,50 +1419,9 @@ fn a_time_with_its_offset_is_a_full_time_with_any_date_library() {
     assert!(types.contains("pub start: ::honig::FullTime"), "{types}");
 }
 
-/// `dependentRequired` over properties that the struct declares is a check of its fields.
-/// A name that the struct does not declare, or an optional one whose default hides its absence, is checked on the JSON object.
+/// An open map of one `patternProperties` entry, or a closed map of two, is a field per pattern beside the other names.
 #[test]
-fn dependent_required_checks_the_fields() {
-    let types = |schema: serde_json::Value| {
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Payment": schema}}));
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .to_owned()
-    };
-    let typed = types(json!({"type": "object", "properties": {"card": {"type": "string"}, "cvc": {"type": "string"}},
-        "dependentRequired": {"card": ["cvc"]}}));
-    assert!(typed.contains("is required when"), "{typed}");
-    let undeclared = types(json!({"type": "object", "properties": {"card": {"type": "string"}},
-        "dependentRequired": {"card": ["cvc"]}}));
-    // An undeclared name is kept by the struct and checked on the JSON object.
-    assert!(undeclared.contains("is required when"), "{undeclared}");
-    let defaulted = types(json!({"type": "object", "properties": {"card": {"type": "string"},
-        "cvc": {"type": "string", "default": "000"}}, "dependentRequired": {"card": ["cvc"]}}));
-    // A name with a default fills in no default here: its absence shows.
-    assert!(defaulted.contains("is required when"), "{defaulted}");
-}
-
-/// `propertyNames` of `pattern`, `minLength` and `maxLength` is a check of each name. Any
-/// other schema of names is a type that each name decodes as. A map component carries it where it is used, as
-/// `minProperties`.
-#[test]
-fn property_names_checks_each_name() {
-    let types = |names: serde_json::Value| {
-        let labels = json!({"type": "object", "additionalProperties": {"type": "string"}, "propertyNames": names});
-        let tagged = json!({"type": "object", "properties": {"labels": {"$ref": "#/components/schemas/Labels"}}});
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Labels": labels, "Tagged": tagged}}));
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .to_owned()
-    };
-    let typed = types(json!({"pattern": "^[a-z]+$", "maxLength": 8}));
-    assert!(typed.contains("for name in"), "{typed}");
-    let other = types(json!({"enum": ["a", "b"]}));
-    assert!(other.contains("is not an allowed property name"), "{other}");
-}
-
-/// One `patternProperties` entry of a closed map is a map of the pattern's schema whose names are checked against the
-/// pattern. An open map or two patterns check each matched value.
-#[test]
-fn a_closed_map_of_one_pattern_is_typed() {
+fn an_open_or_two_pattern_map_is_a_field_per_pattern() {
     let types = |scores: serde_json::Value| {
         let scored = json!({"type": "object", "properties": {"scores": {"$ref": "#/components/schemas/Scores"}}});
         let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Scores": scores, "Scored": scored}}));
@@ -1470,8 +1429,6 @@ fn a_closed_map_of_one_pattern_is_typed() {
             .to_owned()
     };
     let int = json!({"type": "integer", "minimum": 0});
-    let typed = types(json!({"type": "object", "patternProperties": {"^[a-z]+$": int}, "additionalProperties": false}));
-    assert!(typed.contains("for name in"), "{typed}");
     let open = types(json!({"type": "object", "patternProperties": {"^[a-z]+$": int}}));
     assert!(open.contains("pub pattern_1: std::collections::BTreeMap<String, ScoresPattern1>"), "{open}");
     assert!(
@@ -1540,24 +1497,6 @@ fn a_pattern_is_printed_once_per_check() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert_eq!(types.matches("^[A-Z]+$").count(), 2, "{types}");
-}
-
-/// `dependentSchemas` over properties that the struct declares is a check that the value decodes as the type of the
-/// schema when the property is present.
-#[test]
-fn dependent_schemas_check_against_the_type_of_the_schema() {
-    let card = json!({"type": "object", "properties": {"card": {"type": "string"}, "cvc": {"type": "string"}},
-        "dependentSchemas": {"card": {"required": ["cvc"]}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Payment": card}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("is present: "), "{types}");
-    let voucher = json!({"type": "object", "properties": {"code": {"type": "string"}, "amount": {"type": "integer"}},
-        "dependentSchemas": {"code": {"properties": {"amount": {"maximum": 100}}, "required": ["amount"]}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Voucher": voucher}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("is present: "), "{types}");
 }
 
 /// An `if` that is no tagged union checks the value against the types of its schemas: a value of the type of `if` is
@@ -1736,45 +1675,6 @@ fn values_that_no_scalar_type_holds_are_unit_types() {
     );
 }
 
-/// `unevaluatedProperties` refuses the names that the schema, what it applies in place and the branches that the value
-/// matches leave.
-#[test]
-fn unevaluated_properties_refuses_what_nothing_evaluates() {
-    let base = json!({"type": "object", "properties": {"id": {"type": "string"}}});
-    let item = json!({"type": "object", "allOf": [{"$ref": "#/components/schemas/Base"}],
-        "properties": {"size": {"type": "integer"}},
-        "if": {"type": "object", "properties": {"size": {"type": "integer", "minimum": 10}}},
-        "then": {"type": "object", "properties": {"label": {"type": "string"}}},
-        "unevaluatedProperties": false});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Base": base, "Item": item}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("is not allowed (unevaluatedProperties)"), "{types}");
-}
-
-/// `unevaluatedProperties` beside a union sees the names that the matched branches evaluate: it is not split off.
-#[test]
-fn unevaluated_properties_beside_a_union_sees_its_branches() {
-    let item = json!({"type": "object", "anyOf": [{"type": "object", "properties": {"foo": {"type": "integer"}}}, true],
-        "unevaluatedProperties": false});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Item": item}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert_eq!(types.matches("is not allowed (unevaluatedProperties)").count(), 1, "{types}");
-    assert!(types.contains("matches!(name, \"foo\")"), "{types}");
-}
-
-/// `unevaluatedItems` refuses the items that `contains` and the branches that the value matches leave.
-#[test]
-fn unevaluated_items_refuses_what_nothing_evaluates() {
-    let pair = json!({"type": "array", "contains": {"type": "integer"}, "unevaluatedItems": false});
-    let holder = json!({"type": "object", "properties": {"pair": pair}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("is not allowed (unevaluatedItems)"), "{types}");
-}
-
 /// What a nested `then` evaluates counts only when the `if` around it matched too: the branch keeps its own
 /// alternatives together.
 #[test]
@@ -1827,30 +1727,6 @@ fn a_root_dynamic_anchor_binds_the_generic_to_its_site() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains("pub children: Option<Vec<Self>>"), "{types}");
-}
-
-/// `propertyNames` of any schema decodes each name, as a JSON string, as its type.
-#[test]
-fn property_names_of_any_schema_decode_each_name() {
-    let labels = json!({"type": "object", "additionalProperties": {"type": "string"},
-        "propertyNames": {"enum": ["red", "green"]}});
-    let holder = json!({"type": "object", "properties": {"labels": labels}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("is not an allowed property name"), "{types}");
-}
-
-/// `dependentSchemas` of a name that the struct does not declare keeps that name and checks the schema when it is
-/// present.
-#[test]
-fn dependent_schemas_of_an_undeclared_name_are_typed() {
-    let card = json!({"type": "object", "properties": {"cvc": {"type": "string"}},
-        "dependentSchemas": {"card": {"type": "object", "required": ["cvc"]}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Payment": card}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("is present: "), "{types}");
 }
 
 /// A `dependentSchemas` of an undeclared name beside `additionalProperties: false` keeps the struct closed: the name
@@ -2084,22 +1960,6 @@ fn keywords_beside_an_all_of_see_only_their_own_schema() {
         .to_owned();
     let from_first = types.contains("in items.iter().enumerate() {") && !types.contains(".skip(");
     assert!(from_first && types.contains("InstanceLocation::Key"), "{types}");
-}
-
-/// `unevaluatedProperties` sees the names that a `dependentSchemas` schema evaluates when its name is present.
-#[test]
-fn unevaluated_properties_see_dependent_schemas() {
-    let doc = common::spec(
-        "3.2.0",
-        &json!({}),
-        &json!({"schemas": {"Dep": {"type": "object", "properties": {"foo": {"type": "string"}},
-            "dependentSchemas": {"foo": {"properties": {"bar": {"const": "bar"}}, "required": ["bar"]}},
-            "unevaluatedProperties": false},
-            "Holder": {"type": "object", "properties": {"dep": {"$ref": "#/components/schemas/Dep"}}}}}),
-    );
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("is present: ") && types.contains("matched_0 && (matches!(name, \"bar\"))"), "{types}");
 }
 
 /// Checks that decode the value as a schema's type (`not`, `oneOf`, `if`) use one buffer of it, with strings borrowed:

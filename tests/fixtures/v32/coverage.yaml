@@ -656,6 +656,59 @@ components:
       discriminator: {propertyName: kind}
     Bottle: {type: object, required: [kind], properties: {kind: {type: string}}}
     Tin: {type: object, required: [kind], properties: {kind: {type: string}, sealed: {type: boolean}}}
+    # `dependentRequired` of a name that the struct does not declare: checked on the JSON object.
+    Checkout:
+      type: object
+      properties:
+        card: {type: string}
+      dependentRequired:
+        card: [cvc]
+    # `dependentRequired` of a name with a default: its absence shows, so the default fills nothing in.
+    Refund:
+      type: object
+      properties:
+        card: {type: string}
+        cvc: {type: string, default: '000'}
+      dependentRequired:
+        card: [cvc]
+    # `propertyNames` of a schema that is more than a check of text: each name decodes as its type.
+    Swatch:
+      type: object
+      properties:
+        colors:
+          type: object
+          additionalProperties: {type: string}
+          propertyNames: {enum: [red, green]}
+    # `dependentSchemas` of a name that the struct does not declare: kept, and checked when present.
+    Gift:
+      type: object
+      properties:
+        message: {type: string}
+      dependentSchemas:
+        wrap: {type: object, required: [message]}
+    BundleBase: {type: object, properties: {id: {type: string}}}
+    # `unevaluatedProperties` beside `allOf` and `if`: `label` is evaluated only when `size` matches the `if`.
+    Bundle:
+      type: object
+      allOf: [{$ref: '#/components/schemas/BundleBase'}]
+      properties:
+        size: {type: integer}
+      if: {type: object, properties: {size: {type: integer, minimum: 10}}}
+      then: {type: object, properties: {label: {type: string}}}
+      unevaluatedProperties: false
+    # `unevaluatedItems` beside `contains`: an item that `contains` does not match is refused.
+    Shelf:
+      type: object
+      properties:
+        slots: {type: array, contains: {type: integer}, unevaluatedItems: false}
+    # `unevaluatedProperties` sees `font` only when `text` is present and its `dependentSchemas` schema applies.
+    Engraving:
+      type: object
+      properties:
+        text: {type: string}
+      dependentSchemas:
+        text: {properties: {font: {const: serif}}, required: [font]}
+      unevaluatedProperties: false
   responses:
     Error:
       description: Error

@@ -861,3 +861,65 @@ fn a_one_of_decodes_a_value_as_its_text() {
         assert_eq!(by_text, by_value, "{text}");
     }
 }
+
+/// `dependentRequired` of a name that the struct does not declare, or of one whose default would hide its absence,
+/// refuses an object that lacks it.
+#[test]
+fn dependent_required_refuses_an_absent_undeclared_or_defaulted_name() {
+    let checkout = |v: serde_json::Value| serde_json::from_value::<types::Checkout>(v);
+    assert!(checkout(json!({"card": "4111", "cvc": "123"})).is_ok());
+    assert!(checkout(json!({})).is_ok(), "no card: nothing else is required");
+    let missing = checkout(json!({"card": "4111"})).expect_err("no cvc");
+    assert!(missing.to_string().contains("`cvc` is required when `card` is present"), "{missing}");
+    let refund = |v: serde_json::Value| serde_json::from_value::<types::Refund>(v);
+    assert!(refund(json!({"card": "4111", "cvc": "123"})).is_ok());
+    assert!(refund(json!({"card": "4111"})).is_err(), "the default of cvc does not count as present");
+}
+
+/// `propertyNames` of an `enum` decodes each name as the enum.
+#[test]
+fn property_names_of_an_enum_decode_each_name() {
+    let swatch = |v: serde_json::Value| serde_json::from_value::<types::Swatch>(json!({"colors": v}));
+    assert!(swatch(json!({"red": "#f00", "green": "#0f0"})).is_ok());
+    let other = swatch(json!({"blue": "#00f"})).expect_err("blue is not listed");
+    assert!(other.to_string().contains("is not an allowed property name"), "{other}");
+}
+
+/// `dependentSchemas` of a name that the struct does not declare applies when that name is present.
+#[test]
+fn dependent_schemas_of_an_undeclared_name_apply_when_it_is_present() {
+    let gift = |v: serde_json::Value| serde_json::from_value::<types::Gift>(v);
+    assert!(gift(json!({})).is_ok());
+    assert!(gift(json!({"wrap": true, "message": "Enjoy"})).is_ok());
+    let missing = gift(json!({"wrap": true})).expect_err("wrap needs a message");
+    assert!(missing.to_string().contains("`wrap` is present"), "{missing}");
+}
+
+/// `unevaluatedProperties` refuses a name that the properties, `allOf` and a matching `then` leave.
+#[test]
+fn unevaluated_properties_refuses_what_nothing_evaluates() {
+    let bundle = |v: serde_json::Value| serde_json::from_value::<types::Bundle>(v);
+    assert!(bundle(json!({"id": "b1", "size": 12, "label": "Tea set"})).is_ok());
+    assert!(bundle(json!({"id": "b1", "size": 3})).is_ok());
+    let small = bundle(json!({"id": "b1", "size": 3, "label": "Tea"})).expect_err("a size under 10 evaluates no label");
+    assert!(small.to_string().contains("is not allowed (unevaluatedProperties)"), "{small}");
+    assert!(bundle(json!({"id": "b1", "color": "red"})).is_err(), "a name that nothing evaluates");
+}
+
+/// `unevaluatedItems` refuses an item that `contains` does not match.
+#[test]
+fn unevaluated_items_refuses_what_contains_leaves() {
+    let shelf = |v: serde_json::Value| serde_json::from_value::<types::Shelf>(json!({"slots": v}));
+    assert!(shelf(json!([1, 2])).is_ok());
+    let mixed = shelf(json!([1, "empty"])).expect_err("a string that contains does not match");
+    assert!(mixed.to_string().contains("is not allowed (unevaluatedItems)"), "{mixed}");
+}
+
+/// `unevaluatedProperties` sees the names of a `dependentSchemas` schema only when its name is present.
+#[test]
+fn unevaluated_properties_see_dependent_schemas() {
+    let engraving = |v: serde_json::Value| serde_json::from_value::<types::Engraving>(v);
+    assert!(engraving(json!({"text": "For Ann", "font": "serif"})).is_ok());
+    assert!(engraving(json!({"font": "serif"})).is_err(), "no text: nothing evaluates font");
+    assert!(engraving(json!({"text": "For Ann"})).is_err(), "text needs a font");
+}
