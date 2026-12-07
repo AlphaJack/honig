@@ -11,12 +11,15 @@ use honig::__private::sse_decode;
 use honig::Body;
 use honig::ByteStream;
 use honig::Bytes;
+use honig::ReqwestTransport;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use honig::http::header;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
+use std::time::Duration;
+use tokio::sync::Notify;
 
 /// Bytes in the pieces a server flushes them in.
 fn pieces(pieces: Vec<&'static [u8]>) -> honig::ByteStream {
@@ -59,14 +62,30 @@ fn heartbeats_are_skipped_in_a_buffered_body() {
 }
 
 /// Answers the hive operations; the others are not reached.
-struct Hives;
+#[derive(Default)]
+struct Hives {
+    /// Lets the second hive of a stream go.
+    release: Arc<Notify>,
+}
+
+impl Hives {
+    /// Sends one hive at once and keeps the stream open until `release` lets the second go.
+    fn one_then_held(&self) -> api::Items<types::HiveEvent> {
+        let release = Arc::clone(&self.release);
+        let held = futures_util::stream::once(async move {
+            release.notified().await;
+            hive("b", 2)
+        });
+        api::Items::stream(futures_util::stream::once(async { hive("a", 1) }).chain(held))
+    }
+}
 
 impl api::Api for Hives {
     async fn hive_stream(&self, _: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
-        Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
+        Ok(ops::hive_stream::Response::Ok(self.one_then_held()))
     }
     async fn hive_lines(&self, _: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
-        Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
+        Ok(ops::hive_lines::Response::Ok(self.one_then_held()))
     }
     async fn hive_updates(&self, _: ops::hive_updates::Request) -> Result<ops::hive_updates::Response, api::ApiError> {
         Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
@@ -98,7 +117,7 @@ impl api::Api for Hives {
 /// them, and a client decoding a response as it arrives gets an `Err` at the item past `maxItems`.
 #[tokio::test]
 async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
-    let service = api::Server::new(Hives).into_service();
+    let service = api::Server::new(Hives::default()).into_service();
     let client = api::Client::new("", service).unwrap();
     let batch = async |hives: Vec<types::HiveEvent>| {
         client.hive_batch(ops::hive_batch::Params { body: api::Items::from(hives) }).await
@@ -167,4 +186,36 @@ async fn a_declared_error_on_a_reconnection_is_typed() {
     assert_eq!(status, StatusCode::CONFLICT);
     assert!(matches!(response.downcast_ref::<ops::hive_stream::Error>(), Some(ops::hive_stream::Error::Conflict)));
     assert!(items.next().await.is_none(), "a declared error ends the stream");
+}
+
+/// Each event reaches the client over HTTP while its stream stays open, as SSE and as JSON Lines: nothing holds it
+/// back until the next event or the end.
+#[tokio::test]
+async fn each_event_arrives_while_its_stream_stays_open() {
+    let hives = Hives::default();
+    let release = Arc::clone(&hives.release);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base_url = format!("http://{}", listener.local_addr().unwrap());
+    let router = axum::Router::new().fallback_service(api::Server::new(hives).into_service());
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    let client = api::Client::new(base_url, ReqwestTransport::new()).unwrap();
+    let Ok(Ok(api::Streamed::Ok(sse))) = tokio::time::timeout(HELD, client.hive_stream()).await else {
+        panic!("the head of the SSE stream, while the second hive is held")
+    };
+    first_while_held(sse, &release).await;
+    let Ok(Ok(api::Streamed::Ok(lines))) = tokio::time::timeout(HELD, client.hive_lines()).await else {
+        panic!("the head of the JSON Lines stream, while the second hive is held")
+    };
+    first_while_held(lines, &release).await;
+}
+
+/// How long a test waits for what must arrive while the server holds the next hive.
+const HELD: Duration = Duration::from_secs(2);
+
+/// Reads the first hive while the server holds the second, then lets the second go and reads it.
+async fn first_while_held(mut items: api::ItemStream<types::HiveEvent>, release: &Notify) {
+    let first = tokio::time::timeout(HELD, items.next()).await.expect("the first hive, held");
+    assert_eq!(first.map(Result::unwrap), Some(hive("a", 1)));
+    release.notify_one();
+    assert_eq!(items.next().await.map(Result::unwrap), Some(hive("b", 2)));
 }
