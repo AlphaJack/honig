@@ -13,7 +13,9 @@ The libraries of `simd` select their CPU instructions differently:
 | Library | Targets | Instructions selected |
 |---|---|---|
 | `sonic-rs` (JSON) | x86_64 and aarch64 only. Other targets, such as wasm32, use `serde_json`. | At compile time. |
-| `simdutf8` and `base64-simd` | Also the targets without `sonic-rs`. On wasm32 they use SIMD when you build with `-C target-feature=+simd128`. | When the program starts. |
+| `simdutf8` (UTF-8) | Also the targets without `sonic-rs`. On wasm32 it uses SIMD when you build with `-C target-feature=+simd128`. | When the program starts. |
+
+Base64 and quoted-printable use SIMD on x86_64 and aarch64 with or without `simd`.
 
 A plain x86_64 build of `sonic-rs` uses SSE2, which every x86_64 CPU has. `RUSTFLAGS="-C target-cpu=native"` adds AVX2. aarch64 needs no flag.
 

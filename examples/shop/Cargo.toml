@@ -22,7 +22,7 @@ futures-util = { version = "0.3", default-features = false }
 subtle = "2"
 # An account stores its password as an Argon2 hash, a session is a random token and a total is a decimal.
 argon2 = "0.6"
-base64 = "0.23"
+encodify = "1.0.3"
 getrandom = "0.4"
 rust_decimal = "1"
 # Each credential is stored as its SHA-256.

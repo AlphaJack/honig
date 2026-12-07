@@ -372,37 +372,18 @@ pub(super) fn transfer_decode(part: &mut Part) -> Result<(), String> {
     };
     part.data = match cte.as_str() {
         "base64" => unbase64_mime(&part.data).ok_or("a base64 part is not base64")?.into(),
-        "quoted-printable" => quoted_printable(&part.data).into(),
+        "quoted-printable" => {
+            match encodify::qp::BODY
+                .decode(&part.data)
+                .map_err(|e| format!("a quoted-printable part is not quoted-printable: {e}"))?
+            {
+                std::borrow::Cow::Borrowed(_) => return Ok(()),
+                std::borrow::Cow::Owned(data) => data.into(),
+            }
+        }
         _ => return Ok(()),
     };
     Ok(())
-}
-
-/// Returns RFC 2045 section 6.7: `=XX` is a byte. `=` at a line end joins the lines.
-fn quoted_printable(data: &[u8]) -> Vec<u8> {
-    let hex = crate::escape::hex_digit;
-    let mut out = Vec::with_capacity(data.len());
-    let mut i = 0;
-    while let Some(&b) = data.get(i) {
-        if b != b'=' {
-            out.push(b);
-            i += 1;
-            continue;
-        }
-        match (data.get(i + 1).copied(), data.get(i + 2).copied()) {
-            (Some(b'\r'), Some(b'\n')) => i += crate::escape::PCT_ESCAPE,
-            (Some(b'\n'), _) => i += 2,
-            (Some(h), Some(l)) if hex(h).is_some() && hex(l).is_some() => {
-                out.push(u8::try_from(hex(h).unwrap_or(0) * crate::escape::HEX + hex(l).unwrap_or(0)).unwrap_or(b'='));
-                i += crate::escape::PCT_ESCAPE;
-            }
-            _ => {
-                out.push(b);
-                i += 1;
-            }
-        }
-    }
-    out
 }
 
 /// Returns the parts between each `--boundary` line and the next up to the closing `--boundary--`.
@@ -553,6 +534,19 @@ mod tests {
         assert_eq!(back.file.filename.as_deref(), Some(name));
         let refused = multipart_encode(&Upload { file: file(Some("text/plain\r\nX-Injected: yes")) }, &[]);
         assert!(matches!(refused, Err(ClientError::Encode(_))), "{refused:?}");
+    }
+
+    /// RFC 2045 section 6.7: spaces that end a line were added in transport and are dropped. `=` at a line end joins
+    /// the lines.
+    #[test]
+    fn a_quoted_printable_part_drops_spaces_at_line_ends() {
+        let body = format!(
+            "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"note\"\r\n\
+             Content-Transfer-Encoding: quoted-printable\r\n\r\nGr=C3=BC=C3=9Fe  \r\nsoft=\r\nbreak\r\n--{BOUNDARY}--\r\n"
+        );
+        let ct = format!("multipart/form-data; boundary={BOUNDARY}");
+        let back: Value = multipart_decode(None, &ct, body.as_bytes()).unwrap();
+        assert_eq!(back["note"], "Gr\u{fc}\u{df}e\r\nsoftbreak");
     }
 
     #[test]
