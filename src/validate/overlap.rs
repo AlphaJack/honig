@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
-use crate::json::{Doc, describes, join};
+use crate::json::{Doc, array, describes, join};
 use crate::walk::{self, Obj, Visit};
 
 /// Warns about each discriminated `oneOf` with a branch that does not pin its tag, and about each union with two
@@ -118,7 +118,7 @@ impl Found<'_> {
                 .filter_map(Value::as_str)
                 .map(String::from),
         );
-        for m in branch.get("allOf").and_then(Value::as_array).into_iter().flatten() {
+        for m in array(branch, "allOf") {
             let m = self.object(m, seen).unwrap_or_default();
             o.properties.extend(m.properties);
             o.required.extend(m.required);
@@ -259,7 +259,7 @@ impl Found<'_> {
         if own.is_some() {
             return own;
         }
-        for member in branch.get("allOf").and_then(Value::as_array).into_iter().flatten() {
+        for member in array(branch, "allOf") {
             if let Some(values) = self.tag_values(member, prop, seen) {
                 return Some(values);
             }
