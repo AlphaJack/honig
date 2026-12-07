@@ -19,7 +19,8 @@ impl SatisfiedSecurity {
     /// presented but no `verify_` method accepted it.
     pub(crate) fn keep(&mut self, alternative: &[Requirement]) {
         self.auth.retain(|(s, _)| alternative.iter().any(|(r, _)| r == s));
-        self.scopes = alternative.iter().flat_map(|(_, scopes)| scopes.iter().copied()).collect();
+        self.scopes.clear();
+        self.scopes.extend(alternative.iter().flat_map(|(_, scopes)| scopes.iter().copied()));
     }
 }
 
@@ -134,62 +135,62 @@ pub fn check_auth(
     if requirements.is_empty() {
         return Some(SatisfiedSecurity::default());
     }
-    let mut out: Option<SatisfiedSecurity> = None;
-    for (found, scopes) in satisfied(headers, query, requirements) {
-        let g = out.get_or_insert_with(|| SatisfiedSecurity { scopes, ..SatisfiedSecurity::default() });
-        for (s, c) in found {
-            if !g.auth.iter().any(|(n, _)| n.name() == s.name()) {
-                g.auth.push((s, c));
-            }
-        }
-    }
-    out
-}
-
-/// One satisfied requirement: its credentials with their scheme and the scopes that it requires.
-type Satisfied = (Vec<(Scheme, String)>, Vec<&'static str>);
-
-/// Returns each requirement whose credentials are all present.
-fn satisfied(headers: &http::HeaderMap, query: &str, requirements: &[&[Requirement]]) -> Vec<Satisfied> {
     let header = |name: &str| crate::message::first_header(headers, name);
     let auth = header("authorization").unwrap_or_default();
-    let auth = auth.as_ref();
-    let mut out = vec![];
+    let (mut g, mut satisfied) = (SatisfiedSecurity::default(), false);
     'alt: for alt in requirements {
-        let mut found = vec![];
-        let mut scopes = vec![];
-        for (s, required) in *alt {
-            let cred = match s {
-                Scheme::ApiKey(_, KeyIn::Header, p) => header(p).map(std::borrow::Cow::into_owned),
-                Scheme::ApiKey(_, KeyIn::Query, p) => {
-                    form_urlencoded::parse(query.as_bytes()).find(|(k, _)| k == p).map(|(_, v)| v.into_owned())
+        // Credentials of this requirement that no earlier one presented: dropped again unless every one is present.
+        let kept = g.auth.len();
+        for (s, _) in *alt {
+            // An empty credential (`X-API-Key:` or `Bearer `) is no credential. Mutual TLS has none to carry.
+            match credential(*s, &header, &auth, query) {
+                Some(c) if !c.trim().is_empty() || matches!(s, Scheme::MutualTls(_)) => {
+                    if !g.auth.iter().any(|(n, _)| n.name() == s.name()) {
+                        g.auth.push((*s, c.into_owned()));
+                    }
                 }
-                Scheme::ApiKey(_, KeyIn::Cookie, p) => parse_cookies(&header("cookie").unwrap_or_default())
-                    .into_iter()
-                    .find(|(k, _)| k == p)
-                    .map(|(_, v)| v),
-                #[cfg(feature = "base64")]
-                Scheme::Basic(_) => {
-                    // UTF-8 or else ISO-8859-1: some clients encode Basic credentials in Latin-1.
-                    strip_scheme(auth, "basic")
-                        .and_then(unbase64)
-                        .map(|b| String::from_utf8(b).unwrap_or_else(|e| crate::header::latin1(e.as_bytes())))
+                Some(_) | None => {
+                    g.auth.truncate(kept);
+                    continue 'alt;
                 }
-                Scheme::Bearer(_) => strip_scheme(auth, "bearer").map(String::from),
-                Scheme::Http(_, scheme) => strip_scheme(auth, scheme).map(String::from),
-                Scheme::MutualTls(_) => Some(String::new()),
-            };
-            // An empty credential (`X-API-Key:` or `Bearer `) is no credential.
-            // Mutual TLS has none to carry.
-            match cred {
-                Some(c) if !c.trim().is_empty() || matches!(s, Scheme::MutualTls(_)) => found.push((*s, c)),
-                Some(_) | None => continue 'alt,
             }
-            scopes.extend_from_slice(required);
         }
-        out.push((found, scopes));
+        if !satisfied {
+            g.scopes = alt.iter().flat_map(|(_, scopes)| scopes.iter().copied()).collect();
+            satisfied = true;
+        }
     }
-    out
+    satisfied.then_some(g)
+}
+
+/// Returns the credential of `s` in the request: `header` finds a header, `auth` is `Authorization`.
+fn credential<'a>(
+    s: Scheme,
+    header: &impl Fn(&str) -> Option<std::borrow::Cow<'a, str>>,
+    auth: &'a str,
+    query: &'a str,
+) -> Option<std::borrow::Cow<'a, str>> {
+    use std::borrow::Cow;
+    match s {
+        Scheme::ApiKey(_, KeyIn::Header, p) => header(p),
+        Scheme::ApiKey(_, KeyIn::Query, p) => {
+            form_urlencoded::parse(query.as_bytes()).find(|(k, _)| k == p).map(|(_, v)| v)
+        }
+        Scheme::ApiKey(_, KeyIn::Cookie, p) => parse_cookies(&header("cookie").unwrap_or_default())
+            .into_iter()
+            .find(|(k, _)| k == p)
+            .map(|(_, v)| Cow::Owned(v)),
+        #[cfg(feature = "base64")]
+        Scheme::Basic(_) => {
+            // UTF-8 or else ISO-8859-1: some clients encode Basic credentials in Latin-1.
+            strip_scheme(auth, "basic")
+                .and_then(unbase64)
+                .map(|b| Cow::Owned(String::from_utf8(b).unwrap_or_else(|e| crate::header::latin1(e.as_bytes()))))
+        }
+        Scheme::Bearer(_) => strip_scheme(auth, "bearer").map(Cow::Borrowed),
+        Scheme::Http(_, scheme) => strip_scheme(auth, scheme).map(Cow::Borrowed),
+        Scheme::MutualTls(_) => Some(Cow::Borrowed("")),
+    }
 }
 
 fn strip_scheme<'a>(auth: &'a str, scheme: &str) -> Option<&'a str> {
