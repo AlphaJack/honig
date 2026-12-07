@@ -12,7 +12,11 @@ The catalog takes the cursor and the page size as query parameters. A page holds
 {{#include ../../../examples/shop/internal.yaml:cursor}}
 ```
 
-Each page carries the cursor of the next one in the header `X-Next`. The last page has none.
+Each page carries the cursor of the next one in the header `X-Next`. The last page has none. A link says how the next request is built from a page:
+
+```yaml
+{{#include ../../../examples/shop/internal.yaml:next}}
+```
 
 ## Serve a page
 
@@ -24,7 +28,7 @@ The shop stores its products by ID, so the cursor is the ID that the next page s
 
 ## Read every page
 
-The client puts the `X-Next` of each page into the parameters of the next call. It stops at the page without one:
+The link becomes `ops::list_products::links::next`. It accepts the parameters of a call and the decoded `X-Next` of its page, and returns the parameters of the next call. The client stops at the page without one:
 
 ```rust
 {{#include ../../../examples/shop/tests/client.rs:pages}}
