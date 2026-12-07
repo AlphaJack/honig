@@ -81,3 +81,20 @@ fn decoding_xml_takes_a_bounded_multiple_of_the_body() {
     println!("xml_decode: {} bytes, peak {ratio:.2}x the body", body.len());
     assert!(ratio < MAX_OVERHEAD, "decoding needs {ratio:.2}x the body, past {MAX_OVERHEAD}x");
 }
+
+/// Elements that the shape does not list.
+const UNKNOWN: u64 = 1_000;
+
+/// A body with elements that the shape does not list goes through the converted elements. Each costs its value and
+/// its name once: two names, the text, the children and the object they become.
+#[test]
+fn an_unlisted_element_costs_its_name_once() {
+    let unknown = "<extra><note>gift</note></extra>".repeat(usize::try_from(UNKNOWN).unwrap());
+    let body = format!("<order id=\"o-1\">{unknown}</order>").into_bytes();
+    let mark = counting::start();
+    let order = xml_decode::<Order>(Some(200), &body).unwrap();
+    let (allocations, _) = mark.stop();
+    drop(order);
+    println!("{UNKNOWN} unlisted elements: {allocations} allocations");
+    assert!(allocations <= 6 * UNKNOWN, "{UNKNOWN} unlisted elements took {allocations} allocations");
+}
