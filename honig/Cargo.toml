@@ -179,6 +179,9 @@ required-features = ["xml"]
 name = "sse_allocations"
 
 [[test]]
+name = "unique_allocations"
+
+[[test]]
 name = "param_encode_allocations"
 
 [[test]]
