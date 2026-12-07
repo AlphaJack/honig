@@ -29,6 +29,11 @@ pub(crate) fn items(v: Option<&Value>) -> impl Iterator<Item = (usize, &Value)> 
     v.and_then(Value::as_array).into_iter().flatten().enumerate()
 }
 
+/// Returns the items of the array at `key`. None when it is not an array.
+pub(crate) fn array<'a>(v: &'a (impl Fields + ?Sized), key: &str) -> impl Iterator<Item = &'a Value> {
+    v.field(key).and_then(Value::as_array).into_iter().flatten()
+}
+
 /// Returns the members of the object at `key`. None when it is not an object.
 pub(crate) fn members<'a>(v: &'a (impl Fields + ?Sized), key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> {
     object(v, key).into_iter().flatten()

@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::diag::{Diagnostic, Diagnostics};
-use crate::{resolve, upgrade};
+use crate::{json, resolve, upgrade};
 
 /// The HTTP methods of a path item (3.2 section 4.9).
 use crate::spec::METHODS;
@@ -103,7 +103,7 @@ fn one_server(doc: &Value) -> Option<(String, String)> {
     let default = |_: &str, v: &Value| v.get("default")?.as_str().map(str::to_owned);
     let found = expand(&default)?;
     for (name, var) in vars.into_iter().flatten() {
-        for alt in var.get("enum").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
+        for alt in json::array(var, "enum").filter_map(Value::as_str) {
             let pick = |n: &str, v: &Value| if n == name { Some(alt.to_owned()) } else { default(n, v) };
             if expand(&pick)?.1 != found.1 {
                 return None;
@@ -210,7 +210,7 @@ fn items(into: &mut Map<String, Value>, from: Value, key: &str, file: &str, diag
                 }
             }
         }
-        let at = |k: &str| format!("{file}#/{key}/{}/{k}", crate::json::escape_token(&path));
+        let at = |k: &str| format!("{file}#/{key}/{}/{k}", json::escape_token(&path));
         for (k, v) in item {
             match (have.get_mut(&k), v) {
                 (None, v) => {
@@ -225,7 +225,7 @@ fn items(into: &mut Map<String, Value>, from: Value, key: &str, file: &str, diag
                             }
                             Some(old) if *old == op => {}
                             Some(_) => diags.error(
-                                at(&format!("{ADDITIONAL}/{}", crate::json::escape_token(&method))),
+                                at(&format!("{ADDITIONAL}/{}", json::escape_token(&method))),
                                 format!("`{method} {path}` is also described by an earlier file"),
                             ),
                         }
@@ -297,13 +297,13 @@ fn components(into: &mut Map<String, Value>, from: Value, file: &str, diags: &mu
                 }
                 Some(old) if *old == v => {}
                 Some(old) if without_text(old) == without_text(&v) => diags.warning(
-                    format!("{file}#/components/{kind}/{}", crate::json::escape_token(&name)),
+                    format!("{file}#/components/{kind}/{}", json::escape_token(&name)),
                     format!(
                         "`{name}` differs from the {kind} entry of an earlier file only in its text: that text stays"
                     ),
                 ),
                 Some(_) => diags.error(
-                    format!("{file}#/components/{kind}/{}", crate::json::escape_token(&name)),
+                    format!("{file}#/components/{kind}/{}", json::escape_token(&name)),
                     format!("`{name}` is a different {kind} entry in an earlier file"),
                 ),
             }

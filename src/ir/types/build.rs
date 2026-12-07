@@ -606,7 +606,7 @@ impl<'a> Builder<'a> {
             // No generated check covers them: a warning names the keywords that it does not check.
             self.unchecked.borrow_mut().entry(at.to_owned()).or_insert_with(|| untyped.join(", "));
         }
-        for (i, m) in s.get("allOf").and_then(Value::as_array).into_iter().flatten().enumerate() {
+        for (i, m) in json::array(s, "allOf").enumerate() {
             if !conditional_member(m) {
                 let member = join(&join(at, "allOf"), &i.to_string());
                 c.merge(self.constraints_unkeyed(m, depth + 1, &member));

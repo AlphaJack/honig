@@ -4,6 +4,7 @@
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
+use crate::json;
 use crate::walk::{Obj, Visit};
 
 /// Returns (pointer, message) for each `enum` or `const` value of `root` that its `type` does not allow.
@@ -26,10 +27,7 @@ pub(crate) fn drop_refused(doc: &mut Value, diags: &mut Diagnostics) {
             }
             for &i in &refused {
                 let why = type_refuses(s, "enum", &values[i]).unwrap_or_default();
-                self.0.warning(
-                    crate::json::join(&crate::json::join(ptr, "enum"), &i.to_string()),
-                    format!("left out: {why}"),
-                );
+                self.0.warning(json::join(&json::join(ptr, "enum"), &i.to_string()), format!("left out: {why}"));
             }
             if let Some(Value::Array(values)) = s.get_mut("enum") {
                 let mut i = 0;
@@ -68,10 +66,10 @@ fn shown(v: &Value) -> String {
 
 /// Pushes each `enum` or `const` value of `s` that its `type` does not allow.
 fn rule(s: &Obj, ptr: &str, out: &mut Vec<(String, String)>) {
-    let listed = s.get("enum").and_then(Value::as_array).into_iter().flatten().map(|v| ("enum", v));
+    let listed = json::array(s, "enum").map(|v| ("enum", v));
     for (key, value) in listed.chain(s.get("const").map(|v| ("const", v))) {
         if let Some(why) = type_refuses(s, key, value) {
-            out.push((crate::json::join(ptr, key), why));
+            out.push((json::join(ptr, key), why));
         }
     }
 }

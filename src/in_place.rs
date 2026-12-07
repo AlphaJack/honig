@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 
 use crate::diag::Diagnostics;
 use crate::ir::types::scc;
-use crate::json::{Doc, escape_token, is_data, join, percent_decode, pointer, unescape_token};
+use crate::json::{Doc, array, escape_token, is_data, join, percent_decode, pointer, unescape_token};
 
 /// A `$ref` that a schema applies to its own value.
 struct Edge {
@@ -107,7 +107,7 @@ fn in_place<'a>(o: &'a Map<String, Value>, at: &str) -> Vec<(&'static str, Strin
     let mut out = vec![];
     for key in ["allOf", "anyOf", "oneOf"] {
         let base = join(at, key);
-        let items = o.get(key).and_then(Value::as_array).into_iter().flatten().enumerate();
+        let items = array(o, key).enumerate();
         out.extend(items.map(|(i, s)| (key, join(&base, &i.to_string()), s)));
     }
     for key in ["not", "if", "then", "else"] {
@@ -254,7 +254,7 @@ impl Expansion<'_> {
         let Some(o) = s.as_object() else { return Some(s.clone()) };
         let mut out = o.clone();
         let mut all = vec![];
-        for (i, m) in o.get("allOf").and_then(Value::as_array).into_iter().flatten().enumerate() {
+        for (i, m) in array(o, "allOf").enumerate() {
             all.push(self.expand(m, &join(&join(at, "allOf"), &i.to_string()), path)?);
         }
         if let Some(Value::Array(a)) = o.get("anyOf") {

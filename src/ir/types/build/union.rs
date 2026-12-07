@@ -20,8 +20,7 @@ use crate::json::{escape_token, join};
 
 impl Builder<'_> {
     pub(super) fn object(&mut self, o: &serde_json::Map<String, Value>, ptr: &str, name: &Name) -> Struct {
-        let required: BTreeSet<&str> =
-            o.get("required").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+        let required: BTreeSet<&str> = json::array(o, "required").filter_map(Value::as_str).collect();
         let dependent = dependent_names(o);
         let mut taken = BTreeSet::new();
         let mut fields = vec![];
@@ -277,7 +276,7 @@ impl Builder<'_> {
             union.insert("discriminator".to_owned(), d.clone());
         }
         let mut members = vec![own, Value::Object(union)];
-        members.extend(o.get("allOf").and_then(Value::as_array).into_iter().flatten().cloned());
+        members.extend(json::array(o, "allOf").cloned());
         let mut wrapped = serde_json::Map::from_iter([("allOf".to_owned(), Value::Array(members))]);
         if let Some(d) = o.get("description") {
             wrapped.insert("description".to_owned(), d.clone());
@@ -797,7 +796,7 @@ pub(super) fn branch_hint(b: &Value) -> Option<String> {
 /// alias of that branch.
 pub(super) fn only_non_null_branch(s: &Value) -> Vec<&Value> {
     let key = if s.get("oneOf").is_some() { "oneOf" } else { "anyOf" };
-    s.get(key).and_then(Value::as_array).into_iter().flatten().filter(|b| !is_null_branch(b)).collect()
+    json::array(s, key).filter(|b| !is_null_branch(b)).collect()
 }
 
 /// Returns a `oneOf` or `anyOf` branch that only `null` passes. It is the `Other` of the union and no variant of its
