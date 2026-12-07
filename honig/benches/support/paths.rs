@@ -41,6 +41,7 @@ const fn field(wire: &'static str, placement: Placement, child: Option<fn() -> &
 struct Line {
     sku: String,
     qty: u32,
+    price: f64,
     note: String,
 }
 
@@ -58,6 +59,7 @@ static LINE: XmlNode = XmlNode {
     fields: &[
         field("sku", Placement::Attribute, None),
         field("qty", Placement::Element, None),
+        field("price", Placement::Element, None),
         field("note", Placement::Element, None),
     ],
 };
@@ -96,7 +98,7 @@ impl XmlShape for Order {
 const UNKNOWN_BYTES: usize = 13;
 
 fn order(size: usize) -> Order {
-    let line = |i: usize| Line { sku: format!("SKU-{i:08}"), qty: 3, note: MIXED.to_owned() };
+    let line = |i: usize| Line { sku: format!("SKU-{i:08}"), qty: 3, price: 19.99, note: MIXED.to_owned() };
     let per_line =
         runtime::xml_encode(&Order { id: 7, customer: "ACME".into(), line: vec![line(0)] }).map_or(1, |b| b.len());
     Order { id: 7, customer: "ACME & sons".into(), line: (0..size / per_line).map(line).collect() }
@@ -126,6 +128,53 @@ fn foreign_form(size: usize) -> (String, Vec<u8>) {
     body.extend(format!("\r\n--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\n{MIXED}").bytes());
     body.extend(format!("\r\n--{BOUNDARY}--\r\n").into_bytes());
     (format!("multipart/form-data; boundary={BOUNDARY}"), body)
+}
+
+#[derive(Deserialize)]
+struct Attachment {
+    #[expect(dead_code, reason = "decoded to be measured")]
+    file: runtime::Binary,
+}
+
+#[derive(Deserialize)]
+struct Note {
+    #[expect(dead_code, reason = "decoded to be measured")]
+    note: String,
+}
+
+/// A form of one part: its headers after `Content-Disposition`, then `body`.
+fn one_part(headers: &str, body: &[u8]) -> (String, Bytes) {
+    let mut form = format!("--{BOUNDARY}\r\n{headers}\r\n\r\n").into_bytes();
+    form.extend_from_slice(body);
+    form.extend(format!("\r\n--{BOUNDARY}--\r\n").into_bytes());
+    (format!("multipart/form-data; boundary={BOUNDARY}"), Bytes::from(form))
+}
+
+/// Decodes `form` as a `T` once, so a form that fails is a bench bug and not a timed error, then times decoding it.
+fn decode_form<T: serde::de::DeserializeOwned + 'static>((content_type, body): (String, Bytes)) -> (usize, Work) {
+    built(runtime::multipart_decode::<T>(None, &content_type, body.clone()));
+    (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<T>(None, ct, b.clone())))
+}
+
+/// `text` in quoted-printable: non-ASCII and `=` escaped, lines of at most 76 with soft breaks.
+fn quoted_printable(text: &str) -> Vec<u8> {
+    let mut encoded = Vec::new();
+    let mut column = 0;
+    for byte in text.bytes() {
+        let escaped = byte >= 0x80 || byte == b'=';
+        let width = if escaped { 3 } else { 1 };
+        if column + width > 75 {
+            encoded.extend_from_slice(b"=\r\n");
+            column = 0;
+        }
+        if escaped {
+            encoded.extend(format!("={byte:02X}").into_bytes());
+        } else {
+            encoded.push(byte);
+        }
+        column += width;
+    }
+    encoded
 }
 
 /// Form fields of about `size` bytes in all.
@@ -339,6 +388,31 @@ pub(crate) const PATHS: &[Path] = &[
             let (content_type, body) = foreign_form(size);
             let body = Bytes::from(body);
             (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload>(None, ct, b.clone())))
+        },
+    },
+    Path {
+        name: "multipart_text_decode",
+        prepare: |size| {
+            let headers = "Content-Disposition: form-data; name=\"note\"\r\nContent-Type: text/plain";
+            decode_form::<Note>(one_part(headers, mixed(size).as_bytes()))
+        },
+    },
+    Path {
+        name: "multipart_base64_decode",
+        prepare: |size| {
+            let text = runtime::base64(&raw(size));
+            let lines: Vec<_> = text.as_bytes().chunks(76).collect();
+            let headers = "Content-Disposition: form-data; name=\"file\"; filename=\"f.bin\"\r\n\
+                           Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64";
+            decode_form::<Attachment>(one_part(headers, &lines.join(&b"\r\n"[..])))
+        },
+    },
+    Path {
+        name: "multipart_quoted_printable_decode",
+        prepare: |size| {
+            let headers = "Content-Disposition: form-data; name=\"note\"\r\n\
+                           Content-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable";
+            decode_form::<Note>(one_part(headers, &quoted_printable(&mixed(size))))
         },
     },
     Path { name: "multipart_encode", prepare: |size| (size, on(upload(size), |u| runtime::multipart_encode(u, &[]))) },
