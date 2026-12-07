@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::media::{MediaKind, XmlRoot, limits_text, unchecked_keywords, xml_root, xml_ty};
 use super::names::{Name, reserved, unique, unique_sorted};
-use super::refs::{MAX_REF_HOPS, resolve_value};
+use super::refs::resolve_value;
 use super::security::{Requirement, SecurityScheme, requirements};
 use super::types::{Builder, Leaf, Ty, TypeId, TypeSpace, doc_of};
 use crate::json;
@@ -614,29 +614,17 @@ fn callback_items(
 const MAX_ENCODING_DEPTH: usize = 3;
 
 fn resolve_obj(b: &Builder<'_>, ptr: &str) -> Option<(Value, String)> {
-    let mut v = pointer(&b.doc.root, ptr)?.clone();
-    let mut p = ptr.to_owned();
-    for _ in 0..MAX_REF_HOPS {
-        match v.get("$ref").and_then(Value::as_str) {
-            Some(r) => {
-                p = b.doc.local_pointer(r)?;
-                let target = pointer(&b.doc.root, &p)?.clone();
-                // Path items merge sibling fields over the referenced item.
-                if let (Value::Object(mut t), Value::Object(own)) = (target.clone(), v.clone()) {
-                    for (k, val) in own {
-                        if k != "$ref" {
-                            t.insert(k, val);
-                        }
-                    }
-                    v = Value::Object(t);
-                } else {
-                    v = target;
+    let v = pointer(&b.doc.root, ptr)?.clone();
+    // Path items merge sibling fields over the referenced item.
+    b.doc.follow_refs(v, ptr.to_owned(), |own, target| {
+        if let (Value::Object(t), Value::Object(own)) = (target, own) {
+            for (k, val) in own {
+                if k != "$ref" {
+                    t.insert(k.clone(), val.clone());
                 }
             }
-            None => return Some((v, p)),
         }
-    }
-    None
+    })
 }
 
 /// Returns the `summary` and `description` of an operation's path item.
