@@ -1,5 +1,8 @@
 //! The type space as the Rust emitter sees it. That is the types of the IR with what only Rust output depends on.
 
+use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
+
 use crate::ir::TypeSpace;
 use crate::ir::types::{Int, JsonKind, Kind, Leaf, Ty, TypeId, all_refs, def_types, on_cycle};
 use crate::settings::FormatLibs;
@@ -22,6 +25,28 @@ pub(crate) struct Space<'a> {
     cyclic: Vec<bool>,
     /// The other type of each definition that splits by direction, by `TypeId`, and whether this one is the request's.
     twins: Vec<Option<(TypeId, bool)>>,
+    /// The earlier checked type of the same base and keywords that checks for each checked type, by `TypeId`.
+    checked_firsts: Vec<Option<TypeId>>,
+}
+
+/// The first checked type of each base and keywords, for each later one: see [`Space::checked_first`]. Keywords hold
+/// floats and so no hash: their text is the key, as for the inline twins.
+fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
+    let mut seen: BTreeMap<String, TypeId> = BTreeMap::new();
+    let first = |(i, def): (usize, &crate::ir::types::TypeDef)| {
+        let Kind::Checked(c) = &def.kind else { return None };
+        let key = format!("{:?}|{:?}", c.base, c.constraints);
+        match seen.entry(key) {
+            Entry::Occupied(earlier) => Some(*earlier.get()),
+            Entry::Vacant(slot) => {
+                if def.rust_type.is_none() {
+                    slot.insert(TypeId(i));
+                }
+                None
+            }
+        }
+    };
+    types.defs.iter().enumerate().map(first).collect()
 }
 
 /// The other type of each definition that splits by direction, and whether it is the request's: see [`Space::twin`].
@@ -64,6 +89,7 @@ impl<'a> Space<'a> {
             sizes: def_sizes(types),
             cyclic: on_cycle(&types.defs),
             twins: twins(types),
+            checked_firsts: checked_firsts(types),
         }
     }
 
@@ -71,6 +97,11 @@ impl<'a> Space<'a> {
     /// type of a request.
     pub(crate) fn twin(&self, id: TypeId) -> Option<(TypeId, bool)> {
         self.twins.get(id.0).copied().flatten()
+    }
+
+    /// The earlier checked type of the same base and keywords as the checked type `id`: its checks serve `id`.
+    pub(crate) fn checked_first(&self, id: TypeId) -> Option<TypeId> {
+        self.checked_firsts.get(id.0).copied().flatten()
     }
 
     /// Returns `ty` with every alias in it replaced by the type that it names: `Vec<Sku>` is `Vec<String>` when

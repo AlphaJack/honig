@@ -1180,11 +1180,7 @@ fn checked_type(
         Base::Other => quote!(::honig::checked_impls!(#n, #base);),
     };
     // An earlier checked type of the same base and keywords checks for this one.
-    let twin = space.types.defs[..id.0].iter().find(|d| {
-        d.rust_type.is_none()
-            && matches!(&d.kind, Kind::Checked(o) if o.base == c.base && o.constraints == c.constraints)
-    });
-    let build = match twin {
+    let build = match space.checked_first(id).map(|first| space.types.get(first)) {
         Some(first) => {
             let first = type_ident(&first.name);
             let json = json.get().then(|| quote!(, json));
