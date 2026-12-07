@@ -1,5 +1,6 @@
 //! Server-Sent Events (`text/event-stream`).
 
+use std::borrow::Cow;
 use std::fmt;
 
 use serde::de::{self, DeserializeOwned, Deserializer, Visitor};
@@ -195,39 +196,9 @@ fn sse_lines(block: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// Returns one event of a `text/event-stream` body parsed as WHATWG says (3.2 section 4.14.5).
-/// `data` lines join with `\n`. The last `event` and `id` win. `retry` is a
-/// number that is kept only when all digits. Other fields and comments are ignored.
+/// Returns one event of a `text/event-stream` body parsed as WHATWG says (3.2 section 4.14.5), with its [`Fields`].
 pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) -> Result<T, ClientError> {
-    let mut o = Map::new();
-    for line in sse_lines(block).filter(|l| !l.starts_with(':')) {
-        let (k, v) = line.split_once(':').unwrap_or((line, ""));
-        let v = v.strip_prefix(' ').unwrap_or(v);
-        match k {
-            "data" => match o.get_mut("data") {
-                Some(Value::String(prev)) => {
-                    prev.push('\n');
-                    prev.push_str(v);
-                }
-                _ => {
-                    o.insert("data".to_owned(), Value::String(v.to_owned()));
-                }
-            },
-            "event" => {
-                o.insert("event".to_owned(), Value::String(v.to_owned()));
-            }
-            "id" if !v.contains('\0') => {
-                o.insert("id".to_owned(), Value::String(v.to_owned()));
-            }
-            // A number too large for `u64` is ignored, as any other field that is not one. So is an empty one.
-            "retry" if v.bytes().all(|b| b.is_ascii_digit()) => {
-                if let Ok(n) = v.parse::<u64>() {
-                    o.insert("retry".to_owned(), Value::from(n));
-                }
-            }
-            _ => {}
-        }
-    }
+    let fields = Fields::of(block);
     // The mirror of `sse_encode`. A struct whose fields are all event fields was
     // written field by field. Its `data` is never a whole item even when it
     // contains a JSON object. Any other struct was written whole as JSON in `data`.
@@ -235,7 +206,7 @@ pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) ->
     // other than the event fields is a whole item.
     let declared = declared_fields::<T>();
     let event_shaped = declared.is_some_and(is_event_shape);
-    let data = o.get("data").and_then(Value::as_str);
+    let data = fields.data.as_deref();
     // A declared struct decodes its JSON text straight. Through a `Value` every key and string would be
     // allocated twice.
     // The error of a declared struct whose JSON text did not decode: it names the field that is wrong, where the
@@ -258,7 +229,7 @@ pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) ->
     {
         return Ok(item);
     }
-    match T::deserialize(Coerce(Value::Object(o))) {
+    match T::deserialize(Coerce(Value::Object(fields.into_map()))) {
         Ok(item) => Ok(item),
         // Items that are not objects travel as `data: <json>`.
         Err(e) => {
@@ -276,6 +247,66 @@ pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) ->
                 },
             }
         }
+    }
+}
+
+/// The fields of one event: `data` lines join with `\n`, the last `event` and `id` win, and `retry` is a number only when
+/// all digits. Other fields and comments are ignored.
+#[derive(Default)]
+struct Fields<'a> {
+    data: Option<Cow<'a, str>>,
+    event: Option<&'a str>,
+    id: Option<&'a str>,
+    retry: Option<u64>,
+}
+
+impl<'a> Fields<'a> {
+    /// Returns the fields of `block`. One `data` line is borrowed, not copied.
+    fn of(block: &'a str) -> Self {
+        let mut fields = Self::default();
+        for line in sse_lines(block).filter(|l| !l.starts_with(':')) {
+            let (k, v) = line.split_once(':').unwrap_or((line, ""));
+            let v = v.strip_prefix(' ').unwrap_or(v);
+            match k {
+                "data" => match &mut fields.data {
+                    Some(prev) => {
+                        let prev = prev.to_mut();
+                        prev.push('\n');
+                        prev.push_str(v);
+                    }
+                    None => fields.data = Some(Cow::Borrowed(v)),
+                },
+                "event" => fields.event = Some(v),
+                "id" if !v.contains('\0') => fields.id = Some(v),
+                // A number too large for `u64` is ignored, as any other field that is not one. So is an empty one.
+                "retry" if v.bytes().all(|b| b.is_ascii_digit()) => {
+                    if let Ok(n) = v.parse::<u64>() {
+                        fields.retry = Some(n);
+                    }
+                }
+                _ => {}
+            }
+        }
+        fields
+    }
+
+    /// Returns the fields as an object for a struct of event fields.
+    fn into_map(self) -> Map<String, Value> {
+        let mut o = Map::new();
+        let texts = [
+            ("data", self.data.map(Cow::into_owned)),
+            ("event", self.event.map(str::to_owned)),
+            ("id", self.id.map(str::to_owned)),
+        ];
+        for (key, text) in texts {
+            if let Some(text) = text {
+                o.insert(key.to_owned(), Value::String(text));
+            }
+        }
+        if let Some(n) = self.retry {
+            o.insert("retry".to_owned(), Value::from(n));
+        }
+        o
     }
 }
 
