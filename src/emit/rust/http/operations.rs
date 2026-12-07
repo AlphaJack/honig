@@ -345,6 +345,24 @@ struct LinkReads {
     inputs: BTreeSet<LinkInput>,
     /// The response body as JSON: an expression that no typed path reaches reads it.
     json_body: bool,
+    /// The decoded response headers, by wire name in lowercase: the argument and its type.
+    headers: Vec<(String, proc_macro2::Ident, TokenStream)>,
+    /// The argument names in use.
+    taken: BTreeSet<String>,
+    /// A header argument refers to `types`.
+    header_types: bool,
+}
+
+/// Returns the argument by which a link function accepts the decoded header `h`.
+fn header_arg(space: &Space<'_>, h: &ResponseHeader, reads: &mut LinkReads) -> proc_macro2::Ident {
+    let wire = h.wire.to_ascii_lowercase();
+    if let Some((_, name, _)) = reads.headers.iter().find(|(w, _, _)| *w == wire) {
+        return name.clone();
+    }
+    let name = snake_ident(&crate::ir::names::unique(h.name.clone(), &mut reads.taken));
+    reads.header_types |= mentions(&h.ty).0;
+    reads.headers.push((wire, name.clone(), ty(space, &h.ty, true)));
+    name
 }
 
 /// Returns the value of `expr` for a field of type `target`: typed where the expression is a request parameter of the
@@ -352,12 +370,20 @@ struct LinkReads {
 fn link_value(
     space: &Space<'_>,
     op: &Operation,
-    body: Option<&Ty>,
+    resp: &Resp,
     expr: &serde_json::Value,
     target: &Ty,
     reads: &mut LinkReads,
 ) -> LinkValue {
+    let body = single_body(resp);
     if let Some(text) = expr.as_str() {
+        if let Some(wire) = text.strip_prefix("$response.header.")
+            && let Some(h) = resp.headers.iter().find(|h| h.wire.eq_ignore_ascii_case(wire))
+            && space.expanded(h.ty.non_null()) == space.expanded(target)
+        {
+            let name = header_arg(space, h, reads);
+            return LinkValue { expr: quote!(#name), optional: h.ty.is_option() };
+        }
         if let Some(key) = text.strip_prefix("$request.")
             && !key.starts_with("body")
             && let Some(p) = op.link_param(key)
@@ -468,6 +494,8 @@ fn link_inputs(
             None => params.push(quote!(response: &serde_json::Value)),
         }
     }
+    *uses_types |= reads.header_types;
+    params.extend(reads.headers.iter().map(|(_, name, typed)| quote!(#name: #typed)));
     if reads.inputs.contains(&LinkInput::Exchange) {
         params.push(quote!(exchange: &::honig::Exchange<'_>));
     }
@@ -476,6 +504,14 @@ fn link_inputs(
         None => quote!(let body = response;),
     });
     (params, json)
+}
+
+/// Returns the type of the body of `resp` when it declares one media type.
+fn single_body(resp: &Resp) -> Option<&Ty> {
+    match &resp.contents[..] {
+        [content] => Some(&content.ty),
+        _ => None,
+    }
 }
 
 /// Returns the function of one link: the `Params` of its target from what the link reads, with an argument for each
@@ -488,11 +524,12 @@ fn link_fn(
     target: &Operation,
     name: &proc_macro2::Ident,
 ) -> (TokenStream, bool) {
-    let body = match &resp.contents[..] {
-        [content] => Some(&content.ty),
-        _ => None,
-    };
+    let body = single_body(resp);
     let mut reads = LinkReads::default();
+    for name in ["request", "response", "exchange", "body"] {
+        reads.taken.insert(name.to_owned());
+    }
+    reads.taken.extend(target.params.iter().map(|p| p.name.key()));
     let mut uses_types = false;
     let (mut inits, mut args, mut some) = (vec![], vec![], false);
     let tm = snake_ident(&target.name);
@@ -501,7 +538,7 @@ fn link_fn(
         let given = link.params.iter().find(|(key, _)| target.link_param(key).is_some_and(|q| q.name == param.name));
         match given {
             Some((_, expr)) => {
-                let value = link_value(space, op, body, expr, param.ty.non_null(), &mut reads);
+                let value = link_value(space, op, resp, expr, param.ty.non_null(), &mut reads);
                 inits.push(given_init(&quote!(#field), &value, !param.ty.is_option(), &mut some));
             }
             None if is_required_param(space, param) => {
@@ -519,7 +556,7 @@ fn link_fn(
         let typed = if single { name } else { quote!(super::super::#tm::#name) };
         match (&link.request_body, single) {
             (Some(expr), true) => {
-                let value = link_value(space, op, body, expr, &target_body.contents[0].ty, &mut reads);
+                let value = link_value(space, op, resp, expr, &target_body.contents[0].ty, &mut reads);
                 inits.push(given_init(&quote!(body), &value, target_body.required, &mut some));
             }
             _ if target_body.required => {
