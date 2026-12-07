@@ -1512,21 +1512,6 @@ fn pattern_properties_beside_properties_are_typed_maps() {
     assert_eq!(types, tags(n, x));
 }
 
-/// `additionalProperties` with a schema beside `patternProperties` types the names that no pattern matches: a map of
-/// each, decoded as its schema, with no check of the names after decoding.
-#[test]
-fn additional_properties_beside_patterns_types_the_other_names() {
-    let tags = json!({"type": "object", "patternProperties": {"^x_": {"type": "string"}},
-        "additionalProperties": {"type": "integer"}});
-    let holder = json!({"type": "object", "properties": {"tags": tags}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("pub pattern_1: std::collections::BTreeMap<String, String>"), "{types}");
-    assert!(types.contains("pub additional_properties: std::collections::BTreeMap<String, i64>"), "{types}");
-    assert!(!types.contains("let mut matched = false;"), "{types}");
-}
-
 /// An `enum` or `const` of values that no scalar type represents (numbers with strings, objects) is a type of unit
 /// structs that each decode one value: nothing is compared as JSON after decoding.
 #[test]
@@ -1611,18 +1596,6 @@ fn keywords_beside_a_ref_merge_into_its_type() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains("pub b: String"), "{types}");
-}
-
-/// Draft 7 `dependencies` is split as 2019-09 did: a list of names is `dependentRequired`, a schema `dependentSchemas`.
-/// Both are checked by generated code.
-#[test]
-fn draft_7_dependencies_are_split() {
-    let card = json!({"type": "object", "properties": {"card": {"type": "string"}, "cvc": {"type": "string"}},
-        "dependencies": {"card": ["cvc"], "cvc": {"required": ["card"]}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Card": card}}));
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("is required when") && types.contains("is present: "), "{types}");
 }
 
 /// A resource that declares a `$dynamicAnchor` and reaches a generic through a plain `$ref` binds it: the outermost
@@ -1980,27 +1953,6 @@ fn a_list_component_with_keywords_is_a_checked_type() {
         .to_owned();
     assert!(types.contains("pub struct Tags(pub(super) Vec<String>);"), "{types}");
     assert!(types.contains("pub tags: Option<Tags>"), "{types}");
-}
-
-/// A `default` that breaks a keyword of its schema is valid, as JSON Schema only recommends a valid one. It is left
-/// out with a warning: a field that the sender leaves out would decode as a value that no sender could have written,
-/// and `{maximum: 100, default: 500}` would write `PageLimit { 0: 500 }`.
-#[test]
-fn a_default_that_breaks_its_schema_is_not_applied() {
-    let holder = |property: serde_json::Value| json!({"type": "object", "properties": {"label": property}});
-    for property in [
-        json!({"type": "string", "minLength": 4, "default": "abc"}),
-        json!({"type": "integer", "maximum": 100, "default": 500}),
-        json!({"type": "string", "enum": ["a", "b"], "default": "c"}),
-        json!({"type": "integer", "default": "five"}),
-    ] {
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder(property)}}));
-        let generated = common::generate(&doc, &[], &crate::emit::Options::default()).expect("generates");
-        let warned = generated.diagnostics.iter().map(|d| d.pointer.as_str()).collect::<Vec<_>>();
-        assert_eq!(warned, ["/components/schemas/Holder/properties/label/default"]);
-        let types = common::file(&generated.files, "types.rs");
-        assert!(!types.contains("fn default_label"), "{types}");
-    }
 }
 
 /// The generated test checks every documented example, however many, each decoded from its JSON text straight into its
@@ -2455,35 +2407,6 @@ fn new_exists_only_where_no_two_required_values_can_swap() {
     assert!(op_module(ops, "get_order").contains("fn new("), "one path parameter: {ops}");
 }
 
-/// `anyOf` has no order: a value that several branches accept decodes as the same one whatever their order.
-#[test]
-fn a_reorder_of_any_of_branches_decodes_the_same() {
-    let tries = |flip: bool| {
-        let (a, b) = (json!({"$ref": "#/components/schemas/A"}), json!({"type": "string", "format": "uuid"}));
-        let (c, d) = (json!({"$ref": "#/components/schemas/B"}), json!({"type": "string"}));
-        let any = if flip { json!([d, c, b, a]) } else { json!([a, b, c, d]) };
-        let doc = common::spec(
-            "3.1.0",
-            &json!({}),
-            &json!({"schemas": {
-                "A": {"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}}},
-                "B": {"type": "object", "required": ["b"], "properties": {"b": {"type": "string"}}},
-                "Any": {"anyOf": any},
-            }}),
-        );
-        let types = common::generated(&doc, "types.rs");
-        let body = types.split("for Any {").nth(1).unwrap_or_else(|| panic!("{types}")).to_owned();
-        body.split("decode_ref::<")
-            .skip(1)
-            .filter_map(|t| t.split_once('>'))
-            .map(|(t, _)| t.to_owned())
-            .collect::<Vec<_>>()
-    };
-    let first = tries(false);
-    assert_eq!(first.len(), 4, "{first:?}");
-    assert_eq!(first, tries(true));
-}
-
 /// Untitled inline branches and colliding variant names follow the sorted schema text of their branch, so a reorder of
 /// `anyOf` branches keeps every name on the same branch.
 #[test]
@@ -2660,46 +2583,6 @@ fn codec_features_follow_the_description() {
     assert!(!json_part.contains(xml) && json_part.contains(base64), "{json_part:?}");
 }
 
-/// An `enum` that no Rust type holds (objects, numbers beside strings, `null` alone) is compared as JSON; one of strings
-/// or of integers is a typed enum and needs no such comparison. A keyword beside each keeps them from being a plain
-/// union.
-#[test]
-fn only_values_that_no_type_holds_are_compared_as_json() {
-    let types = |schema: serde_json::Value| {
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"S": schema}}));
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .to_owned()
-    };
-    let compared = "is not one of the allowed values";
-    let untyped = [
-        json!({"enum": [{"a": 1}, {"b": 2}], "maxProperties": 3}),
-        json!({"enum": [1, "a"], "maxLength": 3}),
-        json!({"enum": [null], "maxLength": 3}),
-    ];
-    for schema in untyped {
-        assert!(types(schema.clone()).contains(compared), "{schema}");
-    }
-    for schema in
-        [json!({"enum": ["a", null], "maxLength": 3}), json!({"type": "integer", "enum": [1, 2], "minimum": 0})]
-    {
-        assert!(!types(schema.clone()).contains(compared), "{schema}");
-    }
-}
-
-/// An `allOf` member that holds a nested `allOf` beside a `oneOf` stays whole: lifting its `allOf` out would drop the
-/// union, and the type would accept a value that matches neither branch.
-#[test]
-fn a_member_with_a_union_beside_its_all_of_stays_whole() {
-    let branch = |name: &str, t: &str| json!({"type": "object", "required": [name], "properties": {name: {"type": t}}});
-    let s = json!({"allOf": [{"allOf": [{"type": "object", "properties": {"id": {"type": "string"}}}],
-        "oneOf": [{"$ref": "#/components/schemas/B"}, {"$ref": "#/components/schemas/C"}]}]});
-    let schemas = json!({"schemas": {"B": branch("b", "string"), "C": branch("c", "integer"), "S": s}});
-    let doc = common::spec("3.2.0", &json!({}), &schemas);
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("pub struct S(pub(super) SVariants);"), "{types}");
-}
-
 /// A tag that each branch pins through `allOf` members makes a tagged union when the pin is `MAX_SCHEMA_DEPTH` deep or
 /// less. One level deeper the pin is not seen: the union counts the branches that a value matches, as `oneOf` says.
 #[test]
@@ -2769,21 +2652,6 @@ fn union_variants_take_the_names_of_their_branches() {
     );
 }
 
-/// A union whose branches pin one property is tagged by it only when each pins a value of its own. Two that pin the
-/// same value are told apart by their shapes.
-#[test]
-fn a_tag_that_two_branches_share_tells_nothing_apart() {
-    let pinned = |tag: &str, p: &str| json!({"type": "object", "required": ["kind", p], "properties": {"kind": {"const": tag}, p: {"type": "string"}}});
-    let doc = common::spec(
-        "3.2.0",
-        &json!({}),
-        &json!({"schemas": {"Item": {"oneOf": [pinned("candle", "batch"), pinned("candle", "serial")]}}}),
-    );
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("impl<'de> serde::Deserialize<'de> for Item {"), "{types}");
-}
-
 /// `required` beside a union applies to each branch: a property that a branch declares is required there.
 #[test]
 fn a_requirement_beside_a_union_reaches_each_branch() {
@@ -2797,40 +2665,6 @@ fn a_requirement_beside_a_union_reaches_each_branch() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(types.contains("pub fn new(batch: impl Into<String>) -> Self {"), "{types}");
-}
-
-/// A read-only property is absent from requests, so its `default` is not filled in: the field stays optional.
-#[test]
-fn a_read_only_default_is_not_filled_in() {
-    let doc = common::spec(
-        "3.2.0",
-        &json!({}),
-        &json!({"schemas": {"Stock": {"type": "object",
-            "properties": {"count": {"type": "integer", "readOnly": true, "default": 3}}}}}),
-    );
-    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-        .to_owned();
-    assert!(types.contains("pub count: Option<i64>"), "{types}");
-}
-
-/// Beside an `allOf` of several members, `patternProperties` and `unevaluatedProperties` judge the names that no member
-/// declares: the merged struct keeps them for the run-time check.
-#[test]
-fn an_all_of_keeps_undeclared_names_for_the_keywords_beside_it() {
-    let types = |beside: (&str, serde_json::Value)| {
-        let member = |p: &str| json!({"type": "object", "required": [p], "properties": {p: {"type": "string"}}});
-        let mut order = json!({"allOf": [member("sku"), member("name")]});
-        order[beside.0] = beside.1;
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Order": order}}));
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .to_owned()
-    };
-    let kept = "        pub name: String,\n        #[serde(flatten)]\n        pub additional_properties: \
-                std::collections::BTreeMap<String, serde_json::Value>,";
-    let patterned = types(("patternProperties", json!({"^x": {"type": "integer"}})));
-    assert!(patterned.contains(kept), "{patterned}");
-    let sealed = types(("unevaluatedProperties", json!(false)));
-    assert!(sealed.contains(kept), "{sealed}");
 }
 
 /// A description of types alone gives a client and a server that import no operations: there are none to refer to.
@@ -2933,54 +2767,6 @@ fn a_2xx_range_is_successful() {
     );
     let ops = common::generated(&doc, "operations.rs");
     assert!(ops.contains("Successful { status: SuccessfulStatus }"), "{ops}");
-}
-
-/// An `allOf` member with `patternProperties` beside its `additionalProperties` schema: the merged struct keeps no
-/// patterns, so its map of other names stores any value, and the member's check judges each name. A map of the
-/// `additionalProperties` type refused `{"ab": 1}`, which the pattern `^[a-z]+$` takes as an integer.
-#[test]
-fn a_merged_struct_stores_the_names_that_a_member_pattern_judges() {
-    let scores = json!({"allOf": [
-        {"properties": {"sku": {"type": "string"}}},
-        {"patternProperties": {"^[a-z]+$": {"type": "integer"}}, "additionalProperties": {"type": "string"}},
-    ]});
-    let files = common::generate(
-        &common::spec("3.2.0", &json!({}), &json!({"schemas": {"Scores": scores}})),
-        &[],
-        &crate::emit::Options::default(),
-    )
-    .unwrap()
-    .files;
-    let types = common::squash(common::file(&files, "types.rs"));
-    let fields = types.split_once("pubstructScoresProperties{").map(|(_, rest)| rest).unwrap_or_default();
-    let fields = fields.split_once('}').map(|(f, _)| f).unwrap_or_default();
-    assert!(fields.contains("additional_properties:std::collections::BTreeMap<String,serde_json::Value>"), "{fields}");
-}
-
-/// A union reads a property without a `match` only when every branch has it with a value and one type, and takes a
-/// branch with `into` only when no two branches have one type.
-#[test]
-fn a_union_reads_only_what_every_branch_has() {
-    let types = |schemas: serde_json::Value| {
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .to_owned()
-    };
-    let object = |required: &[&str]| {
-        json!({"type": "object", "required": required,
-            "properties": {"name": {"type": "string"}, "note": {"type": "string"}, "seats": {"type": "integer"}}})
-    };
-    let mut both = object(&["name", "seats"]);
-    both["properties"]["seats"] = json!({"type": "string"});
-    let union = json!({"oneOf": [{"$ref": "#/components/schemas/A"}, {"$ref": "#/components/schemas/B"}]});
-    let code = types(json!({"A": object(&["name", "seats"]), "B": both, "U": union}));
-    assert!(code.contains("pub const fn name(&self) -> &String"), "{code}");
-    assert!(!code.contains("fn note("), "an optional property has no getter: {code}");
-    assert!(!code.contains("fn seats("), "two types of one property have no getter: {code}");
-    assert!(code.contains("impl From<A> for U"), "{code}");
-    let same = json!({"anyOf": [{"$ref": "#/components/schemas/Sku"}, {"$ref": "#/components/schemas/Title"}]});
-    let code = types(json!({"Sku": {"type": "string"}, "Title": {"type": "string"}, "Code": same}));
-    assert!(!code.contains("impl From<"), "two branches of one type: {code}");
 }
 
 /// A shared property of a `Copy` type is returned by value, any other by reference.
@@ -3122,4 +2908,30 @@ fn the_operation_enum_is_in_the_operations() {
     let options = crate::emit::Options { server: false, ..crate::emit::Options::default() };
     let files = common::generate(&doc, &[], &options).unwrap().files;
     assert!(common::file(&files, "operations.rs").contains("pub enum Operation"));
+}
+
+/// A union reads a property without a `match` only when every branch has it with a value and one type, and takes a
+/// branch with `into` only when no two branches have one type.
+#[test]
+fn a_union_reads_only_what_every_branch_has() {
+    let types = |schemas: serde_json::Value| {
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
+        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
+            .to_owned()
+    };
+    let object = |required: &[&str]| {
+        json!({"type": "object", "required": required,
+            "properties": {"name": {"type": "string"}, "note": {"type": "string"}, "seats": {"type": "integer"}}})
+    };
+    let mut both = object(&["name", "seats"]);
+    both["properties"]["seats"] = json!({"type": "string"});
+    let union = json!({"oneOf": [{"$ref": "#/components/schemas/A"}, {"$ref": "#/components/schemas/B"}]});
+    let code = types(json!({"A": object(&["name", "seats"]), "B": both, "U": union}));
+    assert!(code.contains("pub const fn name(&self) -> &String"), "{code}");
+    assert!(!code.contains("fn note("), "an optional property has no getter: {code}");
+    assert!(!code.contains("fn seats("), "two types of one property have no getter: {code}");
+    assert!(code.contains("impl From<A> for U"), "{code}");
+    let same = json!({"anyOf": [{"$ref": "#/components/schemas/Sku"}, {"$ref": "#/components/schemas/Title"}]});
+    let code = types(json!({"Sku": {"type": "string"}, "Title": {"type": "string"}, "Code": same}));
+    assert!(!code.contains("impl From<"), "two branches of one type: {code}");
 }

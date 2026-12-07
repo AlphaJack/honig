@@ -817,6 +817,87 @@ components:
       properties:
         list: {allOf: [{prefixItems: [{minimum: 3}]}], items: {minimum: 5}}
         bag: {allOf: [{properties: {foo: {}}}], additionalProperties: {type: boolean}}
+    # A read-only property is absent from requests, so its `default` is not filled in.
+    Stocked:
+      type: object
+      properties:
+        count: {type: integer, readOnly: true, default: 3}
+    # A `default` that breaks its schema is left out with a warning.
+    Paged:
+      type: object
+      properties:
+        limit: {type: integer, maximum: 100, default: 500}
+    # Draft 7 `dependencies`: a list of names is `dependentRequired`, a schema `dependentSchemas`.
+    Wallet:
+      type: object
+      properties:
+        card: {type: string}
+        cvc: {type: string}
+      dependencies:
+        card: [cvc]
+        cvc: {required: [card]}
+    # Beside an `allOf` of several members, `patternProperties` and `unevaluatedProperties` judge the undeclared names.
+    Ordered:
+      allOf:
+        - {type: object, required: [sku], properties: {sku: {type: string}}}
+        - {type: object, required: [name], properties: {name: {type: string}}}
+      patternProperties:
+        '^x': {type: integer}
+    Sealed:
+      allOf:
+        - {type: object, required: [sku], properties: {sku: {type: string}}}
+        - {type: object, required: [name], properties: {name: {type: string}}}
+      unevaluatedProperties: false
+    # A member's `patternProperties` beside its `additionalProperties`: the member judges each name.
+    Scores:
+      allOf:
+        - {properties: {sku: {type: string}}}
+        - {patternProperties: {'^[a-z]+$': {type: integer}}, additionalProperties: {type: string}}
+    # `additionalProperties` beside `patternProperties` types the names that no pattern matches.
+    Labels:
+      type: object
+      properties:
+        tags:
+          type: object
+          patternProperties:
+            '^x_': {type: string}
+          additionalProperties: {type: integer}
+    # Enums of values that no Rust type holds, and enums of one type, each with a keyword beside.
+    Allowed:
+      type: object
+      properties:
+        objects: {enum: [{a: 1}, {b: 2}], maxProperties: 3}
+        mixed: {enum: [1, a], maxLength: 3}
+        nulls: {enum: [null], maxLength: 3}
+        letters: {enum: [a, null], maxLength: 3}
+        numbers: {type: integer, enum: [1, 2], minimum: 0}
+    # A member with a nested `allOf` beside a `oneOf` stays whole.
+    Wrapped:
+      allOf:
+        - allOf: [{type: object, properties: {id: {type: string}}}]
+          oneOf: [{$ref: '#/components/schemas/WrappedB'}, {$ref: '#/components/schemas/WrappedC'}]
+    WrappedB: {type: object, required: [b], properties: {b: {type: string}}}
+    WrappedC: {type: object, required: [c], properties: {c: {type: integer}}}
+    # `anyOf` has no order: the same value decodes as the same branch in either order.
+    Lookup:
+      anyOf:
+        - {$ref: '#/components/schemas/LookupA'}
+        - {type: string, format: uuid}
+        - {$ref: '#/components/schemas/LookupB'}
+        - {type: string}
+    LookupFlipped:
+      anyOf:
+        - {type: string}
+        - {$ref: '#/components/schemas/LookupB'}
+        - {type: string, format: uuid}
+        - {$ref: '#/components/schemas/LookupA'}
+    LookupA: {type: object, required: [a], properties: {a: {type: string}}}
+    LookupB: {type: object, required: [b], properties: {b: {type: string}}}
+    # Two branches that pin one value of `kind` are told apart by their shapes.
+    Candles:
+      oneOf:
+        - {type: object, required: [kind, batch], properties: {kind: {const: candle}, batch: {type: string}}}
+        - {type: object, required: [kind, serial], properties: {kind: {const: candle}, serial: {type: string}}}
   responses:
     Error:
       description: Error

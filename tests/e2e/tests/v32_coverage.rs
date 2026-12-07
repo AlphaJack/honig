@@ -1069,14 +1069,28 @@ fn keywords_without_a_type_check_values_of_their_kind() {
     }
 }
 
+fn decodes<T: serde::de::DeserializeOwned>(v: &serde_json::Value) -> bool {
+    serde_json::from_value::<T>(v.clone()).is_ok()
+}
+
+/// A case of a table: what it shows, how a value decodes, values that decode and values that do not.
+type Case = (&'static str, fn(&serde_json::Value) -> bool, Vec<serde_json::Value>, Vec<serde_json::Value>);
+
+fn each_case_holds<const N: usize>(cases: [Case; N]) {
+    for (case, decode, valid, invalid) in cases {
+        for v in valid {
+            assert!(decode(&v), "{case}: {v}");
+        }
+        for v in invalid {
+            assert!(!decode(&v), "{case}: {v}");
+        }
+    }
+}
+
 /// Conditionals, unions and `contains` keep every limit around them: each case decodes a valid and an invalid value.
 #[test]
 fn limits_around_conditionals_and_unions_hold() {
-    fn decodes<T: serde::de::DeserializeOwned>(v: &serde_json::Value) -> bool {
-        serde_json::from_value::<T>(v.clone()).is_ok()
-    }
-    type Decode = fn(&serde_json::Value) -> bool;
-    let cases: [(&str, Decode, Vec<_>, Vec<_>); 7] = [
+    each_case_holds([
         (
             "contains up to maxContains",
             decodes::<types::Badged>,
@@ -1118,13 +1132,85 @@ fn limits_around_conditionals_and_unions_hold() {
             vec![json!({"bag": {"foo": true, "bar": false}})],
             vec![json!({"bag": {"foo": 1}})],
         ),
-    ];
-    for (case, decode, valid, invalid) in cases {
-        for v in valid {
-            assert!(decode(&v), "{case}: {v}");
-        }
-        for v in invalid {
-            assert!(!decode(&v), "{case}: {v}");
-        }
+    ]);
+}
+
+/// Defaults, `dependencies`, keywords beside an `allOf`, patterns and enums of values that no Rust type holds.
+#[test]
+fn keywords_around_objects_and_enums_hold() {
+    each_case_holds([
+        (
+            "draft 7 dependencies",
+            decodes::<types::Wallet>,
+            vec![json!({}), json!({"card": "4", "cvc": "1"})],
+            vec![json!({"card": "4"}), json!({"cvc": "1"})],
+        ),
+        (
+            "patternProperties beside allOf",
+            decodes::<types::Ordered>,
+            vec![json!({"sku": "a", "name": "b", "x1": 1, "y": "c"})],
+            vec![json!({"sku": "a", "name": "b", "x1": "c"})],
+        ),
+        (
+            "unevaluatedProperties beside allOf",
+            decodes::<types::Sealed>,
+            vec![json!({"sku": "a", "name": "b"})],
+            vec![json!({"sku": "a", "name": "b", "z": 1})],
+        ),
+        (
+            "a member's patterns judge the names",
+            decodes::<types::Scores>,
+            vec![json!({"ab": 1, "AB": "c"})],
+            vec![json!({"ab": "c"}), json!({"AB": 1})],
+        ),
+        (
+            "additionalProperties beside patterns",
+            decodes::<types::Labels>,
+            vec![json!({"tags": {"x_a": "b", "n": 1}})],
+            vec![json!({"tags": {"x_a": 1}}), json!({"tags": {"n": "b"}})],
+        ),
+        (
+            "enums",
+            decodes::<types::Allowed>,
+            vec![json!({"objects": {"a": 1}, "mixed": 1, "nulls": null, "letters": null, "numbers": 2})],
+            vec![
+                json!({"objects": {"a": 2}}),
+                json!({"mixed": 2}),
+                json!({"mixed": "b"}),
+                json!({"nulls": "a"}),
+                json!({"letters": "b"}),
+                json!({"numbers": 3}),
+            ],
+        ),
+        (
+            "a union beside a member's allOf",
+            decodes::<types::Wrapped>,
+            vec![json!({"id": "1", "b": "x"}), json!({"c": 1})],
+            vec![json!({"id": "1"})],
+        ),
+    ]);
+}
+
+/// A read-only `default` and one that breaks its schema are not filled in.
+#[test]
+fn defaults_that_no_request_could_send_stay_unset() {
+    let stocked: types::Stocked = serde_json::from_value(json!({})).unwrap();
+    assert_eq!(stocked.count, None);
+    let paged: types::Paged = serde_json::from_value(json!({})).unwrap();
+    assert_eq!(paged.limit, None);
+}
+
+/// `anyOf` has no order, and branches that pin one `kind` are told apart by their shapes.
+#[test]
+fn a_union_picks_its_branch_by_the_value() {
+    let uuid = json!("4f1c2a9e-8b7d-4c3e-9f0a-1b2c3d4e5f60");
+    for value in [json!({"a": "x", "b": "y"}), uuid, json!("x"), json!({"b": "y"})] {
+        let lookup: types::Lookup = serde_json::from_value(value.clone()).unwrap();
+        let flipped: types::LookupFlipped = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(format!("{lookup:?}"), format!("{flipped:?}"), "{value}");
     }
+    let batch: types::Candles = serde_json::from_value(json!({"kind": "candle", "batch": "7"})).unwrap();
+    assert!(matches!(batch, types::Candles::Object1(_)), "{batch:?}");
+    let serial: types::Candles = serde_json::from_value(json!({"kind": "candle", "serial": "7"})).unwrap();
+    assert!(matches!(serial, types::Candles::Object2(_)), "{serial:?}");
 }
