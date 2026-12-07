@@ -286,12 +286,10 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
             );
             let path = ::honig::__private::normalize_path(path);
             let caps = call.captures(&path);
-            let query = ::honig::__private::parse_query(raw_query);
             let routed = ::honig::__private::Routed {
                 request: &mut req,
                 caps: &caps,
                 raw_query,
-                query: &query,
             };
             dispatch(&*self.0, call.operation(), routed, call).await
         })

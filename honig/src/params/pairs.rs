@@ -19,21 +19,37 @@ pub fn parse_query(q: &str) -> Vec<(Cow<'_, str>, Cow<'_, str>)> {
     form_urlencoded::parse(q.as_bytes()).collect()
 }
 
-/// Fails when a name or value of the query string `q` does not decode to UTF-8: [`parse_query`] would replace it.
+/// Parses a query string into decoded (key, value) pairs, like [`parse_query`], but fails where it would replace text
+/// that is not UTF-8.
 ///
 /// # Errors
 /// A name or value is not UTF-8 once percent-decoded.
-pub fn check_query(q: &str) -> Result<(), crate::Reason> {
-    let text = |s: &str| percent_encoding::percent_decode_str(s).decode_utf8().is_ok();
-    if q.split(['&', '=']).all(text) {
-        Ok(())
-    } else {
-        Err(crate::Reason::invalid("/query", "is not UTF-8 once decoded"))
-    }
+pub fn parse_query_strict(q: &str) -> Result<Vec<Pair<'_>>, crate::Reason> {
+    q.split('&')
+        .filter(|pair| !pair.is_empty())
+        .map(|pair| {
+            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+            let name = form_text(name)?;
+            Ok((name, form_text(value)?))
+        })
+        .collect()
 }
 
-/// Decoded query pairs. They are borrowed from the target unless decoding changed them.
-pub type Query<'a> = [(Cow<'a, str>, Cow<'a, str>)];
+/// Decodes one name or value of a query string: `+` is a space, then percent signs.
+fn form_text(s: &str) -> Result<Cow<'_, str>, crate::Reason> {
+    let decoded = if s.contains('+') {
+        percent_encoding::percent_decode_str(&s.replace('+', " ")).decode_utf8().map(|t| Cow::Owned(t.into_owned()))
+    } else {
+        percent_encoding::percent_decode_str(s).decode_utf8()
+    };
+    decoded.map_err(|_utf8| crate::Reason::invalid("/query", "is not UTF-8 once decoded"))
+}
+
+/// A decoded name and value of a query string. They are borrowed from the target unless decoding changed them.
+pub type Pair<'a> = (Cow<'a, str>, Cow<'a, str>);
+
+/// Decoded query pairs.
+pub type Query<'a> = [Pair<'a>];
 
 /// Returns the trimmed (name, value) pairs of a `Cookie` header (RFC 6265 section 4.2.1). A piece without `=` or
 /// without a name is skipped. Quotes stay in the value.
@@ -81,6 +97,20 @@ mod tests {
         ];
         for (header, pairs) in cases {
             assert_eq!(cookie_pairs(header).collect::<Vec<_>>(), pairs, "{header:?}");
+        }
+    }
+
+    proptest::proptest! {
+        /// The strict parse gives the pairs of `form_urlencoded` and fails where that would replace bytes that are not
+        /// UTF-8.
+        #[test]
+        fn strict_query_matches_form_urlencoded(q in "(a|=|&|\\+|%|%20|%C3|%A9|%FF|é)*") {
+            let lossy = parse_query(&q);
+            let replaced = lossy.iter().flat_map(|(k, v)| [k, v]).any(|t| t.contains(char::REPLACEMENT_CHARACTER));
+            match parse_query_strict(&q) {
+                Ok(pairs) => proptest::prop_assert_eq!(pairs, lossy),
+                Err(_) => proptest::prop_assert!(replaced),
+            }
         }
     }
 }

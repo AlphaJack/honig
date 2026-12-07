@@ -668,7 +668,10 @@ pub(crate) const PATHS: &[Path] = &[
             (target.len(), on(target, |t| runtime::split_target(t).1.len()))
         },
     },
-    Path { name: "check_query", prepare: |size| (size, on(long_query(size), |q| runtime::check_query(q).is_ok())) },
+    Path {
+        name: "parse_query_strict",
+        prepare: |size| (size, on(long_query(size), |q| runtime::parse_query_strict(q).is_ok())),
+    },
     Path {
         name: "find_method",
         prepare: |size| {

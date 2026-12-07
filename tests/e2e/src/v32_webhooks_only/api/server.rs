@@ -129,12 +129,10 @@ pub mod webhooks {
                 let mut req = req;
                 let uri = req.uri().clone();
                 let raw_query = uri.query().unwrap_or_default();
-                let query = ::honig::__private::parse_query(raw_query);
                 let routed = ::honig::__private::Routed {
                     request: &mut req,
                     caps: &[],
                     raw_query,
-                    query: &query,
                 };
                 match (self.webhook, routed.request.method().as_str()) {
                     (Webhook::OrderShipped, "POST") => {
