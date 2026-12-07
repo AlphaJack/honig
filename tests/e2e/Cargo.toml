@@ -102,6 +102,11 @@ harness = false
 name = "memory"
 harness = false
 
+# The time from a handler sending an event to the client receiving it, over HTTP: `benches/latency.rs`.
+[[bench]]
+name = "latency"
+harness = false
+
 # How the cost of decoding into generated types grows with the body, counted by callgrind.
 [[bench]]
 name = "scaling"
