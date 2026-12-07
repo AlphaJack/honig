@@ -41,6 +41,8 @@ The function also takes an `api::Exchange` when the expression reads more than t
 
 The body carries the ID that the `202` answered, so the partner knows which export is ready, and the URL to download it from.
 
+`sender` signs each callback as [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) shows. A client chooses the URL, so `sender` refuses one that is not `https` or resolves to a private, loopback or link-local address. Else a partner could make the shop call its own network.
+
 ## Receive it
 
 Receiving feels just like writing a server. A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `api::webhooks::serve(receiver, api::webhooks::Webhook::ExportReady)` returns the server of that one callback. `api::webhooks::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on:
@@ -49,6 +51,6 @@ Receiving feels just like writing a server. A receiver implements `api::webhooks
 {{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:receive}}
 ```
 
-The `security` of the description applies to the callback too. So the sender sets a token with `with_bearer`, and the receiver verifies it.
+The receiver verifies the signature in a layer, so a changed body or a replayed request is refused. The `security` of the description applies to the callback too. So the sender also sets a token with `with_bearer`, and the receiver verifies it.
 
 Next: [run the client in the browser](recipe-browser.md).
