@@ -394,12 +394,13 @@ pub(crate) fn parse(text: &str, root: Role) -> Result<Xml, String> {
     let mut reader = Reader::from_str(text);
     let mut stack: Vec<Open> = vec![];
     // A closed element goes to its parent or is the value of the document.
-    let deliver = |stack: &mut Vec<Open>, e: Open| -> Option<Xml> {
-        let name = e.name.clone();
+    let deliver = |stack: &mut Vec<Open>, mut e: Open| -> Option<Xml> {
+        let name = std::mem::take(&mut e.name);
         let v = close(e);
         match stack.last_mut() {
             Some(parent) => {
-                if !parent.held.contains(&name) {
+                // Only the shape of a parent asks which names it holds.
+                if matches!(parent.role, Role::Shaped(_)) && !parent.held.contains(&name) {
                     parent.held.insert(name.clone());
                 }
                 parent.children.push((name, v));
@@ -496,14 +497,24 @@ impl Xml {
     }
 }
 
+/// Names an object this small are scanned for; past it an index finds them.
+const SCAN: usize = 8;
+
 /// Adds properties to an object. A name that it already has gets one more value and its values become a list. This
-/// is what [`push_multi`] does for a `Value`. An index finds the names. So an element with many attributes or
-/// children of its own costs linear time.
+/// is what [`push_multi`] does for a `Value`. An index finds the names once the object is past [`SCAN`]. So an element
+/// with many attributes or children of its own costs linear time, and a small one no index.
 fn push_named(o: &mut Vec<(Cow<'static, str>, Xml)>, props: impl IntoIterator<Item = (Cow<'static, str>, Xml)>) {
-    let mut at: BTreeMap<Cow<'static, str>, usize> = o.iter().enumerate().map(|(i, (k, _))| (k.clone(), i)).collect();
+    let mut at: Option<BTreeMap<Cow<'static, str>, usize>> = None;
     for (key, v) in props {
-        match at.get(&key) {
-            Some(&i) => match &mut o[i].1 {
+        if at.is_none() && o.len() >= SCAN {
+            at = Some(o.iter().enumerate().map(|(i, (k, _))| (k.clone(), i)).collect());
+        }
+        let found = match &at {
+            Some(index) => index.get(&key).copied(),
+            None => o.iter().position(|(k, _)| *k == key),
+        };
+        match found {
+            Some(i) => match &mut o[i].1 {
                 Xml::List(items) => items.push(v),
                 existing @ (Xml::Null | Xml::Text(_) | Xml::Obj(_)) => {
                     let prev = std::mem::replace(existing, Xml::Null);
@@ -511,7 +522,9 @@ fn push_named(o: &mut Vec<(Cow<'static, str>, Xml)>, props: impl IntoIterator<It
                 }
             },
             None => {
-                at.insert(key.clone(), o.len());
+                if let Some(index) = &mut at {
+                    index.insert(key.clone(), o.len());
+                }
                 o.push((key, v));
             }
         }
