@@ -809,7 +809,7 @@ impl<T: DeserializeOwned> ItemStream<T> {
     #[cfg(feature = "base64")]
     #[must_use]
     pub fn multipart(status: Option<u16>, body: ByteStream, content_type: &str) -> Self {
-        let needle = format!("\r\n--{}", crate::codec::boundary_of(content_type).unwrap_or_default());
+        let needle = format!("\r\n--{}", crate::codec::parts::boundary_of(content_type).unwrap_or_default());
         Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::Multipart { needle, closed: false }))))
     }
 }
