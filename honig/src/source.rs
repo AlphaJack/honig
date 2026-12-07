@@ -644,6 +644,15 @@ impl Body {
         self.stream.is_some()
     }
 
+    /// Reads the chunks still to come into memory, up to `limit` bytes.
+    #[cfg(feature = "server")]
+    pub(crate) async fn buffer(&mut self, limit: usize) -> Result<(), BodyError> {
+        if let Some(unread) = self.stream.take_source() {
+            *self = Self::new(unread.read_all(limit).await?);
+        }
+        Ok(())
+    }
+
     /// Returns the bytes in memory and the chunks still to come.
     pub fn into_parts(self) -> (bytes::Bytes, ByteStream) {
         (self.bytes, self.stream)
