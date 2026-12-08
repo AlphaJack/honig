@@ -5,7 +5,7 @@ A browser signs in once and sends a session cookie with each later request. In t
 ## Run it
 
 ```console
-$ cargo run -p shop --example login
+$ cargo run --package shop --example login
 account:  ann@example.com has the id 0
 cookie:   session, Max-Age=86400, Path=/, HttpOnly, Secure, SameSite=Lax
 order:    2 jars for 17.80 euros

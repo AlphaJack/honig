@@ -7,8 +7,8 @@ The same client runs in the browser. It compiles for `wasm32-unknown-unknown` an
 1. Add `gloo-net` for wasm32 only, and turn on the `gloo-net` feature of `honig`:
 
    ```sh
-   cargo add gloo-net -F http --target 'cfg(target_arch = "wasm32")'
-   cargo add honig -F gloo-net
+   cargo add gloo-net --features http --target 'cfg(target_arch = "wasm32")'
+   cargo add honig --features gloo-net
    ```
 
 2. Set `server = false` in the module table.

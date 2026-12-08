@@ -479,7 +479,7 @@ fn module_path(cfg: &settings::Settings) -> String {
 
 /// Returns the `cargo add` lines of the serde crates that generated code needs and the crate lacks.
 fn serde_lines(manifest: &settings::Manifest) -> Vec<&'static str> {
-    [("serde", "cargo add serde -F derive"), ("serde_json", "cargo add serde_json")]
+    [("serde", "cargo add serde --features derive"), ("serde_json", "cargo add serde_json")]
         .into_iter()
         .filter(|(dep, _)| !manifest.has_dependency(dep))
         .map(|(_, line)| line)
@@ -588,7 +588,7 @@ mod tests {
     #[test]
     fn init_says_the_cargo_add_lines_of_the_missing_serde_crates() {
         let lines = |deps: &str| serde_lines(&Manifest::parse(&format!("[dependencies]\n{deps}")).unwrap());
-        assert_eq!(lines(""), ["cargo add serde -F derive", "cargo add serde_json"]);
+        assert_eq!(lines(""), ["cargo add serde --features derive", "cargo add serde_json"]);
         assert_eq!(lines("serde = \"1\"\nserde_json = \"1\"\n"), Vec::<&str>::new());
     }
 }

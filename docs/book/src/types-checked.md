@@ -5,7 +5,7 @@ A checked type is a type that only a valid value can have. Honig writes one for 
 ## Run it
 
 ```console
-$ cargo run -p shop --example checked
+$ cargo run --package shop --example checked
 sku:      ACA-0042 (equals ACA-0042: true)
 refused:  does not match `^[A-Z]{3}-[0-9]{4}$`
 parsed:   CHE-0250

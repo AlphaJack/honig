@@ -5,7 +5,7 @@ A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf`
 ## Run it
 
 ```console
-$ cargo run -p shop --example unions
+$ cargo run --package shop --example unions
 name:    Acacia honey
 raw:     Some(true)
 course:  Beekeeping

@@ -127,17 +127,18 @@ Each API serves under the path of the `servers` URL of its description: `/api/v1
 Time to try it. Start the server. `SHOP_TOKEN` sets the bearer token that it accepts:
 
 ```console
-$ SHOP_TOKEN=secret cargo run -p shop -- serve
+$ SHOP_TOKEN=secret cargo run --package shop -- serve
 serving the honey shop on http://127.0.0.1:3000
 ```
 
 Now send a product with that token. We break the rules on purpose: this SKU doesn't match the `pattern` of the description.
 
 ```console
-$ curl -X POST http://127.0.0.1:3000/api/internal/v1/products \
-    -H 'Authorization: Bearer secret' -H 'Content-Type: application/json' \
-    -d '{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}' \
-    -w '\n%{http_code}\n'
+$ curl --request POST http://127.0.0.1:3000/api/internal/v1/products \
+    --header 'Authorization: Bearer secret' \
+    --header 'Content-Type: application/json' \
+    --data '{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}' \
+    --write-out '\n%{http_code}\n'
 {"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
 400
 ```

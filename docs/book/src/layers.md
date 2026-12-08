@@ -5,7 +5,7 @@ Honig uses tower layers as they are. The one new idea is where a layer goes: ins
 ## Run it
 
 ```console
-$ cargo run -p shop --example layers
+$ cargo run --package shop --example layers
 cors:      200 for https://shop.example.com
 full:      503 {"message":"service overloaded"}
 write:     201 {"id":0,"kind":"jar","name":"Acacia honey"}

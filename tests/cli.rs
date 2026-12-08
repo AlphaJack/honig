@@ -135,14 +135,14 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
 
     // Without the `honig` dependency `generate` writes the module and says the line that adds the dependency, as it
     // does for serde. `--check` stops: a module without its dependency does not build.
-    let add = format!("cargo add honig@={version} -F {}", SHOP.join(","));
+    let add = format!("cargo add honig@={version} --features {}", SHOP.join(","));
     let (code, _, err) = in_crate(&dir, &["generate", "--check"]);
     assert_eq!(code, Some(2));
     assert!(err.ends_with(&format!("is missing. Run:\n\n{add}\n")), "{err}");
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(0), "{err}");
     // The dependencies come last as bare commands: the block pastes into a shell.
-    let paste = format!("Run:\n\n{add}\ncargo add serde -F derive\ncargo add serde_json\n");
+    let paste = format!("Run:\n\n{add}\ncargo add serde --features derive\ncargo add serde_json\n");
     assert!(err.ends_with(&paste), "{err}");
     assert!(dir.join("src").join("api").join("mod.rs").is_file(), "generate wrote no module");
     std::fs::remove_dir_all(dir.join("src").join("api")).unwrap();
@@ -414,7 +414,7 @@ fn generate_reports_errors_warnings_and_hints_and_never_edits_the_manifest() {
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(2), "{err}");
     assert!(
-        err.ends_with("lacks the features that generated code needs. Run:\n\ncargo add honig -F server\n"),
+        err.ends_with("lacks the features that generated code needs. Run:\n\ncargo add honig --features server\n"),
         "{err}"
     );
     assert!(!dir.join("src").join("api").exists(), "a module was written");
@@ -425,7 +425,7 @@ fn generate_reports_errors_warnings_and_hints_and_never_edits_the_manifest() {
     assert_eq!(code, Some(0), "{err}");
     assert_eq!(std::fs::read_to_string(dir.join("Cargo.toml")).unwrap(), manifest, "generate edited Cargo.toml");
     assert!(err.contains("no operation has operationId `elsewhere`"), "{err}");
-    assert!(err.ends_with("Run:\n\ncargo add serde -F derive\ncargo add serde_json\n"), "{err}");
+    assert!(err.ends_with("Run:\n\ncargo add serde --features derive\ncargo add serde_json\n"), "{err}");
     assert!(!err.contains("pub mod api"), "src/lib.rs declares the module:\n{err}");
 
     let (code, out, err) = in_crate(&dir, &["generate", "--quiet"]);

@@ -5,7 +5,7 @@ Honig finds the credential in the request and refuses a request without one. You
 ## Run it
 
 ```console
-$ cargo run -p shop --example auth
+$ cargo run --package shop --example auth
 visitor:   200 [{"name":"Chestnut honey","price":"7.50","percentOff":10}]
 ann:       200 [{"name":"Chestnut honey","price":"7.50","percentOff":15}]
 forged:    401 {"type":"about:blank","title":"Unauthorized","status":401}

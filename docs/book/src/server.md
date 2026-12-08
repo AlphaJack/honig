@@ -5,7 +5,7 @@ A server is your type that implements the generated `api::Api` trait, as [Write 
 ## Run it
 
 ```console
-$ cargo run -p shop --example server
+$ cargo run --package shop --example server
 created:   201 {"id":0,"kind":"jar","name":"Acacia honey"}
 invalid:   400 {"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
 xml:       415 {"message":"Content-Type `application/xml` is not one of: application/json"}

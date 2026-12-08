@@ -48,8 +48,8 @@ cargo binstall cargo-honig
    ```console
    added [package.metadata.honig.api] to Cargo.toml, run these commands next:
 
-   cargo add honig@=x.y.z -F client,server,regress
-   cargo add serde -F derive
+   cargo add honig@=x.y.z --features client,server,regress
+   cargo add serde --features derive
    cargo add serde_json
    cargo honig generate
    ```

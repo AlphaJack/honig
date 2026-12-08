@@ -44,7 +44,7 @@ The server neither compresses responses nor inflates requests. tower-http's laye
 This program serves the API for a web app on another site, with gzip both ways and a limit of 1 MB. It sends the preflight of a browser from two sites, then two uploads compressed with gzip:
 
 ```console
-$ cargo run -p shop --example deploy
+$ cargo run --package shop --example deploy
 preflight: a page on https://app.example.com sends the cookie
 preflight: a page on https://elsewhere.example does not send the cookie
 upload:    60 bytes of gzip, 127 bytes inflated

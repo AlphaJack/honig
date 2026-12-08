@@ -26,7 +26,7 @@ An export of the catalog takes minutes, so `createExport` answers `202` before t
 The partner serves `exportReady` on a port of its own and asks the shop for an export. The shop answers `202`, then sends the callback once signed and once without the signature:
 
 ```console
-$ cargo run -p shop --example callbacks
+$ cargo run --package shop --example callbacks
 shop:     export 0 started
 shop:     refused: a callback URL is https
 shop:     refused: 10.0.0.7 is not a public address

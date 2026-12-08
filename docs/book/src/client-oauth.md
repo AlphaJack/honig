@@ -5,7 +5,7 @@ In this example a member of the staff signs in to a command line tool of the sho
 ## Run it
 
 ```console
-$ cargo run -p shop --example oauth
+$ cargo run --package shop --example oauth
 open:     https://shop.example.com/device and enter the code
 typed:    ann agreed
 imported: 1 line as ann

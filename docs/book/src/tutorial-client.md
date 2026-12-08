@@ -34,28 +34,28 @@ One thing trips people up at first: `Ok` appears with two meanings. A call retur
 
 ## Run it
 
-Start the server as we did in the last chapter, with `SHOP_TOKEN=secret cargo run -p shop -- serve`. Then run these commands in another terminal:
+Start the server as we did in the last chapter, with `SHOP_TOKEN=secret cargo run --package shop -- serve`. Then run these commands in another terminal:
 
 ```console
-$ SHOP_TOKEN=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku ACA-0001
+$ SHOP_TOKEN=secret cargo run --package shop -- add "Acacia honey" --kind jar --sku ACA-0001
 {
   "id": 0,
   "kind": "jar",
   "name": "Acacia honey",
   "sku": "ACA-0001"
 }
-$ SHOP_TOKEN=secret cargo run -p shop -- get 0
+$ SHOP_TOKEN=secret cargo run --package shop -- get 0
 {
   "id": 0,
   "kind": "jar",
   "name": "Acacia honey",
   "sku": "ACA-0001"
 }
-$ SHOP_TOKEN=secret cargo run -p shop -- get 7
+$ SHOP_TOKEN=secret cargo run --package shop -- get 7
 Error: no such product
-$ SHOP_TOKEN=invalid cargo run -p shop -- add "Acacia honey" --kind jar
+$ SHOP_TOKEN=invalid cargo run --package shop -- add "Acacia honey" --kind jar
 Error: status 401 (Default): {"message":"Unauthorized"}
-$ SHOP_TOKEN=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku acacia
+$ SHOP_TOKEN=secret cargo run --package shop -- add "Acacia honey" --kind jar --sku acacia
 error: invalid value 'acacia' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4}$`
 ```
 
