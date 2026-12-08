@@ -970,12 +970,7 @@ fn response_arm(
 fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
     let (n, wire, s) = (snake_ident(&h.name), lit(&h.wire), shape(space, &h.ty));
     let at = lit(&format!("/header/{}", crate::json::escape_token(&h.wire)));
-    let failed = quote!(|e| ::honig::ClientError::Decode {
-        status: Some(head.status),
-        message: e.to_string(),
-        body: body.clone(),
-        pointer: String::new()
-    });
+    let failed = quote!(|e| ::honig::__private::header_error(head.status, &body, e));
     if super::shared::set_cookie(space, h) {
         // A browser hides the header: then it is there, hidden, and only absent elsewhere.
         let lines = quote!(::honig::__private::set_cookie(&head.headers, &head.extensions));
@@ -984,12 +979,7 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
         }
         let missing = lit(&format!("/header/{}: is required", h.wire));
         return quote! {
-            #n: #lines.ok_or_else(|| ::honig::ClientError::Decode {
-                status: Some(head.status),
-                message: #missing.to_owned(),
-                body: body.clone(),
-                pointer: String::new(),
-            })?,
+            #n: #lines.ok_or_else(|| ::honig::__private::header_error(head.status, &body, #missing))?,
         };
     }
     let raw = if h.wire.eq_ignore_ascii_case("set-cookie") {

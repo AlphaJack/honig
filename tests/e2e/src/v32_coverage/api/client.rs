@@ -155,32 +155,29 @@ impl Client {
                                 ::honig::__private::Shape::Primitive,
                                 false,
                             )
-                            .map_err(|e| ::honig::ClientError::Decode {
-                                status: Some(head.status),
-                                message: e.to_string(),
-                                body: body.clone(),
-                                pointer: String::new(),
-                            })?,
+                            .map_err(|e| ::honig::__private::header_error(
+                                head.status,
+                                &body,
+                                e,
+                            ))?,
                         "/header/X-Size",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
                 x_quota: ::honig::__private::from_json_param(
                         ::honig::__private::first_header(&head.headers, "X-Quota")
                             .as_deref()
                             .map(::honig::__private::json_header),
                         "/header/X-Quota",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
             })
         } else {
             ::honig::__private::unexpected_status(head.status, body)
@@ -258,32 +255,29 @@ impl Client {
                                 ::honig::__private::Shape::Primitive,
                                 false,
                             )
-                            .map_err(|e| ::honig::ClientError::Decode {
-                                status: Some(head.status),
-                                message: e.to_string(),
-                                body: body.clone(),
-                                pointer: String::new(),
-                            })?,
+                            .map_err(|e| ::honig::__private::header_error(
+                                head.status,
+                                &body,
+                                e,
+                            ))?,
                         "/header/X-Size",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
                 x_quota: ::honig::__private::from_json_param(
                         ::honig::__private::first_header(&head.headers, "X-Quota")
                             .as_deref()
                             .map(::honig::__private::json_header),
                         "/header/X-Quota",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
             })
         } else {
             ::honig::__private::unexpected_status(head.status, body)

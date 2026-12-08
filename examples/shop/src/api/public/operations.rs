@@ -1379,12 +1379,11 @@ pub mod sign_in {
                             &head.headers,
                             &head.extensions,
                         )
-                        .ok_or_else(|| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: "/header/Set-Cookie: is required".to_owned(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .ok_or_else(|| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            "/header/Set-Cookie: is required",
+                        ))?,
                     x_csrf_token: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
                                     ::honig::__private::joined_header(
@@ -1397,20 +1396,18 @@ pub mod sign_in {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/X-CSRF-Token",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                 })
             }
             401 => Ok(self::Response::Unauthorized),
@@ -1598,12 +1595,11 @@ pub mod sign_out {
                         &head.headers,
                         &head.extensions,
                     )
-                    .ok_or_else(|| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: "/header/Set-Cookie: is required".to_owned(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .ok_or_else(|| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        "/header/Set-Cookie: is required",
+                    ))?,
             })
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {

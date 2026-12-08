@@ -298,20 +298,18 @@ impl Client {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/ETag",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                 })
             }
             404 => Ok(ops::get_product_photo::Response::NotFound),

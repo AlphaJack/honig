@@ -19,6 +19,11 @@ pub(crate) fn decode_err_at(status: Option<u16>, body: &[u8], e: impl fmt::Displ
     }
 }
 
+/// Returns a response header that does not decode as [`ClientError::Decode`], with the response's `status` and `body`.
+pub fn header_error(status: http::StatusCode, body: &bytes::Bytes, e: impl fmt::Display) -> ClientError {
+    ClientError::Decode { status: Some(status), message: e.to_string(), body: body.clone(), pointer: String::new() }
+}
+
 /// Returns the message of a decode error without the value that it quotes. serde writes `invalid type: string "x",
 /// expected i32`, which becomes `invalid type: expected i32`. So a value sent with the wrong type, such as a password,
 /// never lands in an error body or in a log.
