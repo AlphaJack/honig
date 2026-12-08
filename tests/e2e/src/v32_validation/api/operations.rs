@@ -173,39 +173,14 @@ pub mod create_customer {
     ::honig::error_status!(
         Error { Self::ClientError { status, .. } => status.as_u16(), }
     );
-    ::honig::status_enum!(
-        ClientErrorStatus {
-            BadRequest = 400,
-            Unauthorized = 401,
-            PaymentRequired = 402,
-            Forbidden = 403,
-            NotFound = 404,
-            MethodNotAllowed = 405,
-            NotAcceptable = 406,
-            ProxyAuthenticationRequired = 407,
-            RequestTimeout = 408,
-            Conflict = 409,
-            Gone = 410,
-            LengthRequired = 411,
-            PreconditionFailed = 412,
-            PayloadTooLarge = 413,
-            UriTooLong = 414,
-            UnsupportedMediaType = 415,
-            RangeNotSatisfiable = 416,
-            ExpectationFailed = 417,
-            IMATeapot = 418,
-            MisdirectedRequest = 421,
-            UnprocessableEntity = 422,
-            Locked = 423,
-            FailedDependency = 424,
-            TooEarly = 425,
-            UpgradeRequired = 426,
-            PreconditionRequired = 428,
-            TooManyRequests = 429,
-            RequestHeaderFieldsTooLarge = 431,
-            UnavailableForLegalReasons = 451,
-        }
-    );
+    ///The codes of [`ClientErrorStatus`].
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub struct ClientErrorStatusSet;
+    impl __private::StatusSet for ClientErrorStatusSet {
+        const CLASS: Option<u16> = Some(4);
+        const DECLARED: &'static [u16] = &[];
+    }
+    pub type ClientErrorStatus = ::honig::Undeclared<ClientErrorStatusSet>;
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", __private::JsonText(body)),

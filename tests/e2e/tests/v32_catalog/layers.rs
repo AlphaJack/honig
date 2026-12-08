@@ -211,7 +211,7 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
         assert!(
             matches!(
                 refused,
-                Ok(create_product::Response::Default { status: create_product::DefaultStatus::Unauthorized, .. })
+                Ok(create_product::Response::Default { status: create_product::DefaultStatus::UNAUTHORIZED, .. })
             ),
             "{refused:?}"
         );

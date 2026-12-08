@@ -44,13 +44,13 @@ impl api::Api for Server {
         ok(ops::inherits::Response::NoContent)
     }
     fn ping(&self, _: ops::ping::Request) -> impl Future<Output = Result<ops::ping::Response, api::ApiError>> + Send {
-        ok(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted })
+        ok(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::ACCEPTED })
     }
     fn get_item(
         &self,
         _: ops::get_item::Request<Self>,
     ) -> impl Future<Output = Result<ops::get_item::Response, api::ApiError>> + Send {
-        ok(ops::get_item::Response::Successful { status: ops::get_item::SuccessfulStatus::Created, body: "x".into() })
+        ok(ops::get_item::Response::Successful { status: ops::get_item::SuccessfulStatus::CREATED, body: "x".into() })
     }
     fn post_closed(
         &self,
@@ -231,7 +231,7 @@ async fn the_client_reads_a_status_range_with_its_actual_status() {
     assert_eq!(
         got.ok(),
         Some(ops::get_item::Response::Successful {
-            status: ops::get_item::SuccessfulStatus::Created,
+            status: ops::get_item::SuccessfulStatus::CREATED,
             body: "x".to_owned()
         })
     );
@@ -250,7 +250,7 @@ async fn the_client_reads_a_status_range_with_its_actual_status() {
     assert_eq!(
         got.ok(),
         Some(ops::get_item::Response::Default {
-            status: ops::get_item::DefaultStatus::NotFound,
+            status: ops::get_item::DefaultStatus::NOT_FOUND,
             body: std::collections::BTreeMap::new()
         })
     );
@@ -262,12 +262,12 @@ async fn into_result_of_a_status_range_keeps_the_status() {
     let service = api::Server::new(Server).into_service();
     let client = api::Client::new("", service).unwrap();
     let got = client.ping().await.unwrap().into_result();
-    assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::Accepted }));
+    assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::ACCEPTED }));
 }
 
 /// Two `2XX` ranges of the same codes share one status enum: a status of one operation answers the other.
 #[test]
 fn ranges_of_the_same_codes_share_a_status_enum() {
-    let status: ops::get_item::SuccessfulStatus = ops::ping::SuccessfulStatus::Created;
+    let status: ops::get_item::SuccessfulStatus = ops::ping::SuccessfulStatus::CREATED;
     assert_eq!(status.as_u16(), 201);
 }

@@ -1,5 +1,6 @@
 //! `operations.rs`: the parameters, responses, links and callbacks of each operation.
 
+use honig::__private::{CLASS, FINAL};
 use std::collections::BTreeSet;
 
 use proc_macro2::TokenStream;
@@ -20,7 +21,7 @@ use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::emit::rust::types::parses;
 use crate::ir::Api;
-use crate::ir::http::{Content, Link, LinkTarget, Location, OpKind, Operation, Param, Resp, ResponseHeader};
+use crate::ir::http::{Content, Link, LinkTarget, Location, OpKind, Operation, Param, Resp, ResponseHeader, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
 use crate::ir::types::{Kind, Leaf, Ty};
@@ -1070,12 +1071,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Spa
             items.push(shared);
             continue;
         }
-        let variants = codes.into_iter().map(|c| {
-            let v = format_ident!("{}", pascal(&Name::new(honig::__private::reason(c).unwrap_or_default())));
-            let c = proc_macro2::Literal::u16_unsuffixed(c);
-            quote!(#v = #c)
-        });
-        items.push(quote!(::honig::status_enum!(#name { #(#variants),* });));
+        items.push(status_set(op, r, &name));
     }
     items.push(response_error(op, "Response", |_| true));
     items.extend(constructors(space, op, bx));
@@ -1095,12 +1091,52 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Spa
     }
 }
 
+/// Returns the status of range or `default` response `r`, `name`: a [`honig::Undeclared`] of its class without the
+/// codes and classes that the other responses of `op` declare.
+fn status_set(op: &Operation, r: &Resp, name: &proc_macro2::Ident) -> TokenStream {
+    let set = format_ident!("{name}Set");
+    let class = match r.status {
+        Status::Range(n) => {
+            let n = proc_macro2::Literal::u16_unsuffixed(n);
+            Some(quote!(const CLASS: Option<u16> = Some(#n);))
+        }
+        Status::Code(_) | Status::Default => None,
+    };
+    let in_set = |c: u16| match r.status {
+        Status::Range(n) => c / CLASS == n,
+        Status::Code(_) | Status::Default => FINAL.contains(&c),
+    };
+    let declared =
+        (op.responses.iter()).filter_map(status_code).filter(|c| in_set(*c)).map(proc_macro2::Literal::u16_unsuffixed);
+    let classes: Vec<proc_macro2::Literal> = (op.responses.iter())
+        .filter(|_| r.status == Status::Default)
+        .filter_map(
+            |x| if let Status::Range(n) = x.status { Some(proc_macro2::Literal::u16_unsuffixed(n)) } else { None },
+        )
+        .collect();
+    let classes = (!classes.is_empty()).then(|| quote!(const DECLARED_CLASSES: &'static [u16] = &[#(#classes),*];));
+    let doc = format!("The codes of [`{name}`].");
+    quote! {
+        #[doc = #doc]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+        pub struct #set;
+        impl ::honig::__private::StatusSet for #set {
+            #class
+            const DECLARED: &'static [u16] = &[#(#declared),*];
+            #classes
+        }
+        pub type #name = ::honig::Undeclared<#set>;
+    }
+}
+
 /// Returns the re-export of the status enum of an earlier range or `default` response with the same `codes`, `None`
 /// when `r` is the first.
 fn shared_status_enum(api: &Api, r: &Resp, codes: &[u16]) -> Option<TokenStream> {
+    // The operation with the first name defines it, whatever the order of the description.
     let (owner, first) = (api.http.operations.iter())
         .flat_map(|o| o.responses.iter().filter(|x| status_code(x).is_none()).map(move |x| (o, x)))
-        .find(|(o, x)| variant_codes(o, x) == codes)?;
+        .filter(|(o, x)| variant_codes(o, x) == codes)
+        .min_by(|(a, _), (b, _)| a.name.cmp(&b.name))?;
     if std::ptr::eq(first, r) {
         return None;
     }

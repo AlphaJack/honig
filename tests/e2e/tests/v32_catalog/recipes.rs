@@ -94,7 +94,7 @@ async fn an_error_goes_out_with_its_own_body() {
 /// `Forbidden`, because the operation declares `201` and `403` as responses of their own.
 fn duplicate_sku() -> ops::create_product::Response {
     ops::create_product::Response::Default {
-        status: ops::create_product::DefaultStatus::Conflict,
+        status: ops::create_product::DefaultStatus::CONFLICT,
         body: types::Error::new("a product has this SKU already"),
     }
 }

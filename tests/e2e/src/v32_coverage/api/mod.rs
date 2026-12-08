@@ -53,5 +53,5 @@ pub use ::honig::{
     Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,
     HandlerRequest, ItemStream, Items, Nullable, OAuthClient, Operation, PassedSecurity,
     Pending, Pkce, ProblemSchema, Reason, Refreshing, Request, Response, Secured,
-    ServerUrl, Streamed, Token, Transport, UuidStr, http, send,
+    ServerUrl, Streamed, Token, Transport, Undeclared, UuidStr, http, send,
 };
