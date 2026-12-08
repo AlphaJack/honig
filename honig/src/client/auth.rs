@@ -197,10 +197,14 @@ pub fn apply_auth<Op>(
         match s {
             Scheme::ApiKey(_, KeyIn::Header, p) => req.set_header(p, c.to_owned())?,
             Scheme::ApiKey(_, KeyIn::Query, p) => {
-                let target = req.uri().to_string();
-                let sep = if target.contains('?') { '&' } else { '?' };
-                let target = format!("{target}{sep}{}={}", pct(p, false), pct(c, false));
-                *req.uri_mut() = http::Uri::try_from(target).map_err(|e| ClientError::Encode(e.to_string()))?;
+                // Only the path and query change: the scheme and authority are not written and parsed again.
+                let mut parts = std::mem::take(req.uri_mut()).into_parts();
+                let old = parts.path_and_query.as_ref().map_or("/", http::uri::PathAndQuery::as_str);
+                let sep = if old.contains('?') { '&' } else { '?' };
+                let target = format!("{old}{sep}{}={}", pct(p, false), pct(c, false));
+                let encode = |e: &dyn std::fmt::Display| ClientError::Encode(e.to_string());
+                parts.path_and_query = Some(http::uri::PathAndQuery::try_from(target).map_err(|e| encode(&e))?);
+                *req.uri_mut() = http::Uri::from_parts(parts).map_err(|e| encode(&e))?;
             }
             Scheme::ApiKey(_, KeyIn::Cookie, p) => add_cookie(req, &format!("{p}={c}"))?,
             #[cfg(feature = "base64")]
@@ -219,6 +223,21 @@ mod tests {
 
     fn request() -> Request {
         crate::__private::new_request("GET", "/a".to_owned(), vec![]).unwrap()
+    }
+
+    /// A key in the query goes after the query that the request has, percent-encoded. The scheme, host and path stay.
+    #[test]
+    fn a_query_key_goes_after_the_query_of_the_target() {
+        let key: &[Requirement] = &[(Scheme::ApiKey("key", KeyIn::Query, "api key"), &[])];
+        let creds = Credentials::<()>::from([("key".to_owned(), Some(Credential::from("a&b")))]);
+        let target = |path: &str, query: Vec<String>| {
+            let mut req = crate::__private::new_request("GET", path.to_owned(), query).unwrap();
+            apply_auth(&mut req, &creds, &[key], &[]).unwrap();
+            req.uri().to_string()
+        };
+        let with_query = target("https://shop.example/v1/products", vec!["limit=20".to_owned()]);
+        assert_eq!(with_query, "https://shop.example/v1/products?limit=20&api%20key=a%26b");
+        assert_eq!(target("/v1/products", vec![]), "/v1/products?api%20key=a%26b");
     }
 
     /// An operation that needs credentials fails before it is sent when the client has none for any alternative. One
