@@ -53,7 +53,9 @@ impl std::fmt::Debug for Presented<'_> {
             Self::Bearer(_) => f.debug_tuple("Bearer").field(&HIDDEN).finish(),
             Self::Basic { user, .. } => f.debug_struct("Basic").field("user", user).field("password", &HIDDEN).finish(),
             Self::ApiKey(_) => f.debug_tuple("ApiKey").field(&HIDDEN).finish(),
-            Self::Http { scheme, .. } => f.debug_struct("Http").field("scheme", scheme).field("value", &HIDDEN).finish(),
+            Self::Http { scheme, .. } => {
+                f.debug_struct("Http").field("scheme", scheme).field("value", &HIDDEN).finish()
+            }
             Self::MutualTls => f.write_str("MutualTls"),
         }
     }
