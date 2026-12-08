@@ -169,12 +169,10 @@ fn the_link_carries_the_id_of_the_request() {
     assert_eq!(delete_link(&request), ops::delete_product::Params::new(7));
 }
 
-// ANCHOR: callback
 /// Where the `exportReady` callback goes: the URL in the `notify` parameter of the request.
 fn ready_callback(params: &ops::create_export::Params) -> Option<String> {
     ops::create_export::callbacks::export_ready_url(params)
 }
-// ANCHOR_END: callback
 
 #[test]
 fn the_callback_goes_where_the_request_says() {

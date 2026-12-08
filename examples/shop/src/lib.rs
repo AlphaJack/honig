@@ -15,6 +15,7 @@ pub mod shipping;
 pub mod telemetry;
 /// A client for the warehouse: a fourth module, from `warehouse.yaml` and the overlay that fixes it.
 pub mod warehouse;
+pub mod webhooks;
 
 use sha2::Digest as _;
 use std::collections::BTreeMap;

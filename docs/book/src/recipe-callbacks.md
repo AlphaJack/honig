@@ -21,36 +21,43 @@ An export of the catalog takes minutes, so `createExport` answers `202` before t
 {{#include ../../../examples/shop/internal.yaml:callback}}
 ```
 
-## Find the URL
+## Run it
 
-The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `export_ready_url` returns that URL:
+The partner serves `exportReady` on a port of its own and asks the shop for an export. The shop answers `202`, then sends the callback once signed and once without the signature:
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:callback}}
+```console
+$ cargo run -p shop --example callbacks
+shop:     export 0 started
+shop:     refused: a callback URL is https
+shop:     refused: 10.0.0.7 is not a public address
+partner:  export 0 is ready at https://shop.example.com/exports/0.csv
+unsigned: 401 Unauthorized
 ```
 
-The function also takes an `api::Exchange` when the expression reads more than the parameters: the URL, the method or the response. This one reads only the `notify` parameter.
+## Find the URL
+
+The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `ops::create_export::callbacks::export_ready_url(&params)` returns that URL. It also takes an `api::Exchange` when the expression reads more than the parameters: the URL, the method or the response.
 
 ## Send it
 
-`WebhookClient` has one method per callback and per webhook. The method is named after the callback: `export_ready`. When two operations declare a callback of one name, the operation comes first: `create_export_export_ready`. The HTTP method joins the name only when one callback has two. Its first argument is the URL. [Find the URL](#find-the-url) computes it from the first request.
+`WebhookClient` has one method per callback and per webhook. The method is named after the callback: `export_ready`. When two operations declare a callback of one name, the operation comes first: `create_export_export_ready`. The HTTP method joins the name only when one callback has two. Its first argument is the URL. The body carries the ID that the `202` answered, so the partner knows which export is ready, and the URL to download it from.
+
+The shop sends with `sender`. It signs each callback as [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) shows. A client chooses the URL, so `sender` refuses one that is not `https` or resolves to a private, loopback or link-local address. Else a partner could make the shop call its own network. The partner above listens on the loopback address, so the program signs over a plain transport instead:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:send}}
+{{#include ../../../examples/shop/src/webhooks.rs:sender}}
 ```
-
-The body carries the ID that the `202` answered, so the partner knows which export is ready, and the URL to download it from.
-
-`sender` signs each callback as [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) shows. A client chooses the URL, so `sender` refuses one that is not `https` or resolves to a private, loopback or link-local address. Else a partner could make the shop call its own network.
 
 ## Receive it
 
-Receiving feels just like writing a server. A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `api::webhooks::serve(receiver, api::webhooks::Webhook::ExportReady)` returns the server of that one callback. `api::webhooks::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/webhooks.rs:receive}}
-```
+Receiving feels just like writing a server. A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `api::webhooks::serve(receiver, api::webhooks::Webhook::ExportReady)` returns the server of that one callback. `api::webhooks::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on.
 
 The receiver verifies the signature in a layer, so a changed body or a replayed request is refused. The `security` of the description applies to the callback too. So the sender also sets a token with `with_bearer`, and the receiver verifies it.
+
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/callbacks.rs}}
+```
 
 Next: [run the client in the browser](recipe-browser.md).

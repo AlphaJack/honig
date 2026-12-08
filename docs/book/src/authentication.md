@@ -82,7 +82,7 @@ An [operation layer](layers.md) runs after the server checked the credentials. I
 To verify a signature over the body, such as the one of a webhook, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than five minutes is refused as a replay:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:signed-body}}
+{{#include ../../../examples/shop/src/webhooks.rs:signed-body}}
 ```
 
 In a client, sign in the transport, where the request is final and includes the body. `sign` above is such a step.

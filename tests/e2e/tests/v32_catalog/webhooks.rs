@@ -2,64 +2,18 @@
 
 use honig::ReqwestTransport;
 use honig::http::StatusCode;
-use std::net::{IpAddr, SocketAddr};
+use shop::webhooks::{sender, signed, verify};
 use std::sync::{Arc, Mutex};
 use subtle::ConstantTimeEq as _;
 
-use super::layers::{sign, verify};
 use super::{api, ops, types};
 
-// ANCHOR: send
 /// Tells `url` that the export `ready.id` is built. `url` is the `notify` parameter of the `createExport` request.
 async fn notify(sender: &api::WebhookClient, url: &str, ready: types::ExportReady) -> Result<(), api::ClientError> {
     sender.export_ready(url, ops::export_ready::Params::new(ready)).await?;
     Ok(())
 }
 
-/// Returns a client that signs each callback and reaches only the public addresses of the host of `url`, over
-/// `https`. A client chooses `url`, so without this check it could make the shop call its own network.
-async fn sender(url: &str) -> Result<api::WebhookClient, String> {
-    let url = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
-    let host = url.host_str().filter(|_| url.scheme() == "https").ok_or("a callback URL is https")?;
-    let addrs: Vec<SocketAddr> = (tokio::net::lookup_host((host, url.port_or_known_default().unwrap_or(443))).await)
-        .map_err(|e| e.to_string())?
-        .collect();
-    if addrs.is_empty() || !addrs.iter().all(|a| public(a.ip())) {
-        return Err(format!("{host} is not a public address"));
-    }
-    // The connection uses the addresses checked here: the name cannot resolve to another one in between.
-    let client = (reqwest::Client::builder().https_only(true).resolve_to_addrs(host, &addrs).build())
-        .map_err(|e| e.to_string())?;
-    Ok(signed(ReqwestTransport::with_client(client)))
-}
-
-/// Returns whether `ip` is reachable from the internet: not private, loopback, link-local or reserved.
-fn public(ip: IpAddr) -> bool {
-    match ip.to_canonical() {
-        IpAddr::V4(v4) => {
-            let shared = v4.octets()[0] == 100 && v4.octets()[1] & 0xc0 == 64;
-            !(v4.is_private()
-                || v4.is_loopback()
-                || v4.is_link_local()
-                || v4.is_unspecified()
-                || v4.is_broadcast()
-                || v4.is_documentation()
-                || shared)
-        }
-        IpAddr::V6(v6) => {
-            !(v6.is_loopback() || v6.is_unspecified() || v6.is_unique_local() || v6.is_unicast_link_local())
-        }
-    }
-}
-
-/// Returns a client over `transport` that signs each callback.
-fn signed(transport: impl honig::Transport) -> api::WebhookClient {
-    api::WebhookClient::new(tower::ServiceBuilder::new().map_request(sign).service(transport))
-}
-// ANCHOR_END: send
-// ANCHOR_END: send
-
-// ANCHOR: receive
 /// The server of a partner. It keeps each export that the shop announces, so it never polls for one.
 #[derive(Default)]
 struct Inbox {
@@ -103,7 +57,6 @@ fn inbox(inbox: Arc<Inbox>) -> axum::Router {
         .into_service();
     axum::Router::new().fallback_service(service)
 }
-// ANCHOR_END: receive
 
 /// The export 7, built at a URL of the shop.
 fn ready() -> types::ExportReady {
