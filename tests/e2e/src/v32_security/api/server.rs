@@ -539,10 +539,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call(
         self: ::std::sync::Arc<Self>,
         mut req: ::honig::Request,
-        call: ::honig::__private::Call<
-            Option<::honig::PassedSecurity<SchemeValue<A>>>,
-            Operation,
-        >,
+        call: OpCall<A>,
     ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
             let uri = call.uri().clone();
@@ -562,12 +559,7 @@ async fn dispatch<A: Api>(
     api: &A,
     op: Operation,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     match op {
         Operation::Public => Box::pin(public(api, routed, call)).await,
@@ -581,6 +573,12 @@ async fn dispatch<A: Api>(
         Operation::Oidc => Box::pin(oidc(api, routed, call)).await,
     }
 }
+type OpCall<A> = ::honig::__private::Call<
+    Option<
+        ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+    >,
+    Operation,
+>;
 static PUBLIC_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "public",
     "GET",
@@ -591,12 +589,7 @@ static PUBLIC_OP: ::honig::__private::Op = ::honig::__private::Op::new(
 async fn public<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::public::Response) -> ::honig::Response {
         let ops::public::Response::NoContent = resp;
@@ -617,12 +610,7 @@ static ME_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn me<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::me::Response) -> ::honig::Response {
         let ops::me::Response::NoContent = resp;
@@ -662,12 +650,7 @@ static LIST_DEALS_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn list_deals<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::list_deals::Response) -> ::honig::Response {
         let ops::list_deals::Response::NoContent = resp;
@@ -707,12 +690,7 @@ static READ_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn read<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::read::Response) -> ::honig::Response {
         let ops::read::Response::NoContent = resp;
@@ -751,12 +729,7 @@ static WRITE_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn write<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::write::Response) -> ::honig::Response {
         let ops::write::Response::NoContent = resp;
@@ -796,12 +769,7 @@ static CHECKOUT_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn checkout<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::checkout::Response) -> ::honig::Response {
         let ops::checkout::Response::NoContent = resp;
@@ -842,12 +810,7 @@ static LOGIN_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn login<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::login::Response) -> ::honig::Response {
         let ops::login::Response::NoContent = resp;
@@ -888,12 +851,7 @@ static CERT_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn cert<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::cert::Response) -> ::honig::Response {
         let ops::cert::Response::NoContent = resp;
@@ -927,12 +885,7 @@ static OIDC_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn oidc<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::oidc::Response) -> ::honig::Response {
         let ops::oidc::Response::NoContent = resp;

@@ -383,10 +383,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call(
         self: ::std::sync::Arc<Self>,
         mut req: ::honig::Request,
-        call: ::honig::__private::Call<
-            Option<::honig::PassedSecurity<SchemeValue<A>>>,
-            Operation,
-        >,
+        call: OpCall<A>,
     ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
             let uri = call.uri().clone();
@@ -406,12 +403,7 @@ async fn dispatch<A: Api>(
     api: &A,
     op: Operation,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     match op {
         Operation::ListProducts => Box::pin(list_products(api, routed, call)).await,
@@ -430,6 +422,12 @@ async fn dispatch<A: Api>(
         Operation::SetGiftNote => Box::pin(set_gift_note(api, routed, call)).await,
     }
 }
+type OpCall<A> = ::honig::__private::Call<
+    Option<
+        ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+    >,
+    Operation,
+>;
 static LIST_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/json"],
     error_media: |_| &["application/json"],
@@ -444,12 +442,7 @@ static LIST_PRODUCTS_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn list_products<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: &ops::list_products::Response,
@@ -495,12 +488,7 @@ static GET_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn get_product<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -566,12 +554,7 @@ static AUTHORIZE_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn authorize<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -668,12 +651,7 @@ static TOKEN_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn token<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -738,12 +716,7 @@ static AUTHORIZE_DEVICE_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn authorize_device<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -801,12 +774,7 @@ static CREATE_ACCOUNT_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn create_account<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -866,12 +834,7 @@ static SIGN_IN_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn sign_in<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -946,12 +909,7 @@ static SIGN_OUT_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn sign_out<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: &ops::sign_out::Response,
@@ -1022,12 +980,7 @@ static LIST_DEALS_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn list_deals<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: &ops::list_deals::Response,
@@ -1095,12 +1048,7 @@ static CHECKOUT_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn checkout<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -1186,12 +1134,7 @@ static LIST_ORDERS_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn list_orders<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: &ops::list_orders::Response,
@@ -1264,12 +1207,7 @@ static ORDER_EVENTS_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn order_events<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::order_events::Response,
@@ -1344,12 +1282,7 @@ static CANCEL_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn cancel_order<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -1434,12 +1367,7 @@ static SET_GIFT_NOTE_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn set_gift_note<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,

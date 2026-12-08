@@ -345,7 +345,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call(
         self: ::std::sync::Arc<Self>,
         mut req: ::honig::Request,
-        call: ::honig::__private::Call<Option<::honig::PassedSecurity<()>>, Operation>,
+        call: OpCall<A>,
     ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
             let uri = call.uri().clone();
@@ -365,12 +365,7 @@ async fn dispatch<A: Api>(
     api: &A,
     op: Operation,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     match op {
         Operation::FormWithXml => Box::pin(form_with_xml(api, routed, call)).await,
@@ -421,6 +416,12 @@ async fn dispatch<A: Api>(
         }
     }
 }
+type OpCall<A> = ::honig::__private::Call<
+    Option<
+        ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+    >,
+    Operation,
+>;
 static FORM_WITH_XML_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "form_with_xml",
     "POST",
@@ -431,12 +432,7 @@ static FORM_WITH_XML_OP: ::honig::__private::Op = ::honig::__private::Op::new(
 async fn form_with_xml<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -485,12 +481,7 @@ static PARAMETER_EXAMPLES_OP: ::honig::__private::Op = ::honig::__private::Op::n
 async fn parameter_examples<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -594,12 +585,7 @@ static QUERYSTRING_FORM_OP: ::honig::__private::Op = ::honig::__private::Op::new
 async fn querystring_form<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -638,12 +624,7 @@ static QUERYSTRING_JSON_OP: ::honig::__private::Op = ::honig::__private::Op::new
 async fn querystring_json<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -678,12 +659,7 @@ static BASIC_MULTIPART_FORM_OP: ::honig::__private::Op = ::honig::__private::Op:
 async fn basic_multipart_form<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -731,12 +707,7 @@ static MULTIPART_FORM_WITH_ENCODING_OBJECTS_OP: ::honig::__private::Op = ::honig
 async fn multipart_form_with_encoding_objects<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -803,12 +774,7 @@ static MULTIPART_FORM_WITH_MULTIPLE_FILES_OP: ::honig::__private::Op = ::honig::
 async fn multipart_form_with_multiple_files<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -858,12 +824,7 @@ static ORDERED_UNNAMED_MULTIPART_OP: ::honig::__private::Op = ::honig::__private
 async fn ordered_unnamed_multipart<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -914,12 +875,7 @@ static ORDERED_MULTIPART_WITH_REQUIRED_HEADER_OP: ::honig::__private::Op = ::hon
 async fn ordered_multipart_with_required_header<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -971,12 +927,7 @@ static NESTED_MULTIPART_MIXED_OP: ::honig::__private::Op = ::honig::__private::O
 async fn nested_multipart_mixed<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -1028,12 +979,7 @@ static STREAMING_MULTIPART_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn streaming_multipart<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::streaming_multipart::Response,
@@ -1071,12 +1017,7 @@ static STREAMING_BYTE_RANGES_OP: ::honig::__private::Op = ::honig::__private::Op
 async fn streaming_byte_ranges<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::streaming_byte_ranges::Response,
@@ -1111,12 +1052,7 @@ static QUERYSTRING_JSONPATH_OP: ::honig::__private::Op = ::honig::__private::Op:
 async fn querystring_jsonpath<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -1158,12 +1094,7 @@ static COLLECTION_WITH_LINKS_OP: ::honig::__private::Op = ::honig::__private::Op
 async fn collection_with_links<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: &ops::collection_with_links::Response,
@@ -1205,12 +1136,7 @@ static STANDALONE_JSON_LINKSET_OP: ::honig::__private::Op = ::honig::__private::
 async fn standalone_json_linkset<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: &ops::standalone_json_linkset::Response,
@@ -1245,12 +1171,7 @@ static LINKSET_BODY_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn linkset_body<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: &ops::linkset_body::Response,
@@ -1285,12 +1206,7 @@ static MEDIA_TYPE_JSON_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn media_type_json<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: &ops::media_type_json::Response,
@@ -1325,12 +1241,7 @@ static LOG_STREAM_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn log_stream<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     const fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -1396,12 +1307,7 @@ static LOG_EXCERPT_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn log_excerpt<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     const fn params(
         incoming: &::honig::__private::Incoming<'_>,
@@ -1467,12 +1373,7 @@ static SERVER_SENT_EVENT_STREAMS_OP: ::honig::__private::Op = ::honig::__private
 async fn server_sent_event_streams<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,

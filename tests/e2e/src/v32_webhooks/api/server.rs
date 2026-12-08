@@ -149,10 +149,7 @@ pub mod webhooks {
         fn call(
             self: ::std::sync::Arc<Self>,
             mut req: ::honig::Request,
-            call: ::honig::__private::Call<
-                Option<::honig::PassedSecurity<()>>,
-                Operation,
-            >,
+            call: OpCall<A>,
         ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
             Box::pin(async move {
                 let api = &*self.api;
@@ -175,6 +172,12 @@ pub mod webhooks {
         (Webhook::NewProduct, "POST"),
         (Webhook::OnEvent, "POST"),
     ];
+    type OpCall<A> = ::honig::__private::Call<
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
+        Operation,
+    >;
     static NEW_PRODUCT_OP: ::honig::__private::Op = ::honig::__private::Op::new(
         "new_product",
         "POST",
@@ -185,14 +188,7 @@ pub mod webhooks {
     async fn new_product<A: Api>(
         api: &A,
         routed: ::honig::__private::Routed<'_>,
-        call: ::honig::__private::Call<
-            Option<
-                ::honig::PassedSecurity<
-                    <Routes<A> as ::honig::__private::Operations>::Value,
-                >,
-            >,
-            Operation,
-        >,
+        call: OpCall<A>,
     ) -> ::honig::Response {
         fn params(
             incoming: ::honig::__private::Incoming<'_>,
@@ -230,14 +226,7 @@ pub mod webhooks {
     async fn on_event<A: Api>(
         api: &A,
         routed: ::honig::__private::Routed<'_>,
-        call: ::honig::__private::Call<
-            Option<
-                ::honig::PassedSecurity<
-                    <Routes<A> as ::honig::__private::Operations>::Value,
-                >,
-            >,
-            Operation,
-        >,
+        call: OpCall<A>,
     ) -> ::honig::Response {
         fn params(
             incoming: ::honig::__private::Incoming<'_>,
@@ -334,7 +323,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call(
         self: ::std::sync::Arc<Self>,
         mut req: ::honig::Request,
-        call: ::honig::__private::Call<Option<::honig::PassedSecurity<()>>, Operation>,
+        call: OpCall<A>,
     ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
             let uri = call.uri().clone();
@@ -354,17 +343,18 @@ async fn dispatch<A: Api>(
     api: &A,
     op: Operation,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     match op {
         Operation::Subscribe => Box::pin(subscribe(api, routed, call)).await,
     }
 }
+type OpCall<A> = ::honig::__private::Call<
+    Option<
+        ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+    >,
+    Operation,
+>;
 static SUBSCRIBE_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "subscribe",
     "POST",
@@ -375,12 +365,7 @@ static SUBSCRIBE_OP: ::honig::__private::Op = ::honig::__private::Op::new(
 async fn subscribe<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,

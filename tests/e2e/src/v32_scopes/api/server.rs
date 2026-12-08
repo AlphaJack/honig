@@ -214,10 +214,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call(
         self: ::std::sync::Arc<Self>,
         mut req: ::honig::Request,
-        call: ::honig::__private::Call<
-            Option<::honig::PassedSecurity<SchemeValue<A>>>,
-            Operation,
-        >,
+        call: OpCall<A>,
     ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
             let uri = call.uri().clone();
@@ -237,12 +234,7 @@ async fn dispatch<A: Api>(
     api: &A,
     op: Operation,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     match op {
         Operation::ListOrders => Box::pin(list_orders(api, routed, call)).await,
@@ -252,6 +244,12 @@ async fn dispatch<A: Api>(
         Operation::Open => Box::pin(open(api, routed, call)).await,
     }
 }
+type OpCall<A> = ::honig::__private::Call<
+    Option<
+        ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+    >,
+    Operation,
+>;
 static LIST_ORDERS_OP: ::honig::__private::Op = ::honig::__private::Op {
     security: ops::SECURITY_0,
     ..::honig::__private::Op::new(
@@ -265,12 +263,7 @@ static LIST_ORDERS_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn list_orders<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::list_orders::Response) -> ::honig::Response {
         let ops::list_orders::Response::NoContent = resp;
@@ -310,12 +303,7 @@ static CREATE_ORDER_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn create_order<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::create_order::Response) -> ::honig::Response {
         let ops::create_order::Response::NoContent = resp;
@@ -355,12 +343,7 @@ static LIST_REFUNDS_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn list_refunds<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::list_refunds::Response) -> ::honig::Response {
         let ops::list_refunds::Response::NoContent = resp;
@@ -400,12 +383,7 @@ static CREATE_REFUND_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn create_refund<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::create_refund::Response) -> ::honig::Response {
         let ops::create_refund::Response::NoContent = resp;
@@ -442,12 +420,7 @@ static OPEN_OP: ::honig::__private::Op = ::honig::__private::Op::new(
 async fn open<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: &ops::open::Response) -> ::honig::Response {
         let ops::open::Response::NoContent = resp;

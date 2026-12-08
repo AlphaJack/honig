@@ -11,6 +11,7 @@ const SPELLED_OUT: &[(&str, &str)] = &[
     ("client error conversion", "impl From<Error> for ::honig::ClientError"),
     ("checked value", "let mut violations: Vec<::honig::__private::Violation>"),
     ("decode error", "ClientError::Decode {"),
+    ("call type", "call: ::honig::__private::Call<"),
 ];
 
 /// Doc lines that say nothing the item's name does not.
