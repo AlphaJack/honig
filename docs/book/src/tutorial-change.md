@@ -27,6 +27,7 @@ Generate and build:
 
 ```console
 $ cargo honig generate
+hint: the handlers below need `use crate::api::internal::{self as api, operations as ops};`
 hint: add the handler of the new operation `restock_product` to your `impl api::Api`:
     async fn restock_product(
         &self,
@@ -43,7 +44,7 @@ error[E0046]: not all trait items implemented, missing: `restock_product`
    |   ^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 ```
 
-The server doesn't build until `Shop` has a `restock_product` method. And you don't have to work out the signature: `generate` printed the whole method with a `todo!()` body. Paste it into the `impl` and fill it in like the handlers of [Write the server](tutorial-server.md#implement-the-api-trait).
+The server doesn't build until `Shop` has a `restock_product` method. And you don't have to work out the signature: `generate` printed the whole method with a `todo!()` body, and the `use` line that its paths need, which `internal.rs` already has. Paste the method into the `impl` and fill it in like the handlers of [Write the server](tutorial-server.md#implement-the-api-trait).
 
 ## Add a response
 

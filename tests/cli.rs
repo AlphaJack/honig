@@ -96,6 +96,15 @@ fn add_runtime(dir: &Path, features: &[&str]) {
     std::fs::write(&manifest, std::fs::read_to_string(&manifest).unwrap() + &line).unwrap();
 }
 
+/// Moves the module `internal` of the crate in `dir` to `src/api/internal`, where the shop of the book has it.
+fn below_api(dir: &Path) {
+    let cargo = dir.join("Cargo.toml");
+    let table = "[package.metadata.honig.internal]\n";
+    let manifest =
+        std::fs::read_to_string(&cargo).unwrap().replace(table, &format!("{table}output = \"src/api/internal\"\n"));
+    std::fs::write(&cargo, manifest).unwrap();
+}
+
 fn in_crate(dir: &Path, args: &[&str]) -> (Option<i32>, String, String) {
     let manifest = dir.join("Cargo.toml");
     let out = run(&[args, &["--manifest", manifest.to_str().unwrap()]].concat());
@@ -217,6 +226,55 @@ fn generate_prints_the_handler_of_a_new_operation() {
 ";
     assert!(err.contains(handler), "{err}");
     assert!(!err.contains("`list_products`"), "{err}");
+}
+
+/// The handlers that `generate` prints compile where they are pasted, with the `use` line printed above them: here in
+/// a module `internal` below `src/api`, as the shop of the book has it.
+#[test]
+#[ignore = "compiles a crate"]
+fn the_printed_handlers_compile_where_they_are_pasted() {
+    let dir = scratch_crate("cli_pasted_handlers");
+    let description = |paths: &str| {
+        format!(r#"{{"openapi": "3.2.0", "info": {{"title": "Shop", "version": "1"}}, "paths": {{{paths}}}}}"#)
+    };
+    std::fs::write(dir.join("openapi.yaml"), description("")).unwrap();
+    assert_eq!(in_crate(&dir, &["init", "openapi.yaml", "--module", "internal"]).0, Some(0));
+    below_api(&dir);
+    add_runtime(&dir, &["client", "server"]);
+    let cargo = dir.join("Cargo.toml");
+    let serde = "serde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
+    std::fs::write(&cargo, std::fs::read_to_string(&cargo).unwrap() + serde).unwrap();
+    let (code, out, err) = in_crate(&dir, &["generate"]);
+    assert_eq!(code, Some(0), "{out}{err}");
+
+    let paths = r#""/products": {"get": {"operationId": "listProducts", "responses": {"204": {"description": "listed"}}}},
+        "/products/{id}/restock": {"post": {"operationId": "restockProduct",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {"204": {"description": "restocked"}}}}"#;
+    std::fs::write(dir.join("openapi.yaml"), description(paths)).unwrap();
+    let (code, out, err) = in_crate(&dir, &["generate"]);
+    assert_eq!(code, Some(0), "{out}{err}");
+    let imports = err.lines().find_map(|line| line.strip_prefix("hint: the handlers below need `")).unwrap_or_default();
+    let handlers: Vec<&str> = err.split("hint: add the handler of the new operation ").skip(1).collect();
+    assert_eq!(handlers.len(), 2, "{err}");
+    let methods: Vec<&str> = (handlers.iter())
+        .map(|h| h.split_once(":\n").unwrap().1.split("\nhint: ").next().unwrap().trim_end())
+        .collect();
+    let server = format!(
+        "{}\n\npub struct Shop;\n\nimpl api::Api for Shop {{\n{}\n}}\n",
+        imports.trim_end_matches('`'),
+        methods.join("\n\n")
+    );
+    std::fs::write(dir.join("src").join("server.rs"), server).unwrap();
+    std::fs::write(dir.join("src").join("lib.rs"), "pub mod api {\n    pub mod internal;\n}\npub mod server;\n")
+        .unwrap();
+    let check = Command::new(env!("CARGO"))
+        .args(["check", "--quiet"])
+        .current_dir(&dir)
+        .env("CARGO_TARGET_DIR", Path::new(env!("CARGO_TARGET_TMPDIR")).join("pasted-handlers-target"))
+        .output()
+        .unwrap();
+    assert!(check.status.success(), "{}", String::from_utf8_lossy(&check.stderr));
 }
 
 /// A path dependency on Honig without a version is the Honig at that path: its own version must be the generator's.
@@ -438,7 +496,8 @@ fn the_changes_of_the_tutorial_generate() {
     let text = format!("{head}operationId: getProduct\n{tail}");
     let dir = scratch_crate("book_tutorial");
     std::fs::write(dir.join("openapi.yaml"), &text).unwrap();
-    assert_eq!(in_crate(&dir, &["init", "openapi.yaml"]).0, Some(0));
+    assert_eq!(in_crate(&dir, &["init", "openapi.yaml", "--module", "internal"]).0, Some(0));
+    below_api(&dir);
     add_runtime(&dir, &["client", "server", "oauth", "regress", "base64", "multipart"]);
     assert_eq!(in_crate(&dir, &["generate"]).0, Some(0));
     let text = text.replacen("\npaths:\n", &format!("\npaths:\n{}", change("restock.yaml")), 1);
@@ -456,7 +515,7 @@ fn the_changes_of_the_tutorial_generate() {
         let line = book.lines().find(|line| line.starts_with(&format!("error[{code}]"))).unwrap();
         line.split('`').nth(1).unwrap().rsplit("::").next().unwrap().trim_end_matches(')').to_owned()
     };
-    let api = dir.join("src").join("api");
+    let api = dir.join("src").join("api").join("internal");
     let server = std::fs::read_to_string(api.join("server.rs")).unwrap();
     assert!(server.contains(&format!("fn {}(", quoted("E0046"))), "no handler of the new operation");
     let operations = std::fs::read_to_string(api.join("operations.rs")).unwrap();
