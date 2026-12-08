@@ -16,94 +16,125 @@
 #![warn(clippy::too_long_first_doc_paragraph)]
 #![warn(clippy::use_self)]
 #![warn(clippy::wildcard_enum_match_arm)]
+#![warn(missing_docs)]
 #![warn(unused_qualifications)]
+/// Generated from `tests/fixtures/v20/collection-formats.yaml`.
 pub mod v20_collection_formats {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v30/edge.yaml`.
 pub mod v30_edge {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v31/upgrade.yaml`.
 pub mod v31_upgrade {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/conditional.yaml`.
 pub mod v32_conditional {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/conformance.yaml`.
 pub mod v32_conformance {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/coverage.yaml`.
 pub mod v32_coverage {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/download.yaml`.
 pub mod v32_download {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/formats.yaml`.
 pub mod v32_formats {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/generics.yaml`.
 pub mod v32_generics {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/lambda.yaml`.
 pub mod v32_lambda {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/lenient.yaml`.
 pub mod v32_lenient {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/mtls.yaml`.
 pub mod v32_mtls {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/multipart.yaml`.
 pub mod v32_multipart {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/named-formats.yaml`.
 pub mod v32_named_formats {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/routing.yaml`.
 pub mod v32_routing {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/schemas-only.yaml`.
 pub mod v32_schemas_only {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/scopes.yaml`.
 pub mod v32_scopes {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/security.yaml`.
 pub mod v32_security {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/spec-examples.yaml`.
 pub mod v32_spec_examples {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/spec-xml.yaml`.
 pub mod v32_spec_xml {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/sse-items.yaml`.
 pub mod v32_sse_items {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/styles.yaml`.
 pub mod v32_styles {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/text-bodies.yaml`.
 pub mod v32_text_bodies {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/tuples.yaml`.
 pub mod v32_tuples {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/uploads.yaml`.
 pub mod v32_uploads {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/validation.yaml`.
 pub mod v32_validation {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/webhooks.yaml`.
 pub mod v32_webhooks {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/webhooks-only.yaml`.
 pub mod v32_webhooks_only {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/wide.yaml`.
 pub mod v32_wide {
     pub mod api;
 }
+/// Generated from `tests/fixtures/v32/xml.yaml`.
 pub mod v32_xml {
     pub mod api;
 }

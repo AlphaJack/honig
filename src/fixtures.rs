@@ -27,6 +27,7 @@ pub(crate) const LINTS: &[&str] = &[
     "clippy::too_long_first_doc_paragraph",
     "clippy::use_self",
     "clippy::wildcard_enum_match_arm",
+    "missing_docs",
     "unused_qualifications",
 ];
 
@@ -87,6 +88,8 @@ pub fn e2e_files(e2e: &Path, root: &Path) -> Result<Vec<(PathBuf, String)>, Erro
         let api = Path::new("src").join(&module).join("api");
         files.extend(generated.files.into_iter().map(|(name, text)| (api.join(name), text)));
         features.extend(generated.runtime_features);
+        let from = spec.strip_prefix(root).unwrap_or(&spec).display();
+        lib.push_str(&format!("/// Generated from `tests/fixtures/{from}`.\n"));
         lib.push_str(&format!("pub mod {module} {{\n    pub mod api;\n}}\n"));
     }
     files.push((Path::new("src").join("lib.rs"), lib));

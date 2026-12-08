@@ -47,7 +47,7 @@ fn a_binary_server_builds_without_warnings() {
 }
 
 /// The coverage description, with its client and a server that implements no operation, builds in a binary that
-/// denies `missing_docs`, `unused` and the lints of `tests/e2e`.
+/// denies `unused` and the lints of `tests/e2e`.
 #[test]
 #[ignore = "compiles generated crates"]
 fn the_coverage_description_builds_in_a_strict_binary() {
@@ -68,7 +68,7 @@ fn the_coverage_description_builds_in_a_strict_binary() {
     std::fs::write(out.join("Cargo.toml"), super::common::with_runtime(manifest, &generated, &opts.rust.libs, &[]))
         .unwrap();
     super::common::use_local_runtime(&out.join("Cargo.toml"));
-    let strict = ["warnings", "unused", "missing_docs"].iter().chain(crate::fixtures::LINTS);
+    let strict = ["warnings", "unused"].iter().chain(crate::fixtures::LINTS);
     let lints: Vec<&str> = strict.copied().collect();
     let main = format!("#![deny({})]\n{STRICT_BINARY}", lints.join(", "));
     std::fs::write(out.join("src").join("main.rs"), main).unwrap();
