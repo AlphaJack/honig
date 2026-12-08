@@ -77,7 +77,7 @@ fn the_coverage_description_builds_in_a_strict_binary() {
 }
 
 /// `main.rs` of the strict binary: its `Api` serves no operation and refuses every credential.
-const STRICT_BINARY: &str = r#"//! A server of the coverage description.
+const STRICT_BINARY: &str = r"//! A server of the coverage description.
 mod api;
 
 /// The shop.
@@ -96,7 +96,7 @@ impl api::Api for Shop {
 fn main() {
     drop(api::Server::new(Shop).into_service());
 }
-"#;
+";
 
 /// `main.rs` of the binary server: a handler answers through a generic `From`, and the webhooks go unused.
 const BINARY_SERVER: &str = r#"#![deny(warnings)]
