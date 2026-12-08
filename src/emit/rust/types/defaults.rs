@@ -86,9 +86,8 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
                 } else {
                     literal_expr(space, &c.base, v, qualify)?
                 };
-                let t = ty(space, t, qualify);
-                // Brace syntax: a twin of the type is declared as an alias of it, and no alias is a tuple constructor.
-                return Some(quote!(#t { 0: #inner }));
+                let t = ty(space, &Ty::Named(space.declared(*id)), qualify);
+                return Some(quote!(#t(#inner)));
             }
             return enum_default(kind, &ty(space, t, qualify), v);
         }

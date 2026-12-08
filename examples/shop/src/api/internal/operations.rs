@@ -98,9 +98,7 @@ pub mod list_products {
         pub const fn new() -> Self {
             Self {
                 cursor: None,
-                limit: types::ListProductsLimit {
-                    0: 20i32,
-                },
+                limit: types::ListProductsLimit(20i32),
             }
         }
         ///Sets `cursor`.
@@ -124,7 +122,7 @@ pub mod list_products {
             required {}
             optional {
                 cursor(cursor): String = "cursor" => some, None,
-                limit(limit): types::ListProductsLimit = "limit" => value, types::ListProductsLimit { 0: 20i32 },
+                limit(limit): types::ListProductsLimit = "limit" => value, types::ListProductsLimit(20i32),
             }
             fixed {}
         }
@@ -215,9 +213,7 @@ pub mod list_products {
         path.push_str("/products");
         let mut query: Vec<String> = Vec::new();
         __private::encode_query(&mut query, "cursor", &p.cursor, __private::Enc::FORM)?;
-        let default = types::ListProductsLimit {
-            0: 20i32,
-        };
+        let default = types::ListProductsLimit(20i32);
         if p.limit != default {
             __private::encode_query(
                 &mut query,

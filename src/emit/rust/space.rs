@@ -31,6 +31,8 @@ pub(crate) struct Space<'a> {
     checked_firsts: Vec<Option<TypeId>>,
     /// The serde traits of each definition by `TypeId`: both until [`Space::set_sides`].
     sides: Vec<Sides>,
+    /// The declared type of each twin that `types.rs` writes as an alias of it, by `TypeId`.
+    declared: BTreeMap<usize, usize>,
 }
 
 /// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. Of
@@ -98,6 +100,7 @@ impl<'a> Space<'a> {
             twins: twins(types),
             checked_firsts: checked_firsts(types),
             sides: vec![Sides::BOTH; types.defs.len()],
+            declared: BTreeMap::new(),
         }
     }
 
@@ -107,6 +110,12 @@ impl<'a> Space<'a> {
             sides[first] = sides[first].or(sides[twin]);
         }
         self.sides = sides;
+        self.declared.clone_from(aliases);
+    }
+
+    /// The type that `types.rs` declares for `id`: the first of its twins, whose name is a tuple constructor.
+    pub(crate) fn declared(&self, id: TypeId) -> TypeId {
+        self.declared.get(&id.0).map_or(id, |&first| TypeId(first))
     }
 
     /// The serde traits of `id`.

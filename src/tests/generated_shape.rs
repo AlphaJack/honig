@@ -3069,3 +3069,14 @@ fn an_object_derives_the_serde_traits_of_its_side() {
     listed.rust.derives = vec![("Order".to_owned(), vec!["serde::Deserialize".to_owned()])];
     assert_eq!(sides(listed), [both; 4], "a derive setting adds the side to the type and what it refers to");
 }
+
+/// The default of a checked type is built with call syntax, through the type that its twins alias: `Name(20)`.
+#[test]
+fn a_checked_default_is_built_by_its_declared_type() {
+    let object = json!({"type": "object", "properties": {
+        "limit": {"type": "integer", "format": "int32", "minimum": 1, "default": 20}}});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Badge": object, "Product": object}}));
+    let types = common::squash(&common::generated(&doc, "types.rs"));
+    assert!(types.contains("pubtypeProductLimit=BadgeLimit;"), "{types}");
+    assert_eq!(types.matches("BadgeLimit(20i32)").count(), 2, "{types}");
+}
