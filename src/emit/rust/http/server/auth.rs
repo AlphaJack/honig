@@ -313,6 +313,10 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
         return None;
     }
     let names = credential_variants(api);
+    // Only a scheme without a value, such as mutual TLS, borrows nothing from the request.
+    let borrows = api.schemes.iter().any(|s| !matches!(s.kind, SchemeKind::MutualTls));
+    let (lifetime, elided, value) =
+        if borrows { (quote!(<'a>), quote!(<'_>), quote!(value)) } else { (quote!(), quote!(), quote!(_)) };
     let variants = api.schemes.iter().zip(&names).map(|(s, v)| {
         let v = ident(v);
         let doc = doc_opt(s.doc.as_deref());
@@ -361,22 +365,22 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
     Some(quote! {
         /// A credential that the request presented, as `credentials` returns it. Its `Debug` hides the secrets.
         #[derive(Clone, Copy, PartialEq, Eq)]
-        pub enum Credential<'a> {
+        pub enum Credential #lifetime {
             #(#variants)*
         }
 
-        impl std::fmt::Debug for Credential<'_> {
+        impl std::fmt::Debug for Credential #elided {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 match self { #(#shown)* }
             }
         }
 
         #[must_use]
-        pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
+        pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential #elided> {
             request
                 .credentials()
                 .iter()
-                .filter_map(|(scheme, value)| match scheme.name() {
+                .filter_map(|(scheme, #value)| match scheme.name() {
                     #(#arms)*
                     _ => None,
                 })

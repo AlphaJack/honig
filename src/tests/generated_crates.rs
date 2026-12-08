@@ -586,3 +586,39 @@ fn a_server_for_some_operations_holds_the_types_they_reach() {
     let built = cargo("check", &out).output().expect("cargo runs");
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
 }
+
+/// What `cargo check` prints for `spec`, generated as the module of a binary whose server implements no operation,
+/// in a crate that denies warnings. `None` when it builds clean.
+fn binary_warnings(name: &str, spec: &Path) -> Option<String> {
+    let out = fresh(name);
+    let manifest = format!(
+        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
+         [dependencies]\nserde = {{ version = \"1\", features = [\"derive\"] }}\nserde_json = \"1\"\n"
+    );
+    let opts = crate::emit::Options {
+        allow_unimplemented: true,
+        tests: false,
+        rust: crate::emit::rust::Options { binary: true, ..Default::default() },
+        ..crate::emit::Options::default()
+    };
+    let generated = crate::generate::generate(spec, &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
+    let api = out.join("src").join("api");
+    crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
+    std::fs::write(out.join("Cargo.toml"), super::common::with_runtime(&manifest, &generated, &opts.rust.libs, &[]))
+        .unwrap();
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    std::fs::write(out.join("src").join("main.rs"), "#![deny(warnings)]\nmod api;\n\nfn main() {}\n").unwrap();
+    let built = cargo("check", &out).env("CARGO_TERM_COLOR", "never").output().expect("cargo runs");
+    (!built.status.success()).then(|| String::from_utf8_lossy(&built.stderr).into_owned())
+}
+
+/// A description whose only credentials carry no value, such as mutual TLS, builds as a binary.
+#[test]
+#[ignore = "compiles generated crates"]
+fn a_binary_of_schemes_without_a_value_builds_without_warnings() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+    for version in ["oai-v31", "oai-v32"] {
+        let spec = fixtures.join(version).join("pass").join("mega.yaml");
+        assert_eq!(binary_warnings(&format!("binary-mega-{version}"), &spec), None, "{version}");
+    }
+}
