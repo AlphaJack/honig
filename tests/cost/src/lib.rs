@@ -378,9 +378,9 @@ fn feed(content_type: &'static str, before: &'static [u8], after: &'static [u8])
                     }
                     chunk.extend_from_slice(after);
                 }
-                std::task::Poll::Ready(None) => break,
                 std::task::Poll::Pending if chunk.is_empty() => return std::task::Poll::Pending,
-                std::task::Poll::Pending => break,
+                // The items ended, or the next is not ready: what is gathered goes now.
+                std::task::Poll::Ready(None) | std::task::Poll::Pending => break,
             }
         }
         std::task::Poll::Ready((!chunk.is_empty()).then_some(Ok(chunk)))
