@@ -67,10 +67,7 @@ After a successful run `generate` prints hints for what your crate still lacks, 
 `cargo honig validate` checks a description against its own OpenAPI version and prints each problem:
 
 ```console
-$ cargo honig validate openapi.yaml
-ok: openapi.yaml
-$ cargo honig validate broken.yaml
-error: /info: missing field `version`
+{{#include generated/cli/validate.console}}
 ```
 
 Each diagnostic starts with a JSON pointer into the document, so you know where to look.

@@ -35,7 +35,7 @@ Generate and build:
 
 The server doesn't build until `Shop` has a `restock_product` method. And you don't have to work out the signature: `generate` printed the whole method with a `todo!()` body, and the `use` line that its paths need, which `internal.rs` already has. Paste the method into the `impl` and fill it in like the handlers we wrote for the server. Its argument is `_req` until the body uses it: then rename it `req`.
 
-The second error is in `layers.rs`. The rate limit gives each operation a cost, and its `match` lists every operation, so a new one waits for our decision. Restocking writes: add `RestockProduct` to the arm that costs `WRITE`.
+The error in `layers.rs` points at the shop's rate limit. It gives each operation a cost, and its `match` lists every operation, so a new one waits for our decision. Restocking writes: add `RestockProduct` to the arm that costs `WRITE`.
 
 ## Add a response
 

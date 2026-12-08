@@ -352,6 +352,9 @@ fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
     let description = std::fs::read_to_string(renamed.join("openapi.yaml")).unwrap();
     std::fs::write(renamed.join("openapi.yaml"), description.replace("listProducts", "listJars")).unwrap();
     let check = honig(&renamed, &["generate", "--check"]);
+    let description = std::fs::read_to_string(renamed.join("openapi.yaml")).unwrap();
+    std::fs::write(renamed.join("broken.yaml"), description.replacen("  version: 1.0.0\n", "", 1)).unwrap();
+    let validate = honig(&renamed, &["validate", "openapi.yaml"]) + &honig(&renamed, &["validate", "broken.yaml"]);
     // The README is no page of the book, so it can't include the file: its block is rewritten instead.
     let readme = std::fs::read_to_string(root().join("README.md")).unwrap();
     let (head, tail) = readme.split_once("   ```console\n   $ cargo honig init openapi.yaml\n").unwrap();
@@ -360,7 +363,13 @@ fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
     let block: String = init.lines().map(indented).collect();
     let readme_stale = rewrite(&root().join("README.md"), &format!("{head}   ```console\n{block}   ```\n{tail}"));
     let out = root().join("docs").join("book").join("src").join("generated").join("cli");
-    let files = [("init", init), ("generate-features", features), ("generate-version", version), ("check", check)];
+    let files = [
+        ("init", init),
+        ("generate-features", features),
+        ("generate-version", version),
+        ("check", check),
+        ("validate", validate),
+    ];
     let stale: Vec<&str> = files
         .into_iter()
         .filter(|(name, text)| rewrite(&out.join(format!("{name}.console")), text))
