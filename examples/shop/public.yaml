@@ -306,7 +306,6 @@ paths:
           description: The account has no such order
         default:
           $ref: '#/components/responses/ShopError'
-  # ANCHOR: gift-note
   /orders/{orderId}/gift-note:
     put:
       operationId: setGiftNote
@@ -336,7 +335,6 @@ paths:
           description: The account has no such order
         default:
           $ref: '#/components/responses/ShopError'
-  # ANCHOR_END: gift-note
 components:
   responses:
     ShopError:

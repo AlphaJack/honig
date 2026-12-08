@@ -19,18 +19,14 @@ fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::inter
 /// that every branch has reads without a `match`.
 #[test]
 fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::internal::BuildError> {
-    // ANCHOR: union
     let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").build()?;
     let product: types::ProductRequest = honey.into();
     assert_eq!(product.name(), "Acacia honey");
-    // ANCHOR_END: union
-    // ANCHOR: union-match
     use types::ProductRequest;
     let raw = match &product {
         ProductRequest::Jar(jar) => jar.raw,
         ProductRequest::Course(_) => None,
     };
-    // ANCHOR_END: union-match
     assert_eq!(raw, None);
     Ok(())
 }
@@ -85,21 +81,17 @@ fn every_way_to_build_a_value_fails_with_build_error() {
 
 #[test]
 fn a_pattern_string_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error>> {
-    // ANCHOR: pattern
     let sku = types::JarSku::try_from("ACA-0042")?; // checks `^[A-Z]{3}-[0-9]{4}$`
     assert!(types::JarSku::try_from("acacia").is_err());
     println!("{}", sku.as_str());
-    // ANCHOR_END: pattern
     Ok(())
 }
 
 #[test]
 fn an_email_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error>> {
-    // ANCHOR: email
     let to = EmailStr::try_from("ann@example.com")?;
     assert!(EmailStr::try_from("ann").is_err());
     println!("{}", to.as_str());
-    // ANCHOR_END: email
     assert_eq!(to.as_str().len(), "ann@example.com".len());
     assert_eq!(to, "ann@example.com");
     Ok(())
@@ -144,7 +136,6 @@ fn an_enum_has_one_variant_per_listed_value() -> Result<(), api::BuildError> {
 
 #[test]
 fn a_checked_value_behaves_as_its_value() -> Result<(), api::BuildError> {
-    // ANCHOR: checked-use
     let sku = types::JarSku::try_from("ACA-0042")?;
     assert_eq!(sku, "ACA-0042"); // compares with a `&str`
     assert!(sku.as_str().starts_with("ACA"));
@@ -153,7 +144,6 @@ fn a_checked_value_behaves_as_its_value() -> Result<(), api::BuildError> {
     let limit = types::ListProductsLimit::try_from(20)?;
     assert!(limit < 50); // compares with its number
     let number: i32 = limit.get();
-    // ANCHOR_END: checked-use
     assert_eq!((text.as_str(), number), ("ACA-0042", 20));
     Ok(())
 }

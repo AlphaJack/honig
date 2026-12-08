@@ -1,8 +1,26 @@
 # String formats
 
-Choose the Rust type of a string with a `format`, such as a UUID or a date.
+A string with a `format` becomes a type that only a string of that format can have. In this example we parse a mail address, a decimal total and a date-time of the shop's public API, and see what a format refuses that a library alone accepts.
 
-A string with a `format` becomes a type that only a string of that format can have. By default it is a string type of Honig, such as `api::UuidStr`. Turn on the feature of a library when the rest of your code already uses its type. You choose between:
+## Run it
+
+```console
+$ cargo run -p shop --example formats
+email:    ann@example.com (ann refused: true)
+decimal:  17.80 (17,80 refused: true)
+date:     2026-06-19T08:30:00Z (jiff alone: true)
+refused:  invalid value: string "2026-06-19 08:30Z", expected a valid date-time at line 1 column 61 (jiff alone: true)
+```
+
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/formats.rs}}
+```
+
+## Choose a type
+
+By default the type is a string type of Honig, such as `api::UuidStr`. Turn on the feature of a library when the rest of your code already uses its type. You choose between:
 
 1. A type of a library, such as `uuid::Uuid`.
 2. A string type of Honig, such as `api::UuidStr`.
@@ -39,11 +57,7 @@ Without its feature a format is a string type of Honig, such as `api::UuidStr` o
 
 Some formats need a Honig feature to be parsed. `generate` stops and prints the `cargo add` line when that feature is off.
 
-Mail addresses and host names are always string types of Honig. They need the `idn` feature:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:email}}
-```
+Mail addresses and host names are always string types of Honig. They need the `idn` feature.
 
 ## Use a type of your own
 
