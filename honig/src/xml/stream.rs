@@ -21,7 +21,7 @@ use crate::coerce::CoerceError;
 use std::borrow::Cow;
 
 use crate::xml_tree::name::local;
-use crate::xml_tree::{MAX_DEPTH, Xml, XmlField, XmlNode};
+use crate::xml_tree::{Elements, MAX_DEPTH, Xml, XmlField, XmlNode};
 
 /// Returns the name of an element without its prefix, borrowed from it.
 fn name_of<'n>(start: &'n BytesStart<'_>) -> &'n str {
@@ -361,11 +361,11 @@ impl<'de> Deserializer<'de> for Element<'_, '_> {
                     return Err(give_up());
                 }
                 let mut queue = vec![];
-                for f in node.fields.iter().filter(|f| f.attribute()) {
+                for (i, f) in node.fields.iter().enumerate().filter(|(_, f)| f.attribute()) {
                     // 3.2 "Handling `null` Values": an omitted attribute is `null` where the schema allows it.
                     match attrs.iter().find(|(k, _)| k == f.name) {
-                        Some((_, value)) => queue.push((f.wire, Xml::Text(value.clone()))),
-                        None if f.nullable => queue.push((f.wire, Xml::Null)),
+                        Some((_, value)) => queue.push((i, f.wire, Xml::Text(value.clone()))),
+                        None if f.nullable => queue.push((i, f.wire, Xml::Null)),
                         None => {}
                     }
                 }
@@ -373,6 +373,7 @@ impl<'de> Deserializer<'de> for Element<'_, '_> {
                 let fields = Fields {
                     s: self.s,
                     node,
+                    elements: Elements::NEW,
                     queue,
                     done: self.empty,
                     ended: false,
@@ -428,8 +429,9 @@ enum Pending<'a> {
 struct Fields<'s, 'a> {
     s: &'s mut Stream<'a>,
     node: &'static XmlNode,
-    /// Properties known before the next child with the last one first.
-    queue: Vec<(&'static str, Xml)>,
+    elements: Elements,
+    /// Properties known before the next child with the last one first, each with its field.
+    queue: Vec<(usize, &'static str, Xml)>,
     /// The element's end was parsed (or it was empty).
     done: bool,
     /// The properties its end decides were queued.
@@ -442,72 +444,89 @@ struct Fields<'s, 'a> {
     pending: Option<Pending<'a>>,
 }
 
-/// The properties that an element gave so far, without allocating for those that its shape lists: one bit per field
-/// of the shape. The names of elements that it does not list are kept apart.
+/// The properties that an element gave so far: one bit per field of the shape, the first 128 without allocating. The
+/// names of elements that it does not list are kept apart.
 #[derive(Default)]
 struct Seen {
     fields: u128,
+    more: Vec<u128>,
     other: std::collections::BTreeSet<String>,
 }
 
 impl Seen {
-    /// Returns the bit of the field of `node` whose name on the wire is `key`.
-    fn bit(node: &XmlNode, key: &str) -> Option<u128> {
-        let i = node.fields.iter().position(|f| f.wire == key)?;
-        u32::try_from(i).ok().filter(|i| *i < u128::BITS).map(|i| 1 << i)
-    }
-
-    fn contains(&self, node: &XmlNode, key: &str) -> bool {
-        match Self::bit(node, key) {
-            Some(bit) => self.fields & bit != 0,
+    /// Whether the property `key` was given. `at` is its field in the shape, if the shape lists it.
+    fn contains(&self, at: Option<usize>, key: &str) -> bool {
+        match at {
+            Some(i) => self.word(i).is_some_and(|(word, bit)| word & bit != 0),
             None => self.other.contains(key),
         }
     }
 
-    fn insert(&mut self, node: &XmlNode, key: Cow<'static, str>) {
-        match Self::bit(node, &key) {
-            Some(bit) => self.fields |= bit,
+    fn insert(&mut self, at: Option<usize>, key: Cow<'static, str>) {
+        match at {
+            Some(i) => {
+                let (word, bit) = (i / WORD, 1 << (i % WORD));
+                match word.checked_sub(1) {
+                    None => self.fields |= bit,
+                    Some(w) => {
+                        if self.more.len() <= w {
+                            self.more.resize(w + 1, 0);
+                        }
+                        if let Some(more) = self.more.get_mut(w) {
+                            *more |= bit;
+                        }
+                    }
+                }
+            }
             None => {
                 self.other.insert(key.into_owned());
             }
         }
     }
+
+    /// Returns the word of the field at `i` and its bit in it, once the word exists.
+    fn word(&self, i: usize) -> Option<(u128, u128)> {
+        let word = match (i / WORD).checked_sub(1) {
+            None => self.fields,
+            Some(w) => *self.more.get(w)?,
+        };
+        Some((word, 1 << (i % WORD)))
+    }
 }
+
+/// The fields that one word of [`Seen`] stores.
+const WORD: usize = 128;
 
 impl<'a> Fields<'_, 'a> {
     /// Returns the property that a child element is and how to decode it.
-    fn child(&self, start: BytesStart<'a>, empty: bool) -> (Cow<'static, str>, Pending<'a>) {
+    fn child(&mut self, start: BytesStart<'a>, empty: bool) -> (Option<usize>, Cow<'static, str>, Pending<'a>) {
         let name = name_of(&start);
-        for f in self.node.fields.iter().filter(|f| f.is_element()) {
-            if f.list() && !f.wrapped() && f.item == name {
-                return (Cow::Borrowed(f.wire), Pending::List(f, start, empty));
-            }
-            if f.name == name && (!f.list() || f.wrapped()) {
-                let role = match (f.list(), f.child) {
-                    (true, _) => Role::Wrapper(f),
-                    (false, Some(c)) => Role::Shaped(c()),
-                    (false, None) => Role::Text { object: f.object },
-                };
-                return (Cow::Borrowed(f.wire), Pending::Element(start, empty, role));
-            }
-        }
-        (Cow::Owned(name.to_owned()), Pending::Element(start, empty, Role::Text { object: false }))
+        let Some((i, f)) = self.elements.find(self.node, name).and_then(|i| Some((i, self.node.fields.get(i)?))) else {
+            return (None, Cow::Owned(name.to_owned()), Pending::Element(start, empty, Role::Text { object: false }));
+        };
+        let pending = match (f.list(), f.wrapped(), f.child) {
+            (true, false, _) => Pending::List(f, start, empty),
+            (true, true, _) => Pending::Element(start, empty, Role::Wrapper(f)),
+            (false, _, Some(c)) => Pending::Element(start, empty, Role::Shaped(c())),
+            (false, _, None) => Pending::Element(start, empty, Role::Text { object: f.object }),
+        };
+        (Some(i), Cow::Borrowed(f.wire), pending)
     }
 
     /// Queues what the end of the element decides. That is its text and the required unwrapped lists that it did not
     /// contain.
     fn end(&mut self) {
         let mut text = Some(std::mem::take(&mut self.text));
-        for f in self.node.fields {
+        for (i, f) in self.node.fields.iter().enumerate() {
             if f.text() {
                 // No text. An optional text field stays absent. A required one is empty.
                 let t = text.take().unwrap_or_default();
                 let t = if f.cdata { self.cdata.take().unwrap_or(t) } else { t };
                 if f.required || !t.is_empty() {
-                    self.queue.push((f.wire, Xml::Text(t)));
+                    self.queue.push((i, f.wire, Xml::Text(t)));
                 }
-            } else if f.list() && !f.wrapped() && f.required && !self.seen.contains(self.node, f.wire) {
-                self.queue.push((f.wire, Xml::List(Vec::new())));
+            } else if f.list() && !f.wrapped() && f.required && !self.seen.contains(Some(i), f.wire) {
+                self.queue.push((i, f.wire, Xml::List(Vec::new())));
             }
         }
     }
@@ -518,11 +537,11 @@ impl<'de> MapAccess<'de> for Fields<'_, '_> {
 
     fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>> {
         loop {
-            if let Some((key, v)) = self.queue.pop() {
-                if self.seen.contains(self.node, key) {
+            if let Some((i, key, v)) = self.queue.pop() {
+                if self.seen.contains(Some(i), key) {
                     return Err(give_up());
                 }
-                self.seen.insert(self.node, Cow::Borrowed(key));
+                self.seen.insert(Some(i), Cow::Borrowed(key));
                 self.pending = Some(Pending::Value(v));
                 return seed.deserialize(StrDeserializer::<CoerceError>::new(key)).map(Some);
             }
@@ -544,15 +563,15 @@ impl<'de> MapAccess<'de> for Fields<'_, '_> {
                 Ev::End => self.done = true,
                 Ev::Eof => return Err(give_up()),
                 Ev::Start(start, empty) => {
-                    if inline_element(self.node, name_of(&start)) {
+                    if !self.elements.inlined_none() && inline_element(self.node, name_of(&start)) {
                         return Err(give_up());
                     }
-                    let (key, pending) = self.child(start, empty);
-                    if self.seen.contains(self.node, &key) {
+                    let (i, key, pending) = self.child(start, empty);
+                    if self.seen.contains(i, &key) {
                         return Err(give_up());
                     }
                     let k = seed.deserialize(StrDeserializer::<CoerceError>::new(&key))?;
-                    self.seen.insert(self.node, key);
+                    self.seen.insert(i, key);
                     self.pending = Some(pending);
                     return Ok(Some(k));
                 }
@@ -662,6 +681,42 @@ mod tests {
     use super::super::XmlDe;
     use super::decode;
     use crate::xml_tree::{Placement, Role as TreeRole, XmlField, XmlNode, parse};
+
+    /// Past its first children a wide element finds the others in an index, as a scan does. Two fields of one element
+    /// name scan.
+    #[test]
+    fn the_index_of_a_wide_shape_finds_what_a_scan_finds() {
+        use crate::xml_tree::Elements;
+        let shape = |item: &'static str| -> &'static XmlNode {
+            let names = (0..20).map(|i| &*Box::leak(format!("f{i}").into_boxed_str()));
+            let mut fields: Vec<XmlField<XmlNode>> = names.map(XmlField::new).collect();
+            fields.push(XmlField { placement: Placement::List, item, ..XmlField::new("lines") });
+            Box::leak(Box::new(XmlNode { name: "wide", namespace: "", prefix: "", fields: fields.leak() }))
+        };
+        let find_all = |node: &'static XmlNode| {
+            let mut elements = Elements::NEW;
+            let names = ["f0", "f19", "line", "lines", "absent", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f3"];
+            let found: Vec<Option<usize>> = names.iter().map(|name| elements.find(node, name)).collect();
+            (elements, found)
+        };
+        let (elements, found) = find_all(shape("line"));
+        assert!(matches!(elements, Elements::Index(..)));
+        let indexed = [Some(3), Some(4), Some(5), Some(6), Some(7), Some(8), Some(9), Some(3)];
+        assert_eq!(found, [[Some(0), Some(19), Some(20), None, None].as_slice(), &indexed].concat());
+        let (elements, found) = find_all(shape("f3"));
+        assert!(matches!(elements, Elements::Shared), "`f3` is the name of two fields");
+        assert_eq!(found.last(), Some(&Some(3)), "the first field of the name");
+    }
+
+    /// A field past the first word of bits is given once.
+    #[test]
+    fn a_field_past_the_first_word_is_seen() {
+        let mut seen = super::Seen::default();
+        seen.insert(Some(300), "f300".into());
+        assert!(seen.contains(Some(300), "f300"));
+        assert!(!seen.contains(Some(301), "f301") && !seen.contains(Some(44), "f44"));
+        assert!(!seen.contains(None, "f300"), "a field by its index, an unlisted element by its name");
+    }
 
     /// A field as the generator writes one. It has the same name in XML and JSON.
     const fn field(name: &'static str) -> XmlField<XmlNode> {

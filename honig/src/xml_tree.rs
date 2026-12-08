@@ -209,6 +209,55 @@ struct Open {
     nil: bool,
 }
 
+/// Finds the field of the shape that a child element is: the first one in the order of the shape. An element scans
+/// the fields for its first [`SCAN`] children. Past them a shape of more fields, each of its own element name, builds
+/// an index once.
+pub(crate) enum Elements {
+    /// The children looked up so far.
+    Scan(usize),
+    /// The first field of each element name, and whether a `nodeType: none` field inlines elements.
+    Index(BTreeMap<&'static str, usize>, bool),
+    /// Two fields share an element name: they take its elements in the order of the shape.
+    Shared,
+}
+
+impl Elements {
+    pub(crate) const NEW: Self = Self::Scan(0);
+
+    pub(crate) fn find(&mut self, node: &'static XmlNode, name: &str) -> Option<usize> {
+        if let Self::Scan(looked) = self {
+            *looked += 1;
+            if *looked > SCAN && node.fields.len() > SCAN {
+                *self = Self::index(node);
+            }
+        }
+        match self {
+            Self::Index(index, _) => index.get(name).copied(),
+            Self::Scan(_) | Self::Shared => node.fields.iter().position(|f| f.is_element() && element_name(f) == name),
+        }
+    }
+
+    fn index(node: &'static XmlNode) -> Self {
+        let mut index = BTreeMap::new();
+        for (i, f) in node.fields.iter().enumerate().filter(|(_, f)| f.is_element()) {
+            if index.insert(element_name(f), i).is_some() {
+                return Self::Shared;
+            }
+        }
+        Self::Index(index, node.fields.iter().any(XmlField::inline))
+    }
+
+    /// Whether the index alone says which field a child is: no `nodeType: none` field inlines elements.
+    pub(crate) const fn inlined_none(&self) -> bool {
+        matches!(self, Self::Index(_, false))
+    }
+}
+
+/// Returns the name of the child elements of a field: the item of an unwrapped list, otherwise its own.
+const fn element_name(f: &XmlField<XmlNode>) -> &'static str {
+    if f.list() && !f.wrapped() { f.item } else { f.name }
+}
+
 /// Returns the role of a child named `name`. It comes from the shape of its parent and the children that it already
 /// contains. A field gets the first element of its name because fields go in document order. A second one is an element
 /// that no schema describes.
