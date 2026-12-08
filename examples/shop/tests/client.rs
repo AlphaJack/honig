@@ -33,7 +33,6 @@ async fn create_and_read(
 }
 // ANCHOR_END: calls
 
-// ANCHOR: pages
 /// Every product of the catalog, read `limit` at a time. `None` when the server refuses a page.
 async fn every_product(
     client: &api::Client,
@@ -52,7 +51,6 @@ async fn every_product(
         params = ops::list_products::links::next(&params, x_next);
     }
 }
-// ANCHOR_END: pages
 // ANCHOR_END: client
 
 /// Serves `shop` on a free port and returns the base URL of its API.

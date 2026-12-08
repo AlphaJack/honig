@@ -1,8 +1,22 @@
 # Read a list page by page
 
-Use this when a list is too long for one response.
+A catalog with thousands of products doesn't fit in one response. The server sends a page and a cursor that points at the next one. The client sends the cursor back until there is none. In this example we read five products two at a time.
 
-A catalog with thousands of products doesn't fit in one response. The server sends a page and a cursor that points at the next one. The client sends the cursor back until there is none.
+## Run it
+
+```console
+$ cargo run -p shop --example pagination
+page:   Acacia honey, Buckwheat honey (next: 2)
+page:   Chestnut honey, Clover honey (next: 4)
+page:   Heather honey (next: none)
+forged: 400 unknown cursor
+```
+
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/pagination.rs}}
+```
 
 ## Describe it
 
@@ -28,12 +42,6 @@ The shop stores its products by ID, so the cursor is the ID that the next page s
 
 ## Read every page
 
-The link becomes `ops::list_products::links::next`. It accepts the parameters of a call and the decoded `X-Next` of its page, and returns the parameters of the next call. The client stops at the page without one:
-
-```rust
-{{#include ../../../examples/shop/tests/client.rs:pages}}
-```
-
-The `limit` comes in parsed, as `types::ListProductsLimit`. The caller parses the number where it enters the program, such as a command-line argument.
+The link becomes `ops::list_products::links::next`. It accepts the parameters of a call and the decoded `X-Next` of its page, and returns the parameters of the next call. The client stops at the page without one. The `limit` comes in parsed, as `types::ListProductsLimit`: parse the number where it enters the program, such as a command-line argument.
 
 Next: the [command line](cli.md) reference.
