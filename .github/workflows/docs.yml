@@ -67,7 +67,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           package-manager-cache: false
       # The playground of the latest release beside its book, and the one of `main` with its commit. A release older than
       # this page gets the one of `main`, so the link of the README always opens one. One target folder: the second
