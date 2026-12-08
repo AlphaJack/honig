@@ -424,153 +424,26 @@ fn repeats(mut keys: Vec<String>) -> bool {
 /// Returns the canonical JSON of `x`: equal for items that `uniqueItems` treats as equal. `None` when it does not
 /// encode.
 pub(crate) fn unique_key<T: Serialize>(x: &T) -> Option<String> {
-    let v = serde_json::to_value(x).ok()?;
-    let mut key = String::new();
-    canonical(&v, &mut key);
-    Some(key)
+    serde_json::to_value(x).ok().map(|v| crate::canonical::text(&v))
 }
 
-/// Returns 16 bytes that stand for the canonical JSON of `x`, hashed as it is written. Two keyed hashes make a false
-/// duplicate as likely as a 128-bit collision. `None` when it does not encode.
+/// Returns 16 bytes that stand for the canonical JSON of `x`, hashed as it is serialized. Two keyed hashes make a
+/// false duplicate as likely as a 128-bit collision. `None` when it does not encode.
 pub(crate) fn unique_fingerprint<T: Serialize>(x: &T) -> Option<u128> {
-    let v = serde_json::to_value(x).ok()?;
-    let mut halves = Fingerprint(std::hash::DefaultHasher::new(), std::hash::DefaultHasher::new());
-    std::hash::Hasher::write_u8(&mut halves.1, 1);
-    canonical(&v, &mut halves);
-    let half = |h: &std::hash::DefaultHasher| u128::from(std::hash::Hasher::finish(h));
-    Some(half(&halves.0) << u64::BITS | half(&halves.1))
-}
-
-/// Where canonical JSON goes: a `String`, or a hash that never stores it.
-trait Sink {
-    fn text(&mut self, s: &str);
-}
-
-impl Sink for String {
-    fn text(&mut self, s: &str) {
-        self.push_str(s);
-    }
-}
-
-/// Two hashes of the text written, each keyed apart.
-struct Fingerprint(std::hash::DefaultHasher, std::hash::DefaultHasher);
-
-impl Sink for Fingerprint {
-    fn text(&mut self, s: &str) {
-        std::hash::Hasher::write(&mut self.0, s.as_bytes());
-        std::hash::Hasher::write(&mut self.1, s.as_bytes());
-    }
-}
-
-/// Lets `write!` reach a [`Sink`].
-struct Formatted<'a, S: ?Sized>(&'a mut S);
-
-impl<S: Sink + ?Sized> fmt::Write for Formatted<'_, S> {
-    fn write_str(&mut self, s: &str) -> fmt::Result {
-        self.0.text(s);
-        Ok(())
-    }
-}
-
-/// Writes `args` to `out`.
-fn formatted<S: Sink + ?Sized>(out: &mut S, args: fmt::Arguments<'_>) {
-    fmt::Write::write_fmt(&mut Formatted(out), args).unwrap_or_default();
-}
-
-/// Writes `s` quoted, every character it escapes escaped: distinct strings write distinct text.
-fn quoted<S: Sink + ?Sized>(out: &mut S, s: &str) {
-    formatted(out, format_args!("{s:?}"));
-}
-
-/// Writes JSON text that is the same for equal instances. Object keys are sorted. A number is written by its value.
-/// `1`, `1.0` and `1e0` are one number. So are `0` and `-0.0`.
-fn canonical<S: Sink>(v: &Value, out: &mut S) {
-    match v {
-        Value::Array(items) => joined(out, ["[", "]"], items, canonical),
-        Value::Object(o) => members(out, o.iter().map(|(k, x)| (k.as_str(), x)), canonical),
-        Value::Number(n) => match (n.as_i64(), n.as_u64(), n.as_f64()) {
-            (Some(i), ..) => out.text(itoa::Buffer::new().format(i)),
-            (None, Some(u), _) => out.text(itoa::Buffer::new().format(u)),
-            (None, None, Some(f)) => canonical_float(out, f),
-            (None, None, None) => formatted(out, format_args!("{n}")),
-        },
-        Value::String(s) => quoted(out, s),
-        Value::Null => out.text("null"),
-        Value::Bool(b) => out.text(if *b { "true" } else { "false" }),
-    }
-}
-
-/// Writes `items` with `write`, between `ends` and separated by commas.
-fn joined<T, S: Sink>(
-    out: &mut S,
-    ends: [&str; 2],
-    items: impl IntoIterator<Item = T>,
-    mut write: impl FnMut(T, &mut S),
-) {
-    out.text(ends[0]);
-    for (i, x) in items.into_iter().enumerate() {
-        if i > 0 {
-            out.text(",");
-        }
-        write(x, out);
-    }
-    out.text(ends[1]);
-}
-
-/// Writes the members of an object sorted by name, each value with `write`.
-fn members<'a, T: 'a, S: Sink>(out: &mut S, members: impl Iterator<Item = (&'a str, &'a T)>, write: fn(&T, &mut S)) {
-    let mut members: Vec<_> = members.collect();
-    members.sort_unstable_by(|a, b| a.0.cmp(b.0));
-    joined(out, ["{", "}"], members, |(k, x), out| {
-        quoted(out, k);
-        out.text(":");
-        write(x, out);
-    });
-}
-
-/// Returns a float as its shortest round-trip text. `Display` writes a whole float as the integer it equals (`1.0` as
-/// `1`) and never in exponent form. Only `-0.0` needs a case of its own.
-fn canonical_float<S: Sink + ?Sized>(out: &mut S, f: f64) {
-    if f == 0.0 {
-        out.text("0");
-    } else {
-        formatted(out, format_args!("{f}"));
-    }
+    crate::canonical::fingerprint(x)
 }
 
 /// Returns JSON Schema equality (2020-12 core 4.2.2): numbers by value, so `-2` equals `-2.0`. Objects ignore key
 /// order.
 #[must_use]
 pub fn json_equal(a: &Value, b: &Value) -> bool {
-    let (mut x, mut y) = (String::new(), String::new());
-    canonical(a, &mut x);
-    canonical(b, &mut y);
-    x == y
+    crate::canonical::text(a) == crate::canonical::text(b)
 }
 
 /// Returns [`json_equal`] of a buffered value and a JSON value.
 #[must_use]
 pub fn content_equal(a: &crate::tagged::Content<'_>, b: &Value) -> bool {
-    let (mut x, mut y) = (String::new(), String::new());
-    canonical_content(a, &mut x);
-    canonical(b, &mut y);
-    x == y
-}
-
-/// Writes `v` as [`canonical`] does.
-fn canonical_content<S: Sink>(v: &crate::tagged::Content<'_>, out: &mut S) {
-    use crate::tagged::Content;
-    match v {
-        Content::Seq(items) => joined(out, ["[", "]"], items, canonical_content),
-        Content::Map(m) => members(out, m.iter().map(|(k, x)| (k.as_ref(), x)), canonical_content),
-        Content::U64(u) => out.text(itoa::Buffer::new().format(*u)),
-        Content::I64(i) => out.text(itoa::Buffer::new().format(*i)),
-        Content::F64(f) => canonical_float(out, *f),
-        Content::Null => out.text("null"),
-        Content::Bool(b) => out.text(if *b { "true" } else { "false" }),
-        Content::Str(s) => quoted(out, s),
-        Content::Raw(text) => canonical(&serde_json::from_slice(text.as_bytes()).unwrap_or(Value::Null), out),
-    }
+    crate::canonical::content_text(a) == crate::canonical::text(b)
 }
 
 /// Checks `uniqueItems`.
@@ -586,12 +459,7 @@ pub fn check_unique_content(
     location: &InstanceLocation<'_>,
     items: &[crate::tagged::Content<'_>],
 ) {
-    let keys = items.iter().map(|x| {
-        let mut key = String::new();
-        canonical_content(x, &mut key);
-        key
-    });
-    if repeats(keys.collect()) {
+    if repeats(items.iter().map(crate::canonical::content_text).collect()) {
         violation(out, location, "items must be unique");
     }
 }

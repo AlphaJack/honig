@@ -12,6 +12,7 @@ mod base64;
 mod binary;
 mod builder;
 mod builder_typestate;
+mod canonical;
 mod checks;
 #[cfg(feature = "client")]
 mod client;
