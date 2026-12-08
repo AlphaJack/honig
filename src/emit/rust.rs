@@ -43,8 +43,6 @@ pub(crate) struct Options {
     pub binary: bool,
     /// The crate's dependencies by name and by package name: an object-form `x-rust-type` refers to one of them.
     pub crates: Vec<String>,
-    /// The name that the crate refers to the module by, for the handlers that `generate` prints. `None`: `api`.
-    pub module: Option<String>,
 }
 
 /// The method of an operation as your `impl` of the server trait writes it.
@@ -63,12 +61,11 @@ pub(crate) struct Handler {
 /// # Errors
 /// Tokens that do not form a Rust file. That is a bug in the generator.
 pub(crate) fn handlers(api: &Api, opts: &super::Options) -> Result<Vec<Handler>, Error> {
-    let module = opts.rust.module.as_deref().unwrap_or(crate::settings::DEFAULT_MODULE);
     let served = api.http.operations.iter().filter(|op| opts.operations.as_ref().is_none_or(|l| http::listed(l, op)));
     served
         .filter(|_| opts.server)
         .map(|op| {
-            let method = http::api_handler(op, module);
+            let method = http::api_handler(op);
             let server_trait = http::server_trait(op);
             // The first and last line of the `impl` are cut: only the method is printed.
             let printed = print::print("handler", quote!(impl Api for Server { #method }), false)?;

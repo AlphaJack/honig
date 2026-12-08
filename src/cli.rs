@@ -399,7 +399,6 @@ fn options(
             libs: settings::format_libs(module)?,
             binary: cfg.binary,
             crates: manifest.dependency_names(),
-            module: Some(module_name(cfg)),
         },
     })
 }
@@ -448,17 +447,33 @@ fn module_name(cfg: &settings::Settings) -> String {
 }
 
 /// Prints the method of each operation that `before`, the server of a module before `generate`, lacks: the handler that
-/// your `impl` must add. A module generated for the first time prints none.
+/// your `impl` must add, after the `use` line that its paths need. A module generated for the first time prints none.
 fn new_handlers(m: &Module, before: Option<&str>) {
     let Some(before) = before else { return };
-    for h in m.generated.handlers.iter().filter(|h| !before.contains(&format!("fn {}(", h.name))) {
-        eprintln!(
-            "hint: add the handler of the new operation `{}` to your `impl {}::{}`:",
-            h.name,
-            module_name(&m.cfg),
-            h.server_trait
-        );
+    let mut new = m.generated.handlers.iter().filter(|h| !before.contains(&format!("fn {}(", h.name))).peekable();
+    if new.peek().is_some() {
+        eprintln!("hint: the handlers below need `use {}::{{self as api, operations as ops}};`", module_path(&m.cfg));
+    }
+    for h in new {
+        eprintln!("hint: add the handler of the new operation `{}` to your `impl api::{}`:", h.name, h.server_trait);
         eprintln!("{}", h.code);
+    }
+}
+
+/// Returns the path of the module of `cfg` from the crate root, such as `crate::api::internal` for `src/api/internal`.
+/// An output outside `src` has no path that `generate` can know: the module name stands for it.
+fn module_path(cfg: &settings::Settings) -> String {
+    use std::path::Component;
+    let parts: Option<Vec<_>> = (cfg.output.components())
+        .filter(|c| *c != Component::CurDir)
+        .map(|c| match c {
+            Component::Normal(part) => Some(part.to_string_lossy()),
+            Component::Prefix(_) | Component::RootDir | Component::CurDir | Component::ParentDir => None,
+        })
+        .collect();
+    match parts.as_deref() {
+        Some([src, below @ ..]) if src == "src" && !below.is_empty() => format!("crate::{}", below.join("::")),
+        _ => module_name(cfg),
     }
 }
 

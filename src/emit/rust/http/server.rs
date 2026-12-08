@@ -67,12 +67,11 @@ fn request_ty(op: &Operation, m: &TokenStream) -> TokenStream {
     if op.security.is_empty() { quote!(#m::Request) } else { quote!(#m::Request<Self>) }
 }
 
-/// Returns the method of `op` as your `impl` of the server trait writes it: `async`, with a `todo!()` body. `module`
-/// is the name that your code refers to the generated module by.
-pub(crate) fn api_handler(op: &Operation, module: &str) -> TokenStream {
+/// Returns the method of `op` as your `impl` of the server trait writes it: `async`, with a `todo!()` body. It refers
+/// to the generated module as `api` and to its operations as `ops`.
+pub(crate) fn api_handler(op: &Operation) -> TokenStream {
     let (name, m) = (snake_ident(&op.name), op_path(op));
-    let module = ident(module);
-    let answer = quote!(Result<#m::Response, #module::ApiError>);
+    let answer = quote!(Result<#m::Response, api::ApiError>);
     let req = request_ty(op, &m);
     quote! {
         async fn #name(&self, req: #req) -> #answer {
