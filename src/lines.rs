@@ -99,7 +99,13 @@ mod tests {
 
     #[test]
     fn a_pointer_finds_the_line_of_its_key() {
-        assert_eq!(lines(YAML, &["/paths/~1orders/get", "/paths/~1orders/get/parameters/1", "/paths/~1orders/get/parameters/1/in"]), [Some(4), Some(8), Some(9)]);
+        assert_eq!(
+            lines(
+                YAML,
+                &["/paths/~1orders/get", "/paths/~1orders/get/parameters/1", "/paths/~1orders/get/parameters/1/in"]
+            ),
+            [Some(4), Some(8), Some(9)]
+        );
     }
 
     #[test]
