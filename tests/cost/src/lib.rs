@@ -19,7 +19,7 @@ use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::Multipart;
 use axum::http::{Request, StatusCode, header};
-use axum::response::{IntoResponse, Response, Sse, sse::Event};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use base64::Engine;
 use bench_support::counting;
@@ -42,6 +42,8 @@ pub static SIZE: AtomicUsize = AtomicUsize::new(0);
 pub const FRAME: usize = 64 << 10;
 /// About the bytes of one SSE or JSON Lines item on the wire.
 const ITEM: usize = 32;
+/// The bytes of items that one chunk of a hand-rolled feed gathers when they are ready, as the generated side does.
+const READY_BYTES: usize = 16 << 10;
 /// About the bytes of one manifest entry in JSON.
 const ENTRY: usize = 26;
 /// The largest body either side accepts: above the largest size.
@@ -361,17 +363,37 @@ async fn baseline_replace(axum::Json(names): axum::Json<Vec<String>>) -> StatusC
     StatusCode::NO_CONTENT
 }
 
-async fn baseline_events() -> impl IntoResponse {
-    Sse::new(futures_util::stream::iter((0..items()).map(|i| Event::default().json_data(hive(i)))))
+/// A feed of the items as `content_type`: the items already produced go out as one chunk, each written by `item`
+/// after `before` and followed by `after`.
+fn feed(content_type: &'static str, before: &'static [u8], after: &'static [u8]) -> Response {
+    let mut hives = futures_util::stream::iter((0..items()).map(hive));
+    let chunks = futures_util::stream::poll_fn(move |cx| {
+        let mut chunk = Vec::new();
+        while chunk.len() < READY_BYTES {
+            match hives.poll_next_unpin(cx) {
+                std::task::Poll::Ready(Some(h)) => {
+                    chunk.extend_from_slice(before);
+                    if let Err(e) = serde_json::to_writer(&mut chunk, &h) {
+                        return std::task::Poll::Ready(Some(Err(e)));
+                    }
+                    chunk.extend_from_slice(after);
+                }
+                std::task::Poll::Ready(None) => break,
+                std::task::Poll::Pending if chunk.is_empty() => return std::task::Poll::Pending,
+                std::task::Poll::Pending => break,
+            }
+        }
+        std::task::Poll::Ready((!chunk.is_empty()).then_some(Ok(chunk)))
+    });
+    ([(header::CONTENT_TYPE, content_type)], Body::from_stream(chunks)).into_response()
+}
+
+async fn baseline_events() -> Response {
+    feed("text/event-stream", b"data: ", b"\n\n")
 }
 
 async fn baseline_lines() -> Response {
-    let lines = futures_util::stream::iter((0..items()).map(|i| {
-        let mut line = serde_json::to_vec(&hive(i)).unwrap_or_default();
-        line.push(b'\n');
-        Ok::<_, std::io::Error>(line)
-    }));
-    ([(header::CONTENT_TYPE, "application/jsonl")], Body::from_stream(lines)).into_response()
+    feed("application/jsonl", b"", b"\n")
 }
 
 /// The `sh:shipment` root, its namespace declared on it, as the generated side writes it.
@@ -668,11 +690,11 @@ pub fn paths(size: usize) -> Vec<Path> {
         },
         Path {
             streamed: true,
-            ..path("sse", "GET", "/sse/hives/stream", "text/event-stream", (0.7, [1.05, 0.55, 0.4, 0.4]))
+            ..path("sse", "GET", "/sse/hives/stream", "text/event-stream", (1.0, [1.05, 0.55, 0.4, 0.4]))
         },
         Path {
             streamed: true,
-            ..path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (0.9, [1.7, 1.1, 0.95, 0.9]))
+            ..path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (1.0, [1.7, 1.1, 0.95, 0.9]))
         },
         Path {
             content_type: "application/xml",
