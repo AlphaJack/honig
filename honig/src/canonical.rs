@@ -29,7 +29,6 @@ pub(crate) fn content_text(v: &Content<'_>) -> String {
     out
 }
 
-/// Returns 16 bytes that stand for the canonical JSON of `x`, or `None` when it does not serialize as JSON.
 /// Where canonical JSON goes: a `String`, or a hash that never stores it.
 trait Sink {
     fn text(&mut self, s: &str);
@@ -195,10 +194,32 @@ impl fmt::Display for NotJson {
 
 impl std::error::Error for NotJson {}
 
+impl From<std::num::TryFromIntError> for NotJson {
+    fn from(_: std::num::TryFromIntError) -> Self {
+        Self
+    }
+}
+
+impl From<serde_json::Error> for NotJson {
+    fn from(_: serde_json::Error) -> Self {
+        Self
+    }
+}
+
 impl ser::Error for NotJson {
     fn custom<T: fmt::Display>(_: T) -> Self {
         Self
     }
+}
+
+/// The methods of a serializer that write an integer, each with the serializer's own `integer`.
+macro_rules! integers {
+    ($($method:ident: $ty:ty),*) => {$(
+        fn $method(self, v: $ty) -> Result<(), NotJson> {
+            self.integer(v);
+            Ok(())
+        }
+    )*};
 }
 
 /// Hashes one value into `out` as [`canonical`] writes it.
@@ -208,15 +229,17 @@ struct Hashing<'a> {
 }
 
 impl Hashing<'_> {
-    fn integer(self, n: impl itoa::Integer) -> Result<(), NotJson> {
+    fn integer(self, n: impl itoa::Integer) {
         self.out.text(itoa::Buffer::new().format(n));
-        Ok(())
     }
 
-    fn float(self, v: f64) -> Result<(), NotJson> {
+    fn float(self, v: f64) {
         // A float JSON cannot write is `null` in a `serde_json::Value`.
-        if v.is_finite() { canonical_float(self.out, v) } else { self.out.text("null") }
-        Ok(())
+        if v.is_finite() {
+            canonical_float(self.out, v);
+        } else {
+            self.out.text("null");
+        }
     }
 
     /// Hashes the object of one member, `{"variant": value}`, as an externally tagged enum writes it.
@@ -252,53 +275,39 @@ impl<'a> ser::Serializer for Hashing<'a> {
     type SerializeTuple = Items<'a>;
     type SerializeTupleStruct = Items<'a>;
     type SerializeTupleVariant = TaggedItems<'a>;
-    type SerializeMap = Members<'a>;
-    type SerializeStruct = Members<'a>;
+    type SerializeMap = Object<'a>;
+    type SerializeStruct = Object<'a>;
     type SerializeStructVariant = TaggedMembers<'a>;
+
+    integers!(
+        serialize_i8: i8, serialize_i16: i16, serialize_i32: i32, serialize_i64: i64,
+        serialize_u8: u8, serialize_u16: u16, serialize_u32: u32, serialize_u64: u64
+    );
 
     fn serialize_bool(self, v: bool) -> Result<(), NotJson> {
         self.out.text(if v { "true" } else { "false" });
         Ok(())
     }
-    fn serialize_i8(self, v: i8) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_i16(self, v: i16) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_i32(self, v: i32) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_i64(self, v: i64) -> Result<(), NotJson> {
-        self.integer(v)
-    }
     fn serialize_i128(self, v: i128) -> Result<(), NotJson> {
         // `serde_json` has a number for it only in the range of `i64` or `u64`.
-        match i64::try_from(v) {
-            Ok(n) => self.integer(n),
-            Err(_) => self.integer(u64::try_from(v).map_err(|_| NotJson)?),
+        if let Ok(n) = i64::try_from(v) {
+            self.integer(n);
+        } else {
+            self.integer(u64::try_from(v)?);
         }
-    }
-    fn serialize_u8(self, v: u8) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_u16(self, v: u16) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_u32(self, v: u32) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_u64(self, v: u64) -> Result<(), NotJson> {
-        self.integer(v)
+        Ok(())
     }
     fn serialize_u128(self, v: u128) -> Result<(), NotJson> {
-        self.integer(u64::try_from(v).map_err(|_| NotJson)?)
+        self.integer(u64::try_from(v)?);
+        Ok(())
     }
     fn serialize_f32(self, v: f32) -> Result<(), NotJson> {
-        self.float(f64::from(v))
+        self.float(f64::from(v));
+        Ok(())
     }
     fn serialize_f64(self, v: f64) -> Result<(), NotJson> {
-        self.float(v)
+        self.float(v);
+        Ok(())
     }
     fn serialize_char(self, v: char) -> Result<(), NotJson> {
         quoted(self.out, v.encode_utf8(&mut [0; CHAR_BYTES]));
@@ -371,11 +380,11 @@ impl<'a> ser::Serializer for Hashing<'a> {
         member.text(":[");
         Ok(TaggedItems { out: self.out, members: self.members, member, start, first: true })
     }
-    fn serialize_map(self, _: Option<usize>) -> Result<Members<'a>, NotJson> {
+    fn serialize_map(self, _: Option<usize>) -> Result<Object<'a>, NotJson> {
         let start = self.members.len();
-        Ok(Members { out: self.out, members: self.members, start, member: None, raw: false })
+        Ok(Object { out: self.out, members: self.members, start, member: None, raw: false })
     }
-    fn serialize_struct(self, name: &'static str, len: usize) -> Result<Members<'a>, NotJson> {
+    fn serialize_struct(self, name: &'static str, len: usize) -> Result<Object<'a>, NotJson> {
         let mut members = self.serialize_map(Some(len))?;
         // A number kept as written (`Decimal`): its one field is the JSON text.
         members.raw = name == RAW_VALUE;
@@ -473,8 +482,8 @@ impl ser::SerializeTupleVariant for TaggedItems<'_> {
     }
 }
 
-/// The members of an object. Each is hashed alone and its hash kept until the object ends.
-struct Members<'a> {
+/// An object. Each member is hashed alone and its hash kept until the object ends.
+struct Object<'a> {
     out: &'a mut Fingerprint,
     members: &'a mut Vec<u128>,
     start: usize,
@@ -484,7 +493,7 @@ struct Members<'a> {
     raw: bool,
 }
 
-impl Members<'_> {
+impl Object<'_> {
     fn value<T: Serialize + ?Sized>(&mut self, v: &T) -> Result<(), NotJson> {
         let mut member = self.member.take().ok_or(NotJson)?;
         v.serialize(Hashing { out: &mut member, members: self.members })?;
@@ -493,7 +502,7 @@ impl Members<'_> {
     }
 }
 
-impl ser::SerializeMap for Members<'_> {
+impl ser::SerializeMap for Object<'_> {
     type Ok = ();
     type Error = NotJson;
     fn serialize_key<T: Serialize + ?Sized>(&mut self, key: &T) -> Result<(), NotJson> {
@@ -512,13 +521,13 @@ impl ser::SerializeMap for Members<'_> {
     }
 }
 
-impl ser::SerializeStruct for Members<'_> {
+impl ser::SerializeStruct for Object<'_> {
     type Ok = ();
     type Error = NotJson;
     fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, v: &T) -> Result<(), NotJson> {
         if self.raw {
             let text = crate::scalar::scalar_text(v).ok_or(NotJson)?;
-            let number: Value = serde_json::from_slice(text.as_bytes()).map_err(|_| NotJson)?;
+            let number: Value = serde_json::from_slice(text.as_bytes())?;
             canonical(&number, self.out);
             return Ok(());
         }
@@ -567,12 +576,11 @@ impl ser::SerializeStructVariant for TaggedMembers<'_> {
 struct Key<'a>(&'a mut Fingerprint);
 
 impl Key<'_> {
-    fn text(self, s: &str) -> Result<(), NotJson> {
+    fn text(self, s: &str) {
         quoted(self.0, s);
-        Ok(())
     }
-    fn integer(self, n: impl itoa::Integer) -> Result<(), NotJson> {
-        self.text(itoa::Buffer::new().format(n))
+    fn integer(self, n: impl itoa::Integer) {
+        self.text(itoa::Buffer::new().format(n));
     }
 }
 
@@ -587,38 +595,14 @@ impl ser::Serializer for Key<'_> {
     type SerializeStruct = Impossible<(), NotJson>;
     type SerializeStructVariant = Impossible<(), NotJson>;
 
+    integers!(
+        serialize_i8: i8, serialize_i16: i16, serialize_i32: i32, serialize_i64: i64, serialize_i128: i128,
+        serialize_u8: u8, serialize_u16: u16, serialize_u32: u32, serialize_u64: u64, serialize_u128: u128
+    );
+
     fn serialize_bool(self, v: bool) -> Result<(), NotJson> {
-        self.text(if v { "true" } else { "false" })
-    }
-    fn serialize_i8(self, v: i8) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_i16(self, v: i16) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_i32(self, v: i32) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_i64(self, v: i64) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_i128(self, v: i128) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_u8(self, v: u8) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_u16(self, v: u16) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_u32(self, v: u32) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_u64(self, v: u64) -> Result<(), NotJson> {
-        self.integer(v)
-    }
-    fn serialize_u128(self, v: u128) -> Result<(), NotJson> {
-        self.integer(v)
+        self.text(if v { "true" } else { "false" });
+        Ok(())
     }
     fn serialize_f32(self, _: f32) -> Result<(), NotJson> {
         Err(NotJson)
@@ -627,10 +611,12 @@ impl ser::Serializer for Key<'_> {
         Err(NotJson)
     }
     fn serialize_char(self, v: char) -> Result<(), NotJson> {
-        self.text(v.encode_utf8(&mut [0; CHAR_BYTES]))
+        self.text(v.encode_utf8(&mut [0; CHAR_BYTES]));
+        Ok(())
     }
     fn serialize_str(self, v: &str) -> Result<(), NotJson> {
-        self.text(v)
+        self.text(v);
+        Ok(())
     }
     fn serialize_bytes(self, _: &[u8]) -> Result<(), NotJson> {
         Err(NotJson)
@@ -648,7 +634,7 @@ impl ser::Serializer for Key<'_> {
         Err(NotJson)
     }
     fn serialize_unit_variant(self, _: &'static str, _: u32, variant: &'static str) -> Result<(), NotJson> {
-        self.text(variant)
+        self.serialize_str(variant)
     }
     fn serialize_newtype_struct<T: Serialize + ?Sized>(self, _: &'static str, v: &T) -> Result<(), NotJson> {
         v.serialize(self)

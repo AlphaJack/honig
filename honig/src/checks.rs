@@ -6,7 +6,6 @@ use std::fmt;
 use serde::Serialize;
 use serde_json::Value;
 
-
 pub use crate::violation::Violation;
 
 /// Where a value is in a request. It is a JSON pointer that is formatted only on a violation.
