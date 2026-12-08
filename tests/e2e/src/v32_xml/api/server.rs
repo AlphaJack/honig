@@ -142,9 +142,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call)
-                .await
-                .unwrap_or_else(|refused| refused)
+            let error_renderer = call.error_renderer();
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -153,7 +153,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::CreateShipment => Box::pin(create_shipment(api, routed, call)).await,
         Operation::ListParcels => Box::pin(list_parcels(api, routed, call)).await,
@@ -167,19 +167,13 @@ type OpCall<A> = __private::Call<
 >;
 static CREATE_SHIPMENT_OP: __private::Op = __private::Op {
     produces: &["application/xml", "application/json"],
-    ..__private::Op::new(
-        "create_shipment",
-        "POST",
-        "/shipments",
-        "POST /shipments",
-        error_schema,
-    )
+    ..::honig::op!(ops::create_shipment, error_schema)
 };
 async fn create_shipment<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -188,13 +182,13 @@ async fn create_shipment<A: Api>(
 }
 static LIST_PARCELS_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new("list_parcels", "GET", "/parcels", "GET /parcels", error_schema)
+    ..::honig::op!(ops::list_parcels, error_schema)
 };
 async fn list_parcels<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -203,19 +197,13 @@ async fn list_parcels<A: Api>(
 }
 static LABEL_PARCELS_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "label_parcels",
-        "PUT",
-        "/parcels",
-        "PUT /parcels",
-        error_schema,
-    )
+    ..::honig::op!(ops::label_parcels, error_schema)
 };
 async fn label_parcels<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -228,19 +216,13 @@ static GET_SHIPMENT_OP: __private::Op = __private::Op {
         404 => &["application/json"],
         _ => &[],
     },
-    ..__private::Op::new(
-        "get_shipment",
-        "GET",
-        "/shipments/{id}",
-        "GET /shipments/{id}",
-        error_schema,
-    )
+    ..::honig::op!(ops::get_shipment, error_schema)
 };
 async fn get_shipment<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

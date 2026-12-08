@@ -99,6 +99,7 @@ pub enum Operation {
 }
 pub mod public {
     use ::honig::__private;
+    pub const NAME: &str = "public";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -170,6 +171,7 @@ pub mod public {
 }
 pub mod me {
     use ::honig::__private;
+    pub const NAME: &str = "me";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/me";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -254,6 +256,7 @@ pub mod me {
 }
 pub mod list_deals {
     use ::honig::__private;
+    pub const NAME: &str = "list_deals";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/deals";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -359,6 +362,7 @@ pub mod list_deals {
 }
 pub mod read {
     use ::honig::__private;
+    pub const NAME: &str = "read";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/read";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -465,6 +469,7 @@ pub mod read {
 }
 pub mod write {
     use ::honig::__private;
+    pub const NAME: &str = "write";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/write";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -549,6 +554,7 @@ pub mod write {
 }
 pub mod checkout {
     use ::honig::__private;
+    pub const NAME: &str = "checkout";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/checkout";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -660,6 +666,7 @@ pub mod checkout {
 }
 pub mod login {
     use ::honig::__private;
+    pub const NAME: &str = "login";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/login";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -766,6 +773,7 @@ pub mod login {
 }
 pub mod cert {
     use ::honig::__private;
+    pub const NAME: &str = "cert";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/cert";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -850,6 +858,7 @@ pub mod cert {
 }
 pub mod oidc {
     use ::honig::__private;
+    pub const NAME: &str = "oidc";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/oidc";
     #[derive(Debug, Clone, PartialEq, Eq)]

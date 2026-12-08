@@ -10,6 +10,7 @@ pub enum Operation {
 }
 pub mod list_items {
     use ::honig::__private;
+    pub const NAME: &str = "list_items";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/items/{ids}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -351,6 +352,7 @@ pub mod list_items {
 pub mod upload {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "upload";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/upload";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -457,6 +459,7 @@ pub mod upload {
 pub mod tag {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "tag";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/tags";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -615,6 +618,7 @@ pub mod tag {
 }
 pub mod rows {
     use ::honig::__private;
+    pub const NAME: &str = "rows";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/rows/{ssv}/{pipes}/{tsv}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -848,6 +852,7 @@ pub mod rows {
 pub mod list_keys {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "list_keys";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/keys";
     #[derive(Debug, Clone, PartialEq, Eq)]

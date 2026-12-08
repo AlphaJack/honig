@@ -8,6 +8,7 @@ pub enum Operation {
 pub mod add_note {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "add_note";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/notes";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,6 +161,7 @@ pub mod add_note {
 pub mod set_grade {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "set_grade";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/grades";
     #[derive(Debug, Clone, PartialEq, Eq)]

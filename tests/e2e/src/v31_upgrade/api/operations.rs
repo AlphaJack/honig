@@ -8,6 +8,7 @@ pub enum Operation {
 pub mod get_file {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_file";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/files/{path}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -173,6 +174,7 @@ pub mod get_file {
 }
 pub mod admin {
     use ::honig::__private;
+    pub const NAME: &str = "admin";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/admin";
     #[derive(Debug, Clone, PartialEq, Eq)]

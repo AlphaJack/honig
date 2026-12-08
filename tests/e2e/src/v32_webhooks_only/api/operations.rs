@@ -7,6 +7,7 @@ pub enum WebhookOperation {
 pub mod order_shipped {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "order_shipped";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
     #[derive(Debug, Clone, PartialEq, Eq)]

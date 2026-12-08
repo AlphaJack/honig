@@ -161,9 +161,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call)
-                .await
-                .unwrap_or_else(|refused| refused)
+            let error_renderer = call.error_renderer();
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -172,7 +172,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::Upload => Box::pin(upload(api, routed, call)).await,
         Operation::PutIcon => Box::pin(put_icon(api, routed, call)).await,
@@ -184,72 +184,48 @@ type OpCall<A> = __private::Call<
     Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static UPLOAD_OP: __private::Op = __private::Op::new(
-    "upload",
-    "POST",
-    "/photos",
-    "POST /photos",
-    error_schema,
-);
+static UPLOAD_OP: __private::Op = ::honig::op!(ops::upload, error_schema);
 async fn upload<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::upload).await?;
     done.encode()
 }
-static PUT_ICON_OP: __private::Op = __private::Op::new(
-    "put_icon",
-    "PUT",
-    "/icons",
-    "PUT /icons",
-    error_schema,
-);
+static PUT_ICON_OP: __private::Op = ::honig::op!(ops::put_icon, error_schema);
 async fn put_icon<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::put_icon).await?;
     done.encode()
 }
-static UPLOAD_SCAN_OP: __private::Op = __private::Op::new(
-    "upload_scan",
-    "POST",
-    "/scans",
-    "POST /scans",
-    error_schema,
-);
+static UPLOAD_SCAN_OP: __private::Op = ::honig::op!(ops::upload_scan, error_schema);
 async fn upload_scan<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::upload_scan).await?;
     done.encode()
 }
-static DEPLOY_OP: __private::Op = __private::Op::new(
-    "deploy",
-    "POST",
-    "/deploy",
-    "POST /deploy",
-    error_schema,
-);
+static DEPLOY_OP: __private::Op = ::honig::op!(ops::deploy, error_schema);
 async fn deploy<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

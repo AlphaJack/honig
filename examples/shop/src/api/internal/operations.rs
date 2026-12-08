@@ -84,6 +84,7 @@ pub enum WebhookOperation {
 pub mod list_products {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -350,6 +351,7 @@ pub mod list_products {
 pub mod create_product {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "create_product";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -558,6 +560,7 @@ pub mod create_product {
 pub mod create_export {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "create_export";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/exports";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -707,6 +710,7 @@ pub mod create_export {
 pub mod export_products {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "export_products";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products/export";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -892,6 +896,7 @@ pub mod export_products {
 pub mod stream_product_events {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "stream_product_events";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products/events";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1003,6 +1008,7 @@ pub mod stream_product_events {
 pub mod get_product {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_product";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products/{productId}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1286,6 +1292,7 @@ pub mod get_product {
 pub mod delete_product {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "delete_product";
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/products/{productId}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1442,6 +1449,7 @@ pub mod delete_product {
 }
 pub mod get_product_photo {
     use ::honig::__private;
+    pub const NAME: &str = "get_product_photo";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products/{productId}/photo";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1623,6 +1631,7 @@ pub mod get_product_photo {
 }
 pub mod put_product_photo {
     use ::honig::__private;
+    pub const NAME: &str = "put_product_photo";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/products/{productId}/photo";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1759,6 +1768,7 @@ pub mod put_product_photo {
 pub mod import_products {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "import_products";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/products/import";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1863,6 +1873,7 @@ pub mod import_products {
 pub mod put_label {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "put_label";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/products/{sku}/label";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2009,6 +2020,7 @@ pub mod put_label {
 pub mod report_stock {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "report_stock";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/stock";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2127,6 +2139,7 @@ pub mod report_stock {
 pub mod export_ready {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "export_ready";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
     #[derive(Debug, Clone, PartialEq, Eq)]

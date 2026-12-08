@@ -26,6 +26,7 @@ pub enum Operation {
 pub mod form_with_xml {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "form_with_xml";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/form-with-xml";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -153,6 +154,7 @@ pub mod form_with_xml {
 pub mod parameter_examples {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "parameter_examples";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/users/{username}";
     #[derive(Debug, Clone, PartialEq)]
@@ -415,6 +417,7 @@ pub mod parameter_examples {
 pub mod querystring_form {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "querystring_form";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/querystring/form";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -526,6 +529,7 @@ pub mod querystring_form {
 pub mod querystring_json {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "querystring_json";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/querystring/json";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -633,6 +637,7 @@ pub mod querystring_json {
 pub mod basic_multipart_form {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "basic_multipart_form";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/multipart/basic";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -756,6 +761,7 @@ pub mod basic_multipart_form {
 pub mod multipart_form_with_encoding_objects {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "multipart_form_with_encoding_objects";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/multipart/encoding";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -943,6 +949,7 @@ pub mod multipart_form_with_encoding_objects {
 pub mod multipart_form_with_multiple_files {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "multipart_form_with_multiple_files";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/multipart/files";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1068,6 +1075,7 @@ pub mod multipart_form_with_multiple_files {
 }
 pub mod ordered_unnamed_multipart {
     use ::honig::__private;
+    pub const NAME: &str = "ordered_unnamed_multipart";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/multipart/ordered";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1195,6 +1203,7 @@ pub mod ordered_unnamed_multipart {
 pub mod ordered_multipart_with_required_header {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "ordered_multipart_with_required_header";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/multipart/related";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1350,6 +1359,7 @@ pub mod ordered_multipart_with_required_header {
 }
 pub mod nested_multipart_mixed {
     use ::honig::__private;
+    pub const NAME: &str = "nested_multipart_mixed";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/multipart/nested";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1476,6 +1486,7 @@ pub mod nested_multipart_mixed {
 }
 pub mod streaming_multipart {
     use ::honig::__private;
+    pub const NAME: &str = "streaming_multipart";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/multipart/streaming";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1554,6 +1565,7 @@ pub mod streaming_multipart {
 }
 pub mod streaming_byte_ranges {
     use ::honig::__private;
+    pub const NAME: &str = "streaming_byte_ranges";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/multipart/byteranges";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1634,6 +1646,7 @@ pub mod streaming_byte_ranges {
 }
 pub mod querystring_jsonpath {
     use ::honig::__private;
+    pub const NAME: &str = "querystring_jsonpath";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/querystring/jsonpath";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1744,6 +1757,7 @@ pub mod querystring_jsonpath {
 pub mod collection_with_links {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "collection_with_links";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/collection";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1862,6 +1876,7 @@ pub mod collection_with_links {
 pub mod standalone_json_linkset {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "standalone_json_linkset";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/collection/linkset-json";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1956,6 +1971,7 @@ pub mod standalone_json_linkset {
 pub mod linkset_body {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "linkset_body";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/collection/linkset";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2050,6 +2066,7 @@ pub mod linkset_body {
 pub mod media_type_json {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "media_type_json";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2143,6 +2160,7 @@ pub mod media_type_json {
 }
 pub mod log_stream {
     use ::honig::__private;
+    pub const NAME: &str = "log_stream";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/logs/stream";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2303,6 +2321,7 @@ pub mod log_stream {
 }
 pub mod log_excerpt {
     use ::honig::__private;
+    pub const NAME: &str = "log_excerpt";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/logs/excerpt";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2464,6 +2483,7 @@ pub mod log_excerpt {
 pub mod server_sent_event_streams {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "server_sent_event_streams";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/events";
     #[derive(Debug, Clone, PartialEq, Eq)]

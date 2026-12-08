@@ -7,6 +7,7 @@ pub enum Operation {
 pub mod plan {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "plan";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/route";
     #[derive(Debug, Clone, PartialEq)]

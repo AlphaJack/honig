@@ -12,6 +12,7 @@ pub enum Operation {
 pub mod hive_stream {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "hive_stream";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/hives/stream";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,6 +107,7 @@ pub mod hive_stream {
 pub mod hive_lines {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "hive_lines";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/hives/lines";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -185,6 +187,7 @@ pub mod hive_lines {
 pub mod hive_updates {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "hive_updates";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/hives/updates";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -265,6 +268,7 @@ pub mod hive_updates {
 }
 pub mod support_stream {
     use ::honig::__private;
+    pub const NAME: &str = "support_stream";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/support/stream";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -351,6 +355,7 @@ pub mod support_stream {
 pub mod hive_batch {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "hive_batch";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/hives/batch";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -434,6 +439,7 @@ pub mod hive_batch {
 pub mod hive_top {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "hive_top";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/hives/top";
     #[derive(Debug, Clone, PartialEq, Eq)]

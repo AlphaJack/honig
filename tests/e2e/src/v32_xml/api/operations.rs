@@ -11,6 +11,7 @@ pub enum Operation {
 pub mod create_shipment {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "create_shipment";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/shipments";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -205,6 +206,7 @@ pub mod create_shipment {
 pub mod list_parcels {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "list_parcels";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/parcels";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -342,6 +344,7 @@ pub mod list_parcels {
 }
 pub mod label_parcels {
     use ::honig::__private;
+    pub const NAME: &str = "label_parcels";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/parcels";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -543,6 +546,7 @@ pub mod label_parcels {
 pub mod get_shipment {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_shipment";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/shipments/{id}";
     #[derive(Debug, Clone, PartialEq, Eq)]

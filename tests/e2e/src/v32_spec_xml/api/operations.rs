@@ -19,6 +19,7 @@ pub enum Operation {
 pub mod no_xml_object {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "no_xml_object";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/no-xml-object";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,6 +114,7 @@ pub mod no_xml_object {
 pub mod no_xml_object_array {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "no_xml_object_array";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/no-xml-object/array";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -207,6 +209,7 @@ pub mod no_xml_object_array {
 pub mod xml_attribute_prefix_and_namespace {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "xml_attribute_prefix_and_namespace";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/people";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -327,6 +330,7 @@ pub mod xml_attribute_prefix_and_namespace {
 pub mod xml_array_item_names {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "xml_array_item_names";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/item-names";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -421,6 +425,7 @@ pub mod xml_array_item_names {
 pub mod xml_array_name_without_wrapper {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "xml_array_name_without_wrapper";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/unwrapped-name";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -515,6 +520,7 @@ pub mod xml_array_name_without_wrapper {
 pub mod xml_array_wrapped {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "xml_array_wrapped";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -609,6 +615,7 @@ pub mod xml_array_wrapped {
 pub mod xml_array_wrapped_item_names {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "xml_array_wrapped_item_names";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped-item-names";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -703,6 +710,7 @@ pub mod xml_array_wrapped_item_names {
 pub mod xml_array_wrapped_renamed {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "xml_array_wrapped_renamed";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped-renamed";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -796,6 +804,7 @@ pub mod xml_array_wrapped_renamed {
 }
 pub mod elements_with_attributes_and_text {
     use ::honig::__private;
+    pub const NAME: &str = "elements_with_attributes_and_text";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -890,6 +899,7 @@ pub mod elements_with_attributes_and_text {
 pub mod referenced_element_with_cdata {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "referenced_element_with_cdata";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/docs";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -983,6 +993,7 @@ pub mod referenced_element_with_cdata {
 }
 pub mod ordered_elements {
     use ::honig::__private;
+    pub const NAME: &str = "ordered_elements";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/one-two-three";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1076,6 +1087,7 @@ pub mod ordered_elements {
 }
 pub mod ordered_elements_and_text {
     use ::honig::__private;
+    pub const NAME: &str = "ordered_elements_and_text";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/report";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1170,6 +1182,7 @@ pub mod ordered_elements_and_text {
 pub mod xml_with_null_values {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "xml_with_null_values";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/product";
     #[derive(Debug, Clone, PartialEq, Eq)]

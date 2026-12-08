@@ -279,9 +279,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call)
-                .await
-                .unwrap_or_else(|refused| refused)
+            let error_renderer = call.error_renderer();
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -290,7 +290,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::SearchOrders => Box::pin(search_orders(api, routed, call)).await,
         Operation::UpdateOrder => Box::pin(update_order(api, routed, call)).await,
@@ -308,54 +308,36 @@ type OpCall<A> = __private::Call<
     Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static SEARCH_ORDERS_OP: __private::Op = __private::Op::new(
-    "search_orders",
-    "GET",
-    "/orders/search",
-    "GET /orders/search",
-    error_schema,
-);
+static SEARCH_ORDERS_OP: __private::Op = ::honig::op!(ops::search_orders, error_schema);
 async fn search_orders<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::search_orders).await?;
     done.encode()
 }
-static UPDATE_ORDER_OP: __private::Op = __private::Op::new(
-    "update_order",
-    "POST",
-    "/orders/{id}",
-    "POST /orders/{id}",
-    error_schema,
-);
+static UPDATE_ORDER_OP: __private::Op = ::honig::op!(ops::update_order, error_schema);
 async fn update_order<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::update_order).await?;
     done.encode()
 }
-static STATUS_AT_OP: __private::Op = __private::Op::new(
-    "status_at",
-    "GET",
-    "/status/@",
-    "GET /status/@",
-    error_schema,
-);
+static STATUS_AT_OP: __private::Op = ::honig::op!(ops::status_at, error_schema);
 async fn status_at<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -364,37 +346,25 @@ async fn status_at<A: Api>(
 }
 static STATUS_BY_KEY_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "status_by_key",
-        "GET",
-        "/status/{key}",
-        "GET /status/{key}",
-        error_schema,
-    )
+    ..::honig::op!(ops::status_by_key, error_schema)
 };
 async fn status_by_key<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::status_by_key).await?;
     done.encode()
 }
-static LATEST_META_OP: __private::Op = __private::Op::new(
-    "latest_meta",
-    "GET",
-    "/files/latest/meta",
-    "GET /files/latest/meta",
-    error_schema,
-);
+static LATEST_META_OP: __private::Op = ::honig::op!(ops::latest_meta, error_schema);
 async fn latest_meta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -403,19 +373,13 @@ async fn latest_meta<A: Api>(
 }
 static FILE_RAW_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "file_raw",
-        "GET",
-        "/files/{dir}/raw",
-        "GET /files/{dir}/raw",
-        error_schema,
-    )
+    ..::honig::op!(ops::file_raw, error_schema)
 };
 async fn file_raw<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -424,37 +388,27 @@ async fn file_raw<A: Api>(
 }
 static FILE_EXT_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "file_ext",
-        "GET",
-        "/files/{name}.{ext}",
-        "GET /files/{name}.{ext}",
-        error_schema,
-    )
+    ..::honig::op!(ops::file_ext, error_schema)
 };
 async fn file_ext<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::file_ext).await?;
     done.encode()
 }
-static MIX_LITERAL_TAIL_OP: __private::Op = __private::Op::new(
-    "mix_literal_tail",
-    "GET",
-    "/m/{a}.json/x",
-    "GET /m/{a}.json/x",
-    error_schema,
+static MIX_LITERAL_TAIL_OP: __private::Op = ::honig::op!(
+    ops::mix_literal_tail, error_schema
 );
 async fn mix_literal_tail<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -463,37 +417,25 @@ async fn mix_literal_tail<A: Api>(
 }
 static MIX_MIXED_TAIL_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "mix_mixed_tail",
-        "GET",
-        "/m/{a}.{b}/y-{c}",
-        "GET /m/{a}.{b}/y-{c}",
-        error_schema,
-    )
+    ..::honig::op!(ops::mix_mixed_tail, error_schema)
 };
 async fn mix_mixed_tail<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::mix_mixed_tail).await?;
     done.encode()
 }
-static MIX_VAR_TAIL_OP: __private::Op = __private::Op::new(
-    "mix_var_tail",
-    "GET",
-    "/m/{a}.json/{c}",
-    "GET /m/{a}.json/{c}",
-    error_schema,
-);
+static MIX_VAR_TAIL_OP: __private::Op = ::honig::op!(ops::mix_var_tail, error_schema);
 async fn mix_var_tail<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

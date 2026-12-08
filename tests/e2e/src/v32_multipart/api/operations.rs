@@ -10,6 +10,7 @@ pub enum Operation {
 pub mod upload {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "upload";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/photos";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -192,6 +193,7 @@ pub mod upload {
 pub mod put_icon {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "put_icon";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/icons";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -315,6 +317,7 @@ pub mod put_icon {
 pub mod upload_scan {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "upload_scan";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/scans";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -425,6 +428,7 @@ pub mod upload_scan {
 }
 pub mod deploy {
     use ::honig::__private;
+    pub const NAME: &str = "deploy";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/deploy";
     #[derive(Debug, Clone, PartialEq, Eq)]

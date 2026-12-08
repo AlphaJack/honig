@@ -336,12 +336,13 @@ fn webhooks(
                 let uri = req.uri().clone();
                 let raw_query = uri.query().unwrap_or_default();
                 let routed = ::honig::__private::Routed { request: &mut req, caps: &[], raw_query };
+                let error_renderer = call.error_renderer();
                 let served = match (self.webhook, routed.request.method().as_str()) {
                     #(#arms)*
                     // `route` found the operation first.
                     _ => Ok(::honig::__private::new_response(404)),
                 };
-                served.unwrap_or_else(|refused| refused)
+                served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })
         };
         let operations_impl = operations_impl(&value, &quote!(&[]), &route, &dispatch, &call, live);
@@ -511,7 +512,11 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
         .chain(ranges.then(|| quote!(ranges: true,)))
         .chain(error_media(op))
         .collect();
-    let new = quote!(::honig::__private::Op::new(#op_name, #method, #route, #span, error_schema));
+    let new = if op.path.is_empty() {
+        quote!(::honig::__private::Op::new(#op_name, #method, #route, #span, error_schema))
+    } else {
+        quote!(::honig::op!(#m, error_schema))
+    };
     let op_value = if set.is_empty() { new } else { quote!(::honig::__private::Op { #(#set)* ..#new }) };
     quote! {
         static #info: ::honig::__private::Op = #op_value;
@@ -519,7 +524,7 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
             api: &A,
             routed: ::honig::__private::Routed<'_>,
             call: OpCall<A>,
-        ) -> Result<::honig::Response, ::honig::Response> {
+        ) -> Result<::honig::Response, Box<Rejection>> {
             let req = #arrived;
             let req = req.read_body().await?;
             let req = req.decode()?;

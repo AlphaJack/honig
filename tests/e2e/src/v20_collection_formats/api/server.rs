@@ -178,9 +178,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call)
-                .await
-                .unwrap_or_else(|refused| refused)
+            let error_renderer = call.error_renderer();
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -189,7 +189,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::ListItems => Box::pin(list_items(api, routed, call)).await,
         Operation::Upload => Box::pin(upload(api, routed, call)).await,
@@ -204,73 +204,49 @@ type OpCall<A> = __private::Call<
 >;
 static LIST_ITEMS_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "list_items",
-        "GET",
-        "/items/{ids}",
-        "GET /items/{ids}",
-        error_schema,
-    )
+    ..::honig::op!(ops::list_items, error_schema)
 };
 async fn list_items<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::list_items).await?;
     done.encode()
 }
-static UPLOAD_OP: __private::Op = __private::Op::new(
-    "upload",
-    "POST",
-    "/upload",
-    "POST /upload",
-    error_schema,
-);
+static UPLOAD_OP: __private::Op = ::honig::op!(ops::upload, error_schema);
 async fn upload<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::upload).await?;
     done.encode()
 }
-static TAG_OP: __private::Op = __private::Op::new(
-    "tag",
-    "POST",
-    "/tags",
-    "POST /tags",
-    error_schema,
-);
+static TAG_OP: __private::Op = ::honig::op!(ops::tag, error_schema);
 async fn tag<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::tag).await?;
     done.encode()
 }
-static ROWS_OP: __private::Op = __private::Op::new(
-    "rows",
-    "GET",
-    "/rows/{ssv}/{pipes}/{tsv}",
-    "GET /rows/{ssv}/{pipes}/{tsv}",
-    error_schema,
-);
+static ROWS_OP: __private::Op = ::honig::op!(ops::rows, error_schema);
 async fn rows<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -279,13 +255,13 @@ async fn rows<A: Api>(
 }
 static LIST_KEYS_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new("list_keys", "GET", "/keys", "GET /keys", error_schema)
+    ..::honig::op!(ops::list_keys, error_schema)
 };
 async fn list_keys<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

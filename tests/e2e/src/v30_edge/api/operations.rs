@@ -26,6 +26,7 @@ pub enum Operation {
 pub mod list_orders {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "list_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -391,6 +392,7 @@ pub mod list_orders {
 pub mod create_order {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "create_order";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -636,6 +638,7 @@ pub mod create_order {
 pub mod get_order {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_order";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/{orderId}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -923,6 +926,7 @@ pub mod get_order {
 pub mod upload_document {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "upload_document";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders/{orderId}/documents";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1087,6 +1091,7 @@ pub mod upload_document {
 }
 pub mod cookie_form_fa {
     use ::honig::__private;
+    pub const NAME: &str = "cookie_form_fa";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/cookie-form-f-a";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1204,6 +1209,7 @@ pub mod cookie_form_fa {
 pub mod cookie_form_fo {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "cookie_form_fo";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/cookie-form-f-o";
     #[derive(Debug, Clone, PartialEq, Eq)]

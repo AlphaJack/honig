@@ -13,6 +13,7 @@ pub enum Operation {
 pub mod get_mode {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_mode";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/mode";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -107,6 +108,7 @@ pub mod get_mode {
 pub mod create_customer {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "create_customer";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/customers";
     #[derive(Debug, Clone, PartialEq)]
@@ -325,6 +327,7 @@ pub mod create_customer {
 pub mod create_shipment {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "create_shipment";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/shipments";
     #[derive(Debug, Clone, PartialEq)]
@@ -469,6 +472,7 @@ pub mod create_shipment {
 pub mod login {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "login";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/logins";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -596,6 +600,7 @@ pub mod login {
 pub mod add_customer {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "add_customer";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/customers/import";
     #[derive(Debug, Clone, PartialEq)]
@@ -728,6 +733,7 @@ pub mod add_customer {
 pub mod add_closed {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "add_closed";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/closed";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -877,6 +883,7 @@ pub mod add_closed {
 pub mod add_badge {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "add_badge";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/badges";
     #[derive(Debug, Clone, PartialEq, Eq)]

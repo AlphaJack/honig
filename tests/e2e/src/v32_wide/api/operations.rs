@@ -7,6 +7,7 @@ pub enum Operation {
 pub mod get_subscription {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_subscription";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/subscriptions/{id}";
     #[derive(Debug, Clone, PartialEq, Eq)]

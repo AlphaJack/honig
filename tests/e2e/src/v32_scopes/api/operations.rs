@@ -60,6 +60,7 @@ pub enum Operation {
 }
 pub mod list_orders {
     use ::honig::__private;
+    pub const NAME: &str = "list_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -144,6 +145,7 @@ pub mod list_orders {
 }
 pub mod create_order {
     use ::honig::__private;
+    pub const NAME: &str = "create_order";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -228,6 +230,7 @@ pub mod create_order {
 }
 pub mod list_refunds {
     use ::honig::__private;
+    pub const NAME: &str = "list_refunds";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/refunds";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -312,6 +315,7 @@ pub mod list_refunds {
 }
 pub mod create_refund {
     use ::honig::__private;
+    pub const NAME: &str = "create_refund";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/refunds";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -396,6 +400,7 @@ pub mod create_refund {
 }
 pub mod open {
     use ::honig::__private;
+    pub const NAME: &str = "open";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";
     #[derive(Debug, Clone, PartialEq, Eq)]

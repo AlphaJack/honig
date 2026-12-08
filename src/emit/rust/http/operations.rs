@@ -200,7 +200,7 @@ pub(crate) fn operation_mod(
     let bx = boxing(space, op);
     let codec = client.then(|| super::client::client_codec(space, api, op)).flatten();
     let server_codec = serves.then(|| super::server::server_codec(space, api, op));
-    let params = params_struct(space, op, conveniences);
+    let params = params_struct(space, op, conveniences, serves);
     let mut items = vec![params];
     if let Some(body) = &op.body
         && body.contents.len() > 1
@@ -935,7 +935,7 @@ fn const_default(space: &Space<'_>, p: &Param) -> bool {
 }
 
 /// Returns `METHOD`, `PATH` and `Params`.
-pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: bool) -> TokenStream {
+pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: bool, serves: bool) -> TokenStream {
     let (method, path) = (lit(&op.method), lit(&op.path));
     let servers = (!op.servers.is_empty()).then(|| {
         let urls = op.servers.iter().map(server_url);
@@ -980,7 +980,10 @@ pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: boo
     let (media_field, media_enum) = (media_field(op), media_enum(op));
     let new = conveniences.then(|| params_new(space, op)).filter(|_| params_new_is_safe(space, op));
     let builder = conveniences.then(|| params_builder(space, op)).flatten();
-    let consts = conveniences.then(|| quote!(pub const METHOD: &str = #method; pub const PATH: &str = #path;));
+    // The server builds its `Op` of a path operation from them.
+    let name = lit(&snake(&op.name));
+    let consts = (conveniences || serves)
+        .then(|| quote!(pub const NAME: &str = #name; pub const METHOD: &str = #method; pub const PATH: &str = #path;));
     quote! {
         #consts
         #servers

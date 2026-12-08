@@ -143,9 +143,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call)
-                .await
-                .unwrap_or_else(|refused| refused)
+            let error_renderer = call.error_renderer();
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -154,7 +154,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::GetItem => Box::pin(get_item(api, routed, call)).await,
         Operation::PutBlob => Box::pin(put_blob(api, routed, call)).await,
@@ -166,19 +166,13 @@ type OpCall<A> = __private::Call<
 >;
 static GET_ITEM_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "get_item",
-        "GET",
-        "/items/{id}",
-        "GET /items/{id}",
-        error_schema,
-    )
+    ..::honig::op!(ops::get_item, error_schema)
 };
 async fn get_item<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -188,19 +182,13 @@ async fn get_item<A: Api>(
 static PUT_BLOB_OP: __private::Op = __private::Op {
     takes_body: true,
     produces: &["application/octet-stream"],
-    ..__private::Op::new(
-        "put_blob",
-        "PUT",
-        "/items/{id}/blob",
-        "PUT /items/{id}/blob",
-        error_schema,
-    )
+    ..::honig::op!(ops::put_blob, error_schema)
 };
 async fn put_blob<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

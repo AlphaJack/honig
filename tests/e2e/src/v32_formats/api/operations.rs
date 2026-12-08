@@ -7,6 +7,7 @@ pub enum Operation {
 pub mod get_event {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_event";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/events/{id}";
     #[derive(Debug, Clone, PartialEq, Eq)]

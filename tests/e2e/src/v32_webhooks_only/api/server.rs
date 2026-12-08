@@ -146,13 +146,14 @@ pub mod webhooks {
                     caps: &[],
                     raw_query,
                 };
+                let error_renderer = call.error_renderer();
                 let served = match (self.webhook, routed.request.method().as_str()) {
                     (Webhook::OrderShipped, "POST") => {
                         order_shipped(api, routed, call).await
                     }
                     _ => Ok(__private::new_response(404)),
                 };
-                served.unwrap_or_else(|refused| refused)
+                served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })
         }
     }
@@ -172,7 +173,7 @@ pub mod webhooks {
         api: &A,
         routed: __private::Routed<'_>,
         call: OpCall<A>,
-    ) -> Result<::honig::Response, ::honig::Response> {
+    ) -> Result<::honig::Response, Box<Rejection>> {
         let req = __private::Arrived::new(routed, call).anonymous();
         let req = req.read_body().await?;
         let req = req.decode()?;

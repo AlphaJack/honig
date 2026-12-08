@@ -22,6 +22,7 @@ pub enum Operation {
 }
 pub mod search_orders {
     use ::honig::__private;
+    pub const NAME: &str = "search_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/search";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,6 +94,7 @@ pub mod search_orders {
 }
 pub mod update_order {
     use ::honig::__private;
+    pub const NAME: &str = "update_order";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders/{id}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -188,6 +190,7 @@ pub mod update_order {
 }
 pub mod status_at {
     use ::honig::__private;
+    pub const NAME: &str = "status_at";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/status/@";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -259,6 +262,7 @@ pub mod status_at {
 }
 pub mod status_by_key {
     use ::honig::__private;
+    pub const NAME: &str = "status_by_key";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/status/{key}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -381,6 +385,7 @@ pub mod status_by_key {
 }
 pub mod latest_meta {
     use ::honig::__private;
+    pub const NAME: &str = "latest_meta";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/files/latest/meta";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -452,6 +457,7 @@ pub mod latest_meta {
 }
 pub mod file_raw {
     use ::honig::__private;
+    pub const NAME: &str = "file_raw";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/files/{dir}/raw";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -575,6 +581,7 @@ pub mod file_raw {
 }
 pub mod file_ext {
     use ::honig::__private;
+    pub const NAME: &str = "file_ext";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/files/{name}.{ext}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -701,6 +708,7 @@ pub mod file_ext {
 }
 pub mod mix_literal_tail {
     use ::honig::__private;
+    pub const NAME: &str = "mix_literal_tail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/m/{a}.json/x";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -797,6 +805,7 @@ pub mod mix_literal_tail {
 }
 pub mod mix_mixed_tail {
     use ::honig::__private;
+    pub const NAME: &str = "mix_mixed_tail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/m/{a}.{b}/y-{c}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -918,6 +927,7 @@ pub mod mix_mixed_tail {
 }
 pub mod mix_var_tail {
     use ::honig::__private;
+    pub const NAME: &str = "mix_var_tail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/m/{a}.json/{c}";
     #[derive(Debug, Clone, PartialEq, Eq)]

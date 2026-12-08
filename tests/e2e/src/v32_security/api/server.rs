@@ -558,9 +558,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call)
-                .await
-                .unwrap_or_else(|refused| refused)
+            let error_renderer = call.error_renderer();
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -569,7 +569,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::Public => Box::pin(public(api, routed, call)).await,
         Operation::Me => Box::pin(me(api, routed, call)).await,
@@ -586,18 +586,12 @@ type OpCall<A> = __private::Call<
     Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static PUBLIC_OP: __private::Op = __private::Op::new(
-    "public",
-    "GET",
-    "/public",
-    "GET /public",
-    error_schema,
-);
+static PUBLIC_OP: __private::Op = ::honig::op!(ops::public, error_schema);
 async fn public<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -606,13 +600,13 @@ async fn public<A: Api>(
 }
 static ME_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
-    ..__private::Op::new("me", "GET", "/me", "GET /me", error_schema)
+    ..::honig::op!(ops::me, error_schema)
 };
 async fn me<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).signed_in(ops::me::security)?;
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -621,13 +615,13 @@ async fn me<A: Api>(
 }
 static LIST_DEALS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
-    ..__private::Op::new("list_deals", "GET", "/deals", "GET /deals", error_schema)
+    ..::honig::op!(ops::list_deals, error_schema)
 };
 async fn list_deals<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::list_deals::security)?;
     let req = req.read_body().await?;
@@ -637,13 +631,13 @@ async fn list_deals<A: Api>(
 }
 static READ_OP: __private::Op = __private::Op {
     security: ops::SECURITY_2,
-    ..__private::Op::new("read", "GET", "/read", "GET /read", error_schema)
+    ..::honig::op!(ops::read, error_schema)
 };
 async fn read<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).signed_in(ops::read::security)?;
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -652,13 +646,13 @@ async fn read<A: Api>(
 }
 static WRITE_OP: __private::Op = __private::Op {
     security: ops::SECURITY_3,
-    ..__private::Op::new("write", "POST", "/write", "POST /write", error_schema)
+    ..::honig::op!(ops::write, error_schema)
 };
 async fn write<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).signed_in(ops::write::security)?;
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -667,13 +661,13 @@ async fn write<A: Api>(
 }
 static CHECKOUT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_4,
-    ..__private::Op::new("checkout", "POST", "/checkout", "POST /checkout", error_schema)
+    ..::honig::op!(ops::checkout, error_schema)
 };
 async fn checkout<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).signed_in(ops::checkout::security)?;
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -682,13 +676,13 @@ async fn checkout<A: Api>(
 }
 static LOGIN_OP: __private::Op = __private::Op {
     security: ops::SECURITY_5,
-    ..__private::Op::new("login", "GET", "/login", "GET /login", error_schema)
+    ..::honig::op!(ops::login, error_schema)
 };
 async fn login<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).signed_in(ops::login::security)?;
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -697,13 +691,13 @@ async fn login<A: Api>(
 }
 static CERT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_6,
-    ..__private::Op::new("cert", "GET", "/cert", "GET /cert", error_schema)
+    ..::honig::op!(ops::cert, error_schema)
 };
 async fn cert<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).signed_in(ops::cert::security)?;
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -712,13 +706,13 @@ async fn cert<A: Api>(
 }
 static OIDC_OP: __private::Op = __private::Op {
     security: ops::SECURITY_7,
-    ..__private::Op::new("oidc", "GET", "/oidc", "GET /oidc", error_schema)
+    ..::honig::op!(ops::oidc, error_schema)
 };
 async fn oidc<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).signed_in(ops::oidc::security)?;
     let req = req.read_body().await?;
     let req = req.decode()?;

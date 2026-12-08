@@ -9,6 +9,7 @@ pub enum Operation {
 pub mod get_stock {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_stock";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/stock/{sku}";
     #[derive(Debug, Clone, PartialEq, Eq)]

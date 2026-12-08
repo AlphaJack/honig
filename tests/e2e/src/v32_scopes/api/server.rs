@@ -244,9 +244,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call)
-                .await
-                .unwrap_or_else(|refused| refused)
+            let error_renderer = call.error_renderer();
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -255,7 +255,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::ListOrders => Box::pin(list_orders(api, routed, call)).await,
         Operation::CreateOrder => Box::pin(create_order(api, routed, call)).await,
@@ -270,13 +270,13 @@ type OpCall<A> = __private::Call<
 >;
 static LIST_ORDERS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
-    ..__private::Op::new("list_orders", "GET", "/orders", "GET /orders", error_schema)
+    ..::honig::op!(ops::list_orders, error_schema)
 };
 async fn list_orders<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::list_orders::security)?;
     let req = req.read_body().await?;
@@ -286,13 +286,13 @@ async fn list_orders<A: Api>(
 }
 static CREATE_ORDER_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
-    ..__private::Op::new("create_order", "POST", "/orders", "POST /orders", error_schema)
+    ..::honig::op!(ops::create_order, error_schema)
 };
 async fn create_order<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::create_order::security)?;
     let req = req.read_body().await?;
@@ -302,13 +302,13 @@ async fn create_order<A: Api>(
 }
 static LIST_REFUNDS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_2,
-    ..__private::Op::new("list_refunds", "GET", "/refunds", "GET /refunds", error_schema)
+    ..::honig::op!(ops::list_refunds, error_schema)
 };
 async fn list_refunds<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::list_refunds::security)?;
     let req = req.read_body().await?;
@@ -318,19 +318,13 @@ async fn list_refunds<A: Api>(
 }
 static CREATE_REFUND_OP: __private::Op = __private::Op {
     security: ops::SECURITY_3,
-    ..__private::Op::new(
-        "create_refund",
-        "POST",
-        "/refunds",
-        "POST /refunds",
-        error_schema,
-    )
+    ..::honig::op!(ops::create_refund, error_schema)
 };
 async fn create_refund<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::create_refund::security)?;
     let req = req.read_body().await?;
@@ -338,18 +332,12 @@ async fn create_refund<A: Api>(
     let done = req.call(api, A::create_refund).await?;
     done.encode()
 }
-static OPEN_OP: __private::Op = __private::Op::new(
-    "open",
-    "GET",
-    "/public",
-    "GET /public",
-    error_schema,
-);
+static OPEN_OP: __private::Op = ::honig::op!(ops::open, error_schema);
 async fn open<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

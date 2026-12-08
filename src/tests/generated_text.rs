@@ -18,6 +18,8 @@ const SPELLED_OUT: &[(&str, &str)] = &[
     ("steps of an operation", "__private::Steps {"),
     ("closure around a step", "let served = async"),
     ("status list", "status_enum!("),
+    ("response as an error", "::honig::Response, ::honig::Response>"),
+    ("closure around a rejection", "unwrap_or_else(|refused| refused)"),
 ];
 
 /// Doc lines that say nothing the item's name does not.
@@ -82,6 +84,10 @@ fn generated_text_has_no_banners_boilerplate_docs_or_products() {
                 previous = t;
                 if let Some((what, _)) = SPELLED_OUT.iter().find(|(_, text)| t.contains(text)) {
                     hits.push(format!("{what} spelled out: {}", at()));
+                }
+                let method = t.strip_prefix('"').and_then(|t| t.split_once(" /")).map(|(m, _)| m);
+                if method.is_some_and(|m| !m.is_empty() && m.bytes().all(|b| b.is_ascii_uppercase())) {
+                    hits.push(format!("span joined at generation: {}", at()));
                 }
                 if t.starts_with("// ===") || t.starts_with("// ---") {
                     hits.push(format!("banner: {}", at()));

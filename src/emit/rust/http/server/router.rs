@@ -51,7 +51,7 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
     if path_ops.len() <= DISPATCH_CHUNK {
         let arms = path_ops.iter().map(arm);
         return quote! {
-            async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, ::honig::Response> {
+            async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, Box<Rejection>> {
                 match op { #(#arms)* }
             }
         };
@@ -70,7 +70,7 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
         if let [op] = ops {
             let name = snake_ident(&op.name);
             return quote! {
-                async fn #f<A: Api>(api: &A, _: usize, #sig) -> Result<::honig::Response, ::honig::Response> {
+                async fn #f<A: Api>(api: &A, _: usize, #sig) -> Result<::honig::Response, Box<Rejection>> {
                     Box::pin(#name(api, routed, call)).await
                 }
             };
@@ -81,13 +81,13 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
             quote!(#at => Box::pin(#name(api, routed, call)).await,)
         });
         quote! {
-            async fn #f<A: Api>(api: &A, at: usize, #sig) -> Result<::honig::Response, ::honig::Response> {
+            async fn #f<A: Api>(api: &A, at: usize, #sig) -> Result<::honig::Response, Box<Rejection>> {
                 match at { #(#arms)* }
             }
         }
     });
     quote! {
-        async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, ::honig::Response> {
+        async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, Box<Rejection>> {
             match op { #(#groups)* }
         }
         #(#parts)*
@@ -280,7 +280,9 @@ fn call_body() -> TokenStream {
             let path = ::honig::__private::normalize_path(path);
             let caps = call.captures(&path);
             let routed = ::honig::__private::Routed { request: &mut req, caps: &caps, raw_query };
-            dispatch(&*self.0, call.operation(), routed, call).await.unwrap_or_else(|refused| refused)
+            let error_renderer = call.error_renderer();
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }

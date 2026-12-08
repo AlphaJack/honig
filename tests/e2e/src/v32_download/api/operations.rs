@@ -10,6 +10,7 @@ pub enum Operation {
 }
 pub mod get_export {
     use ::honig::__private;
+    pub const NAME: &str = "get_export";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,6 +139,7 @@ pub mod get_export {
 }
 pub mod get_thumbnail {
     use ::honig::__private;
+    pub const NAME: &str = "get_thumbnail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/thumbnail";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -251,6 +253,7 @@ pub mod get_thumbnail {
 }
 pub mod count_sections {
     use ::honig::__private;
+    pub const NAME: &str = "count_sections";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/sections";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -374,6 +377,7 @@ pub mod count_sections {
 }
 pub mod get_manifest {
     use ::honig::__private;
+    pub const NAME: &str = "get_manifest";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/manifest";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -560,6 +564,7 @@ pub mod get_manifest {
 }
 pub mod replace_manifest {
     use ::honig::__private;
+    pub const NAME: &str = "replace_manifest";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/exports/{id}/manifest";
     #[derive(Debug, Clone, PartialEq, Eq)]
