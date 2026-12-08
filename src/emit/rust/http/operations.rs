@@ -1058,18 +1058,8 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Spa
             #(#variants)*
         }
     });
-    if op.responses.iter().any(Resp::is_success) {
-        let eq = responses_eq(space, op.responses.iter().filter(|r| !r.is_success()));
-        items.push(quote! {
-            /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-            /// a `ClientError::ErrorResponse`.
-            #[derive(Debug, Clone, PartialEq, #eq)]
-            pub enum Error {
-                #(#failures)*
-            }
-        });
-        items.push(error_into_client(op));
-    }
+    let failure_eq = responses_eq(space, op.responses.iter().filter(|r| !r.is_success()));
+    items.extend(error_type(op, failures, failure_eq.as_ref()));
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
         let name = status_enum(r);
         let codes = variant_codes(op, r);
@@ -1257,6 +1247,33 @@ fn fields_of(r: &Resp) -> Vec<proc_macro2::Ident> {
     status.into_iter().chain(body).chain(r.headers.iter().map(|h| snake_ident(h.name()))).collect()
 }
 
+/// Returns the `Error` of `op` and its conversion into a `ClientError`: an enum of its `failures`, `Infallible` when it
+/// declares none, nothing when it declares no success either.
+fn error_type(
+    op: &Operation,
+    failures: impl Iterator<Item = TokenStream>,
+    eq: Option<&TokenStream>,
+) -> Option<TokenStream> {
+    if op.responses.iter().all(Resp::is_success) {
+        return Some(quote! {
+            /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+            pub type Error = std::convert::Infallible;
+        });
+    }
+    let into_client = error_into_client(op);
+    op.responses.iter().any(Resp::is_success).then(|| {
+        quote! {
+            /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+            /// a `ClientError::ErrorResponse`.
+            #[derive(Debug, Clone, PartialEq, #eq)]
+            pub enum Error {
+                #(#failures)*
+            }
+            #into_client
+        }
+    })
+}
+
 /// Returns `From<Error> for ClientError`: `ErrorResponse` with the status and the boxed answer.
 fn error_into_client(op: &Operation) -> TokenStream {
     let arms = op.responses.iter().filter(|r| !r.is_success()).map(|r| match status_code(r) {
@@ -1269,9 +1286,6 @@ fn error_into_client(op: &Operation) -> TokenStream {
             quote!(Self::#variant { status, .. } => status.as_u16(),)
         }
     });
-    if op.responses.iter().all(Resp::is_success) {
-        return quote!(::honig::error_status!(Error {}););
-    }
     let display = response_error(op, "Error", |r| !r.is_success());
     quote! {
         #display
