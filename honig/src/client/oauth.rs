@@ -11,6 +11,7 @@ use crate::{
     ClientError, Request, Response, Transport, base64::base64, codec::json_decode, message::Message, params::pct,
 };
 pub use refreshing::Refreshing;
+use crate::auth::HIDDEN;
 use std::fmt;
 
 /// An `OAuth2` access token from a token endpoint. Its `Debug` hides both tokens.
@@ -44,9 +45,6 @@ impl fmt::Debug for Token {
             .finish()
     }
 }
-
-/// What `Debug` shows in place of a secret.
-const HIDDEN: &str = "<hidden>";
 
 /// The registration of this program at the authorization server: its client ID and, for a confidential client, its
 /// secret. Every flow function accepts it. Its `Debug` hides the secret.

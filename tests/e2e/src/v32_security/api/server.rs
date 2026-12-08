@@ -120,7 +120,8 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// A credential that the request presented, as `credentials` returns it. Its `Debug` hides the secrets.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
     Bearer(&'a str),
     Oauth2(&'a str),
@@ -130,6 +131,37 @@ pub enum Credential<'a> {
     CookieKey(&'a str),
     Basic { user: &'a str, password: &'a str },
     Mtls,
+}
+impl std::fmt::Debug for Credential<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Bearer(_) => {
+                f.debug_tuple("Bearer").field(&::honig::__private::HIDDEN).finish()
+            }
+            Self::Oauth2(_) => {
+                f.debug_tuple("Oauth2").field(&::honig::__private::HIDDEN).finish()
+            }
+            Self::Oidc(_) => {
+                f.debug_tuple("Oidc").field(&::honig::__private::HIDDEN).finish()
+            }
+            Self::ApiKey(_) => {
+                f.debug_tuple("ApiKey").field(&::honig::__private::HIDDEN).finish()
+            }
+            Self::QueryKey(_) => {
+                f.debug_tuple("QueryKey").field(&::honig::__private::HIDDEN).finish()
+            }
+            Self::CookieKey(_) => {
+                f.debug_tuple("CookieKey").field(&::honig::__private::HIDDEN).finish()
+            }
+            Self::Basic { user, .. } => {
+                f.debug_struct("Basic")
+                    .field("user", user)
+                    .field("password", &::honig::__private::HIDDEN)
+                    .finish()
+            }
+            Self::Mtls => f.write_str("Mtls"),
+        }
+    }
 }
 #[must_use]
 pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {

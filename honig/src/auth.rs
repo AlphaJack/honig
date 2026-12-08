@@ -19,8 +19,11 @@ pub enum Scheme {
     MutualTls(&'static str),
 }
 
-/// A credential that a request presented, by the kind of its scheme.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What `Debug` shows in place of a secret.
+pub const HIDDEN: &str = "<hidden>";
+
+/// A credential that a request presented, by the kind of its scheme. Its `Debug` hides the secrets.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Presented<'a> {
     /// `http bearer`, `OAuth2` and `OpenID` Connect: the token.
     Bearer(&'a str),
@@ -42,6 +45,18 @@ pub enum Presented<'a> {
     },
     /// `mutualTLS`: the transport carries it. A layer verifies the certificate.
     MutualTls,
+}
+
+impl std::fmt::Debug for Presented<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Bearer(_) => f.debug_tuple("Bearer").field(&HIDDEN).finish(),
+            Self::Basic { user, .. } => f.debug_struct("Basic").field("user", user).field("password", &HIDDEN).finish(),
+            Self::ApiKey(_) => f.debug_tuple("ApiKey").field(&HIDDEN).finish(),
+            Self::Http { scheme, .. } => f.debug_struct("Http").field("scheme", scheme).field("value", &HIDDEN).finish(),
+            Self::MutualTls => f.write_str("MutualTls"),
+        }
+    }
 }
 
 #[cfg(feature = "server")]

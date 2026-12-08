@@ -267,7 +267,7 @@ impl api::Api for Server {
             ops::read::Security::ApiKey(holder) => holder.text(),
         };
         self.record(Seen::Sender(sender));
-        *self.presented.lock().unwrap() = api::server::credentials(&req.ctx).iter().map(|c| format!("{c:?}")).collect();
+        *self.presented.lock().unwrap() = api::server::credentials(&req.ctx).iter().map(shown).collect();
         Ok(ops::read::Response::NoContent)
     }
     async fn write(&self, req: ops::write::Request<Self>) -> Answer<ops::write::Response> {
@@ -298,6 +298,21 @@ impl api::Api for Server {
     async fn oidc(&self, req: ops::oidc::Request<Self>) -> Answer<ops::oidc::Response> {
         self.record(Seen::Sender(req.security.clone()));
         Ok(ops::oidc::Response::NoContent)
+    }
+}
+
+/// A credential with its value: its `Debug` hides the value.
+fn shown(credential: &api::server::Credential<'_>) -> String {
+    use api::server::Credential;
+    match credential {
+        Credential::Bearer(v) => format!("Bearer({v})"),
+        Credential::Oauth2(v) => format!("Oauth2({v})"),
+        Credential::Oidc(v) => format!("Oidc({v})"),
+        Credential::ApiKey(v) => format!("ApiKey({v})"),
+        Credential::QueryKey(v) => format!("QueryKey({v})"),
+        Credential::CookieKey(v) => format!("CookieKey({v})"),
+        Credential::Basic { user, password } => format!("Basic({user}:{password})"),
+        Credential::Mtls => "Mtls".to_owned(),
     }
 }
 
@@ -481,7 +496,7 @@ async fn a_handler_gets_only_the_credentials_that_passed() {
         (resp.status().as_u16(), presented)
     };
     let valid_oauth = read(Creds { auth: Auth::Bearer("o-read"), key: Some("forged"), ..NONE }).await;
-    assert_eq!(valid_oauth, (204, vec![r#"Oauth2("o-read")"#.to_owned()]));
+    assert_eq!(valid_oauth, (204, vec!["Oauth2(o-read)".to_owned()]));
     let valid_key = read(Creds { auth: Auth::Bearer("forged"), key: Some("k-bob"), ..NONE }).await;
-    assert_eq!(valid_key, (204, vec![r#"ApiKey("k-bob")"#.to_owned()]));
+    assert_eq!(valid_key, (204, vec!["ApiKey(k-bob)".to_owned()]));
 }

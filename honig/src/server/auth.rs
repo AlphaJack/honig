@@ -1,17 +1,31 @@
 //! The server's side of security: which requirements a request's credentials satisfy.
 
-use crate::auth::{KeyIn, Requirement, Scheme};
+use crate::auth::{HIDDEN, KeyIn, Requirement, Scheme};
 #[cfg(feature = "base64")]
 use crate::base64::unbase64;
 use crate::params::parse_cookies;
 
-/// What the satisfied security requirements presented and require.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// What the satisfied security requirements presented and require. Its `Debug` shows the schemes of the credentials.
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct SatisfiedSecurity {
     /// Credentials of every satisfied requirement with their scheme. Each scheme comes once.
     pub auth: Vec<(Scheme, String)>,
     /// The alternative that passed: empty until the server has verified its credentials.
     pub alternative: &'static [Requirement],
+}
+
+impl std::fmt::Debug for SatisfiedSecurity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SatisfiedSecurity")
+            .field("schemes", &schemes(&self.auth))
+            .field("alternative", &self.alternative)
+            .finish()
+    }
+}
+
+/// Returns the name of the scheme of each credential, and not the credential.
+pub(crate) fn schemes(auth: &[(Scheme, String)]) -> Vec<&'static str> {
+    auth.iter().map(|(s, _)| s.name()).collect()
 }
 
 impl SatisfiedSecurity {
@@ -108,14 +122,20 @@ pub struct PassedSecurity<V> {
     pub values: Vec<V>,
 }
 
-/// The credentials of an `http basic` scheme.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The credentials of an `http basic` scheme. Its `Debug` hides the password.
+#[derive(Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Basic<'a> {
     /// The user.
     pub user: &'a str,
     /// The password.
     pub password: &'a str,
+}
+
+impl std::fmt::Debug for Basic<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Basic").field("user", &self.user).field("password", &HIDDEN).finish()
+    }
 }
 
 impl<'a> Basic<'a> {

@@ -336,10 +336,31 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
             }
         }
     });
+    let shown = names.iter().zip(&api.schemes).map(|(v, s)| {
+        let (text, v) = (lit(v), ident(v));
+        match s.kind {
+            SchemeKind::Basic => quote! {
+                Self::#v { user, .. } => {
+                    f.debug_struct(#text).field("user", user).field("password", &::honig::__private::HIDDEN).finish()
+                }
+            },
+            SchemeKind::MutualTls => quote!(Self::#v => f.write_str(#text),),
+            SchemeKind::ApiKey { .. } | SchemeKind::Bearer | SchemeKind::OtherHttp(_) => {
+                quote!(Self::#v(_) => f.debug_tuple(#text).field(&::honig::__private::HIDDEN).finish(),)
+            }
+        }
+    });
     Some(quote! {
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        /// A credential that the request presented, as `credentials` returns it. Its `Debug` hides the secrets.
+        #[derive(Clone, Copy, PartialEq, Eq)]
         pub enum Credential<'a> {
             #(#variants)*
+        }
+
+        impl std::fmt::Debug for Credential<'_> {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                match self { #(#shown)* }
+            }
         }
 
         #[must_use]

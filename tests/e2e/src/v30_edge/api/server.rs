@@ -76,11 +76,27 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type Rejection = ::honig::Rejection<Operation>;
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// A credential that the request presented, as `credentials` returns it. Its `Debug` hides the secrets.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
     Bearer(&'a str),
     ApiKey(&'a str),
     Tenant(&'a str),
+}
+impl std::fmt::Debug for Credential<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Bearer(_) => {
+                f.debug_tuple("Bearer").field(&::honig::__private::HIDDEN).finish()
+            }
+            Self::ApiKey(_) => {
+                f.debug_tuple("ApiKey").field(&::honig::__private::HIDDEN).finish()
+            }
+            Self::Tenant(_) => {
+                f.debug_tuple("Tenant").field(&::honig::__private::HIDDEN).finish()
+            }
+        }
+    }
 }
 #[must_use]
 pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
