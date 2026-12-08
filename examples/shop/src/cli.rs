@@ -81,7 +81,12 @@ pub async fn run(
                     Shop::default()
                 }
             };
-            serve(&cli.addr, shop, out, shutdown).await?;
+            // One JSON line per request, and the metrics of the requests on `/metrics`.
+            let metrics = Metrics::default();
+            tracing::subscriber::set_global_default(telemetry(metrics.clone()))?;
+            let router = router(Arc::new(shop))
+                .route("/metrics", axum::routing::get(move || std::future::ready(metrics.render())));
+            serve(&cli.addr, router, out, shutdown).await?;
         }
         Command::List { limit } => {
             let products = list(&client, limit).await?;
@@ -113,27 +118,21 @@ pub async fn run(
 // ANCHOR: server
 async fn serve(
     addr: &str,
-    shop: Shop,
+    router: axum::Router,
     out: &mut impl Write,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
-    let metrics = Metrics::default();
-    tracing::subscriber::set_global_default(telemetry(metrics.clone())).map_err(std::io::Error::other)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     let address = listener.local_addr()?;
     writeln!(out, "serving the honey shop on http://{address}")?;
-    let router = router(Arc::new(shop), metrics);
     axum::serve(listener, router).with_graceful_shutdown(shutdown).await
 }
 
-/// Both APIs of one shop, each under the path of its description, and the metrics of their requests on `/metrics`.
-fn router(shop: Arc<Shop>, metrics: Metrics) -> axum::Router {
+/// Both APIs of one shop, each under the path of its description.
+fn router(shop: Arc<Shop>) -> axum::Router {
     let public_service = public::Server::new(Arc::clone(&shop)).into_service();
     let internal_service = api::Server::new(shop).into_service();
-    axum::Router::new()
-        .nest_service("/api/v1", public_service)
-        .nest_service("/api/internal/v1", internal_service)
-        .route("/metrics", axum::routing::get(move || std::future::ready(metrics.render())))
+    axum::Router::new().nest_service("/api/v1", public_service).nest_service("/api/internal/v1", internal_service)
 }
 // ANCHOR_END: server
 

@@ -122,7 +122,6 @@ paths:
                 '204':
                   description: Received
   # ANCHOR_END: callback
-  # ANCHOR: media
   /products/export:
     get:
       operationId: exportProducts
@@ -138,7 +137,6 @@ paths:
             text/csv:
               schema:
                 type: string
-  # ANCHOR_END: media
   /products/events:
     get:
       operationId: streamProductEvents
