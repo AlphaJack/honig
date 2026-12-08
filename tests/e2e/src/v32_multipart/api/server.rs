@@ -138,7 +138,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call(
         self: ::std::sync::Arc<Self>,
         mut req: ::honig::Request,
-        call: ::honig::__private::Call<Option<::honig::PassedSecurity<()>>, Operation>,
+        call: OpCall<A>,
     ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
             let uri = call.uri().clone();
@@ -158,12 +158,7 @@ async fn dispatch<A: Api>(
     api: &A,
     op: Operation,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     match op {
         Operation::Upload => Box::pin(upload(api, routed, call)).await,
@@ -172,6 +167,12 @@ async fn dispatch<A: Api>(
         Operation::Deploy => Box::pin(deploy(api, routed, call)).await,
     }
 }
+type OpCall<A> = ::honig::__private::Call<
+    Option<
+        ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+    >,
+    Operation,
+>;
 static UPLOAD_OP: ::honig::__private::Op = ::honig::__private::Op::new(
     "upload",
     "POST",
@@ -182,12 +183,7 @@ static UPLOAD_OP: ::honig::__private::Op = ::honig::__private::Op::new(
 async fn upload<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -259,12 +255,7 @@ static PUT_ICON_OP: ::honig::__private::Op = ::honig::__private::Op::new(
 async fn put_icon<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -305,12 +296,7 @@ static UPLOAD_SCAN_OP: ::honig::__private::Op = ::honig::__private::Op::new(
 async fn upload_scan<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -350,12 +336,7 @@ static DEPLOY_OP: ::honig::__private::Op = ::honig::__private::Op::new(
 async fn deploy<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,

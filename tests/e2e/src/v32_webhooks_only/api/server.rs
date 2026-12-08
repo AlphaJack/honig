@@ -118,10 +118,7 @@ pub mod webhooks {
         fn call(
             self: ::std::sync::Arc<Self>,
             mut req: ::honig::Request,
-            call: ::honig::__private::Call<
-                Option<::honig::PassedSecurity<()>>,
-                Operation,
-            >,
+            call: OpCall<A>,
         ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
             Box::pin(async move {
                 let api = &*self.api;
@@ -142,6 +139,12 @@ pub mod webhooks {
         }
     }
     static METHODS: &[(Webhook, &str)] = &[(Webhook::OrderShipped, "POST")];
+    type OpCall<A> = ::honig::__private::Call<
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
+        Operation,
+    >;
     static ORDER_SHIPPED_OP: ::honig::__private::Op = ::honig::__private::Op::new(
         "order_shipped",
         "POST",
@@ -152,14 +155,7 @@ pub mod webhooks {
     async fn order_shipped<A: Api>(
         api: &A,
         routed: ::honig::__private::Routed<'_>,
-        call: ::honig::__private::Call<
-            Option<
-                ::honig::PassedSecurity<
-                    <Routes<A> as ::honig::__private::Operations>::Value,
-                >,
-            >,
-            Operation,
-        >,
+        call: OpCall<A>,
     ) -> ::honig::Response {
         fn params(
             incoming: ::honig::__private::Incoming<'_>,

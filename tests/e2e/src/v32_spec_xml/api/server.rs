@@ -258,7 +258,7 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     fn call(
         self: ::std::sync::Arc<Self>,
         mut req: ::honig::Request,
-        call: ::honig::__private::Call<Option<::honig::PassedSecurity<()>>, Operation>,
+        call: OpCall<A>,
     ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
             let uri = call.uri().clone();
@@ -278,12 +278,7 @@ async fn dispatch<A: Api>(
     api: &A,
     op: Operation,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     match op {
         Operation::NoXmlObject => Box::pin(no_xml_object(api, routed, call)).await,
@@ -323,6 +318,12 @@ async fn dispatch<A: Api>(
         }
     }
 }
+type OpCall<A> = ::honig::__private::Call<
+    Option<
+        ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+    >,
+    Operation,
+>;
 static NO_XML_OBJECT_OP: ::honig::__private::Op = ::honig::__private::Op {
     produces: &["application/xml"],
     ..::honig::__private::Op::new(
@@ -336,12 +337,7 @@ static NO_XML_OBJECT_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn no_xml_object<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::no_xml_object::Response,
@@ -376,12 +372,7 @@ static NO_XML_OBJECT_ARRAY_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn no_xml_object_array<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::no_xml_object_array::Response,
@@ -413,12 +404,7 @@ static XML_ATTRIBUTE_PREFIX_AND_NAMESPACE_OP: ::honig::__private::Op = ::honig::
 async fn xml_attribute_prefix_and_namespace<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn params(
         incoming: ::honig::__private::Incoming<'_>,
@@ -465,12 +451,7 @@ static XML_ARRAY_ITEM_NAMES_OP: ::honig::__private::Op = ::honig::__private::Op 
 async fn xml_array_item_names<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::xml_array_item_names::Response,
@@ -505,12 +486,7 @@ static XML_ARRAY_NAME_WITHOUT_WRAPPER_OP: ::honig::__private::Op = ::honig::__pr
 async fn xml_array_name_without_wrapper<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::xml_array_name_without_wrapper::Response,
@@ -545,12 +521,7 @@ static XML_ARRAY_WRAPPED_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn xml_array_wrapped<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::xml_array_wrapped::Response,
@@ -585,12 +556,7 @@ static XML_ARRAY_WRAPPED_ITEM_NAMES_OP: ::honig::__private::Op = ::honig::__priv
 async fn xml_array_wrapped_item_names<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::xml_array_wrapped_item_names::Response,
@@ -625,12 +591,7 @@ static XML_ARRAY_WRAPPED_RENAMED_OP: ::honig::__private::Op = ::honig::__private
 async fn xml_array_wrapped_renamed<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::xml_array_wrapped_renamed::Response,
@@ -665,12 +626,7 @@ static ELEMENTS_WITH_ATTRIBUTES_AND_TEXT_OP: ::honig::__private::Op = ::honig::_
 async fn elements_with_attributes_and_text<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::elements_with_attributes_and_text::Response,
@@ -703,12 +659,7 @@ static REFERENCED_ELEMENT_WITH_CDATA_OP: ::honig::__private::Op = ::honig::__pri
 async fn referenced_element_with_cdata<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::referenced_element_with_cdata::Response,
@@ -743,12 +694,7 @@ static ORDERED_ELEMENTS_OP: ::honig::__private::Op = ::honig::__private::Op {
 async fn ordered_elements<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: ops::ordered_elements::Response) -> ::honig::Response {
         let ops::ordered_elements::Response::Ok(body) = resp;
@@ -779,12 +725,7 @@ static ORDERED_ELEMENTS_AND_TEXT_OP: ::honig::__private::Op = ::honig::__private
 async fn ordered_elements_and_text<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(resp: ops::ordered_elements_and_text::Response) -> ::honig::Response {
         let ops::ordered_elements_and_text::Response::Ok(body) = resp;
@@ -815,12 +756,7 @@ static XML_WITH_NULL_VALUES_OP: ::honig::__private::Op = ::honig::__private::Op 
 async fn xml_with_null_values<A: Api>(
     api: &A,
     routed: ::honig::__private::Routed<'_>,
-    call: ::honig::__private::Call<
-        Option<
-            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
-        >,
-        Operation,
-    >,
+    call: OpCall<A>,
 ) -> ::honig::Response {
     fn to_response(
         resp: ops::xml_with_null_values::Response,

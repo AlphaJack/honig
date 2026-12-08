@@ -161,6 +161,7 @@ pub(crate) fn server(
     });
     let sec = Securities::new(api);
     let ops = path_ops.iter().map(|op| server_op(space, api, &sec, op));
+    let op_call = (!path_ops.is_empty()).then(op_call);
     let webhooks = webhooks(api, space, &sec, allow_unimplemented, filled, live.as_ref());
     let schemes = scheme_types(api, &path_ops);
     let values = scheme_value_enum(api, &path_ops, "SchemeValue", "Api");
@@ -219,7 +220,18 @@ pub(crate) fn server(
 
         #webhooks
         #router
+        #op_call
         #(#ops)*
+    }
+}
+
+/// Returns `OpCall`: what the router passes to the handler of each operation in `Routes`.
+fn op_call() -> TokenStream {
+    quote! {
+        type OpCall<A> = ::honig::__private::Call<
+            Option<::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>>,
+            Operation,
+        >;
     }
 }
 
@@ -296,6 +308,7 @@ fn webhooks(
             operation_impl(&ident("Operation"), &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
         let webhook = webhook_enum(&hook_enum);
         let ops = hooks.iter().map(|op| server_op(space, api, sec, op));
+        let op_call = op_call();
         let scopes = scope_imports(api, &hooks);
         let route = webhook_route(&found);
         let call = quote! {
@@ -348,6 +361,7 @@ fn webhooks(
 
             static METHODS: &[(Webhook, &str)] = &[#(#pairs),*];
 
+            #op_call
             #(#ops)*
             }
         }
@@ -477,7 +491,6 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         let security = security_of(api, op, &m);
         quote!(::honig::__private::serve_signed_in(routed, call.map(#security), &steps).await)
     };
-    let (routes, id) = (ident("Routes"), ident("Operation"));
     // Only what differs from `Op::new`.
     let produces: Vec<proc_macro2::Literal> = produces.collect();
     let set: Vec<TokenStream> = (!op.security.is_empty())
@@ -495,10 +508,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         async fn #name<A: #tr>(
             api: &A,
             routed: ::honig::__private::Routed<'_>,
-            call: ::honig::__private::Call<
-                Option<::honig::PassedSecurity<<#routes<A> as ::honig::__private::Operations>::Value>>,
-                #id,
-            >,
+            call: OpCall<A>,
         ) -> ::honig::Response {
             #params_def
             #encode_def
