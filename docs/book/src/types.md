@@ -1,4 +1,4 @@
-# Types
+# Build values of the generated types
 
 Honig writes one Rust type per schema of your description. In this example we build a product of the shop's catalog, watch a type refuse a value and read values back. [Schema to type](schema-types.md) lists which type each schema becomes.
 

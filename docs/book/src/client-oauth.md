@@ -1,4 +1,4 @@
-# OAuth2
+# Sign in a command line tool with the device flow
 
 In this example a member of the staff signs in to a command line tool of the shop with the device flow, then a token source picks a token per operation. The shop runs in memory: its public API is the authorization server.
 

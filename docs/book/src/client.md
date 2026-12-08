@@ -1,4 +1,4 @@
-# Client
+# Call an API with the generated client
 
 The generated `Client` has one method per operation. Each method returns exactly the responses that the description declares. In this example we call the catalog of the shop: we create a client, pass parameters, handle each answer, ask for CSV, send a conditional request and follow a link. The shop runs in memory, so the client sends each request straight to its server.
 

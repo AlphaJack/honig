@@ -1,4 +1,4 @@
-# Retries and caching
+# Retry and cache the requests of a client
 
 Honig doesn't retry a request and has no cache. A `reqwest-middleware` stack adds both, and `ReqwestMiddlewareTransport` sends through that stack. One case is built in: a stream of server-sent events reconnects by itself, as [Files and streams](streams.md#server-sent-events) shows.
 

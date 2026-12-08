@@ -1,4 +1,4 @@
-# Unions
+# Match on a oneOf or an anyOf
 
 A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead: [Objects that overlap](#objects-that-overlap). In this example the product of the shop, a `oneOf` of a jar and a course, is the union: we wrap a jar into a product, read it back and decode both branches.
 

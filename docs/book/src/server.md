@@ -1,4 +1,4 @@
-# Server
+# See what the server answers for you
 
 A server is your type that implements the generated `api::Api` trait, as [Write the server](tutorial-server.md) shows. In this example we send the server of the shop plain HTTP requests, some of them wrong, and print what it answers. Most answers never reach a handler: Honig gives them.
 

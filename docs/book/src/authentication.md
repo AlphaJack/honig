@@ -1,4 +1,4 @@
-# Authentication
+# Check who sent a request
 
 Honig finds the credential in the request and refuses a request without one. You say who the credential belongs to, in one `verify_` method per security scheme. In this example we send the public API of the shop requests with and without a session, its CSRF token and the tokens of apps. Then the warehouse reports the stock to the internal API with its client certificate.
 

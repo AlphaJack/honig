@@ -1,4 +1,4 @@
-# Files and streams
+# Send files and streams that never fit in memory
 
 Some bodies don't fit in memory or never end: a photo, an import of the whole stock, a live feed. In this example we upload a photo of a jar and download it again, send its label as a form, import the stock as JSON Lines and read the feed of the catalog. The shop runs in memory, so the client sends each request straight to its server.
 
