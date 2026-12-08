@@ -726,13 +726,7 @@ pub fn paths(size: usize) -> Vec<Path> {
                 ([0.9, 0.9, 0.9, 1.0], [1.95, 1.95, 1.9, 1.3]),
             )
         },
-        path(
-            "query_array",
-            "GET",
-            SECTIONS,
-            "*/*",
-            ([0.95, 0.95, 0.95, 0.95], [1.9, 1.9, 1.9, 1.9]),
-        ),
+        path("query_array", "GET", SECTIONS, "*/*", ([0.95, 0.95, 0.95, 0.95], [1.9, 1.9, 1.9, 1.9])),
         path(
             "json_get",
             "GET",
