@@ -230,7 +230,8 @@ pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
         quote!(let passed = passed?;)
     };
     let tr = trait_of(op);
-    let value = if crate::emit::rust::http::shared::is_path(op) { quote!(SchemeValue) } else { quote!(webhooks::SchemeValue) };
+    let value =
+        if crate::emit::rust::http::shared::is_path(op) { quote!(SchemeValue) } else { quote!(webhooks::SchemeValue) };
     quote! {
         /// Returns who sent a request from what the server verified. `None` is `401`.
         #[must_use]

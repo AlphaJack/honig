@@ -343,7 +343,10 @@ impl<P, C, Id: Operation> Decoded<P, C, Id> {
     ///
     /// # Errors
     /// The response of the error renderer to the error of the handler.
-    pub async fn call<R, F>(self, handle: impl FnOnce(HandlerRequest<P, C, Id>) -> F) -> Result<Handled<R, Id>, Response>
+    pub async fn call<R, F>(
+        self,
+        handle: impl FnOnce(HandlerRequest<P, C, Id>) -> F,
+    ) -> Result<Handled<R, Id>, Response>
     where
         F: Future<Output = Result<R, ApiError>>,
     {
@@ -369,7 +372,10 @@ impl<R, Id: Operation> Handled<R, Id> {
     ///
     /// # Errors
     /// The response of the error renderer when the response does not encode.
-    pub fn encode(self, encode: impl FnOnce(R, usize) -> Result<Response, crate::ClientError>) -> Result<Response, Response> {
+    pub fn encode(
+        self,
+        encode: impl FnOnce(R, usize) -> Result<Response, crate::ClientError>,
+    ) -> Result<Response, Response> {
         let Self { response, media, exit } = self;
         encode(response, media).map_err(|e| exit.fail(Reason::Encode(e.to_string())))
     }
