@@ -1,0 +1,6 @@
+$ cargo run --package shop --example retries
+list:     ok after 2 requests
+create:   503 after 1 request
+again:    Acacia honey has the id 0
+first:    Acacia honey, sent no If-None-Match (1 request)
+second:   Acacia honey, sent If-None-Match: "0" (1 request)

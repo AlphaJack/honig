@@ -5,16 +5,7 @@ Honig uses tower layers as they are. The one new idea is where a layer goes: ins
 ## Run it
 
 ```console
-$ cargo run --package shop --example layers
-cors:      200 for https://shop.example.com
-full:      503 {"message":"service overloaded"}
-write:     201 {"id":0,"kind":"jar","name":"Acacia honey"}
-secret:    200 [{"id":0,"kind":"jar","name":"Acacia honey"}]
-secret:    429 (Retry-After: 60) {"message":"rate limit exceeded"}
-service:   200 [{"id":0,"kind":"jar","name":"Acacia honey"}]
-203.0.113.7 204
-203.0.113.7 429 (Retry-After: 60) {"message":"rate limit exceeded"}
-203.0.113.8 204
+{{#include generated/run/layers.console}}
 ```
 
 ## The program

@@ -5,12 +5,7 @@ Some bodies don't fit in memory or never end: a photo, an import of the whole st
 ## Run it
 
 ```console
-$ cargo run --package shop --example streams
-uploaded:   the photo of product 0
-downloaded: 26 bytes of image/png
-labelled:   ACA-0042
-imported:   2 lines
-feed:       created Acacia honey
+{{#include generated/run/streams.console}}
 ```
 
 ## The program

@@ -1,0 +1,7 @@
+$ cargo run --package shop --example deploy
+preflight: a page on https://app.example.com sends the cookie
+preflight: a page on https://elsewhere.example does not send the cookie
+upload:    60 bytes of gzip, 127 bytes inflated
+answer:    201 Created in gzip
+upload:    2970 bytes of gzip, 3000027 bytes inflated
+answer:    413 Payload Too Large in gzip

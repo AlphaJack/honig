@@ -1,0 +1,6 @@
+$ cargo run --package shop --example unions
+name:    Acacia honey
+raw:     Some(true)
+course:  Beekeeping
+jar:     Clover honey
+refused: matches no variant at line 1 column 53

@@ -32,12 +32,7 @@ The module `api::oauth::account` gets one function per step.
 The shop runs in memory, and its public API is the authorization server too. The program signs ann in for the web shop and lists the orders of ann:
 
 ```console
-$ cargo run --package shop --example authorization_code
-open:     https://shop.example.com/api/v1/oauth/authorize
-back:     with a code and the state of this sign-in
-token:    for 3600 s, with a refresh token
-orders:   0 for ann
-again:    refused
+{{#include generated/run/authorization_code.console}}
 ```
 
 ## Step 1: send the shopper to the authorization server

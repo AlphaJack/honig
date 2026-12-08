@@ -5,17 +5,7 @@ Honig finds the credential in the request and refuses a request without one. You
 ## Run it
 
 ```console
-$ cargo run --package shop --example auth
-visitor:   200 [{"name":"Chestnut honey","price":"7.50","percentOff":10}]
-ann:       200 [{"name":"Chestnut honey","price":"7.50","percentOff":15}]
-forged:    401 {"type":"about:blank","title":"Unauthorized","status":401}
-cookie:    401 {"type":"about:blank","title":"Unauthorized","status":401}
-other:     403 {"message":"the CSRF token is not the one of the session"}
-both:      201 {"id":0,"status":"paid","jars":2,"total":"17.80"}
-read:      200 [{"id":0,"status":"paid","jars":2,"total":"17.80"}]
-none:      403 {"type":"about:blank","title":"Forbidden","status":403,"detail":"the credentials lack some required scopes: `orders:read`"}
-success:   204
-failed:    401 {"message":"Unauthorized"}
+{{#include generated/run/auth.console}}
 ```
 
 ## The program

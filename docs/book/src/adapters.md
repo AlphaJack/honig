@@ -20,13 +20,7 @@ In this example we serve the shop with axum beside a route of our own, call it w
 ## Run it
 
 ```console
-$ cargo run --package shop --example adapters
-server:   GET /health (none)
-health:   ok
-server:   POST /products (req-1)
-created:  Acacia honey has the id 0
-server:   GET /products (none)
-blocking: 1 product
+{{#include generated/run/adapters.console}}
 ```
 
 ## The program

@@ -1,0 +1,6 @@
+$ cargo run --package shop --example oauth
+open:     https://shop.example.com/device and enter the code
+typed:    ann agreed
+imported: 1 line as ann
+source:   a token for list_products
+source:   a token for export_products
