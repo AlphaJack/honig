@@ -130,8 +130,8 @@ pub(super) fn field_default(space: &Space<'_>, f: &Field) -> Option<TokenStream>
     if !decoded_default(f) {
         return default_expr(space, &f.ty, v, false);
     }
-    let text = lit(&v.to_string());
-    Some(quote!(::honig::__private::json_decode(None, #text.as_bytes()).expect("generation checked the default")))
+    let text = proc_macro2::Literal::byte_string(v.to_string().as_bytes());
+    Some(quote!(::honig::__private::json_decode(None, #text).expect("generation checked the default")))
 }
 
 /// Is the default of `f` an object or a list? It decodes from its JSON text.

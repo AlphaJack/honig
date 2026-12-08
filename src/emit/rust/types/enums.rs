@@ -508,7 +508,7 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
                 match v.decode_ref::<#t>() {
                     Ok(x) if !matches!(#x, #it::Other(_)) => return Ok(Self::#name(x)),
                     Ok(_) => {}
-                    Err(e) => { first.get_or_insert(e.to_string()); }
+                    Err(e) => { first.get_or_insert_with(|| e.to_string()); }
                 }
             }
         } else {
@@ -522,7 +522,7 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
             quote! {
                 match #decoded {
                     Ok(x) => #matched,
-                    Err(e) => { first.get_or_insert(e.to_string()); }
+                    Err(e) => { first.get_or_insert_with(|| e.to_string()); }
                 }
             }
         };
@@ -768,12 +768,7 @@ pub(super) fn by_kind(space: &Space<'_>, u: &Union) -> TokenStream {
             // An open union has a branch that accepts any value. A value of this kind that does not decode as the
             // variant, which checks its keywords, is that branch's: `Other` stores it.
             let (vn, decoded) = (ident(name), decode_ref(space, vty));
-            quote!({
-                match #decoded {
-                    Ok(x) => Ok(Self::#vn(x)),
-                    Err(_) => Ok(Self::Other(v.into_value())),
-                }
-            })
+            quote!(Ok(#decoded.map_or_else(|_| Self::Other(v.into_value()), Self::#vn)))
         } else {
             conv(space, name, vty)
         };

@@ -307,7 +307,7 @@ impl<'de> serde::Deserialize<'de> for Slug {
             match v.decode_ref::<SlugEmptySlug>() {
                 Ok(x) => return Ok(Self::EmptySlug(x)),
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -315,7 +315,7 @@ impl<'de> serde::Deserialize<'de> for Slug {
             match v.decode_ref::<SlugWordSlug>() {
                 Ok(x) => return Ok(Self::WordSlug(x)),
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -418,7 +418,7 @@ impl<'de> serde::Deserialize<'de> for Code {
                     found.get_or_insert(Self::ShortCode(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -429,7 +429,7 @@ impl<'de> serde::Deserialize<'de> for Code {
                     found.get_or_insert(Self::WordCode(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -696,7 +696,7 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
                     match v.decode_ref::<LooseKindKindA>() {
                         Ok(x) => return Ok(Self::A(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -704,7 +704,7 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
                     match v.decode_ref::<LooseKindKindB>() {
                         Ok(x) => return Ok(Self::B(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -820,7 +820,7 @@ impl Tree {
                     found.get_or_insert(Self::NumberTree(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -831,7 +831,7 @@ impl Tree {
                     found.get_or_insert(Self::TextTree(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -959,7 +959,7 @@ impl Bundle {
                     found.get_or_insert(Self::CountBundle(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -970,7 +970,7 @@ impl Bundle {
                     found.get_or_insert(Self::SkuBundle(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -3887,7 +3887,7 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
                     match v.decode_ref::<TaggedColour>() {
                         Ok(x) => return Ok(Self::Colour(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -3895,7 +3895,7 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
                     match v.decode_ref::<TaggedLabel>() {
                         Ok(x) => return Ok(Self::Label(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -3987,7 +3987,7 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
                     found.get_or_insert(Self::Email(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -3998,7 +3998,7 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
                     found.get_or_insert(Self::Phone(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }

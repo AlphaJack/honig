@@ -574,10 +574,11 @@ impl<'de> serde::Deserialize<'de> for OrderedMultipartWithRequiredHeaderBodyItem
         > as serde::Deserialize>::deserialize(d)?;
         match v.kind() {
             ::honig::__private::Kind::String => {
-                match v.decode_ref::<String>() {
-                    Ok(x) => Ok(Self::String(x)),
-                    Err(_) => Ok(Self::Other(v.into_value())),
-                }
+                Ok(
+                    v
+                        .decode_ref::<String>()
+                        .map_or_else(|_| Self::Other(v.into_value()), Self::String),
+                )
             }
             ::honig::__private::Kind::Null
             | ::honig::__private::Kind::Bool
@@ -1097,7 +1098,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Event(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -1108,7 +1109,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Object1(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -1119,7 +1120,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Object2(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
