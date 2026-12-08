@@ -46,7 +46,7 @@ jobs:
           shared-key: mutants
           save-if: ${{ github.event_name != 'pull_request' }}
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-nextest
       - name: Build the tests
@@ -81,7 +81,7 @@ jobs:
           shared-key: mutants
           save-if: false
       - name: Install cargo-nextest and cargo-mutants
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-nextest,cargo-mutants
       - name: Diff against the PR's base
