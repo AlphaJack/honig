@@ -320,7 +320,8 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
             })
             .collect();
         if values.iter().all(|(_, a)| static_header(a)) {
-            let arms = values.iter().map(|(v, a)| quote!(#m::Media::#v => ::honig::http::HeaderValue::from_static(#a),));
+            let arms =
+                values.iter().map(|(v, a)| quote!(#m::Media::#v => ::honig::http::HeaderValue::from_static(#a),));
             Some(quote!(req.headers_mut().append(::honig::http::header::ACCEPT, match p.media { #(#arms)* });))
         } else {
             let arms = values.iter().map(|(v, a)| quote!(#m::Media::#v => #a,));
