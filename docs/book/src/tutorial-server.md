@@ -122,8 +122,6 @@ Each API serves under the path of the `servers` URL of its description: `/api/v1
 
 `with_graceful_shutdown` stops the server once `shutdown` resolves. It accepts no new connection and lets the open requests finish. The shop's `main` passes Ctrl+C, and a test passes a channel of its own.
 
-`telemetry` and `Metrics` belong to the example, not to Honig. `telemetry` installs a `tracing` layer that prints one line per request, and `Metrics` counts the requests for `/metrics`. We'll see that line in a moment.
-
 ## Run it
 
 Time to try it. Start the server. `SHOP_TOKEN` sets the bearer token that it accepts:
@@ -166,6 +164,6 @@ The server also printed one line for this request. Here it is on several lines:
 }
 ```
 
-That's a wide event: one record with the facts of the request, built from the `tracing` span that Honig opens for it.
+That's a wide event: one record with the facts of the request, built from the `tracing` span that Honig opens for it. A `tracing` layer of the shop prints it.
 
 Next: [use the client](tutorial-client.md) that Honig generated for the same description.
