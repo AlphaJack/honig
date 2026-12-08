@@ -26,6 +26,7 @@
   --accent: #f74c00; --accent-soft: #fff1e8; --warn: #8a5700; --warn-bg: #fff6dc; --err: #b42318; --err-bg: #fdecea;
   --t-key: #d73a49; --t-str: #032f62; --t-num: #005cc5; --t-com: #6a737d; --t-meta: #005cc5; --t-def: #6f42c1; --t-type: #6f42c1; --t-prop: #005cc5;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -73,8 +74,11 @@ button:hover { border-color: var(--accent); }
 /* Editors: one palette for both, light and dark. */
 .CodeMirror { font: 13px/1.5 var(--mono); background: var(--bg); color: var(--fg); }
 .CodeMirror-scrollbar-filler, .CodeMirror-gutter-filler { background: var(--bg); }
+/* A scrollbar that overlays the text, as on macOS, would hide the last line. */
+.CodeMirror-lines { padding-bottom: 18px; }
 .CodeMirror-gutters { background: var(--panel); border-right: 1px solid var(--line); }
-.CodeMirror-linenumber { color: var(--muted); padding: 0 8px 0 4px; }
+/* Each number paints its own part of the gutter: past the tallest element a browser draws, the gutter has no background. */
+.CodeMirror-linenumber { color: var(--muted); padding: 0 8px 0 4px; background: var(--panel); box-shadow: 1px 0 var(--line); }
 .CodeMirror-cursor { border-left-color: var(--fg); }
 .CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: var(--accent-soft) !important; }
 .cm-s-default .cm-keyword { color: var(--t-key); }
@@ -296,8 +300,33 @@ let active = SETTINGS;
 
 const modeOf = (name, text) => name.endsWith('.toml') ? 'toml'
   : /^\s*[{[]/.test(text ?? '') || name.endsWith('.json') ? { name: 'javascript', json: true } : 'yaml';
-const spec = CodeMirror($('spec'), { lineNumbers: true, lineWrapping: true, tabSize: 2, indentWithTabs: false, extraKeys: { Tab: (cm) => cm.replaceSelection('  ') } });
+const spec = CodeMirror($('spec'), { lineNumbers: true, tabSize: 2, indentWithTabs: false, extraKeys: { Tab: (cm) => cm.replaceSelection('  ') } });
 const code = CodeMirror($('code'), { mode: 'rust', lineNumbers: true, readOnly: true });
+// A press on the track of a scrollbar moves there and drags from there: in a long file a page is a tiny step. A press
+// on the thumb drags it as usual. The thumb is at least `MIN_THUMB` pixels long.
+const MIN_THUMB = 24;
+for (const cm of [spec, code]) {
+  for (const vertical of [true, false]) {
+    const bar = cm.getWrapperElement().querySelector(vertical ? '.CodeMirror-vscrollbar' : '.CodeMirror-hscrollbar');
+    const length = () => (vertical ? bar.clientHeight : bar.clientWidth);
+    const total = () => (vertical ? bar.scrollHeight : bar.scrollWidth);
+    const thumb = () => Math.max(length() ** 2 / total(), MIN_THUMB);
+    const offset = (e) => { const box = bar.getBoundingClientRect(); return vertical ? e.clientY - box.top : e.clientX - box.left; };
+    const seek = (e) => {
+      const to = (offset(e) - thumb() / 2) / (length() - thumb()) * (total() - length());
+      bar[vertical ? 'scrollTop' : 'scrollLeft'] = Math.min(Math.max(to, 0), total() - length());
+    };
+    bar.addEventListener('pointerdown', (e) => {
+      const start = (vertical ? bar.scrollTop : bar.scrollLeft) / (total() - length()) * (length() - thumb());
+      if (e.button !== 0 || (offset(e) >= start && offset(e) <= start + thumb())) return;
+      e.preventDefault();
+      bar.setPointerCapture(e.pointerId);
+      seek(e);
+      bar.addEventListener('pointermove', seek);
+      bar.addEventListener('pointerup', () => bar.removeEventListener('pointermove', seek), { once: true });
+    });
+  }
+}
 const minimap = { error: spec.annotateScrollbar('mark-error'), warning: spec.annotateScrollbar('mark-warning') };
 
 function setFiles(files) {
@@ -308,8 +337,6 @@ function setFiles(files) {
 
 function open(name) {
   active = name;
-  // Wrapping a long file measures every line: past this size the lines scroll instead.
-  spec.setOption('lineWrapping', docs.get(name).lineCount() < 20000);
   spec.swapDoc(docs.get(name));
   renderSources();
   renderMarks();
