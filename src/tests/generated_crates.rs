@@ -46,6 +46,58 @@ fn a_binary_server_builds_without_warnings() {
     assert!(status.success(), "a binary server has warnings");
 }
 
+/// The coverage description, with its client and a server that implements no operation, builds in a binary that
+/// denies `missing_docs`, `unused` and the lints of `tests/e2e`.
+#[test]
+#[ignore = "compiles generated crates"]
+fn the_coverage_description_builds_in_a_strict_binary() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let out = fresh("strict-binary");
+    let manifest = "[package]\nname = \"strict-binary\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
+                    [dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
+    let opts = crate::emit::Options {
+        allow_unimplemented: true,
+        tests: false,
+        rust: crate::emit::rust::Options { binary: true, ..Default::default() },
+        ..crate::emit::Options::default()
+    };
+    let spec = root.join("tests").join("fixtures").join("v32").join("coverage.yaml");
+    let generated = crate::generate::generate(&spec, &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
+    let api = out.join("src").join("api");
+    crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
+    std::fs::write(out.join("Cargo.toml"), super::common::with_runtime(manifest, &generated, &opts.rust.libs, &[]))
+        .unwrap();
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    let strict = ["warnings", "unused", "missing_docs"].iter().chain(crate::fixtures::LINTS);
+    let lints: Vec<&str> = strict.copied().collect();
+    let main = format!("#![deny({})]\n{STRICT_BINARY}", lints.join(", "));
+    std::fs::write(out.join("src").join("main.rs"), main).unwrap();
+    let built = cargo("clippy", &out).output().expect("cargo runs");
+    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+}
+
+/// `main.rs` of the strict binary: its `Api` serves no operation and refuses every credential.
+const STRICT_BINARY: &str = r#"//! A server of the coverage description.
+mod api;
+
+/// The shop.
+struct Shop;
+
+impl api::Api for Shop {
+    type Bearer = ();
+    type ApiKey = ();
+    type Oauth2 = ();
+
+    fn error_response(rejection: api::Rejection) -> honig::Response {
+        rejection.text(rejection.message())
+    }
+}
+
+fn main() {
+    drop(api::Server::new(Shop).into_service());
+}
+"#;
+
 /// `main.rs` of the binary server: a handler answers through a generic `From`, and the webhooks go unused.
 const BINARY_SERVER: &str = r#"#![deny(warnings)]
 mod api;

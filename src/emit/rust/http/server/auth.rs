@@ -47,7 +47,7 @@ pub(crate) fn verify_methods(api: &Api, ops: &[&Operation], allow_unimplemented:
         };
         let body = if allow_unimplemented {
             quote!({
-                let _ = (#unused, request);
+                _ = (#unused, request);
                 std::future::ready(Ok(None))
             })
         } else {

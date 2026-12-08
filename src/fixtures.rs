@@ -9,7 +9,7 @@ use crate::error::Error;
 /// Lints that the generated code passes on top of the defaults of clippy. That is pedantic and the nursery and
 /// restriction lints that a strict crate turns on. The generated `lib.rs` warns on them. So the clippy run of the
 /// workspace checks them.
-const LINTS: &[&str] = &[
+pub(crate) const LINTS: &[&str] = &[
     "clippy::pedantic",
     "clippy::allow_attributes",
     "clippy::allow_attributes_without_reason",
