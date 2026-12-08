@@ -94,7 +94,6 @@ async fn an_error_goes_out_with_its_own_body() {
     assert_eq!(text(resp).await, r#"{"message":"the product is out of stock"}"#);
 }
 
-// ANCHOR: default-status
 /// The `default` response of `createProduct` with the status `409`. `DefaultStatus` has no `Created` and no
 /// `Forbidden`, because the operation declares `201` and `403` as responses of their own.
 fn duplicate_sku() -> ops::create_product::Response {
@@ -103,7 +102,6 @@ fn duplicate_sku() -> ops::create_product::Response {
         body: types::Error::new("a product has this SKU already"),
     }
 }
-// ANCHOR_END: default-status
 
 #[test]
 fn a_default_response_says_its_status() {
