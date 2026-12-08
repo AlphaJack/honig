@@ -113,8 +113,10 @@ pub fn sse_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Resu
     let mut rest = body;
     while let Ok((block, consumed)) = sse_boundary(rest, 0, true) {
         let text = sse_text(rest.get(..block).unwrap_or_default());
-        if !sse_comment_only(&text) {
-            items.push(sse_item(status, &text)?);
+        let fields = Fields::of(&text);
+        // A block without `data` dispatches no event: only comments, or only `id`, `event` or `retry`.
+        if fields.data.is_some() {
+            items.push(sse_item_of(status, &text, fields)?);
         }
         rest = rest.get(consumed..).unwrap_or_default();
     }
