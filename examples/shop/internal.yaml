@@ -328,7 +328,6 @@ components:
       type: http
       scheme: bearer
       description: The token of a service of the shop or of a member of the staff
-    # ANCHOR: device-flow
     staff:
       type: oauth2
       description: A member of the staff who signed in on the web
@@ -339,7 +338,6 @@ components:
           scopes:
             catalog:read: See the catalog and its stock
             catalog:write: Change the catalog and its stock
-    # ANCHOR_END: device-flow
     warehouse:
       type: mutualTLS
       description: The certificate of the warehouse
