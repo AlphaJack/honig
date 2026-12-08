@@ -1109,10 +1109,10 @@ fn status_set(op: &Operation, r: &Resp, name: &proc_macro2::Ident) -> TokenStrea
     let declared =
         (op.responses.iter()).filter_map(status_code).filter(|c| in_set(*c)).map(proc_macro2::Literal::u16_unsuffixed);
     let classes: Vec<proc_macro2::Literal> = (op.responses.iter())
-        .filter_map(|x| match x.status {
-            Status::Range(n) if r.status == Status::Default => Some(proc_macro2::Literal::u16_unsuffixed(n)),
-            _ => None,
-        })
+        .filter(|_| r.status == Status::Default)
+        .filter_map(
+            |x| if let Status::Range(n) = x.status { Some(proc_macro2::Literal::u16_unsuffixed(n)) } else { None },
+        )
         .collect();
     let classes = (!classes.is_empty()).then(|| quote!(const DECLARED_CLASSES: &'static [u16] = &[#(#classes),*];));
     let doc = format!("The codes of [`{name}`].");
