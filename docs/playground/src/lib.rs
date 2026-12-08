@@ -28,7 +28,7 @@ pub fn generate(files: &str) -> String {
         Ok(map) => map.into_iter().map(|(k, v)| (k, v.as_str().unwrap_or_default().to_owned())).collect(),
         Err(e) => return json!({ "files": [], "diagnostics": [{ "level": "error", "pointer": "", "message": e.to_string() }] }).to_string(),
     };
-    let blocking = honig_features(&files).is_some_and(|f| f.contains(&"ureq") && !f.contains(&"reqwest"));
+    let blocking = honig_features(&files).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
     let (files, diagnostics, operations, types, yours, output, needed, runtime) = match generate_files(&files) {
         Ok((g, output, runtime)) => {
             let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
@@ -51,12 +51,46 @@ pub fn generate(files: &str) -> String {
         .to_string()
 }
 
-/// The features of the `honig` line of `Cargo.toml`, when it has one on a single line.
-fn honig_features(files: &[(String, String)]) -> Option<Vec<&str>> {
+/// Returns `settings` with `name` in the `descriptions` of its first module: after the others with `merge`, else
+/// alone. Fails when `settings` does not parse or has no module with a list of descriptions.
+#[wasm_bindgen]
+pub fn with_description(settings: &str, name: &str, merge: bool) -> Result<String, String> {
+    let mut doc: toml_edit::DocumentMut = settings.parse().map_err(|e| format!("Cargo.toml: {e}"))?;
+    let modules = doc["package"]["metadata"]["honig"].as_table_like_mut();
+    let list = modules
+        .and_then(|m| m.iter_mut().find_map(|(_, module)| module.get_mut("descriptions")?.as_array_mut()))
+        .ok_or("Cargo.toml: no module under [package.metadata.honig] lists its descriptions")?;
+    if !merge {
+        *list = toml_edit::Array::new();
+    }
+    list.push(name);
+    Ok(doc.to_string())
+}
+
+/// Returns `settings` with the `honig` dependency at `version` with `features`, when it has neither yet: a crate
+/// fresh from an example. Else `None`: the page then shows why the dependency does not fit.
+#[wasm_bindgen]
+#[must_use]
+pub fn with_runtime(settings: &str, version: &str, features: Vec<String>) -> Option<String> {
+    let mut doc: toml_edit::DocumentMut = settings.parse().ok()?;
+    let honig = doc["dependencies"]["honig"].as_inline_table_mut()?;
+    let fresh = !honig.contains_key("version") && honig.get("features")?.as_array()?.is_empty();
+    if !fresh {
+        return None;
+    }
+    let mut filled = toml_edit::InlineTable::new();
+    filled.insert("version", format!("={version}").into());
+    filled.insert("features", features.iter().collect::<toml_edit::Array>().into());
+    *honig = filled;
+    Some(doc.to_string())
+}
+
+/// The features of the `honig` dependency of `Cargo.toml`.
+fn honig_features(files: &[(String, String)]) -> Option<Vec<String>> {
     let (_, settings) = files.iter().find(|(name, _)| name == "Cargo.toml")?;
-    let line = settings.lines().find(|l| l.trim_start().starts_with("honig"))?;
-    let list = line.split_once("features")?.1.split_once('[')?.1.split_once(']')?.0;
-    Some(list.split(',').map(|f| f.trim().trim_matches('"')).filter(|f| !f.is_empty()).collect())
+    let doc: toml_edit::DocumentMut = settings.parse().ok()?;
+    let list = doc.get("dependencies")?.get("honig")?.get("features")?.as_array()?;
+    Some(list.iter().filter_map(|f| f.as_str().map(str::to_owned)).collect())
 }
 
 /// Returns the files that a crate writes around the module, in the shape of the book's tutorial: `server.rs`
@@ -644,7 +678,7 @@ fn after_keyword(tokens: TokenStream) -> Option<proc_macro2::Ident> {
 
 #[cfg(test)]
 mod tests {
-    use super::{client_code, main_code, server_code, space_items};
+    use super::{client_code, honig_features, main_code, server_code, space_items, with_description, with_runtime};
 
     #[test]
     fn the_server_state_holds_a_database_pool() {
@@ -715,6 +749,13 @@ mod tests {
         assert!(include_str!("template/client.rs").contains("pub async fn call(addr: &str)"));
     }
 
+    #[test]
+    fn the_features_may_span_lines() {
+        let settings = "[dependencies]\nhonig = { version = \"=1.2.3\", features = [\n    \"ureq\",\n] }\n";
+        let features = honig_features(&[("Cargo.toml".to_owned(), settings.to_owned())]);
+        assert_eq!(features, Some(vec!["ureq".to_owned()]));
+    }
+
     /// A path that the page searches for, such as `ops::get_product::Request`, ends in one of these.
     #[test]
     fn a_file_lists_the_paths_it_defines() {
@@ -727,6 +768,35 @@ mod tests {
             .map(|d| format!("{} {}", d["path"].as_str().unwrap(), d["line"]))
             .collect();
         assert_eq!(found, ["get_product 1", "get_product::Request 2", "Client::get_product 5"]);
+    }
+
+    const SETTINGS: &str = "[dependencies]
+honig = { features = [] }
+
+[package.metadata.honig.api]
+# Several descriptions merge into one API.
+descriptions = [
+    \"public.yaml\",
+]
+client = true
+";
+
+    /// A list over several lines, as you may write it, takes the new description and keeps its comment.
+    #[test]
+    fn a_description_joins_the_list_of_the_module() {
+        let merged = with_description(SETTINGS, "billing.yaml", true).unwrap();
+        assert!(merged.contains("# Several descriptions merge into one API.\n"), "{merged}");
+        assert!(merged.contains("\"public.yaml\",") && merged.contains("\"billing.yaml\""), "{merged}");
+        let alone = with_description(SETTINGS, "billing.yaml", false).unwrap();
+        assert!(alone.contains("descriptions = [\"billing.yaml\"]"), "{alone}");
+        assert!(with_description("[package]\n", "billing.yaml", true).is_err());
+    }
+
+    #[test]
+    fn a_fresh_crate_gets_the_version_and_the_features() {
+        let filled = with_runtime(SETTINGS, "1.2.3", vec!["axum".to_owned(), "reqwest".to_owned()]).unwrap();
+        assert!(filled.contains("honig = { version = \"=1.2.3\", features = [\"axum\", \"reqwest\"] }\n"), "{filled}");
+        assert_eq!(with_runtime(&filled, "1.2.4", vec![]), None);
     }
 
     #[test]

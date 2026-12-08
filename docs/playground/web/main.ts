@@ -1,6 +1,8 @@
 import "./style.css";
 import { createEditor, languageOf, monaco } from "./editor.ts";
 import { definitions } from "./search.ts";
+import init, { with_description, with_runtime } from "../pkg/honig_playground.js";
+import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
 import internalYaml from "../../../examples/shop/internal.yaml?raw";
 import publicYaml from "../../../examples/shop/public.yaml?raw";
@@ -65,7 +67,9 @@ function startWorker() {
   // A failure that the worker cannot catch, such as a module that does not load: the run ends with it.
   worker.onerror = (e) => {
     e.preventDefault();
-    finished({ data: { unloaded: e.message || "the generator's module did not load", ms: 0 } });
+    void finished({
+      data: { unloaded: e.message || "the generator's module did not load", ms: 0 },
+    });
   };
 }
 
@@ -751,7 +755,10 @@ function stopped(message: string, stats: string) {
   $("stats").textContent = stats;
 }
 
-function finished({ data }: { data: Finished }) {
+// The page edits `Cargo.toml` with the module too, so that its comments and layout stay.
+const toml = init({ module_or_path: wasm });
+
+async function finished({ data }: { data: Finished }) {
   busy = false;
   idle();
   if (data.unloaded) {
@@ -773,19 +780,13 @@ function finished({ data }: { data: Finished }) {
   // A crate fresh from an example gets the version of the generator and the features that its description needs. They
   // change no generated code, so the run stands. Any other crate shows why its dependency does not fit.
   const settings = docs.get(SETTINGS);
-  const empty = /^honig = \{ features = \[\] \}$/m;
-  if (o.needed && settings && empty.test(settings.getValue())) {
-    const features = [...new Set(["axum", "reqwest", ...o.needed])]
-      .map((f) => JSON.stringify(f))
-      .join(", ");
-    settings.setValue(
-      settings
-        .getValue()
-        .replace(empty, `honig = { version = "=${o.version}", features = [${features}] }`),
-    );
-  } else if (o.runtime) {
-    o.diagnostics.push({ level: "error", pointer: "", message: o.runtime });
-  }
+  await toml;
+  const filled =
+    o.needed && o.version && settings
+      ? with_runtime(settings.getValue(), o.version, [...new Set(["axum", "reqwest", ...o.needed])])
+      : undefined;
+  if (filled) settings!.setValue(filled);
+  else if (o.runtime) o.diagnostics.push({ level: "error", pointer: "", message: o.runtime });
   showStats(Math.round(data.ms));
   renderDiags();
   render();
@@ -830,21 +831,14 @@ async function addUrl(url: string, merge: boolean) {
     while (docs.has(name)) name = name.replace(/(\.\w+)?$/, (ext) => `-2${ext}`);
     docs.set(name, newDoc(name, body));
     const settings = docs.get(SETTINGS)!;
-    settings.setValue(
-      settings
-        .getValue()
-        .replace(
-          /^descriptions = \[(.*)\]$/m,
-          (_, list: string) =>
-            `descriptions = [${merge && list ? `${list}, ` : ""}${JSON.stringify(name)}]`,
-        ),
-    );
+    await toml;
+    settings.setValue(with_description(settings.getValue(), name, merge));
     open(name);
     busy = false;
     run();
   } catch (e) {
     idle();
-    $("stats").textContent = `Cannot fetch ${url}: ${reason(e)}`;
+    $("stats").textContent = `Cannot add ${url}: ${reason(e)}`;
   }
 }
 
