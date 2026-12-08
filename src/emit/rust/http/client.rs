@@ -388,7 +388,6 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
             pub fn decode_response(
                 resp: ::honig::http::Response<::honig::Bytes>,
             ) -> Result<#m::Response, ::honig::ClientError> {
-                let resp = resp.map(::honig::Body::new);
                 #response
             }
         }
@@ -406,8 +405,7 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
             let with = super::super::client::Credentials::WITH;
             ::honig::__private::apply_auth(&mut req, &credentials.values, #security, with)?;
             #at_base
-            let (head, body) = req.into_parts();
-            Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+            Ok(req.map(|body| body.into_parts().0))
         }
 
         #decode
@@ -863,10 +861,7 @@ pub(crate) fn client_response(
     // body keeps what is still to come: `<op>_stream` leaves it unread.
     let streams = kept.iter().any(|(_, r)| r.contents.iter().any(blob));
     let rest = if streams { quote!(stream) } else { quote!(_) };
-    let parts = quote! {
-        let (head, body) = resp.into_parts();
-        let (body, #rest) = body.into_parts();
-    };
+    let parts = quote!(let (head, body, #rest) = ::honig::__private::response_parts(resp););
     let unexpected = quote!(::honig::__private::unexpected_status(head.status, body));
     if kept.is_empty() {
         return quote! { #parts #guard #unexpected };

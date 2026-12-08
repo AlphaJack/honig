@@ -262,8 +262,7 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let decode = |resp: ::honig::Response| async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
+            let (head, body, _) = ::honig::__private::response_parts(resp);
             ::honig::__private::unexpected_status(head.status, body)
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
@@ -314,8 +313,7 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let decode = |resp: ::honig::Response| async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
+            let (head, body, _) = ::honig::__private::response_parts(resp);
             ::honig::__private::unexpected_status(head.status, body)
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
@@ -442,8 +440,7 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let decode = |resp: ::honig::Response| async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
+            let (head, body, _) = ::honig::__private::response_parts(resp);
             ::honig::__private::unexpected_status(head.status, body)
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
@@ -507,8 +504,7 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let decode = |resp: ::honig::Response| async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
+            let (head, body, _) = ::honig::__private::response_parts(resp);
             ::honig::__private::unexpected_status(head.status, body)
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
@@ -592,8 +588,7 @@ impl Client {
         )?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
             Ok(ops::server_sent_event_streams::Response::NoContent)

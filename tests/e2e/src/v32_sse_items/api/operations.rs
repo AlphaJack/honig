@@ -76,8 +76,7 @@ pub mod hive_stream {
             );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
 }
 pub mod hive_lines {
@@ -136,8 +135,7 @@ pub mod hive_lines {
             );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
 }
 pub mod hive_updates {
@@ -198,8 +196,7 @@ pub mod hive_updates {
             );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
 }
 pub mod support_stream {
@@ -264,8 +261,7 @@ pub mod support_stream {
             );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
 }
 pub mod hive_batch {
@@ -370,7 +366,6 @@ pub mod hive_top {
             );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
 }

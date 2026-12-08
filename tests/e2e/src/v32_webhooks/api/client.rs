@@ -135,8 +135,7 @@ impl WebhookClient {
         ::honig::__private::apply_auth(&mut req, &credentials, &[], Self::WITH)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             200 => Ok(ops::new_product::Response::Ok),
@@ -168,8 +167,7 @@ impl WebhookClient {
         ::honig::__private::apply_auth(&mut req, &credentials, &[], Self::WITH)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
             Ok(ops::on_event::Response::NoContent)

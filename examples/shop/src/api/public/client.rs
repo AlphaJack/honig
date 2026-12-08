@@ -237,8 +237,7 @@ impl Client {
             .map(::honig::Body::new);
         ::honig::__private::propagate_trace(&mut req);
         let decode = |resp: ::honig::Response| async move {
-            let (head, body) = resp.into_parts();
-            let (body, _) = body.into_parts();
+            let (head, body, _) = ::honig::__private::response_parts(resp);
             let status = head.status.as_u16();
             {
                 let Ok(typed) = ops::order_events::DefaultStatus::try_from(status) else {

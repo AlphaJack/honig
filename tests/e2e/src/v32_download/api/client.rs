@@ -68,8 +68,7 @@ impl Client {
                 ::honig::Body::new(body.collect().await?),
             )
         };
-        let (head, body) = resp.into_parts();
-        let (body, stream) = body.into_parts();
+        let (head, body, stream) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             200 => {
@@ -123,8 +122,7 @@ impl Client {
                 ::honig::Body::new(body.collect().await?),
             )
         };
-        let (head, body) = resp.into_parts();
-        let (body, stream) = body.into_parts();
+        let (head, body, stream) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = ::honig::__private::content_type_of(&head.headers);
         if status == 200 {
