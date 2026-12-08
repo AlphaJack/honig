@@ -119,7 +119,7 @@ fn a_pattern_beside_a_typed_format_is_checked_on_its_text() {
         .expect("a valid description generates");
     let types = common::squash(common::file(&made.files, "types.rs"));
     assert!(
-        types.contains("lettext=::honig::__private::format_text(&value);::honig::__private::check_pattern("),
+        types.contains("lettext=__private::format_text(&value);__private::check_pattern("),
         "{types}"
     );
     assert!(!made.diagnostics.iter().any(|d| d.pointer.ends_with("/pattern")), "{:#?}", made.diagnostics);

@@ -17,6 +17,7 @@ pub enum Operation {
     XmlWithNullValues,
 }
 pub mod no_xml_object {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/no-xml-object";
@@ -41,7 +42,7 @@ pub mod no_xml_object {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -68,14 +69,14 @@ pub mod no_xml_object {
         let mut path = String::from(base_url);
         path.push_str("/no-xml-object");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -83,17 +84,18 @@ pub mod no_xml_object {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod no_xml_object_array {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/no-xml-object/array";
@@ -118,7 +120,7 @@ pub mod no_xml_object_array {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -145,14 +147,14 @@ pub mod no_xml_object_array {
         let mut path = String::from(base_url);
         path.push_str("/no-xml-object/array");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -160,17 +162,18 @@ pub mod no_xml_object_array {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod xml_attribute_prefix_and_namespace {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/people";
@@ -226,23 +229,23 @@ pub mod xml_attribute_prefix_and_namespace {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/people");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
-            ::honig::__private::Message::set_body(
+            __private::Message::set_body(
                 &mut req,
                 "application/xml",
-                ::honig::__private::xml_encode(body)?,
+                __private::xml_encode(body)?,
             );
         }
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -250,16 +253,17 @@ pub mod xml_attribute_prefix_and_namespace {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod xml_array_item_names {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/item-names";
@@ -284,7 +288,7 @@ pub mod xml_array_item_names {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -311,14 +315,14 @@ pub mod xml_array_item_names {
         let mut path = String::from(base_url);
         path.push_str("/arrays/item-names");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -326,17 +330,18 @@ pub mod xml_array_item_names {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod xml_array_name_without_wrapper {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/unwrapped-name";
@@ -361,7 +366,7 @@ pub mod xml_array_name_without_wrapper {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -388,14 +393,14 @@ pub mod xml_array_name_without_wrapper {
         let mut path = String::from(base_url);
         path.push_str("/arrays/unwrapped-name");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -403,17 +408,18 @@ pub mod xml_array_name_without_wrapper {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod xml_array_wrapped {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped";
@@ -438,7 +444,7 @@ pub mod xml_array_wrapped {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -465,14 +471,14 @@ pub mod xml_array_wrapped {
         let mut path = String::from(base_url);
         path.push_str("/arrays/wrapped");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -480,17 +486,18 @@ pub mod xml_array_wrapped {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod xml_array_wrapped_item_names {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped-item-names";
@@ -515,7 +522,7 @@ pub mod xml_array_wrapped_item_names {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -542,14 +549,14 @@ pub mod xml_array_wrapped_item_names {
         let mut path = String::from(base_url);
         path.push_str("/arrays/wrapped-item-names");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -557,17 +564,18 @@ pub mod xml_array_wrapped_item_names {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod xml_array_wrapped_renamed {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped-renamed";
@@ -592,7 +600,7 @@ pub mod xml_array_wrapped_renamed {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -619,14 +627,14 @@ pub mod xml_array_wrapped_renamed {
         let mut path = String::from(base_url);
         path.push_str("/arrays/wrapped-renamed");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -634,17 +642,18 @@ pub mod xml_array_wrapped_renamed {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod elements_with_attributes_and_text {
+    use ::honig::__private;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -668,7 +677,7 @@ pub mod elements_with_attributes_and_text {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -695,14 +704,14 @@ pub mod elements_with_attributes_and_text {
         let mut path = String::from(base_url);
         path.push_str("/products");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -710,17 +719,18 @@ pub mod elements_with_attributes_and_text {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod referenced_element_with_cdata {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/docs";
@@ -745,7 +755,7 @@ pub mod referenced_element_with_cdata {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -772,14 +782,14 @@ pub mod referenced_element_with_cdata {
         let mut path = String::from(base_url);
         path.push_str("/docs");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -787,17 +797,18 @@ pub mod referenced_element_with_cdata {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod ordered_elements {
+    use ::honig::__private;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/one-two-three";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -821,7 +832,7 @@ pub mod ordered_elements {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -848,14 +859,14 @@ pub mod ordered_elements {
         let mut path = String::from(base_url);
         path.push_str("/one-two-three");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -863,17 +874,18 @@ pub mod ordered_elements {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod ordered_elements_and_text {
+    use ::honig::__private;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/report";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -897,7 +909,7 @@ pub mod ordered_elements_and_text {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -924,14 +936,14 @@ pub mod ordered_elements_and_text {
         let mut path = String::from(base_url);
         path.push_str("/report");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -939,17 +951,18 @@ pub mod ordered_elements_and_text {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod xml_with_null_values {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/product";
@@ -974,7 +987,7 @@ pub mod xml_with_null_values {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -1001,14 +1014,14 @@ pub mod xml_with_null_values {
         let mut path = String::from(base_url);
         path.push_str("/product");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -1016,13 +1029,13 @@ pub mod xml_with_null_values {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }

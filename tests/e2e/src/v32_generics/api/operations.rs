@@ -8,6 +8,7 @@ pub enum Operation {
     AnyPage,
 }
 pub mod list_products {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
@@ -32,7 +33,7 @@ pub mod list_products {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -59,14 +60,14 @@ pub mod list_products {
         let mut path = String::from(base_url);
         path.push_str("/products");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -74,17 +75,18 @@ pub mod list_products {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod tag_tree {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/tags";
@@ -109,7 +111,7 @@ pub mod tag_tree {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -136,14 +138,14 @@ pub mod tag_tree {
         let mut path = String::from(base_url);
         path.push_str("/tags");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -151,17 +153,18 @@ pub mod tag_tree {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod order_page {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
@@ -186,7 +189,7 @@ pub mod order_page {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -213,14 +216,14 @@ pub mod order_page {
         let mut path = String::from(base_url);
         path.push_str("/orders");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -228,17 +231,18 @@ pub mod order_page {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod any_page {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/any";
@@ -263,7 +267,7 @@ pub mod any_page {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -290,14 +294,14 @@ pub mod any_page {
         let mut path = String::from(base_url);
         path.push_str("/any");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -305,13 +309,13 @@ pub mod any_page {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }

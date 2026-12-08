@@ -26,21 +26,21 @@ fn operations_of(d: &Value) -> String {
     common::file(&common::generate(d, &[], &Options::default()).unwrap().files, "operations.rs").to_owned()
 }
 
-/// The `security` of every `::honig::__private::Op` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
+/// The `security` of every `__private::Op` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
 /// is shown as `operations.rs` declares it.
 fn security_consts(files: &[(String, String)]) -> Vec<String> {
     let (server, ops) =
         (common::squash(common::file(files, "server.rs")), common::squash(common::file(files, "operations.rs")));
     let value = |name: &str| {
-        let decl = format!("pubconst{name}:&[&[::honig::__private::Requirement]]=");
+        let decl = format!("pubconst{name}:&[&[__private::Requirement]]=");
         ops.split_once(&decl).and_then(|(_, rest)| rest.split_once(';')).expect("declared").0.to_owned()
     };
     // `security` is the first member that an `Op` sets; one without it has none.
     server
-        .split("::honig::__private::Op=")
+        .split("__private::Op=")
         .skip(1)
         .map(|rest| {
-            rest.strip_prefix("::honig::__private::Op{security:")
+            rest.strip_prefix("__private::Op{security:")
                 .and_then(|r| r.split_once(','))
                 .map_or("&[]", |(s, _)| s)
         })
@@ -70,7 +70,7 @@ fn security_scheme_named_by_local_uri_is_enforced() {
         let mut d = doc(&secured_op(&json!([{key: []}])), &bearer());
         d["$self"] = json!("https://example.com/api");
         let consts = security_consts(&common::generate(&d, &[], &Options::default()).unwrap().files);
-        assert_eq!(consts, [r#"&[&[(::honig::__private::Scheme::Bearer("local"),&[])]]"#], "{key}");
+        assert_eq!(consts, [r#"&[&[(__private::Scheme::Bearer("local"),&[])]]"#], "{key}");
     }
 }
 
@@ -99,7 +99,7 @@ fn security_scheme_named_by_external_uri_is_bundled_and_enforced() {
     let consts = security_consts(&files);
     assert_eq!(
         consts,
-        [r#"&[&[(::honig::__private::Scheme::ApiKey("partner",::honig::__private::KeyIn::Header,"X-Key"),&[])]]"#]
+        [r#"&[&[(__private::Scheme::ApiKey("partner",__private::KeyIn::Header,"X-Key"),&[])]]"#]
     );
 }
 
@@ -368,8 +368,8 @@ fn a_limit_beside_a_type_of_yours_is_checked() {
         "Wallet": {"type": "object", "properties": {"cents": {"$ref": "#/components/schemas/Cents"}}}}});
     let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
     let types = common::squash(common::file(&made.expect("a valid description generates").files, "types.rs"));
-    assert!(types.contains("impl::honig::__private::formats::CheckforCentsLimits"), "{types}");
-    assert!(types.contains("::honig::__private::formats::Json<super::types::CentsLimits>"), "{types}");
+    assert!(types.contains("impl__private::formats::CheckforCentsLimits"), "{types}");
+    assert!(types.contains("__private::formats::Json<super::types::CentsLimits>"), "{types}");
 }
 
 /// Each limit beside `x-rust-type` is checked, not only `maximum`: lengths, `pattern`, every bound, `multipleOf`, item
@@ -476,7 +476,7 @@ fn a_length_on_base64_bytes_is_checked() {
     let d = doc(&json!({}), &json!({"schemas": {"Token": {"type": "string", "format": "byte", "maxLength": 8}}}));
     let made = common::generate(&d, &[], &Options::default());
     let types = common::file(&made.expect("a valid description generates").files, "types.rs").to_owned();
-    assert!(types.contains("::honig::__private::check_len("), "{types}");
+    assert!(types.contains("__private::check_len("), "{types}");
 }
 
 /// A valid schema whose keywords no generated check covers still generates: a warning names what goes unchecked. A
@@ -1259,7 +1259,7 @@ fn a_declared_response_header_reaches_a_link_decoded() {
 #[test]
 fn embedded_expressions_in_a_template_are_each_evaluated() {
     let ops = common::squash(&operations_of(&linked(&json!({"v": "/x/{$request.path.id}?s={$statusCode}"}))));
-    assert!(ops.contains(r#"::honig::__private::template(&["/x/","?s=",""],vec!["#), "{ops}");
+    assert!(ops.contains(r#"__private::template(&["/x/","?s=",""],vec!["#), "{ops}");
     assert!(ops.contains(r#"exchange.eval("$statusCode")"#), "{ops}");
 }
 
@@ -1292,7 +1292,7 @@ fn callback_url_expression_is_evaluated() {
 fn template_splitting_keeps_other_braces_literal() {
     // Through a link: the literal parts appear verbatim.
     let ops = common::squash(&operations_of(&linked(&json!({"v": "{a}{$method}{"}))));
-    assert!(ops.contains(r#"::honig::__private::template(&["{a}","{"],vec![exchange.eval("$method")])"#), "{ops}");
+    assert!(ops.contains(r#"__private::template(&["{a}","{"],vec![exchange.eval("$method")])"#), "{ops}");
 }
 
 // Security Requirement Object (3.1+): "For other security scheme types, the
@@ -1357,7 +1357,7 @@ fn or_of_roles_on_one_scheme_keeps_both_alternatives() {
     let consts = security_consts(&common::generate(&fine_grained(), &[], &Options::default()).unwrap().files);
     assert!(
         consts.contains(
-            &r#"&[&[(::honig::__private::Scheme::Bearer("pat"),&["issues:read"])],&[(::honig::__private::Scheme::Bearer("pat"),&["issues:write"])]]"#
+            &r#"&[&[(__private::Scheme::Bearer("pat"),&["issues:read"])],&[(__private::Scheme::Bearer("pat"),&["issues:write"])]]"#
                 .to_owned()
         ),
         "{consts:#?}"
@@ -1404,7 +1404,7 @@ fn a_required_const_of_an_error_schema_gets_its_value() {
         .0;
     assert_eq!(
         fields,
-        "(\"detail\",::honig::__private::ProblemMember::Detail),(\"object\",::honig::__private::ProblemMember::Const(r#\"\"error\"\"#)),(\"type\",::honig::__private::ProblemMember::Const(r#\"\"https://shop.example.com/errors/refused\"\"#))",
+        "(\"detail\",__private::ProblemMember::Detail),(\"object\",__private::ProblemMember::Const(r#\"\"error\"\"#)),(\"type\",__private::ProblemMember::Const(r#\"\"https://shop.example.com/errors/refused\"\"#))",
     );
 }
 

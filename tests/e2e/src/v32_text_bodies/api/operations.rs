@@ -6,6 +6,7 @@ pub enum Operation {
     SetGrade,
 }
 pub mod add_note {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/notes";
@@ -46,7 +47,7 @@ pub mod add_note {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -73,26 +74,26 @@ pub mod add_note {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
+        let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from(base_url);
         path.push_str("/notes");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("text/plain"),
             );
-        ::honig::__private::Message::set_body(
+        __private::Message::set_body(
             &mut req,
             "text/plain",
-            ::honig::__private::text_encode_as(p.body)?,
+            __private::text_encode_as(p.body)?,
         );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -100,30 +101,27 @@ pub mod add_note {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["text/plain"])?;
+            __private::check_media_of(&head, &body, &["text/plain"])?;
             Ok(self::Response::Ok {
-                body: ::honig::__private::text_decode_as(Some(status), &body)?,
-                x_count: ::honig::__private::from_json_param(
-                        ::honig::__private::first_header(&head.headers, "X-Count")
+                body: __private::text_decode_as(Some(status), &body)?,
+                x_count: __private::from_json_param(
+                        __private::first_header(&head.headers, "X-Count")
                             .as_deref()
-                            .map(::honig::__private::json_header),
+                            .map(__private::json_header),
                         "/header/X-Count",
                     )
-                    .map_err(|e| ::honig::__private::header_error(
-                        head.status,
-                        &body,
-                        e,
-                    ))?,
+                    .map_err(|e| __private::header_error(head.status, &body, e))?,
             })
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod set_grade {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/grades";
@@ -172,21 +170,21 @@ pub mod set_grade {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
+        let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from(base_url);
         path.push_str("/grades");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::__private::Message::set_body(
+        let mut req = __private::new_request("PUT", path, query)?;
+        __private::Message::set_body(
             &mut req,
             "text/plain",
-            ::honig::__private::text_encode_as(p.body)?,
+            __private::text_encode_as(p.body)?,
         );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -194,12 +192,12 @@ pub mod set_grade {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }

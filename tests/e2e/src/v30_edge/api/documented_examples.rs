@@ -3,6 +3,7 @@
     unused_imports,
     reason = "which of them the examples need depends on the description"
 )]
+use ::honig::__private;
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
     at: &'static str,
@@ -14,7 +15,7 @@ fn param<T: serde::de::DeserializeOwned>(
     at: &'static str,
     text: &str,
 ) -> Option<String> {
-    ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at)
+    __private::from_param::<T>(serde_json::from_str(text).ok(), at)
         .err()
         .map(|e| e.to_string())
 }

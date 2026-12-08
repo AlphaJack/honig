@@ -14,6 +14,8 @@ const SPELLED_OUT: &[(&str, &str)] = &[
     ("call type", "call: ::honig::__private::Call<"),
     ("split response", " = body.into_parts();"),
     ("rebuilt request", "from_parts(head, body.into_parts().0)"),
+    ("checked value", "let mut violations: Vec<"),
+    ("call type", "call: __private::Call<"),
 ];
 
 /// Doc lines that say nothing the item's name does not.

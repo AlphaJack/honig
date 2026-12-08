@@ -8,6 +8,7 @@ pub enum Operation {
 }
 /// The certificate of analysis of a batch of honey, as PDF
 pub mod get_certificate {
+    use ::honig::__private;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/certificates/{batch}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,34 +97,27 @@ pub mod get_certificate {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/certificates/");
         path.push_str(
-            &::honig::__private::encode_path(
-                "batch",
-                &p.batch,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
+            &__private::encode_path("batch", &p.batch, __private::Enc::SIMPLE)?,
         );
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/pdf"),
             );
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.range,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::__private::Message::set_header(&mut req, "Range", h)?;
+        if let Some(h) = __private::encode_header(&p.range, __private::Enc::SIMPLE)? {
+            __private::Message::set_header(&mut req, "Range", h)?;
         }
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -131,45 +125,38 @@ pub mod get_certificate {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, stream) = ::honig::__private::response_parts(resp);
+        let (head, body, stream) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             200 => {
-                ::honig::__private::check_media_of(&head, &body, &["application/pdf"])?;
+                __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(self::Response::Ok(::honig::Blob::arrived(body, stream)))
             }
             206 => {
-                ::honig::__private::check_media_of(&head, &body, &["application/pdf"])?;
+                __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(self::Response::PartialContent {
                     body: ::honig::Blob::arrived(body.clone(), stream),
-                    content_range: ::honig::__private::from_param(
-                            ::honig::__private::decode_header(
-                                    ::honig::__private::joined_header(
-                                            &head.headers,
-                                            "Content-Range",
-                                        )
+                    content_range: __private::from_param(
+                            __private::decode_header(
+                                    __private::joined_header(&head.headers, "Content-Range")
                                         .as_deref(),
                                     "/header/Content-Range",
-                                    ::honig::__private::Style::Simple,
-                                    ::honig::__private::Shape::Primitive,
+                                    __private::Style::Simple,
+                                    __private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::__private::header_error(
+                                .map_err(|e| __private::header_error(
                                     head.status,
                                     &body,
                                     e,
                                 ))?,
                             "/header/Content-Range",
                         )
-                        .map_err(|e| ::honig::__private::header_error(
-                            head.status,
-                            &body,
-                            e,
-                        ))?,
+                        .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
             404 => Ok(self::Response::NotFound),
-            _ => ::honig::__private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head.status, body),
         }
     }
 }

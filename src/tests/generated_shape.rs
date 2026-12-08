@@ -785,7 +785,7 @@ fn another_http_scheme_keeps_its_spelling() {
         &json!({"securitySchemes": {"shop_token": {"type": "http", "scheme": "Token"}}}),
     );
     let ops = common::generated(&doc, "operations.rs");
-    assert!(ops.contains(r#"::honig::__private::Scheme::Http("shop_token", "Token")"#), "{ops}");
+    assert!(ops.contains(r#"__private::Scheme::Http("shop_token", "Token")"#), "{ops}");
 }
 
 /// A required header of an error response is one that the server's own refusals cannot carry: a warning says so.
@@ -935,9 +935,9 @@ fn a_request_decodes_without_a_status() {
     );
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let server = common::file(&files, "server.rs");
-    assert!(server.contains("::honig::__private::json_decode(None, &body)"), "{server}");
+    assert!(server.contains("__private::json_decode(None, &body)"), "{server}");
     let client = common::file(&files, "operations.rs");
-    assert!(client.contains("::honig::__private::json_decode(Some(status), &body)"), "{client}");
+    assert!(client.contains("__private::json_decode(Some(status), &body)"), "{client}");
 }
 
 /// Only a body that holds a float is checked for a float JSON cannot write. Any other skips that walk.
@@ -955,8 +955,8 @@ fn only_a_body_with_a_float_checks_it_is_finite() {
         .unwrap()
         .files;
     let server = common::file(&files, "server.rs");
-    assert_eq!(server.matches("::honig::__private::json_encode(").count(), 1, "{server}");
-    assert_eq!(server.matches("::honig::__private::json_encode_unchecked(").count(), 1, "{server}");
+    assert_eq!(server.matches("__private::json_encode(").count(), 1, "{server}");
+    assert_eq!(server.matches("__private::json_encode_unchecked(").count(), 1, "{server}");
 }
 
 /// A crate that denies `clippy::allow_attributes` accepts the generated code: every `#[allow]` is an inner `#![allow]`,
@@ -1361,11 +1361,11 @@ fn an_xml_field_names_only_what_differs() {
     ));
     assert!(
         types.contains(
-            r#"::honig::__private::XmlField{placement:::honig::__private::Placement::Attribute,required:true,..::honig::__private::XmlField::new("id")}"#
+            r#"__private::XmlField{placement:__private::Placement::Attribute,required:true,..__private::XmlField::new("id")}"#
         ),
         "{types}"
     );
-    assert!(types.contains(r#",::honig::__private::XmlField::new("title")"#), "{types}");
+    assert!(types.contains(r#",__private::XmlField::new("title")"#), "{types}");
 }
 
 /// A server operation states only what differs from `Op::new`: an operation without security, body or ranges is the
@@ -1374,7 +1374,7 @@ fn an_xml_field_names_only_what_differs() {
 fn a_server_operation_names_only_what_differs() {
     let files = wide_binary("op-defaults", false);
     let server = common::squash(common::file(&files, "server.rs"));
-    assert!(server.contains("staticWIDE_OP:::honig::__private::Op=::honig::__private::Op{security:"), "{server}");
+    assert!(server.contains("staticWIDE_OP:__private::Op=__private::Op{security:"), "{server}");
     assert!(!server.contains("takes_body:false") && !server.contains("ranges:false"), "{server}");
 }
 
@@ -1474,7 +1474,7 @@ fn an_open_or_two_pattern_map_is_a_field_per_pattern() {
     let two = types(json!({"type": "object", "patternProperties": {"^[a-z]+$": int, "^x": int},
         "additionalProperties": false}));
     assert!(two.contains("pub pattern_2: std::collections::BTreeMap<String, ScoresPattern2>"), "{two}");
-    assert!(two.contains("pub additional_properties: ::honig::__private::Closed"), "{two}");
+    assert!(two.contains("pub additional_properties: __private::Closed"), "{two}");
 }
 
 /// A range check states each bound it has (`max: Some(100)`) and leaves the others to `Bounds::NONE`: no four
@@ -1494,10 +1494,10 @@ fn a_range_check_names_its_bounds() {
         &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
         "types.rs",
     ));
-    assert!(types.contains("::honig::__private::Bounds{max:Some(100),..::honig::__private::Bounds::NONE}"), "{types}");
+    assert!(types.contains("__private::Bounds{max:Some(100),..__private::Bounds::NONE}"), "{types}");
     assert!(
         types.contains(
-            "::honig::__private::Bounds{min:Some(0.5),max:Some(2.0),exclusive_min:Some(0.0),exclusive_max:Some(3.0)}"
+            "__private::Bounds{min:Some(0.5),max:Some(2.0),exclusive_min:Some(0.0),exclusive_max:Some(3.0)}"
         ),
         "{types}"
     );
@@ -1571,7 +1571,7 @@ fn pattern_properties_beside_properties_are_typed_maps() {
     assert!(types.contains("pub pattern_1: std::collections::BTreeMap<String, TagsPattern1>"), "{types}");
     assert!(types.contains("pub pattern_2: std::collections::BTreeMap<String, String>"), "{types}");
     assert!(
-        types.contains("::honig::__private::Closed") && !types.contains("::honig::__private::pattern_matches("),
+        types.contains("__private::Closed") && !types.contains("__private::pattern_matches("),
         "{types}"
     );
     assert_eq!(types, tags(n, x));
@@ -1586,7 +1586,7 @@ fn values_that_no_scalar_type_holds_are_unit_types() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(
-        types.contains("::honig::const_impls!(") && !types.contains("::honig::__private::content_equal"),
+        types.contains("::honig::const_impls!(") && !types.contains("__private::content_equal"),
         "{types}"
     );
 }
@@ -1713,7 +1713,7 @@ fn subschema_checks_read_one_buffer() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert_eq!(types.matches("::honig::checked_json!(").count(), 1, "{types}");
-    assert!(!types.contains("::honig::__private::to_value(") && !types.contains(".clone())"), "{types}");
+    assert!(!types.contains("__private::to_value(") && !types.contains(".clone())"), "{types}");
 }
 
 /// `contains` on a typed list counts the items of the buffer of the list: no item is written out as JSON again.
@@ -1725,7 +1725,7 @@ fn typed_contains_reads_the_buffer() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Holder": holder}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("item.matches::<") && !types.contains("::honig::__private::to_value(item)"), "{types}");
+    assert!(types.contains("item.matches::<") && !types.contains("__private::to_value(item)"), "{types}");
 }
 
 /// A closed `prefixItems` tuple is a Rust tuple, which carries the rules of its items in their types: a field of it, or of a list
@@ -1817,7 +1817,7 @@ fn a_response_arm_checks_its_media_in_one_call() {
     let files = wide_binary("shape-media-of", true);
     let client = common::squash(common::file(&files, "operations.rs"));
     assert!(
-        client.contains(r#"::honig::__private::check_media_of(&head,&body,&["application/json","application/xml"])?;"#),
+        client.contains(r#"__private::check_media_of(&head,&body,&["application/json","application/xml"])?;"#),
         "{client}"
     );
     assert!(!client.contains("Some(&body)"), "{client}");
@@ -1836,8 +1836,8 @@ fn any_media_type_is_tried_last() {
         &json!({}),
     );
     let client = common::generated(&doc, "client.rs");
-    assert!(client.contains(r#"::honig::__private::media_matches(ct, "image/*")"#), "{client}");
-    assert!(!client.contains(r#"::honig::__private::media_matches(ct, "*/*")"#), "{client}");
+    assert!(client.contains(r#"__private::media_matches(ct, "image/*")"#), "{client}");
+    assert!(!client.contains(r#"__private::media_matches(ct, "*/*")"#), "{client}");
     assert!(client.contains("Any("), "{client}");
 }
 
@@ -2207,7 +2207,7 @@ fn implied_keywords_read_the_decoded_text() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"S": s}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains(", once);") && types.contains("::honig::__private::Content::Str(text)"), "{types}");
+    assert!(types.contains(", once);") && types.contains("__private::Content::Str(text)"), "{types}");
     assert!(!types.contains("to_value(&value).unwrap_or_default()"), "{types}");
 }
 
@@ -2406,7 +2406,7 @@ fn a_reorder_of_colliding_names_changes_nothing() {
             if let Some((name, _)) = l.split_once(": ::honig::") {
                 field = name;
             }
-            if let Some(name) = l.strip_prefix("if let Some(h) = ::honig::__private::encode_header(&") {
+            if let Some(name) = l.strip_prefix("if let Some(h) = __private::encode_header(&") {
                 field = name;
             }
             // A long call prints its arguments one per line: the field is the first.

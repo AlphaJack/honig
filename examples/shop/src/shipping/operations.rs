@@ -9,6 +9,7 @@ pub enum Operation {
     GetShipment,
 }
 pub mod create_shipment {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/shipments";
@@ -93,14 +94,14 @@ pub mod create_shipment {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/shipments");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
@@ -117,13 +118,13 @@ pub mod create_shipment {
                     }
                 },
             );
-        ::honig::__private::Message::set_body(
+        __private::Message::set_body(
             &mut req,
             "application/xml",
-            ::honig::__private::xml_encode(&p.body)?,
+            __private::xml_encode(&p.body)?,
         );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -131,32 +132,33 @@ pub mod create_shipment {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        let ct = ::honig::__private::content_type_of(&head.headers);
+        let ct = __private::content_type_of(&head.headers);
         if status == 201 {
-            ::honig::__private::check_media_of(
+            __private::check_media_of(
                 &head,
                 &body,
                 &["application/xml", "application/json"],
             )?;
             Ok(
                 self::Response::Created(
-                    if ::honig::__private::media_matches(ct, "application/xml") {
-                        ::honig::__private::xml_decode(Some(status), &body)?
-                    } else if ::honig::__private::media_matches(ct, "application/json") {
-                        ::honig::__private::json_decode(Some(status), &body)?
+                    if __private::media_matches(ct, "application/xml") {
+                        __private::xml_decode(Some(status), &body)?
+                    } else if __private::media_matches(ct, "application/json") {
+                        __private::json_decode(Some(status), &body)?
                     } else {
-                        ::honig::__private::xml_decode(Some(status), &body)?
+                        __private::xml_decode(Some(status), &body)?
                     },
                 ),
             )
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod list_parcels {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/parcels";
@@ -181,7 +183,7 @@ pub mod list_parcels {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -207,14 +209,14 @@ pub mod list_parcels {
         let mut path = String::from(base_url);
         path.push_str("/parcels");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -222,29 +224,27 @@ pub mod list_parcels {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode_root(
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode_root(
                     Some(status),
                     &body,
                     {
                         use super::types;
-                        static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                        static ROOT: __private::XmlNode = __private::XmlNode {
                             name: "parcels",
                             namespace: "",
                             prefix: "",
                             fields: &[
-                                ::honig::__private::XmlField {
-                                    placement: ::honig::__private::Placement::List,
+                                __private::XmlField {
+                                    placement: __private::Placement::List,
                                     name: "parcel",
                                     item: "parcel",
-                                    child: Some(
-                                        <types::Parcel as ::honig::__private::XmlShape>::xml,
-                                    ),
+                                    child: Some(<types::Parcel as __private::XmlShape>::xml),
                                     required: true,
-                                    ..::honig::__private::XmlField::new("value")
+                                    ..__private::XmlField::new("value")
                                 },
                             ],
                         };
@@ -253,11 +253,12 @@ pub mod list_parcels {
                 )
                 .map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod label_parcels {
+    use ::honig::__private;
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/parcels";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -292,7 +293,7 @@ pub mod label_parcels {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -313,36 +314,36 @@ pub mod label_parcels {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/parcels");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("PUT", path, query)?;
+        let mut req = __private::new_request("PUT", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/xml"),
             );
-        ::honig::__private::Message::set_body(
+        __private::Message::set_body(
             &mut req,
             "application/xml",
-            ::honig::__private::xml_encode_root(
+            __private::xml_encode_root(
                 &p.body,
                 {
-                    static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                    static ROOT: __private::XmlNode = __private::XmlNode {
                         name: "labels",
                         namespace: "",
                         prefix: "",
                         fields: &[
-                            ::honig::__private::XmlField {
-                                placement: ::honig::__private::Placement::List,
+                            __private::XmlField {
+                                placement: __private::Placement::List,
                                 name: "label",
                                 item: "label",
                                 required: true,
-                                ..::honig::__private::XmlField::new("value")
+                                ..__private::XmlField::new("value")
                             },
                         ],
                     };
@@ -351,7 +352,7 @@ pub mod label_parcels {
             )?,
         );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -359,23 +360,23 @@ pub mod label_parcels {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-            ::honig::__private::xml_decode_root(
+            __private::check_media_of(&head, &body, &["application/xml"])?;
+            __private::xml_decode_root(
                     Some(status),
                     &body,
                     {
-                        static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                        static ROOT: __private::XmlNode = __private::XmlNode {
                             name: "labelled",
                             namespace: "",
                             prefix: "",
                             fields: &[
-                                ::honig::__private::XmlField {
-                                    placement: ::honig::__private::Placement::Text,
+                                __private::XmlField {
+                                    placement: __private::Placement::Text,
                                     required: true,
-                                    ..::honig::__private::XmlField::new("value")
+                                    ..__private::XmlField::new("value")
                                 },
                             ],
                         };
@@ -384,11 +385,12 @@ pub mod label_parcels {
                 )
                 .map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod get_shipment {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/shipments/{id}";
@@ -499,21 +501,15 @@ pub mod get_shipment {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/shipments/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "id",
-                &p.id,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
+        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
@@ -536,7 +532,7 @@ pub mod get_shipment {
                 },
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -544,12 +540,12 @@ pub mod get_shipment {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        let ct = ::honig::__private::content_type_of(&head.headers);
+        let ct = __private::content_type_of(&head.headers);
         match status {
             200 => {
-                ::honig::__private::check_media_of(
+                __private::check_media_of(
                     &head,
                     &body,
                     &["application/json", "application/xml", "text/plain"],
@@ -557,30 +553,21 @@ pub mod get_shipment {
                 Ok(
                     self::Response::Ok(
                         Box::new(
-                            if ::honig::__private::media_matches(
-                                ct,
-                                "application/json",
-                            ) {
+                            if __private::media_matches(ct, "application/json") {
                                 self::OkBody::Json(
-                                    ::honig::__private::json_decode(Some(status), &body)?,
+                                    __private::json_decode(Some(status), &body)?,
                                 )
-                            } else if ::honig::__private::media_matches(
-                                ct,
-                                "application/xml",
-                            ) {
+                            } else if __private::media_matches(ct, "application/xml") {
                                 self::OkBody::Xml(
-                                    ::honig::__private::xml_decode(Some(status), &body)?,
+                                    __private::xml_decode(Some(status), &body)?,
                                 )
-                            } else if ::honig::__private::media_matches(
-                                ct,
-                                "text/plain",
-                            ) {
+                            } else if __private::media_matches(ct, "text/plain") {
                                 self::OkBody::Plain(
-                                    ::honig::__private::text_decode(Some(status), &body)?,
+                                    __private::text_decode(Some(status), &body)?,
                                 )
                             } else {
                                 self::OkBody::Json(
-                                    ::honig::__private::json_decode(Some(status), &body)?,
+                                    __private::json_decode(Some(status), &body)?,
                                 )
                             },
                         ),
@@ -588,27 +575,24 @@ pub mod get_shipment {
                 )
             }
             404 => {
-                ::honig::__private::check_media_of(
+                __private::check_media_of(
                     &head,
                     &body,
                     &["application/json", "application/xml"],
                 )?;
                 Ok(
                     self::Response::NotFound(
-                        if ::honig::__private::media_matches(ct, "application/json") {
-                            ::honig::__private::json_decode(Some(status), &body)?
-                        } else if ::honig::__private::media_matches(
-                            ct,
-                            "application/xml",
-                        ) {
-                            ::honig::__private::xml_decode(Some(status), &body)?
+                        if __private::media_matches(ct, "application/json") {
+                            __private::json_decode(Some(status), &body)?
+                        } else if __private::media_matches(ct, "application/xml") {
+                            __private::xml_decode(Some(status), &body)?
                         } else {
-                            ::honig::__private::json_decode(Some(status), &body)?
+                            __private::json_decode(Some(status), &body)?
                         },
                     ),
                 )
             }
-            _ => ::honig::__private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head.status, body),
         }
     }
 }
