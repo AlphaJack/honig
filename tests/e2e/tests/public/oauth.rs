@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex};
 
 use super::{AccountScope, Shop, api, ops, shop, types};
 
-// ANCHOR: url
 const CLIENT_ID: &str = "web-shop";
 const REDIRECT_URI: &str = "https://shop.example.com/signed-in";
 
@@ -23,22 +22,17 @@ fn authorization_url(pkce: &honig::Pkce, state: &str) -> String {
     let scopes = [AccountScope::OrdersRead];
     api::oauth::account::authorization_url(&app(), REDIRECT_URI, &scopes, state, pkce)
 }
-// ANCHOR_END: url
 
-// ANCHOR: code
 /// Step 2: the shopper came back with `code`. Returns a client that sends their token.
 async fn sign_in(client: &api::Client, code: &str, pkce: &honig::Pkce) -> Result<api::Client, api::ClientError> {
     let token = api::oauth::account::exchange_code(client, &app(), code, REDIRECT_URI, pkce).await?;
     Ok(client.clone().with_account(token.access_token))
 }
-// ANCHOR_END: code
 
-// ANCHOR: refresh
 /// Returns a client that sends `token` and renews it with its refresh token before it expires.
 fn signed_in(client: &api::Client, token: honig::Token) -> api::Client {
     client.clone().with_account(api::oauth::account::refreshing(client, app(), token))
 }
-// ANCHOR_END: refresh
 
 fn field(pairs: &str, name: &str) -> Option<String> {
     let pairs: Vec<(String, String)> = serde_urlencoded::from_str(pairs).ok()?;
