@@ -735,7 +735,7 @@ pub mod basic_multipart_form {
                         __private::multipart_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                         )?,
                     )
                 },
@@ -921,7 +921,7 @@ pub mod multipart_form_with_encoding_objects {
                         __private::multipart_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                         )?,
                     )
                 },
@@ -1048,7 +1048,7 @@ pub mod multipart_form_with_multiple_files {
                         __private::multipart_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                         )?,
                     )
                 },
@@ -1173,7 +1173,7 @@ pub mod ordered_unnamed_multipart {
                         __private::mixed_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                             None,
                         )?,
                     )
@@ -1328,7 +1328,7 @@ pub mod ordered_multipart_with_required_header {
                         __private::mixed_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                             Some(1),
                         )?,
                     )
@@ -1455,7 +1455,7 @@ pub mod nested_multipart_mixed {
                         __private::mixed_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                             None,
                         )?,
                     )

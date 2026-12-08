@@ -1160,7 +1160,7 @@ pub mod upload_document {
                 body: __private::multipart_decode(
                     None,
                     __private::Message::content_type(req),
-                    body.clone(),
+                    body,
                 )?,
             })
         }
