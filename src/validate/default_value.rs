@@ -177,4 +177,60 @@ mod tests {
             assert_eq!(check(&schema, source), (vec![warning.to_owned()], false), "{source:?}");
         }
     }
+
+    /// Numbers that an `f64` does not tell apart, ones on each side of `i64`, and any other.
+    fn number() -> impl proptest::strategy::Strategy<Value = serde_json::Number> {
+        use proptest::prelude::*;
+        let close = [
+            json!(u64::MAX),
+            json!(u64::MAX - 1),
+            json!(i64::MAX),
+            json!(i64::MAX.unsigned_abs() + 1),
+            json!(9_007_199_254_740_993_i64),
+            json!(9_007_199_254_740_992.0),
+            json!(1.844_674_407_370_955_2e19),
+            json!(1),
+            json!(1.0),
+            json!(0.5),
+            json!(-1),
+            json!(0),
+        ]
+        .map(|v| v.as_number().cloned().unwrap_or_else(|| serde_json::Number::from(0)));
+        prop_oneof![
+            proptest::sample::select(close.to_vec()),
+            any::<i64>().prop_map(serde_json::Number::from),
+            any::<u64>().prop_map(serde_json::Number::from),
+            any::<f64>().prop_filter_map("finite", serde_json::Number::from_f64),
+        ]
+    }
+
+    proptest::proptest! {
+        /// The generator keeps a default exactly when the range check or the equality of the runtime accepts it.
+        #[test]
+        fn a_default_is_in_range_as_the_runtime_decides(
+            default in number(),
+            bound in number(),
+            key in proptest::sample::select(&["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "const"][..]),
+        ) {
+            let (_, kept) = check(&json!({"type": "number", key: bound, "default": default}), Version::V32);
+            if key == "const" {
+                proptest::prop_assert_eq!(kept, json_equal(&json!(bound), &json!(default)));
+                return Ok(());
+            }
+            let bound = bound.to_string();
+            let at = Some(bound.as_str());
+            let bounds = match key {
+                "minimum" => honig::__private::Bounds { min: at, max: None, exclusive_min: None, exclusive_max: None },
+                "maximum" => honig::__private::Bounds { min: None, max: at, exclusive_min: None, exclusive_max: None },
+                "exclusiveMinimum" => {
+                    honig::__private::Bounds { min: None, max: None, exclusive_min: at, exclusive_max: None }
+                }
+                _ => honig::__private::Bounds { min: None, max: None, exclusive_min: None, exclusive_max: at },
+            };
+            let mut refused = vec![];
+            let root = honig::__private::InstanceLocation::Root;
+            honig::__private::check_decimal_range(&mut refused, &root, &default.to_string(), bounds);
+            proptest::prop_assert_eq!(kept, refused.is_empty(), "{} against {}", default, bound);
+        }
+    }
 }
