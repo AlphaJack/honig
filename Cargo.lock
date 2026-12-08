@@ -2996,6 +2996,7 @@ dependencies = [
  "honig",
  "http-cache-reqwest",
  "opentelemetry",
+ "opentelemetry_sdk",
  "reqwest",
  "reqwest-middleware",
  "reqwest-retry",
