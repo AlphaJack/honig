@@ -64,7 +64,7 @@ Every handler receives one `req`, a `HandlerRequest` that `operations::<op>::Req
 | `ctx.peer()` | The address of the client |
 | `ctx.preconditions(..)` | Checks `If-Match` and its siblings against the current version. On a mismatch it returns an error that answers `412`. |
 
-A handler returns a variant of the `Response` enum of its operation. The variant of a `2XX` range or a `default` response has a `status` field, such as `DefaultStatus::Conflict`. Its enum leaves out the statuses that the operation declares as responses of their own, so you can't send a status that a client would decode as another variant.
+A handler returns a variant of the `Response` enum of its operation. The variant of a `2XX` range or a `default` response has a `status` field, an `Undeclared` status such as `DefaultStatus::CONFLICT`. Naming a status that the operation declares as a response of its own fails the build, so you can't send a status that a client would decode as another variant.
 
 When the media types of one response have the same Rust type, the handler returns that type and the server picks the encoding. When they differ, as JSON and CSV do for the export, `Params` has a typed `media` field and the handler matches on it:
 

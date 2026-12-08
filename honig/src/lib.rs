@@ -124,6 +124,7 @@ pub use server::service::{ApiService, ErrorResponses, Secured, Server, read_body
 pub use servers::ServerUrl;
 pub use set_cookie::SetCookie;
 pub use source::{Blob, Body, ByteStream, Sse};
+pub use status::Undeclared;
 pub use stream::{Framing, ItemSink, ItemStream, Items, Streamed};
 #[cfg(any(feature = "client", feature = "server"))]
 pub use tower_service::Service;

@@ -42,5 +42,6 @@ mod documented_examples;
 pub use ::honig::{
     ApiError, Binary, Body, BuildError, Bytes, ClientError, Credential, DateTimeStr,
     ErrorBody, HandlerRequest, Nullable, Operation, PassedSecurity, ProblemSchema,
-    Reason, Request, Response, Secured, ServerUrl, Transport, UuidStr, http, send,
+    Reason, Request, Response, Secured, ServerUrl, Transport, Undeclared, UuidStr, http,
+    send,
 };

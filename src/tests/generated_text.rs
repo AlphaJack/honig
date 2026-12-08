@@ -17,6 +17,7 @@ const SPELLED_OUT: &[(&str, &str)] = &[
     ("server step", "fn to_response("),
     ("steps of an operation", "__private::Steps {"),
     ("closure around a step", "let served = async"),
+    ("status list", "status_enum!("),
 ];
 
 /// Doc lines that say nothing the item's name does not.

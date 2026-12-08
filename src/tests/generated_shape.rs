@@ -474,10 +474,9 @@ fn a_default_status_leaves_out_the_declared_codes() {
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let (ops, server) = (common::file(&files, "operations.rs"), common::file(&files, "server.rs"));
     assert!(!server.contains("| ops::a::Response::Default"), "two status types in one arm: {server}");
-    let (_, statuses) = ops.split_once("DefaultStatus {").expect("the enum");
-    let statuses = statuses.split_once('}').expect("its end").0;
-    assert!(statuses.contains("Conflict = 409") && !statuses.contains("BadGateway"), "{statuses}");
-    assert!(!statuses.contains("Ok =") && !statuses.contains("NotFound ="), "{statuses}");
+    let ops = common::squash(ops);
+    assert!(ops.contains("constDECLARED:&'static[u16]=&[200,404];"), "{ops}");
+    assert!(ops.contains("constDECLARED_CLASSES:&'static[u16]=&[5];"), "{ops}");
 }
 
 /// An `OAuth` helper of the client takes the scope enum of its scheme: a scope that the description does not list does

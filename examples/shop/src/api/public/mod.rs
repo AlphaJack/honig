@@ -43,5 +43,5 @@ pub use ::honig::{
     ErrorBody, Framing, Granted, HandlerRequest, ItemStream, Items, Nullable,
     OAuthClient, Operation, PassedSecurity, Pending, Pkce, ProblemSchema, Reason,
     Refreshing, Request, Response, Secured, ServerUrl, SetCookie, Streamed, Token,
-    Transport, http, jiff, send,
+    Transport, Undeclared, http, jiff, send,
 };
